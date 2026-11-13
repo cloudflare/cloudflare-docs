@@ -162,6 +162,9 @@ The `element` argument, used only in element handlers, is a representation of a 
 
 - <code>append(content <Type text="Content" />, contentOptions <Type text="ContentOptions" /> <MetaInfo text="optional" />)</code> : <Type text="Element" />
   - Inserts content right before the end tag of the element.
+  - `HTMLRewriter` does not infer omitted end tags, such as `</head>` or `</li>`. It inserts content before the next end tag that closes the element. That end tag belongs to an ancestor. If the document ends first, the content is not inserted. One end tag can close several matched elements. In that case, only the first element's content is inserted.
+  - HTML minifiers can remove optional tags. If only `</head>` is omitted, use `prepend` on `head`. If the `<head>` tag is omitted too, selectors containing `head` match nothing. In that case, call `after` on the first `title` match. Later matches can be `title` elements in SVGs. Refer to [cloudflare/lol-html#110](https://github.com/cloudflare/lol-html/issues/110).
+  - Content appended to void elements, such as `img`, is not inserted.
 
 - <code>replace(content <Type text="Content" />, contentOptions <Type text="ContentOptions" /> <MetaInfo text="optional" />)</code> : <Type text="Element" />
   - Removes the element and inserts content in place of it.
@@ -177,6 +180,8 @@ The `element` argument, used only in element handlers, is a representation of a 
 
 - <code>onEndTag(handler <Type text="Function&lt;void&gt;" />)</code> : <Type text="void" />
   - Registers a handler that is invoked when the end tag of the element is reached.
+  - The HTML can omit the element's end tag. The handler then runs at the end tag of an ancestor. `endTag.name` is the name of that ancestor. If the document ends first, the handler never runs.
+  - Throws `Parser error: No end tag.` on void elements, such as `img` or `br`.
 
 ### EndTag
 
