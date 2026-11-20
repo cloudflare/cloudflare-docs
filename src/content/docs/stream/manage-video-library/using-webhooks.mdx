@@ -99,7 +99,7 @@ When a video on your account finishes processing, you will receive a `POST` requ
 ```
 
 - `uid` – The video's unique identifier.
-- `readytoStream` – Returns `true` when at least one quality level is encoded and ready to be streamed.
+- `readytoStream` – Returns `true` when at least one quality level is encoded and ready to be streamed. For videos that use [preview-first encoding](/stream/uploading-videos/#preview-first-encoding), this is `true` as soon as the preview is ready.
 - `status` – The processing status.
   - `state` – Returns `ready` when a video is done processing and all quality levels are encoded.
   - `pctComplete` – The percentage of processing that is complete. When this reaches `100`, all quality levels are available.
