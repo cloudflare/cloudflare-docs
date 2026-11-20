@@ -1,26 +1,33 @@
 ---
 pcx_content_type: navigation
 title: Wrangler commands
-description: Wrangler and Cloudflare CLI (cf) commands for creating, managing, and interacting with Cloudflare Queues.
+description: Cloudflare CLI (cf) and Wrangler commands for creating, managing, and interacting with Cloudflare Queues.
 sidebar:
   order: 3
 products:
   - queues
 ---
 
-import { CliVariant, CliVariants, WranglerNamespace } from "~/components";
+import {
+	CfNamespace,
+	TabItem,
+	Tabs,
+	WranglerNamespace,
+} from "~/components";
 
-<CliVariants>
-<CliVariant cli="wrangler">
+<Tabs syncKey="cli">
+<TabItem label="Cloudflare CLI (cf)">
+
+Queues commands in the [Cloudflare CLI (`cf`)](/cf/) create and manage queues, consumers, and event subscriptions from the command line. Unlike Wrangler, `cf queues` commands identify queues and consumers by their resource IDs (returned by `cf queues create`, `cf queues list`, and `cf queues consumers list`) rather than by name.
+
+<CfNamespace namespace="queues" />
+
+</TabItem>
+<TabItem label="Wrangler">
 
 Queues Wrangler commands use REST APIs to interact with the control plane. This page lists the Wrangler commands for Queues.
 
-</CliVariant>
-<CliVariant cli="cf">
+<WranglerNamespace namespace="queues" />
 
-Queues commands in the [Cloudflare CLI (`cf`)](/cf/) create and manage queues, consumers, and event subscriptions from the command line. Unlike Wrangler, `cf queues` commands identify queues and consumers by their resource IDs (returned by `cf queues create`, `cf queues list`, and `cf queues consumers list`) rather than by name. This page lists the `cf queues` commands.
-
-</CliVariant>
-</CliVariants>
-
-<WranglerNamespace namespace="queues" cfNamespace="queues" />
+</TabItem>
+</Tabs>
