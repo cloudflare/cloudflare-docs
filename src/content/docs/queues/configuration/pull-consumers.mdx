@@ -46,16 +46,18 @@ To configure a pull-based consumer and receive messages from a queue, you need t
 
 ## 1. Enable HTTP pull
 
-You can enable HTTP pull or change a queue from push-based to pull-based via the CLI (Wrangler or `cf`) or via the [Cloudflare dashboard](https://dash.cloudflare.com/). Enabling HTTP pull from a Worker configuration file is no longer supported.
-
-:::note
-If you have specified `type = "http_pull"` in your Wrangler configuration file, remove and redeploy. Your Worker will retain access to the HTTP pull endpoint, and HTTP pull will remain enabled on your queue.
-:::
+You can enable HTTP pull or change a queue from push-based to pull-based via the CLI or via the [Cloudflare dashboard](https://dash.cloudflare.com/).
 
 ### CLI
 
 <CliVariants>
 <CliVariant cli="wrangler">
+
+Enabling HTTP pull from a [Wrangler configuration file](/workers/wrangler/configuration/) is no longer supported.
+
+:::note
+If you have specified `type = "http_pull"` in your Wrangler configuration file, remove and redeploy. Your Worker will retain access to the HTTP pull endpoint, and HTTP pull will remain enabled on your queue.
+:::
 
 You can enable a pull-based consumer on any existing queue by using the `wrangler queues consumer http` sub-commands and providing a queue name.
 
