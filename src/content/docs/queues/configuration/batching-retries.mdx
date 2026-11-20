@@ -157,12 +157,6 @@ Delaying messages allows you to defer tasks until later, and/or respond to backp
 
 Messages can be delayed by up to 24 hours.
 
-:::note
-
-When using Wrangler, configuring delivery and retry delays via the `wrangler` CLI or when [developing locally](/queues/configuration/local-development/) requires `wrangler` version `3.38.0` or greater. Use `npx wrangler@latest` to always use the latest version of `wrangler`.
-
-:::
-
 ### Delay on send
 
 To delay a message or batch of messages when sending to a queue, you can provide a `delaySeconds` parameter when sending a message.
@@ -198,6 +192,12 @@ await env.YOUR_QUEUE.sendBatch(messages, delaySeconds=0)
 
 <CliVariants>
 <CliVariant cli="wrangler">
+
+:::note
+
+Configuring delivery and retry delays via the `wrangler` CLI or when [developing locally](/queues/configuration/local-development/) requires `wrangler` version `3.38.0` or greater. Use `npx wrangler@latest` to always use the latest version of `wrangler`.
+
+:::
 
 You can also configure a default, global delay on a per-queue basis by passing `--delivery-delay-secs` when creating a queue via the `wrangler` CLI:
 
