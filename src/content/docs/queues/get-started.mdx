@@ -12,7 +12,7 @@ products:
   - workers
 ---
 
-import { Render, PackageManagers, WranglerConfig } from "~/components";
+import { CliVariant, CliVariants, PackageManagers, Render, WranglerConfig } from "~/components";
 
 Cloudflare Queues is a flexible messaging queue that allows you to queue messages for asynchronous processing. By following this guide, you will create your first queue, a Worker to publish messages to that queue, and a consumer Worker to consume messages from that queue.
 
@@ -25,6 +25,9 @@ To use Queues, you will need:
 ## 1. Create a Worker project
 
 In this tutorial, you will access your queue from a Worker, the producer Worker. If you are using [R2 Bucket Event Notifications](/r2/buckets/event-notifications/), then you do not need a producer Worker. To publish messages from a service outside of Workers, refer to [Publish to a Queue via HTTP](/queues/examples/publish-to-a-queue-via-http/).
+
+<CliVariants>
+<CliVariant cli="wrangler">
 
 To create a producer Worker, run:
 
@@ -43,7 +46,21 @@ To create a producer Worker, run:
 	}}
 />
 
-This will create a new directory, which will include both a `src/index.ts` Worker script, and a [`wrangler.jsonc`](/workers/wrangler/configuration/) configuration file. After you create your Worker, you will create a Queue to access.
+This creates a new directory that includes a `src/index.ts` Worker script and a [`wrangler.jsonc`](/workers/wrangler/configuration/) configuration file.
+
+</CliVariant>
+<CliVariant cli="cf">
+
+If you have not used `cf` before, [install it and sign in](/cf/get-started/) first. To create a producer Worker, run:
+
+```sh
+cf init producer-worker
+```
+
+This creates a new directory that includes a `src/index.ts` Worker script and a [`cloudflare.config.ts`](/cf/projects/cloudflare-config/) configuration file.
+
+</CliVariant>
+</CliVariants>
 
 Move into the newly created directory:
 
@@ -57,9 +74,12 @@ To use queues, you need to create at least one queue to publish messages to and 
 
 To create a queue, run:
 
-```sh
-npx wrangler queues create <MY-QUEUE-NAME>
-```
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="queues create <MY-QUEUE-NAME>"
+	cfCommand="cf queues create --queue-name <MY-QUEUE-NAME>"
+/>
 
 Choose a name that is descriptive and relates to the types of messages you intend to use this queue for. Descriptive queue names look like: `debug-logs`, `user-clickstream-data`, or `password-reset-prod`.
 
@@ -71,9 +91,26 @@ You cannot change your queue name after you have set it. After you create your q
 
 To expose your queue to the code inside your Worker, you need to connect your queue to your Worker by creating a binding. [Bindings](/workers/runtime-apis/bindings/) allow your Worker to access resources, such as Queues, on the Cloudflare developer platform.
 
-To create a binding, open your newly generated `wrangler.jsonc` file and add the following:
+To create a binding, open your configuration file (`wrangler.jsonc` or `cloudflare.config.ts`) and add the following:
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`
+import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "producer-worker",
+		entrypoint,
+		env: {
+			MY_QUEUE: bindings.queue({
+				name: "MY-QUEUE-NAME",
+			}),
+		},
+	},
+});
+`}
+>
 
 ```jsonc
 {
@@ -90,7 +127,7 @@ To create a binding, open your newly generated `wrangler.jsonc` file and add the
 
 </WranglerConfig>
 
-Replace `MY-QUEUE-NAME` with the name of the queue you created in [step 2](/queues/get-started/#2-create-a-queue). Next, replace `MY_QUEUE` with the name you want for your `binding`. The binding must be a valid JavaScript variable name. This is the variable you will use to reference this queue in your Worker.
+Replace `MY-QUEUE-NAME` with the name of the queue you created in [step 2](/queues/get-started/#2-create-a-queue). Next, replace `MY_QUEUE` with the name you want for your binding. The binding must be a valid JavaScript variable name. This is the variable you will use to reference this queue in your Worker.
 
 ### Write your producer Worker
 
@@ -116,7 +153,7 @@ export default {
 } satisfies ExportedHandler<Env>;
 ```
 
-Replace `MY_QUEUE` with the name you have set for your binding from your `wrangler.jsonc` file.
+Replace `MY_QUEUE` with the binding name from your configuration file.
 
 Also add the queue to `Env` interface in `index.ts`.
 
@@ -132,18 +169,19 @@ In a production application, you would likely use a [`try...catch`](https://deve
 
 ### Publish your producer Worker
 
-With your Wrangler file and `index.ts` file configured, you are ready to publish your producer Worker. To publish your producer Worker, run:
+With your configuration file and `index.ts` file updated, publish your producer Worker by running:
 
-```sh
-npx wrangler deploy
-```
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="deploy"
+	cfCommand="cf deploy"
+/>
 
-You should see output that resembles the below, with a `*.workers.dev` URL by default.
+The command prints your deployment details, including a `*.workers.dev` URL by default:
 
-```
-Uploaded <YOUR-WORKER-NAME> (0.76 sec)
-Published <YOUR-WORKER-NAME> (0.29 sec)
-  https://<YOUR-WORKER-NAME>.<YOUR-ACCOUNT>.workers.dev
+```txt
+https://<YOUR-WORKER-NAME>.<YOUR-ACCOUNT>.workers.dev
 ```
 
 Copy your `*.workers.dev` subdomain and paste it into a new browser tab. Refresh the page a few times to start publishing requests to your queue. Your browser should return the `Success` response after writing the request to the queue each time.
@@ -154,7 +192,7 @@ You have built a queue and a producer Worker to publish messages to the queue. Y
 
 A consumer Worker receives messages from your queue. When the consumer Worker receives your queue's messages, it can write them to another source, such as a logging console or storage objects.
 
-In this guide, you will create a consumer Worker and use it to log and inspect the messages with [`wrangler tail`](/workers/wrangler/commands/general/#tail). You will create your consumer Worker in the same Worker project that you created your producer Worker.
+In this guide, you will create a consumer Worker and use it to log and inspect the messages with real-time logs. You will create your consumer Worker in the same Worker project that you created your producer Worker.
 
 :::note
 
@@ -183,7 +221,7 @@ export default {
 } satisfies ExportedHandler<Env>;
 ```
 
-Replace `MY_QUEUE` with the name you have set for your binding from your `wrangler.jsonc` file.
+Replace `MY_QUEUE` with the binding name from your configuration file.
 
 Every time messages are published to the queue, your consumer Worker's `queue` handler (`async queue`) is called and it is passed one or more messages.
 
@@ -197,7 +235,10 @@ After you have configured your consumer Worker, you are ready to connect it to y
 
 Each queue can only have one consumer Worker connected to it. If you try to connect multiple consumers to the same queue, you will encounter an error when attempting to publish that Worker.
 
-To connect your queue to your consumer Worker, open your Wrangler file and add this to the bottom:
+<CliVariants>
+<CliVariant cli="wrangler">
+
+To connect your queue to your consumer Worker, open your Wrangler configuration file and add the following:
 
 <WranglerConfig>
 
@@ -207,7 +248,7 @@ To connect your queue to your consumer Worker, open your Wrangler file and add t
 		"consumers": [
 			{
 				"queue": "<MY-QUEUE-NAME>",
-				// Required: this should match the name of the queue you created in step 3.
+				// Required: this should match the name of the queue you created in step 2.
 				// If you misspell the name, you will receive an error when attempting to publish your Worker.
 				"max_batch_size": 10, // optional: defaults to 10
 				"max_batch_timeout": 5 // optional: defaults to 5 seconds
@@ -221,25 +262,75 @@ To connect your queue to your consumer Worker, open your Wrangler file and add t
 
 Replace `MY-QUEUE-NAME` with the queue you created in [step 2](/queues/get-started/#2-create-a-queue).
 
-In your consumer Worker, you are using queues to auto batch messages using the `max_batch_size` option and the `max_batch_timeout` option. The consumer Worker will receive messages in batches of `10` or every `5` seconds, whichever happens first.
+In your consumer Worker, you are using queues to auto batch messages using the `max_batch_size` option and the `max_batch_timeout` option. The consumer Worker receives messages in batches of `10` or every `5` seconds, whichever happens first.
 
-`max_batch_size` (defaults to 10) helps to reduce the amount of times your consumer Worker needs to be called. Instead of being called for every message, it will only be called after 10 messages have entered the queue.
+`max_batch_size` (defaults to 10) reduces how often your consumer Worker is called. Instead of being called for every message, it is called after 10 messages have entered the queue.
 
-`max_batch_timeout` (defaults to 5 seconds) helps to reduce wait time. If the producer Worker is not sending up to 10 messages to the queue for the consumer Worker to be called, the consumer Worker will be called every 5 seconds to receive messages that are waiting in the queue.
+`max_batch_timeout` (defaults to 5 seconds) reduces wait time. If fewer than 10 messages arrive, the consumer Worker is called after 5 seconds to receive messages waiting in the queue.
+
+</CliVariant>
+<CliVariant cli="cf">
+
+To connect your queue to your consumer Worker, add `triggers.queue()` (and turn on `observability` so you can stream logs in step 5) in `cloudflare.config.ts`:
+
+```ts title="cloudflare.config.ts"
+import { bindings, defineConfig, triggers } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "producer-worker",
+		entrypoint,
+		observability: {
+			enabled: true,
+		},
+		env: {
+			MY_QUEUE: bindings.queue({
+				name: "<MY-QUEUE-NAME>",
+			}),
+		},
+		triggers: [
+			triggers.queue({
+				name: "<MY-QUEUE-NAME>",
+				// Required: match the name of the queue you created in step 2.
+				maxBatchSize: 10, // optional: defaults to 10
+				maxBatchTimeout: 5, // optional: defaults to 5 seconds
+			}),
+		],
+	},
+});
+```
+
+Replace `<MY-QUEUE-NAME>` with the queue you created in [step 2](/queues/get-started/#2-create-a-queue).
+
+In your consumer Worker, queues batch messages using `maxBatchSize` and `maxBatchTimeout`. The consumer Worker receives messages in batches of `10` or every `5` seconds, whichever happens first.
+
+`maxBatchSize` (defaults to 10) reduces how often your consumer Worker is called. Instead of being called for every message, it is called after 10 messages have entered the queue.
+
+`maxBatchTimeout` (defaults to 5 seconds) reduces wait time. If fewer than 10 messages arrive, the consumer Worker is called after 5 seconds to receive messages waiting in the queue.
+
+</CliVariant>
+</CliVariants>
 
 ### Publish your consumer Worker
 
-With your Wrangler file and `index.ts` file configured, publish your consumer Worker by running:
+With your configuration file and `index.ts` file updated, publish your consumer Worker by running:
 
-```sh
-npx wrangler deploy
-```
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="deploy"
+	cfCommand="cf deploy"
+/>
 
 ## 5. Read messages from your queue
 
-After you set up consumer Worker, you can read messages from the queue.
+After you set up your consumer Worker, you can read messages from the queue.
 
-Run `wrangler tail` to start waiting for our consumer to log the messages it receives:
+<CliVariants>
+<CliVariant cli="wrangler">
+
+Run [`wrangler tail`](/workers/wrangler/commands/general/#tail) to start waiting for your consumer to log the messages it receives:
 
 ```sh
 npx wrangler tail
@@ -247,15 +338,29 @@ npx wrangler tail
 
 With `wrangler tail` running, open the Worker URL you opened in [step 3](/queues/get-started/#3-set-up-your-producer-worker).
 
+</CliVariant>
+<CliVariant cli="cf">
+
+Run `cf observability tail` to stream log events from [Workers Logs](/workers/observability/logs/workers-logs/) for your Worker:
+
+```sh
+cf observability tail --worker producer-worker
+```
+
+With `cf observability tail` running, open the Worker URL you opened in [step 3](/queues/get-started/#3-set-up-your-producer-worker).
+
+</CliVariant>
+</CliVariants>
+
 You should receive a `Success` message in your browser window.
 
 If you receive a `Success` message, refresh the URL a few times to generate messages and push them onto the queue.
 
-With `wrangler tail` running, your consumer Worker will start logging the requests generated by refreshing.
+Your consumer Worker will start logging the requests generated by refreshing.
 
-If you refresh less than 10 times, it may take a few seconds for the messages to appear because batch timeout is configured for 10 seconds. After 10 seconds, messages should arrive in your terminal.
+If you refresh less than 10 times, it may take a few seconds for the messages to appear while the batch timeout completes.
 
-If you get errors when you refresh, check that the queue name you created in [step 2](/queues/get-started/#2-create-a-queue) and the queue you referenced in your Wrangler file is the same. You should ensure that your producer Worker is returning `Success` and is not returning an error.
+If you get errors when you refresh, check that the queue name you created in [step 2](/queues/get-started/#2-create-a-queue) and the queue you referenced in your configuration file are the same. You should ensure that your producer Worker is returning `Success` and is not returning an error.
 
 By completing this guide, you have now created a queue, a producer Worker that publishes messages to that queue, and a consumer Worker that consumes those messages from it.
 
