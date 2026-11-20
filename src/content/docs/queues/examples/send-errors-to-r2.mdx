@@ -19,7 +19,34 @@ import { WranglerConfig } from "~/components";
 
 The following Worker will catch JavaScript errors and send them to a queue. The same Worker will receive those errors in batches and store them to a log file in an R2 bucket.
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`
+import { bindings, defineConfig, triggers } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "my-worker",
+		entrypoint,
+		env: {
+			ERROR_QUEUE: bindings.queue({
+				name: "my-queue",
+			}),
+			ERROR_BUCKET: bindings.r2({
+				name: "my-bucket",
+			}),
+		},
+		triggers: [
+			triggers.queue({
+				name: "my-queue",
+				maxBatchSize: 100,
+				maxBatchTimeout: 30,
+			}),
+		],
+	},
+});
+`}
+>
 
 ```jsonc
 {
