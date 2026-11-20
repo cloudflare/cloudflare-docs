@@ -111,7 +111,29 @@ When the producer Worker sends messages to the queue, the consumer Worker is aut
 </CliVariant>
 <CliVariant cli="cf">
 
-In a `cf` project built with the [Cloudflare Vite plugin](/workers/vite-plugin/), configure additional Workers using the [`auxiliaryWorkers` option](/workers/vite-plugin/reference/programmatic-configuration/) in `vite.config.ts`, then start the development server with `cf dev`.
+In a `cf` project built with the [Cloudflare Vite plugin](/workers/vite-plugin/v2-beta/), run your primary Worker (for example, your producer) and configure additional Workers as [`auxiliaryWorkers`](/workers/vite-plugin/v2-beta/#configuration) in that Worker's `vite.config.ts`.
+
+For example, export the consumer Worker definition using [`defineWorker()`](/cf/projects/cloudflare-config/#reuse-definitions) in `consumer-worker/cloudflare.config.ts` and register it in the producer's `vite.config.ts`:
+
+```ts title="vite.config.ts"
+import { defineConfig } from "vite";
+import { cloudflare } from "@cloudflare/vite-plugin";
+import { consumerWorker } from "./consumer-worker/cloudflare.config.ts";
+
+export default defineConfig({
+	plugins: [
+		cloudflare({
+			auxiliaryWorkers: [{ config: consumerWorker }],
+		}),
+	],
+});
+```
+
+Then start local development from the producer directory:
+
+```sh
+cf dev
+```
 
 When the producer Worker sends messages to the queue, the auxiliary consumer Worker is automatically invoked to handle them.
 
