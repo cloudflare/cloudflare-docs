@@ -144,6 +144,8 @@ echo "deb [signed-by=/usr/share/keyrings/cloudflare-warp-archive-keyring.gpg] ht
 sudo apt-get -y update && sudo apt-get -y install cloudflare-warp
 ```
 
+The script installs the `cloudflare-warp` package, which includes the graphical user interface (GUI). On a host with no desktop environment, such as a server, replace `cloudflare-warp` with `cloudflare-mesh`. It contains the same daemon and command-line tools without the GUI, and it is available in version 2026.9 and later.
+
 To install the Cloudflare One Client on other Linux distributions, refer to the [package repository](https://pkg.cloudflareclient.com/).
 
 ## Android
