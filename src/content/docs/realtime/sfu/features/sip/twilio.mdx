@@ -1,0 +1,85 @@
+---
+title: Route a Twilio number to Cloudflare
+description: Connect a Twilio phone number to a Cloudflare SIP address using a TwiML Bin, then test audio in both directions.
+pcx_content_type: integration-guide
+sidebar:
+  label: Twilio setup
+  order: 2
+products:
+  - realtime
+---
+
+import { Steps } from "~/components";
+
+Use a TwiML Bin to connect a Twilio phone number to an SFU app or a RealtimeKit meeting. The bin stores the XML instructions Twilio follows when someone calls your number.
+
+## Before you start
+
+Use a Twilio number with the **Voice** capability. To get your first number, go to **Home** > **Buy a number** in the Twilio Console. Refer to [Get a Twilio phone number](https://help.twilio.com/articles/55716155296027).
+
+Have the SIP address, username, and password from your [SFU SIP configuration](/realtime/sfu/features/sip/#set-up-the-dial-in-address) or [RealtimeKit meeting](/realtime/realtimekit/sip-dial-in/) ready.
+
+## Create a TwiML Bin
+
+<Steps>
+
+1. In the Twilio Console, open **TwiML Bins** and select **Create new TwiML Bin** or the **+** button. For **Friendly Name**, enter `Cloudflare dial-in`.
+2. In the **TwiML** editor, replace the contents with the following XML.
+
+   ```xml
+   <?xml version="1.0" encoding="UTF-8"?>
+   <Response>
+     <Dial answerOnBridge="true">
+       <Sip username="YOUR_SIP_USERNAME" password="YOUR_SIP_PASSWORD">sip:YOUR_SIP_USERNAME@YOUR_SIP_HOST;transport=tls</Sip>
+     </Dial>
+   </Response>
+   ```
+
+3. Replace the `username` and `password` attributes with the SIP credentials from Cloudflare. For the address between the `<Sip>` tags, copy the full `sipUri` (SFU) or `sip_uri` (RealtimeKit), change the leading `sips:` to `sip:`, and append `;transport=tls`. Keep the generated user, host, and any destination parameter.
+
+   This selects Transport Layer Security (TLS) for signaling while leaving Secure Real-time Transport Protocol (SRTP) media off, because Cloudflare accepts plain RTP audio. Refer to [Twilio SIP signaling](https://www.twilio.com/docs/voice/api/sip-interface).
+4. When the editor shows **Valid TwiML**, save the bin. Anyone who can view its XML can read the SIP password.
+
+</Steps>
+
+## Connect the number
+
+<Steps>
+
+1. In the Twilio Console, open **Phone Numbers** > **Manage** > **Active numbers** and select your voice number.
+2. On the number's **Configure** tab, find **A call comes in** under **Voice Configuration**. Choose *TwiML Bin*, then select **Cloudflare dial-in** by its friendly name.
+3. Save the phone number configuration. Twilio now uses the bin for incoming voice calls to this number. Refer to [Twilio's TwiML Bin setup guide](https://www.twilio.com/docs/serverless/twiml-bins/getting-started).
+
+</Steps>
+
+For SFU apps, keep your backend URL in the Cloudflare SIP configuration. The bin tells Twilio where to dial. Cloudflare sends the incoming call event to your backend for an answer. RealtimeKit handles that event for meeting dial-in.
+
+## Test the route
+
+For SFU, turn on the configuration, start your webhook receiver, and [answer the test call](/realtime/sfu/features/sip/#answer-and-exchange-audio). For RealtimeKit, [join the meeting](/realtime/realtimekit/sip-dial-in/#test-a-call) before dialing. You can turn on the microphone after the phone connects.
+
+Call the Twilio number. Speak into the phone, then into the browser microphone. Confirm the other participant hears each one.
+
+## Troubleshoot a call
+
+In Twilio's call logs, open the call record and check the SIP response from the dialed leg. Refer to [Twilio SIP call parameters](https://www.twilio.com/docs/voice/twiml/sip) and use the following table to diagnose common issues:
+
+| Symptom                                                                 | What to check                                                                                                                                                                                                                                           |
+| ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The number plays an old greeting                                        | Check the number's **A call comes in** setting and confirm it points to the saved **Cloudflare dial-in** bin.                                                                                                                                           |
+| The SIP provider sees `401 Unauthorized`                                | One challenge is normal. If authentication keeps failing, check the full dialed URI, username, and current SIP password. After rotating credentials, update the password in the bin and save it.                                                        |
+| The provider sees `488 Not Acceptable Here`                             | Offer one bidirectional (`sendrecv`) audio stream over plain RTP (`RTP/AVP`) with a public IPv4 media address. Remove video and SRTP from the offer.                                                                                                    |
+| The provider sees `503 Service Unavailable` when the call is accepted   | Check that the SDP offer includes G.711 PCMA or PCMU audio. Offers without a supported codec fail during media setup (`setup_failed`).                                                                                                                  |
+| The phone can hear the browser, but the browser cannot hear the phone   | In an SFU app, check that the browser subscribed to the caller's track. In RealtimeKit, check whether the phone participant is muted.                                                                                                                   |
+| The browser can hear the phone, but the phone cannot hear a new speaker | In an SFU app, [add the published microphone to the connected call's mix](/realtime/sfu/features/sip/api/#change-what-the-caller-hears). In RealtimeKit, check that the speaker is sending microphone audio. RealtimeKit updates the mix automatically. |
+
+## Use another SIP provider
+
+Configure your SIP provider or private branch exchange (PBX) to send an authenticated `INVITE` to the full SIP address using the following settings. A registration-only phone needs a provider or PBX to route the call:
+
+| Provider setting | Value                                                                                                                                                                                                                                                       |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Signaling        | TLS with SIP digest authentication                                                                                                                                                                                                                          |
+| Media            | One bidirectional (`sendrecv`) audio stream over plain RTP (`RTP/AVP`). Audio on the SIP connection travels unencrypted.                                                                                                                                    |
+| Media address    | In the Session Description Protocol (SDP) offer, advertise a public, routable IPv4 address and UDP port. Send RTP from that IP and keep using the same source port. Cloudflare starts sending audio back to that port after it receives a valid RTP packet. |
+| Audio codec      | G.711 A-law (PCMA, payload type `8`) or μ-law (PCMU, payload type `0`) at 8 kHz. Cloudflare selects PCMA when both are offered.                                                                                                                             |
