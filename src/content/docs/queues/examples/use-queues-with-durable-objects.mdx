@@ -22,7 +22,7 @@ Prerequisites:
 
 - A [queue created](/queues/get-started/#2-create-a-queue) via the Cloudflare dashboard, [Wrangler](/workers/wrangler/install-and-update/), or the [Cloudflare CLI (`cf`)](/cf/get-started/).
 - A [configured **producer** binding](/queues/configuration/configure-queues/#producer-worker-configuration) in the Cloudflare dashboard or your Worker configuration file (`wrangler.jsonc`, `wrangler.toml`, or `cloudflare.config.ts`).
-- A [Durable Object namespace binding](/workers/wrangler/configuration/#durable-objects).
+- A Durable Object namespace binding configured in [Wrangler](/workers/wrangler/configuration/#durable-objects) or [`cloudflare.config.ts`](/cf/projects/cloudflare-config/).
 
 Configure your Worker as follows:
 
