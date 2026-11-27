@@ -7,7 +7,7 @@ products:
   - r2
 ---
 
-import { Render, WranglerConfig } from "~/components";
+import { CliVariant, CliVariants, Render } from "~/components";
 
 <Render file="keys" product="r2" />
 <br />
@@ -15,25 +15,62 @@ import { Render, WranglerConfig } from "~/components";
 JavaScript or TypeScript users may continue to use the [`@aws-sdk/client-s3`](https://www.npmjs.com/package/@aws-sdk/client-s3) npm package as per normal. You must pass in the R2 configuration credentials when instantiating your `S3` service client.
 
 :::note[Using the SDK in a Worker]
-The AWS SDK for JavaScript v3 works in [Workers](/workers/) with the [`nodejs_compat`](/workers/runtime-apis/nodejs/) compatibility flag enabled. Operations that parse an XML response, such as `ListObjectsV2`, `CopyObject`, `DeleteObjects`, and multipart uploads, can fail with `ReferenceError: DOMParser is not defined` when Wrangler bundles the SDK. This happens because the `browser` field of `@aws-sdk/xml-builder` swaps in a parser that depends on `DOMParser`, which the Workers runtime does not provide. To work around this, install `@aws-sdk/xml-builder` as a direct dependency (for example, `npm i @aws-sdk/xml-builder`) so that it resolves from your project root, then alias the package to its CommonJS build in your Wrangler configuration file:
+The AWS SDK for JavaScript v3 works in [Workers](/workers/) with the [`nodejs_compat`](/workers/runtime-apis/nodejs/) compatibility flag enabled. Operations that parse an XML response, such as `ListObjectsV2`, `CopyObject`, `DeleteObjects`, and multipart uploads, can fail with `ReferenceError: DOMParser is not defined` when bundled for Workers. This happens because the `browser` field of `@aws-sdk/xml-builder` swaps in a parser that depends on `DOMParser`, which the Workers runtime does not provide. To work around this, install `@aws-sdk/xml-builder` as a direct dependency (for example, `npm i @aws-sdk/xml-builder`) so that it resolves from your project root, then alias the package to its CommonJS build:
 
-<WranglerConfig>
+<CliVariants>
+<CliVariant cli="wrangler">
 
-```toml
-compatibility_date = "$today"
+```toml title="wrangler.toml"
+compatibility_date = "<COMPATIBILITY_DATE>"
 compatibility_flags = ["nodejs_compat"]
 
 [alias]
 "@aws-sdk/xml-builder" = "@aws-sdk/xml-builder/dist-cjs/index.js"
 ```
 
-</WranglerConfig>
+</CliVariant>
+<CliVariant cli="cf">
+
+In `cloudflare.config.ts`, enable `nodejs_compat`:
+
+```ts title="cloudflare.config.ts"
+import { defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "my-worker",
+		entrypoint,
+		compatibilityDate: "<COMPATIBILITY_DATE>",
+		compatibilityFlags: ["nodejs_compat"],
+	},
+});
+```
+
+In `vite.config.ts`, alias `@aws-sdk/xml-builder` to its CommonJS build:
+
+```ts title="vite.config.ts"
+import { defineConfig } from "vite";
+import { cloudflare } from "@cloudflare/vite-plugin";
+
+export default defineConfig({
+	plugins: [cloudflare()],
+	resolve: {
+		alias: {
+			"@aws-sdk/xml-builder": "@aws-sdk/xml-builder/dist-cjs/index.js",
+		},
+	},
+});
+```
+
+</CliVariant>
+</CliVariants>
 
 If you only need object reads and writes from a Worker, the [R2 Workers API binding](/r2/api/workers/workers-api-reference/) does not require the SDK. [aws4fetch](/r2/examples/aws/aws4fetch/) is a lighter alternative for S3-compatible requests and presigned URLs.
 :::
 
 :::note
-Currently, you cannot use AWS S3-compatible API while developing locally via `wrangler dev`.
+To test S3 clients against a local bucket during `cf dev` or `wrangler dev`, configure the experimental [local S3-compatible endpoint](/r2/local-development/#serve-buckets-over-the-s3-api).
 :::
 
 ```ts
