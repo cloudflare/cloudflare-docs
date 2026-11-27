@@ -131,9 +131,9 @@ Refer to [Limits](/queues/platform/limits/) to review the maximum values for eac
   * If `deadLetterQueue` is not defined, messages that repeatedly fail processing are discarded.
   * If there is no queue with the specified name, it is created automatically.
 
-* <code>maxConcurrency</code> <Type text="number | null" /> <Type text="optional" />
+* <code>maxConcurrency</code> <Type text="number" /> <Type text="optional" />
 
-  * The maximum number of concurrent consumers allowed to run at once. Leaving this unset (or setting it to `null`) allows invocations to scale to the [currently supported maximum](/queues/platform/limits/).
+  * The maximum number of concurrent consumers allowed to run at once. Leaving this unset allows invocations to scale to the [currently supported maximum](/queues/platform/limits/).
   * Refer to [Consumer concurrency](/queues/configuration/consumer-concurrency/) for more information on how consumers autoscale, particularly when messages are retried.
 
 * <code>retryDelay</code> <Type text="number" /> <Type text="optional" />
