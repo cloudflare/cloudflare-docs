@@ -509,10 +509,12 @@ export default defineConfig({
 });
 ```
 
-After deploying your Worker, upload the secret value with `cf workers secrets update`:
+Create a local secrets file (for example, `.secrets.json`) with your secret value to upload when you deploy in the next step. Do not commit this file to version control:
 
-```sh
-cf workers secrets update AUTH_KEY_SECRET --worker r2-worker --type secret_text --text "<YOUR_SECRET_VALUE>"
+```json title=".secrets.json"
+{
+	"AUTH_KEY_SECRET": "<YOUR_SECRET_VALUE>"
+}
 ```
 
 </CliVariant>
@@ -524,12 +526,22 @@ This secret is now available as `AUTH_KEY_SECRET` on the `env` parameter in your
 
 With your Worker and bucket set up, deploy to Cloudflare's global network:
 
-<PackageManagers
-	type="exec"
-	pkg="wrangler"
-	args="deploy"
-	cfCommand="cf deploy"
-/>
+<CliVariants>
+<CliVariant cli="wrangler">
+
+<PackageManagers type="exec" pkg="wrangler" args="deploy" />
+
+</CliVariant>
+<CliVariant cli="cf">
+
+```sh
+cf deploy --secrets-file .secrets.json
+```
+
+To update the secret later without redeploying your code, run `cf workers secrets update AUTH_KEY_SECRET --worker r2-worker --type secret_text --text "<NEW_SECRET_VALUE>"`, or deploy a new version with `--secrets-file`.
+
+</CliVariant>
+</CliVariants>
 
 You can verify your authorization logic is working through the following commands, using your deployed Worker endpoint:
 
