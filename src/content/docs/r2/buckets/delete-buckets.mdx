@@ -8,7 +8,7 @@ products:
   - r2
 ---
 
-import { DashButton, LinkCard } from "~/components";
+import { CliVariant, CliVariants, DashButton, LinkCard } from "~/components";
 
 To delete an R2 bucket, you must first remove all objects from it. Once the bucket is empty, you can delete it.
 
@@ -53,7 +53,10 @@ Objects uploaded while the lifecycle rule is active are also subject to expirati
 
 :::
 
-#### Wrangler
+#### CLI
+
+<CliVariants>
+<CliVariant cli="wrangler">
 
 Add a lifecycle rule that expires all objects after 1 day:
 
@@ -67,7 +70,32 @@ After the bucket is empty, remove the rule:
 npx wrangler r2 bucket lifecycle remove <BUCKET_NAME> --id <RULE_ID>
 ```
 
-For the full list of lifecycle commands, refer to [Wrangler R2 commands](/workers/wrangler/commands/r2/#r2-bucket-lifecycle-add).
+For the full list of lifecycle commands, refer to [R2 CLI commands](/r2/reference/cli-commands/).
+
+</CliVariant>
+<CliVariant cli="cf">
+
+Add a lifecycle rule that expires all objects after 1 day using [`cf r2 buckets lifecycle update`](/r2/reference/cli-commands/#cf-r2-buckets-lifecycle-update):
+
+```sh
+cf r2 buckets lifecycle update <BUCKET_NAME> \
+  --rules '[{"id":"expire-all","enabled":true,"conditions":{"prefix":""},"deleteObjectsTransition":{"condition":{"type":"Age","maxAge":86400}}}]'
+```
+
+After the bucket is empty, clear the lifecycle rules:
+
+```sh
+cf r2 buckets lifecycle update <BUCKET_NAME> --rules '[]'
+```
+
+You can also submit a background delete job directly with [`cf r2 buckets jobs create`](/r2/reference/cli-commands/#cf-r2-buckets-jobs-create):
+
+```sh
+cf r2 buckets jobs create <BUCKET_NAME> --job-type prefixDelete --prefix ""
+```
+
+</CliVariant>
+</CliVariants>
 
 You can also configure lifecycle rules using the S3 API or the dashboard. For more information, refer to [Object lifecycles](/r2/buckets/object-lifecycles/).
 
@@ -92,13 +120,28 @@ You can delete a bucket in various ways.
 5. Select **Delete**.
 6. Confirm the action in the dialog that appears.
 
-### Wrangler
+### CLI
+
+<CliVariants>
+<CliVariant cli="wrangler">
 
 Use the [`r2 bucket delete`](/workers/wrangler/commands/r2/#r2-bucket-delete) command to delete an empty bucket:
 
 ```sh
 npx wrangler r2 bucket delete <BUCKET_NAME>
 ```
+
+</CliVariant>
+<CliVariant cli="cf">
+
+Use the [`cf r2 buckets delete`](/r2/reference/cli-commands/#cf-r2-buckets-delete) command to delete an empty bucket:
+
+```sh
+cf r2 buckets delete <BUCKET_NAME>
+```
+
+</CliVariant>
+</CliVariants>
 
 The command fails if the bucket still contains objects. Empty the bucket before running this command.
 
