@@ -11,7 +11,14 @@ products:
   - r2
 ---
 
-import { Render, DashButton, Steps } from "~/components";
+import {
+	CliVariant,
+	CliVariants,
+	DashButton,
+	PackageManagers,
+	Render,
+	Steps,
+} from "~/components";
 
 Sippy is a data migration service that allows you to copy data from other cloud providers to R2 as the data is requested, without paying unnecessary cloud egress fees typically associated with moving large amounts of data.
 
@@ -41,7 +48,7 @@ Before getting started, you will need:
 
 - An existing R2 bucket. If you don't already have one, refer to [Create buckets](/r2/buckets/create-buckets/).
 - [API credentials](/r2/data-migration/sippy/#create-credentials-for-storage-providers) for your source object storage bucket.
-- (Wrangler only) Cloudflare R2 Access Key ID and Secret Access Key with read and write permissions. For more information, refer to [Authentication](/r2/api/tokens/).
+- (CLI only) Cloudflare R2 Access Key ID and Secret Access Key with read and write permissions. For more information, refer to [Authentication](/r2/api/tokens/).
 
 ### Enable Sippy via the Dashboard
 
@@ -55,21 +62,56 @@ Before getting started, you will need:
 5. Select **Enable**.
 </Steps>
 
-### Enable Sippy via Wrangler
+### Enable Sippy via CLI
 
-#### Set up Wrangler
+<CliVariants>
+<CliVariant cli="wrangler">
 
-To begin, install [`npm`](https://docs.npmjs.com/getting-started). Then [install Wrangler, the Developer Platform CLI](/workers/wrangler/install-and-update/).
+<Steps>
 
-#### Enable Sippy on your R2 bucket
+1. Install [`npm`](https://docs.npmjs.com/getting-started) and [Wrangler, the Developer Platform CLI](/workers/wrangler/install-and-update/).
+2. Log in to Wrangler with the [`wrangler login` command](/workers/wrangler/commands/general/#login).
+3. Run the [`r2 bucket sippy enable` command](/workers/wrangler/commands/r2/#r2-bucket-sippy-enable):
 
-Log in to Wrangler with the [`wrangler login` command](/workers/wrangler/commands/general/#login). Then run the [`r2 bucket sippy enable` command](/workers/wrangler/commands/r2/#r2-bucket-sippy-enable):
+   ```sh
+   npx wrangler r2 bucket sippy enable "<BUCKET_NAME>"
+   ```
 
-```sh
-npx wrangler r2 bucket sippy enable "<BUCKET_NAME>"
-```
+</Steps>
 
 This will prompt you to select between supported object storage providers and lead you through setup.
+
+</CliVariant>
+<CliVariant cli="cf">
+
+<Steps>
+
+1. [Install the Cloudflare CLI (`cf`)](/cf/get-started/) and log in to your Cloudflare account:
+
+   ```sh
+   cf auth login
+   ```
+
+2. Run [`cf r2 buckets sippy enable`](/r2/reference/cli-commands/#cf-r2-buckets-sippy-enable) with your source provider and R2 destination credentials. For example, to enable Sippy from Amazon S3:
+
+   ```sh
+   cf r2 buckets sippy enable "<BUCKET_NAME>" \
+     --source-provider aws \
+     --source-bucket "<SOURCE_BUCKET>" \
+     --source-region "<AWS_REGION>" \
+     --source-access-key-id "<AWS_ACCESS_KEY_ID>" \
+     --source-secret-access-key "<AWS_SECRET_ACCESS_KEY>" \
+     --destination-provider r2 \
+     --destination-access-key-id "<R2_ACCESS_KEY_ID>" \
+     --destination-secret-access-key "<R2_SECRET_ACCESS_KEY>"
+   ```
+
+</Steps>
+
+For Google Cloud Storage (`gcs`), Azure Blob Storage (`azure`), or S3-compatible providers (`s3`), pass the provider-specific flags listed in [`cf r2 buckets sippy enable`](/r2/reference/cli-commands/#cf-r2-buckets-sippy-enable).
+
+</CliVariant>
+</CliVariants>
 
 ### Enable Sippy via API
 
@@ -115,13 +157,16 @@ You can optionally select a time window to query. This defaults to the last 24 h
 4. Press **Disable**.
 </Steps>
 
-### Wrangler
+### CLI
 
-To disable Sippy, run the [`r2 bucket sippy disable` command](/workers/wrangler/commands/r2/#r2-bucket-sippy-disable):
+To disable Sippy, run:
 
-```sh
-npx wrangler r2 bucket sippy disable "<BUCKET_NAME>"
-```
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args='r2 bucket sippy disable "<BUCKET_NAME>"'
+	cfCommand='cf r2 buckets sippy disable "<BUCKET_NAME>"'
+/>
 
 ### API
 
@@ -194,7 +239,7 @@ To create credentials with the correct permissions:
 5. Select **Add Key** > **Create a new key** and download the JSON key file.
 </Steps>
 
-You can now use this JSON key file when enabling Sippy via Wrangler or API.
+You can now use this JSON key file when enabling Sippy via the CLI or API.
 
 ### Azure Blob Storage
 
