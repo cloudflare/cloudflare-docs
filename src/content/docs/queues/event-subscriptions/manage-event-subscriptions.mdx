@@ -45,7 +45,7 @@ Creating a subscription allows your queue to receive messages when events occur 
 <CliVariants>
 <CliVariant cli="wrangler">
 
-To create a subscription using Wrangler, run the [`queues subscription create` command](/queues/reference/wrangler-commands/#queues-subscription-create):
+To create a subscription using Wrangler, run the [`queues subscription create` command](/queues/reference/cli-commands/#queues-subscription-create):
 
 ```sh
 npx wrangler queues subscription create <queue-name> --source <source-type> --events <event1,event2> --<source-specific-option> <value>
@@ -54,7 +54,7 @@ npx wrangler queues subscription create <queue-name> --source <source-type> --ev
 </CliVariant>
 <CliVariant cli="cf">
 
-To create a subscription using `cf`, run `cf queues subscriptions create`. Pass the queue ID returned by `cf queues create` or `cf queues list`, along with any source-specific option such as `--source-worker-name`, `--source-workflow-name`, `--source-model-name`, or `--source-script-tag`:
+To create a subscription using `cf`, run [`cf queues subscriptions create`](/queues/reference/cli-commands/#cf-queues-subscriptions-create). Pass the queue ID returned by `cf queues create` or `cf queues list`, along with any source-specific option such as `--source-worker-name`, `--source-workflow-name`, `--source-model-name`, or `--source-script-tag`:
 
 ```sh
 cf queues subscriptions create \
@@ -69,7 +69,7 @@ cf queues subscriptions create \
 </CliVariant>
 </CliVariants>
 
-To learn more about which sources and events you can subscribe to, refer to [Events & schemas](/queues/event-subscriptions/events-schemas/).
+For more information on which sources and events you can subscribe to, refer to [Events & schemas](/queues/event-subscriptions/events-schemas/).
 
 ## View existing subscriptions
 
@@ -91,7 +91,7 @@ You can view all subscriptions configured for a queue to see what events it is c
 <CliVariants>
 <CliVariant cli="wrangler">
 
-To list subscriptions for a queue, run the [`queues subscription list` command](/queues/reference/wrangler-commands/#queues-subscription-list):
+To list subscriptions for a queue, run the [`queues subscription list` command](/queues/reference/cli-commands/#queues-subscription-list):
 
 ```sh
 npx wrangler queues subscription list <queue-name>
@@ -100,10 +100,10 @@ npx wrangler queues subscription list <queue-name>
 </CliVariant>
 <CliVariant cli="cf">
 
-To list event subscriptions in your account, run `cf queues subscriptions list`:
+To list event subscriptions for a queue, run [`cf queues subscriptions list`](/queues/reference/cli-commands/#cf-queues-subscriptions-list) with `--queue-id` (omit `--queue-id` to list all subscriptions across your account):
 
 ```sh
-cf queues subscriptions list
+cf queues subscriptions list --queue-id <QUEUE_ID>
 ```
 
 To inspect a single subscription by ID, run:
@@ -137,7 +137,7 @@ When you delete a subscription, your queue will stop receiving messages for thos
 <CliVariants>
 <CliVariant cli="wrangler">
 
-To delete a subscription, run the [`queues subscription delete` command](/queues/reference/wrangler-commands/#queues-subscription-delete):
+To delete a subscription, run the [`queues subscription delete` command](/queues/reference/cli-commands/#queues-subscription-delete):
 
 ```sh
 npx wrangler queues subscription delete <queue-name> --id <subscription-id>
@@ -146,7 +146,7 @@ npx wrangler queues subscription delete <queue-name> --id <subscription-id>
 </CliVariant>
 <CliVariant cli="cf">
 
-To delete a subscription, run `cf queues subscriptions delete`. Add `--force` (or `-f`) to skip the confirmation prompt:
+To delete a subscription, run [`cf queues subscriptions delete`](/queues/reference/cli-commands/#cf-queues-subscriptions-delete). Add `--force` (or `-f`) to skip the confirmation prompt:
 
 ```sh
 cf queues subscriptions delete <SUBSCRIPTION_ID>
