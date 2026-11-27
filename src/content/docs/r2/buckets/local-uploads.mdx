@@ -9,7 +9,7 @@ products:
   - r2
 ---
 
-import { Tabs, TabItem, DashButton } from "~/components";
+import { DashButton, PackageManagers, TabItem, Tabs } from "~/components";
 import R2LocalUploadsDiagram from "~/components/cf/R2LocalUploadsDiagram.astro";
 
 You can enable Local Uploads on your bucket to improve the performance of upload requests when clients upload data from a different region than your bucket. Local Uploads writes object data to a nearby location, then asynchronously copies it to your bucket. Data is available immediately and remains strongly consistent.
@@ -72,13 +72,16 @@ When you enable Local Uploads, existing uploads will complete as expected with n
 3. Select **Settings**.
 4. Under **Local Uploads**, select **Enable**.
 
-</TabItem> <TabItem label="Wrangler">
+</TabItem> <TabItem label="CLI">
 
 Run the following command:
 
-```sh
-npx wrangler r2 bucket local-uploads enable <BUCKET_NAME>
-```
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="r2 bucket local-uploads enable <BUCKET_NAME>"
+	cfCommand="cf r2 buckets local-uploads update <BUCKET_NAME> --enabled true"
+/>
 
 </TabItem> </Tabs>
 
@@ -96,13 +99,16 @@ You can disable local uploads at any time. Existing requests made with local upl
 3. Select **Settings**.
 4. Under **Local Uploads**, select **Disable**.
 
-</TabItem> <TabItem label="Wrangler">
+</TabItem> <TabItem label="CLI">
 
 Run the following command:
 
-```sh
-npx wrangler r2 bucket local-uploads disable <BUCKET_NAME>
-```
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="r2 bucket local-uploads disable <BUCKET_NAME>"
+	cfCommand="cf r2 buckets local-uploads update <BUCKET_NAME> --enabled false"
+/>
 
 </TabItem> </Tabs>
 
