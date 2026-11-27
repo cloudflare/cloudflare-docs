@@ -222,8 +222,8 @@ To access existing R2 data from a locally running Worker, use a [remote binding]
    		'		compatibilityDate: "$today",',
    		"		env: {",
    		'			BUCKET: bindings.r2({',
-   		'				name: mode === "development" ? "my-bucket-development" : "my-bucket",',
-   		'				dev: { remote: mode === "development" },',
+   		'				name: mode === "remote" ? "my-bucket-development" : "my-bucket",',
+   		'				dev: { remote: mode === "remote" },',
    		"			}),",
    		"		},",
    		"	},",
@@ -248,7 +248,7 @@ To access existing R2 data from a locally running Worker, use a [remote binding]
    </CliVariant>
    <CliVariant cli="cf">
 
-   Because `defineConfig` evaluates `mode` at runtime, `BUCKET` uses the remote development bucket when `--mode development` is passed and falls back to the local bucket otherwise.
+   Because `defineConfig` evaluates `mode` at runtime, `BUCKET` uses the remote development bucket when `--mode remote` is passed and falls back to the local bucket otherwise. Avoid naming a custom mode `development` or `production`, as Vite uses those as defaults for `cf dev` and `cf build`.
 
    </CliVariant>
    </CliVariants>
@@ -275,7 +275,7 @@ To access existing R2 data from a locally running Worker, use a [remote binding]
    <CliVariant cli="cf">
 
    ```sh
-   cf dev --mode development
+   cf dev --mode remote
    ```
 
    </CliVariant>
@@ -294,7 +294,7 @@ To return to local simulation, stop the server and start it without the developm
 </CliVariant>
 <CliVariant cli="cf">
 
-To return to local simulation, stop the server and run `cf dev` without `--mode development`.
+To return to local simulation, stop the server and run `cf dev` without `--mode remote`.
 
 </CliVariant>
 </CliVariants>
@@ -378,9 +378,9 @@ This also applies when Vite uses a custom `persistState.path`. For instructions 
 </CliVariant>
 <CliVariant cli="cf">
 
-By default, `cf dev` persists local objects across sessions in `.cloudflare/state` next to `cloudflare.config.ts`. To change the directory, pass `--persist-to` to `cf dev`.
+By default, `cf dev` and `--local` commands persist local objects across sessions in `.cloudflare/state` next to `cloudflare.config.ts`. To change the persistence directory for `cf dev`, set [`persistState`](/workers/vite-plugin/reference/api/#interface-pluginconfig) (for example, `cloudflare({ persistState: { path: "./local-state" } })`) in `vite.config.ts`.
 
-Commands that populate local data must use the **same persistence directory** as the development server. For example, if you start `cf dev` with `--persist-to ./local-state`, upload to that directory too:
+Commands that populate local data must use the **same persistence directory** as the development server. For example, if you configure `persistState: { path: "./local-state" }`, pass `--persist-to` to `cf r2 objects` commands too:
 
 ```sh
 cf r2 objects put hello.txt --bucket-name my-bucket --file ./hello.txt --local --persist-to ./local-state
