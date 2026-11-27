@@ -67,9 +67,9 @@ When the producer Worker sends messages to the queue, the auxiliary consumer Wor
 [Consumer concurrency](/queues/configuration/consumer-concurrency/) is not supported while running locally.
 :::
 
-## Known Issues
+## Known issues
 
-- Queues are not supported as [remote bindings](/workers/local-development/#remote-bindings) (`dev: { remote: true }`).
+- Queue producer bindings support [remote bindings](/workers/local-development/#remote-bindings) (`dev: { remote: true }` on `bindings.queue()`), allowing your locally running Worker to send messages to a deployed queue. Queue consumers (`triggers.queue()`) only consume from locally simulated queues during `cf dev`.
 
 </TabItem>
 <TabItem label="Wrangler">
@@ -139,7 +139,7 @@ When the producer Worker sends messages to the queue, the consumer Worker is aut
 [Consumer concurrency](/queues/configuration/consumer-concurrency/) is not supported while running locally.
 :::
 
-## Known Issues
+## Known issues
 
 - Queue producer bindings send to the local queue even if you set `remote: true`.
 - Queues does not support Wrangler remote mode (`wrangler dev --remote`).
