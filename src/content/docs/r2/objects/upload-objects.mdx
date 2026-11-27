@@ -9,12 +9,14 @@ products:
 ---
 
 import {
-	Steps,
-	Tabs,
-	TabItem,
-	Render,
+	CliVariant,
+	CliVariants,
 	DashButton,
 	LinkCard,
+	Render,
+	Steps,
+	TabItem,
+	Tabs,
 	TypeScriptExample,
 } from "~/components";
 
@@ -811,7 +813,10 @@ rclone ls r2:bucket_name
 
 For more information, refer to our [rclone example](/r2/examples/rclone/).
 
-### Wrangler
+### CLI
+
+<CliVariants>
+<CliVariant cli="wrangler">
 
 :::note
 
@@ -826,6 +831,26 @@ wrangler r2 object put test-bucket/image.png --file=image.png
 ```
 
 You can set the `Content-Type` (MIME type), `Content-Disposition`, `Cache-Control` and other HTTP header metadata through optional flags.
+
+</CliVariant>
+<CliVariant cli="cf">
+
+:::note
+
+`cf r2 objects put` uploads one object at a time through the Cloudflare REST API. For large files or bulk uploads, use [rclone](/r2/examples/rclone/) or another [S3-compatible](/r2/api/s3/) tool.
+
+:::
+
+Use the [Cloudflare CLI (`cf`)](/cf/get-started/) to upload objects with [`cf r2 objects put`](/r2/reference/cli-commands/#cf-r2-objects-put):
+
+```sh
+cf r2 objects put image.png --bucket-name test-bucket --file image.png
+```
+
+You can set the MIME type with `--content-type` and override the bucket's default storage class with `--cf-r2-storage-class`. Commands operate on your remote bucket by default; pass `--local` to upload to local development storage instead.
+
+</CliVariant>
+</CliVariants>
 
 ## Multipart upload details
 
