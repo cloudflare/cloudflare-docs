@@ -99,7 +99,7 @@ Returned cursor and `raw()` iterator iterate over the same query results:
   console.log(cursor.toArray()); // prints [{ artistid: 456, artistname: 'Bob' },{ artistid: 789, artistname: 'Charlie' }]
 ```
 
-`sql.exec().rowsRead()`:
+Read `cursor.rowsRead` (a read-only property on `SqlStorageCursor`, updated as you consume the cursor):
 ```ts
   let cursor = this.sql.exec("SELECT * FROM artist;");
   cursor.next()
