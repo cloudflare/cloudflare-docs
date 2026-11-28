@@ -103,7 +103,7 @@ this.ctx.container.start({
 #### Parameters
 
 - `options` (`object`, conditionally required): Startup options. Required for applications that use the `durable_object` scheduling policy and optional for applications that use the `default` scheduling policy.
-  - `env` (`Record<string, string>`, optional): Environment variables to pass to the container. Processes started with [`exec()`](#exec) do not receive these variables, except `PATH`.
+  - `env` (`Record<string, string>`, optional): Environment variables to pass to the container. In production, processes that you start with [`exec()`](#exec) do not receive these variables, except `PATH`.
   - `entrypoint` (`string[]`, optional): Command and arguments to run in the container.
   - `enableInternet` (`boolean`, optional): Whether to allow outbound Internet access. Defaults to `false`.
   - `image` (`string`, conditionally required) <Badge text="durable_object policy only" variant="note" size="small" />: Image reference to start. Required unless you pass `containerSnapshot`. Pass the [`cloudflare/debian-trixie` managed image](/containers/guides/image-management/#use-the-cloudflare-managed-image) or a value from [`ctx.container.images`](#images).
@@ -196,7 +196,7 @@ export class MyDurableObject extends DurableObject<Env> {
   - `stdout` (`"pipe" | "ignore"`, optional, default `"pipe"`): Captures or discards standard output.
   - `stderr` (`"pipe" | "ignore" | "combined"`, optional, default `"pipe"`): Captures, discards, or merges standard error into standard output. The `"combined"` value requires `stdout: "pipe"`. Combined output does not guarantee ordering between its source streams.
   - `cwd` (`string`, optional): Working directory for the process.
-  - `env` (`Record<string, string>`, optional): Environment variables for the process. Other variables from `start()` or the image are not inherited, except for `PATH`. Unless overridden here, `PATH` uses the container's startup value, including any override passed to `start()`.
+  - `env` (`Record<string, string>`, optional): Environment variables for the process. In production, the process inherits only `PATH` from `start()` or the image. Unless you override `PATH` here, it uses the container's startup value, including any override you pass to `start()`. Local Docker development can inherit other variables. Pass values here to use them in both environments.
   - `user` (`string`, optional): Linux user and optional group for the process, as `user[:group]`. Each value can be a name or numeric ID. When omitted, the process runs as the image user.
   - `signal` (`AbortSignal`, optional): Aborting the signal sends `SIGKILL` to the process. An already-aborted signal makes `exec()` throw an `AbortError`.
   - `pty` (`boolean | { cols?: number; rows?: number }`, optional): Runs the process attached to a pseudo-terminal. `true` uses 80 columns and 24 rows.
