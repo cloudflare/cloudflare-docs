@@ -24,7 +24,7 @@ Does the response have a `Cf-Resized` header? If not, then resizing has not been
 
 ## Error responses from resizing
 
-When resizing fails, the response body contains an error message explaining the reason, as well as the `Cf-Resized` header containing `err=code`:
+When a URL transformation fails, the response body explains the error and the `Cf-Resized` header contains `err=code`. The [Images binding](/images/optimization/binding/) throws an `ImagesError` with a numeric `code`.
 
 - 9401 — The required arguments in `{cf:image{…}}` options are missing or are invalid. Try again. Refer to [Fetch options](/images/optimization/features/#parameters) for supported arguments.
 - 9402 — The image was too large or the connection was interrupted. Refer to [Supported formats and limitations](/images/get-started/limits/) for more information.
@@ -34,7 +34,7 @@ When resizing fails, the response body contains an error message explaining the 
 - 9404 — The image does not exist on the origin server or the URL used to resize the image is wrong. Verify the image exists and check the URL.
 - 9408 — The origin server returned an HTTP [4xx](/support/troubleshooting/http-status-codes/4xx-client-error/) status code and may be denying access to the image. Confirm your image settings and try again.
 - 9509 — The origin server returned an HTTP [5xx](/support/troubleshooting/http-status-codes/cloudflare-5xx-errors/) status code. This is most likely a problem with the origin server-side software, not the resizing.
-- 9412 — The origin server returned a non-image, for example, an HTML page. This usually happens when an invalid URL is specified or server-side software has printed an error or presented a login page.
+- 9412 — Images did not recognize the input as an image. For URL transformations, check that your origin returns an image rather than an error or login page. For [`.info()`](/images/optimization/binding/#infostream), check that your stream contains bytes in a supported image format.
 - 9413 — The image exceeds the maximum image area of 100 megapixels. Use a smaller image and try again.
 - 9420 — The origin server redirected to an invalid URL. Confirm settings at your origin and try again.
 - 9421 — The origin server redirected too many times. Confirm settings at your origin and try again.
