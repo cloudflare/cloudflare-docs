@@ -87,8 +87,8 @@ An object containing properties that you want to apply to the request.
 
 * `redirect` <Type text="string" /> <MetaInfo text="optional" />
 
-  * How `fetch()` handles redirect responses (`301`, `302`, `303`, `307`, and `308`), following the [WHATWG Fetch Standard](https://fetch.spec.whatwg.org/#requestredirect): `follow` follows the redirect, `manual` returns the redirect response, and `error` rejects with a `TypeError` without contacting the redirect destination (even if the response has no `Location` header). Non-redirect `3xx` responses, such as `304 Not Modified`, resolve normally. New requests default to `follow`, while incoming requests from clients default to `manual`.
-  * The `error` mode is enabled by default for compatibility dates on or after `2026-12-22`. For earlier dates, add the [`fetch_redirect_error`](/workers/configuration/compatibility-flags/#reject-redirects-in-fetch) compatibility flag. When disabled, `new Request(url, { redirect: "error" })` throws a `TypeError` immediately and `fetch(url, { redirect: "error" })` rejects before sending a request. Refer to [Redirect handling](#redirect-handling) for mode comparisons and web-standard differences.
+  * How `fetch()` handles redirect responses: `follow`, `manual`, or `error`. If you pass a URL, the default is `follow`. If you pass an existing `Request`, the new request keeps its redirect mode unless you override it.
+  * Workers enables `error` by default for compatibility dates on or after `2026-12-22`. For earlier dates, add the [`fetch_redirect_error`](/workers/configuration/compatibility-flags/#reject-redirects-in-fetch) compatibility flag. Without `error` support, `new Request(url, { redirect: "error" })` throws a `TypeError` immediately and `fetch(url, { redirect: "error" })` rejects before sending a request. Refer to [Redirect handling](#redirect-handling) for mode comparisons and differences from browser Fetch.
 
 * `signal` AbortSignal optional
   * If provided, the request can be canceled by triggering an abort on the corresponding `AbortController`.
@@ -254,7 +254,7 @@ All properties of an incoming `Request` object (the request you receive from the
 
   :::caution
 
-  If the response is a redirect and the redirect mode is set to `follow`, sensitive headers such as `Cookie`, `X-API-Key`, and application-specific headers are forwarded to the redirect destination, even across origins. (For compatibility dates on or after `2025-09-01`, the [`strip_authorization_on_cross_origin_redirect`](/workers/configuration/compatibility-flags/#strip-authorization-header-on-cross-origin-redirects) flag removes `Authorization` on cross-origin redirects, but same-origin redirects and other sensitive headers are still forwarded.) Set `redirect: "error"` to reject redirects without sending a request to the destination, or set `redirect: "manual"` to inspect the response and enforce your own redirect policy. Incoming requests from clients default to `manual`, so this applies to outbound `fetch()` requests constructed by a Worker.
+  If the response is a redirect and the redirect mode is set to `follow`, sensitive headers such as `Cookie`, `X-API-Key`, and application-specific headers are forwarded to the redirect destination, even across origins. (For compatibility dates on or after `2025-09-01`, the [`strip_authorization_on_cross_origin_redirect`](/workers/configuration/compatibility-flags/#strip-authorization-header-on-cross-origin-redirects) flag removes `Authorization` on cross-origin redirects, but same-origin redirects and other sensitive headers are still forwarded.) Set `redirect: "error"` to reject redirects without sending a request to the destination, or set `redirect: "manual"` to inspect the response and enforce your own redirect policy. Incoming requests use `manual`. If you pass one to `fetch()`, this warning applies only if you override its redirect mode to `follow`.
   :::
 
 * `method` string read-only
@@ -536,17 +536,19 @@ Incoming `Request` objects passed to the [`fetch()` handler](/workers/runtime-ap
 
 ### Redirect handling
 
-Outbound requests created with `new Request()` or `fetch()` follow the [WHATWG Fetch Standard](https://fetch.spec.whatwg.org/#requestredirect): they default to `"follow"` and support all three standard redirect modes (`"follow"`, `"manual"`, and `"error"` when [`fetch_redirect_error`](/workers/configuration/compatibility-flags/#reject-redirects-in-fetch) is enabled). This allows Fetch wrappers, SDKs, and libraries written for browsers, Node.js, Deno, or Bun to run in Workers with consistent redirect behavior.
+Workers supports the three redirect modes from the [WHATWG Fetch Standard](https://fetch.spec.whatwg.org/#requestredirect): `follow`, `manual`, and `error`. The [`fetch_redirect_error`](/workers/configuration/compatibility-flags/#reject-redirects-in-fetch) compatibility flag controls `error` support.
 
-The table summarizes how each redirect mode behaves and when to use it:
+If you pass a URL to `fetch()` or `new Request()`, the default is `follow`. If you pass an existing `Request`, both use its redirect mode unless you override it. An incoming `Request` passed to a [`fetch()` handler](/workers/runtime-apis/handlers/fetch/) uses `manual`, so `fetch(request)` returns the origin's redirect response without following it.
 
-| Mode     | Behavior on redirect (`301`, `302`, `303`, `307`, `308`)               | Typical use cases                                                                                                                     |
-| -------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `follow` | Automatically follows redirects and returns the final response         | Fetching public web pages or endpoints where redirects are expected                                                                   |
-| `manual` | Returns the raw `3xx` response without following it                    | Proxying responses to clients, inspecting `Location`, or validating each hop against an allowlist                                     |
-| `error`  | Rejects with a `TypeError` without contacting the redirect destination | Authenticated API calls, OAuth token exchanges, server-side request forgery (SSRF) protection for user-supplied URLs, and strict APIs |
+| Mode     | Behavior on redirect (`301`, `302`, `303`, `307`, `308`)                                         | Typical use cases                                                                                                |
+| -------- | ------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
+| `follow` | Attempts to follow `Location`. If the header is missing, returns the redirect response.          | Fetching public web pages or endpoints where you expect redirects                                                |
+| `manual` | Returns the redirect response without following it.                                              | Proxying responses to clients, inspecting `Location`, or validating each hop against an allowlist                |
+| `error`  | Rejects with a `TypeError` without contacting the redirect destination, even without `Location`. | Authenticated API calls, OAuth token exchanges, or blocking redirect hops after you validate a user-supplied URL |
 
-Workers intentionally differs from browser Fetch in two redirect behaviors. First, an incoming `Request` passed to a [`fetch()` handler](/workers/runtime-apis/handlers/fetch/) has `redirect` set to `"manual"` rather than `"follow"`, so when a Worker proxies an incoming request to an origin, the origin's redirect response is returned to the client instead of being followed transparently by the Worker. Second, in browsers `redirect: "manual"` produces an `opaqueredirect` response with status `0` that hides the status code and `Location` header, whereas in Workers `"manual"` returns the actual `3xx` status and headers so your Worker can inspect or forward them. If you share code across browsers and Workers and want identical fail-closed behavior in both environments, use `redirect: "error"`.
+Other `3xx` responses, such as `304 Not Modified`, do not trigger redirect handling.
+
+When a browser receives a redirect in `manual` mode, it returns an `opaqueredirect` response with status `0` and no response headers. Workers returns the actual status and headers so you can inspect or forward them. Use `redirect: "error"` if you want your code to reject redirects in both browsers and Workers.
 
 ---
 

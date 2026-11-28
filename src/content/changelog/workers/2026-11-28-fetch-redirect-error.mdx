@@ -8,14 +8,14 @@ import { TypeScriptExample, WranglerConfig } from "~/components";
 
 Cloudflare Workers now supports `redirect: "error"` in [`fetch()`](/workers/runtime-apis/fetch/) and [`Request`](/workers/runtime-apis/request/), completing support for all three redirect modes defined by the [WHATWG Fetch Standard](https://fetch.spec.whatwg.org/#requestredirect): `follow`, `manual`, and `error`.
 
-When a request uses `redirect: "error"` and the server responds with a redirect status (`301`, `302`, `303`, `307`, or `308`), `fetch()` rejects with a `TypeError` instead of contacting the redirect destination. Non-redirect `3xx` responses, such as `304 Not Modified`, resolve normally.
+When the server responds with a redirect status (`301`, `302`, `303`, `307`, or `308`), `fetch()` with `redirect: "error"` rejects with a `TypeError` without contacting the redirect destination. It rejects even if the response has no `Location` header. Non-redirect `3xx` responses, such as `304 Not Modified`, resolve normally.
 
 Use `redirect: "error"` to:
 
 - **Protect credentials and secrets**: Fail closed on OAuth token exchanges, signed webhooks, and API calls carrying sensitive headers (such as `Cookie`, `X-API-Key`, or `Authorization`) so redirects cannot forward headers to another destination.
-- **Prevent server-side request forgery (SSRF) redirect hops**: Ensure requests to validated user-supplied URLs (such as webhook targets, link previews, or feed fetchers) cannot be redirected to unvalidated hosts.
+- **Prevent server-side request forgery (SSRF) redirect hops**: After you validate a user-supplied URL, block redirects to unvalidated hosts. This applies to webhook targets, link previews, and feed fetchers.
 - **Enforce strict API contracts**: Catch unexpected redirects (such as an upstream API redirecting to an HTML sign-in page) immediately instead of following them, consuming extra subrequests, and failing later during response parsing.
-- **Share code across runtimes**: Run libraries, SDKs, and Node.js-tested fetch wrappers unchanged across browsers, Node.js, Deno, Bun, and Workers without branching around missing `redirect: "error"` support or browser `opaqueredirect` behavior in `manual` mode.
+- **Share code across runtimes**: Use the same `redirect: "error"` option in Workers and browsers when your code needs to reject redirects.
 
 <TypeScriptExample filename="src/index.ts">
 
@@ -56,6 +56,6 @@ compatibility_flags = ["fetch_redirect_error"]
 
 </WranglerConfig>
 
-For compatibility dates on or after `2026-12-22`, add `no_fetch_redirect_error` to opt out. The default redirect mode remains `follow` for newly constructed [`Request`](/workers/runtime-apis/request/) objects and `manual` for incoming requests.
+For compatibility dates on or after `2026-12-22`, add `no_fetch_redirect_error` to opt out. If you pass a URL to `fetch()` or `new Request()`, the default is `follow`. If you pass an existing `Request`, both use its redirect mode unless you override it. Incoming requests use `manual`.
 
 For more information, refer to [Redirect handling](/workers/runtime-apis/request/#redirect-handling) and the [`fetch_redirect_error` compatibility flag](/workers/configuration/compatibility-flags/#reject-redirects-in-fetch).

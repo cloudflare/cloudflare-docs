@@ -89,7 +89,9 @@ class Default(WorkerEntrypoint):
       \_ For `no-cache`, requests to origins not hosted by Cloudflare are forced to revalidate with
       the origin before responding.
   - `redirect` `'follow' | 'manual' | 'error'` optional
-    - Controls how `fetch()` handles redirect responses (`301`, `302`, `303`, `307`, and `308`): `follow` (default) follows redirects, `manual` returns the redirect response, and `error` rejects with a `TypeError` without contacting the redirect destination. `error` is enabled by default for compatibility dates on or after `2026-12-22`, or earlier with the [`fetch_redirect_error`](/workers/configuration/compatibility-flags/#reject-redirects-in-fetch) compatibility flag. Refer to [Redirect handling](/workers/runtime-apis/request/#redirect-handling) for details.
+    - Controls how `fetch()` handles redirect responses (`301`, `302`, `303`, `307`, and `308`). With `follow`, `fetch()` attempts to follow `Location` if the header is present and returns the redirect response otherwise. With `manual`, it returns the redirect response without following it. With `error`, it rejects with a `TypeError` without contacting the redirect destination, even if the response has no `Location` header.
+    - If you pass a URL, the default is `follow`. If you pass an existing `Request`, `fetch()` uses its redirect mode unless you override it.
+    - Workers enables `error` by default for compatibility dates on or after `2026-12-22`. To use it on earlier dates, add the [`fetch_redirect_error`](/workers/configuration/compatibility-flags/#reject-redirects-in-fetch) compatibility flag. Refer to [Redirect handling](/workers/runtime-apis/request/#redirect-handling) for details.
   - An object that defines the content and behavior of the request. Refer to [`Request` options](/workers/runtime-apis/request/#options) for all supported properties.
 
 Cache Rules can also affect `fetch()` requests to external APIs. Refer to [Workers and Cache Rules](/cache/interaction-cloudflare-products/workers-cache-rules/) for precedence and compatibility requirements.
