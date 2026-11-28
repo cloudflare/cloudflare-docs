@@ -1,0 +1,22 @@
+{
+	"name": "revocable-multipart-uploads",
+	"private": true,
+	"type": "module",
+	"engines": {
+		"node": "^22.23.0 || ^24.22.0 || ^26.12.0"
+	},
+	"scripts": {
+		"dev": "cf dev",
+		"build": "cf build",
+		"deploy": "cf deploy",
+		"typecheck": "cf workers types && tsc",
+		"demo": "node --env-file=.dev.vars demo.mjs",
+		"test": "node --env-file=.dev.vars --test upload.test.mjs"
+	},
+	"devDependencies": {
+		"@cloudflare/vite-plugin": "2.0.0-rc.6",
+		"cf": "1.0.0-rc.6",
+		"typescript": "7.0.2",
+		"vite": "8.2.6"
+	}
+}

@@ -1,0 +1,17 @@
+{
+	"compilerOptions": {
+		"target": "ES2024",
+		"lib": ["ES2024"],
+		"module": "preserve",
+		"strict": true,
+		"noEmit": true,
+		"allowImportingTsExtensions": true,
+		"skipLibCheck": true
+	},
+	"include": [
+		"src",
+		"cloudflare.config.ts",
+		"vite.config.ts",
+		".cloudflare/types"
+	]
+}
