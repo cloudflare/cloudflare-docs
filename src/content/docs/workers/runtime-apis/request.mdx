@@ -87,7 +87,8 @@ An object containing properties that you want to apply to the request.
 
 * `redirect` <Type text="string" /> <MetaInfo text="optional" />
 
-  * The redirect mode to use: `follow` or `manual`. The default for a new `Request` object is `follow`. Note, however, that the incoming `Request` property of a `FetchEvent` will have redirect mode `manual`. Workers does not implement the `error` mode from the Fetch standard: passing `redirect: "error"` throws a `TypeError` as soon as the `Request` is constructed (including inside `fetch(url, init)`), before any request is sent. Use `manual` and check the status code of the returned response instead.
+  * How `fetch()` handles a redirect: `follow` follows it, `manual` returns the redirect response, and `error` rejects with a `TypeError` without following it. New requests default to `follow`. Incoming requests from clients use `manual`.
+  * The `error` mode is available by default for compatibility dates on or after December 22, 2026. For earlier dates, enable [`fetch_redirect_error`](/workers/configuration/compatibility-flags/#reject-redirects-in-fetch). With the feature disabled, `new Request(url, { redirect: "error" })` throws a `TypeError` and `fetch(url, { redirect: "error" })` rejects before sending a request.
 
 * `signal` AbortSignal optional
   * If provided, the request can be canceled by triggering an abort on the corresponding `AbortController`.
@@ -262,7 +263,7 @@ All properties of an incoming `Request` object (the request you receive from the
 
 * `redirect` string read-only
 
-  * The redirect mode to use: `follow` or `manual`. The `fetch` method will automatically follow redirects if the redirect mode is set to `follow`. If set to `manual`, the `3xx` redirect response will be returned to the caller as-is. The `error` mode from the Fetch standard is not implemented in Workers, and passing it throws a `TypeError` when the `Request` is constructed. The default for a new `Request` object is `follow`. Note, however, that the incoming `Request` property of a `FetchEvent` will have redirect mode `manual`.
+  * The request's redirect mode: `follow`, `manual`, or, when [supported by the Worker's compatibility settings](/workers/configuration/compatibility-flags/#reject-redirects-in-fetch), `error`. For example, `new Request(url).redirect` returns `"follow"`.
 
 * `signal` AbortSignal read-only
   * The `AbortSignal` corresponding to this request. For compatibility dates on or after November 17, 2026, the signal fires an `abort` event when the client disconnects. For earlier dates, add the [`enable_request_signal`](/workers/configuration/compatibility-flags/#enable-requestsignal-for-incoming-requests) compatibility flag. You can listen for the event to perform cleanup tasks or write logs before your Worker's invocation ends. Use `disable_request_signal` to opt out.

@@ -1,0 +1,21 @@
+---
+title: Reject redirects in Workers fetch requests
+description: Use the error redirect mode to reject a redirect without sending a request to its destination.
+date: 2026-11-28
+---
+
+import { TypeScriptExample } from "~/components";
+
+Use `redirect: "error"` when an outbound request should reach only the URL you specified. If the server returns a redirect, `fetch()` rejects with a `TypeError` instead of contacting the redirect destination.
+
+<TypeScriptExample>
+
+```ts
+const response = await fetch("https://api.example.com/data", {
+	redirect: "error",
+});
+```
+
+</TypeScriptExample>
+
+This mode is enabled by default for compatibility dates on or after December 22, 2026. Workers on earlier dates can opt in with [`fetch_redirect_error`](/workers/configuration/compatibility-flags/#reject-redirects-in-fetch). The default redirect mode for a new [`Request`](/workers/runtime-apis/request/) remains `follow`.
