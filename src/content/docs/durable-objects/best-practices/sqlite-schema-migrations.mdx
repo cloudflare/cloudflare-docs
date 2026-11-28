@@ -1,0 +1,299 @@
+---
+title: SQLite schema migrations
+description: Version and apply SQLite schema changes inside each Durable Object safely across deployments, dormant instances, and rollbacks.
+pcx_content_type: concept
+sidebar:
+  order: 4
+products:
+  - durable-objects
+---
+
+import { Steps, TypeScriptExample } from "~/components";
+
+Each SQLite-backed Durable Object instance owns a private SQLite database. When your tables or indexes change, your Durable Object code upgrades the schema inside each instance.
+
+## How SQLite schema migrations work
+
+[Durable Object class exports](/durable-objects/reference/durable-objects-migrations/) and the legacy [`migrations` array](/durable-objects/reference/durable-object-class-migrations-legacy/) manage Durable Object classes at deploy time — creating, renaming, deleting, or transferring namespaces. Neither changes the SQLite tables, columns, or indexes inside existing instances.
+
+Because a namespace can contain millions of independent Durable Objects, Cloudflare does not run SQL migrations across every instance during `wrangler deploy`. Instead, each Durable Object applies pending schema changes lazily when it starts on the new Worker version, before handling requests or alarms.
+
+Dormant objects can stay inactive across several deployments before waking up. Always append new numbered migrations rather than editing or removing steps that have already shipped, so every object can catch up on all missed versions in order.
+
+## Version and apply schema changes
+
+Track the schema version in a table inside the database, such as `_sql_schema_migrations`. Wrap each migration step in its own [`ctx.storage.transactionSync()`](/durable-objects/api/sqlite-storage-api/#transactionsync) call together with inserting its version row. If a statement throws, the transaction rolls back both the schema change and the version record so the object can retry the migration on its next activation.
+
+:::note
+Durable Objects SQLite storage does not support `PRAGMA user_version`. Track the schema version in a table or use a migration library.
+:::
+
+In this example, version 1 creates the `messages` table and an index, and version 2 adds the `edited_at` column. A new object runs both steps. An existing object that already ran version 1 runs only version 2.
+
+<TypeScriptExample filename="src/index.ts">
+```ts
+import { DurableObject } from "cloudflare:workers";
+
+export interface Env {
+	CHAT_ROOM: DurableObjectNamespace<ChatRoom>;
+}
+
+export class ChatRoom extends DurableObject<Env> {
+	constructor(ctx: DurableObjectState, env: Env) {
+		super(ctx, env);
+		this.migrate();
+	}
+
+	private migrate(): void {
+		const sql = this.ctx.storage.sql;
+		sql.exec(`
+			CREATE TABLE IF NOT EXISTS _sql_schema_migrations (
+				id INTEGER PRIMARY KEY,
+				applied_at TEXT NOT NULL DEFAULT (datetime('now'))
+			);
+		`);
+
+		const { version } = sql
+			.exec<{ version: number }>(
+				"SELECT COALESCE(MAX(id), 0) AS version FROM _sql_schema_migrations",
+			)
+			.one();
+
+		if (version < 1) {
+			this.ctx.storage.transactionSync(() => {
+				sql.exec(`
+					CREATE TABLE IF NOT EXISTS messages (
+						id INTEGER PRIMARY KEY AUTOINCREMENT,
+						user_id TEXT NOT NULL,
+						content TEXT NOT NULL,
+						created_at INTEGER NOT NULL
+					);
+					CREATE INDEX IF NOT EXISTS idx_messages_created_at ON messages(created_at);
+					INSERT INTO _sql_schema_migrations (id) VALUES (1);
+				`);
+			});
+		}
+
+		if (version < 2) {
+			this.ctx.storage.transactionSync(() => {
+				sql.exec(`
+					ALTER TABLE messages ADD COLUMN edited_at INTEGER;
+					INSERT INTO _sql_schema_migrations (id) VALUES (2);
+				`);
+			});
+		}
+	}
+}
+```
+</TypeScriptExample>
+
+## Constructor timing and failure behavior
+
+`ctx.storage.sql.exec()` and `ctx.storage.transactionSync()` are synchronous and do not yield the event loop. Run pure SQLite schema migrations directly in the constructor — you do not need [`blockConcurrencyWhile()`](/durable-objects/api/state/#blockconcurrencywhile).
+
+Use `blockConcurrencyWhile()` in the constructor only when a migration must `await` asynchronous operations, such as migrating existing key-value storage entries into SQLite tables or reading external state.
+
+Throwing an uncaught exception in the constructor or inside `blockConcurrencyWhile()` terminates and resets the instance. Transient failures retry on the next request, but a deterministic failure (such as invalid SQL or a failed checksum check) blocks the object from opening until you deploy a fix.
+
+Callbacks passed to `blockConcurrencyWhile()` also time out and reset the object after 30 seconds. Keep asynchronous initialization short, and move large data backfills into an alarm or incremental handler.
+
+## Defer migrations until first write
+
+Creating a stub with `getByName()` does not allocate storage, but calling any method activates the object and runs its constructor. Running `CREATE TABLE IF NOT EXISTS _sql_schema_migrations` unconditionally in the constructor writes to SQLite on every activation — even on a read-only lookup for an ID that was never created, or an alarm that fires after [`deleteAll()`](/durable-objects/api/sqlite-storage-api/#deleteall).
+
+Because a Durable Object ceases to exist only when its [storage is empty](/durable-objects/best-practices/access-durable-objects-storage/#remove-a-durable-objects-storage), writing in the constructor allocates storage for objects that would otherwise remain empty.
+
+If your application reads nonexistent IDs without creating them or clears instances with `deleteAll()`, defer migrations out of the constructor:
+
+- Call `ensureMigrated()` at the start of write methods, guarded by an in-memory flag so migrations run at most once per activation.
+- Query `sqlite_schema` for your tracking table and core application tables on read-only methods. Return an empty or not-found result if none exist, or call `ensureMigrated()` if any exist so older instances — including objects created before you added a tracking table — upgrade before reading new columns.
+- Reset the in-memory flag after calling `deleteAll()`.
+
+<TypeScriptExample filename="src/lazy-migrations.ts">
+```ts
+import { DurableObject } from "cloudflare:workers";
+
+export interface Env {
+	CHAT_ROOM: DurableObjectNamespace<ChatRoom>;
+}
+
+type MessageRow = {
+	id: number;
+	content: string;
+	edited_at: number | null;
+};
+
+export class ChatRoom extends DurableObject<Env> {
+	private migrated = false;
+
+	private hasInitializedTables(): boolean {
+		const rows = this.ctx.storage.sql
+			.exec<{ name: string }>(
+				"SELECT name FROM sqlite_schema WHERE type = 'table' AND name IN ('_sql_schema_migrations', 'messages')",
+			)
+			.toArray();
+		return rows.length > 0;
+	}
+
+	private ensureMigrated(): void {
+		if (this.migrated) {
+			return;
+		}
+		this.migrate();
+		this.migrated = true;
+	}
+
+	async getMessages(): Promise<MessageRow[]> {
+		if (!this.migrated && !this.hasInitializedTables()) {
+			return [];
+		}
+		this.ensureMigrated();
+		return this.ctx.storage.sql
+			.exec<MessageRow>(
+				"SELECT id, content, edited_at FROM messages ORDER BY created_at DESC",
+			)
+			.toArray();
+	}
+
+	async addMessage(userId: string, content: string): Promise<void> {
+		this.ensureMigrated();
+		this.ctx.storage.sql.exec(
+			"INSERT INTO messages (user_id, content, created_at) VALUES (?, ?, ?)",
+			userId,
+			content,
+			Date.now(),
+		);
+	}
+
+	async clearRoom(): Promise<void> {
+		await this.ctx.storage.deleteAll();
+		this.migrated = false;
+	}
+
+	private migrate(): void {
+		// Apply pending SQLite migrations inside ctx.storage.transactionSync()
+	}
+}
+```
+</TypeScriptExample>
+
+## Ship schema changes safely
+
+Code updates propagate globally in an eventually consistent manner, and [gradual deployments](/workers/versions-and-deployments/gradual-deployments/with-durable-objects/) run two Worker versions at the same time. Refer to [Code updates](/durable-objects/platform/known-issues/#code-updates) for how version overlap affects callers and objects.
+
+:::caution
+Rolling back with [`wrangler rollback`](/workers/versions-and-deployments/rollbacks/) reverts Worker code, not Durable Object storage. Any instance that already activated on the newer version keeps its migrated SQLite schema after a rollback.
+:::
+
+Use an expand-and-contract workflow so the previous Worker version can still read and write if you roll back:
+
+<Steps>
+1. **Expand the schema.** Add new tables, nullable columns, or columns with a `DEFAULT` value in a new migration. Keep existing columns in place so older code continues to work against migrated databases.
+2. **Deploy application changes.** Update your code to write to the new schema and handle rows written by the previous version. Verify the rollout before removing old fields.
+3. **Contract in a later deployment.** Once the previous Worker version is no longer serving traffic and you no longer need to roll back to it, add a follow-up migration to drop unused columns or tables.
+</Steps>
+
+If an individual object needs its database restored to an earlier state, use [Point-in-Time Recovery (PITR)](/durable-objects/api/sqlite-storage-api/#pitr-point-in-time-recovery-api). PITR restores one Durable Object at a time rather than rolling back an entire namespace.
+
+## Test migrations
+
+Test both a new object starting from an empty database and an existing object upgrading from an earlier schema with data. With `@cloudflare/vitest-plugin`, use `runInDurableObject()` to seed an older schema and `evictDurableObject()` to tear down the in-memory instance so the next call re-runs the constructor against the seeded database.
+
+<TypeScriptExample filename="test/chat-room-migrations.test.ts">
+```ts
+import { env } from "cloudflare:workers";
+import { evictDurableObject, runInDurableObject } from "cloudflare:test";
+import { describe, expect, it } from "vitest";
+
+describe("ChatRoom SQLite migrations", () => {
+	it("initializes a new object to the latest version", async () => {
+		const stub = env.CHAT_ROOM.getByName("new-room");
+
+		await runInDurableObject(stub, async (_instance, state) => {
+			const { version } = state.storage.sql
+				.exec<{ version: number }>(
+					"SELECT COALESCE(MAX(id), 0) AS version FROM _sql_schema_migrations",
+				)
+				.one();
+			expect(version).toBe(2);
+
+			state.storage.sql.exec(
+				"INSERT INTO messages (user_id, content, created_at, edited_at) VALUES (?, ?, ?, ?)",
+				"user-1",
+				"hello",
+				1700000000,
+				1700000060,
+			);
+			const row = state.storage.sql
+				.exec<{ edited_at: number | null }>(
+					"SELECT edited_at FROM messages WHERE user_id = ?",
+					"user-1",
+				)
+				.one();
+			expect(row.edited_at).toBe(1700000060);
+		});
+	});
+
+	it("upgrades an existing v1 object without losing data", async () => {
+		const stub = env.CHAT_ROOM.getByName("existing-room");
+
+		// Reset storage to the v1 schema and seed an existing row
+		await runInDurableObject(stub, async (_instance, state) => {
+			await state.storage.deleteAll();
+			state.storage.sql.exec(`
+				CREATE TABLE _sql_schema_migrations (
+					id INTEGER PRIMARY KEY,
+					applied_at TEXT NOT NULL DEFAULT (datetime('now'))
+				);
+				CREATE TABLE messages (
+					id INTEGER PRIMARY KEY AUTOINCREMENT,
+					user_id TEXT NOT NULL,
+					content TEXT NOT NULL,
+					created_at INTEGER NOT NULL
+				);
+				INSERT INTO _sql_schema_migrations (id) VALUES (1);
+				INSERT INTO messages (user_id, content, created_at)
+				VALUES ('user-1', 'hello', 1700000000);
+			`);
+		});
+
+		// Evict the instance so the next access re-runs the constructor
+		await evictDurableObject(stub);
+
+		await runInDurableObject(stub, async (_instance, state) => {
+			const { version } = state.storage.sql
+				.exec<{ version: number }>(
+					"SELECT COALESCE(MAX(id), 0) AS version FROM _sql_schema_migrations",
+				)
+				.one();
+			expect(version).toBe(2);
+
+			const row = state.storage.sql
+				.exec<{ content: string; edited_at: number | null }>(
+					"SELECT content, edited_at FROM messages WHERE user_id = ?",
+					"user-1",
+				)
+				.one();
+			expect(row).toEqual({ content: "hello", edited_at: null });
+		});
+	});
+});
+```
+</TypeScriptExample>
+
+For Vitest configuration and test helpers, refer to [Testing Durable Objects](/durable-objects/examples/testing-with-durable-objects/).
+
+## Libraries and ORMs
+
+You can use a library to generate, track, and apply SQLite schema migrations instead of writing a migration runner yourself:
+
+- [`durable-utils`](https://github.com/lambrospetrou/durable-utils#sqlite-schema-migrations): Provides a `SQLSchemaMigrations` helper that tracks executed migrations in storage and in memory.
+- [`@cloudflare/actors` storage utilities](https://github.com/cloudflare/actors/blob/main/packages/storage/src/sql-schema-migrations.ts): Provides a reference implementation of versioned SQLite schema migrations used by the Cloudflare Actors framework.
+- [Drizzle ORM for Durable Objects](https://orm.drizzle.team/docs/connect-cloudflare-do): Generates SQL migration files and applies them inside a Durable Object with `drizzle-orm/durable-sqlite/migrator`.
+
+## Related resources
+
+- [SQLite-backed Durable Object Storage](/durable-objects/api/sqlite-storage-api/)
+- [Access Durable Objects Storage](/durable-objects/best-practices/access-durable-objects-storage/)
+- [Durable Object class exports](/durable-objects/reference/durable-objects-migrations/)
+- [Rules of Durable Objects](/durable-objects/best-practices/rules-of-durable-objects/)

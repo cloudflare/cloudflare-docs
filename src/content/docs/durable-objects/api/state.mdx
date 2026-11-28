@@ -105,7 +105,7 @@ To help mitigate deadlocks there is a 30 second timeout applied when executing t
 
 :::note[When to use `blockConcurrencyWhile`]
 
-Use `blockConcurrencyWhile` in the constructor to run schema migrations or initialize state before any requests are processed. This ensures your Durable Object is fully ready before handling traffic.
+Use `blockConcurrencyWhile` in the constructor when initialization or migrations need to `await` asynchronous operations before any requests are processed. Synchronous [SQLite schema migrations](/durable-objects/best-practices/sqlite-schema-migrations/) run directly in the constructor without `blockConcurrencyWhile`.
 
 For regular request handling, you rarely need `blockConcurrencyWhile`. SQLite storage operations are synchronous and do not yield the event loop, so they execute atomically without it. For asynchronous KV storage operations, input gates already prevent other requests from interleaving during storage calls.
 

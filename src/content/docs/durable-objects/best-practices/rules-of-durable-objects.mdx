@@ -477,79 +477,7 @@ Refer to [Access Durable Objects storage](/durable-objects/best-practices/access
 
 ### Initialize storage and run migrations in the constructor
 
-Use `blockConcurrencyWhile()` in the constructor to run migrations and initialize state before any requests are processed. This ensures your schema is ready and prevents race conditions during initialization.
-
-:::note
-`PRAGMA user_version` is not supported by Durable Objects SQLite storage. You must use an alternative approach to track your schema version.
-:::
-
-For production applications, use a migration library that handles version tracking and execution automatically:
-
-- [`durable-utils`](https://github.com/lambrospetrou/durable-utils#sqlite-schema-migrations) — provides a `SQLSchemaMigrations` class that tracks executed migrations both in memory and in storage.
-- [`@cloudflare/actors` storage utilities](https://github.com/cloudflare/actors/blob/main/packages/storage/src/sql-schema-migrations.ts) — a reference implementation of the same pattern used by the Cloudflare Actors framework.
-
-If you prefer not to use a library, you can track schema versions manually using a `_sql_schema_migrations` table. The following example demonstrates this approach:
-
-<TypeScriptExample filename="index.ts">
-```ts
-import { DurableObject } from "cloudflare:workers";
-
-export interface Env {
-	CHAT_ROOM: DurableObjectNamespace<ChatRoom>;
-}
-
-export class ChatRoom extends DurableObject<Env> {
-	constructor(ctx: DurableObjectState, env: Env) {
-		super(ctx, env);
-
-		// blockConcurrencyWhile() ensures no requests are processed until this completes
-		ctx.blockConcurrencyWhile(async () => {
-			await this.migrate();
-		});
-	}
-
-	private async migrate() {
-		// Create the migrations tracking table if it does not exist
-		this.ctx.storage.sql.exec(`
-			CREATE TABLE IF NOT EXISTS _sql_schema_migrations (
-				id INTEGER PRIMARY KEY,
-				applied_at TEXT NOT NULL DEFAULT (datetime('now'))
-			);
-		`);
-
-		// Determine the current schema version
-		const version =
-			this.ctx.storage.sql
-				.exec<{ version: number }>(
-					"SELECT COALESCE(MAX(id), 0) as version FROM _sql_schema_migrations",
-				)
-				.one().version;
-
-		if (version < 1) {
-			this.ctx.storage.sql.exec(`
-				CREATE TABLE IF NOT EXISTS messages (
-					id INTEGER PRIMARY KEY AUTOINCREMENT,
-					user_id TEXT NOT NULL,
-					content TEXT NOT NULL,
-					created_at INTEGER NOT NULL
-				);
-				CREATE INDEX IF NOT EXISTS idx_messages_created_at ON messages(created_at);
-				INSERT INTO _sql_schema_migrations (id) VALUES (1);
-			`);
-		}
-
-		if (version < 2) {
-			// Future migration: add a new column
-			this.ctx.storage.sql.exec(`
-				ALTER TABLE messages ADD COLUMN edited_at INTEGER;
-				INSERT INTO _sql_schema_migrations (id) VALUES (2);
-			`);
-		}
-	}
-}
-```
-
-</TypeScriptExample>
+Run synchronous [SQLite schema migrations](/durable-objects/best-practices/sqlite-schema-migrations/) in the constructor so each object updates its database before it handles requests or alarms. If initialization also needs to await storage operations, use [`blockConcurrencyWhile()`](/durable-objects/api/state/#blockconcurrencywhile).
 
 ### Understand the difference between in-memory state and persistent storage
 
@@ -636,25 +564,23 @@ export class ChatRoom extends DurableObject<Env> {
 	constructor(ctx: DurableObjectState, env: Env) {
 		super(ctx, env);
 
-		ctx.blockConcurrencyWhile(async () => {
-			this.ctx.storage.sql.exec(`
-				CREATE TABLE IF NOT EXISTS messages (
-					id INTEGER PRIMARY KEY AUTOINCREMENT,
-					user_id TEXT NOT NULL,
-					content TEXT NOT NULL,
-					created_at INTEGER NOT NULL
-				);
+		this.ctx.storage.sql.exec(`
+			CREATE TABLE IF NOT EXISTS messages (
+				id INTEGER PRIMARY KEY AUTOINCREMENT,
+				user_id TEXT NOT NULL,
+				content TEXT NOT NULL,
+				created_at INTEGER NOT NULL
+			);
 
-				-- Index for queries filtering by user
-				CREATE INDEX IF NOT EXISTS idx_messages_user_id ON messages(user_id);
+			-- Index for queries filtering by user
+			CREATE INDEX IF NOT EXISTS idx_messages_user_id ON messages(user_id);
 
-				-- Index for time-based queries (recent messages)
-				CREATE INDEX IF NOT EXISTS idx_messages_created_at ON messages(created_at);
+			-- Index for time-based queries (recent messages)
+			CREATE INDEX IF NOT EXISTS idx_messages_created_at ON messages(created_at);
 
-				-- Composite index for user + time queries
-				CREATE INDEX IF NOT EXISTS idx_messages_user_time ON messages(user_id, created_at);
-			`);
-		});
+			-- Composite index for user + time queries
+			CREATE INDEX IF NOT EXISTS idx_messages_user_time ON messages(user_id, created_at);
+		`);
 	}
 
 	// This query benefits from idx_messages_user_time
@@ -827,17 +753,14 @@ export interface Env {
 }
 
 export class ChatRoom extends DurableObject<Env> {
+	private roomName = "default";
+
 	constructor(ctx: DurableObjectState, env: Env) {
 		super(ctx, env);
 
-		// ✅ Good: Use blockConcurrencyWhile for one-time initialization
+		// ✅ Good: Use blockConcurrencyWhile when initialization awaits async storage
 		ctx.blockConcurrencyWhile(async () => {
-			this.ctx.storage.sql.exec(`
-				CREATE TABLE IF NOT EXISTS messages (
-					id INTEGER PRIMARY KEY,
-					content TEXT
-				)
-			`);
+			this.roomName = (await this.ctx.storage.get<string>("roomName")) ?? "default";
 		});
 	}
 
@@ -866,7 +789,7 @@ export class ChatRoom extends DurableObject<Env> {
 
 </TypeScriptExample>
 
-Because `blockConcurrencyWhile()` blocks _all_ concurrency unconditionally, it significantly reduces throughput. If each call takes ~5ms, that individual Durable Object is limited to approximately 200 requests/second. Reserve it for initialization and migrations, not regular request handling. For normal operations, rely on input/output gates and write coalescing instead.
+Because `blockConcurrencyWhile()` blocks _all_ concurrency unconditionally, it significantly reduces throughput. If each call takes ~5ms, that individual Durable Object is limited to approximately 200 requests/second. Reserve it for asynchronous initialization or migrations that need to `await` storage operations, not synchronous SQLite queries or regular request handling. For synchronous SQLite setup and [schema migrations](/durable-objects/best-practices/sqlite-schema-migrations/), run SQL directly in the constructor. For normal operations, rely on input/output gates and write coalescing instead.
 
 For atomic read-modify-write operations during request handling, prefer [`transaction()`](/durable-objects/api/sqlite-storage-api/#transaction) over `blockConcurrencyWhile()`. Transactions provide atomicity for storage operations without blocking unrelated concurrent requests.
 
@@ -1544,7 +1467,7 @@ export default defineConfig({
 });
 ```
 
-For data-schema changes, run schema migrations in the constructor using `blockConcurrencyWhile()`. For class renames or deletions, change the class entry in the [`exports`](/durable-objects/reference/durable-objects-migrations/) field of your Wrangler configuration file:
+For SQLite schema changes, refer to [SQLite schema migrations](/durable-objects/best-practices/sqlite-schema-migrations/). For class renames or deletions, change the class entry in the [`exports`](/durable-objects/reference/durable-objects-migrations/) field of your Wrangler configuration file:
 
 <WranglerConfig>
 ```jsonc
