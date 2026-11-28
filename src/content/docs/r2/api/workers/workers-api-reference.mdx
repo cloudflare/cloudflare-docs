@@ -116,7 +116,8 @@ class Default(WorkerEntrypoint):
   - Stores the given <code>value</code> and metadata under the associated <code>key</code>. Once the write succeeds, returns an `R2Object` containing metadata about the stored Object.
   - If `value` is a `ReadableStream`, its length must be known: for example, a request body with a `Content-Length` header, or the readable half of a [`FixedLengthStream`](/workers/runtime-apis/streams/transformstream/#fixedlengthstream). Otherwise, `put()` throws `TypeError: Provided readable stream must have a known length (request/response body or readable half of FixedLengthStream)`. This includes a request body sent without `Content-Length` (chunked) and the readable side of a `TransformStream`. To store such a stream, buffer it first, for example with `await request.arrayBuffer()`, or pipe it through a `FixedLengthStream` if you know its length.
   - In the event that a precondition specified in <code>options</code> fails, <code>put()</code> returns `null`, and the object will not be stored.
-  - R2 writes are strongly consistent. Once the Promise resolves, all subsequent read operations will see this key value pair globally.
+  - R2 writes are strongly consistent. When `put()` returns an `R2Object`, subsequent reads immediately see the new object globally.
+  - If a timeout or connection drop prevents you from receiving the `put()` result, R2 may still commit the write. If `head()` returns `null`, the key did not exist at the time of the read, but the write may still be in flight. Refer to [Negative reads and in-flight writes](/r2/reference/consistency/#negative-reads-and-in-flight-writes).
 
 - `delete` <Type text="(key: string | string[]): Promise<void>" />
 
