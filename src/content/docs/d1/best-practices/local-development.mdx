@@ -8,7 +8,7 @@ products:
   - d1
 ---
 
-import { WranglerConfig, Render } from "~/components";
+import { WranglerConfig, Render, Steps, Tabs, TabItem } from "~/components";
 
 D1 has fully-featured support for local development, running the same version of D1 as Cloudflare runs globally. Local development uses [Wrangler](/workers/wrangler/install-and-update/), the command-line interface for Workers, to manage local development sessions and state.
 
@@ -121,13 +121,140 @@ The preceding command would execute queries the **local only** version of your D
 
 :::note
 
-By default, in Wrangler v3 and above, data is persisted across each run of `wrangler dev`. If your local development and testing requires or assumes an empty database, you should start with a `DROP TABLE <tablename>` statement to delete existing tables before using `CREATE TABLE` to re-create them.
+Wrangler persists local data between `wrangler dev` sessions by default. To start with an empty database without deleting data, [use a fresh local database ID](#start-with-a-fresh-local-database).
 
 :::
 
 Use `wrangler dev --persist-to=/path/to/file` to persist data to a specific location. This can be useful when working in a team (allowing you to share) the same copy, when deploying via CI/CD (to ensure the same starting state), or as a way to keep data when migrating across machines.
 
 Users of wrangler `2.x` must use the `--persist` flag: previous versions of wrangler did not persist data by default.
+
+## Reset a local D1 database
+
+To start over without deleting data, point the D1 binding at a fresh local database ID and reapply its migrations. Your original local database and other bindings keep their data. If you need to keep the same database ID, [reset its schema with SQL](#reset-a-single-database-with-sql-and-migrations) instead.
+
+:::caution[Avoid deleting .wrangler/state for a single database]
+
+Deleting `.wrangler/state/v3/d1` removes **every** local D1 database in your project and relies on the internal `.wrangler/state` directory layout. Deleting `.wrangler/state` removes all local D1 databases and also wipes local KV, R2, and Durable Objects state.
+
+:::
+
+### Start with a fresh local database
+
+Stop your development server before switching IDs. Use a new ID each time you want a fresh database. You do not need to create a remote database. Make sure the target binding uses local simulation, not a remote connection.
+
+<Tabs>
+<TabItem label="Cloudflare CLI">
+
+<Steps>
+1. In your function-form [`cloudflare.config.ts`](/cf/projects/cloudflare-config/#select-a-mode), set the ID of only the target binding in `worker.env` based on the mode. Replace `<FRESH_LOCAL_UUID>` with a new UUID and keep your existing ID for all other modes:
+
+   ```ts
+   DB: bindings.d1({
+     id: mode === "local-clean" ? "<FRESH_LOCAL_UUID>" : "<DATABASE_ID>",
+   }),
+   ```
+
+2. Apply your migrations to the new ID, then start the development server in `local-clean` mode:
+
+   ```sh
+   cf d1 migrations apply <FRESH_LOCAL_UUID> --local
+   cf dev --mode local-clean
+   ```
+
+   If your project uses a custom migration directory, file pattern, or tracking table, pass the matching [migration flags](/cf/wrangler/migrate/#d1-migrations).
+</Steps>
+
+To switch back, restart `cf dev` without `--mode local-clean`. Use `local-clean` only for local development, not for deployment. For framework support, refer to [Modes](/cf/projects/#modes).
+
+</TabItem>
+<TabItem label="Wrangler">
+
+<Steps>
+1. Make a development-only copy of your Wrangler configuration next to the original. This example uses `wrangler.local.jsonc`.
+2. In the copy, set `preview_database_id` for only the target D1 binding to a new value, such as `local-clean-db`. Keep `database_id` and the other bindings unchanged.
+3. Apply your migrations and start the development server using the same configuration copy. Replace `DB` with your binding name:
+
+   ```sh
+   npx wrangler d1 migrations apply DB --local --config wrangler.local.jsonc
+   npx wrangler dev --config wrangler.local.jsonc
+   ```
+
+   If you use a custom state directory, pass the same `--persist-to <DIR>` to both commands.
+</Steps>
+
+To switch back, restart Wrangler with the original configuration.
+
+</TabItem>
+</Tabs>
+
+### Reset a single database with SQL and migrations
+
+Local Explorer, the Cloudflare CLI, and Wrangler do not have a dedicated reset action for one local D1 database. To keep the same ID, drop the schema and reapply migrations. This deletes the target database's data. Both `cf d1 delete` and `wrangler d1 delete` apply only to remote databases.
+
+To rebuild your schema from [migrations](/d1/reference/migrations/), create a `reset.sql` file. Replace the example names with the views, triggers, and tables in the target database. Drop views and triggers first, then drop tables with foreign keys before the tables they reference. Drop `d1_migrations` (or your custom migration tracking table) so the CLI can reapply all migrations.
+
+```sql title="reset.sql"
+DROP VIEW IF EXISTS order_view;
+DROP TRIGGER IF EXISTS order_trigger;
+DROP TABLE IF EXISTS orders;
+DROP TABLE IF EXISTS users;
+DROP TABLE IF EXISTS d1_migrations;
+```
+
+If you only want to clear rows, use `DELETE FROM <TABLE_NAME>;` on the tables you want to empty. Leave the migration tracking table and the schema intact.
+
+<Tabs>
+<TabItem label="Local Explorer">
+
+<Steps>
+1. Open [Local Explorer](/workers/local-development/local-explorer/#open-local-explorer) in your running development session and select the target D1 database.
+2. In the SQL editor, paste the contents of `reset.sql` and select **Run all statements** from the **Run** menu.
+3. After the script succeeds, stop the development server and run only the migrations command in the **Cloudflare CLI** or **Wrangler** tab, using the same local state directory.
+</Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI">
+
+Stop your development server. Replace `<DATABASE_ID>` with the ID of your local database, not its name or binding. Run the reset script and, if it succeeds, reapply your migrations:
+
+```sh
+cf d1 raw <DATABASE_ID> --local --sql "$(cat ./reset.sql)" &&
+  cf d1 migrations apply <DATABASE_ID> --local
+```
+
+In a Wrangler project, add `--persist-to .wrangler/state` to both `cf` commands to use Wrangler's default state. If your development server uses a custom directory, pass that path instead. For Cloudflare CLI defaults, refer to [Local resource data](/cf/projects/#local-resource-data). For custom migration directories, file patterns, or tracking tables, pass the matching [migration flags](/cf/wrangler/migrate/#d1-migrations).
+
+</TabItem>
+<TabItem label="Wrangler">
+
+Stop your development server. Replace `<DATABASE_NAME>` with your database name or binding. Run the reset script and, if it succeeds, reapply your migrations:
+
+```sh
+npx wrangler d1 execute <DATABASE_NAME> --local --file=./reset.sql &&
+  npx wrangler d1 migrations apply <DATABASE_NAME> --local
+```
+
+If your development server uses a custom state directory, pass the same `--persist-to <DIR>` to both commands.
+
+</TabItem>
+</Tabs>
+
+### Isolate state per workflow or branch with `--persist-to`
+
+If you want to delete and recreate a full local state directory for a specific workflow, test run, or Git branch without affecting your main `.wrangler/state`, pass `--persist-to <DIR>` to every local Wrangler command.
+
+Pass the same `--persist-to <DIR>` directory to [`wrangler d1 migrations apply`](/workers/wrangler/commands/d1/#d1-migrations-apply), [`wrangler d1 execute`](/workers/wrangler/commands/d1/#d1-execute), and [`wrangler dev`](/workers/wrangler/commands/general/#dev):
+
+```sh
+npx wrangler d1 migrations apply <DATABASE_NAME> --local --persist-to .wrangler/state-feature-a
+npx wrangler d1 execute <DATABASE_NAME> --local --file=./seed.sql --persist-to .wrangler/state-feature-a
+npx wrangler dev --persist-to .wrangler/state-feature-a
+```
+
+When you want to reset that isolated environment, remove only `.wrangler/state-feature-a` and re-run your migrations and seed scripts. Your main `.wrangler/state` directory remains untouched.
+
+Add any custom persistence directories to `.gitignore` so local development data is not committed to version control. For more details on configuring local persistence directories in Wrangler and the Cloudflare Vite plugin, refer to [Changing the local data directory](/workers/local-development/local-data/#changing-the-local-data-directory).
 
 ## Test programmatically
 
@@ -136,8 +263,6 @@ Users of wrangler `2.x` must use the `--persist` flag: previous versions of wran
 [Miniflare](https://miniflare.dev/) allows you to simulate a Workers and resources like D1 using the same underlying runtime and code as used in production.
 
 You can use Miniflare's [support for D1](https://miniflare.dev/storage/d1) to create D1 databases you can use for testing:
-
-
 
 <WranglerConfig>
 
