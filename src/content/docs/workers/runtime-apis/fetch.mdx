@@ -88,7 +88,9 @@ class Default(WorkerEntrypoint):
       _ For `no-store`, requests to origins not hosted by Cloudflare bypass the use of Cloudflare's caches.
       \_ For `no-cache`, requests to origins not hosted by Cloudflare are forced to revalidate with
       the origin before responding.
-  - An object that defines the content and behavior of the request.
+  - `redirect` `'follow' | 'manual' | 'error'` optional
+    - Controls how `fetch()` handles redirect responses (`301`, `302`, `303`, `307`, and `308`): `follow` (default) follows redirects, `manual` returns the redirect response, and `error` rejects with a `TypeError` without contacting the redirect destination. `error` is enabled by default for compatibility dates on or after `2026-12-22`, or earlier with the [`fetch_redirect_error`](/workers/configuration/compatibility-flags/#reject-redirects-in-fetch) compatibility flag. Refer to [Redirect handling](/workers/runtime-apis/request/#redirect-handling) for details.
+  - An object that defines the content and behavior of the request. Refer to [`Request` options](/workers/runtime-apis/request/#options) for all supported properties.
 
 Cache Rules can also affect `fetch()` requests to external APIs. Refer to [Workers and Cache Rules](/cache/interaction-cloudflare-products/workers-cache-rules/) for precedence and compatibility requirements.
 
