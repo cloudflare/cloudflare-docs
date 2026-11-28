@@ -235,7 +235,7 @@ These errors occur when a Worker is uploaded or modified.
 
 ### Validation Errors (10021)
 
-The 10021 error code includes all errors that occur when you attempt to deploy a Worker, and Cloudflare then attempts to load and run the top-level scope (everything that happens before your Worker's [handler](/workers/runtime-apis/handlers/) is invoked). For example, if you attempt to deploy a broken Worker with invalid JavaScript that would throw a `SyntaxError` — Cloudflare will not deploy your Worker.
+The `10021` error code includes validation errors that occur when you attempt to deploy a Worker, such as invalid binding configurations or errors thrown while Cloudflare loads and runs the top-level scope (everything that happens before your Worker's [handler](/workers/runtime-apis/handlers/) is invoked). For example, if you attempt to deploy a broken Worker with invalid JavaScript that would throw a `SyntaxError` — Cloudflare will not deploy your Worker.
 
 Specific error cases include but are not limited to:
 
@@ -246,6 +246,12 @@ This means that you are doing work in the top-level scope of your Worker that ta
 #### Script startup exceeded memory limit
 
 This means that you are doing work in the top-level scope of your Worker that allocates more than the [memory limit (128 MB)](/workers/platform/limits/#memory) of memory.
+
+#### Invalid or placeholder D1 `database_id`
+
+If you set `database_id` in [`d1_databases`](/workers/wrangler/configuration/#d1-databases) to an invalid UUID or a placeholder such as `"<YOUR_DATABASE_ID>"`, your deployment can fail with error `10021`.
+
+To fix the error, use the database UUID from `wrangler d1 list`, or omit `database_id` to use [automatic provisioning](/workers/wrangler/configuration/#automatic-provisioning).
 
 ### Inherit binding errors (10057)
 

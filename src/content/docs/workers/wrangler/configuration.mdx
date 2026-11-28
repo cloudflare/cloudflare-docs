@@ -95,11 +95,11 @@ Further, there are a few keys that can _only_ appear at the top-level.
 
 ## Automatic provisioning
 
-Wrangler can automatically provision resources for you when you deploy your Worker without you having to create them ahead of time.
+Wrangler can automatically provision resources when you deploy your Worker.
 
-This currently works for the following resources: KV, R2, D1, Flagship, AI Search, Agent Memory, Dispatch Namespaces and Queues.
+Wrangler supports KV namespaces, R2 buckets, D1 databases, Flagship apps, AI Search namespaces, Agent Memory namespaces, dispatch namespaces, and queues.
 
-To use this feature, add bindings to your configuration file _without_ adding resource IDs, or in the case of R2, a bucket name. Resources will be created with the name of your worker as the prefix.
+For bindings that take a resource ID, omit the ID to let Wrangler reuse an existing resource or create one on deploy. For example, add a KV namespace binding without `id`:
 
 <WranglerConfig>
 
@@ -114,6 +114,14 @@ To use this feature, add bindings to your configuration file _without_ adding re
 ```
 
 </WranglerConfig>
+
+:::caution
+
+Omit the ID field instead of entering a placeholder. Wrangler treats a non-empty ID as a reference to an existing resource and skips provisioning for that binding. This applies to D1 `database_id`, KV `id`, and Flagship `app_id`.
+
+:::
+
+For bindings that use a resource name, Wrangler can create the named resource if it does not exist. For example, set an R2 `bucket_name` or a Queue producer's `queue` to tell Wrangler which name to use. If you omit `bucket_name`, Wrangler can generate a name that starts with your Worker's name.
 
 When you run `wrangler dev`, local resources will automatically be created which persist between runs. When you run `wrangler deploy`, resources will be created for you, and their IDs will be written back to your configuration file.
 
@@ -534,8 +542,8 @@ To bind D1 databases to your Worker, assign an array of the below object to the 
   - The binding name used to refer to the D1 database. The value (string) you set will be used to reference this database in your Worker. The binding must be [a valid JavaScript variable name](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Grammar_and_types#variables). For example, `binding = "MY_DB"` or `binding = "productionDB"` would both be valid names for the binding.
 - `database_name` <Type text="string" /> <MetaInfo text="required" />
   - The name of the database. This is a human-readable name that allows you to distinguish between different databases, and is set when you first create the database.
-- `database_id` <Type text="string" /> <MetaInfo text="required" />
-  - The ID of the database. The database ID is available when you first use `wrangler d1 create` or when you call `wrangler d1 list`, and uniquely identifies your database.
+- `database_id` <Type text="string" /> <MetaInfo text="optional" />
+  - The ID of an existing database. You can find it in the output of `wrangler d1 create` or `wrangler d1 list`. Omit `database_id` to use [automatic provisioning](#automatic-provisioning) on deploy.
 - `preview_database_id` <Type text="string" /> <MetaInfo text="optional" />
   - The preview ID of this D1 database. If provided, `wrangler dev` uses this ID. Otherwise, it uses `database_id`. This option is recommended when using `wrangler dev --remote` to avoid using your production database.
 
@@ -553,7 +561,7 @@ When using Wrangler in the default local development mode, files will be written
 
 :::
 
-Example:
+Example (existing database):
 
 <WranglerConfig>
 
@@ -567,6 +575,18 @@ Example:
 		},
 	],
 }
+```
+
+</WranglerConfig>
+
+To let Wrangler [automatically provision](#automatic-provisioning) the database when you deploy, omit `database_id`:
+
+<WranglerConfig removeSchema>
+
+```toml
+[[d1_databases]]
+binding = "<BINDING_NAME>"
+database_name = "<DATABASE_NAME>"
 ```
 
 </WranglerConfig>
@@ -779,7 +799,7 @@ Example:
   - The binding name used to refer to the Flagship app. The binding must be [a valid JavaScript variable name](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Grammar_and_types#variables).
 
 - `app_id` <Type text="string" /> <MetaInfo text="optional" />
-  - The ID of the Flagship app.
+  - The ID of an existing Flagship app. Omit `app_id` to use [automatic provisioning](#automatic-provisioning) on deploy.
 
 - `remote` <Type text="boolean" /> <MetaInfo text="optional" />
   - During local development, Flagship bindings use a [local flag store](/flagship/configuration/#local-development) by default. Set `remote` to `true` to evaluate against the remote app instead.
@@ -857,8 +877,8 @@ To bind KV namespaces to your Worker, assign an array of the below object to the
 
 - `binding` <Type text="string" /> <MetaInfo text="required" />
   - The binding name used to refer to the KV namespace.
-- `id` <Type text="string" /> <MetaInfo text="required" />
-  - The ID of the KV namespace.
+- `id` <Type text="string" /> <MetaInfo text="optional" />
+  - The ID of an existing KV namespace. Omit `id` to use [automatic provisioning](#automatic-provisioning) on deploy.
 - `preview_id` <Type text="string" /> <MetaInfo text="optional" />
   - The preview ID of this KV namespace. This option is **required** when using `wrangler dev --remote` to develop against remote resources (but is not required with [remote bindings](/workers/local-development/#remote-bindings)). If developing locally, this is an optional field. `wrangler dev` will use this ID for the KV namespace. Otherwise, `wrangler dev` will use `id`.
 
