@@ -105,6 +105,16 @@ SECRET_KEY = env.DJANGO_SECRET_KEY
 
 Create the secret with `uv run pywrangler secret put DJANGO_SECRET_KEY`.
 
+## Choose a database setup
+
+- **If you need Django's ORM on Python Workers**, use the [`django-cf` backends](#use-cloudflare-storage-as-django-backends) for D1 or SQLite-backed Durable Objects. These backends do not support transactions and have limitations on [date expressions and text lookups](#sqlite-user-defined-functions-and-orm-lookups).
+- **If you need Django's ORM with PostgreSQL**, run Django in a standard Python environment, such as [Cloudflare Containers](/containers/). Use [Django's PostgreSQL settings](https://docs.djangoproject.com/en/5.2/ref/databases/#postgresql-notes) to connect without Hyperdrive. This avoids the SQLite function limitations that affect the Django admin's date hierarchy.
+- **If you need PostgreSQL from Python Workers without Django's ORM**, query PostgreSQL with [`asyncpg` through Hyperdrive](/hyperdrive/examples/python-workers/). [PlanetScale Postgres](/hyperdrive/examples/connect-to-postgres/postgres-database-providers/planetscale-postgres/) is one provider option.
+
+Django's built-in PostgreSQL backend does not use `asyncpg`. To use it with `psycopg` on Python Workers, you need a compatible build of `libpq`.
+
+Even with a compatible driver, Django ORM queries can raise `SynchronousOnlyOperation` under WSGI, and ASGI can fail when Django attempts to start a thread. Do not disable [Django's async-safety checks](https://docs.djangoproject.com/en/5.2/topics/async/#async-safety) to work around these errors.
+
 ## Use Cloudflare storage as Django backends
 
 You can use Cloudflare [D1](/d1/) and [Durable Objects](/durable-objects/) as Django database backends.
@@ -262,6 +272,24 @@ class Default(WorkerEntrypoint):
         stub = self.env.DO_STORAGE.get(id)
         return await stub.fetch(request)
 ```
+
+### SQLite user-defined functions and ORM lookups
+
+Django's standard SQLite backend registers Python user-defined functions (UDFs) on its `sqlite3` connection. Django uses these functions for expressions such as `TruncDay` and lookups such as `__regex`.
+
+Neither the [D1 binding](/d1/worker-api/) nor the [Durable Objects SQL API](/durable-objects/api/sqlite-storage-api/) exposes `sqlite3.Connection.create_function()`. This applies even when Django runs inside the Durable Object and uses `ctx.storage.sql` directly. A [Durable Object RPC method](/durable-objects/best-practices/create-durable-object-stubs-and-send-requests/) can run a query or process its results, but SQLite cannot call that method as a SQL function.
+
+`django-cf` rewrites some date expressions to use built-in SQLite functions. In `django-cf` 0.2.17, a `TruncDay` query on a `DateTimeField` with `USE_TZ=True` can fail on either backend because the rewrite removes two SQL placeholders but still passes their values. Removing the extra values does not restore Django's behavior: the rewrite does not convert the timestamp to the requested time zone.
+
+Lookups that still call unavailable functions can fail with `no such function`. For example, `__regex` uses `REGEXP`, which Django normally registers on its SQLite connection.
+
+When using Django with D1 or Durable Objects:
+
+- **Use timestamp ranges to filter by day.** With `USE_TZ=True`, convert the start of the local day and the start of the next local day separately to UTC. Filter with `timestamp__gte=start_utc` and `timestamp__lt=end_utc`. This filters rows by day; it does not group them by day.
+- **Use simpler text lookups when possible.** For a literal prefix or substring match, use `__startswith` or `__contains` if [SQLite's `LIKE` behavior](https://docs.djangoproject.com/en/5.2/ref/databases/#substring-matching-and-case-sensitivity) meets your needs. These lookups are case-insensitive for ASCII letters.
+- **Test queries on each backend you use.** Start with `uv run pywrangler dev`, then verify against your D1 database or SQLite-backed Durable Object in a deployed test environment. Check the returned values, including around local midnight and daylight saving changes.
+
+The built-in Django admin date list filter already uses range comparisons. Test `date_hierarchy` separately: selecting a date applies a range filter, but building the navigation still uses date truncation.
 
 ## More examples
 
