@@ -75,6 +75,10 @@ Since the RPC interface between two of your Workers may be a security boundary, 
 
 These visibility rules apply only to objects that extend `RpcTarget`, `WorkerEntrypoint`, or `DurableObject`, and do not apply to plain objects. Plain objects are passed "by value", sending all of their "own" properties.
 
+If you assign a wrapper to a method on `this` in the constructor, the wrapper shadows the prototype method. Workers RPC rejects the call with a `TypeError` instead of calling the original method. To add logging or metrics, keep the method on the class prototype and call your helper from inside it.
+
+To check which methods callers can invoke on a Durable Object, [test through its stub](/durable-objects/examples/testing-with-durable-objects/#unit-tests-with-direct-durable-object-access).
+
 ### "Own" properties of functions
 
 When you pass a function over RPC, the caller can access the "own" properties of the function object itself.
