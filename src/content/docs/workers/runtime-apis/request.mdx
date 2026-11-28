@@ -7,7 +7,7 @@ products:
   - workers
 ---
 
-import { Type, MetaInfo, Render } from "~/components";
+import { Type, MetaInfo, Render, TypeScriptExample } from "~/components";
 
 The [`Request`](https://developer.mozilla.org/en-US/docs/Web/API/Request/Request) interface represents an HTTP request and is part of the [Fetch API](/workers/runtime-apis/fetch/).
 
@@ -249,7 +249,7 @@ All properties of an incoming `Request` object (the request you receive from the
 
   * A [`Headers` object](https://developer.mozilla.org/en-US/docs/Web/API/Headers).
 
-  * Compared to browsers, Cloudflare Workers imposes very few restrictions on what headers you are allowed to send. For example, a browser will not allow you to set the `Cookie` header, since the browser is responsible for handling cookies itself. Workers, however, has no special understanding of cookies, and treats the `Cookie` header like any other header.
+  * Compared to browsers, Cloudflare Workers imposes very few restrictions on what headers you are allowed to send. For example, a browser will not allow you to set the `Cookie` header, since the browser is responsible for handling cookies itself. Workers, however, has no special understanding of cookies, and treats the `Cookie` header like any other header. `Request` has no built-in `request.cookies` property — refer to [Cookies](#cookies) to read incoming cookies from `request.headers.get("Cookie")`.
 
   :::caution
 
@@ -513,6 +513,57 @@ Using any other type of `ReadableStream` as the body of a request will result in
 
 ***
 
+## Cookies
+
+The standard Fetch `Request` object in Workers has no built-in `request.cookies` property and does not parse or serialize cookies automatically.
+
+To read incoming request cookies, call `request.headers.get("Cookie")` to retrieve the raw semicolon-delimited `Cookie` header string and parse its `name=value` pairs. To decode cookie values, use a library such as [`cookie`](https://www.npmjs.com/package/cookie) or a framework helper such as `hono/cookie`. These helpers return one value per cookie name. If you need every value for a repeated name, use a parser that preserves duplicates. Refer to the [Cookie parsing](/workers/examples/extract-cookie-value/) example for complete implementations.
+
+To read multiple outgoing `Set-Cookie` headers from a `Response` without comma-joining, call `headers.getSetCookie()` to get a `string[]` array. To attach multiple `Set-Cookie` headers to a response, call `headers.append("Set-Cookie", ...)` once per cookie. For details, refer to [`Set-Cookie` headers](/workers/runtime-apis/headers/#set-cookie-headers).
+
+The following example reads a cookie from `request.headers.get("Cookie")` and appends a `Set-Cookie` header to the response:
+
+<TypeScriptExample>
+
+```ts
+function getCookie(request: Request, name: string): string | null {
+	const cookieHeader = request.headers.get("Cookie");
+	if (!cookieHeader) {
+		return null;
+	}
+
+	for (const part of cookieHeader.split(";")) {
+		const separatorIndex = part.indexOf("=");
+		if (separatorIndex === -1) {
+			continue;
+		}
+		const key = part.slice(0, separatorIndex).trim();
+		if (key === name) {
+			return part.slice(separatorIndex + 1).trim();
+		}
+	}
+
+	return null;
+}
+
+export default {
+	async fetch(request): Promise<Response> {
+		const theme = getCookie(request, "theme") === "dark" ? "dark" : "light";
+		const headers = new Headers();
+		headers.append(
+			"Set-Cookie",
+			`theme=${theme}; Path=/; HttpOnly; Secure; SameSite=Lax`,
+		);
+
+		return new Response(`Theme: ${theme}`, { headers });
+	},
+} satisfies ExportedHandler;
+```
+
+</TypeScriptExample>
+
+***
+
 ## Differences
 
 The Workers implementation of the `Request` interface includes several extensions to the web standard `Request` API. These differences are intentional and provide additional functionality specific to the Workers runtime.
@@ -527,7 +578,7 @@ Workers adds a `cf` property to the `Request` object that contains Cloudflare-sp
 
 ### The `headers` property
 
-The `headers` property returns a Workers-specific [`Headers`](/workers/runtime-apis/headers/) object that includes additional methods like `getAll()` for `Set-Cookie` headers. Refer to the [Headers documentation](/workers/runtime-apis/headers/#differences) for details on how the Workers `Headers` implementation differs from the web standard.
+The `headers` property returns a Workers-specific [`Headers`](/workers/runtime-apis/headers/) object that includes standard methods like `getSetCookie()` as well as Workers-specific methods like `getAll()` for `Set-Cookie` headers. Refer to the [Headers documentation](/workers/runtime-apis/headers/#differences) for details on how the Workers `Headers` implementation differs from the web standard.
 
 ### Immutability
 
@@ -537,7 +588,9 @@ Incoming `Request` objects passed to the [`fetch()` handler](/workers/runtime-ap
 
 ## Related resources
 
+* [Examples: Cookie parsing](/workers/examples/extract-cookie-value/)
 * [Examples: Modify request property](/workers/examples/modify-request-property/)
 * [Examples: Accessing the `cf` object](/workers/examples/accessing-the-cloudflare-object/)
+* [Reference: `Headers`](/workers/runtime-apis/headers/)
 * [Reference: `Response`](/workers/runtime-apis/response/)
 * Write your Worker code in [ES modules syntax](/workers/reference/migrate-to-module-workers/) for an optimized experience.
