@@ -1,21 +1,61 @@
 ---
 title: Reject redirects in Workers fetch requests
-description: Use the error redirect mode to reject a redirect without sending a request to its destination.
+description: Support for the standard Fetch redirect "error" mode lets Workers fail closed on redirects without contacting the redirect destination.
 date: 2026-11-28
 ---
 
-import { TypeScriptExample } from "~/components";
+import { TypeScriptExample, WranglerConfig } from "~/components";
 
-Use `redirect: "error"` when an outbound request should reach only the URL you specified. If the server returns a redirect, `fetch()` rejects with a `TypeError` instead of contacting the redirect destination.
+Cloudflare Workers now supports `redirect: "error"` in [`fetch()`](/workers/runtime-apis/fetch/) and [`Request`](/workers/runtime-apis/request/), completing support for all three redirect modes defined by the [WHATWG Fetch Standard](https://fetch.spec.whatwg.org/#requestredirect): `follow`, `manual`, and `error`.
 
-<TypeScriptExample>
+When a request uses `redirect: "error"` and the server responds with a redirect status (`301`, `302`, `303`, `307`, or `308`), `fetch()` rejects with a `TypeError` instead of contacting the redirect destination. Non-redirect `3xx` responses, such as `304 Not Modified`, resolve normally.
+
+Use `redirect: "error"` to:
+
+- **Protect credentials and secrets**: Fail closed on OAuth token exchanges, signed webhooks, and API calls carrying sensitive headers (such as `Cookie`, `X-API-Key`, or `Authorization`) so redirects cannot forward headers to another destination.
+- **Prevent server-side request forgery (SSRF) redirect hops**: Ensure requests to validated user-supplied URLs (such as webhook targets, link previews, or feed fetchers) cannot be redirected to unvalidated hosts.
+- **Enforce strict API contracts**: Catch unexpected redirects (such as an upstream API redirecting to an HTML sign-in page) immediately instead of following them, consuming extra subrequests, and failing later during response parsing.
+- **Share code across runtimes**: Run libraries, SDKs, and Node.js-tested fetch wrappers unchanged across browsers, Node.js, Deno, Bun, and Workers without branching around missing `redirect: "error"` support or browser `opaqueredirect` behavior in `manual` mode.
+
+<TypeScriptExample filename="src/index.ts">
 
 ```ts
-const response = await fetch("https://api.example.com/data", {
-	redirect: "error",
-});
+export default {
+	async fetch(request, env): Promise<Response> {
+		try {
+			const response = await fetch("https://api.example.com/v1/token", {
+				method: "POST",
+				headers: {
+					"X-API-Key": env.API_KEY,
+				},
+				redirect: "error",
+			});
+
+			return response;
+		} catch {
+			return new Response(
+				"Upstream request failed or returned an unexpected redirect",
+				{
+					status: 502,
+				},
+			);
+		}
+	},
+} satisfies ExportedHandler<{ API_KEY: string }>;
 ```
 
 </TypeScriptExample>
 
-This mode is enabled by default for compatibility dates on or after December 22, 2026. Workers on earlier dates can opt in with [`fetch_redirect_error`](/workers/configuration/compatibility-flags/#reject-redirects-in-fetch). The default redirect mode for a new [`Request`](/workers/runtime-apis/request/) remains `follow`.
+This mode is enabled by default for Workers with a [compatibility date](/workers/configuration/compatibility-dates/) of `2026-12-22` or later. To opt in on an earlier compatibility date, add the [`fetch_redirect_error`](/workers/configuration/compatibility-flags/#reject-redirects-in-fetch) compatibility flag:
+
+<WranglerConfig>
+
+```toml
+compatibility_flags = ["fetch_redirect_error"]
+```
+
+</WranglerConfig>
+
+For compatibility dates on or after `2026-12-22`, add `no_fetch_redirect_error` to opt out. The default redirect mode remains `follow` for newly constructed [`Request`](/workers/runtime-apis/request/) objects and `manual` for incoming requests.
+
+For more information, refer to [Redirect handling](/workers/runtime-apis/request/#redirect-handling) and the [`fetch_redirect_error` compatibility flag](/workers/configuration/compatibility-flags/#reject-redirects-in-fetch).
