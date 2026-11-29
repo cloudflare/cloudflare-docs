@@ -24,11 +24,13 @@ Add the Flagship binding to your Worker configuration file with your binding nam
 
 <WranglerConfig
 	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
 
 export default defineConfig({
 	worker: {
 		name: "my-worker",
 		compatibilityDate: "$today",
+		entrypoint,
 		env: {
 			FLAGS: bindings.flagship({
 				id: "<APP_ID>",
@@ -70,11 +72,13 @@ A single Worker can bind to multiple Flagship apps. Define more than one binding
 
 <WranglerConfig
 	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
 
 export default defineConfig({
 	worker: {
 		name: "my-worker",
 		compatibilityDate: "$today",
+		entrypoint,
 		env: {
 			FLAGS: bindings.flagship({
 				id: "<APP_ID_1>",
@@ -249,11 +253,13 @@ To evaluate against the remote app during local development, set `dev: { remote:
 
 <WranglerConfig
 	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
 
 export default defineConfig({
 	worker: {
 		name: "my-worker",
 		compatibilityDate: "$today",
+		entrypoint,
 		env: {
 			FLAGS: bindings.flagship({
 				id: "<APP_ID>",

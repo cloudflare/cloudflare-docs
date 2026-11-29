@@ -37,11 +37,13 @@ Add the Flagship binding in your Worker configuration file so your Worker can ev
 
 <WranglerConfig
 	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
 
 export default defineConfig({
 	worker: {
 		name: "my-worker",
 		compatibilityDate: "$today",
+		entrypoint,
 		env: {
 			FLAGS: bindings.flagship({
 				id: "<APP_ID>",
