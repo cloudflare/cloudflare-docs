@@ -15,6 +15,8 @@ reviewed: 2026-09-24
 ---
 
 import {
+	CliVariant,
+	CliVariants,
 	FileTree,
 	PackageManagers,
 	Render,
@@ -64,11 +66,24 @@ You also need:
 
 1. Create a Worker project:
 
+   <CliVariants>
+   <CliVariant cli="wrangler">
+
    <PackageManagers
    	type="create"
    	pkg="cloudflare@latest"
    	args={"sandbox-coding-agent --category=hello-world --type=hello-world --lang=ts --no-deploy --no-git --no-agents"}
    />
+
+   </CliVariant>
+   <CliVariant cli="cf">
+
+   ```sh
+   cf init sandbox-coding-agent
+   ```
+
+   </CliVariant>
+   </CliVariants>
 
 2. Change into the project directory:
 
@@ -103,9 +118,49 @@ You also need:
 
    Pin the Claude Code version. Its command-line flags and event format can change between releases. Use the `cloudflare/sandbox` tag that matches the `@cloudflare/sandbox` version you installed.
 
-5. Replace `wrangler.jsonc`. Replace `<ACCOUNT_ID>` with your account ID, and `default` with your gateway ID if it is different:
+5. Replace your Worker configuration. Replace `<ACCOUNT_ID>` with your account ID, and `default` with your gateway ID if it is different:
 
-   <WranglerConfig>
+   <WranglerConfig
+   	cfConfig={[
+   		'import { bindings, defineConfig, defineContainer, exports } from "cf/config";',
+   		'import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };',
+   		"",
+   		"const agentSandbox = defineContainer({",
+   		'\tname: "sandbox-coding-agent-agentsandbox",',
+   		'\tschedulingPolicy: "durable-object",',
+   		"\timages: {",
+   		"\t\tagent: {",
+   		'\t\t\tdockerfile: "./Dockerfile",',
+   		"\t\t},",
+   		"\t},",
+   		"});",
+   		"",
+   		"export default defineConfig({",
+   		"\tworker: {",
+   		'\t\tname: "sandbox-coding-agent",',
+   		"\t\tentrypoint,",
+   		'\t\tcompatibilityDate: "$today",',
+   		'\t\tcompatibilityFlags: ["nodejs_compat"],',
+   		"\t\tobservability: {",
+   		"\t\t\tenabled: true,",
+   		"\t\t},",
+   		"\t\tenv: {",
+   		'\t\t\tAI_GATEWAY_ACCOUNT_ID: bindings.text("<ACCOUNT_ID>"),',
+   		'\t\t\tAI_GATEWAY_ID: bindings.text("default"),',
+   		'\t\t\tMODEL: bindings.text("claude-sonnet-5"),',
+   		"\t\t\tAI_GATEWAY_TOKEN: bindings.secret(),",
+   		"\t\t},",
+   		"\t\texports: {",
+   		"\t\t\tAgentSandbox: exports.durableObject({",
+   		'\t\t\t\tstorage: "sqlite",',
+   		"\t\t\t\tcontainer: agentSandbox,",
+   		"\t\t\t}),",
+   		"\t\t},",
+   		"\t},",
+   		"\tcontainers: [agentSandbox],",
+   		"});",
+   	].join("\n")}
+   >
 
    ```jsonc
    {
@@ -156,15 +211,34 @@ You also need:
 
    </WranglerConfig>
 
+   <CliVariants>
+   <CliVariant cli="wrangler">
+
    Each sandbox is an `AgentSandbox` Durable Object with its own container. Wrangler builds the `Dockerfile` when you deploy, and the Durable Object starts the built image as `this.ctx.container.images.agent`. `MODEL` is an Anthropic model ID that your gateway can serve. `secrets.required` makes `wrangler deploy` fail if the gateway token is missing.
+
+   </CliVariant>
+   <CliVariant cli="cf">
+
+   Each sandbox is an `AgentSandbox` Durable Object with its own container. `cf` builds the `Dockerfile` when you deploy, and the Durable Object starts the built image as `this.ctx.container.images.agent`. `MODEL` is an Anthropic model ID that your gateway can serve. `bindings.secret()` declares `AI_GATEWAY_TOKEN` so `cf deploy` requires the gateway token.
+
+   </CliVariant>
+   </CliVariants>
 
 6. Generate types for the bindings, variables, and secret:
 
-   <PackageManagers type="exec" pkg="wrangler" args="types" />
+   <PackageManagers
+   	type="exec"
+   	pkg="wrangler"
+   	args="types"
+   	cfCommand="cf workers types"
+   />
 
 </Steps>
 
 In the next three sections, you create `src/outbound.ts` and `src/sandbox.ts` and replace `src/index.ts`. The tutorial adds or replaces these files:
+
+<CliVariants>
+<CliVariant cli="wrangler">
 
 <FileTree>
 
@@ -176,6 +250,23 @@ In the next three sections, you create `src/outbound.ts` and `src/sandbox.ts` an
   - index.ts
 
 </FileTree>
+
+</CliVariant>
+<CliVariant cli="cf">
+
+<FileTree>
+
+- Dockerfile
+- cloudflare.config.ts
+- src
+  - outbound.ts
+  - sandbox.ts
+  - index.ts
+
+</FileTree>
+
+</CliVariant>
+</CliVariants>
 
 ## 2. Allow only the gateway and GitHub
 
@@ -607,7 +698,7 @@ Only `ResultEvent`, `agentCommand()`, `agentEnv()`, and `outcome()` are specific
 
 ### Start the sandbox
 
-`startSandbox()` starts the container from the image Wrangler built, with no direct Internet access. In this example, the container uses the `standard-1` [instance type](/containers/platform/limits/#instance-types). Choose a size that fits your agent and your repositories.
+`startSandbox()` starts the container from the image built during deploy, with no direct Internet access. In this example, the container uses the `standard-1` [instance type](/containers/platform/limits/#instance-types). Choose a size that fits your agent and your repositories.
 
 After each start, `startSandbox()` routes HTTP and HTTPS requests from the container on ports `80` and `443` to the `Outbound` entrypoint. The interception ends with the container, so `startSandbox()` registers it on every start. For more information, refer to [`interceptOutboundHttps()`](/containers/api/durable-object-container/#interceptoutboundhttps).
 
@@ -665,6 +756,9 @@ The process ID file also records the boot ID, which changes in every instance. I
 ## 4. Route requests
 
 Replace `src/index.ts` with the following Worker. It exports both classes and maps each route to a method on the sandbox named in the URL:
+
+<CliVariants>
+<CliVariant cli="wrangler">
 
 <TypeScriptExample filename="src/index.ts">
 
@@ -775,6 +869,125 @@ export default {
 
 </TypeScriptExample>
 
+</CliVariant>
+<CliVariant cli="cf">
+
+<TypeScriptExample filename="src/index.ts">
+
+```ts
+import { z } from "zod";
+
+export { Outbound } from "./outbound";
+export { AgentSandbox } from "./sandbox";
+
+const sandboxName = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
+
+// Linux rejects a command argument of 128 KiB or more, including its NUL byte.
+const maxPromptBytes = 128 * 1024 - 1;
+
+const RepositoryRequest = z.object({
+	url: z.url({ protocol: /^https$/, hostname: /^github\.com$/ }),
+	ref: z.string().min(1).optional(),
+});
+
+export default {
+	async fetch(
+		request: Request,
+		_env: Env,
+		ctx: ExecutionContext,
+	): Promise<Response> {
+		const url = new URL(request.url);
+		const match = /^\/sandboxes\/([^/]+)\/(repository|task|diff)$/.exec(
+			url.pathname,
+		);
+
+		if (!match) {
+			return new Response("Not found", { status: 404 });
+		}
+
+		const [, name, resource] = match;
+
+		if (!sandboxName.test(name)) {
+			return new Response(
+				"The sandbox name must be 1-63 lowercase letters, digits, or hyphens, with no hyphen at either end",
+				{ status: 400 },
+			);
+		}
+
+		const sandbox = ctx.exports.AgentSandbox.getByName(name);
+
+		try {
+			if (resource === "repository" && request.method === "POST") {
+				const body = RepositoryRequest.safeParse(
+					await request.json().catch(() => null),
+				);
+
+				if (!body.success) {
+					return new Response(
+						'Send {"url": "https://github.com/OWNER/REPOSITORY"}',
+						{ status: 400 },
+					);
+				}
+
+				const result = await sandbox.cloneRepository(
+					body.data.url,
+					body.data.ref,
+				);
+				return Response.json(result, {
+					status: result.exitCode === 0 ? 200 : 502,
+				});
+			}
+
+			if (resource === "task" && request.method === "POST") {
+				const prompt = await request.text();
+
+				if (prompt.trim() === "") {
+					return new Response("Send a prompt", { status: 400 });
+				}
+
+				if (new TextEncoder().encode(prompt).byteLength > maxPromptBytes) {
+					return new Response("Send a prompt smaller than 128 KiB", {
+						status: 413,
+					});
+				}
+
+				if ((await sandbox.startTask(prompt)) === "busy") {
+					return new Response("A task is already running", { status: 409 });
+				}
+
+				return Response.json({ state: "running" }, { status: 202 });
+			}
+
+			if (resource === "task" && request.method === "GET") {
+				return Response.json(await sandbox.readTask());
+			}
+
+			if (resource === "diff" && request.method === "GET") {
+				const result = await sandbox.readDiff();
+
+				if (result.exitCode !== 0) {
+					return Response.json(result, { status: 502 });
+				}
+
+				return new Response(result.stdout, {
+					headers: { "content-type": "text/plain" },
+				});
+			}
+
+			return new Response("Method not allowed", { status: 405 });
+		} catch (error) {
+			console.error("Sandbox request failed", error);
+			return new Response("Sandbox request failed", { status: 500 });
+		}
+	},
+} satisfies ExportedHandler<Env>;
+```
+
+</TypeScriptExample>
+
+</CliVariant>
+</CliVariants>
+
 The Worker accepts only `https://github.com/` repository URLs, because the `Outbound` entrypoint blocks every other Git server. The routes are:
 
 - `POST /sandboxes/<NAME>/repository` clones a repository into the sandbox.
@@ -803,9 +1016,10 @@ For more information, refer to [Sandbox security](/sandbox/concepts/security/#th
    	type="exec"
    	pkg="wrangler"
    	args="deploy --secrets-file .secrets.json"
+   	cfCommand="cf deploy --secrets-file .secrets.json"
    />
 
-   Wrangler builds the image with Docker, pushes it to your account, and uploads the Worker with the `AI_GATEWAY_TOKEN` secret.
+   The CLI builds the image with Docker, pushes it to your account, and uploads the Worker with the `AI_GATEWAY_TOKEN` secret.
 
 3. Delete the secrets file:
 
@@ -813,7 +1027,7 @@ For more information, refer to [Sandbox security](/sandbox/concepts/security/#th
    rm .secrets.json
    ```
 
-4. Save the `workers.dev` URL that Wrangler prints in a shell variable:
+4. Save the `workers.dev` URL printed by the deploy command in a shell variable:
 
    ```sh
    WORKER_URL=https://sandbox-coding-agent.<YOUR_SUBDOMAIN>.workers.dev
@@ -894,7 +1108,7 @@ For more information, refer to [Sandbox security](/sandbox/concepts/security/#th
 
 If the model request fails, the task state is `failed` and `error` contains the message from AI Gateway:
 
-- `Failed to authenticate. API Error: 401 Unauthorized` means the gateway rejected the token. Check that the token belongs to the account and gateway in `wrangler.jsonc`. Claude Code retries a failing model request 10 times, so this error takes about three minutes to appear.
+- `Failed to authenticate. API Error: 401 Unauthorized` means the gateway rejected the token. Check that the token belongs to the account and gateway in your Worker configuration. Claude Code retries a failing model request 10 times, so this error takes about three minutes to appear.
 - `API Error: 402 Insufficient wholesale credits` means the gateway uses Unified Billing and the account has no credits. Add credits, or store an Anthropic API key in the gateway.
 
 ## Next steps
