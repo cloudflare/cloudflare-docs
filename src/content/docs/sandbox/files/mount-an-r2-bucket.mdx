@@ -14,6 +14,8 @@ reviewed: 2026-09-24
 ---
 
 import {
+	CliVariant,
+	CliVariants,
 	PackageManagers,
 	Render,
 	Steps,
@@ -54,9 +56,49 @@ The `S3Mount` class from `@cloudflare/sandbox` mounts one prefix of a bucket as 
 
    Use the `cloudflare/sandbox` tag that matches the `@cloudflare/sandbox` version you installed.
 
-3. In `wrangler.jsonc`, turn on `nodejs_compat`, add the endpoint and name of the bucket as variables, declare the credentials as secrets, and build the `Dockerfile` as a named image. Replace `<ACCOUNT_ID>` with your Cloudflare account ID:
+3. In your Worker configuration, turn on `nodejs_compat`, add the endpoint and name of the bucket as variables, declare the credentials as secrets, and build the `Dockerfile` as a named image. Replace `<ACCOUNT_ID>` with your Cloudflare account ID:
 
-   <WranglerConfig>
+   <WranglerConfig
+   	cfConfig={[
+   		'import { bindings, defineConfig, defineContainer, exports } from "cf/config";',
+   		'import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };',
+   		"",
+   		"const myContainer = defineContainer({",
+   		'\tname: "sandbox-linux-mycontainer",',
+   		'\tschedulingPolicy: "durable-object",',
+   		"\timages: {",
+   		"\t\tartifacts: {",
+   		'\t\t\tdockerfile: "./Dockerfile",',
+   		"\t\t},",
+   		"\t},",
+   		"});",
+   		"",
+   		"export default defineConfig({",
+   		"\tworker: {",
+   		'\t\tname: "sandbox-linux",',
+   		"\t\tentrypoint,",
+   		'\t\tcompatibilityDate: "$today",',
+   		'\t\tcompatibilityFlags: ["nodejs_compat"],',
+   		"\t\tobservability: {",
+   		"\t\t\tenabled: true,",
+   		"\t\t},",
+   		"\t\tenv: {",
+   		'\t\t\tS3_ENDPOINT: bindings.text("https://<ACCOUNT_ID>.r2.cloudflarestorage.com"),',
+   		'\t\t\tS3_BUCKET: bindings.text("sandbox-artifacts"),',
+   		"\t\t\tS3_ACCESS_KEY_ID: bindings.secret(),",
+   		"\t\t\tS3_SECRET_ACCESS_KEY: bindings.secret(),",
+   		"\t\t},",
+   		"\t\texports: {",
+   		"\t\t\tMyContainer: exports.durableObject({",
+   		'\t\t\t\tstorage: "sqlite",',
+   		"\t\t\t\tcontainer: myContainer,",
+   		"\t\t\t}),",
+   		"\t\t},",
+   		"\t},",
+   		"\tcontainers: [myContainer],",
+   		"});",
+   	].join("\n")}
+   >
 
    ```jsonc
    {
@@ -84,15 +126,48 @@ The `S3Mount` class from `@cloudflare/sandbox` mounts one prefix of a bucket as 
 
    </WranglerConfig>
 
+   <CliVariants>
+   <CliVariant cli="wrangler">
+
    `secrets.required` adds the secrets to the generated types and makes `wrangler deploy` fail when they are missing. To mount a bucket from another S3-compatible service, change `S3_ENDPOINT` and `S3_BUCKET`, and use the credentials for that service.
 
-4. Generate types, then add the Access Key ID and Secret Access Key from the R2 API token as secrets:
+   </CliVariant>
+   <CliVariant cli="cf">
+
+   `bindings.secret()` adds the secrets to the generated types and makes `cf deploy` require them. To mount a bucket from another S3-compatible service, change `S3_ENDPOINT` and `S3_BUCKET`, and use the credentials for that service.
+
+   </CliVariant>
+   </CliVariants>
+
+4. <CliVariants>
+   <CliVariant cli="wrangler">
+
+   Generate types, then add the Access Key ID and Secret Access Key from the R2 API token as secrets:
 
    <PackageManagers type="exec" pkg="wrangler" args="types" />
 
    <PackageManagers type="exec" pkg="wrangler" args="secret put S3_ACCESS_KEY_ID" />
 
    <PackageManagers type="exec" pkg="wrangler" args="secret put S3_SECRET_ACCESS_KEY" />
+
+   </CliVariant>
+   <CliVariant cli="cf">
+
+   Generate types, then create an uncommitted `.secrets.json` file with the Access Key ID and Secret Access Key from your R2 API token to upload during deployment:
+
+   ```sh
+   cf workers types
+   ```
+
+   ```json title=".secrets.json"
+   {
+   	"S3_ACCESS_KEY_ID": "<R2_ACCESS_KEY_ID>",
+   	"S3_SECRET_ACCESS_KEY": "<R2_SECRET_ACCESS_KEY>"
+   }
+   ```
+
+   </CliVariant>
+   </CliVariants>
 
 5. Import `S3Mount`, and export `S3Gateway` from the main module of your Worker:
 
@@ -222,6 +297,9 @@ The `S3Mount` class from `@cloudflare/sandbox` mounts one prefix of a bucket as 
 
 9. Add routes to your Worker that run a job and finish it:
 
+   <CliVariants>
+   <CliVariant cli="wrangler">
+
    <TypeScriptExample filename="src/index.ts">
 
    ```ts
@@ -253,13 +331,73 @@ The `S3Mount` class from `@cloudflare/sandbox` mounts one prefix of a bucket as 
 
    </TypeScriptExample>
 
+   </CliVariant>
+   <CliVariant cli="cf">
+
+   <TypeScriptExample filename="src/index.ts">
+
+   ```ts
+   export default {
+   	async fetch(
+   		request: Request,
+   		_env: Env,
+   		ctx: ExecutionContext,
+   	): Promise<Response> {
+   		const url = new URL(request.url);
+   		const match = /^\/jobs\/([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)(\/digest)?$/.exec(url.pathname);
+
+   		if (!match) {
+   			return new Response("Not found", { status: 404 });
+   		}
+
+   		const [, job, digest] = match;
+   		const sandbox = ctx.exports.MyContainer.getByName(job);
+
+   		if (digest && request.method === "POST") {
+   			return Response.json(await sandbox.digest(job));
+   		}
+
+   		if (!digest && request.method === "DELETE") {
+   			await sandbox.finish();
+   			return new Response(null, { status: 204 });
+   		}
+
+   		return new Response("Method not allowed", { status: 405 });
+   	},
+   } satisfies ExportedHandler<Env>;
+   ```
+
+   </TypeScriptExample>
+
+   </CliVariant>
+   </CliVariants>
+
    Authenticate callers first, so other people cannot run jobs or read their results. For more information, refer to [Sandbox security](/sandbox/concepts/security/#code-can-read-what-you-put-in-its-sandbox).
 
-10. Deploy your Worker:
+10. <CliVariants>
+    <CliVariant cli="wrangler">
+
+    Deploy your Worker:
 
     <PackageManagers type="exec" pkg="wrangler" args="deploy" />
 
-11. Upload an input file for the job named `ada`, run the job, and read the result from R2. Replace the example hostname with the `workers.dev` URL that Wrangler prints:
+    </CliVariant>
+    <CliVariant cli="cf">
+
+    Deploy your Worker with the secrets file, then delete `.secrets.json`:
+
+    ```sh
+    cf deploy --secrets-file .secrets.json
+    rm .secrets.json
+    ```
+
+    </CliVariant>
+    </CliVariants>
+
+11. Upload an input file for the job named `ada`, run the job, and read the result from R2. Replace the example hostname with the `workers.dev` URL printed by the deploy command:
+
+    <CliVariants>
+    <CliVariant cli="wrangler">
 
     ```sh
     echo "artifact input" > input.txt
@@ -267,6 +405,19 @@ The `S3Mount` class from `@cloudflare/sandbox` mounts one prefix of a bucket as 
     curl https://<YOUR_WORKER>.<YOUR_SUBDOMAIN>.workers.dev/jobs/ada/digest --request POST
     npx wrangler r2 object get sandbox-artifacts/jobs/ada/input.sha256 --remote --pipe
     ```
+
+    </CliVariant>
+    <CliVariant cli="cf">
+
+    ```sh
+    echo "artifact input" > input.txt
+    cf r2 objects put jobs/ada/input.txt --bucket-name sandbox-artifacts --file input.txt
+    curl https://<YOUR_WORKER>.<YOUR_SUBDOMAIN>.workers.dev/jobs/ada/digest --request POST
+    cf r2 objects get jobs/ada/input.sha256 --bucket-name sandbox-artifacts --text
+    ```
+
+    </CliVariant>
+    </CliVariants>
 
     The job responds with `{"exitCode":0,"stderr":""}`, and R2 has the digest:
 
@@ -284,7 +435,7 @@ The `S3Mount` class from `@cloudflare/sandbox` mounts one prefix of a bucket as 
 
 ## Develop locally
 
-Under `wrangler dev`, the container runs in Docker on your machine, and `S3Gateway` runs in your local Worker. Point the mount at an S3-compatible server on your machine instead of R2. In this example, the server is [MinIO](https://min.io/). FUSE needs Docker in a virtual machine, such as Docker Desktop, or rootless Linux Docker with `/dev/fuse`. For more information, refer to [FUSE support](/containers/guides/local-dev/#fuse-support).
+During local development (`cf dev` or `wrangler dev`), the container runs in Docker on your machine, and `S3Gateway` runs in your local Worker. Point the mount at an S3-compatible server on your machine instead of R2. In this example, the server is [MinIO](https://min.io/). FUSE needs Docker in a virtual machine, such as Docker Desktop, or rootless Linux Docker with `/dev/fuse`. For more information, refer to [FUSE support](/containers/guides/local-dev/#fuse-support).
 
 <Steps>
 
@@ -295,7 +446,7 @@ Under `wrangler dev`, the container runs in Docker on your machine, and `S3Gatew
    docker exec minio sh -c "mc alias set local http://localhost:9000 minioadmin minioadmin && mc mb local/sandbox-artifacts"
    ```
 
-2. Create a `.dev.vars` file in your project root. Its values override the variables and secrets under `wrangler dev`:
+2. Create a `.dev.vars` file in your project root. Its values override the declared variables and secrets during local development:
 
    ```txt title=".dev.vars"
    S3_ENDPOINT=http://localhost:9000
@@ -305,15 +456,30 @@ Under `wrangler dev`, the container runs in Docker on your machine, and `S3Gatew
 
 3. Start the development server:
 
-   <PackageManagers type="exec" pkg="wrangler" args="dev" />
+   <PackageManagers type="exec" pkg="wrangler" args="dev" cfCommand="cf dev" />
 
 4. Upload an input file, run the job, and read the result from MinIO:
+
+   <CliVariants>
+   <CliVariant cli="wrangler">
 
    ```sh
    echo "artifact input" | docker exec --interactive minio mc pipe local/sandbox-artifacts/jobs/ada/input.txt
    curl http://localhost:8787/jobs/ada/digest --request POST
    docker exec minio mc cat local/sandbox-artifacts/jobs/ada/input.sha256
    ```
+
+   </CliVariant>
+   <CliVariant cli="cf">
+
+   ```sh
+   echo "artifact input" | docker exec --interactive minio mc pipe local/sandbox-artifacts/jobs/ada/input.txt
+   curl http://localhost:5173/jobs/ada/digest --request POST
+   docker exec minio mc cat local/sandbox-artifacts/jobs/ada/input.sha256
+   ```
+
+   </CliVariant>
+   </CliVariants>
 
 </Steps>
 
