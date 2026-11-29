@@ -16,6 +16,8 @@ reviewed: 2026-09-21
 ---
 
 import {
+	CliVariant,
+	CliVariants,
 	PackageManagers,
 	Render,
 	Steps,
@@ -35,11 +37,24 @@ You will POST `uname -a` to a Worker and read stdout that contains `Linux`.
 
 1. Create a Worker project:
 
+   <CliVariants>
+   <CliVariant cli="wrangler">
+
    <PackageManagers
    	type="create"
    	pkg="cloudflare@latest"
    	args={"sandbox-linux --category=hello-world --type=hello-world --lang=ts --no-deploy --no-git --no-agents"}
    />
+
+   </CliVariant>
+   <CliVariant cli="cf">
+
+   ```sh
+   cf init sandbox-linux
+   ```
+
+   </CliVariant>
+   </CliVariants>
 
 2. Change into the project directory:
 
@@ -47,9 +62,37 @@ You will POST `uname -a` to a Worker and read stdout that contains `Linux`.
    cd sandbox-linux
    ```
 
-3. Replace `wrangler.jsonc` so a Durable Object can start a container:
+3. Replace your Worker configuration so a Durable Object can start a container:
 
-   <WranglerConfig>
+   <WranglerConfig
+   	cfConfig={[
+   		'import { defineConfig, defineContainer, exports } from "cf/config";',
+   		'import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };',
+   		"",
+   		"const myContainer = defineContainer({",
+   		'\tname: "sandbox-linux-mycontainer",',
+   		'\tschedulingPolicy: "durable-object",',
+   		"});",
+   		"",
+   		"export default defineConfig({",
+   		"\tworker: {",
+   		'\t\tname: "sandbox-linux",',
+   		"\t\tentrypoint,",
+   		'\t\tcompatibilityDate: "$today",',
+   		"\t\tobservability: {",
+   		"\t\t\tenabled: true,",
+   		"\t\t},",
+   		"\t\texports: {",
+   		"\t\t\tMyContainer: exports.durableObject({",
+   		'\t\t\t\tstorage: "sqlite",',
+   		"\t\t\t\tcontainer: myContainer,",
+   		"\t\t\t}),",
+   		"\t\t},",
+   		"\t},",
+   		"\tcontainers: [myContainer],",
+   		"});",
+   	].join("\n")}
+   >
 
    ```jsonc
    {
@@ -87,6 +130,9 @@ You will POST `uname -a` to a Worker and read stdout that contains `Linux`.
    </WranglerConfig>
 
 4. Replace `src/index.ts`. The Worker reads `argv` from the JSON body and runs it in Linux:
+
+   <CliVariants>
+   <CliVariant cli="wrangler">
 
    <TypeScriptExample filename="src/index.ts">
 
@@ -131,21 +177,121 @@ You will POST `uname -a` to a Worker and read stdout that contains `Linux`.
 
    </TypeScriptExample>
 
-5. Generate types for the binding. Wrangler reads the `MyContainer` class from `src/index.ts` to type `env.MY_CONTAINER`:
+   </CliVariant>
+   <CliVariant cli="cf">
+
+   <TypeScriptExample filename="src/index.ts">
+
+   ```ts
+   import { DurableObject } from "cloudflare:workers";
+
+   export class MyContainer extends DurableObject<Env> {
+   	async exec(argv: string[]) {
+   		const container = this.ctx.container;
+   		if (!container) {
+   			throw new Error("No container is configured");
+   		}
+
+   		if (!container.running) {
+   			container.start({
+   				// Debian Trixie with Node.js 24
+   				image: "cloudflare/debian-trixie",
+   				// Keep the instance running so it can accept commands
+   				entrypoint: ["sleep", "infinity"],
+   				// Block commands in the sandbox from reaching the Internet
+   				enableInternet: false,
+   			});
+   		}
+
+   		const process = await container.exec(argv);
+   		const output = await process.output();
+   		return {
+   			stdout: new TextDecoder().decode(output.stdout),
+   			exitCode: output.exitCode,
+   		};
+   	}
+   }
+
+   export default {
+   	async fetch(
+   		request: Request,
+   		_env: Env,
+   		ctx: ExecutionContext,
+   	): Promise<Response> {
+   		const { argv } = (await request.json()) as { argv: string[] };
+   		const sandbox = ctx.exports.MyContainer.getByName("sandbox");
+   		return Response.json(await sandbox.exec(argv));
+   	},
+   };
+   ```
+
+   </TypeScriptExample>
+
+   </CliVariant>
+   </CliVariants>
+
+5. <CliVariants>
+   <CliVariant cli="wrangler">
+
+   Generate types for the binding. Wrangler reads the `MyContainer` class from `src/index.ts` to type `env.MY_CONTAINER`:
 
    <PackageManagers type="exec" pkg="wrangler" args="types" />
 
-6. Run `wrangler dev`:
+   </CliVariant>
+   <CliVariant cli="cf">
+
+   Generate types for your Worker and its `MyContainer` export:
+
+   ```sh
+   cf workers types
+   ```
+
+   </CliVariant>
+   </CliVariants>
+
+6. <CliVariants>
+   <CliVariant cli="wrangler">
+
+   Run `wrangler dev`:
 
    <PackageManagers type="exec" pkg="wrangler" args="dev" />
 
    `wrangler dev` runs the instance in [Docker](https://www.docker.com/) on your machine, so Docker must be running. Running `cloudflare/debian-trixie` locally needs Wrangler 4.141.0 or later.
 
-7. POST a command to the URL Wrangler prints. The default is `http://localhost:8787`:
+   </CliVariant>
+   <CliVariant cli="cf">
+
+   Run `cf dev`:
+
+   ```sh
+   cf dev
+   ```
+
+   `cf dev` runs the instance in [Docker](https://www.docker.com/) on your machine, so Docker must be running.
+
+   </CliVariant>
+   </CliVariants>
+
+7. <CliVariants>
+   <CliVariant cli="wrangler">
+
+   POST a command to the URL Wrangler prints. The default is `http://localhost:8787`:
 
    ```sh
    curl http://localhost:8787 --request POST --json '{"argv":["uname","-a"]}'
    ```
+
+   </CliVariant>
+   <CliVariant cli="cf">
+
+   POST a command to the URL `cf dev` prints. The default is `http://localhost:5173`:
+
+   ```sh
+   curl http://localhost:5173 --request POST --json '{"argv":["uname","-a"]}'
+   ```
+
+   </CliVariant>
+   </CliVariants>
 
 </Steps>
 
