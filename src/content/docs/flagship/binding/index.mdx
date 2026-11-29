@@ -9,14 +9,30 @@ products:
 ---
 
 import {
+	CliVariant,
+	CliVariants,
 	DirectoryListing,
 	WranglerConfig,
 	TypeScriptExample,
 } from "~/components";
 
-Workers access Flagship through a binding that you add to your Wrangler configuration file. The `binding` field sets the variable name you use in your Worker code.
+Workers access Flagship through a binding that you add to your Worker configuration file.
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+
+export default defineConfig({
+	worker: {
+		name: "my-worker",
+		compatibilityDate: "$today",
+		env: {
+			FLAGS: bindings.flagship({
+				id: "<APP_ID>",
+			}),
+		},
+	},
+});`}
+>
 
 ```jsonc
 {
@@ -31,11 +47,22 @@ Workers access Flagship through a binding that you add to your Wrangler configur
 
 </WranglerConfig>
 
-Replace `<APP_ID>` with the app ID from your Flagship app. If you have not created an app yet, refer to the [Get started guide](/flagship/get-started/#create-an-app-and-a-flag). With this configuration, the binding is available as `env.FLAGS`. Refer to [Configuration](/flagship/configuration/) for additional options such as binding to multiple apps.
+<CliVariants>
+<CliVariant cli="wrangler">
+
+Replace `<APP_ID>` with the app ID from your Flagship app. If you have not created an app yet, refer to the [Get started guide](/flagship/get-started/#create-an-app-and-a-flag). The `binding` field sets the variable name you use in your Worker code, so this configuration exposes the binding as `env.FLAGS`. Refer to [Configuration](/flagship/configuration/) for additional options such as binding to multiple apps.
+
+</CliVariant>
+<CliVariant cli="cf">
+
+Replace `<APP_ID>` with the app ID from your Flagship app, or omit `id` to let `cf deploy` automatically provision a new Flagship app. The key under `worker.env` sets the variable name you use in your Worker code, so this configuration exposes the binding as `env.FLAGS`. Refer to [Configuration](/flagship/configuration/) for additional options such as binding to multiple apps.
+
+</CliVariant>
+</CliVariants>
 
 The binding provides type-safe methods for evaluating feature flags. If an evaluation fails or a flag is not found, the method returns the default value you provide.
 
-<TypeScriptExample>
+<TypeScriptExample filename="src/index.ts">
 
 ```ts
 export default {
