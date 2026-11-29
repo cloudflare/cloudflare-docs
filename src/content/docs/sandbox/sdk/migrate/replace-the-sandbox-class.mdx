@@ -10,7 +10,13 @@ products:
   - durable-objects
 ---
 
-import { PackageManagers, Steps, WranglerConfig } from "~/components";
+import {
+	CliVariant,
+	CliVariants,
+	PackageManagers,
+	Steps,
+	WranglerConfig,
+} from "~/components";
 
 Replace the 0.12 `Sandbox` class with a Durable Object class that you write. In 0.12, your Worker calls package methods through `getSandbox()`. In 1.0, your class starts the container through `this.ctx.container`, and your Worker calls the methods that your class defines.
 
@@ -18,9 +24,9 @@ Replace the 0.12 `Sandbox` class with a Durable Object class that you write. In 
 
 Your application runs `@cloudflare/sandbox` 0.12.14. This page replaces the `Sandbox` class, whether you export it from the package or extend it. It also replaces `getSandbox()` and its options, class fields such as `sleepAfter` and `envVars`, and the hooks `onStart()`, `onStop()`, `onError()`, and `onActivityExpired()`.
 
-The page ends with the Worker running under `wrangler dev`. You cannot undo the deploy that switches your sandboxes to 1.0. Before you deploy, follow [Plan the move to Sandbox SDK 1.0](/sandbox/sdk/migrate/plan-the-move/).
+The page ends with the Worker running locally (`cf dev` or `wrangler dev`). You cannot undo the deploy that switches your sandboxes to 1.0. Before you deploy, follow [Plan the move to Sandbox SDK 1.0](/sandbox/sdk/migrate/plan-the-move/).
 
-The steps keep your class name, which moves every sandbox in place. To move sandboxes side by side, write the class under a new name, such as `SandboxV1`, and add its Wrangler configuration as [Move sandboxes side by side](/sandbox/sdk/migrate/move-side-by-side/) describes.
+The steps keep your class name, which moves every sandbox in place. To move sandboxes side by side, write the class under a new name, such as `SandboxV1`, and add its configuration as [Move sandboxes side by side](/sandbox/sdk/migrate/move-side-by-side/) describes.
 
 ## Replace the class
 
@@ -48,9 +54,40 @@ The steps keep your class name, which moves every sandbox in place. To move sand
 
    The 0.12 image included Python, Node.js, and Git. Keep the ones your commands use. `Files`, `S3Mount`, and `DirectoryBackup` need `sandbox-shim`. Match its tag to the `@cloudflare/sandbox` version that you installed. Remove `EXPOSE` lines, which 1.0 does not use. Commands that `exec()` runs do not see `ENV` lines, so pass those values in the `env` option instead.
 
-3. Change the `containers` entry for your class in the Wrangler configuration. Keep your class name and its binding, so each name reaches the Durable Object and storage it reached in 0.12. Replace `my-worker-mysandbox-v2` with a name that your account does not use yet:
+3. Update the container configuration for your class. Keep your class name so each sandbox name reaches the Durable Object and storage it reached in 0.12. Replace `my-worker-mysandbox-v2` with a name that your account does not use yet:
 
-   <WranglerConfig>
+   <WranglerConfig
+   	cfConfig={[
+   		'import { defineConfig, defineContainer, exports } from "cf/config";',
+   		'import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };',
+   		"",
+   		"const mySandbox = defineContainer({",
+   		'\tname: "my-worker-mysandbox-v2",',
+   		'\tschedulingPolicy: "durable-object",',
+   		"\timages: {",
+   		"\t\tsandbox: {",
+   		'\t\t\tdockerfile: "./Dockerfile",',
+   		"\t\t},",
+   		"\t},",
+   		"});",
+   		"",
+   		"export default defineConfig({",
+   		"\tworker: {",
+   		'\t\tname: "my-worker",',
+   		"\t\tentrypoint,",
+   		'\t\tcompatibilityDate: "$today",',
+   		'\t\tcompatibilityFlags: ["nodejs_compat"],',
+   		"\t\texports: {",
+   		"\t\t\tMySandbox: exports.durableObject({",
+   		'\t\t\t\tstorage: "sqlite",',
+   		"\t\t\t\tcontainer: mySandbox,",
+   		"\t\t\t}),",
+   		"\t\t},",
+   		"\t},",
+   		"\tcontainers: [mySandbox],",
+   		"});",
+   	].join("\n")}
+   >
 
    ```jsonc title="After"
    {
@@ -73,11 +110,11 @@ The steps keep your class name, which moves every sandbox in place. To move sand
 
    The new entry makes these changes:
 
-   - `scheduling_policy: "durable_object"` lets each Durable Object start its own container. This policy does not accept `image`, `instance_type`, or `max_instances`, so remove them. The `Dockerfile` moves to `images`, and the instance type moves to `start()`.
-   - The container application gets a new `name`. Without one, the new application takes the name that Wrangler generated for the old application, and the deploy fails after the new Worker version is already live.
-   - Leave `durable_objects` and your `migrations` or `exports` as they are. The class keeps its name, so it needs no class migration.
+   - The Durable Object scheduling policy (`schedulingPolicy: "durable-object"` or `scheduling_policy: "durable_object"`) lets each Durable Object start its own container. This policy does not accept `image`, `instanceType` / `instance_type`, or `maxInstances` / `max_instances`, so remove them. The `Dockerfile` moves to `images`, and the instance type moves to `start()`.
+   - The container application gets a new `name`. Without one, the new application collides with the name of the old application, and the deploy fails after the new Worker version is already live.
+   - Keep the Durable Object class name the same so it needs no class migration.
 
-   Also remove `SANDBOX_TRANSPORT`, `SANDBOX_INSTANCE_TIMEOUT_MS`, `SANDBOX_PORT_TIMEOUT_MS`, and `SANDBOX_POLL_INTERVAL_MS` from `vars`, and keep `nodejs_compat`, which 1.0 requires.
+   Also remove `SANDBOX_TRANSPORT`, `SANDBOX_INSTANCE_TIMEOUT_MS`, `SANDBOX_PORT_TIMEOUT_MS`, and `SANDBOX_POLL_INTERVAL_MS` from your Worker variables, and keep `nodejs_compat`, which 1.0 requires.
 
 4. Check your compatibility date.
 
@@ -87,7 +124,12 @@ The steps keep your class name, which moves every sandbox in place. To move sand
 
 5. Generate types for the new configuration:
 
-   <PackageManagers type="exec" pkg="wrangler" args="types" />
+   <PackageManagers
+   	type="exec"
+   	pkg="wrangler"
+   	args="types"
+   	cfCommand="cf workers types"
+   />
 
 6. Write the class. In this example, the 0.12 subclass sets a lifetime and environment variables, and overrides `onStart()`:
 
@@ -269,6 +311,9 @@ The steps keep your class name, which moves every sandbox in place. To move sand
    }
    ```
 
+   <CliVariants>
+   <CliVariant cli="wrangler">
+
    ```ts title="src/index.ts (1.0)"
    export default {
    	async fetch(request: Request, env: Env): Promise<Response> {
@@ -281,6 +326,28 @@ The steps keep your class name, which moves every sandbox in place. To move sand
    } satisfies ExportedHandler<Env>;
    ```
 
+   </CliVariant>
+   <CliVariant cli="cf">
+
+   ```ts title="src/index.ts (1.0)"
+   export default {
+   	async fetch(
+   		request: Request,
+   		_env: Env,
+   		ctx: ExecutionContext,
+   	): Promise<Response> {
+   		const id = new URL(request.url).pathname.slice(1);
+   		// Replaces normalizeId: true.
+   		const sandbox = ctx.exports.MySandbox.getByName(id.toLowerCase());
+
+   		return Response.json(await sandbox.test());
+   	},
+   } satisfies ExportedHandler<Env>;
+   ```
+
+   </CliVariant>
+   </CliVariants>
+
    Move the methods that your 0.12 subclass defines into the 1.0 class. Your Worker calls them on the stub as it did in 0.12. Inside those methods, replace `this.exec()` and other package calls with calls on `this.container`. For each kind of call, refer to [Change command calls](/sandbox/sdk/migrate/commands/) and the feature pages in [Migrate from Sandbox SDK 0.x](/sandbox/sdk/migrate/).
 
 </Steps>
@@ -289,9 +356,9 @@ The steps keep your class name, which moves every sandbox in place. To move sand
 
 Start your Worker locally:
 
-<PackageManagers type="exec" pkg="wrangler" args="dev" />
+<PackageManagers type="exec" pkg="wrangler" args="dev" cfCommand="cf dev" />
 
-Wrangler builds the image when it starts. Send a request to each route that uses a sandbox. The first request for each name starts a container and waits for it. Each route returns what it returned on 0.12.
+The dev server builds the image when it starts. Send a request to each route that uses a sandbox. The first request for each name starts a container and waits for it. Each route returns what it returned on 0.12.
 
 ## Next steps
 
