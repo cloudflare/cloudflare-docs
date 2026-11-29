@@ -263,6 +263,29 @@ class Default(WorkerEntrypoint):
         return await stub.fetch(request)
 ```
 
+## Static files
+
+Collect Django's static files into the directory you deploy with [Workers Static Assets](/workers/static-assets/). Add `django.contrib.staticfiles` to `INSTALLED_APPS`, then set the output path in your Django settings:
+
+```python title="src/hello_django/settings.py"
+from pathlib import Path
+
+STATIC_URL = "/static/"
+STATIC_ROOT = Path(__file__).resolve().parents[2] / "public" / "static"
+```
+
+From the project directory, run `collectstatic` before deploying. The Django example uses the `hello_django.settings` module. Replace it with your settings module if it differs.
+
+```sh
+uv run django-admin collectstatic --settings=hello_django.settings --pythonpath=src --noinput
+```
+
+Set `assets.directory` to `./public` in your Wrangler configuration. The `static` subdirectory preserves the `/static/` URL prefix.
+
+By default, requests that match static assets bypass the Python handler. You do not need to forward these requests through `ASSETS.fetch()`. If your Worker needs to authenticate requests or modify responses for a path, configure [Worker-first routing](/workers/static-assets/routing/worker-script/#run-your-worker-script-first) for that path. Use an [assets binding](/workers/static-assets/binding/#binding) to fetch assets from your Worker code.
+
+Keep collected files out of version control. To regenerate the files before deployment, add `collectstatic` to a [custom build command](/workers/wrangler/custom-builds/).
+
 ## More examples
 
 Clone the `cloudflare/python-workers-examples` repository and run Django examples:
