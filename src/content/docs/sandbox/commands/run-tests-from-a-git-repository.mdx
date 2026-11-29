@@ -13,6 +13,8 @@ reviewed: 2026-09-24
 ---
 
 import {
+	CliVariant,
+	CliVariants,
 	PackageManagers,
 	Render,
 	Steps,
@@ -46,9 +48,42 @@ Run the tests of a repository in a fresh sandbox. In this example, the Durable O
 
    `sleep infinity` keeps the container running so that it can accept more `exec()` calls.
 
-2. In `wrangler.jsonc`, build the `Dockerfile` as a named image in your `containers` entry:
+2. In your Worker configuration, build the `Dockerfile` as a named image for your container:
 
-   <WranglerConfig>
+   <WranglerConfig
+   	cfConfig={[
+   		'import { defineConfig, defineContainer, exports } from "cf/config";',
+   		'import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };',
+   		"",
+   		"const myContainer = defineContainer({",
+   		'\tname: "sandbox-linux-mycontainer",',
+   		'\tschedulingPolicy: "durable-object",',
+   		"\timages: {",
+   		"\t\ttests: {",
+   		'\t\t\tdockerfile: "./Dockerfile",',
+   		"\t\t},",
+   		"\t},",
+   		"});",
+   		"",
+   		"export default defineConfig({",
+   		"\tworker: {",
+   		'\t\tname: "sandbox-linux",',
+   		"\t\tentrypoint,",
+   		'\t\tcompatibilityDate: "$today",',
+   		"\t\tobservability: {",
+   		"\t\t\tenabled: true,",
+   		"\t\t},",
+   		"\t\texports: {",
+   		"\t\t\tMyContainer: exports.durableObject({",
+   		'\t\t\t\tstorage: "sqlite",',
+   		"\t\t\t\tcontainer: myContainer,",
+   		"\t\t\t}),",
+   		"\t\t},",
+   		"\t},",
+   		"\tcontainers: [myContainer],",
+   		"});",
+   	].join("\n")}
+   >
 
    ```jsonc
    {
@@ -149,6 +184,9 @@ Run the tests of a repository in a fresh sandbox. In this example, the Durable O
 
 4. Add a route to your Worker that runs the tests in a new sandbox:
 
+   <CliVariants>
+   <CliVariant cli="wrangler">
+
    <TypeScriptExample filename="src/index.ts">
 
    ```ts
@@ -173,15 +211,54 @@ Run the tests of a repository in a fresh sandbox. In this example, the Durable O
 
    </TypeScriptExample>
 
+   </CliVariant>
+   <CliVariant cli="cf">
+
+   <TypeScriptExample filename="src/index.ts">
+
+   ```ts
+   export default {
+   	async fetch(
+   		request: Request,
+   		_env: Env,
+   		ctx: ExecutionContext,
+   	): Promise<Response> {
+   		if (request.method !== "POST") {
+   			return new Response("Not found", { status: 404 });
+   		}
+
+   		const sandbox = ctx.exports.MyContainer.getByName(crypto.randomUUID());
+   		const result = await sandbox.runTests(
+   			"https://github.com/cloudflare/workers-oauth-provider.git",
+   			"v0.0.6",
+   		);
+
+   		return Response.json(result, {
+   			status: result.exitCode === 0 ? 200 : 500,
+   		});
+   	},
+   } satisfies ExportedHandler<Env>;
+   ```
+
+   </TypeScriptExample>
+
+   </CliVariant>
+   </CliVariants>
+
    A random sandbox name gives each run a new instance, so one run cannot see files from another.
 
    In this example, the Worker runs the tests of version `v0.0.6` of the public [`workers-oauth-provider`](https://github.com/cloudflare/workers-oauth-provider) repository. Replace the repository, revision, and `npm` commands with your own. `exec()` does not start a shell, so keep each argument in its own array entry.
 
 5. Deploy your Worker:
 
-   <PackageManagers type="exec" pkg="wrangler" args="deploy" />
+   <PackageManagers
+   	type="exec"
+   	pkg="wrangler"
+   	args="deploy"
+   	cfCommand="cf deploy"
+   />
 
-6. Send a `POST` request to the `workers.dev` URL that Wrangler prints:
+6. Send a `POST` request to the `workers.dev` URL printed by the deploy command:
 
    ```sh
    curl https://<YOUR_WORKER>.<YOUR_SUBDOMAIN>.workers.dev --request POST
