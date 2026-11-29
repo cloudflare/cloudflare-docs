@@ -24,9 +24,11 @@ Use `load()` when the code is always new, such as for one-time AI-generated tool
 
 ## `get`
 
-<code>env.LOADER.get(id <Type text="string" />, getCodeCallback <Type text="() => Promise<WorkerCode>" />): <Type text="WorkerStub" /></code>
+<code>env.LOADER.get(id <Type text="string | null" />, getCodeCallback <Type text="() => Promise<WorkerCode>" />): <Type text="WorkerStub" /></code>
 
 Loads a Worker with the given ID, returning a `WorkerStub` which may be used to invoke the Worker.
+
+Pass `null` instead of a string to load a Worker without a reusable ID.
 
 The loader caches isolates by ID. When the loader sees an ID for the first time, it creates a new isolate. The isolate may stay warm in memory for subsequent requests. If a later call uses the same ID, the runtime may return the existing isolate instead of creating a new one. However, this is not guaranteed. A later call with the same ID may start a new isolate from scratch.
 
@@ -39,6 +41,26 @@ For example, use IDs of the form `<worker-name>:<version-number>`, where the ver
 `get()` returns a `WorkerStub`, which you can use to send requests to the loaded Worker. The stub is returned synchronously, so you do not have to await it. If the Worker is not loaded yet, requests made to the stub wait for the Worker to load before being delivered. If loading fails, the request throws an exception.
 
 Two requests are never guaranteed to reach the same isolate. Even if you use the same `WorkerStub` to make multiple requests, they could execute in different isolates. The callback passed to `loader.get()` could run any number of times, although it is unusual for it to run more than once.
+
+### Execution placement and module state
+
+Cloudflare does not guarantee that a Dynamic Worker runs on the same machine as its host. Calls with the same loader ID can reach different isolates. This diagram shows one possible placement:
+
+```mermaid
+flowchart TB
+    A[Request A] --> H1[Host on machine 1]
+    B[Request B] --> H2[Host on machine 2]
+    H1 --> D1["workspace:123:v1 — isolate A"]
+    H2 --> D2["workspace:123:v1 — isolate B"]
+    D1 --> S1[Wasm instance and queue A]
+    D2 --> S2[Wasm instance and queue B]
+```
+
+Module-scope state belongs to each isolate. A queue in module scope limits that isolate's work, not all work for a workspace. Use a [Durable Object](/durable-objects/) when you need coordination across invocations.
+
+There is no guaranteed isolate count per ID, eviction interval, or compiled Wasm cache lifetime. Budget for a fresh Wasm instance and initialization when an isolate starts. Refer to [How Workers works](/workers/reference/how-workers-works/) for isolate lifecycle details.
+
+For cleanup tied to a call, retain the original operation. A later `get(id).getEntrypoint()` call may reach another isolate. Refer to [Handle cancellation and cleanup](/dynamic-workers/usage/cancellation/).
 
 ## `WorkerCode`
 

@@ -253,7 +253,17 @@ All properties of an incoming `Request` object (the request you receive from the
 
   :::caution
 
-  If the response is a redirect and the redirect mode is set to `follow` (see below), then all headers will be forwarded to the redirect destination, even if the destination is a different hostname or domain. This includes sensitive headers like `Cookie`, `Authorization`, or any application-specific headers. If this is not the behavior you want, you should set redirect mode to `manual` and implement your own redirect policy. Note that redirect mode defaults to `manual` for requests that originated from the Worker's client, so this warning only applies to `fetch()`es made by a Worker that are not proxying the original request.
+  When redirect mode is `follow`, sensitive headers such as `Cookie` and application-specific headers can reach a different hostname or domain. Set redirect mode to `manual` to enforce your own destination policy.
+
+  `Authorization` follows the [cross-origin redirect compatibility setting](/workers/configuration/compatibility-flags/#strip-authorization-header-on-cross-origin-redirects):
+
+  | Effective setting | Cross-origin `Authorization` |
+  | --- | --- |
+  | Compatibility date `2025-09-01` or later, with default flags | Removed |
+  | Earlier date with `strip_authorization_on_cross_origin_redirect` | Removed |
+  | Earlier date without that flag, or `retain_authorization_on_cross_origin_redirect` | Retained |
+
+  The setting applies to the Worker executing `fetch()`. Incoming client requests default to `manual`; newly constructed requests default to `follow`.
   :::
 
 * `method` string read-only

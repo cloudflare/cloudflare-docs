@@ -20,6 +20,8 @@ This allows you to:
 
 For apps with public and private routes, refer to [Authentication and authorization](/dynamic-workers/usage/authentication/). The guide checks requests before invocation and permissions inside platform-owned operations.
 
+For capabilities specific to one call, pass an [`RpcTarget`](/workers/runtime-apis/rpc/) as a method argument. The [cancellation example](/dynamic-workers/usage/cancellation/) keeps a disconnect signal in the host and exposes only cancellable work to the Dynamic Worker.
+
 ## Custom bindings with Dynamic Workers
 
 With custom bindings, you:

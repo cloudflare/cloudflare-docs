@@ -30,35 +30,55 @@ Dynamic Workers requests and CPU time are also billed as part of your Workers pl
 
 ## Dynamic Workers created daily
 
-You are billed for each unique Dynamic Worker created in a day. A Dynamic Worker is uniquely identified by its **Worker ID** and **code** — if either changes, it counts as a new Dynamic Worker. The count resets daily.
+Cloudflare counts each unique combination of **Worker ID** and **code** that you invoke in a day. If either changes, it counts as a new Dynamic Worker. The count resets daily at 00:00 UTC.
 
-| Scenario                                   | Counted as                        |
-| ------------------------------------------ | --------------------------------- |
-| Same code, same ID, invoked multiple times | 1 Dynamic Worker                  |
-| Same code, different IDs                   | 1 Dynamic Worker per ID           |
-| Same ID, different code versions           | 1 Dynamic Worker per code version |
-| No ID provided or `.load(code)` used       | 1 Dynamic Worker per invocation   |
+| Scenario on the same day                      | Count                             |
+| --------------------------------------------- | --------------------------------- |
+| Same code, same ID, invoked multiple times    | 1 Dynamic Worker                  |
+| Same code and ID after eviction or restart    | 1 Dynamic Worker                  |
+| Same code and ID in multiple isolates         | 1 Dynamic Worker                  |
+| Same code, different IDs                      | 1 Dynamic Worker per ID           |
+| Same ID, different code versions              | 1 Dynamic Worker per code version |
+| Multiple invocations through one unnamed stub | 1 Dynamic Worker                  |
+| Invocations through separate unnamed stubs    | 1 Dynamic Worker per stub         |
+
+Each call to `.load(code)` or `.get(null, callback)` creates a new identity. Invoking the same stub again that day does not increase the daily count. [Request charges](#requests) still apply separately.
 
 :::note
 If your application sends multiple requests to the same Worker, use `.get()` with a stable ID to avoid being billed for multiple creations.
 :::
 
+The code component covers the source bundle:
+
+| Included                                           | Excluded                                                                  |
+| -------------------------------------------------- | ------------------------------------------------------------------------- |
+| Module names, types, contents, and the main module | `compatibilityDate`, `compatibilityFlags`, `limits`, and `globalOutbound` |
+
+:::note[Keep cached configuration stable]
+
+The [`get()` caching contract](/dynamic-workers/api-reference/#get) still requires identical code and configuration for an ID. Use a new ID when either changes. A new ID counts as another Dynamic Worker, even if the code stays the same.
+
+IDs are scoped to the loader. The same ID string used by a different loader or parent Worker version can identify another Dynamic Worker.
+
+:::
+
 ## View Dynamic Workers usage
 
-To view the number of billable Dynamic Workers invoked during your billing period, go to **Workers & Pages** > **Overview** in the [Cloudflare dashboard](https://dash.cloudflare.com/).
+To view Dynamic Worker usage in the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Workers & Pages** > **Overview**. To calculate worker-days, use daily counts rather than a distinct count for the entire billing period.
 
-Dynamic Workers usage data only goes back to June 1, 2026.
-
-You can also query this count through the [GraphQL Analytics API](/analytics/graphql-api/) by using `workersInvocationsByOwnerAndScriptGroups` and selecting `distinctDynamicWorkerCount`:
+To get daily counts with the [GraphQL Analytics API](/analytics/graphql-api/), group `distinctDynamicWorkerCount` by `date`:
 
 ```graphql
-query getDynamicWorkersCount(
+query getDailyDynamicWorkersCount(
 	$accountTag: string!
 	$filter: AccountWorkersInvocationsByOwnerAndScriptGroupsFilter_InputObject
 ) {
 	viewer {
 		accounts(filter: { accountTag: $accountTag }) {
 			workersInvocationsByOwnerAndScriptGroups(limit: 10000, filter: $filter) {
+				dimensions {
+					date
+				}
 				uniq {
 					distinctDynamicWorkerCount
 				}
@@ -68,19 +88,29 @@ query getDynamicWorkersCount(
 }
 ```
 
-Use variables to set the account and billing-period date range:
+Replace the placeholders with your account ID and UTC dates in `YYYY-MM-DD` format. The dataset covers the last 90 days and accepts up to 32 days per query:
 
 ```json
 {
 	"accountTag": "<ACCOUNT_ID>",
 	"filter": {
-		"date_geq": "2026-06-01",
-		"date_leq": "2026-06-30"
+		"date_geq": "<START_DATE_UTC>",
+		"date_leq": "<END_DATE_UTC>"
 	}
 }
 ```
 
-The `distinctDynamicWorkerCount` field returns the unique Dynamic Workers count for the selected period.
+Sum the returned daily counts to calculate worker-days before applying pricing allowances. Without `dimensions { date }`, the field counts distinct identities across the entire selected range.
+
+For one unchanged Worker invoked on three days, the results differ:
+
+| Query                               | Count                     |
+| ----------------------------------- | ------------------------- |
+| Entire range, without date grouping | 1 distinct Dynamic Worker |
+| Each day, grouped by `date`         | 1 on each of 3 days       |
+| Sum of daily counts                 | 3 worker-days             |
+
+Group by UTC day for this calculation. Summing distinct counts by hour or location can count the same Worker more than once per day.
 
 ## Requests
 
@@ -92,6 +122,22 @@ A request is counted each time a Dynamic Worker is invoked:
 - Each RPC method call on a Dynamic Worker stub (billed the same way as [Durable Objects](/durable-objects/platform/pricing/))
 
 If an RPC method returns a stub (an object that extends `RpcTarget`), those returned stubs share the same RPC session as the original call. Subsequent calls on the returned stub are not billed as separate requests.
+
+The same applies to an `RpcTarget` passed as an argument: callbacks through that target share the original session.
+
+For example, a host can pass a capability to a Dynamic Worker:
+
+```mermaid
+sequenceDiagram
+    participant H as Host Worker
+    participant D as Dynamic Worker
+    H->>D: sandbox.run(hostTarget) — 1 request
+    D->>H: hostTarget.read() — same session
+    D->>H: hostTarget.write() — same session
+    D-->>H: Result
+```
+
+This example counts as one Dynamic Worker request. CPU time and other resource charges still apply. Refer to [Handle cancellation and cleanup](/dynamic-workers/usage/cancellation/) for a complete passed-target example.
 
 ## CPU time
 

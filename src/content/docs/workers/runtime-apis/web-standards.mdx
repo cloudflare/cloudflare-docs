@@ -61,6 +61,12 @@ Timers are only available inside of [the Request Context](/workers/runtime-apis/
 
 :::
 
+#### Timers across requests
+
+A timer belongs to the request context that created it. A later request in the same isolate cannot clear that timer by calling `clearTimeout()` or `clearInterval()` with its handle. This applies to numeric IDs and Node.js `Timeout` objects.
+
+Use the Workers runtime's built-in [`scheduler.wait(delay, { signal })`](/workers/runtime-apis/scheduler/#cancel-with-abortsignal) to start a delay that another request can cancel. Pass `controller.signal` from an `AbortController` you share in module scope. A later request can call `controller.abort()` if it reaches the same isolate. If the wait is still pending and the original request context is still active, the promise rejects with `AbortError`.
+
 ### `performance.timeOrigin` and `performance.now()`
 
 - performance.timeOrigin
@@ -76,6 +82,20 @@ The [`EventTarget`](https://developer.mozilla.org/en-US/docs/Web/API/EventTarget
 ### `AbortController` and `AbortSignal`
 
 The [`AbortController`](https://developer.mozilla.org/en-US/docs/Web/API/AbortController) and [`AbortSignal`](https://developer.mozilla.org/en-US/docs/Web/API/AbortSignal) APIs provide a common model for canceling asynchronous operations.
+
+Controllers and signals can be created in module scope, observed, and aborted across requests in one isolate. `AbortSignal.timeout()` requires an active request context because it schedules a timer.
+
+These mechanisms have different effects across requests:
+
+| Mechanism                        | Behavior                                                                                                                                                                                                                           |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Resolve a stored promise         | With `handle_cross_request_promise_resolution`, continuations run in their original live context. They cannot revive an ended context. |
+| Abort a shared controller        | Cancels native signal-aware work, such as `scheduler.wait()`, in its owning live context.                                                                                                                                          |
+| Listen for `abort` in JavaScript | The listener runs in the context that triggers the abort. It does not transfer ownership of an earlier request's timers.                                                                                                           |
+
+Workers with a compatibility date of `2024-10-14` or later use the [cross-request promise behavior](/workers/configuration/compatibility-flags/#handle-cross-request-promise-resolution-correctly) by default. To enable it on earlier dates, set `handle_cross_request_promise_resolution`. To opt out, set `no_handle_cross_request_promise_resolution`.
+
+An abort signal does not extend execution lifetime or interrupt synchronous JavaScript or Wasm. For disconnect cleanup, refer to [Handle cancellation and cleanup](/dynamic-workers/usage/cancellation/).
 
 ### Fetch global
 
