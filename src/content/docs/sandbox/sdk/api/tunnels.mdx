@@ -11,7 +11,13 @@ head:
     content: "Tunnels (Sandbox SDK 0.x)"
 ---
 
-import { TypeScriptExample, Render } from "~/components";
+import {
+	CliVariant,
+	CliVariants,
+	TypeScriptExample,
+	WranglerConfig,
+	Render,
+} from "~/components";
 
 <Render file="sdk-0x-note" product="sandbox" params={{ href: "/sandbox/", title: "Sandboxes" }} />
 
@@ -240,15 +246,55 @@ The SDK reads `CLOUDFLARE_API_TOKEN` from the Worker environment and attempts to
 
 | Variable                  | Required?                                | Notes                                                                            |
 | ------------------------- | ---------------------------------------- | -------------------------------------------------------------------------------- |
-| `CLOUDFLARE_API_TOKEN`    | Yes                                      | Store as a secret with `wrangler secret put`.                                    |
+| `CLOUDFLARE_API_TOKEN`    | Yes                                      | Store as a Worker secret.                                                        |
 | `CLOUDFLARE_ACCOUNT_ID`   | Only if the token sees multiple accounts | Inferred from the token otherwise.                                               |
 | `CLOUDFLARE_ZONE_ID`      | Only if the token sees multiple zones    | Inferred from the token otherwise.                                               |
+
+<CliVariants>
+<CliVariant cli="wrangler">
 
 ```bash
 npx wrangler secret put CLOUDFLARE_API_TOKEN
 ```
 
-For local development, place the variables in `.dev.vars` (gitignored). For production, set the non-secret IDs (when needed) under `vars` in your Wrangler config:
+</CliVariant>
+<CliVariant cli="cf">
+
+Declare `CLOUDFLARE_API_TOKEN: bindings.secret()` under `worker.env` in `cloudflare.config.ts`, then deploy with a secrets file:
+
+```json title=".secrets.json"
+{
+	"CLOUDFLARE_API_TOKEN": "<CLOUDFLARE_API_TOKEN>"
+}
+```
+
+```sh
+cf deploy --secrets-file .secrets.json
+rm .secrets.json
+```
+
+</CliVariant>
+</CliVariants>
+
+For local development, place the variables in `.dev.vars` (gitignored). For production, set the non-secret IDs (when needed) in your Worker configuration:
+
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "my-sandbox-worker",
+		entrypoint,
+		compatibilityDate: "$today",
+		env: {
+			CLOUDFLARE_API_TOKEN: bindings.secret(),
+			CLOUDFLARE_ACCOUNT_ID: bindings.text("<account-id>"),
+			CLOUDFLARE_ZONE_ID: bindings.text("<zone-id>"),
+		},
+	},
+});`}
+>
 
 ```jsonc
 {
@@ -258,6 +304,8 @@ For local development, place the variables in `.dev.vars` (gitignored). For prod
   }
 }
 ```
+
+</WranglerConfig>
 
 When inference fails, the SDK throws a clear error naming the variable to set.
 
