@@ -77,6 +77,14 @@ The [`EventTarget`](https://developer.mozilla.org/en-US/docs/Web/API/EventTarget
 
 The [`AbortController`](https://developer.mozilla.org/en-US/docs/Web/API/AbortController) and [`AbortSignal`](https://developer.mozilla.org/en-US/docs/Web/API/AbortSignal) APIs provide a common model for canceling asynchronous operations.
 
+Workers supports the following `AbortSignal` static methods:
+
+- [`AbortSignal.abort()`](https://developer.mozilla.org/en-US/docs/Web/API/AbortSignal/abort_static): Returns an `AbortSignal` that is already aborted with an optional reason.
+- [`AbortSignal.timeout()`](https://developer.mozilla.org/en-US/docs/Web/API/AbortSignal/timeout_static): Returns an `AbortSignal` that aborts with a `TimeoutError` after a given number of milliseconds. Requires an active [request context](/workers/runtime-apis/request/#the-request-context) because it schedules a timer.
+- [`AbortSignal.any()`](https://developer.mozilla.org/en-US/docs/Web/API/AbortSignal/any_static): Accepts an array of signals and returns an `AbortSignal` that aborts as soon as any of them aborts. For example, combine `request.signal` with `AbortSignal.timeout()`.
+
+For `fetch()` timeout patterns, response body deadlines, and manual timer cleanup in Durable Objects, refer to [Timeouts and aborting requests](/workers/runtime-apis/fetch/#timeouts-and-aborting-requests).
+
 ### Fetch global
 
 - fetch()
