@@ -450,9 +450,7 @@ Visit `http://localhost:8787/` to load the frontend and its list of widgets.
 </CliVariant>
 <CliVariant cli="cf">
 
-Start a Docker-compatible engine. Install `cf` in your project (or start from [`cf init`](/cf/get-started/first-worker/)), then run the local development server:
-
-<PackageManagers type="add" pkg="cf" dev />
+Start a Docker-compatible engine. Create a project with [`cf init`](/cf/get-started/first-worker/) (which installs `cf`, `@cloudflare/vite-plugin`, and Vite), replace `cloudflare.config.ts` and `src/index.ts` with the files in this example, add `public/index.html` and the container files, and run:
 
 ```sh
 cf dev
