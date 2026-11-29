@@ -11,16 +11,47 @@ products:
 ---
 
 import {
+	CliVariant,
+	CliVariants,
+	PackageManagers,
 	TypeScriptExample,
 	WranglerConfig,
-	PackageManagers,
 } from "~/components";
 
 Forward WebSocket upgrade requests through a Durable Object to a Container. This example runs an echo server with the `durable_object` scheduling policy.
 
 ## Configure the Worker
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { defineConfig, defineContainer, exports } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+const myContainer = defineContainer({
+	name: "websocket-container",
+	schedulingPolicy: "durable-object",
+	images: {
+		base: {
+			dockerfile: "./Dockerfile",
+		},
+	},
+});
+
+export default defineConfig({
+	worker: {
+		name: "websocket-container",
+		entrypoint,
+		compatibilityDate: "$today",
+		observability: { enabled: true },
+		exports: {
+			MyContainer: exports.durableObject({
+				storage: "sqlite",
+				container: myContainer,
+			}),
+		},
+	},
+	containers: [myContainer],
+});`}
+>
 
 ```toml
 name = "websocket-container"
@@ -54,6 +85,9 @@ storage = "sqlite"
 `start()` initiates startup. The Worker waits for a successful `/health` response before forwarding traffic. Concurrent requests share that readiness check, and a failed check can be retried by the next request.
 
 Return the port response directly to preserve the WebSocket upgrade.
+
+<CliVariants>
+<CliVariant cli="wrangler">
 
 <TypeScriptExample filename="src/index.ts">
 
@@ -137,6 +171,94 @@ export default {
 
 </TypeScriptExample>
 
+</CliVariant>
+<CliVariant cli="cf">
+
+<TypeScriptExample filename="src/index.ts">
+
+```ts
+import { DurableObject } from "cloudflare:workers";
+
+const INACTIVITY_TIMEOUT_MS = 2 * 60 * 1000;
+
+export class MyContainer extends DurableObject<Env> {
+	private starting: Promise<void> | undefined;
+
+	constructor(ctx: DurableObjectState, env: Env) {
+		super(ctx, env);
+		const container = ctx.container!;
+		if (container.running) {
+			void ctx.blockConcurrencyWhile(() =>
+				container.setInactivityTimeout(INACTIVITY_TIMEOUT_MS),
+			);
+		}
+	}
+
+	async fetch(request: Request): Promise<Response> {
+		// Concurrent requests share startup and readiness checks.
+		this.starting ??= this.startAndWaitForPort().finally(() => {
+			this.starting = undefined;
+		});
+		await this.starting;
+
+		const url = new URL(request.url);
+		url.protocol = "http:";
+		url.host = "container";
+		const forwarded = new Request(url, request);
+		forwarded.headers.delete("host");
+		return this.ctx.container!.getTcpPort(8080).fetch(forwarded);
+	}
+
+	private async startAndWaitForPort(): Promise<void> {
+		const container = this.ctx.container!;
+		if (!container.running) {
+			container.start({
+				image: container.images.base,
+				instance: "lite",
+				enableInternet: false,
+			});
+		}
+		await container.setInactivityTimeout(INACTIVITY_TIMEOUT_MS);
+
+		const port = container.getTcpPort(8080);
+		let lastError: unknown;
+		for (let attempt = 0; attempt < 100; attempt++) {
+			try {
+				const response = await port.fetch("http://container/health", {
+					signal: AbortSignal.timeout(1000),
+				});
+				await response.body?.cancel();
+				if (!response.ok) {
+					throw new Error(`Health check returned ${response.status}`);
+				}
+				return;
+			} catch (error) {
+				lastError = error;
+				await scheduler.wait(200);
+			}
+		}
+		throw new Error("Container did not become ready on port 8080", {
+			cause: lastError,
+		});
+	}
+}
+
+export default {
+	fetch(
+		request: Request,
+		_env: Env,
+		ctx: ExecutionContext,
+	): Promise<Response> {
+		return ctx.exports.MyContainer.getByName("demo").fetch(request);
+	},
+} satisfies ExportedHandler<Env>;
+```
+
+</TypeScriptExample>
+
+</CliVariant>
+</CliVariants>
+
 ## Define the WebSocket server
 
 Save these files in the project root. The HTTP server handles `/health`, while `/ws` accepts WebSocket upgrades.
@@ -182,6 +304,9 @@ CMD ["node", "server.mjs"]
 
 ## Run the example
 
+<CliVariants>
+<CliVariant cli="wrangler">
+
 Start a Docker-compatible engine. Install Wrangler in your project, using version 4.136.0 or later for [local development](/containers/guides/local-dev/).
 
 <PackageManagers type="add" pkg="wrangler" dev />
@@ -189,5 +314,21 @@ Start a Docker-compatible engine. Install Wrangler in your project, using versio
 <PackageManagers type="exec" pkg="wrangler" args="dev" />
 
 Connect a WebSocket client to `ws://localhost:8787/ws`. Send a message and check that the same message returns. For a deployed Worker, use `wss://<WORKER_HOST>/ws`.
+
+</CliVariant>
+<CliVariant cli="cf">
+
+Start a Docker-compatible engine. Install `cf` in your project (or start from [`cf init`](/cf/get-started/first-worker/)), then run the local development server:
+
+<PackageManagers type="add" pkg="cf" dev />
+
+```sh
+cf dev
+```
+
+Connect a WebSocket client to `ws://localhost:5173/ws`. Send a message and check that the same message returns. For a deployed Worker, use `wss://<WORKER_HOST>/ws`.
+
+</CliVariant>
+</CliVariants>
 
 An open WebSocket can keep the Durable Object active. The inactivity timeout applies after the Durable Object becomes inactive. Refer to [Container lifecycle](/containers/concepts/architecture/).
