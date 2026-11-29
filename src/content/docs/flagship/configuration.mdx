@@ -1,22 +1,42 @@
 ---
 pcx_content_type: configuration
 title: Configuration
-description: Add and configure a Flagship binding in your Wrangler configuration file to evaluate feature flags in a Worker.
+description: Add and configure a Flagship binding in your Worker configuration file to evaluate feature flags in a Worker.
 sidebar:
   order: 4
 products:
   - flagship
 ---
 
-import { WranglerConfig, TypeScriptExample } from "~/components";
+import {
+	CliVariant,
+	CliVariants,
+	PackageManagers,
+	TypeScriptExample,
+	WranglerConfig,
+} from "~/components";
 
-To use Flagship in a Cloudflare Worker, add a Flagship binding to your Wrangler configuration file. The binding gives your Worker access to `env.FLAGS`, which provides methods to evaluate feature flags.
+To use Flagship in a Cloudflare Worker, add a Flagship binding to your Worker configuration file. The binding gives your Worker access to `env.FLAGS`, which provides methods to evaluate feature flags.
 
 ## Add the binding
 
-Add the `flagship` block to your Wrangler configuration file with a binding name and your app ID.
+Add the Flagship binding to your Worker configuration file with your binding name and app ID.
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+
+export default defineConfig({
+	worker: {
+		name: "my-worker",
+		compatibilityDate: "$today",
+		env: {
+			FLAGS: bindings.flagship({
+				id: "<APP_ID>",
+			}),
+		},
+	},
+});`}
+>
 
 ```jsonc
 {
@@ -31,13 +51,41 @@ Add the `flagship` block to your Wrangler configuration file with a binding name
 
 </WranglerConfig>
 
+<CliVariants>
+<CliVariant cli="wrangler">
+
 Replace `<APP_ID>` with the app ID from your Flagship app. If you have not created an app yet, refer to the [Get started guide](/flagship/get-started/#create-an-app-and-a-flag). The `binding` field sets the name you use to access Flagship in your Worker code (for example, `env.FLAGS`).
+
+</CliVariant>
+<CliVariant cli="cf">
+
+Replace `<APP_ID>` with the app ID from your Flagship app. If you have not created an app yet, omit `id` to let `cf deploy` automatically provision a new Flagship app for you, or create one first in the [Get started guide](/flagship/get-started/#create-an-app-and-a-flag). Pass `id` when binding to an existing app or running `cf flagship` commands against it. The key under `worker.env` sets the name you use to access Flagship in your Worker code (for example, `env.FLAGS`).
+
+</CliVariant>
+</CliVariants>
 
 ## Bind to multiple apps
 
-A single Worker can bind to multiple Flagship apps. Use the array form to define more than one binding:
+A single Worker can bind to multiple Flagship apps. Define more than one binding in your configuration:
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+
+export default defineConfig({
+	worker: {
+		name: "my-worker",
+		compatibilityDate: "$today",
+		env: {
+			FLAGS: bindings.flagship({
+				id: "<APP_ID_1>",
+			}),
+			EXPERIMENT_FLAGS: bindings.flagship({
+				id: "<APP_ID_2>",
+			}),
+		},
+	},
+});`}
+>
 
 ```jsonc
 {
@@ -60,7 +108,27 @@ Each binding is available as a separate property on the `env` object (for exampl
 
 ## Generate types
 
-After adding the binding, run `npx wrangler types` to generate TypeScript types. This creates the `Env` interface with each binding typed as `Flagship`.
+After adding the binding, generate TypeScript types for your Worker:
+
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="types"
+	cfCommand="cf workers types"
+/>
+
+<CliVariants>
+<CliVariant cli="wrangler">
+
+This updates `worker-configuration.d.ts` with the `Env` interface, typing each binding as `Flagship`.
+
+</CliVariant>
+<CliVariant cli="cf">
+
+This writes `.cloudflare/types/index.d.ts` with the `Env` interface, typing each binding as `Flagship`. The Cloudflare Vite plugin also regenerates this file during `cf dev` and `cf build`.
+
+</CliVariant>
+</CliVariants>
 
 ```ts
 interface Env {
@@ -73,7 +141,7 @@ interface Env {
 
 Call evaluation methods on `env.FLAGS` to resolve flag values at runtime. Each method accepts a flag key, a default value, and an optional evaluation context.
 
-<TypeScriptExample>
+<TypeScriptExample filename="src/index.ts">
 
 ```ts
 export default {
@@ -95,7 +163,18 @@ Refer to the [binding API reference](/flagship/binding/) for the full list of me
 
 During local development, Flagship bindings use a local flag store by default. This applies to [`wrangler dev`](/workers/wrangler/commands/general/#dev), the [Cloudflare Vite plugin](/workers/vite-plugin/), the [Vitest integration](/workers/testing/vitest-integration/), and [`cf dev`](/cf/projects/#start-development). The store starts empty, so evaluations return the default value you pass at the call site until you add flags.
 
+<CliVariants>
+<CliVariant cli="wrangler">
+
 This is the default behavior in Wrangler v4.135.0 and later, and in `@cloudflare/vite-plugin` v1.56.0 and later.
+
+</CliVariant>
+<CliVariant cli="cf">
+
+Local flag data is stored in `.cloudflare/state` next to `cloudflare.config.ts` by default.
+
+</CliVariant>
+</CliVariants>
 
 ### Copy flags from your remote app
 
@@ -107,15 +186,18 @@ npx wrangler flagship flags pull <APP_ID>
 
 `pull` also seeds the account tag used for [percentage rollout](/flagship/targeting/percentage-rollouts/) bucketing, so local buckets match the remote app. Flags that exist only in the local store are left untouched.
 
-Flags are not pulled automatically, so `wrangler dev` works offline and never overwrites flags you changed locally.
+Flags are not pulled automatically, so local development works offline and never overwrites flags you changed locally.
 
-`pull` writes to the default local store in `.wrangler/state`. If your dev server keeps its data in a different directory, pass `--persist-to <DIRECTORY>` so that `pull` writes to the same place. For example, the Cloudflare Vite plugin 2.0 keeps its data in `.cloudflare/state`:
+`pull` writes to the default local store in `.wrangler/state`. If your dev server keeps its data in a different directory, pass `--persist-to <DIRECTORY>` so that `pull` writes to the same place. For example, `cf dev` and the Cloudflare Vite plugin 2.0 keep their data in `.cloudflare/state`:
 
 ```sh
 npx wrangler flagship flags pull <APP_ID> --persist-to .cloudflare/state
 ```
 
 ### Manage the local store
+
+<CliVariants>
+<CliVariant cli="wrangler">
 
 To create or change flags without affecting the remote app, pass `--local` to the flag commands:
 
@@ -128,11 +210,59 @@ Flag commands still default to the remote app. You cannot pass `--local` and `--
 
 You can also inspect and edit the local store in [Local Explorer](/workers/local-development/local-explorer/). Flagship apps appear in Local Explorer in Wrangler v4.148.0 and later, and in `@cloudflare/vite-plugin` v1.63.0 and later.
 
+</CliVariant>
+<CliVariant cli="cf">
+
+To create or change flags without affecting the remote app, pass `--local` to supported `cf flagship` commands:
+
+```sh
+cf flagship apps flags create <APP_ID> \
+	--key new-checkout \
+	--variations '{"on":true,"off":false}' \
+	--default-variation off \
+	--enabled true \
+	--rules '[]' \
+	--local
+
+cf flagship apps flags list --app-id <APP_ID> --local
+```
+
+Flag commands default to the remote app. You can also inspect and edit the local store in [Local Explorer](/workers/local-development/local-explorer/).
+
+</CliVariant>
+</CliVariants>
+
 ### Use the remote app instead
+
+<CliVariants>
+<CliVariant cli="wrangler">
 
 To evaluate against the remote app during local development, set `remote` to `true` on the binding:
 
-<WranglerConfig>
+</CliVariant>
+<CliVariant cli="cf">
+
+To evaluate against the remote app during local development, set `dev: { remote: true }` on the binding:
+
+</CliVariant>
+</CliVariants>
+
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+
+export default defineConfig({
+	worker: {
+		name: "my-worker",
+		compatibilityDate: "$today",
+		env: {
+			FLAGS: bindings.flagship({
+				id: "<APP_ID>",
+				dev: { remote: true },
+			}),
+		},
+	},
+});`}
+>
 
 ```jsonc
 {
@@ -165,7 +295,7 @@ These commands support `--local`:
 - `cf flagship apps flags list`, `get`, `create`, `update`, `patch`, `delete`, and `evaluate`
 - `cf flagship apps evaluate get`
 
-Other `cf flagship` commands, such as `cf flagship apps get`, `cf flagship apps definitions get`, and `cf flagship apps flags changelog`, fail with `This command has no local equivalent.` Run them without `--local` to use the remote app.
+Other `cf flagship` commands — such as `cf flagship apps create`, `get`, `update`, `delete`, `cf flagship apps definitions get`, and `cf flagship apps flags changelog list` — fail with `This command has no local equivalent.` Run them without `--local` to use the remote app.
 
 By default, `cf` keeps [local data](/cf/projects/#local-resource-data) in `.cloudflare/state` next to `cloudflare.config.ts`, the same directory as the Cloudflare Vite plugin 2.0. To work on the same flags as `wrangler dev` or the Cloudflare Vite plugin 1.x, pass their data directory, `--persist-to=".wrangler/state"`:
 
