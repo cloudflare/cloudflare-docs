@@ -14,7 +14,14 @@ head:
     content: "Data persistence with R2 (Sandbox SDK 0.x)"
 ---
 
-import { Render, PackageManagers, TypeScriptExample } from "~/components";
+import {
+	CliVariant,
+	CliVariants,
+	Render,
+	PackageManagers,
+	TypeScriptExample,
+	WranglerConfig,
+} from "~/components";
 
 <Render file="sdk-0x-note" product="sandbox" params={{ href: "/sandbox/files/mount-an-r2-bucket/", title: "Mount an R2 bucket" }} />
 
@@ -55,27 +62,62 @@ cd data-pipeline
 
 ## 2. Configure R2 binding
 
-Add an R2 bucket binding to your `wrangler.json`:
+Add an R2 bucket binding to your Worker configuration:
 
-```json title="wrangler.json"
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig, defineContainer, exports } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+const sandbox = defineContainer({
+	name: "data-pipeline-sandbox",
+	image: {
+		dockerfile: "./Dockerfile",
+	},
+});
+
+export default defineConfig({
+	worker: {
+		name: "data-pipeline",
+		entrypoint,
+		compatibilityDate: "$today",
+		compatibilityFlags: ["nodejs_compat"],
+		exports: {
+			Sandbox: exports.durableObject({
+				storage: "sqlite",
+				container: sandbox,
+			}),
+		},
+		env: {
+			Sandbox: bindings.durableObject({
+				worker: "data-pipeline",
+				exportName: "Sandbox",
+			}),
+			DATA_BUCKET: bindings.r2({ name: "my-data-bucket" }),
+		},
+	},
+	containers: [sandbox],
+});`}
+>
+
+```jsonc
 {
-  "name": "data-pipeline",
-  "compatibility_date": "2025-11-09",
-  "durable_objects": {
-    "bindings": [
-      { "name": "Sandbox", "class_name": "Sandbox" }
-    ]
-  },
-  "r2_buckets": [
-    {
-      "binding": "DATA_BUCKET",
-      "bucket_name": "my-data-bucket"
-    }
-  ]
+	"name": "data-pipeline",
+	"compatibility_date": "$today",
+	"durable_objects": {
+		"bindings": [{ "name": "Sandbox", "class_name": "Sandbox" }],
+	},
+	"r2_buckets": [
+		{
+			"binding": "DATA_BUCKET",
+			"bucket_name": "my-data-bucket",
+		},
+	],
 }
 ```
 
-Replace `my-data-bucket` with your R2 bucket name. Create the bucket first in the [Cloudflare dashboard](https://dash.cloudflare.com/?to=/:account/r2).
+</WranglerConfig>
+
+Replace `my-data-bucket` with your R2 bucket name. Create the bucket first using `cf r2 buckets create --name my-data-bucket` or in the [Cloudflare dashboard](https://dash.cloudflare.com/?to=/:account/r2).
 
 ## 3. Build the data processor
 
@@ -195,7 +237,18 @@ Replace `YOUR_ACCOUNT_ID` in the endpoint URL with your Cloudflare account ID. F
 3. Create a token with **Object Read & Write** permissions
 4. Copy the **Access Key ID** and **Secret Access Key**
 
+**Deploy your Worker:**
+
+```sh
+npx wrangler deploy
+```
+
+After deployment, Wrangler outputs your Worker URL (e.g., `https://data-pipeline.yourname.workers.dev`).
+
 **Set up credentials as Worker secrets:**
+
+<CliVariants>
+<CliVariant cli="wrangler">
 
 ```sh
 npx wrangler secret put AWS_ACCESS_KEY_ID
@@ -205,15 +258,25 @@ npx wrangler secret put AWS_SECRET_ACCESS_KEY
 # Paste your R2 Secret Access Key
 ```
 
-Worker secrets are encrypted and only accessible to your deployed Worker. The SDK automatically detects these credentials when `mountBucket()` is called.
-
-**Deploy your Worker:**
+</CliVariant>
+<CliVariant cli="cf">
 
 ```sh
-npx wrangler deploy
+cf workers secrets update AWS_ACCESS_KEY_ID \
+	--worker data-pipeline \
+	--type secret_text \
+	--text "<R2_ACCESS_KEY_ID>"
+
+cf workers secrets update AWS_SECRET_ACCESS_KEY \
+	--worker data-pipeline \
+	--type secret_text \
+	--text "<R2_SECRET_ACCESS_KEY>"
 ```
 
-After deployment, wrangler outputs your Worker URL (e.g., `https://data-pipeline.yourname.workers.dev`).
+</CliVariant>
+</CliVariants>
+
+Worker secrets are encrypted and only accessible to your deployed Worker. The SDK automatically detects these credentials when `mountBucket()` is called.
 
 ## 5. Test the persistence flow
 
