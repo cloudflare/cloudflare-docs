@@ -249,6 +249,8 @@ All properties of an incoming `Request` object (the request you receive from the
 
   * A [`Headers` object](https://developer.mozilla.org/en-US/docs/Web/API/Headers).
 
+  * On incoming edge requests to deployed Workers and Pages Functions, Cloudflare sets the `CF-Connecting-IP` header to the connecting client IP address. Avoid using it for rate limiting, allowlists, or authorization — refer to [`CF-Connecting-IP` alternatives and trust boundaries](/fundamentals/reference/http-headers/#cf-connecting-ip).
+
   * Compared to browsers, Cloudflare Workers imposes very few restrictions on what headers you are allowed to send. For example, a browser will not allow you to set the `Cookie` header, since the browser is responsible for handling cookies itself. Workers, however, has no special understanding of cookies, and treats the `Cookie` header like any other header.
 
   :::caution
@@ -278,6 +280,8 @@ All properties of an incoming `Request` object (the request you receive from the
 ### `IncomingRequestCfProperties`
 
 In addition to the properties on the standard [`Request`](https://developer.mozilla.org/en-US/docs/Web/API/Request) object, the `request.cf` object on an inbound `Request` contains information about the request provided by Cloudflare’s global network.
+
+The connecting client IP address is available in the `CF-Connecting-IP` request header rather than on `request.cf`. Avoid relying on IP addresses for rate limiting or access control; refer to [`CF-Connecting-IP` alternatives and trust boundaries](/fundamentals/reference/http-headers/#cf-connecting-ip).
 
 All plans have access to:
 
@@ -540,4 +544,5 @@ Incoming `Request` objects passed to the [`fetch()` handler](/workers/runtime-ap
 * [Examples: Modify request property](/workers/examples/modify-request-property/)
 * [Examples: Accessing the `cf` object](/workers/examples/accessing-the-cloudflare-object/)
 * [Reference: `Response`](/workers/runtime-apis/response/)
+* [Reference: Cloudflare HTTP headers](/fundamentals/reference/http-headers/)
 * Write your Worker code in [ES modules syntax](/workers/reference/migrate-to-module-workers/) for an optimized experience.

@@ -22,12 +22,46 @@ For incoming requests, the value of this header will always be set to `accept-en
 
 ### CF-Connecting-IP
 
-`CF-Connecting-IP` provides the client IP address connecting to Cloudflare to the origin web server.
-This header will only be sent on the traffic from Cloudflare's edge to your origin web server.
+`CF-Connecting-IP` provides the client IP address connecting to Cloudflare. Cloudflare sets this header on incoming requests to deployed [Workers](/workers/) and [Pages Functions](/pages/functions/), and forwards it on proxied traffic from Cloudflare's edge to your origin web server.
 
 For guidance on logging your visitor's original IP address, refer to [Restoring original visitor IPs](/support/troubleshooting/restoring-visitor-ips/restoring-original-visitor-ips/).
 
 Alternatively, if you do not wish to receive the `CF-Connecting-IP` header or any HTTP header that may contain the visitor's IP address, [enable the **Remove visitor IP headers** Managed Transform](/rules/transform/managed-transforms/configure/).
+
+:::caution[Do not rely on CF-Connecting-IP for security controls]
+Avoid using `CF-Connecting-IP` for authentication, authorization, IP allowlists, or per-user rate limiting — even on deployed Workers and Pages Functions where the header cannot be spoofed by the client:
+
+- **IP addresses are shared:** Mobile carriers (CGNAT), corporate networks, VPNs, and privacy proxies put many legitimate visitors behind a single IP, causing false-positive blocks and rate limits.
+- **IP addresses are easy to rotate:** Attackers bypass IP-based limits using proxy pools, botnets, or IPv6 allocations.
+- **IP addresses are not identity:** An IP identifies a network hop, not a user, device, or calling service.
+
+Use `CF-Connecting-IP` for logging, debugging, or as a secondary signal (for example, passing `remoteip` to [Turnstile server-side validation](/turnstile/get-started/server-side-validation/)), and use the alternatives below for security controls.
+:::
+
+#### What to use instead
+
+| Instead of using `CF-Connecting-IP` for... | Use this instead |
+| --- | --- |
+| Per-user or per-API-key rate limiting | [Workers Rate Limiting API](/workers/runtime-apis/bindings/rate-limit/#best-practices) keyed on a verified application identity (user ID, tenant ID, or API key), or [Durable Objects](/durable-objects/concepts/what-are-durable-objects/) when you need a strict global limit. |
+| Unauthenticated traffic and abuse protection | [WAF rate limiting rules](/waf/rate-limiting-rules/) (using characteristics such as **IP with NAT support**, headers, or cookies), [Turnstile](/turnstile/), or [Bot Management](/bots/) at the edge before your application runs. |
+| Access control and IP allowlists for apps or APIs | [Cloudflare Access](/cloudflare-one/access-controls/applications/) (identity-based policies and JWT validation, or [Service Tokens](/cloudflare-one/access-controls/service-credentials/service-tokens/)) or [mTLS client certificates](/ssl/client-certificates/). |
+| Restricting origin access to Cloudflare | [Cloudflare Tunnel](/cloudflare-one/networks/connectors/cloudflare-tunnel/) or [Authenticated Origin Pulls](/ssl/origin-configuration/authenticated-origin-pull/) instead of checking IP headers in origin code. |
+| Network-level IP, ASN, or country filtering | [WAF custom rules](/waf/custom-rules/) at the edge rather than parsing `CF-Connecting-IP` in application code. |
+
+#### Header authenticity and trust boundary
+
+When you do read `CF-Connecting-IP` (for logging, observability, or as a secondary signal), whether the value actually reflects the connecting client IP depends on where your code runs:
+
+| Runtime boundary | Reflects connecting client IP | Details |
+| --- | --- | --- |
+| Deployed [Workers](/workers/) and [Pages Functions](/pages/functions/) on Cloudflare's edge | Yes (incoming edge requests) | Cloudflare sets `CF-Connecting-IP` from the client connection to Cloudflare's edge and overwrites any client-supplied value. |
+| Origin servers behind Cloudflare | Only when origin access is restricted to Cloudflare | Enforce that traffic arrives exclusively through Cloudflare using [Cloudflare Tunnel](/cloudflare-one/networks/connectors/cloudflare-tunnel/), [Authenticated Origin Pulls](/ssl/origin-configuration/authenticated-origin-pull/), or firewall rules restricted to [Cloudflare IP addresses](/fundamentals/concepts/cloudflare-ip-addresses/). On a publicly reachable origin, a direct caller can spoof `CF-Connecting-IP`. |
+| Local development (`wrangler dev`) | No | Local [`wrangler dev`](/workers/wrangler/commands/workers/#dev) runs on `workerd`/Miniflare rather than behind Cloudflare's edge, so `CF-Connecting-IP` may be absent or set to a local/caller-supplied value. |
+| Internal Worker-to-Worker calls and same-zone subrequests | Only if you trust the calling Worker | On [Service Bindings](/workers/runtime-apis/bindings/service-bindings/) and [Durable Objects](/durable-objects/) `fetch()` calls, the calling Worker controls the request headers. On same-zone subrequests, altering `x-real-ip` changes the `CF-Connecting-IP` value sent to your origin. Refer to [CF-Connecting-IP in Worker subrequests](#cf-connecting-ip-in-worker-subrequests). |
+
+:::caution[Never fall back to X-Forwarded-For]
+Do not fall back to [`X-Forwarded-For`](#x-forwarded-for) when `CF-Connecting-IP` is absent — clients can supply arbitrary `X-Forwarded-For` values. If `CF-Connecting-IP` is missing in production, verify your routing and [Managed Transforms](/rules/transform/managed-transforms/configure/) instead of reading a spoofable header.
+:::
 
 #### CF-Connecting-IP in Worker subrequests
 
