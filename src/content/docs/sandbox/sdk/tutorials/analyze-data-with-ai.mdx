@@ -13,7 +13,7 @@ head:
     content: "Analyze data with AI (Sandbox SDK 0.x)"
 ---
 
-import { Render, PackageManagers } from "~/components";
+import { CliVariant, CliVariants, Render, PackageManagers } from "~/components";
 
 <Render file="sdk-0x-note" product="sandbox" params={{ href: "/sandbox/get-started/build-an-ai-code-interpreter/", title: "Build an AI code interpreter" }} />
 
@@ -277,11 +277,29 @@ npx wrangler deploy
 
 Then set your Anthropic API key as a production secret:
 
+<CliVariants>
+<CliVariant cli="wrangler">
+
 ```sh
 npx wrangler secret put ANTHROPIC_API_KEY
 ```
 
 Paste your API key from the [Anthropic Console](https://console.anthropic.com/) when prompted.
+
+</CliVariant>
+<CliVariant cli="cf">
+
+```sh
+cf workers secrets update ANTHROPIC_API_KEY \
+	--worker analyze-data \
+	--type secret_text \
+	--text "<ANTHROPIC_API_KEY>"
+```
+
+Replace `<ANTHROPIC_API_KEY>` with your API key from the [Anthropic Console](https://console.anthropic.com/).
+
+</CliVariant>
+</CliVariants>
 
 :::caution
 Wait 2-3 minutes after first deployment for container provisioning.
