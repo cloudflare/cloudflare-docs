@@ -14,6 +14,8 @@ reviewed: 2026-09-25
 ---
 
 import {
+	CliVariant,
+	CliVariants,
 	PackageManagers,
 	Render,
 	Steps,
@@ -52,13 +54,63 @@ The `DirectoryBackup` class from `@cloudflare/sandbox` saves one directory as on
 
 3. Create a bucket for the backups:
 
+   <CliVariants>
+   <CliVariant cli="wrangler">
+
    <PackageManagers type="exec" pkg="wrangler" args="r2 bucket create sandbox-backups" />
 
    If Wrangler offers to add the bucket to your configuration, answer no. The next step adds the binding.
 
-4. In `wrangler.jsonc`, add the `nodejs_compat` flag, build the `Dockerfile` as a named image in your `containers` entry, and bind the bucket:
+   </CliVariant>
+   <CliVariant cli="cf">
 
-   <WranglerConfig>
+   ```sh
+   cf r2 buckets create --name sandbox-backups
+   ```
+
+   </CliVariant>
+   </CliVariants>
+
+4. In your Worker configuration, add the `nodejs_compat` flag, build the `Dockerfile` as a named image for your container, and bind the bucket:
+
+   <WranglerConfig
+   	cfConfig={[
+   		'import { bindings, defineConfig, defineContainer, exports } from "cf/config";',
+   		'import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };',
+   		"",
+   		"const myContainer = defineContainer({",
+   		'\tname: "sandbox-linux-mycontainer",',
+   		'\tschedulingPolicy: "durable-object",',
+   		"\timages: {",
+   		"\t\tworkspace: {",
+   		'\t\t\tdockerfile: "./Dockerfile",',
+   		"\t\t},",
+   		"\t},",
+   		"});",
+   		"",
+   		"export default defineConfig({",
+   		"\tworker: {",
+   		'\t\tname: "sandbox-linux",',
+   		"\t\tentrypoint,",
+   		'\t\tcompatibilityDate: "$today",',
+   		'\t\tcompatibilityFlags: ["nodejs_compat"],',
+   		"\t\tobservability: {",
+   		"\t\t\tenabled: true,",
+   		"\t\t},",
+   		"\t\tenv: {",
+   		'\t\t\tBACKUPS: bindings.r2({ name: "sandbox-backups" }),',
+   		"\t\t},",
+   		"\t\texports: {",
+   		"\t\t\tMyContainer: exports.durableObject({",
+   		'\t\t\t\tstorage: "sqlite",',
+   		"\t\t\t\tcontainer: myContainer,",
+   		"\t\t\t}),",
+   		"\t\t},",
+   		"\t},",
+   		"\tcontainers: [myContainer],",
+   		"});",
+   	].join("\n")}
+   >
 
    ```jsonc
    {
@@ -87,7 +139,12 @@ The `DirectoryBackup` class from `@cloudflare/sandbox` saves one directory as on
 
    Then generate types:
 
-   <PackageManagers type="exec" pkg="wrangler" args="types" />
+   <PackageManagers
+   	type="exec"
+   	pkg="wrangler"
+   	args="types"
+   	cfCommand="cf workers types"
+   />
 
 5. In `src/index.ts`, export `DirectoryBackupGateway`, and update the `MyContainer` class so that its methods start the `workspace` image and create `DirectoryBackup`:
 
@@ -215,6 +272,9 @@ The `DirectoryBackup` class from `@cloudflare/sandbox` saves one directory as on
 
 9. Replace the default export of your Worker with routes that write a note, back up the project, and restore a backup:
 
+   <CliVariants>
+   <CliVariant cli="wrangler">
+
    <TypeScriptExample filename="src/index.ts">
 
    ```ts
@@ -255,13 +315,68 @@ The `DirectoryBackup` class from `@cloudflare/sandbox` saves one directory as on
 
    </TypeScriptExample>
 
+   </CliVariant>
+   <CliVariant cli="cf">
+
+   <TypeScriptExample filename="src/index.ts">
+
+   ```ts
+   export default {
+   	async fetch(
+   		request: Request,
+   		_env: Env,
+   		ctx: ExecutionContext,
+   	): Promise<Response> {
+   		const url = new URL(request.url);
+   		const match =
+   			/^\/sandboxes\/([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)\/(notes|backups)(?:\/([0-9a-f-]{36})\/restore)?$/.exec(
+   				url.pathname,
+   			);
+
+   		if (!match) {
+   			return new Response("Not found", { status: 404 });
+   		}
+
+   		const [, name, resource, id] = match;
+   		const sandbox = ctx.exports.MyContainer.getByName(name);
+
+   		if (resource === "notes" && !id) {
+   			const line = request.method === "POST" ? await request.text() : undefined;
+   			return new Response(await sandbox.note(line));
+   		}
+
+   		if (resource === "backups" && request.method === "POST") {
+   			if (!id) {
+   				return Response.json(await sandbox.backup(), { status: 201 });
+   			}
+
+   			return (await sandbox.restore(id))
+   				? new Response(null, { status: 204 })
+   				: new Response("Backup not found", { status: 404 });
+   		}
+
+   		return new Response("Method not allowed", { status: 405 });
+   	},
+   } satisfies ExportedHandler<Env>;
+   ```
+
+   </TypeScriptExample>
+
+   </CliVariant>
+   </CliVariants>
+
    A backup holds every file in the directory, including credentials written in the sandbox. Authenticate callers first, so other people cannot back up or restore the files of another sandbox. For more information, refer to [Sandbox security](/sandbox/concepts/security/#code-can-read-what-you-put-in-its-sandbox).
 
 10. Deploy your Worker:
 
-    <PackageManagers type="exec" pkg="wrangler" args="deploy" />
+    <PackageManagers
+    	type="exec"
+    	pkg="wrangler"
+    	args="deploy"
+    	cfCommand="cf deploy"
+    />
 
-11. In the sandbox named `ada`, write a note and back up the project. Replace the example hostname with the `workers.dev` URL that Wrangler prints:
+11. In the sandbox named `ada`, write a note and back up the project. Replace the example hostname with the `workers.dev` URL printed by the deploy command:
 
     ```sh
     curl https://<YOUR_WORKER>.<YOUR_SUBDOMAIN>.workers.dev/sandboxes/ada/notes --data "Keep this line."
