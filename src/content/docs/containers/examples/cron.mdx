@@ -11,16 +11,48 @@ products:
 ---
 
 import {
+	CliVariant,
+	CliVariants,
+	PackageManagers,
 	TypeScriptExample,
 	WranglerConfig,
-	PackageManagers,
 } from "~/components";
 
 Run a short container task every two minutes with a Workers [Cron Trigger](/workers/configuration/cron-triggers/). The task prints its scheduled time, then exits.
 
 ## Configure the schedule
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { defineConfig, defineContainer, exports, triggers } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+const cronContainer = defineContainer({
+	name: "cron-container",
+	schedulingPolicy: "durable-object",
+	images: {
+		base: {
+			dockerfile: "./Dockerfile",
+		},
+	},
+});
+
+export default defineConfig({
+	worker: {
+		name: "cron-container",
+		entrypoint,
+		compatibilityDate: "$today",
+		observability: { enabled: true },
+		triggers: [triggers.scheduled({ schedule: "*/2 * * * *" })],
+		exports: {
+			CronContainer: exports.durableObject({
+				storage: "sqlite",
+				container: cronContainer,
+			}),
+		},
+	},
+	containers: [cronContainer],
+});`}
+>
 
 ```toml
 name = "cron-container"
@@ -53,6 +85,9 @@ storage = "sqlite"
 </WranglerConfig>
 
 ## Start and await the task
+
+<CliVariants>
+<CliVariant cli="wrangler">
 
 <TypeScriptExample filename="src/index.ts">
 
@@ -101,6 +136,59 @@ export default {
 
 </TypeScriptExample>
 
+</CliVariant>
+<CliVariant cli="cf">
+
+<TypeScriptExample filename="src/index.ts">
+
+```ts
+import { DurableObject } from "cloudflare:workers";
+
+export class CronContainer extends DurableObject<Env> {
+	private currentRun: Promise<void> | undefined;
+
+	run(startTime: string): Promise<void> {
+		this.currentRun ??= this.runOnce(startTime).finally(() => {
+			this.currentRun = undefined;
+		});
+		return this.currentRun;
+	}
+
+	private async runOnce(startTime: string): Promise<void> {
+		const container = this.ctx.container!;
+		if (!container.running) {
+			container.start({
+				image: container.images.base,
+				instance: "lite",
+				enableInternet: false,
+				env: { MESSAGE: `Scheduled time: ${startTime}` },
+			});
+		}
+		await container.monitor();
+	}
+}
+
+export default {
+	fetch(): Response {
+		return new Response("This Worker runs a scheduled Container task.");
+	},
+	async scheduled(
+		controller: ScheduledController,
+		_env: Env,
+		ctx: ExecutionContext,
+	): Promise<void> {
+		await ctx.exports.CronContainer.getByName("cron").run(
+			new Date(controller.scheduledTime).toISOString(),
+		);
+	},
+} satisfies ExportedHandler<Env>;
+```
+
+</TypeScriptExample>
+
+</CliVariant>
+</CliVariants>
+
 All triggers use the same Durable Object. If a run is still active, another trigger waits for that run instead of starting a second task. This example does not queue overlapping runs or guarantee exactly-once execution. Make tasks idempotent when they modify external data.
 
 `monitor()` reports completion or failure, not HTTP readiness. Keep this task short enough to finish within the [Cron Trigger execution limits](/workers/platform/limits/#duration).
@@ -114,6 +202,9 @@ CMD ["sh", "-c", "printf '%s\\n' \"$MESSAGE\""]
 
 ## Test the schedule locally
 
+<CliVariants>
+<CliVariant cli="wrangler">
+
 Start a Docker-compatible engine and use Wrangler 4.136.0 or later.
 
 <PackageManagers type="add" pkg="wrangler" dev />
@@ -125,5 +216,25 @@ In another terminal, trigger the scheduled handler:
 ```sh
 curl 'http://localhost:8787/__scheduled?cron=*/2+*+*+*+*'
 ```
+
+</CliVariant>
+<CliVariant cli="cf">
+
+Start a Docker-compatible engine. Install `cf` in your project (or start from [`cf init`](/cf/get-started/first-worker/)), then run the local development server:
+
+<PackageManagers type="add" pkg="cf" dev />
+
+```sh
+cf dev
+```
+
+In another terminal, trigger the scheduled handler:
+
+```sh
+curl 'http://localhost:5173/cdn-cgi/local/scheduled?cron=*/2+*+*+*+*'
+```
+
+</CliVariant>
+</CliVariants>
 
 Check the container logs for the scheduled time. After deployment, Cron Triggers invoke the handler automatically.
