@@ -12,9 +12,11 @@ products:
 ---
 
 import {
+	CliVariant,
+	CliVariants,
+	PackageManagers,
 	TypeScriptExample,
 	WranglerConfig,
-	PackageManagers,
 } from "~/components";
 
 Mount an [R2 bucket](/r2/) with Filesystem in Userspace (FUSE). This example starts a Container, mounts the bucket read-only, lists its contents, and exits. The Durable Object awaits completion with `monitor()`.
@@ -25,7 +27,42 @@ FUSE provides filesystem access to object storage. It does not provide local-dis
 
 Create a bucket and [R2 API credentials](/r2/api/tokens/) with Object Read access scoped to that bucket. Replace the bucket name and account ID in this configuration:
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig, defineContainer, exports } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+const fuseDemo = defineContainer({
+	name: "r2-fuse-container",
+	schedulingPolicy: "durable-object",
+	images: {
+		base: {
+			dockerfile: "./Dockerfile",
+		},
+	},
+});
+
+export default defineConfig({
+	worker: {
+		name: "r2-fuse-container",
+		entrypoint,
+		compatibilityDate: "$today",
+		observability: { enabled: true },
+		env: {
+			R2_BUCKET_NAME: bindings.text("<BUCKET_NAME>"),
+			R2_ACCOUNT_ID: bindings.text("<ACCOUNT_ID>"),
+			AWS_ACCESS_KEY_ID: bindings.secret(),
+			AWS_SECRET_ACCESS_KEY: bindings.secret(),
+		},
+		exports: {
+			FUSEDemo: exports.durableObject({
+				storage: "sqlite",
+				container: fuseDemo,
+			}),
+		},
+	},
+	containers: [fuseDemo],
+});`}
+>
 
 ```toml
 name = "r2-fuse-container"
@@ -58,6 +95,9 @@ R2_ACCOUNT_ID = "<ACCOUNT_ID>"
 
 </WranglerConfig>
 
+<CliVariants>
+<CliVariant cli="wrangler">
+
 Store the credentials as Worker secrets:
 
 <PackageManagers
@@ -71,6 +111,18 @@ Store the credentials as Worker secrets:
 	pkg="wrangler"
 	args="secret put AWS_SECRET_ACCESS_KEY"
 />
+
+</CliVariant>
+<CliVariant cli="cf">
+
+When deploying, upload `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` from an uncommitted `.env` or JSON secrets file (or update them on an already-deployed Worker with `cf workers secrets update`):
+
+```sh
+cf deploy --secrets-file .dev.vars
+```
+
+</CliVariant>
+</CliVariants>
 
 ## Define the container
 
@@ -125,6 +177,9 @@ The main process exits after listing the bucket. For a long-running application,
 ## Start the task
 
 Pass credentials through `env` when starting the Container. Set `enableInternet: true` so tigrisfs can reach the R2 endpoint.
+
+<CliVariants>
+<CliVariant cli="wrangler">
 
 <TypeScriptExample filename="src/index.ts">
 
@@ -187,11 +242,77 @@ export default {
 
 </TypeScriptExample>
 
+</CliVariant>
+<CliVariant cli="cf">
+
+<TypeScriptExample filename="src/index.ts">
+
+```ts
+import { DurableObject } from "cloudflare:workers";
+
+export class FUSEDemo extends DurableObject<Env> {
+	private currentRun: Promise<void> | undefined;
+
+	run(): Promise<void> {
+		this.currentRun ??= this.runOnce().finally(() => {
+			this.currentRun = undefined;
+		});
+		return this.currentRun;
+	}
+
+	private async runOnce(): Promise<void> {
+		const container = this.ctx.container!;
+		if (!container.running) {
+			container.start({
+				image: container.images.base,
+				instance: "lite",
+				enableInternet: true,
+				env: {
+					AWS_ACCESS_KEY_ID: this.env.AWS_ACCESS_KEY_ID,
+					AWS_SECRET_ACCESS_KEY: this.env.AWS_SECRET_ACCESS_KEY,
+					R2_BUCKET_NAME: this.env.R2_BUCKET_NAME,
+					R2_ACCOUNT_ID: this.env.R2_ACCOUNT_ID,
+				},
+			});
+		}
+		await container.monitor();
+	}
+}
+
+export default {
+	async fetch(
+		request: Request,
+		_env: Env,
+		ctx: ExecutionContext,
+	): Promise<Response> {
+		if (new URL(request.url).pathname !== "/run") {
+			return new Response("Not found", { status: 404 });
+		}
+		if (request.method !== "POST") {
+			return new Response("Use POST /run", {
+				status: 405,
+				headers: { Allow: "POST" },
+			});
+		}
+		await ctx.exports.FUSEDemo.getByName("demo").run();
+		return new Response("Bucket listing complete. Check the container logs.");
+	},
+} satisfies ExportedHandler<Env>;
+```
+
+</TypeScriptExample>
+
+</CliVariant>
+</CliVariants>
+
 Concurrent calls share the active task. A later call starts another run after completion. Protect the route with authentication before exposing it to users.
 
 ## Test the mount
 
 For local development, put the R2 credentials in `.dev.vars` as `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`. Do not commit that file. The local container connects to the configured R2 bucket.
+
+<CliVariants>
+<CliVariant cli="wrangler">
 
 Start a Docker-compatible engine that supports [FUSE during local development](/containers/guides/local-dev/#fuse-support). Use Wrangler 4.136.0 or later.
 
@@ -204,6 +325,26 @@ In another terminal, start the task:
 ```sh
 curl -X POST http://localhost:8787/run
 ```
+
+</CliVariant>
+<CliVariant cli="cf">
+
+Start a Docker-compatible engine that supports [FUSE during local development](/containers/guides/local-dev/#fuse-support). Install `cf` in your project (or start from [`cf init`](/cf/get-started/first-worker/)), then run the local development server:
+
+<PackageManagers type="add" pkg="cf" dev />
+
+```sh
+cf dev
+```
+
+In another terminal, start the task:
+
+```sh
+curl -X POST http://localhost:5173/run
+```
+
+</CliVariant>
+</CliVariants>
 
 Check the container logs for the bucket listing. A mount failure makes `monitor()` reject instead of returning a successful response.
 
