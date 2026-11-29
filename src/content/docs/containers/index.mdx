@@ -15,6 +15,8 @@ products:
 
 import {
 	CardGrid,
+	CliVariant,
+	CliVariants,
 	Description,
 	Feature,
 	LinkTitleCard,
@@ -34,10 +36,20 @@ Enhance your Workers with serverless containers
 
 <Plan type="workers-paid" />
 
-Run code written in any programming language, built for any runtime, as part of apps built on [Workers](/workers).
+Run code written in any programming language, built for any runtime, as part of apps built on [Workers](/workers/).
 
-Deploy your container image to `Region:Earth` without worrying about managing infrastructure - just define your
-Worker and [`wrangler deploy`](/workers/wrangler/commands/general/#deploy).
+<CliVariants>
+<CliVariant cli="wrangler">
+
+Deploy your container image to `Region:Earth` without worrying about managing infrastructure – just define your Worker and run [`wrangler deploy`](/workers/wrangler/commands/general/#deploy).
+
+</CliVariant>
+<CliVariant cli="cf">
+
+Deploy your container image to `Region:Earth` without worrying about managing infrastructure – just define your Worker and run [`cf deploy`](/cf/projects/#deploy).
+
+</CliVariant>
+</CliVariants>
 
 With Containers you can run:
 
@@ -45,10 +57,13 @@ With Containers you can run:
 - Applications and libraries that require a full filesystem, specific runtime, or Linux-like environment
 - Existing applications and tools that have been distributed as container images
 
-Container instances are spun up on-demand and controlled by code you write in your [Worker](/workers). Instead of chaining together API calls or writing Kubernetes operators, you just write TypeScript or JavaScript.
+Container instances are spun up on-demand and controlled by code you write in your [Worker](/workers/). Instead of chaining together API calls or writing Kubernetes operators, you just write TypeScript or JavaScript.
 
 <Tabs>
 	<TabItem label="Worker Code">
+
+<CliVariants>
+<CliVariant cli="wrangler">
 
 <TypeScriptExample filename="src/index.ts">
 ```ts
@@ -84,6 +99,47 @@ export default {
 };
 ```
 </TypeScriptExample>
+
+</CliVariant>
+<CliVariant cli="cf">
+
+<TypeScriptExample filename="src/index.ts">
+```ts
+import { DurableObject } from "cloudflare:workers";
+import { rewriteRequestForContainer, startAndWaitForPort } from "./utils";
+
+export class MyContainer extends DurableObject<Env> {
+	async fetch(request: Request): Promise<Response> {
+		const container = this.ctx.container!;
+		await startAndWaitForPort(container, {
+			port: 4000,
+			inactivityTimeout: 10 * 60 * 1000,
+		});
+
+		const forwarded = rewriteRequestForContainer(request);
+		const response = await container.getTcpPort(4000).fetch(forwarded);
+		return response;
+	}
+}
+
+export default {
+	async fetch(
+		request: Request,
+		_env: Env,
+		ctx: ExecutionContext,
+	): Promise<Response> {
+		const containerRequest = request.clone();
+		const { "session-id": sessionId } = await request.json<{
+			"session-id": string;
+		}>();
+		return ctx.exports.MyContainer.getByName(sessionId).fetch(containerRequest);
+	},
+} satisfies ExportedHandler<Env>;
+```
+</TypeScriptExample>
+
+</CliVariant>
+</CliVariants>
 
 	</TabItem>
 	<TabItem label="utils.ts">
@@ -138,9 +194,33 @@ export async function startAndWaitForPort(
 </TypeScriptExample>
 
 	</TabItem>
-	<TabItem label="wrangler.jsonc">
+</Tabs>
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { defineConfig, defineContainer, exports } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+const myContainer = defineContainer({
+	name: "my-container",
+	image: { dockerfile: "./Dockerfile" },
+	maxInstances: 5,
+});
+
+export default defineConfig({
+	worker: {
+		name: "container-starter",
+		entrypoint,
+		compatibilityDate: "$today",
+		exports: {
+			MyContainer: exports.durableObject({
+				storage: "sqlite",
+				container: myContainer,
+			}),
+		},
+	},
+	containers: [myContainer],
+});`}
+>
 
 ```jsonc
 {
@@ -174,10 +254,6 @@ export async function startAndWaitForPort(
 
 </WranglerConfig>
 
-	</TabItem>
-
-</Tabs>
-
 <LinkButton variant="primary" href="/containers/get-started/">
 	Get started
 </LinkButton>
@@ -206,7 +282,7 @@ Bidirectional gRPC, stateless and stateful routing, regional placement, Workflow
 
 <Feature header="Local development" href="/containers/guides/local-dev/" cta="Develop locally">
 
-Run your Worker and container together with `wrangler dev` or `vite dev` before you deploy.
+Run your Worker and container together with `cf dev`, `wrangler dev`, or `vite dev` before you deploy.
 
 </Feature>
 
@@ -260,11 +336,11 @@ Ship from your machine or Workers Builds, and confirm the deploy.
 </LinkTitleCard>
 
 <LinkTitleCard
-	title="Wrangler"
-	href="/workers/wrangler/commands/containers/#containers"
+	title="CLI commands"
+	href="/workers/wrangler/commands/containers/"
 	icon="seti:shell"
 >
-	CLI commands for images and containers.
+	Cloudflare CLI (`cf`) and Wrangler commands for images and containers.
 </LinkTitleCard>
 
 <LinkTitleCard title="APIs" href="/containers/api/" icon="seti:json">
@@ -280,7 +356,7 @@ Ship from your machine or Workers Builds, and confirm the deploy.
 </LinkTitleCard>
 
 <LinkTitleCard title="SSH" href="/containers/guides/ssh/" icon="terminal">
-	Connect to running container instances with SSH through Wrangler.
+	Connect to running container instances with SSH through `cf` or Wrangler.
 </LinkTitleCard>
 
 <LinkTitleCard
