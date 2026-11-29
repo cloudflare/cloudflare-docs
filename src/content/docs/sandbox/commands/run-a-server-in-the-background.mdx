@@ -12,7 +12,13 @@ products:
 reviewed: 2026-09-29
 ---
 
-import { PackageManagers, Steps, TypeScriptExample } from "~/components";
+import {
+	CliVariant,
+	CliVariants,
+	PackageManagers,
+	Steps,
+	TypeScriptExample,
+} from "~/components";
 
 Start a server that runs until the container stops, such as a development server, a tunnel, or a code kernel. Unlike a job, nothing waits for the server to exit. Your Durable Object starts it on first use, waits until it answers, and starts it again in each new container.
 
@@ -222,6 +228,9 @@ For a process that runs until it finishes, such as a build or an agent task, ref
 
 3. Add routes to your Worker that call these methods:
 
+   <CliVariants>
+   <CliVariant cli="wrangler">
+
    <TypeScriptExample filename="src/index.ts">
 
    ```ts
@@ -249,11 +258,53 @@ For a process that runs until it finishes, such as a build or an agent task, ref
 
    </TypeScriptExample>
 
+   </CliVariant>
+   <CliVariant cli="cf">
+
+   <TypeScriptExample filename="src/index.ts">
+
+   ```ts
+   export default {
+   	async fetch(
+   		request: Request,
+   		_env: Env,
+   		ctx: ExecutionContext,
+   	): Promise<Response> {
+   		const url = new URL(request.url);
+
+   		if (url.pathname !== "/server") {
+   			return new Response("Not found", { status: 404 });
+   		}
+
+   		const sandbox = ctx.exports.MyContainer.getByName("sandbox");
+
+   		if (request.method === "DELETE") {
+   			await sandbox.stopWeb();
+   			return new Response(null, { status: 202 });
+   		}
+
+   		// getTcpPort() accepts only http:// URLs.
+   		const forward = new Request("http://container/", request);
+   		return sandbox.fetchServer(forward);
+   	},
+   } satisfies ExportedHandler<Env>;
+   ```
+
+   </TypeScriptExample>
+
+   </CliVariant>
+   </CliVariants>
+
 4. Deploy your Worker:
 
-   <PackageManagers type="exec" pkg="wrangler" args="deploy" />
+   <PackageManagers
+   	type="exec"
+   	pkg="wrangler"
+   	args="deploy"
+   	cfCommand="cf deploy"
+   />
 
-5. Send a request to the server. Replace the example hostname with the `workers.dev` URL that Wrangler prints:
+5. Send a request to the server. Replace the example hostname with the `workers.dev` URL printed by the deploy command:
 
    ```sh
    curl https://<YOUR_WORKER>.<YOUR_SUBDOMAIN>.workers.dev/server
