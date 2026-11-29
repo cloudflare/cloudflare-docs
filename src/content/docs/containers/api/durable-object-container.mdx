@@ -198,7 +198,7 @@ export class MyDurableObject extends DurableObject<Env> {
   - `cwd` (`string`, optional): Working directory for the process.
   - `env` (`Record<string, string>`, optional): Environment variables for the process. Other variables from `start()` or the image are not inherited, except for `PATH`. Unless overridden here, `PATH` uses the container's startup value, including any override passed to `start()`.
   - `user` (`string`, optional): Linux user and optional group for the process, as `user[:group]`. Each value can be a name or numeric ID. When omitted, the process runs as the image user.
-  - `signal` (`AbortSignal`, optional): Aborting the signal sends `SIGKILL` to the process. An already-aborted signal makes `exec()` throw an `AbortError`.
+  - `signal` (`AbortSignal`, optional): Aborting the signal sends `SIGKILL` to the process. If the signal is already aborted, `exec()` rejects with `signal.reason` before dispatching the command. If the signal aborts while `exec()` is in flight, `exec()` still resolves and immediately queues `SIGKILL`.
   - `pty` (`boolean | { cols?: number; rows?: number }`, optional): Runs the process attached to a pseudo-terminal. `true` uses 80 columns and 24 rows.
 
 The following call runs a command as user `1000` and group `1000`. The file it creates belongs to `1000:1000`:
@@ -237,19 +237,19 @@ A stream that the process does not provide is `undefined`. For example, with `st
 
 The Workers TypeScript types declare `stdin`, `stdout`, and `stderr` as `| null`. Test for a stream, such as `if (process.stderr)`, instead of comparing with `null`.
 
-`output()` throws a `TypeError` when called more than once or after either readable stream starts being consumed.
+`output()` rejects with a `TypeError` when called more than once or after either readable stream starts being consumed.
 
 `output()` holds all of the output in the memory of the Durable Object, where it counts toward the [memory limit](/workers/platform/limits/#memory). When output can be large, read both streams concurrently instead. For more information, refer to [Stream large output](/containers/guides/execute-commands/#stream-large-output).
 
 #### Process lifetime
 
-`exec()` rejects if the process does not start before the startup deadline. Once the process starts, there is no built-in time limit. Use `kill()` to request termination, then observe completion through `exitCode`. A process can handle or ignore a signal, so this does not enforce a hard deadline. Do not infer a specific exit code from the signal.
+`exec()` can reject if it cannot confirm launch before the startup deadline. The process may already have started. Once the process starts, there is no built-in time limit. Use `kill()` to request termination, then observe completion through `exitCode`. A process can handle or ignore a signal, so this does not enforce a hard deadline. Do not infer a specific exit code from the signal.
 
 Calling `kill()` or aborting `signal` after the process exits has no effect.
 
 `kill()` and `signal` reach only the process that `exec()` started. Processes that this process starts, such as the commands in a `bash -c` script, keep running. `output()` waits until they exit. To stop them too, refer to [Stop the processes a command starts](/containers/guides/execute-commands/#stop-the-processes-a-command-starts).
 
-Canceling the request that started a process does not stop the process. If the client retries, a second copy of the command runs.
+Canceling the request that started a process does not stop the process. If the client retries, it can start a second copy of the command.
 
 To stop the process when the client disconnects, turn on the [`enable_request_signal`](/workers/configuration/compatibility-flags/#enable-requestsignal-for-incoming-requests) compatibility flag in the Worker that defines the Durable Object, and call the Durable Object through `fetch()` on its stub. Pass `request.signal` to `exec()`. RPC methods do not receive a request signal.
 
@@ -277,15 +277,38 @@ export class MyContainer extends DurableObject {
 
 #### Exceptions
 
-- `exec()` throws when the container is not running.
-- `exec()` throws a `TypeError` when `cmd` is empty, an option mode is invalid, `stderr: "combined"` is used with `stdout: "ignore"`, or `pty` is used with a `stderr` value other than `"combined"`.
-- `exec()` throws an `AbortError` when `signal` is already aborted.
-- `exec()` rejects if the runtime cannot create or start the process.
-- Environment variable names cannot contain `=` or null characters. Environment values, `cwd`, and `user` cannot contain null characters.
+On Workers using a compatibility date of `2022-10-31` or later, validation errors in async methods such as `exec()` and `output()` reject the returned promise rather than throwing synchronously.
+
+- `exec()` rejects with an `Error` before dispatch when the container is not running.
+- `exec()` rejects with a `TypeError` before dispatch when `cmd` is empty, a `stdout` or `stderr` stream mode is invalid, `stderr: "combined"` conflicts with `stdout: "ignore"`, or `pty` has a `stderr` value other than `"combined"`.
+- `exec()` rejects with the signal's reason before dispatch when `signal` is already aborted. The default reason for `AbortController.abort()` is a `DOMException` named `AbortError`.
+- `exec()` rejects before dispatch with an `Error` when an environment variable name contains `=` or a null character or a value contains a null character, and with a `TypeError` when `cwd` or `user` contains a null character.
+- `exec()` rejects if the runtime cannot create or start the process. If `options.stdin` is an invalid string, `exec()` rejects with a `TypeError` after launching the process.
+- `exec()`, `output()`, and `exitCode` can reject even while the container keeps running.
 - `kill()` throws a `RangeError` when the signal is outside the supported range.
 - `resize()` throws a `TypeError` when the process does not have a pseudo-terminal, and a `RangeError` when a dimension is out of range.
 
-For task-oriented examples, refer to [Execute commands](/containers/guides/execute-commands/).
+#### Error handling and retry safety
+
+Decide whether to retry based on what you know about the command, not the exception name. Validation failures and runtime failures both reject the returned promise on current compatibility dates. An invalid `stdin` string, for example, can cause `exec()` to reject with `TypeError` after the process starts.
+
+Use what you confirmed before and during the call to decide whether to retry:
+
+| What you know | What it means | What to do |
+| --- | --- | --- |
+| You confirmed a pre-dispatch failure, such as an empty `cmd`, an already-aborted `signal`, or `container.running` being `false` when you called `exec()`. | The command did not start. | Fix the input or start the container, then retry. |
+| `exec()` rejected without confirming launch, for example after a timeout or a lost connection. | The command may not have started, may still be running, or may have finished. | Automatically retry only read-only or idempotent commands. |
+| `exec()` returned an `ExecProcess`, but `output()` or `exitCode` rejected. | The command started. You could not read its output or confirm its exit status. | Automatically retry only read-only or idempotent commands. A missing result does not mean the command failed. |
+
+:::caution[Do not blindly retry non-idempotent commands]
+If you cannot confirm the outcome, check the system the command changes before deciding whether to run it again. The first attempt can still apply side effects even if `exec()` rejects or reading output fails. When streaming `stdout` or `stderr` directly, always await `exitCode` as well, because a dropped connection ends the streams cleanly without raising a stream error.
+:::
+
+If you encounter `Container service had an internal error: <id>`, keep the reference ID for troubleshooting. The error does not tell you whether your command started or whether a retry will succeed.
+
+[`start()`](#start) sets `running` to `true` immediately, before the container finishes starting. `exec()` waits for the container to start up to its startup deadline, and [`monitor()`](#monitor) reports startup failures. Calling `monitor()` is also what updates `running` back to `false` when the container stops or fails to start. A successful `exec(["true"])` only confirms the container can run a command. Before sending traffic, check your application's health endpoint or another application-specific signal.
+
+For examples, refer to [Handle errors and retry safely](/containers/guides/execute-commands/#handle-errors-and-retry-safely).
 
 ### `snapshotContainer` <Badge text="durable_object policy only" variant="note" size="small" />
 
