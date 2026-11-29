@@ -12,7 +12,14 @@ products:
 reviewed: 2026-09-24
 ---
 
-import { PackageManagers, Steps, WranglerConfig } from "~/components";
+import {
+	CliVariant,
+	CliVariants,
+	PackageManagers,
+	Steps,
+	TypeScriptExample,
+	WranglerConfig,
+} from "~/components";
 
 Each user gets a registry, a Durable Object that records the sandboxes of that user. In this example, the Worker adds a sandbox to the registry when the sandbox first runs a command. To report which sandboxes are running, the Worker asks the Durable Object of each sandbox whether its container is running.
 
@@ -24,9 +31,40 @@ Each user gets a registry, a Durable Object that records the sandboxes of that u
 
 <Steps>
 
-1. In `wrangler.jsonc`, add a binding for the registry class, and declare the class in `exports`:
+1. Declare the registry class in your Worker configuration:
 
-   <WranglerConfig>
+   <WranglerConfig
+   	cfConfig={[
+   		'import { defineConfig, defineContainer, exports } from "cf/config";',
+   		'import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };',
+   		"",
+   		"const myContainer = defineContainer({",
+   		'\tname: "sandbox-linux-mycontainer",',
+   		'\tschedulingPolicy: "durable-object",',
+   		"});",
+   		"",
+   		"export default defineConfig({",
+   		"\tworker: {",
+   		'\t\tname: "sandbox-linux",',
+   		"\t\tentrypoint,",
+   		'\t\tcompatibilityDate: "$today",',
+   		"\t\tobservability: {",
+   		"\t\t\tenabled: true,",
+   		"\t\t},",
+   		"\t\texports: {",
+   		"\t\t\tMyContainer: exports.durableObject({",
+   		'\t\t\t\tstorage: "sqlite",',
+   		"\t\t\t\tcontainer: myContainer,",
+   		"\t\t\t}),",
+   		"\t\t\tSandboxDirectory: exports.durableObject({",
+   		'\t\t\t\tstorage: "sqlite",',
+   		"\t\t\t}),",
+   		"\t\t},",
+   		"\t},",
+   		"\tcontainers: [myContainer],",
+   		"});",
+   	].join("\n")}
+   >
 
    ```jsonc
    {
@@ -57,9 +95,22 @@ Each user gets a registry, a Durable Object that records the sandboxes of that u
 
    </WranglerConfig>
 
+   <CliVariants>
+   <CliVariant cli="wrangler">
+
    If your Worker declares its classes with a `migrations` array instead, add a migration with a new `tag` and `"new_sqlite_classes": ["SandboxDirectory"]`. For more information, refer to [Durable Object class migrations (legacy)](/durable-objects/reference/durable-object-class-migrations-legacy/).
 
    <PackageManagers type="exec" pkg="wrangler" args="types" />
+
+   </CliVariant>
+   <CliVariant cli="cf">
+
+   ```sh
+   cf workers types
+   ```
+
+   </CliVariant>
+   </CliVariants>
 
 2. Add the registry class to your Worker. Each user gets one `SandboxDirectory`, which stores the user's sandbox sessions in SQLite:
 
@@ -139,7 +190,12 @@ Each user gets a registry, a Durable Object that records the sandboxes of that u
 
 4. Add routes to your Worker that name each sandbox `<OWNER>/<SESSION>`, record the session before running a command, list the sessions with their state, and remove a session after stopping its container:
 
-   ```ts title="src/index.ts"
+   <CliVariants>
+   <CliVariant cli="wrangler">
+
+   <TypeScriptExample filename="src/index.ts">
+
+   ```ts
    export default {
    	async fetch(request: Request, env: Env): Promise<Response> {
    		const url = new URL(request.url);
@@ -186,15 +242,85 @@ Each user gets a registry, a Durable Object that records the sandboxes of that u
    };
    ```
 
+   </TypeScriptExample>
+
+   </CliVariant>
+   <CliVariant cli="cf">
+
+   <TypeScriptExample filename="src/index.ts">
+
+   ```ts
+   export default {
+   	async fetch(
+   		request: Request,
+   		_env: Env,
+   		ctx: ExecutionContext,
+   	): Promise<Response> {
+   		const url = new URL(request.url);
+   		const [, users, owner, sandboxes, session] = url.pathname.split("/");
+
+   		if (users !== "users" || !owner || sandboxes !== "sandboxes") {
+   			return new Response("Not found", { status: 404 });
+   		}
+
+   		const directory = ctx.exports.SandboxDirectory.getByName(owner);
+
+   		if (request.method === "GET" && !session) {
+   			const sessions = await directory.list();
+   			// Call the Durable Object of every session in parallel
+   			const list = await Promise.all(
+   				sessions.map(async (name) => ({
+   					session: name,
+   					running: await ctx.exports.MyContainer.getByName(
+   						`${owner}/${name}`,
+   					).isRunning(),
+   				})),
+   			);
+   			return Response.json(list);
+   		}
+
+   		if (!session) {
+   			return new Response("Not found", { status: 404 });
+   		}
+
+   		const sandbox = ctx.exports.MyContainer.getByName(`${owner}/${session}`);
+
+   		if (request.method === "POST") {
+   			const { argv } = (await request.json()) as { argv: string[] };
+   			await directory.add(session);
+   			return Response.json(await sandbox.exec(argv));
+   		}
+
+   		if (request.method === "DELETE") {
+   			await sandbox.destroy();
+   			await directory.remove(session);
+   			return new Response(null, { status: 204 });
+   		}
+
+   		return new Response("Not found", { status: 404 });
+   	},
+   };
+   ```
+
+   </TypeScriptExample>
+
+   </CliVariant>
+   </CliVariants>
+
    A sandbox whose container stopped stays in the list with `running: false` until the Worker removes its session.
 
    Authenticate callers first, and derive the owner from their identity rather than from the URL. Otherwise anyone can list, use, or stop another user's sandboxes. For more information, refer to [Sandbox security](/sandbox/concepts/security/#the-sandbox-name-decides-what-a-request-reaches).
 
 5. Deploy your Worker:
 
-   <PackageManagers type="exec" pkg="wrangler" args="deploy" />
+   <PackageManagers
+   	type="exec"
+   	pkg="wrangler"
+   	args="deploy"
+   	cfCommand="cf deploy"
+   />
 
-6. Start two sandboxes for the user `ada`, on the `workers.dev` URL that Wrangler prints:
+6. Start two sandboxes for the user `ada`, on the `workers.dev` URL printed by the deploy command:
 
    ```sh
    curl https://<YOUR_WORKER>.<YOUR_SUBDOMAIN>.workers.dev/users/ada/sandboxes/notes --request POST --json '{"argv":["uname","-s"]}'
@@ -231,6 +357,9 @@ Each user gets a registry, a Durable Object that records the sandboxes of that u
 
 The registry lists only the sandboxes that your Worker recorded. The Containers API lists every sandbox that a Container application started, including sandboxes that failed or that the registry missed. For each sandbox, the list of instances returns the name passed to `getByName()` and the state:
 
+<CliVariants>
+<CliVariant cli="wrangler">
+
 ```sh
 curl "https://api.cloudflare.com/client/v4/accounts/<ACCOUNT_ID>/containers/applications/<APPLICATION_ID>/instances?name_prefix=ada/" \
 	--header "Authorization: Bearer <API_TOKEN>"
@@ -240,6 +369,20 @@ curl "https://api.cloudflare.com/client/v4/accounts/<ACCOUNT_ID>/containers/appl
 - The [API token](/fundamentals/api/get-started/create-token/) needs the **Containers Read** permission, which covers every Container application in the account. Use it for administration and cleanup, not in routes that users call.
 - `name_prefix` filters by the start of the name, and `state=active` returns only sandboxes that are starting, running, or stopping. Stopped sandboxes stay in the list.
 - A new sandbox can take a few seconds to appear, and sandboxes that run under `wrangler dev` do not appear.
+
+</CliVariant>
+<CliVariant cli="cf">
+
+```sh
+cf containers applications instances list --application-id <APPLICATION_ID> --name-prefix "ada/"
+```
+
+- Find `<APPLICATION_ID>` with `cf containers applications list`. The application matches the `name` you configured in `defineContainer()`, such as `sandbox-linux-mycontainer`.
+- `--name-prefix` filters by the start of the name, and `--state active` returns only sandboxes that are starting, running, or stopping. Stopped sandboxes stay in the list.
+- A new sandbox can take a few seconds to appear, and sandboxes that run under `cf dev` do not appear.
+
+</CliVariant>
+</CliVariants>
 
 ## Related resources
 
