@@ -13,7 +13,7 @@ products:
 reviewed: 2026-09-24
 ---
 
-import { Steps } from "~/components";
+import { CliVariant, CliVariants, Steps } from "~/components";
 import { VendorAgentConnections } from "~/components/react/sandbox/VendorAgentConnections";
 
 Run Cursor Cloud Agents on Cloudflare through [self-hosted machines](https://cursor.com/docs/cloud-agent/self-hosted). Each Cursor session assigned to the deployment runs in its own Linux sandbox: a [Container](/containers/) that one Durable Object starts for that session.
@@ -63,9 +63,22 @@ The template deploys a Worker, a Durable Object namespace, a container applicati
 
 3. Create the R2 bucket for optional repository snapshots:
 
+   <CliVariants>
+   <CliVariant cli="wrangler">
+
    ```sh
    npx wrangler r2 bucket create cursor-pool-worker-snapshots
    ```
+
+   </CliVariant>
+   <CliVariant cli="cf">
+
+   ```sh
+   cf r2 buckets create --name cursor-pool-worker-snapshots
+   ```
+
+   </CliVariant>
+   </CliVariants>
 
    To use another bucket name, update `bucket_name` in `wrangler.jsonc`.
 
@@ -152,9 +165,25 @@ Repository snapshots are an optional cache for repository-bound agents. A snapsh
 <Steps>
 1. Store a secret that protects the snapshot routes:
 
+   <CliVariants>
+   <CliVariant cli="wrangler">
+
    ```sh
    npx wrangler secret put SNAPSHOT_AUTH_TOKEN
    ```
+
+   </CliVariant>
+   <CliVariant cli="cf">
+
+   ```sh
+   cf workers secrets update SNAPSHOT_AUTH_TOKEN \
+   	--worker <WORKER_NAME> \
+   	--type secret_text \
+   	--text "<SNAPSHOT_AUTH_TOKEN>"
+   ```
+
+   </CliVariant>
+   </CliVariants>
 
 2. In `wrangler.jsonc`, set `vars.WORKER_PUBLIC_URL` to the deployed Worker URL:
 
@@ -204,16 +233,43 @@ For more information, refer to [Sandbox security](/sandbox/concepts/security/).
 
 To stream controller and container logs, run:
 
+<CliVariants>
+<CliVariant cli="wrangler">
+
 ```sh
 npx wrangler tail
 ```
 
+</CliVariant>
+<CliVariant cli="cf">
+
+```sh
+cf observability tail --worker <WORKER_NAME>
+```
+
+</CliVariant>
+</CliVariants>
+
 To list container instances, find the ID of the container application, then list its instances:
+
+<CliVariants>
+<CliVariant cli="wrangler">
 
 ```sh
 npx wrangler containers list
 npx wrangler containers instances <APPLICATION_ID>
 ```
+
+</CliVariant>
+<CliVariant cli="cf">
+
+```sh
+cf containers applications list
+cf containers applications instances list --application-id <APPLICATION_ID>
+```
+
+</CliVariant>
+</CliVariants>
 
 To test one scheduled controller run during local development, start `wrangler` with scheduled-event testing:
 
