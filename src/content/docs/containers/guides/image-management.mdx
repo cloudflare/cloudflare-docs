@@ -379,7 +379,7 @@ printf '%s' "$DOCKERHUB_PAT" | npx wrangler containers registries configure dock
 Store the personal access token in Secrets Store with the `containers` scope, then register `docker.io`:
 
 ```sh
-node --input-type=module -e 'import fs from "node:fs"; fs.writeFileSync("dockerhub-secret.json", JSON.stringify({ name: "<SECRET_NAME>", value: process.env.DOCKERHUB_PAT, scopes: ["containers"] }), { mode: 0o600 });'
+node --input-type=module -e 'import fs from "node:fs"; fs.writeFileSync("dockerhub-secret.json", JSON.stringify([{ name: "<SECRET_NAME>", value: process.env.DOCKERHUB_PAT, scopes: ["containers"] }]), { mode: 0o600 });'
 cf secrets-store secrets create <STORE_ID> --body @dockerhub-secret.json
 rm dockerhub-secret.json
 
@@ -458,7 +458,7 @@ printf '%s' "$AWS_SECRET_ACCESS_KEY" | npx wrangler containers registries config
 Store the AWS secret access key in Secrets Store with the `containers` scope, then register the ECR domain with [`cf containers registries create`](/workers/wrangler/commands/containers/#cf-containers-registries-create):
 
 ```sh
-node --input-type=module -e 'import fs from "node:fs"; fs.writeFileSync("ecr-secret.json", JSON.stringify({ name: "<SECRET_NAME>", value: process.env.AWS_SECRET_ACCESS_KEY, scopes: ["containers"] }), { mode: 0o600 });'
+node --input-type=module -e 'import fs from "node:fs"; fs.writeFileSync("ecr-secret.json", JSON.stringify([{ name: "<SECRET_NAME>", value: process.env.AWS_SECRET_ACCESS_KEY, scopes: ["containers"] }]), { mode: 0o600 });'
 cf secrets-store secrets create <STORE_ID> --body @ecr-secret.json
 rm ecr-secret.json
 
@@ -574,7 +574,7 @@ npx wrangler containers registries configure <REGION>-docker.pkg.dev --gar-email
 Base64-encode the service account JSON key file and store it in Secrets Store with the `containers` scope, then register `<REGION>-docker.pkg.dev`. The `--auth-public-credential` value must match the `client_email` field in the service account key:
 
 ```sh
-node --input-type=module -e 'import fs from "node:fs"; const value = fs.readFileSync("<PATH_TO_KEY>").toString("base64"); fs.writeFileSync("gar-secret.json", JSON.stringify({ name: "<SECRET_NAME>", value, scopes: ["containers"] }), { mode: 0o600 });'
+node --input-type=module -e 'import fs from "node:fs"; const value = fs.readFileSync("<PATH_TO_KEY>").toString("base64"); fs.writeFileSync("gar-secret.json", JSON.stringify([{ name: "<SECRET_NAME>", value, scopes: ["containers"] }]), { mode: 0o600 });'
 cf secrets-store secrets create <STORE_ID> --body @gar-secret.json
 rm gar-secret.json
 
