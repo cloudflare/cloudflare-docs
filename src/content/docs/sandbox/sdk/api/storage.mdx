@@ -57,7 +57,7 @@ await sandbox.mountBucket('my-bucket', '/storage', {
   }
 });
 
-// Mount an R2 bucket during local development with wrangler dev
+// Mount an R2 bucket during local development (cf dev or wrangler dev)
 await sandbox.mountBucket('MY_BUCKET', '/local-data', {
   localBucket: true
 });
@@ -152,7 +152,7 @@ type MountBucketOptions =
   - Uses credential-less egress interception for R2
   - Supports `prefix`, `readOnly`, and `s3fsOptions`
 
-- **Local R2 binding mount** - Set `localBucket: true` during `wrangler dev`
+- **Local R2 binding mount** - Set `localBucket: true` during local development (`cf dev` or `wrangler dev`)
   - Uses the Worker R2 binding directly through local synchronization
   - Supports `prefix` and `readOnly`
 
@@ -168,7 +168,7 @@ type MountBucketOptions =
   - S3: `'https://s3.amazonaws.com'`
   - GCS: `'https://storage.googleapis.com'`
 
-- `localBucket` (local development mode only) - Mount an R2 bucket using the Worker's R2 binding during local development with `wrangler dev`
+- `localBucket` (local development mode only) - Mount an R2 bucket using the Worker's R2 binding during local development (`cf dev` or `wrangler dev`)
   - When `true`, the SDK syncs the R2 binding directly instead of using an S3 endpoint
 
 - `provider` (remote endpoint mode only) - Storage provider hint
