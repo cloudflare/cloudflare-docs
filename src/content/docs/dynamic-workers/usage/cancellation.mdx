@@ -1,0 +1,212 @@
+---
+title: Handle cancellation and cleanup
+description: Cancel host I/O when a client disconnects and retain time for cleanup in a Dynamic Worker.
+pcx_content_type: how-to
+sidebar:
+  order: 7
+products:
+  - dynamic-workers
+---
+
+import {
+	PackageManagers,
+	Steps,
+	TypeScriptExample,
+	WranglerConfig,
+} from "~/components";
+
+Use `request.signal` to cancel host I/O on disconnect. Use `ctx.waitUntil()` to retain the operation and its cleanup.
+
+```mermaid
+sequenceDiagram
+    participant C as Client
+    participant H as Host Worker
+    participant D as Dynamic Worker
+    C->>H: HTTP request
+    H->>D: run(hostTarget)
+    Note over H,D: Retain each task with waitUntil
+    D->>H: hostTarget.work()
+    C--xH: Disconnect
+    Note over H: request.signal aborts host I/O
+    H-->>D: work() rejects
+    Note over D: finally releases the run's resources
+    D-->>H: run() rejects
+    Note over H: finally releases host resources
+```
+
+The signal stays in the host. The Dynamic Worker receives only an RPC capability and has no direct network access.
+
+## Retain cleanup after disconnect
+
+Start with a [Workers project](/cf/get-started/first-worker/). The example uses a cancellable delay so you can test without an external API.
+
+<Steps>
+
+1. Configure a Worker Loader binding, incoming disconnect signals, and Workers Logs:
+
+   <WranglerConfig cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "disconnect-cleanup",
+		entrypoint,
+		compatibilityDate: "$today",
+		compatibilityFlags: ["request_signal_passthrough"],
+		observability: { enabled: true },
+		env: { LOADER: bindings.workerLoader() },
+	},
+});`}>
+
+   ```toml
+   name = "disconnect-cleanup"
+   main = "src/index.ts"
+   compatibility_date = "$today"
+   compatibility_flags = ["request_signal_passthrough"]
+
+   [observability]
+   enabled = true
+
+   [[worker_loaders]]
+   binding = "LOADER"
+   ```
+
+   </WranglerConfig>
+
+   Incoming `request.signal` reports disconnects for compatibility dates from `2026-11-17`. For earlier dates, add [`enable_request_signal`](/workers/configuration/compatibility-flags/#enable-requestsignal-for-incoming-requests) to the host Worker.
+
+2. Replace `src/index.ts` with this host and Dynamic Worker. The [`SandboxTail` entrypoint](/dynamic-workers/usage/observability/#capture-logs-with-tail-workers) forwards guest logs to the host's Workers Logs:
+
+   <TypeScriptExample filename="src/index.ts">
+
+   ```ts
+   import { RpcTarget, WorkerEntrypoint } from "cloudflare:workers";
+
+   const sandboxSource = `
+   import { WorkerEntrypoint } from "cloudflare:workers";
+
+   let activeJobs = 0; // Per isolate.
+
+   export default class Sandbox extends WorkerEntrypoint {
+     run(host) {
+       const task = (async () => {
+         activeJobs++;
+         try {
+           return await host.work();
+         } finally {
+           // Release per-run resources here, such as a guest VM.
+           activeJobs--;
+           console.log("sandbox: cleanup", { activeJobs });
+         }
+       })();
+
+       // Retain the operation AND finally if the RPC session ends.
+       this.ctx.waitUntil(task.catch(error => console.error(error)));
+       return task;
+     }
+   }
+   `;
+
+   class HostIO extends RpcTarget {
+     #signal: AbortSignal;
+
+     constructor(signal: AbortSignal) {
+       super();
+       this.#signal = signal;
+     }
+
+     async work(): Promise<string> {
+       await scheduler.wait(10_000, { signal: this.#signal });
+       return "done";
+     }
+   }
+
+   interface Sandbox extends WorkerEntrypoint {
+     run(host: HostIO): Promise<string>;
+   }
+
+   export class SandboxTail extends WorkerEntrypoint {
+     tail(events: TraceItem[]) {
+       for (const event of events) {
+         for (const log of event.logs) {
+           console.log("guest log:", ...log.message);
+         }
+       }
+     }
+   }
+
+   export default {
+     fetch(request, env, ctx) {
+       const worker = env.LOADER.get("sandbox:v1", async () => ({
+         compatibilityDate: "$today",
+         mainModule: "sandbox.js",
+         modules: { "sandbox.js": sandboxSource },
+         globalOutbound: null,
+         tails: [ctx.exports.SandboxTail],
+       }));
+
+       const task = (async () => {
+         const sandbox = worker.getEntrypoint<Sandbox>();
+         try {
+           return await sandbox.run(new HostIO(request.signal));
+         } finally {
+           // Cleanup I/O must not reuse the aborted request.signal.
+           console.log("host: cleanup");
+         }
+       })();
+
+       // Register before awaiting: disconnect can happen while RPC runs.
+       ctx.waitUntil(task.catch(error => console.error(error)));
+       return task.then(
+         result => new Response(result),
+         () => new Response("Canceled or failed", { status: 503 }),
+       );
+     },
+   } satisfies ExportedHandler<Env>;
+   ```
+
+   </TypeScriptExample>
+
+   For real I/O, pass the host's signal to `fetch()`. The host configuration includes [`request_signal_passthrough`](/workers/runtime-apis/bindings/service-bindings/http/#handle-canceled-requests) so fetch honors the incoming signal. Finish response-body processing inside the retained operation.
+
+3. Deploy the Worker and open [Workers Logs](/workers/observability/logs/workers-logs/):
+
+   <PackageManagers type="exec" pkg="wrangler" args="deploy" cfCommand="cf deploy" />
+
+   Use the deployed HTTPS hostname and a `curl` build with HTTP/2 support. Run one command at a time and check the logs before running the next:
+
+   ```sh
+   # Completes after 10 seconds.
+   curl "https://<WORKER_HOSTNAME>/"
+
+   # Stops waiting after one second. curl exits with code 28.
+   curl --http2 --max-time 1 "https://<WORKER_HOSTNAME>/"
+   ```
+
+</Steps>
+
+Look for both cleanup messages in Workers Logs. The Tail Worker adds the `guest log:` prefix and forwards guest logs asynchronously, so the messages can appear in either order:
+
+| Client action             | Result                    | Worker logs                                                           |
+| ------------------------- | ------------------------- | --------------------------------------------------------------------- |
+| Wait for completion       | `done`                    | `guest log: sandbox: cleanup` with `activeJobs: 0` and `host: cleanup`   |
+| Time out after one second | Client receives no result | Both cleanup messages and `AbortError` if the host sees the disconnect |
+
+The `curl` timeout only confirms that the client stopped waiting. Check for `AbortError` to confirm that the runtime canceled the delay.
+
+## Choose the cleanup lifetime
+
+The mechanisms solve different parts of cancellation:
+
+| Mechanism                                 | Purpose                                                    |
+| ----------------------------------------- | ---------------------------------------------------------- |
+| `request.signal`                          | Notify signal-aware host I/O to stop                       |
+| Host `ctx.waitUntil(task)`                | Retain the RPC operation and host cleanup after disconnect |
+| Dynamic Worker `this.ctx.waitUntil(task)` | Retain guest cleanup if its RPC session ends               |
+| `finally`                                 | Release resources when the retained task settles           |
+
+For an HTTP-triggered host, all `waitUntil()` tasks share up to 30 seconds after the response or disconnect. Refer to [`waitUntil()` limits](/workers/runtime-apis/context/#waituntil).
+
+Signals do not interrupt synchronous JavaScript or Wasm. Hard CPU limits, memory exhaustion, or isolate loss can prevent cleanup. For external resources requiring recovery, use expiring leases or [durable jobs](/workers/runtime-apis/bindings/service-bindings/#choose-when-work-should-stop).
+
+Keep cleanup in the original operation. A later call with the same loader ID can reach another isolate. For state shared within one isolate, refer to [timers across requests](/workers/runtime-apis/web-standards/#timers-across-requests) and [cross-request promise resolution](/workers/configuration/compatibility-flags/#handle-cross-request-promise-resolution-correctly).

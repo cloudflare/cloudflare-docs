@@ -8,31 +8,52 @@ products:
   - dynamic-workers
 ---
 
+import { TypeScriptExample } from "~/components";
+
 By default, each Dynamic Worker invocation uses your Workers plan [limits](/workers/platform/limits/#account-plan-limits) for CPU time and subrequests. Custom limits let you programmatically enforce lower limits on the Dynamic Worker's resource usage.
 
-You can set limits for the maximum CPU time and number of subrequests per invocation. If a Dynamic Worker reaches either limit, it immediately throws an exception.
+You can limit CPU time and subrequests per invocation. The failure behavior differs:
+
+| Limit         | Outcome                                                                                                                              |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `cpuMs`       | The runtime stops the invocation. The caller receives an error. Guest code cannot rely on catching the failure or running `finally`. |
+| `subRequests` | An operation that exceeds the subrequest allowance fails.                                                                            |
+
+A CPU limit applies to the invocation. It does not promise that the entire isolate is destroyed. Design [cleanup](/dynamic-workers/usage/cancellation/) and module-scope state to tolerate interrupted work.
+
+For shared JavaScript and Wasm memory, refer to [Memory and CPU](/dynamic-workers/platform/limits/#memory-and-cpu).
 
 ## Set custom limits
 
 Specify custom limits as part of the Worker code:
 
-```js
+<TypeScriptExample>
+
+```ts
 const worker = env.LOADER.get("my-worker", async () => {
-  return {
-    compatibilityDate: "$today",
-    mainModule: "index.js",
-    modules: { "index.js": code },
-    limits: { cpuMs: 10, subRequests: 5 },
-  };
+	return {
+		compatibilityDate: "$today",
+		mainModule: "index.js",
+		modules: { "index.js": code },
+		limits: { cpuMs: 10, subRequests: 5 },
+	};
 });
 ```
 
+</TypeScriptExample>
+
 You can also specify limits as part of the `getEntrypoint()` call:
 
-```js
+<TypeScriptExample>
+
+```ts
 // Get the Worker's default entrypoint with custom limits.
 // If limits were already specified as part of the Worker code,
 // the lower of the two limits is used.
-const entrypoint = worker.getEntrypoint(null, { limits: { cpuMs: 10, subRequests: 5 } });
-await entrypoint.fetch(...);
+const entrypoint = worker.getEntrypoint(undefined, {
+	limits: { cpuMs: 10, subRequests: 5 },
+});
+await entrypoint.fetch(new Request("https://example.com/"));
 ```
+
+</TypeScriptExample>

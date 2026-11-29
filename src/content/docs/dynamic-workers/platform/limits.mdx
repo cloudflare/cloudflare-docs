@@ -1,6 +1,6 @@
 ---
 title: Limits
-description: Limits for concurrent Dynamic Worker requests.
+description: Memory, CPU, and concurrency limits for Dynamic Workers.
 pcx_content_type: concept
 sidebar:
   order: 2
@@ -8,12 +8,25 @@ products:
   - dynamic-workers
 ---
 
+## Memory and CPU
+
+Dynamic Workers use the standard Workers memory limit:
+
+| Resource                                           | Scope                                             | Behavior                                                                                                                                    |
+| -------------------------------------------------- | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Memory](/workers/platform/limits/#memory)         | 128 MB per isolate, including JavaScript and Wasm | Shared by concurrent invocations. In-flight work can finish while subsequent requests use a new isolate. Overload can cancel incoming work. |
+| [Custom CPU limit](/dynamic-workers/usage/limits/) | Per invocation                                    | Stops the invocation at the configured limit. Do not depend on isolate destruction or cleanup after a hard stop.                            |
+
+Measure total memory and CPU with your workload and concurrency. Dynamic Workers do not expose a custom memory limit.
+
+## Concurrent Dynamic Workers
+
 Cloudflare limits the number of distinct Dynamic Workers with in-flight requests. Multiple in-flight requests to the same Dynamic Worker count as one toward this limit.
 
-| Context | Concurrent Dynamic Workers |
-| --- | --- |
-| Worker request | 4 |
-| [Durable Object](/durable-objects/) | 10 (previously 4) |
+| Context                             | Concurrent Dynamic Workers |
+| ----------------------------------- | -------------------------- |
+| Worker request                      | 4                          |
+| [Durable Object](/durable-objects/) | 10 (previously 4)          |
 
 In a Worker, each request has its own input/output (I/O) context. Each request can therefore have up to four distinct Dynamic Workers with in-flight requests.
 
