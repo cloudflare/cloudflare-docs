@@ -15,6 +15,8 @@ reviewed: 2026-09-24
 ---
 
 import {
+	CliVariant,
+	CliVariants,
 	PackageManagers,
 	Steps,
 	TypeScriptExample,
@@ -32,9 +34,26 @@ Let code in a sandbox call an API that needs a token, while the token stays in y
 
 <Steps>
 
-1. In `wrangler.jsonc`, declare the token as a secret, then generate types:
+1. In your Worker configuration, declare the token as a secret, then generate types:
 
-   <WranglerConfig>
+   <WranglerConfig
+   	cfConfig={[
+   		'import { bindings, defineConfig } from "cf/config";',
+   		'import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };',
+   		"",
+   		"export default defineConfig({",
+   		"\tworker: {",
+   		'\t\tname: "sandbox-linux",',
+   		"\t\tentrypoint,",
+   		'\t\tcompatibilityDate: "$today",',
+   		"\t\tenv: {",
+   		"\t\t\t// Add to your existing env bindings",
+   		"\t\t\tGITHUB_TOKEN: bindings.secret(),",
+   		"\t\t},",
+   		"\t},",
+   		"});",
+   	].join("\n")}
+   >
 
    ```jsonc
    {
@@ -46,11 +65,31 @@ Let code in a sandbox call an API that needs a token, while the token stays in y
 
    </WranglerConfig>
 
-   <PackageManagers type="exec" pkg="wrangler" args="types" />
+   <PackageManagers
+   	type="exec"
+   	pkg="wrangler"
+   	args="types"
+   	cfCommand="cf workers types"
+   />
 
-2. Store the token when Wrangler prompts for it:
+2. <CliVariants>
+   <CliVariant cli="wrangler">
+
+   Store the token when Wrangler prompts for it:
 
    <PackageManagers type="exec" pkg="wrangler" args="secret put GITHUB_TOKEN" />
+
+   </CliVariant>
+   <CliVariant cli="cf">
+
+   Create an uncommitted `.secrets.json` file with your GitHub token to upload during deployment:
+
+   ```json title=".secrets.json"
+   { "GITHUB_TOKEN": "<GITHUB_TOKEN>" }
+   ```
+
+   </CliVariant>
+   </CliVariants>
 
 </Steps>
 
@@ -153,6 +192,9 @@ The container sends its request to `api.github.com` as usual. The Durable Object
 
 3. Add a route to your Worker that returns the username:
 
+   <CliVariants>
+   <CliVariant cli="wrangler">
+
    ```ts title="src/index.ts"
    if (url.pathname === "/username") {
    	const sandbox = env.MY_CONTAINER.getByName("github");
@@ -160,11 +202,38 @@ The container sends its request to `api.github.com` as usual. The Durable Object
    }
    ```
 
+   </CliVariant>
+   <CliVariant cli="cf">
+
+   ```ts title="src/index.ts"
+   if (url.pathname === "/username") {
+   	const sandbox = ctx.exports.MyContainer.getByName("github");
+   	return Response.json({ username: await sandbox.getUsername() });
+   }
+   ```
+
+   </CliVariant>
+   </CliVariants>
+
    The route uses a sandbox name of its own. An instance that is already running keeps the Internet access it started with, so `enableInternet: false` applies only to an instance that this method starts.
 
-4. Deploy your Worker, then send a request to `/username` on the `workers.dev` URL that Wrangler prints:
+4. Deploy your Worker, then send a request to `/username` on the `workers.dev` URL printed by the deploy command:
+
+   <CliVariants>
+   <CliVariant cli="wrangler">
 
    <PackageManagers type="exec" pkg="wrangler" args="deploy" />
+
+   </CliVariant>
+   <CliVariant cli="cf">
+
+   ```sh
+   cf deploy --secrets-file .secrets.json
+   rm .secrets.json
+   ```
+
+   </CliVariant>
+   </CliVariants>
 
    ```sh
    curl https://<YOUR_WORKER>.<YOUR_SUBDOMAIN>.workers.dev/username
@@ -245,9 +314,23 @@ A Dynamic Worker gets a method that calls one fixed GitHub endpoint, instead of 
 
    The code calls `this.env.GITHUB.getUsername()`, and the method reads the token in your Worker.
 
-3. Deploy your Worker, then send a request to the `workers.dev` URL that Wrangler prints:
+3. Deploy your Worker, then send a request to the `workers.dev` URL printed by the deploy command:
+
+   <CliVariants>
+   <CliVariant cli="wrangler">
 
    <PackageManagers type="exec" pkg="wrangler" args="deploy" />
+
+   </CliVariant>
+   <CliVariant cli="cf">
+
+   ```sh
+   cf deploy --secrets-file .secrets.json
+   rm .secrets.json
+   ```
+
+   </CliVariant>
+   </CliVariants>
 
    ```sh
    curl https://<YOUR_WORKER>.<YOUR_SUBDOMAIN>.workers.dev
