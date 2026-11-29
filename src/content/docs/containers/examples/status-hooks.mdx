@@ -12,17 +12,48 @@ products:
 ---
 
 import {
-	TypeScriptExample,
-	WranglerConfig,
+	CliVariant,
+	CliVariants,
 	PackageManagers,
 	Render,
+	TypeScriptExample,
+	WranglerConfig,
 } from "~/components";
 
 Log when a Container becomes ready, exits successfully, or fails. The Durable Object starts a named image and uses `monitor()` to observe its exit.
 
 ## Configure the Worker
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { defineConfig, defineContainer, exports } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+const myContainer = defineContainer({
+	name: "container-lifecycle",
+	schedulingPolicy: "durable-object",
+	images: {
+		base: {
+			dockerfile: "./Dockerfile",
+		},
+	},
+});
+
+export default defineConfig({
+	worker: {
+		name: "container-lifecycle",
+		entrypoint,
+		compatibilityDate: "$today",
+		observability: { enabled: true },
+		exports: {
+			MyContainer: exports.durableObject({
+				storage: "sqlite",
+				container: myContainer,
+			}),
+		},
+	},
+	containers: [myContainer],
+});`}
+>
 
 ```toml
 name = "container-lifecycle"
@@ -54,6 +85,9 @@ storage = "sqlite"
 ## Observe readiness and exit
 
 `start()` initiates startup. The Worker waits for a successful `/health` response before forwarding traffic. Concurrent requests share that readiness check, and a failed check can be retried by the next request.
+
+<CliVariants>
+<CliVariant cli="wrangler">
 
 <TypeScriptExample filename="src/index.ts">
 
@@ -153,6 +187,110 @@ export default {
 
 </TypeScriptExample>
 
+</CliVariant>
+<CliVariant cli="cf">
+
+<TypeScriptExample filename="src/index.ts">
+
+```ts
+import { DurableObject } from "cloudflare:workers";
+
+const INACTIVITY_TIMEOUT_MS = 5 * 60 * 1000;
+
+export class MyContainer extends DurableObject<Env> {
+	private starting: Promise<void> | undefined;
+	private monitoring: Promise<void> | undefined;
+
+	constructor(ctx: DurableObjectState, env: Env) {
+		super(ctx, env);
+		const container = ctx.container!;
+		if (container.running) {
+			void ctx.blockConcurrencyWhile(() =>
+				container.setInactivityTimeout(INACTIVITY_TIMEOUT_MS),
+			);
+			this.observeExit();
+		}
+	}
+
+	async fetch(request: Request): Promise<Response> {
+		// Concurrent requests share startup and readiness checks.
+		this.starting ??= this.startAndWaitForPort().finally(() => {
+			this.starting = undefined;
+		});
+		await this.starting;
+
+		const url = new URL(request.url);
+		url.protocol = "http:";
+		url.host = "container";
+		const forwarded = new Request(url, request);
+		forwarded.headers.delete("host");
+		return this.ctx.container!.getTcpPort(8080).fetch(forwarded);
+	}
+
+	private async startAndWaitForPort(): Promise<void> {
+		const container = this.ctx.container!;
+		if (!container.running) {
+			container.start({
+				image: container.images.base,
+				instance: "lite",
+				enableInternet: false,
+			});
+		}
+		this.observeExit();
+		await container.setInactivityTimeout(INACTIVITY_TIMEOUT_MS);
+
+		const port = container.getTcpPort(8080);
+		let lastError: unknown;
+		for (let attempt = 0; attempt < 100; attempt++) {
+			try {
+				const response = await port.fetch("http://container/health", {
+					signal: AbortSignal.timeout(1000),
+				});
+				await response.body?.cancel();
+				if (!response.ok) {
+					throw new Error(`Health check returned ${response.status}`);
+				}
+				console.log("Container is ready");
+				return;
+			} catch (error) {
+				lastError = error;
+				await scheduler.wait(200);
+			}
+		}
+		throw new Error("Container did not become ready on port 8080", {
+			cause: lastError,
+		});
+	}
+
+	private observeExit(): void {
+		if (this.monitoring) return;
+		this.monitoring = this.ctx
+			.container!.monitor()
+			.then(() => console.log("Container exited successfully"))
+			.catch((error: unknown) => console.error("Container failed:", error))
+			.finally(() => {
+				this.monitoring = undefined;
+			});
+		this.ctx.waitUntil(this.monitoring);
+	}
+}
+
+export default {
+	fetch(
+		request: Request,
+		_env: Env,
+		ctx: ExecutionContext,
+	): Promise<Response> {
+		return ctx.exports.MyContainer.getByName("demo").fetch(request);
+	},
+} satisfies ExportedHandler<Env>;
+```
+
+</TypeScriptExample>
+
+</CliVariant>
+</CliVariants>
+
 `monitor()` resolves without a value after a successful exit. It rejects for failures, including nonzero process exits. The constructor restores monitoring and the inactivity timeout when the Durable Object restarts with a running Container.
 
 A pending monitor can keep the Durable Object active for up to 15 minutes. The five-minute inactivity timeout starts after the Durable Object becomes inactive, not five minutes after the last HTTP request. Monitoring is not a durable event subscription across restarts. Refer to [`monitor()`](/containers/api/durable-object-container/#monitor).
@@ -161,6 +299,9 @@ A pending monitor can keep the Durable Object active for up to 15 minutes. The f
 
 ## Run the example
 
+<CliVariants>
+<CliVariant cli="wrangler">
+
 Start a Docker-compatible engine. Install Wrangler in your project, using version 4.136.0 or later for [local development](/containers/guides/local-dev/).
 
 <PackageManagers type="add" pkg="wrangler" dev />
@@ -168,3 +309,19 @@ Start a Docker-compatible engine. Install Wrangler in your project, using versio
 <PackageManagers type="exec" pkg="wrangler" args="dev" />
 
 Visit `http://localhost:8787/` and inspect the Worker logs for readiness. Container completion or failure is logged when observed by `monitor()`.
+
+</CliVariant>
+<CliVariant cli="cf">
+
+Start a Docker-compatible engine. Install `cf` in your project (or start from [`cf init`](/cf/get-started/first-worker/)), then run the local development server:
+
+<PackageManagers type="add" pkg="cf" dev />
+
+```sh
+cf dev
+```
+
+Visit `http://localhost:5173/` and inspect the Worker logs for readiness. Container completion or failure is logged when observed by `monitor()`.
+
+</CliVariant>
+</CliVariants>
