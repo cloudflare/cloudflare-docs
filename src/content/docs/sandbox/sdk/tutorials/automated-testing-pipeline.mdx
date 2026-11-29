@@ -13,7 +13,7 @@ head:
     content: "Automated testing pipeline (Sandbox SDK 0.x)"
 ---
 
-import { Render, PackageManagers } from "~/components";
+import { CliVariant, CliVariants, Render, PackageManagers } from "~/components";
 
 <Render file="sdk-0x-note" product="sandbox" params={{ href: "/sandbox/commands/run-tests-from-a-git-repository/", title: "Run tests from a Git repository" }} />
 
@@ -223,9 +223,25 @@ npx wrangler deploy
 
 For private repositories, set your GitHub token:
 
+<CliVariants>
+<CliVariant cli="wrangler">
+
 ```sh
 npx wrangler secret put GITHUB_TOKEN
 ```
+
+</CliVariant>
+<CliVariant cli="cf">
+
+```sh
+cf workers secrets update GITHUB_TOKEN \
+	--worker test-pipeline \
+	--type secret_text \
+	--text "<GITHUB_TOKEN>"
+```
+
+</CliVariant>
+</CliVariants>
 
 ## What you built
 
