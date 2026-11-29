@@ -11,10 +11,12 @@ products:
 ---
 
 import {
-	TypeScriptExample,
-	WranglerConfig,
+	CliVariant,
+	CliVariants,
 	PackageManagers,
 	Render,
+	TypeScriptExample,
+	WranglerConfig,
 } from "~/components";
 
 Distribute HTTP requests across three named Container instances. Each Durable Object starts its Container with the `durable_object` scheduling policy.
@@ -23,7 +25,36 @@ The Worker chooses among `instance-0`, `instance-1`, and `instance-2`. This is a
 
 ## Configure the Worker
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { defineConfig, defineContainer, exports } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+const backend = defineContainer({
+	name: "stateless-backend",
+	schedulingPolicy: "durable-object",
+	images: {
+		base: {
+			dockerfile: "./Dockerfile",
+		},
+	},
+});
+
+export default defineConfig({
+	worker: {
+		name: "stateless-containers",
+		entrypoint,
+		compatibilityDate: "$today",
+		observability: { enabled: true },
+		exports: {
+			Backend: exports.durableObject({
+				storage: "sqlite",
+				container: backend,
+			}),
+		},
+	},
+	containers: [backend],
+});`}
+>
 
 ```toml
 name = "stateless-containers"
@@ -55,6 +86,9 @@ storage = "sqlite"
 ## Route requests
 
 `start()` initiates startup. The Worker waits for a successful `/health` response before forwarding traffic. Concurrent requests share that readiness check, and a failed check can be retried by the next request.
+
+<CliVariants>
+<CliVariant cli="wrangler">
 
 <TypeScriptExample filename="src/index.ts">
 
@@ -141,9 +175,103 @@ export default {
 
 </TypeScriptExample>
 
+</CliVariant>
+<CliVariant cli="cf">
+
+<TypeScriptExample filename="src/index.ts">
+
+```ts
+import { DurableObject } from "cloudflare:workers";
+
+const INSTANCE_COUNT = 3;
+
+const INACTIVITY_TIMEOUT_MS = 2 * 60 * 60 * 1000;
+
+export class Backend extends DurableObject<Env> {
+	private starting: Promise<void> | undefined;
+
+	constructor(ctx: DurableObjectState, env: Env) {
+		super(ctx, env);
+		const container = ctx.container!;
+		if (container.running) {
+			void ctx.blockConcurrencyWhile(() =>
+				container.setInactivityTimeout(INACTIVITY_TIMEOUT_MS),
+			);
+		}
+	}
+
+	async fetch(request: Request): Promise<Response> {
+		// Concurrent requests share startup and readiness checks.
+		this.starting ??= this.startAndWaitForPort().finally(() => {
+			this.starting = undefined;
+		});
+		await this.starting;
+
+		const url = new URL(request.url);
+		url.protocol = "http:";
+		url.host = "container";
+		const forwarded = new Request(url, request);
+		forwarded.headers.delete("host");
+		return this.ctx.container!.getTcpPort(8080).fetch(forwarded);
+	}
+
+	private async startAndWaitForPort(): Promise<void> {
+		const container = this.ctx.container!;
+		if (!container.running) {
+			container.start({
+				image: container.images.base,
+				instance: "lite",
+				enableInternet: false,
+			});
+		}
+		await container.setInactivityTimeout(INACTIVITY_TIMEOUT_MS);
+
+		const port = container.getTcpPort(8080);
+		let lastError: unknown;
+		for (let attempt = 0; attempt < 100; attempt++) {
+			try {
+				const response = await port.fetch("http://container/health", {
+					signal: AbortSignal.timeout(1000),
+				});
+				await response.body?.cancel();
+				if (!response.ok) {
+					throw new Error(`Health check returned ${response.status}`);
+				}
+				return;
+			} catch (error) {
+				lastError = error;
+				await scheduler.wait(200);
+			}
+		}
+		throw new Error("Container did not become ready on port 8080", {
+			cause: lastError,
+		});
+	}
+}
+
+export default {
+	fetch(
+		request: Request,
+		_env: Env,
+		ctx: ExecutionContext,
+	): Promise<Response> {
+		const index = Math.floor(Math.random() * INSTANCE_COUNT);
+		return ctx.exports.Backend.getByName(`instance-${index}`).fetch(request);
+	},
+} satisfies ExportedHandler<Env>;
+```
+
+</TypeScriptExample>
+
+</CliVariant>
+</CliVariants>
+
 <Render file="containers/example-http-server" />
 
 ## Run the example
+
+<CliVariants>
+<CliVariant cli="wrangler">
 
 Start a Docker-compatible engine. Install Wrangler in your project, using version 4.136.0 or later for [local development](/containers/guides/local-dev/).
 
@@ -152,3 +280,19 @@ Start a Docker-compatible engine. Install Wrangler in your project, using versio
 <PackageManagers type="exec" pkg="wrangler" args="dev" />
 
 Visit `http://localhost:8787/` to receive the container response. Instances stop after their Durable Objects remain inactive for two hours.
+
+</CliVariant>
+<CliVariant cli="cf">
+
+Start a Docker-compatible engine. Install `cf` in your project (or start from [`cf init`](/cf/get-started/first-worker/)), then run the local development server:
+
+<PackageManagers type="add" pkg="cf" dev />
+
+```sh
+cf dev
+```
+
+Visit `http://localhost:5173/` to receive the container response. Instances stop after their Durable Objects remain inactive for two hours.
+
+</CliVariant>
+</CliVariants>
