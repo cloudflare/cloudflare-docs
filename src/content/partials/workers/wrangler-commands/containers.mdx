@@ -2,7 +2,27 @@
 {}
 ---
 
-import { Render, AnchorHeading, Type, MetaInfo } from "~/components";
+import {
+	AnchorHeading,
+	CfNamespace,
+	MetaInfo,
+	Render,
+	TabItem,
+	Tabs,
+	Type,
+} from "~/components";
+
+<Tabs syncKey="cli">
+<TabItem label="Cloudflare CLI (cf)">
+
+:::note
+In `cf`, application management commands live under `cf containers applications` (for example, `cf containers applications list` and `cf containers applications instances list --application-id <APPLICATION_ID>`). Pass `--tag <IMAGE:TAG>` to `cf containers push`, and store private registry credentials in [Secrets Store](/secrets-store/) with the `containers` scope before running `cf containers registries create`.
+:::
+
+<CfNamespace namespace="containers" />
+
+</TabItem>
+<TabItem label="Wrangler">
 
 <AnchorHeading title="`build`" slug="containers-build" depth={3} />
 
@@ -265,3 +285,6 @@ wrangler containers ssh <INSTANCE_ID> --tty -- top
   - The ID of the Container instance to SSH into.
 - `-t, --tty` <Type text="boolean" /> <MetaInfo text="optional" />
   - Force pseudo-terminal (PTY) allocation. Use this when running an interactive command.
+
+</TabItem>
+</Tabs>
