@@ -8,7 +8,13 @@ products:
   - containers
 ---
 
-import { Render, PackageManagers, WranglerConfig } from "~/components";
+import {
+	CliVariant,
+	CliVariants,
+	PackageManagers,
+	Render,
+	WranglerConfig,
+} from "~/components";
 
 In this guide, you will deploy a Worker that can make requests to one or more Containers in response to end-user requests.
 In this example, each container runs a small webserver written in Go.
@@ -39,11 +45,30 @@ Run the following command to create and deploy a new Worker with a container, fr
 	args={"--template=cloudflare/templates/containers-template"}
 />
 
+<CliVariants>
+<CliVariant cli="wrangler">
+
 When you want to deploy a code change to either the Worker or Container code, you can run the following command using [Wrangler CLI](/workers/wrangler/):
 
-<PackageManagers type="exec" pkg="wrangler" args="deploy" />
+```sh
+npx wrangler deploy
+```
 
 On deploy, Wrangler uploads your Worker, builds and pushes the container image with Docker, and updates container instances on Cloudflare's network. The first build and push usually take the longest. Later deploys [reuse cached image layers](https://docs.docker.com/build/cache/).
+
+</CliVariant>
+<CliVariant cli="cf">
+
+The starter template creates a Wrangler project. To manage and deploy it with the [Cloudflare CLI (`cf`)](/cf/get-started/), install `cf` as a development dependency and replace `wrangler.jsonc` with the `cloudflare.config.ts` in [Configuration](#configuration) (refer to [Migrate from Wrangler](/cf/wrangler/migrate/#workflows-and-containers)), then run:
+
+```sh
+cf deploy
+```
+
+On deploy, `cf` uploads your Worker, builds and pushes the container image with Docker, and prepares the image on Cloudflare's network. The first build and push usually take the longest. Later deploys [reuse cached image layers](https://docs.docker.com/build/cache/).
+
+</CliVariant>
+</CliVariants>
 
 :::note
 After you deploy your Worker for the first time, wait several minutes before you expect container requests to succeed. The Worker URL may respond while Cloudflare is still provisioning containers. During that time, calls into the container can error.
@@ -53,11 +78,21 @@ After you deploy your Worker for the first time, wait several minutes before you
 
 After deploying, list containers in your account and their status:
 
-<PackageManagers type="exec" pkg="wrangler" args="containers list" />
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="containers list"
+	cfCommand="cf containers applications list"
+/>
 
 List images in the Cloudflare Registry:
 
-<PackageManagers type="exec" pkg="wrangler" args="containers images list" />
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="containers images list"
+	cfCommand="cf containers images list"
+/>
 
 ### Make requests to Containers
 
@@ -76,9 +111,43 @@ Now that you've deployed your first container, let's explain what is happening i
 
 ### Configuration
 
-Your [Wrangler configuration file](/containers/configuration/wrangler/) defines the configuration for both your Worker and your container:
+Your [Container configuration](/containers/configuration/wrangler/) defines the configuration for both your Worker and your container:
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig, defineContainer, exports } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+const myContainer = defineContainer({
+	name: "my-container",
+	schedulingPolicy: "durable-object",
+	images: {
+		base: {
+			dockerfile: "./Dockerfile",
+		},
+	},
+});
+
+export default defineConfig({
+	worker: {
+		name: "hello-containers",
+		entrypoint,
+		compatibilityDate: "$today",
+		env: {
+			MY_CONTAINER: bindings.durableObject({
+				worker: "hello-containers",
+				exportName: "MyContainer",
+			}),
+		},
+		exports: {
+			MyContainer: exports.durableObject({
+				storage: "sqlite",
+				container: myContainer,
+			}),
+		},
+	},
+	containers: [myContainer],
+});`}
+>
 
 ```jsonc
 {
@@ -112,12 +181,28 @@ Your [Wrangler configuration file](/containers/configuration/wrangler/) defines 
 
 </WranglerConfig>
 
+<CliVariants>
+<CliVariant cli="wrangler">
+
 Important points about this config:
 
 - `class_name` must be a [Durable Object class name](/durable-objects/api/base/).
 - `scheduling_policy` is `durable_object`, so the Durable Object chooses the image and instance type each time it starts a container. Refer to [Scheduling policy](/containers/configuration/scheduling-policy/).
 - `images.base` names an image that Wrangler builds from the Dockerfile. The Durable Object passes it to `start()` as `ctx.container.images.base`.
 - The `exports` entry declares the Durable Object class with SQLite storage. Existing applications that use the legacy `migrations` array can continue to use it, but `exports` and `migrations` cannot be combined.
+
+</CliVariant>
+<CliVariant cli="cf">
+
+Important points about this config:
+
+- `defineContainer()` defines the Container application, and adding it to the top-level `containers` array includes it in deployment.
+- `schedulingPolicy` is `"durable-object"`, so the Durable Object chooses the image and instance type each time it starts a container. Refer to [Scheduling policy](/containers/configuration/scheduling-policy/).
+- `images.base` names an image that `cf` builds from the Dockerfile. The Durable Object passes it to `start()` as `ctx.container.images.base`.
+- `exports.durableObject({ storage: "sqlite", container: myContainer })` declares the Durable Object class with SQLite storage and attaches the Container application to it.
+
+</CliVariant>
+</CliVariants>
 
 ### The Container Image
 
@@ -294,7 +379,7 @@ After launching your Worker, go to the Containers Dashboard by selecting
 
 To do more:
 
-- Modify the image by changing the Dockerfile and running `wrangler deploy`
+- Modify the image by changing the Dockerfile and running `cf deploy` or `wrangler deploy`
 - Refer to [Deploy Containers](/containers/guides/deploy/) for Workers Builds and rollout behavior
 - Build a [bidirectional gRPC service](/containers/examples/bidirectional-grpc/) that receives raw TCP connections through a Worker
 - Browse [examples](/containers/examples/) for more patterns
