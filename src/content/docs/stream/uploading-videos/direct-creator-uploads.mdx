@@ -9,7 +9,7 @@ products:
   - stream
 ---
 
-import { Tabs, TabItem } from "~/components";
+import { CliVariant, CliVariants, TabItem, Tabs } from "~/components";
 
 Direct creator uploads let your end users upload videos directly to Cloudflare Stream without exposing your API token to clients. You can implement direct creator uploads using either a [basic POST request](#basic-post-request) or the [tus protocol](#direct-creator-uploads-with-tus-protocol). Use this chart to decide which method to use:
 
@@ -77,17 +77,22 @@ curl https://api.cloudflare.com/client/v4/accounts/{account_id}/stream/direct_up
 See the full Stream [REST API and SDK reference](/api/resources/stream/) for details on using REST API from external applications, with pre-generated SDK's for external TypeScript, Python, or Go applications.
 
 </TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+```sh
+cf stream videos direct-upload create --body '{"maxDurationSeconds":3600}'
+```
+
+</TabItem>
 <TabItem label="Workers Binding API">
-	<Tabs>
-	<TabItem label="index.ts">
 
 :::note
 
-Currently, the Workers Binding API creates a basic POST direct upload URL. For TUS protocol uploads (necessary for files over 200MB), use the REST API approach shown below.
+Currently, the Workers Binding API creates a basic POST direct upload URL. For tus protocol uploads (required for files over 200 MB), refer to [Direct creator uploads with tus protocol](#direct-creator-uploads-with-tus-protocol).
 
 :::
 
-```ts
+```ts title="src/index.ts"
 export default {
 	async fetch(request, env, ctx): Promise<Response> {
 		const directUpload = await env.STREAM.createDirectUpload({
@@ -98,27 +103,52 @@ export default {
 	},
 } satisfies ExportedHandler<{ STREAM: StreamBinding }>;
 ```
-	</TabItem>
-	<TabItem label="wrangler.jsonc">
-```json
+
+<CliVariants>
+<CliVariant cli="wrangler">
+
+```jsonc title="wrangler.jsonc"
 {
 	"$schema": "node_modules/wrangler/config-schema.json",
 	"name": "<ENTER_WORKER_NAME>",
 	"main": "src/index.ts",
 	"upload_source_maps": true,
-	"compatibility_date": "$today",
+	"compatibility_date": "<COMPATIBILITY_DATE>",
 	"observability": {
-		"enabled": true
+		"enabled": true,
 	},
 	"stream": {
-		"binding": "STREAM"
-	}
+		"binding": "STREAM",
+	},
 }
 ```
-	</TabItem>
-	</Tabs>
 
-See the full [Workers Stream binding API reference](/stream/manage-video-library/bindings/).
+</CliVariant>
+<CliVariant cli="cf">
+
+```ts title="cloudflare.config.ts"
+import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "<ENTER_WORKER_NAME>",
+		compatibilityDate: "<COMPATIBILITY_DATE>",
+		entrypoint,
+		observability: {
+			enabled: true,
+		},
+		env: {
+			STREAM: bindings.stream(),
+		},
+	},
+});
+```
+
+</CliVariant>
+</CliVariants>
+
+For more information, refer to the [Workers Stream binding API reference](/stream/manage-video-library/bindings/).
 
 </TabItem>
 </Tabs>
