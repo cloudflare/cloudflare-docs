@@ -181,9 +181,7 @@ Example result:
 
 ### "Cannot serialize value: [object ArrayBuffer]"
 
-This error occurs when passing `ArrayBuffer` content in attachment fields during local development with `wrangler dev`. The local email binding simulator cannot serialize `ArrayBuffer` values.
-
-**Solution:** Deploy your Worker with `npx wrangler deploy` and test binary attachments (images, PDFs) against the deployed version. String content for text-based attachments works normally in local development. Refer to [local development for email sending](/email-service/observability/local-development/sending/#known-limitations) for more details.
+If `wrangler dev` returns this error for a binary attachment, [update Wrangler](/workers/wrangler/install-and-update/) and retry. The local simulator saves binary attachments to files without sending the email. Refer to [Test email sending locally](/email-service/observability/local-development/sending/).
 
 ## Common delivery issues
 

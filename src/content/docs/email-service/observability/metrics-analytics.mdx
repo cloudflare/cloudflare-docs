@@ -138,11 +138,13 @@ The following are common GraphQL queries that you can use to retrieve informatio
 
 The [account-wide sending operations](#account-wide-sending-operations) example uses the variable `$accountTag` instead, which should be set to your Cloudflare account ID.
 
+Set `$start` and `$end` to dates in `YYYY-MM-DD` format. Both dates must fall within the past 31 days, the period for which metrics are retained.
+
 ```json
 {
 	"zoneTag": "<YOUR_ZONE_ID>",
-	"start": "2024-07-15",
-	"end": "2024-07-30"
+	"start": "<START_DATE>",
+	"end": "<END_DATE>"
 }
 ```
 

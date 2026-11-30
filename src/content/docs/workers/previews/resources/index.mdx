@@ -18,25 +18,26 @@ Two Previews bound to the same account-level resource ID or name share its data 
 
 This table shows which resources are automatically provisioned and which require separate resource bindings:
 
-| Resource or `previews` field        | How it behaves                                                                                                                                                   | To isolate one Preview                       |
-| ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
-| [Durable Objects](#durable-objects) | Automatically provisions a new Durable Object namespace and storage for each Preview.                                                                            | Automatic.                                   |
-| [Containers](#containers)           | Automatically provisions a new container app and container instances for each Preview.                                                                           | Automatic.                                   |
-| `kv_namespaces`                     | Binds to a KV namespace by `id`. Two Previews sharing the same `id` share namespace data.                                                                        | Bind to a different KV namespace.            |
-| `d1_databases`                      | Binds to a D1 database by `database_id`. Two Previews sharing the same `database_id` share rows.                                                                 | Bind to a different D1 database.             |
-| `r2_buckets`                        | Binds to an R2 bucket by `bucket_name`. Two Previews sharing the same `bucket_name` share objects.                                                               | Bind to a different R2 bucket.               |
-| `queues.producers`                  | Binds a Queue producer to a queue by name. Two Previews sharing the same queue name send to the same queue.                                                      | Bind to a different queue.                   |
-| `vectorize`                         | Binds to a Vectorize index by `index_name`. Must be created manually before deploying.                                                                           | Bind to a different index.                   |
-| `hyperdrive`                        | Binds to a Hyperdrive configuration by `id`. Must be created manually. True data isolation requires a separate config pointing at a separate database or schema. | Bind to a different Hyperdrive config.       |
-| `analytics_engine_datasets`         | Writes to the `dataset` name you specify. Datasets are created implicitly by writes. Two Previews writing to the same dataset share rows.                        | Bind to a different dataset name.            |
-| `pipelines`                         | Binds to a Pipeline stream by `pipeline` ID. Two Previews sharing the same stream send events to the same destination.                                           | Bind to a different stream.                  |
-| `workflows`                         | Binds to an existing Workflow. Calls use that Workflow's deployed code, bindings, and instances.                                                                 | Bind to a dedicated non-production Workflow. |
-| `secrets_store_secrets`             | Binds to a Secrets Store secret by `store_id` and `secret_name`.                                                                                                 | Bind to a different store or secret name.    |
-| `dispatch_namespaces`               | Binds to a Workers for Platforms dispatch namespace by `namespace`.                                                                                              | Bind to a different namespace.               |
-| `mtls_certificates`                 | Binds to an mTLS client certificate by `certificate_id`.                                                                                                         | Bind to a different certificate.             |
-| `vpc_services`                      | Binds to a VPC service by `service_id`.                                                                                                                          | Bind to a different service.                 |
-| `ratelimits`                        | Creates a Rate Limiting binding. The runtime binding name comes from `name`, not `binding`.                                                                      | Use a different `namespace_id`.              |
-| `send_email`                        | Creates a Send Email binding. The runtime binding name comes from `name`, not `binding`. Successful delivery requires valid Email Routing setup.                 | Not applicable.                              |
+| Resource or `previews` field        | How it behaves                                                                                                                                                   | To isolate one Preview                                            |
+| ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| [Durable Objects](#durable-objects) | Automatically provisions a new Durable Object namespace and storage for each Preview.                                                                            | Automatic.                                                        |
+| [Containers](#containers)           | Automatically provisions a new container app and container instances for each Preview.                                                                           | Automatic.                                                        |
+| `kv_namespaces`                     | Binds to a KV namespace by `id`. Two Previews sharing the same `id` share namespace data.                                                                        | Bind to a different KV namespace.                                 |
+| `d1_databases`                      | Binds to a D1 database by `database_id`. Two Previews sharing the same `database_id` share rows.                                                                 | Bind to a different D1 database.                                  |
+| `r2_buckets`                        | Binds to an R2 bucket by `bucket_name`. Two Previews sharing the same `bucket_name` share objects.                                                               | Bind to a different R2 bucket.                                    |
+| `queues.producers`                  | Binds a Queue producer to a queue by name. Two Previews sharing the same queue name send to the same queue.                                                      | Bind to a different queue.                                        |
+| `vectorize`                         | Binds to a Vectorize index by `index_name`. Must be created manually before deploying.                                                                           | Bind to a different index.                                        |
+| `hyperdrive`                        | Binds to a Hyperdrive configuration by `id`. Must be created manually. True data isolation requires a separate config pointing at a separate database or schema. | Bind to a different Hyperdrive config.                            |
+| `analytics_engine_datasets`         | Writes to the `dataset` name you specify. Datasets are created implicitly by writes. Two Previews writing to the same dataset share rows.                        | Bind to a different dataset name.                                 |
+| `pipelines`                         | Binds to a Pipeline stream by `pipeline` ID. Two Previews sharing the same stream send events to the same destination.                                           | Bind to a different stream.                                       |
+| `workflows`                         | Binds to an existing Workflow. Calls use that Workflow's deployed code, bindings, and instances.                                                                 | Bind to a dedicated non-production Workflow.                      |
+| [`services`](#service-bindings)     | Binds to a deployed Worker by `service` name. Always calls that Worker's deployed version, not a Preview of that Worker.                                         | Bind to a dedicated non-production Worker, such as `api-staging`. |
+| `secrets_store_secrets`             | Binds to a Secrets Store secret by `store_id` and `secret_name`.                                                                                                 | Bind to a different store or secret name.                         |
+| `dispatch_namespaces`               | Binds to a Workers for Platforms dispatch namespace by `namespace`.                                                                                              | Bind to a different namespace.                                    |
+| `mtls_certificates`                 | Binds to an mTLS client certificate by `certificate_id`.                                                                                                         | Bind to a different certificate.                                  |
+| `vpc_services`                      | Binds to a VPC service by `service_id`.                                                                                                                          | Bind to a different service.                                      |
+| `ratelimits`                        | Creates a Rate Limiting binding. The runtime binding name comes from `name`, not `binding`.                                                                      | Use a different `namespace_id`.                                   |
+| `send_email`                        | Creates a Send Email binding. The runtime binding name comes from `name`, not `binding`. Successful delivery requires valid Email Routing setup.                 | Not applicable.                                                   |
 
 ### Select resources with `cf`
 
@@ -73,11 +74,11 @@ Durable Objects use a stateful singleton model: within a namespace, each object 
 
 State persists across deployments within the same Preview and is deleted when the Preview is deleted.
 
-| Access pattern                               | Preview configuration                   | Result                                                             |
-| -------------------------------------------- | --------------------------------------- | ------------------------------------------------------------------ |
-| [`ctx.exports`](#use-ctxexports-recommended) | Class and migration only                | Recommended. Each Preview gets a separate namespace automatically. |
-| [`cf` configuration](#use-cf-configuration) | Class in `worker.exports`; call `ctx.exports.Counter` | Each Preview gets a separate namespace automatically. |
-| [`env` binding](#use-an-env-binding)         | Class, migration, and a Preview binding | Use when your code needs `env.COUNTER`.                            |
+| Access pattern                               | Preview configuration                                 | Result                                                             |
+| -------------------------------------------- | ----------------------------------------------------- | ------------------------------------------------------------------ |
+| [`ctx.exports`](#use-ctxexports-recommended) | Class and migration only                              | Recommended. Each Preview gets a separate namespace automatically. |
+| [`cf` configuration](#use-cf-configuration)  | Class in `worker.exports`; call `ctx.exports.Counter` | Each Preview gets a separate namespace automatically.              |
+| [`env` binding](#use-an-env-binding)         | Class, migration, and a Preview binding               | Use when your code needs `env.COUNTER`.                            |
 
 ### Use `ctx.exports` (recommended)
 
@@ -366,11 +367,41 @@ Preview support for these areas may come later. If one of these limitations bloc
 
 ### Service bindings
 
-A [service binding](/workers/runtime-apis/bindings/service-bindings/) from Worker A to Worker B tells Cloudflare: when Worker A calls `env.AUTH.fetch()`, route that request to Worker B.
+A [service binding](/workers/runtime-apis/bindings/service-bindings/) from Worker A to Worker B routes calls such as `env.API.fetch()` directly to Worker B.
 
-Today, if Worker A has a service binding to Worker B and you deploy a Preview of Worker A, the Preview of Worker A can only bind to the production Worker B. It does not automatically bind to a matching Preview of Worker B.
+A service binding in a Preview always calls a deployed Worker. It cannot target another Worker's Preview, even if both Workers have a Preview for the same branch. If you copy a production service binding (such as `"service": "api"`) into `previews.services`, requests from your Preview read and write production data, even when the target Worker's own Preview uses isolated resources.
 
-If you need same-Worker calls to stay inside the Preview, use [`ctx.exports`](/workers/runtime-apis/context/#exports) instead of a service binding.
+To avoid touching production data when testing a Preview, point `previews.services` at a dedicated non-production Worker, such as a staging environment created with [Wrangler environments](/workers/wrangler/environments/#service-bindings):
+
+<WranglerConfig>
+
+```jsonc
+{
+	"name": "web",
+	"services": [
+		{
+			"binding": "API",
+			"service": "api"
+		}
+	],
+	"previews": {
+		"services": [
+			{
+				"binding": "API",
+				"service": "api-staging"
+			}
+		]
+	}
+}
+```
+
+</WranglerConfig>
+
+To test branch changes across both Workers together, a service binding cannot route to the downstream Worker's Preview. Send HTTP requests to the target Worker's Preview URL instead (for example, by configuring the URL in `previews.vars` and protecting it with [Cloudflare Access](/workers/previews/custom-domains/#protect-preview-content)), or deploy separate per-branch Workers with [Wrangler environments](/workers/wrangler/environments/#service-bindings).
+
+For a same-account `fetch()` to another Worker's `workers.dev` URL, enable [`global_fetch_strictly_public`](/workers/configuration/compatibility-flags/#global-fetch-strictly-public) on the calling Worker to avoid [error 1042](/workers/observability/errors/#error-pages-generated-by-workers). If Access protects the target Preview, configure a Service Auth policy that accepts an [Access service token](/cloudflare-one/access-controls/service-credentials/service-tokens/#connect-your-service-to-access) and send the token with each request.
+
+For calls within the same Worker — not calls between separate Workers — use [`ctx.exports`](/workers/runtime-apis/context/#exports) instead of a service binding so calls stay inside the Preview.
 
 ### Workflows
 

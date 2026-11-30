@@ -12,7 +12,14 @@ products:
   - workers
 ---
 
-import { Render, PackageManagers, WranglerConfig } from "~/components";
+import {
+	Render,
+	PackageManagers,
+	WranglerConfig,
+	TabItem,
+	Tabs,
+	TypeScriptExample,
+} from "~/components";
 
 ## 1. Create a new application with C3
 
@@ -98,8 +105,6 @@ If you want the R2 operations that are performed during development to be perfor
 
 An R2 bucket is able to READ, LIST, WRITE, and DELETE objects. You can see an example of all operations below using the Module Worker syntax. Add the following snippet into your project's `index.js` file:
 
-import { TabItem, Tabs } from "~/components";
-
 <Tabs> <TabItem label="TypeScript" icon="seti:typescript">
 ```ts
 import { WorkerEntrypoint } from "cloudflare:workers";
@@ -120,7 +125,6 @@ export default class extends WorkerEntrypoint<Env> {
       case "GET": {
         const object = await this.env.MY_BUCKET.get(key, {
           onlyIf: request.headers,
-          range: request.headers,
         });
 
         if (object === null) {
@@ -170,7 +174,6 @@ export default {
       case "GET": {
         const object = await env.MY_BUCKET.get(key, {
           onlyIf: request.headers,
-          range: request.headers,
         });
 
         if (object === null) {
@@ -226,7 +229,6 @@ class Default(WorkerEntrypoint):
 			obj = await self.env.MY_BUCKET.get(
 				key,
 				onlyIf=request.headers,
-				range=request.headers,
 			)
 
 			if obj is None:
@@ -252,6 +254,79 @@ class Default(WorkerEntrypoint):
 </Tabs>
 
 <Render file="request-dot-clone-warning" product="workers" />
+
+### Handle range requests
+
+Pass `request.headers` as the `range` option to let R2 parse a single HTTP byte range. Use the returned `offset` and `length` to build the `Content-Range` header for a `206 Partial Content` response. This example returns `200 OK` whenever it sends the whole object, including for a range that covers the whole object. It ignores `Range` whenever the request includes `If-Range`.
+
+If R2 cannot satisfy the range, `get()` throws an error whose message ends with `(10039)`. Call `head()` only for this error to look up the object size, then return `416 Range Not Satisfiable` with `Content-Range: bytes */<size>`. For more information, refer to [Error codes](/r2/api/error-codes/) and [Ranged reads](/r2/api/workers/workers-api-reference/#ranged-reads).
+
+<TypeScriptExample filename="src/index.ts">
+
+```ts
+export default {
+	async fetch(request: Request, env: Env): Promise<Response> {
+		if (request.method !== "GET") {
+			return new Response("Method Not Allowed", {
+				status: 405,
+				headers: { Allow: "GET" },
+			});
+		}
+
+		const url = new URL(request.url);
+		const key = url.pathname.slice(1);
+		const rangeHeaders = request.headers.has("If-Range")
+			? undefined
+			: request.headers;
+
+		let object: R2ObjectBody | null;
+		try {
+			object = await env.MY_BUCKET.get(key, { range: rangeHeaders });
+		} catch (error) {
+			if (error instanceof Error && error.message.endsWith("(10039)")) {
+				const head = await env.MY_BUCKET.head(key);
+				if (head === null) {
+					return new Response("Object Not Found", { status: 404 });
+				}
+				return new Response("Range Not Satisfiable", {
+					status: 416,
+					headers: {
+						"Content-Range": `bytes */${head.size}`,
+					},
+				});
+			}
+			throw error;
+		}
+
+		if (object === null) {
+			return new Response("Object Not Found", { status: 404 });
+		}
+
+		const headers = new Headers();
+		object.writeHttpMetadata(headers);
+		headers.set("etag", object.httpEtag);
+		headers.set("Accept-Ranges", "bytes");
+
+		const range = object.range;
+		if (
+			range &&
+			"offset" in range &&
+			typeof range.offset === "number" &&
+			typeof range.length === "number" &&
+			range.length > 0 &&
+			range.length < object.size
+		) {
+			const end = range.offset + range.length - 1;
+			headers.set("Content-Range", `bytes ${range.offset}-${end}/${object.size}`);
+			return new Response(object.body, { status: 206, headers });
+		}
+
+		return new Response(object.body, { headers });
+	},
+} satisfies ExportedHandler<Env>;
+```
+
+</TypeScriptExample>
 
 ## 5. Bucket access and privacy
 

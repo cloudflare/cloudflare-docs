@@ -110,6 +110,7 @@ class Default(WorkerEntrypoint):
 
   - Retrieves the `R2ObjectBody` for the given key containing object metadata and the object body as a <code>ReadableStream</code>, if the key exists, and `null` if the key does not exist.
   - In the event that a precondition specified in <code>options</code> fails, <code>get()</code> returns an <code>R2Object</code> with <code>body</code> undefined.
+  - Pass an `R2Range` or `Headers` to `options.range` for [ranged reads](#ranged-reads). If R2 cannot satisfy the range, `get()` throws an error whose message ends with `(10039)`.
 
 - `put` <Type text="(key: string, value: ReadableStream | ArrayBuffer | ArrayBufferView | string | null | Blob, options?: R2PutOptions): Promise<R2Object | null>" />
 
@@ -184,7 +185,7 @@ Cloudflare recommends using the `httpEtag` field when returning an etag in a res
 
 - `range` <Type text="R2Range" /> <MetaInfo text="optional" />
 
-  - A `R2Range` object containing the returned range of the object.
+  - For `get()`, `offset` and `length` describe the bytes in the returned body, even if you requested a suffix. This property can also describe the full object, so its presence does not imply a partial read.
 
 - `checksums` <Type text="R2Checksums" />
 
@@ -304,6 +305,14 @@ There are 3 variations of arguments that can be used in a range:
 - `suffix` <Type text="number" />
 
   - The number of bytes to return from the end of the file, starting from the last byte. If more bytes are requested than exist in the object, fewer bytes than this number may be returned.
+
+Pass a `Headers` object (such as `request.headers`) to let R2 parse an incoming HTTP `Range` header. R2 supports a single byte range. If the header is missing, malformed, or specifies multiple ranges, R2 reads the full object.
+
+:::note[Unsatisfiable ranges]
+
+If R2 cannot satisfy a well-formed byte range (for example, the start offset is at or beyond the object size), `get()` throws an error whose `message` ends with `(10039)`. For more information, refer to [Error codes](/r2/api/error-codes/). To return HTTP `416` from a Worker, refer to [Handle range requests](/r2/api/workers/workers-api-usage/#handle-range-requests).
+
+:::
 
 ### R2PutOptions
 

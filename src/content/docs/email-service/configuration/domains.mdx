@@ -240,7 +240,7 @@ This section applies only if your MX records point to hostnames that are proxied
 
 When an MX record on your domain points to a hostname that is proxied through Cloudflare, mail delivery to that hostname would normally fail because the Cloudflare proxy does not handle SMTP. To avoid this, Cloudflare automatically inserts a `_dc-mx.<hash>.example.com` record that resolves directly to the origin IP. Sending mail servers follow this record to bypass the proxy and reach the origin.
 
-For more information, refer to [DNS troubleshooting: `_dc-` and `_dc-mx` subdomains](/dns/manage-dns-records/troubleshooting/unexpected-dns-records/#dc--and-_dc-mx-subdomains).
+For more information, refer to [DNS troubleshooting: `_dc-mx` and `dc-` subdomains](/dns/manage-dns-records/troubleshooting/unexpected-dns-records/#_dc-mx-and-dc--subdomains).
 
 ### Verification troubleshooting
 
