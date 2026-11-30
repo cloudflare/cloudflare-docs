@@ -77,7 +77,7 @@ During local development, your Worker code interacts with these bindings using t
 
 - By default, bindings connect to **local resource simulations** where supported. Bindings with no local simulation — such as [Workers AI](/workers-ai/configuration/bindings/), [Vectorize](/vectorize/), [Media Transformations](/stream/transform-videos/bindings/), and [mTLS](/workers/wrangler/configuration/#mtls-certificates) — require a remote binding connection. Refer to [Supported bindings per development mode](/workers/local-development/bindings-per-env/) for the full breakdown.
 - You can override this default behavior and **connect to the remote resource** on a per-binding basis with [remote bindings](/workers/local-development/#remote-bindings). This lets you connect to real, production resources while still running your Worker code locally.
-- Run `wrangler dev --local` to disable all [remote binding connections](#remote-bindings). Bindings without local support do not work in this mode. The flag does not block outbound network requests from your Worker.
+- Run `wrangler dev --local` to disable all [remote binding connections](#remote-bindings). Bindings without local support do not work in this mode. The flag does not block outbound network requests from your Worker. Use it when you are offline or not logged in and your configuration would otherwise connect to a remote binding, such as Workers AI, Media Transformations, or a binding that supports `remote: true` and has it enabled. Without the flag, Wrangler can exit before starting the local server with `Failed to start the remote proxy session`.
 
 ## Remote bindings
 
@@ -288,7 +288,7 @@ This allows you to run your [dynamic dispatch Worker](/cloudflare-for-platforms/
 
 Certain bindings are not supported for remote connections (i.e. with `remote: true`) during local development. These will always use local simulations or local values.
 
-Wrangler can reject `remote: true` on bindings that only support local connections. Queues is an exception: setting `remote: true` does not change its local routing. Refer to [Supported bindings per development mode](/workers/local-development/bindings-per-env/).
+Wrangler ignores `remote: true` on these bindings and usually warns about an unexpected field. Version Metadata ignores it without a warning. Queues does not warn either and continues routing to the local queue. Refer to [Supported bindings per development mode](/workers/local-development/bindings-per-env/).
 
 - [**Durable Objects**](/workers/wrangler/configuration/#durable-objects): Enabling remote connections for Durable Objects may be supported in the future, but currently will always run locally. However, using Durable Objects in combination with remote bindings is possible. Refer to [Using remote resources with Durable Objects and Workflows](#using-remote-resources-with-durable-objects-and-workflows) below.
 - [**Workflows**](/workflows/): Enabling remote connections for Workflows may be supported in the future, but currently will only run locally. However, using Workflows in combination with remote bindings is possible. Refer to [Using remote resources with Durable Objects and Workflows](#using-remote-resources-with-durable-objects-and-workflows) below.
