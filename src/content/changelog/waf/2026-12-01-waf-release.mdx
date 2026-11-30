@@ -1,0 +1,47 @@
+---
+title: "WAF Release - 2026-12-01"
+description: Cloudflare WAF managed rulesets 2026-12-01 release
+date: 2026-12-01
+---
+
+import { RuleID } from "~/components";
+
+This release introduces new detections and updates to existing production rules (both beta and older production rules).
+
+<table style="width: 100%">
+	<thead>
+		<tr>
+			<th>Ruleset</th>
+			<th>Rule ID</th>
+			<th>Legacy Rule ID</th>
+			<th>Description</th>
+			<th>Previous Action</th>
+			<th>New Action</th>
+			<th>Comments</th>
+		</tr>
+	</thead>
+	<tbody>
+		<tr>
+			<td>Cloudflare Managed Ruleset</td>
+			<td>
+				<RuleID id="d6f6d394cb01400284cfb7971e7aed1e" />
+			</td>
+			<td>N/A</td>
+			<td>Drupal - Anomaly:Header:X-Forwarded-For - CVE:CVE-2018-14774</td>
+			<td>Block</td>
+			<td>Disabled</td>
+			<td>This rule is being deprecated.</td>
+		</tr>
+		<tr>
+			<td>Cloudflare Managed Ruleset</td>
+			<td>
+				<RuleID id="d60e605ed36842df9ca0232f5ea9966d" />
+			</td>
+			<td>N/A</td>
+			<td>Broken Access Control - Directory Traversal (Beta)</td>
+			<td>Log</td>
+			<td>Block</td>
+			<td>This rule is merged into the original rule "Broken Access Control - Directory Traversal" (ID:{" "}<RuleID id="f2445b9131214302a11477a2cb14ded8" />).</td>
+		</tr>
+	</tbody>
+</table>
