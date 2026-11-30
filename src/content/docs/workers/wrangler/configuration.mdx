@@ -1740,7 +1740,9 @@ See https://developers.cloudflare.com/workers/wrangler/bundling/ for more detail
 
 ### Unbundled Workers
 
-When `no_bundle` is `true`, Wrangler skips esbuild bundling and transpilation, so your entry point must already be runnable JavaScript without unbundled npm dependencies. Because `find_additional_modules` defaults to `true` in this mode, Wrangler searches recursively under `base_dir` and uploads modules that match your configured `rules` or its built-in defaults alongside the entry point. The built-in rules do not cover JavaScript. Add an `ESModule` rule that matches the `.js` or `.mjs` files you import, or a `CommonJS` rule for modules written in CommonJS.
+When `no_bundle` is `true`, Wrangler skips esbuild bundling and transpilation, so your entry point must already be runnable JavaScript without unbundled npm dependencies. Because `find_additional_modules` defaults to `true` in this mode, Wrangler searches recursively under `base_dir` and uploads modules that match your configured `rules` or its built-in defaults alongside the entry point.
+
+Wrangler uploads the JavaScript entry point without a module rule. To include additional JavaScript modules, add an `ESModule` rule that matches the files you import, or a `CommonJS` rule for modules written in CommonJS.
 
 To upload a plain JavaScript entry point with a relative ES module import, configure `no_bundle` and an `ESModule` rule:
 
