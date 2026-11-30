@@ -36,7 +36,8 @@ export default {
 from workers import WorkerEntrypoint
 
 class Default(WorkerEntrypoint):
-    async def email(self, message, env, ctx):
+    async def email(self, message):
+        # Access bindings and execution context through self.env and self.ctx
         await message.forward("destination@example.com")
 ```
 
@@ -44,11 +45,15 @@ class Default(WorkerEntrypoint):
 
 ### Parameters
 
-| Parameter | Type                      | Description                                   |
-| --------- | ------------------------- | --------------------------------------------- |
-| `message` | `ForwardableEmailMessage` | The incoming email message                    |
-| `env`     | `object`                  | Worker environment bindings (KV, EMAIL, etc.) |
-| `ctx`     | `object`                  | Execution context with `waitUntil` function   |
+ES module handlers receive `message`, `env`, and `ctx` as arguments. `WorkerEntrypoint` subclasses — including Python `WorkerEntrypoint` classes and JavaScript or TypeScript class entrypoints — receive only `message`. Access bindings and execution context through `self.env` and `self.ctx` in Python, or `this.env` and `this.ctx` in JavaScript and TypeScript.
+
+The `email()` handler uses the following values:
+
+| Parameter | Type                      | Description                                                           |
+| --------- | ------------------------- | --------------------------------------------------------------------- |
+| `message` | `ForwardableEmailMessage` | The incoming email message                                            |
+| `env`     | `object`                  | Worker environment bindings, such as KV namespaces and email bindings |
+| `ctx`     | `object`                  | Execution context with `waitUntil()`                                  |
 
 ## `ForwardableEmailMessage` interface
 
@@ -355,8 +360,8 @@ export default {
 
 		const reply = createMimeMessage();
 		if (messageId) {
+			// Email Service populates References automatically to preserve the full thread chain
 			reply.setHeader("In-Reply-To", messageId);
-			reply.setHeader("References", messageId);
 		}
 		reply.setSender(message.to);
 		reply.setRecipient(message.from);

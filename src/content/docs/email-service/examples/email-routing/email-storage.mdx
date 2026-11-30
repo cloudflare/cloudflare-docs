@@ -81,8 +81,8 @@ async function handleSupportEmail(message, env, emailId) {
 	const messageId = message.headers.get("Message-ID");
 	const reply = createMimeMessage();
 	if (messageId) {
+		// Email Service populates References automatically to preserve the full thread chain
 		reply.setHeader("In-Reply-To", messageId);
-		reply.setHeader("References", messageId);
 	}
 	reply.setSender(message.to);
 	reply.setRecipient(message.from);
@@ -181,8 +181,8 @@ export default {
 		const messageId = message.headers.get("Message-ID");
 		const reply = createMimeMessage();
 		if (messageId) {
+			// Email Service populates References automatically to preserve the full thread chain
 			reply.setHeader("In-Reply-To", messageId);
-			reply.setHeader("References", messageId);
 		}
 		reply.setSender(message.to);
 		reply.setRecipient(message.from);
