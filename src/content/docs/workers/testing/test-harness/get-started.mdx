@@ -4,16 +4,24 @@ pcx_content_type: get-started
 sidebar:
   order: 1
 head: []
-description: Write your first integration test for a Cloudflare Worker with createTestHarness.
+description: Write your first integration test for a Cloudflare Worker with the test server.
 products:
   - workers
 ---
 
-import { TypeScriptExample } from "~/components";
+import {
+	CliVariant,
+	CliVariants,
+	PackageManagers,
+	TypeScriptExample,
+} from "~/components";
 
-This guide shows how to write a basic integration test for a Worker with `createTestHarness()`. The example uses Vitest as the test runner and exercises a Worker built with Wrangler.
+This guide shows how to write a basic integration test for a Worker with the test server. The example uses Vitest as the test runner.
 
 ## Prerequisites
+
+<CliVariants>
+<CliVariant cli="wrangler">
 
 You need:
 
@@ -21,9 +29,26 @@ You need:
 - A Node.js test runner such as [Vitest](https://vitest.dev/)
 - `wrangler` installed as a development dependency
 
-## Create a test harness
+</CliVariant>
+<CliVariant cli="cf">
 
-Import `createTestHarness()` from `wrangler`. Point the test harness at your Worker configuration file.
+You need:
+
+- A Worker project with a [`cloudflare.config.ts`](/cf/projects/cloudflare-config/) file
+- A Node.js test runner such as [Vitest](https://vitest.dev/)
+- `@cloudflare/test-server` installed as a development dependency:
+
+<PackageManagers pkg="@cloudflare/test-server" dev />
+
+</CliVariant>
+</CliVariants>
+
+## Create a test server
+
+<CliVariants>
+<CliVariant cli="wrangler">
+
+Import `createTestHarness()` from `wrangler`. Point the test server at your Worker configuration file.
 
 <TypeScriptExample filename="test/index.test.ts">
 
@@ -37,7 +62,35 @@ const server = createTestHarness({
 
 </TypeScriptExample>
 
-## Manage the test harness lifecycle
+</CliVariant>
+<CliVariant cli="cf">
+
+The test server runs your project's Build Output, so build the project before you run the tests:
+
+```sh
+cf build
+```
+
+Import `createTestServer()` from `@cloudflare/test-server`. Point the test server at the project directory that contains the Build Output.
+
+<TypeScriptExample filename="test/index.test.ts">
+
+```ts
+import { createTestServer } from "@cloudflare/test-server";
+
+const server = createTestServer({
+	workers: [{ projectDir: "./" }],
+});
+```
+
+</TypeScriptExample>
+
+Run `cf build` again after you change the Worker, so the tests run the latest build.
+
+</CliVariant>
+</CliVariants>
+
+## Manage the test server lifecycle
 
 For simplicity, we will reuse a single server for the test suite and reset it after each test. You can also start a new server for each test if the tests do not share the same configuration.
 
@@ -66,7 +119,7 @@ afterAll(async () => {
 
 ## Write your first test
 
-Use the [helpers](/workers/testing/test-harness/interact-with-workers/) provided by the test harness to interact with the Worker and assert its behavior. For example, you can call `server.fetch()` to send a request to the Worker and assert against its response.
+Use the [helpers](/workers/testing/test-harness/interact-with-workers/) provided by the test server to interact with the Worker and assert its behavior. For example, you can call `server.fetch()` to send a request to the Worker and assert against its response.
 
 <TypeScriptExample filename="test/index.test.ts">
 
