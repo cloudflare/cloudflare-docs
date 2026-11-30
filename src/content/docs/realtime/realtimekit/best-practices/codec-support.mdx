@@ -1,0 +1,189 @@
+---
+title: Codec support
+description: Learn which audio and video codecs RealtimeKit uses by default, which codecs you can choose, and when it is safe to change them.
+pcx_content_type: concept
+sidebar:
+  order: 3
+products:
+  - realtime
+---
+
+import RTKSDKSelector from "~/components/realtimekit/RTKSDKSelector/RTKSDKSelector.astro";
+import RTKCodeSnippet from "~/components/realtimekit/RTKCodeSnippet/RTKCodeSnippet.astro";
+
+A codec is the method that a device uses to compress audio or video before it sends it, and to open it again when it receives it. The sender encodes the media with a codec, and every receiver must be able to decode that same codec. If a receiver cannot decode it, the receiver gets no picture or no sound.
+
+All RealtimeKit SDKs, on web and on mobile, use the same two codecs by default:
+
+| Media | Default codec |
+| ----- | ------------- |
+| Video | VP8           |
+| Audio | Opus          |
+
+Newer video codecs exist, such as VP9, AV1, and H.265. They can give the same quality with less data. RealtimeKit still uses VP8 and Opus by default, because these two work on almost every browser and device. The newer codecs do not. Their support depends on the browser, the operating system, and the hardware of the device.
+
+To compare browser support, refer to the following resources:
+
+- [Codecs used by WebRTC](https://developer.mozilla.org/en-US/docs/Web/Media/Guides/Formats/WebRTC_codecs) on MDN
+- Can I use: [VP8 and VP9](https://caniuse.com/webm), [H.264](https://caniuse.com/mpeg4), [H.265](https://caniuse.com/hevc), [AV1](https://caniuse.com/av1), and [Opus](https://caniuse.com/opus)
+
+The Can I use tables show whether a browser can play a codec. Sending a codec in a meeting can have less support than playing it.
+
+<RTKSDKSelector disabledPlatforms={["mobile"]} />
+
+<RTKCodeSnippet id={["web-web-components", "web-angular", "web-react"]}>
+
+## Decide whether to change the codec
+
+Changing the codec is an advanced feature. It is meant for apps that control the devices of their users. For example, your users all use the same managed laptops, the same kiosk hardware, or one known browser.
+
+Use the following rules:
+
+- If you know in advance that every device in your meetings supports a codec, you can choose that codec.
+- If you are not sure, do not change the codec. Let the SDK use the default codecs.
+- If your users join from their own devices and browsers, do not change the codec. You cannot know what those devices support.
+
+RealtimeKit plans to add newer codecs as defaults, and to let participants with different codecs work together, when support for these codecs is mature. Until then, the default codecs are the safe choice.
+
+## Codecs that you can choose
+
+The following table lists the codecs that the Web SDK accepts:
+
+| Media | Value  | Codec                      |
+| ----- | ------ | -------------------------- |
+| Video | `VP8`  | VP8. This is the default.  |
+| Video | `VP9`  | VP9                        |
+| Video | `H264` | H.264                      |
+| Video | `H265` | H.265                      |
+| Video | `AV1`  | AV1                        |
+| Audio | `OPUS` | Opus. This is the default. |
+| Audio | `PCMA` | G.711 A-law                |
+| Audio | `PCMU` | G.711 μ-law                |
+
+A codec in this table is not always available. It also depends on the browser and the device of each user.
+
+## Choose a codec
+
+To choose a codec, pass `mediaProducerConfiguration` in the `defaults` option when you initialize the SDK. You can set a codec for each of the four kinds of media that a participant sends:
+
+| Field              | Media                    | Accepted values                     |
+| ------------------ | ------------------------ | ----------------------------------- |
+| `video`            | Camera video             | `VP8`, `VP9`, `H264`, `H265`, `AV1` |
+| `audio`            | Microphone audio         | `OPUS`, `PCMA`, `PCMU`              |
+| `screenshareVideo` | Video of a shared screen | `VP8`, `VP9`, `H264`, `H265`, `AV1` |
+| `screenshareAudio` | Audio of a shared screen | `OPUS`, `PCMA`, `PCMU`              |
+
+Every field is optional. The SDK uses the default codec for each field that you leave out.
+
+<RTKCodeSnippet id="web-react">
+
+```tsx
+import { useEffect } from "react";
+import { useRealtimeKitClient } from "@cloudflare/realtimekit-react";
+
+export default function App() {
+	const [meeting, initMeeting] = useRealtimeKitClient();
+
+	useEffect(() => {
+		initMeeting({
+			authToken: "<auth-token>",
+			defaults: {
+				mediaProducerConfiguration: {
+					video: { codec: "VP9" },
+					screenshareVideo: { codec: "VP9" },
+				},
+			},
+		});
+	}, []);
+
+	return <div>Your meeting component comes here</div>;
+}
+```
+
+</RTKCodeSnippet>
+
+<RTKCodeSnippet id={["web-web-components", "web-angular"]}>
+
+```js
+const meeting = await RealtimeKitClient.init({
+	authToken: "<auth-token>",
+	defaults: {
+		mediaProducerConfiguration: {
+			video: { codec: "VP9" },
+			screenshareVideo: { codec: "VP9" },
+		},
+	},
+});
+```
+
+</RTKCodeSnippet>
+
+This setting controls only the media that this participant sends. It does not change what this participant receives. A participant always receives the codecs that the other participants send.
+
+## What happens when a codec is not supported
+
+There are two different cases. The SDK protects you in the first case only.
+
+### The sender does not support the codec
+
+When you initialize the SDK, it checks whether this browser can send the codec that you chose. If the browser cannot send it, or if the value is not in the list of accepted values, initialization fails with [error code `0001`](/realtime/realtimekit/humans/core/error-codes/#error-code-0001). The error message names the field and the codec.
+
+Do not use this error as your check. When initialization fails, it is too late to decide which codec to use. Check the browser before you initialize the SDK, and pass only a codec that the browser supports. Refer to [Check what a browser supports](#check-what-a-browser-supports).
+
+### A receiver does not support the codec
+
+The SDK does not check the other participants, and RealtimeKit does not convert media from one codec to another. If one participant sends VP9 and another participant cannot decode VP9, the second participant fails to receive that video. They do not see the sender.
+
+The same applies to recording. The recorder joins the meeting and receives the media the same way as a participant. If the recorder cannot decode the codec, that media is missing from the recording.
+
+You must make sure of the following before you change a codec:
+
+- Every participant of the meeting can decode the codec.
+- The recorder can decode the codec, if you record your meetings.
+- The whole meeting uses the same codec for each kind of media. If it does not, you know exactly which codecs are in use, and every participant and the recorder can decode all of them.
+
+Test a full meeting with your real devices, and test a recording, before you ship the change.
+
+## Check what a browser supports
+
+Check the browser before you initialize the SDK. Browsers have two methods for this:
+
+- `RTCRtpSender.getCapabilities()` returns the codecs that the browser can send.
+- `RTCRtpReceiver.getCapabilities()` returns the codecs that the browser can receive.
+
+A participant needs both. They must be able to send the codec that you choose, and to receive the codecs that the other participants send.
+
+The following example checks whether a browser can send and receive VP9 video:
+
+```js
+function supportsCodec(kind, mimeType) {
+	const matches = (codec) =>
+		codec.mimeType.toLowerCase() === mimeType.toLowerCase();
+
+	const canSend = RTCRtpSender.getCapabilities(kind)?.codecs.some(matches);
+	const canReceive = RTCRtpReceiver.getCapabilities(kind)?.codecs.some(matches);
+
+	return Boolean(canSend && canReceive);
+}
+
+const canUseVp9 = supportsCodec("video", "video/VP9");
+```
+
+Use the following codec names in this check:
+
+| Value in the SDK | Name in the browser |
+| ---------------- | ------------------- |
+| `VP8`            | `video/VP8`         |
+| `VP9`            | `video/VP9`         |
+| `H264`           | `video/H264`        |
+| `H265`           | `video/H265`        |
+| `AV1`            | `video/AV1`         |
+| `OPUS`           | `audio/opus`        |
+| `PCMA`           | `audio/PCMA`        |
+| `PCMU`           | `audio/PCMU`        |
+
+This check tells you about one browser only. Your app must still make sure that every other participant and the recorder support the codec, before any participant sends it.
+
+For more information, refer to [`RTCRtpSender.getCapabilities()`](https://developer.mozilla.org/en-US/docs/Web/API/RTCRtpSender/getCapabilities_static) on MDN.
+
+</RTKCodeSnippet>

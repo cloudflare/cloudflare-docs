@@ -1,0 +1,181 @@
+---
+pcx_content_type: reference
+title: Notifications
+description: Learn which RealtimeKit Core SDK events to listen for when you build your own in-meeting notifications.
+sidebar:
+  order: 20
+products:
+  - realtime
+---
+
+import RTKSDKSelector from "~/components/realtimekit/RTKSDKSelector/RTKSDKSelector.astro";
+import RTKCodeSnippet from "~/components/realtimekit/RTKCodeSnippet/RTKCodeSnippet.astro";
+
+A notification is a short message that your app shows to tell the user that something happened in the meeting. For example, a participant joined, a chat message arrived, or the network connection dropped.
+
+The Core SDK does not show notifications, and it has no notification API. It emits events when something happens. Your app listens for the events that matter to it and decides how to show them, for example as a toast, a badge, or a sound.
+
+This page lists the events that the UI Kit listens for to build its own notifications. Use the same events to build yours.
+
+:::note[Prerequisites]
+This page assumes you have already initialized the SDK and understand the meeting object. Refer to [Initialize Core SDK](/realtime/realtimekit/humans/core/) and [Meeting Object Explained](/realtime/realtimekit/humans/core/meeting-object-explained/).
+:::
+
+<RTKSDKSelector disabledPlatforms={["mobile"]} />
+
+<RTKCodeSnippet id={["web-react", "web-web-components", "web-angular"]}>
+
+## Turn an event into a notification
+
+Every notification follows the same three steps:
+
+1. Listen for an event on the part of the meeting object that emits it.
+2. Check the event data, and decide whether the user needs to know about it.
+3. Show the notification in your UI.
+
+The following example shows a notification when a participant joins:
+
+<RTKCodeSnippet id="web-react">
+
+```tsx
+import { useEffect } from "react";
+import { useRealtimeKitMeeting } from "@cloudflare/realtimekit-react";
+
+function JoinNotifications() {
+	const { meeting } = useRealtimeKitMeeting();
+
+	useEffect(() => {
+		const onParticipantJoined = (participant) => {
+			// Replace this line with your own notification UI
+			console.log(`${participant.name} joined`);
+		};
+
+		meeting.participants.joined.on("participantJoined", onParticipantJoined);
+
+		return () => {
+			meeting.participants.joined.off("participantJoined", onParticipantJoined);
+		};
+	}, [meeting]);
+
+	return null;
+}
+```
+
+</RTKCodeSnippet>
+
+<RTKCodeSnippet id={["web-web-components", "web-angular"]}>
+
+```js
+const onParticipantJoined = (participant) => {
+	// Replace this line with your own notification UI
+	console.log(`${participant.name} joined`);
+};
+
+meeting.participants.joined.on("participantJoined", onParticipantJoined);
+
+// Remove the listener when you no longer need it
+meeting.participants.joined.off("participantJoined", onParticipantJoined);
+```
+
+</RTKCodeSnippet>
+
+All the events on this page work the same way. Only the object, the event name, and the event data change.
+
+## Events for notifications
+
+The following sections list the events by topic. Each table shows where to listen, what the event tells you, and where to find the full guide.
+
+### Participants
+
+| What happened                                  | Listen on                         | Event               | Event data                     |
+| ---------------------------------------------- | --------------------------------- | ------------------- | ------------------------------ |
+| A participant joined the meeting               | `meeting.participants.joined`     | `participantJoined` | The participant who joined     |
+| A participant left the meeting                 | `meeting.participants.joined`     | `participantLeft`   | The participant who left       |
+| A participant entered the waiting room         | `meeting.participants.waitlisted` | `participantJoined` | The participant who is waiting |
+| A participant is no longer in the waiting room | `meeting.participants.waitlisted` | `participantLeft`   | The participant                |
+
+A waiting room notification is useful only for users who can admit participants. Check `meeting.self.permissions.acceptWaitingRequests` before you show it.
+
+For more information, refer to [Remote participant events](/realtime/realtimekit/humans/core/remote-participants/events/#participant-map-events) and [Waiting Room](/realtime/realtimekit/humans/core/waiting-room/).
+
+### Chat and polls
+
+| What happened                 | Listen on       | Event         | Event data                                                                |
+| ----------------------------- | --------------- | ------------- | ------------------------------------------------------------------------- |
+| A chat message changed        | `meeting.chat`  | `chatUpdate`  | `action`, which tells what changed, and `message`                         |
+| A poll was created or updated | `meeting.polls` | `pollsUpdate` | `polls`, the list of polls, and `newPoll`, which is `true` for a new poll |
+
+Keep the following in mind:
+
+- `chatUpdate` also fires when a message is edited or deleted. To notify only about new messages, check that `action` is `add`.
+- Both events also fire for the actions of the local user. To skip them, compare the user ID on the message or the poll with `meeting.self.userId`.
+- To notify only about new polls, check that `newPoll` is `true`. The new poll is the last item in `polls`.
+
+For more information, refer to [Receiving Chat Messages](/realtime/realtimekit/humans/core/chat/#receiving-chat-messages) and [Get Notified When a Poll is Created or Updated](/realtime/realtimekit/humans/core/polls/#get-notified-when-a-poll-is-created-or-updated).
+
+### Devices
+
+| What happened                                     | Listen on      | Event          | Event data               |
+| ------------------------------------------------- | -------------- | -------------- | ------------------------ |
+| The microphone, camera, or speaker in use changed | `meeting.self` | `deviceUpdate` | `device`, the new device |
+
+Read `device.kind` to know which kind of device changed. It is `audioinput` for a microphone, `videoinput` for a camera, and `audiooutput` for a speaker.
+
+For more information, refer to [Device update](/realtime/realtimekit/humans/core/local-participant/#device-update).
+
+### Network connection
+
+| What happened                               | Listen on      | Event                    | Event data                                        |
+| ------------------------------------------- | -------------- | ------------------------ | ------------------------------------------------- |
+| The connection to the meeting changed state | `meeting.meta` | `socketConnectionUpdate` | `state`, `reconnectionAttempt`, and `reconnected` |
+
+The following table shows how to read the event data:
+
+| `state`        | What it means                                                                               |
+| -------------- | ------------------------------------------------------------------------------------------- |
+| `connected`    | The connection works. If `reconnected` is `true`, the connection came back after a drop.    |
+| `disconnected` | The connection dropped. The SDK starts to reconnect.                                        |
+| `reconnecting` | The SDK is trying to reconnect. `reconnectionAttempt` is the number of the current attempt. |
+| `failed`       | The SDK could not reconnect.                                                                |
+
+For more information, refer to [Socket connection updates](/realtime/realtimekit/humans/core/meeting-metadata/#socket-connection-updates).
+
+### Recording
+
+| What happened               | Listen on           | Event             | Event data              |
+| --------------------------- | ------------------- | ----------------- | ----------------------- |
+| The recording changed state | `meeting.recording` | `recordingUpdate` | The new recording state |
+
+The state is `RECORDING` when the recording has started, and `STOPPING` when the recording is about to stop.
+
+### Stage
+
+These events apply to meetings that use a stage, such as webinars.
+
+| What happened                                       | Listen on                     | Event                  | Event data                              |
+| --------------------------------------------------- | ----------------------------- | ---------------------- | --------------------------------------- |
+| The stage status of a remote participant changed    | `meeting.participants.joined` | `stageStatusUpdate`    | The participant                         |
+| The stage status of the local user changed          | `meeting.stage`               | `stageStatusUpdate`    | The new stage status                    |
+| The number of pending stage requests changed        | `meeting.stage`               | `newStageRequest`      | `count`, the number of pending requests |
+| A host approved the stage request of the local user | `meeting.stage`               | `stageRequestApproved` | None                                    |
+| A host rejected the stage request of the local user | `meeting.stage`               | `stageRequestRejected` | None                                    |
+
+For a remote participant, read `participant.stageStatus`. It is `REQUESTED_TO_JOIN_STAGE` when the participant asks to join the stage, and `ON_STAGE` when the participant is on the stage.
+
+`newStageRequest` is useful only for users who can accept stage requests. Check `meeting.self.permissions.acceptStageRequests` before you show it.
+
+For more information, refer to [Stage Management events](/realtime/realtimekit/humans/core/stage-management/#events).
+
+### Synced tabs
+
+| What happened                                              | Listen on      | Event             | Event data                                           |
+| ---------------------------------------------------------- | -------------- | ----------------- | ---------------------------------------------------- |
+| The plugin or shared screen that everyone sees was changed | `meeting.meta` | `activeTabUpdate` | `type`, which is `plugin` or `screenshare`, and `id` |
+
+To get the name for your notification, use `id`. For a plugin, find the plugin with this ID in `meeting.plugins.active`. For a shared screen, find the participant with this ID in `meeting.participants.joined`.
+
+## Use the UI Kit notifications
+
+If you use the UI Kit, you do not need to listen for these events yourself. The UI Kit has components that listen for them and show notifications with sounds. Refer to [UI Kit notifications](/realtime/realtimekit/humans/ui-kit/notifications/).
+
+</RTKCodeSnippet>

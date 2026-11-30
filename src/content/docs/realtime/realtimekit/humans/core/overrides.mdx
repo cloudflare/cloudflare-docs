@@ -1,0 +1,278 @@
+---
+pcx_content_type: configuration
+title: Overrides
+description: Learn what Core SDK overrides are, how to pass them when you initialize a RealtimeKit meeting, and what each override does.
+sidebar:
+  order: 18
+products:
+  - realtime
+---
+
+import RTKSDKSelector from "~/components/realtimekit/RTKSDKSelector/RTKSDKSelector.astro";
+import RTKCodeSnippet from "~/components/realtimekit/RTKCodeSnippet/RTKCodeSnippet.astro";
+
+An override is a setting that you pass in your app code to replace a decision that RealtimeKit would otherwise make for you.
+
+Normally, two things decide how the Core SDK behaves for a participant.
+
+The first is the preset. This is the configuration that you assign to a participant on the server. For example, the preset decides whether simulcast is turned on.
+
+The second is the set of SDK defaults. These are the choices that the Core SDK makes by itself. For example, the SDK decides which network path to use.
+
+These work well for most apps. Sometimes one participant, on one device, needs something different. An override handles that case. Your app sets the value when it initializes the SDK, and the SDK uses your value in place of its usual choice.
+
+An override has a small reach:
+
+- It applies to one participant only. Other participants in the meeting are not affected.
+- It lasts for one meeting object. The SDK reads overrides once, when you initialize it.
+- It lives in your app code. It does not change the preset.
+
+:::note[Prerequisites]
+This page assumes you have already initialized the SDK. Refer to [Initialize Core SDK](/realtime/realtimekit/humans/core/).
+:::
+
+<RTKSDKSelector disabledPlatforms={["mobile"]} />
+
+<RTKCodeSnippet id={["web-react", "web-web-components", "web-angular"]}>
+
+## Presets and overrides
+
+Use a [preset](/realtime/realtimekit/concepts/preset/) when a rule applies to every participant with the same role. Use an override when your app must decide for a single participant at the moment they join.
+
+For example, the preset for your hosts has simulcast turned on, because most of their meetings are large. Your app also offers 1:1 calls, where simulcast gives no benefit. Your app can pass an override to turn off simulcast for 1:1 calls only. The preset stays the same.
+
+Most apps do not need overrides. If you are not sure that you need one, do not pass it.
+
+## Pass overrides
+
+All overrides go into one object, named `overrides`. Each override is a key in that object.
+
+<RTKCodeSnippet id="web-react">
+
+To set overrides, add the `overrides` object to the options that you pass to `initMeeting`. The `useRealtimeKitClient` hook returns this function.
+
+```tsx
+import { useEffect } from "react";
+import { useRealtimeKitClient } from "@cloudflare/realtimekit-react";
+
+const overrides = {
+	forceRelay: true,
+};
+
+export default function App() {
+	const [meeting, initMeeting] = useRealtimeKitClient();
+
+	useEffect(() => {
+		initMeeting({
+			authToken: "<auth-token>",
+			overrides,
+		});
+	}, []);
+
+	return <div>Your meeting component comes here</div>;
+}
+```
+
+</RTKCodeSnippet>
+
+<RTKCodeSnippet id="web-web-components">
+
+To set overrides, add the `overrides` object to the options that you pass to `RealtimeKitClient.init()`.
+
+```js
+const overrides = {
+	forceRelay: true,
+};
+
+const meeting = await RealtimeKitClient.init({
+	authToken: "<auth-token>",
+	overrides,
+});
+```
+
+</RTKCodeSnippet>
+
+<RTKCodeSnippet id="web-angular">
+
+To set overrides, add the `overrides` object to the options that you pass to `RealtimeKitClient.init()`.
+
+```ts
+import { Component, OnInit } from "@angular/core";
+import RealtimeKitClient from "@cloudflare/realtimekit";
+
+const overrides = {
+	forceRelay: true,
+};
+
+@Component({
+	selector: "app-meeting",
+	template: `<div>Your meeting component comes here</div>`,
+})
+export class MeetingComponent implements OnInit {
+	meeting: RealtimeKitClient;
+
+	async ngOnInit() {
+		this.meeting = await RealtimeKitClient.init({
+			authToken: "<auth-token>",
+			overrides,
+		});
+	}
+}
+```
+
+</RTKCodeSnippet>
+
+The following rules apply to every override:
+
+- Every override is optional. If you leave one out, the SDK keeps its usual behavior for that setting.
+- You can combine overrides. Add each one as a separate key in the same object.
+- You cannot change the `overrides` object after initialization. To use different override values, initialize the SDK again.
+- Some features also have SDK methods that change their behavior during a meeting. Whether such a method exists depends on the feature.
+
+## Available overrides
+
+The following table lists every override that the Core SDK supports. Select an override to read its details.
+
+| Override                              | Area    | Type      | What it does                                              |
+| ------------------------------------- | ------- | --------- | --------------------------------------------------------- |
+| [`simulcastConfig`](#simulcastconfig) | Media   | `object`  | Turns off simulcast, or changes the video layers.         |
+| [`forceRelay`](#forcerelay)           | Network | `boolean` | Sends and receives all media through a TURN relay server. |
+
+The following type shows the shape of the `overrides` object:
+
+```ts
+interface Overrides {
+	simulcastConfig?: {
+		disable?: boolean;
+		encodings?: RTCRtpEncodingParameters[];
+	};
+	forceRelay?: boolean;
+}
+```
+
+## Media overrides
+
+Media overrides change how the SDK sends audio and video.
+
+### `simulcastConfig`
+
+Controls simulcast for the camera video of the participant.
+
+| Field       | Type                         | Default                      | What it does                                           |
+| ----------- | ---------------------------- | ---------------------------- | ------------------------------------------------------ |
+| `disable`   | `boolean`                    | `false`                      | Sends camera video as a single layer.                  |
+| `encodings` | `RTCRtpEncodingParameters[]` | Chosen from the camera width | Replaces the layers that the SDK sends with your list. |
+
+Simulcast means that the SDK sends the camera video of a participant in several qualities at the same time. Each quality is called a layer. The media server then gives every viewer the layer that fits their network and their screen layout.
+
+Simulcast is turned on or off in the preset of the participant. When it is on, the SDK chooses the layers for you. This override changes that in two ways. You can turn simulcast off, or you can choose your own layers.
+
+Keep the following limits in mind:
+
+- The override affects camera video only. It does not affect screen share or audio.
+- The override cannot turn simulcast on. If the preset has simulcast turned off, the SDK sends a single layer and ignores `simulcastConfig`.
+
+To decide whether your use case needs simulcast, refer to [Video resolution and simulcast](/realtime/realtimekit/best-practices/video-and-simulcast/).
+
+#### Turn off simulcast
+
+To send camera video as a single layer, set `disable` to `true`.
+
+Use this when extra layers do not help. For example, a 1:1 call has only one viewer, so extra layers only add work for the device of the sender.
+
+```ts
+const overrides = {
+	simulcastConfig: {
+		disable: true,
+	},
+};
+```
+
+#### Choose your own layers
+
+To control the layers, set `encodings` to a list. Each item in the list describes one layer. The items use the browser [`RTCRtpEncodingParameters`](https://developer.mozilla.org/en-US/docs/Web/API/RTCRtpSender/setParameters#encodings) format.
+
+Use this when the default layers do not fit your app. For example, you can set a maximum bitrate for each layer to limit how much upload bandwidth a participant uses.
+
+The following example sends three layers: full, half, and quarter resolution. Each layer has its own maximum bitrate.
+
+```ts
+const overrides = {
+	simulcastConfig: {
+		encodings: [
+			{
+				rid: "f", // Full resolution
+				scaleResolutionDownBy: 1,
+				maxBitrate: 2500000, // About 2.5 Mbps
+			},
+			{
+				rid: "h", // Half resolution
+				scaleResolutionDownBy: 2,
+				maxBitrate: 900000, // About 0.9 Mbps
+			},
+			{
+				rid: "q", // Quarter resolution
+				scaleResolutionDownBy: 4,
+				maxBitrate: 250000, // About 0.25 Mbps
+			},
+		],
+	},
+};
+```
+
+The SDK uses your list only when simulcast is active. It ignores the list in the following cases:
+
+- The list is empty.
+- `disable` is `true`.
+- Simulcast is turned off in the preset of the participant.
+
+If you do not pass a list, the SDK chooses layers from the resolution of the camera video. The following table shows the layers for common resolutions:
+
+| Camera video resolution (width × height) | Layers that the SDK sends                            |
+| ---------------------------------------- | ---------------------------------------------------- |
+| 320 × 240                                | Full (`f`) and half (`h`) resolution                 |
+| 640 × 480                                | Full (`f`) and half (`h`) resolution                 |
+| 1280 × 720                               | Full (`f`), half (`h`), and quarter (`q`) resolution |
+| 1920 × 1080                              | Full (`f`), half (`h`), and quarter (`q`) resolution |
+| 3840 × 2160                              | Full (`f`), half (`h`), and quarter (`q`) resolution |
+
+If the camera video has a different resolution, the SDK compares only the width. It uses the row with the closest width.
+
+## Network overrides
+
+Network overrides change how the SDK connects to the Cloudflare media server.
+
+### `forceRelay`
+
+Sends and receives all media of the participant through a Traversal Using Relays around NAT (TURN) relay server.
+
+| Type      | Default |
+| --------- | ------- |
+| `boolean` | `false` |
+
+Media travels between the browser of the participant and the Cloudflare media server. The browser can reach the media server in two ways.
+
+The first way is a direct path. The browser sends media straight to the media server. To set up this path, the browser uses Session Traversal Utilities for NAT (STUN) to find its public address.
+
+The second way is a relay path. The browser sends media to a TURN server. The TURN server sits in the middle and passes the media along.
+
+By default, the SDK allows both paths, and the browser picks the best one that works. This override removes the direct path. When you set it to `true`, the browser uses only TURN, and all media of the participant goes through a TURN server.
+
+Use `forceRelay` in the following situations:
+
+- You know in advance that direct paths do not work for your participants. For example, they are in a country, a region, or an office network that blocks STUN or direct media traffic. With `forceRelay`, the SDK does not spend time on a direct path that will fail.
+- Your participants are on networks where direct connections work at first and then keep dropping.
+
+```ts
+const overrides = {
+	forceRelay: true,
+};
+```
+
+A TURN server adds one more stop on the path of the media. Turn this override on only for the participants who need it.
+
+You do not need this override for occasional connection problems. If the connection fails several times in a row, the SDK switches to TURN by itself.
+
+The network of the participant must allow TURN traffic. For the hosts and ports to allow, refer to [Network allowlist](/realtime/realtimekit/platform/network-allowlist/).
+
+</RTKCodeSnippet>

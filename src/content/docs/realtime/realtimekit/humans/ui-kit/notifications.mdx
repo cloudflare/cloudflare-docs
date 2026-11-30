@@ -1,0 +1,713 @@
+---
+pcx_content_type: configuration
+title: Notifications
+description: Learn how RealtimeKit UI Kit shows in-meeting notifications, and how to configure which notifications appear, how long they stay, which play a sound, and which audio file each sound uses.
+sidebar:
+  order: 14
+products:
+  - realtime
+---
+
+import RTKSDKSelector from "~/components/realtimekit/RTKSDKSelector/RTKSDKSelector.astro";
+import RTKCodeSnippet from "~/components/realtimekit/RTKCodeSnippet/RTKCodeSnippet.astro";
+
+A notification is a short message that appears on the screen to tell the user that something happened in the meeting. For example, a participant joined, a chat message arrived, or the network connection dropped. Some notifications also play a sound.
+
+The UI Kit builds these notifications for you. It listens for events from the Core SDK, turns them into messages, and shows them for a short time. You choose which notifications appear, how long they stay, which ones play a sound, and which audio file each sound uses.
+
+To understand the Core SDK events behind each notification, refer to [Core SDK notifications](/realtime/realtimekit/humans/core/notifications/).
+
+:::note[Prerequisites]
+This page builds upon the [Render Default Meeting UI](/realtime/realtimekit/humans/ui-kit/) and [Build Your Own UI](/realtime/realtimekit/humans/ui-kit/build-your-own-ui/) guides. The code examples assume that you have already initialized the SDK.
+:::
+
+<RTKSDKSelector disabledPlatforms={["mobile"]} />
+
+## Notification components
+
+<RTKCodeSnippet id="web-web-components">
+
+The UI Kit has two notification components:
+
+- `rtk-notifications` is the component that does the work. It listens for meeting events, keeps the list of notifications that are on the screen, and plays the sounds. Most apps need only this component.
+- `rtk-notification` shows one notification. `rtk-notifications` uses it for each item in its list. Use it directly only if you build your own list of notifications.
+
+</RTKCodeSnippet>
+
+<RTKCodeSnippet id="web-react">
+
+The UI Kit has two notification components:
+
+- `RtkNotifications` is the component that does the work. It listens for meeting events, keeps the list of notifications that are on the screen, and plays the sounds. Most apps need only this component.
+- `RtkNotification` shows one notification. `RtkNotifications` uses it for each item in its list. Use it directly only if you build your own list of notifications.
+
+</RTKCodeSnippet>
+
+<RTKCodeSnippet id="web-angular">
+
+The UI Kit has two notification components:
+
+- `rtk-notifications` is the component that does the work. It listens for meeting events, keeps the list of notifications that are on the screen, and plays the sounds. Most apps need only this component.
+- `rtk-notification` shows one notification. `rtk-notifications` uses it for each item in its list. Use it directly only if you build your own list of notifications.
+
+</RTKCodeSnippet>
+
+## Show notifications
+
+### In the default meeting UI
+
+<RTKCodeSnippet id="web-web-components">
+
+The `rtk-meeting` component already includes `rtk-notifications`. You do not need to add anything.
+
+</RTKCodeSnippet>
+
+<RTKCodeSnippet id="web-react">
+
+The `RtkMeeting` component already includes `RtkNotifications`. You do not need to add anything.
+
+</RTKCodeSnippet>
+
+<RTKCodeSnippet id="web-angular">
+
+The `rtk-meeting` component already includes `rtk-notifications`. You do not need to add anything.
+
+</RTKCodeSnippet>
+
+### In a custom UI
+
+<RTKCodeSnippet id="web-web-components">
+
+If you build your own UI, add one `rtk-notifications` inside `rtk-ui-provider`. Without it, users see no notifications and hear no notification sounds.
+
+```html
+<rtk-ui-provider id="rtk-ui-provider">
+	<!-- Your custom UI components -->
+	<rtk-notifications></rtk-notifications>
+</rtk-ui-provider>
+```
+
+</RTKCodeSnippet>
+
+<RTKCodeSnippet id="web-react">
+
+If you build your own UI, add one `RtkNotifications` inside `RtkUiProvider`. Without it, users see no notifications and hear no notification sounds.
+
+```tsx
+<RtkUiProvider meeting={meeting}>
+	{/* Your custom UI components */}
+	<RtkNotifications />
+</RtkUiProvider>;
+```
+
+</RTKCodeSnippet>
+
+<RTKCodeSnippet id="web-angular">
+
+If you build your own UI, add one `rtk-notifications` inside `rtk-ui-provider`. Without it, users see no notifications and hear no notification sounds.
+
+```html
+<rtk-ui-provider [meeting]="meeting">
+	<!-- Your custom UI components -->
+	<rtk-notifications></rtk-notifications>
+</rtk-ui-provider>
+```
+
+</RTKCodeSnippet>
+
+## How notifications behave
+
+<RTKCodeSnippet id={["web-web-components", "web-react", "web-angular"]}>
+
+The following rules apply to every notification:
+
+- At most five notifications are on the screen at one time. To change this number, use the `visible_notifications_limit` setting. While the limit is reached, a new notification is not shown, and it is not shown later. Its sound still plays.
+- A notification is not added while the browser tab is in the background.
+- Each notification goes away after its duration. The user can also dismiss it.
+- While the user hovers over the notifications, the timers pause.
+- A notification with a duration of `0` stays until the user dismisses it or another notification replaces it. The UI Kit uses this for network problems.
+- A new notification replaces an earlier notification that has the same ID.
+- After a sound starts, no other notification sound starts for three seconds.
+
+</RTKCodeSnippet>
+
+## Built-in notifications
+
+<RTKCodeSnippet id={["web-web-components", "web-react", "web-angular"]}>
+
+The following table lists the notifications that the UI Kit shows. The setting key is the name that you use to configure the notification. Every notification has its own setting key.
+
+The table also lists the default values. The duration is in milliseconds.
+
+| Notification                                                                           | Setting key                      | Shown | Plays a sound | Duration |
+| -------------------------------------------------------------------------------------- | -------------------------------- | ----- | ------------- | -------- |
+| A participant joined                                                                   | `participant_joined`             | Yes   | Yes           | `2100`   |
+| A participant left                                                                     | `participant_left`               | Yes   | No            | `2100`   |
+| A participant asks to join from the waiting room                                       | `participant_joined_waitlist`    | Yes   | Yes           | `4000`   |
+| Another participant sent a text message                                                | `chat_new_message`               | Yes   | Yes           | `2000`   |
+| Another participant edited a message                                                   | `chat_message_edited`            | No    | No            | `2000`   |
+| Another participant deleted a message                                                  | `chat_message_deleted`           | No    | No            | `2000`   |
+| Another participant created a poll                                                     | `polls_new_poll`                 | Yes   | Yes           | `2000`   |
+| The meeting switched to a plugin                                                       | `tab_sync_plugin_switched`       | Yes   | No            | `2100`   |
+| The meeting switched to the shared screen of a participant                             | `tab_sync_screen_share_switched` | Yes   | No            | `2000`   |
+| The recording started                                                                  | `recording_started`              | Yes   | No            | `2000`   |
+| The recording stopped                                                                  | `recording_stopped`              | Yes   | No            | `2000`   |
+| A participant asked to join the stage                                                  | `stage_requested_to_join`        | No    | No            | `2000`   |
+| A participant joined the stage                                                         | `stage_joined`                   | No    | No            | `2000`   |
+| The stage request of the user was accepted                                             | `stage_request_accepted`         | Yes   | No            | `3000`   |
+| The stage request of the user was rejected                                             | `stage_request_rejected`         | Yes   | No            | `3000`   |
+| New requests to join the stage are waiting                                             | `stage_new_request_received`     | Yes   | No            | `3000`   |
+| The user invited a participant to the stage                                            | `stage_invite_sent`              | Yes   | No            | `2000`   |
+| The speaker changed to another device                                                  | `speaker_switched`               | Yes   | No            | `5000`   |
+| The camera changed to another device                                                   | `camera_switched`                | Yes   | No            | `5000`   |
+| The microphone changed to another device                                               | `microphone_switched`            | Yes   | No            | `5000`   |
+| The connection was lost and the meeting tries to reconnect                             | `network_reconnecting`           | Yes   | No            | `0`      |
+| Reconnecting takes a long time                                                         | `network_delayed`                | Yes   | No            | `0`      |
+| The meeting could not reconnect                                                        | `network_disconnected`           | Yes   | No            | `0`      |
+| The connection failed                                                                  | `network_failed`                 | Yes   | No            | `0`      |
+| The connection is back after a reconnect                                               | `network_restored`               | Yes   | No            | `3000`   |
+| A recording or a livestream failed to start or stop, or a screen share failed to start | `api_error`                      | Yes   | No            | `2000`   |
+| Your app sent a notification with `sendNotification()`                                 | `custom`                         | Yes   | Yes           | —        |
+
+A notification that your app sends with `sendNotification()` keeps the duration and the sound that your app gives it. For details, refer to [Send your own notification](#send-your-own-notification).
+
+Some notifications have a button, or are shown only to some users:
+
+- `participant_joined_waitlist` and `stage_requested_to_join` have an accept button. They are shown only to users whose preset allows them to accept these requests.
+- `stage_new_request_received` is shown only to users whose preset allows them to accept stage requests.
+- `network_disconnected` and `network_failed` have a button to end the meeting. The `visible_notifications_limit` setting does not apply to them. If you hide them, the user does not get this button from the notifications.
+
+:::caution[Setting keys that are no longer used]
+Earlier versions of the UI Kit had the setting keys `chat`, `polls`, `webinar`, and `tab_sync`. The UI Kit does not read these keys anymore. Use the keys from the table instead. For example, replace `chat` with `chat_new_message`.
+:::
+
+</RTKCodeSnippet>
+
+## Notification settings
+
+<RTKCodeSnippet id={["web-web-components", "web-react", "web-angular"]}>
+
+The notification settings are part of the UI Kit configuration object. This object is called the UI config. The notification settings are in its `config` field.
+
+The following table lists the settings:
+
+| Setting                                             | Type     | What it does                                                                                            |
+| --------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------- |
+| `notifications`                                     | `object` | Shows or hides each notification. The values are `true` or `false`.                                     |
+| `notification_sounds`                               | `object` | Turns the sound of each notification on or off. The values are `true` or `false`.                       |
+| `notification_duration`                             | `object` | Sets how long each notification stays on the screen, in milliseconds.                                   |
+| `notification_sound_urls`                           | `object` | Sets the audio file that each notification plays. The values are URLs.                                  |
+| `participant_joined_sound_notification_limit`       | `number` | Stops the join, leave, and waiting room sounds when the meeting has more participants than this number. |
+| `participant_chat_message_sound_notification_limit` | `number` | Stops the chat and poll sounds when the meeting has more participants than this number.                 |
+| `visible_notifications_limit`                       | `number` | Sets the maximum number of notifications on the screen at one time.                                     |
+
+The first four settings are objects that have the same keys. The keys are the setting keys from the [built-in notifications](#built-in-notifications) table.
+
+These four settings work independently. If you hide a notification, its sound still plays. To stop the sound too, set its key in `notification_sounds` to `false`.
+
+The two sound limits keep large meetings quiet. The notifications still appear, only the sounds stop. The following table lists the sounds that follow each limit:
+
+| Setting                                             | Default | Sounds that follow it                                                               |
+| --------------------------------------------------- | ------- | ----------------------------------------------------------------------------------- |
+| `participant_joined_sound_notification_limit`       | `3`     | `participant_joined`, `participant_left`, `participant_joined_waitlist`             |
+| `participant_chat_message_sound_notification_limit` | `10`    | `chat_new_message`, `chat_message_edited`, `chat_message_deleted`, `polls_new_poll` |
+
+The other sounds have no limit. Set a limit to `0` to play the sounds in meetings of any size.
+
+The default of `visible_notifications_limit` is `5`. Set it to `0` to remove the maximum.
+
+### Default settings
+
+The UI Kit keeps the default value of every setting in `DEFAULT_NOTIFICATION_CONFIG`. The [built-in notifications](#built-in-notifications) table lists the default values of `notifications`, `notification_sounds`, and `notification_duration`.
+
+If your UI config does not set a setting or a key, the UI Kit uses its default value.
+
+The UI Kit has two built-in sound files: a join sound and a message sound. By default, `participant_joined`, `participant_left`, `stage_requested_to_join`, and `stage_joined` use the join sound. `custom` has no sound file. All other notifications use the message sound.
+
+</RTKCodeSnippet>
+
+<RTKCodeSnippet id="web-web-components">
+
+To read these values in your code, import `DEFAULT_NOTIFICATION_CONFIG` from the UI Kit:
+
+```html
+<script type="module">
+	import { DEFAULT_NOTIFICATION_CONFIG } from "https://cdn.jsdelivr.net/npm/@cloudflare/realtimekit-ui@latest/dist/esm/index.js";
+</script>
+```
+
+</RTKCodeSnippet>
+
+<RTKCodeSnippet id="web-react">
+
+To read these values in your code, import `DEFAULT_NOTIFICATION_CONFIG` from the UI Kit:
+
+```tsx
+import { DEFAULT_NOTIFICATION_CONFIG } from "@cloudflare/realtimekit-react-ui";
+```
+
+</RTKCodeSnippet>
+
+<RTKCodeSnippet id="web-angular">
+
+To read these values in your code, import `DEFAULT_NOTIFICATION_CONFIG` from the UI Kit:
+
+```ts
+import { DEFAULT_NOTIFICATION_CONFIG } from "@cloudflare/realtimekit-angular-ui";
+```
+
+</RTKCodeSnippet>
+
+## Change the notification settings
+
+<RTKCodeSnippet id={["web-web-components", "web-react", "web-angular"]}>
+
+The UI config holds more than the notification settings. It also describes which components the UI Kit renders. If you pass an object that has only your notification settings, you replace the whole UI config and the meeting UI breaks.
+
+To change the settings safely, start from a complete UI config. The `createDefaultConfig` function returns the default UI config, with every notification setting and its default value. Change the values that you want, and pass the UI config to the UI Kit.
+
+</RTKCodeSnippet>
+
+<RTKCodeSnippet id="web-web-components">
+
+Assign the UI config to the `config` property of `rtk-ui-provider`. If you use the default meeting UI, assign it to the `config` property of `rtk-meeting`.
+
+```html
+<rtk-ui-provider id="rtk-ui-provider">
+	<!-- Your custom UI components -->
+	<rtk-notifications></rtk-notifications>
+</rtk-ui-provider>
+
+<script type="module">
+	import { createDefaultConfig } from "https://cdn.jsdelivr.net/npm/@cloudflare/realtimekit-ui@latest/dist/esm/index.js";
+
+	const uiConfig = createDefaultConfig();
+
+	// Do not show a notification for new chat messages
+	uiConfig.config.notifications.chat_new_message = false;
+	// Do not play a sound when a participant joins
+	uiConfig.config.notification_sounds.participant_joined = false;
+	// Keep waiting room requests on the screen for 8 seconds
+	uiConfig.config.notification_duration.participant_joined_waitlist = 8000;
+	// Play your own audio file when a new poll is created
+	uiConfig.config.notification_sound_urls.polls_new_poll =
+		"https://example.com/sounds/poll.mp3";
+	// Show at most three notifications at one time
+	uiConfig.config.visible_notifications_limit = 3;
+
+	const provider = document.getElementById("rtk-ui-provider");
+	provider.config = uiConfig;
+	provider.meeting = meeting;
+</script>
+```
+
+</RTKCodeSnippet>
+
+<RTKCodeSnippet id="web-react">
+
+Pass the UI config to the `config` prop of `RtkUiProvider`. If you use the default meeting UI, pass it to the `config` prop of `RtkMeeting`.
+
+```tsx
+import { useRealtimeKitMeeting } from "@cloudflare/realtimekit-react";
+import {
+	RtkNotifications,
+	RtkUiProvider,
+	createDefaultConfig,
+} from "@cloudflare/realtimekit-react-ui";
+
+const uiConfig = createDefaultConfig();
+
+// Do not show a notification for new chat messages
+uiConfig.config.notifications.chat_new_message = false;
+// Do not play a sound when a participant joins
+uiConfig.config.notification_sounds.participant_joined = false;
+// Keep waiting room requests on the screen for 8 seconds
+uiConfig.config.notification_duration.participant_joined_waitlist = 8000;
+// Play your own audio file when a new poll is created
+uiConfig.config.notification_sound_urls.polls_new_poll =
+	"https://example.com/sounds/poll.mp3";
+// Show at most three notifications at one time
+uiConfig.config.visible_notifications_limit = 3;
+
+export default function MyCustomUI() {
+	const { meeting } = useRealtimeKitMeeting();
+
+	return (
+		<RtkUiProvider meeting={meeting} config={uiConfig}>
+			{/* Your custom UI components */}
+			<RtkNotifications />
+		</RtkUiProvider>
+	);
+}
+```
+
+</RTKCodeSnippet>
+
+<RTKCodeSnippet id="web-angular">
+
+Bind the UI config to the `config` input of `rtk-ui-provider`. If you use the default meeting UI, bind it to the `config` input of `rtk-meeting`.
+
+```html
+<rtk-ui-provider [meeting]="meeting" [config]="uiConfig">
+	<!-- Your custom UI components -->
+	<rtk-notifications></rtk-notifications>
+</rtk-ui-provider>
+```
+
+```ts
+import { Component } from "@angular/core";
+import type RealtimeKitClient from "@cloudflare/realtimekit";
+import { createDefaultConfig } from "@cloudflare/realtimekit-angular-ui";
+
+@Component({
+	selector: "app-custom-meeting",
+	templateUrl: "./custom-meeting.component.html",
+})
+export class CustomMeetingComponent {
+	meeting: RealtimeKitClient;
+
+	uiConfig = createDefaultConfig();
+
+	constructor() {
+		const settings = this.uiConfig.config;
+
+		// Do not show a notification for new chat messages
+		settings.notifications.chat_new_message = false;
+		// Do not play a sound when a participant joins
+		settings.notification_sounds.participant_joined = false;
+		// Keep waiting room requests on the screen for 8 seconds
+		settings.notification_duration.participant_joined_waitlist = 8000;
+		// Play your own audio file when a new poll is created
+		settings.notification_sound_urls.polls_new_poll =
+			"https://example.com/sounds/poll.mp3";
+		// Show at most three notifications at one time
+		settings.visible_notifications_limit = 3;
+	}
+}
+```
+
+</RTKCodeSnippet>
+
+### Change the settings together with addons
+
+<RTKCodeSnippet id={["web-web-components", "web-react", "web-angular"]}>
+
+The `registerAddons` function also returns a complete UI config, with every notification setting and its default value. If you use [UI Kit addons](/realtime/realtimekit/humans/ui-kit/addons/), do not create a second UI config for the notification settings. Change the settings in the UI config that `registerAddons` returns.
+
+</RTKCodeSnippet>
+
+<RTKCodeSnippet id="web-web-components">
+
+```js
+const uiConfig = registerAddons(addons, meeting);
+
+uiConfig.config.notifications.chat_new_message = false;
+
+document.getElementById("rtk-ui-provider").config = uiConfig;
+```
+
+</RTKCodeSnippet>
+
+<RTKCodeSnippet id="web-react">
+
+```tsx
+const uiConfig = registerAddons(addons, meeting);
+
+uiConfig.config.notifications.chat_new_message = false;
+
+// Pass uiConfig to the config prop of RtkUiProvider
+setConfig(uiConfig);
+```
+
+</RTKCodeSnippet>
+
+<RTKCodeSnippet id="web-angular">
+
+```ts
+this.uiConfig = registerAddons(addons, this.meeting);
+
+this.uiConfig.config.notifications.chat_new_message = false;
+```
+
+</RTKCodeSnippet>
+
+### Use your own sound files
+
+<RTKCodeSnippet id={["web-web-components", "web-react", "web-angular"]}>
+
+The `notification_sound_urls` setting holds the audio file of each notification. To play your own audio file for a notification, set its key to the URL of the file.
+
+```js
+const uiConfig = createDefaultConfig();
+
+uiConfig.config.notification_sound_urls.participant_joined =
+	"https://example.com/sounds/join.mp3";
+uiConfig.config.notification_sound_urls.chat_new_message =
+	"https://example.com/sounds/message.wav";
+```
+
+The UI Kit plays a URL only if both of the following are true:
+
+- The URL is absolute and starts with `https://` or `http://`. A relative path, such as `/sounds/join.mp3`, is not accepted.
+- The path of the URL ends with `.mp3`, `.wav`, `.ogg`, `.m4a`, `.aac`, `.flac`, `.opus`, or `.webm`. A query string after the file extension is allowed.
+
+If a URL does not pass this check, the UI Kit plays the default sound of that notification. The `custom` key is the exception, because it has no default sound.
+
+A sound file plays only if the sound of its notification is on. For example, `recording_started` has a sound file, but its sound is off by default. To hear it, also set `notification_sounds.recording_started` to `true`.
+
+</RTKCodeSnippet>
+
+## Notification sounds and the user
+
+<RTKCodeSnippet id={["web-web-components", "web-react", "web-angular"]}>
+
+Users can turn off all notification sounds for themselves in the audio settings of the meeting. The UI Kit saves this choice in the browser, so it stays for later meetings.
+
+This choice is part of the UI Kit state. Its name is `prefs.muteNotificationSounds`. When it is `true`, the UI Kit plays no notification sounds, even for the sounds that your settings turn on.
+
+To read the UI Kit state in your app, refer to [State Management](/realtime/realtimekit/humans/ui-kit/state-management/).
+
+</RTKCodeSnippet>
+
+## Send your own notification
+
+<RTKCodeSnippet id="web-web-components">
+
+Your app can show its own messages in the same list as the built-in notifications. Call the `sendNotification` function. `rtk-notifications` shows the message.
+
+```html
+<script type="module">
+	import { sendNotification } from "https://cdn.jsdelivr.net/npm/@cloudflare/realtimekit-ui@latest/dist/esm/index.js";
+
+	sendNotification(
+		{
+			id: "report-ready",
+			message: "Your report is ready",
+			duration: 3000,
+		},
+		"message",
+	);
+</script>
+```
+
+</RTKCodeSnippet>
+
+<RTKCodeSnippet id="web-react">
+
+Your app can show its own messages in the same list as the built-in notifications. Call the `sendNotification` function. `RtkNotifications` shows the message.
+
+```tsx
+import { sendNotification } from "@cloudflare/realtimekit-react-ui";
+
+sendNotification(
+	{
+		id: "report-ready",
+		message: "Your report is ready",
+		duration: 3000,
+	},
+	"message",
+);
+```
+
+</RTKCodeSnippet>
+
+<RTKCodeSnippet id="web-angular">
+
+Your app can show its own messages in the same list as the built-in notifications. Call the `sendNotification` function. `rtk-notifications` shows the message.
+
+```ts
+import { sendNotification } from "@cloudflare/realtimekit-angular-ui";
+
+sendNotification(
+	{
+		id: "report-ready",
+		message: "Your report is ready",
+		duration: 3000,
+	},
+	"message",
+);
+```
+
+</RTKCodeSnippet>
+
+<RTKCodeSnippet id={["web-web-components", "web-react", "web-angular"]}>
+
+The first argument is the notification. The following table lists its fields:
+
+| Field         | Type     | Required | What it does                                                                                                      |
+| ------------- | -------- | -------- | ----------------------------------------------------------------------------------------------------------------- |
+| `id`          | `string` | Yes      | Identifies the notification. Use a different ID for each notification.                                            |
+| `message`     | `string` | Yes      | The text to show.                                                                                                 |
+| `duration`    | `number` | No       | How long the notification stays, in milliseconds. Without it, the notification stays until the user dismisses it. |
+| `icon`        | `string` | No       | An icon to show before the text, as an SVG string.                                                                |
+| `iconVariant` | `string` | No       | The color style of the icon. The default is `primary`.                                                            |
+| `image`       | `string` | No       | The URL of an image to show before the text. It is used only when there is no icon.                               |
+| `button`      | `object` | No       | A button to show after the text. It has a `text`, an `onClick` function, and an optional `variant`.               |
+
+The second argument is optional. It is the sound to play with the notification. Pass one of the following:
+
+- The name of a built-in sound: `joined`, `left`, or `message`.
+- The URL of your own audio file. The URL must pass the same check as the URLs in [`notification_sound_urls`](#use-your-own-sound-files).
+
+```js
+sendNotification(
+	{ id: "hand-raised", message: "Ada raised a hand", duration: 3000 },
+	"https://example.com/sounds/hand.mp3",
+);
+```
+
+Without the second argument, the UI Kit plays the audio file that the `custom` key of `notification_sound_urls` sets. This key is empty by default, so the notification is silent. A URL that does not pass the check counts as no sound.
+
+The `custom` setting key controls all notifications that your app sends:
+
+- To hide them, set `notifications.custom` to `false`.
+- To make them silent, set `notification_sounds.custom` to `false`.
+
+### Send a notification to one meeting
+
+If a page has more than one meeting, every notifications component on the page shows a notification that your app sends. To send a notification to one meeting only, pass that meeting as the third argument.
+
+```js
+sendNotification(
+	{ id: "hand-raised", message: "Ada raised a hand", duration: 3000 },
+	"message",
+	meeting,
+);
+```
+
+Only the notifications component of that meeting then shows the notification and plays its sound.
+
+</RTKCodeSnippet>
+
+## Build your own notification list
+
+<RTKCodeSnippet id="web-web-components">
+
+Use `rtk-notification` if you want to place and manage each notification yourself. Set its `notification` property to a notification object with the fields from the previous section.
+
+`rtk-notification` does not remove itself. When the duration ends, or when the user dismisses it, it emits the `rtkNotificationDismiss` event. The event detail is the ID of the notification. Remove the element when you receive this event.
+
+```html
+<rtk-notification id="my-notification"></rtk-notification>
+
+<script>
+	const element = document.getElementById("my-notification");
+
+	element.notification = {
+		id: "report-ready",
+		message: "Your report is ready",
+		duration: 3000,
+	};
+
+	element.addEventListener("rtkNotificationDismiss", () => {
+		element.remove();
+	});
+</script>
+```
+
+</RTKCodeSnippet>
+
+<RTKCodeSnippet id="web-react">
+
+Use `RtkNotification` if you want to place and manage each notification yourself. Set its `notification` prop to a notification object with the fields from the previous section.
+
+`RtkNotification` does not remove itself. When the duration ends, or when the user dismisses it, it emits the `rtkNotificationDismiss` event. The event detail is the ID of the notification. Stop rendering the component when you receive this event.
+
+```tsx
+import { useState } from "react";
+import { RtkNotification } from "@cloudflare/realtimekit-react-ui";
+
+const notification = {
+	id: "report-ready",
+	message: "Your report is ready",
+	duration: 3000,
+};
+
+function MyNotification() {
+	const [visible, setVisible] = useState(true);
+
+	if (!visible) return null;
+
+	return (
+		<RtkNotification
+			notification={notification}
+			onRtkNotificationDismiss={() => setVisible(false)}
+		/>
+	);
+}
+```
+
+</RTKCodeSnippet>
+
+<RTKCodeSnippet id="web-angular">
+
+Use `rtk-notification` if you want to place and manage each notification yourself. Bind its `notification` input to a notification object with the fields from the previous section.
+
+`rtk-notification` does not remove itself. When the duration ends, or when the user dismisses it, it emits the `rtkNotificationDismiss` event. The event detail is the ID of the notification. Stop rendering the component when you receive this event.
+
+```html
+<rtk-notification
+	*ngIf="visible"
+	[notification]="notification"
+	(rtkNotificationDismiss)="visible = false"
+></rtk-notification>
+```
+
+```ts
+visible = true;
+
+notification = {
+	id: "report-ready",
+	message: "Your report is ready",
+	duration: 3000,
+};
+```
+
+</RTKCodeSnippet>
+
+<RTKCodeSnippet id={["web-web-components", "web-react", "web-angular"]}>
+
+To pause the timer of a notification, set its `paused` property to `true`. The timer starts again when you set it back to `false`.
+
+</RTKCodeSnippet>
+
+## Events and state
+
+<RTKCodeSnippet id="web-web-components">
+
+The following table lists the event and the state that the notification components use:
+
+| Name                           | Kind  | Used by             | What it means                                                              |
+| ------------------------------ | ----- | ------------------- | -------------------------------------------------------------------------- |
+| `rtkNotificationDismiss`       | Event | `rtk-notification`  | The notification must be removed. The event detail is the notification ID. |
+| `prefs.muteNotificationSounds` | State | `rtk-notifications` | The user turned off notification sounds.                                   |
+
+`rtk-notifications` handles the `rtkNotificationDismiss` event of its own notifications. It does not emit events of its own.
+
+</RTKCodeSnippet>
+
+<RTKCodeSnippet id="web-react">
+
+The following table lists the event and the state that the notification components use:
+
+| Name                           | Kind  | Used by            | What it means                                                              |
+| ------------------------------ | ----- | ------------------ | -------------------------------------------------------------------------- |
+| `rtkNotificationDismiss`       | Event | `RtkNotification`  | The notification must be removed. The event detail is the notification ID. |
+| `prefs.muteNotificationSounds` | State | `RtkNotifications` | The user turned off notification sounds.                                   |
+
+`RtkNotifications` handles the `rtkNotificationDismiss` event of its own notifications. It does not emit events of its own.
+
+</RTKCodeSnippet>
+
+<RTKCodeSnippet id="web-angular">
+
+The following table lists the event and the state that the notification components use:
+
+| Name                           | Kind  | Used by             | What it means                                                              |
+| ------------------------------ | ----- | ------------------- | -------------------------------------------------------------------------- |
+| `rtkNotificationDismiss`       | Event | `rtk-notification`  | The notification must be removed. The event detail is the notification ID. |
+| `prefs.muteNotificationSounds` | State | `rtk-notifications` | The user turned off notification sounds.                                   |
+
+`rtk-notifications` handles the `rtkNotificationDismiss` event of its own notifications. It does not emit events of its own.
+
+</RTKCodeSnippet>

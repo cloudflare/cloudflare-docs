@@ -14,15 +14,17 @@ import RTKCodeSnippet from "~/components/realtimekit/RTKCodeSnippet/RTKCodeSnipp
 
 Picture-in-Picture API allows you to render `meeting.participants.active` participant's video as a floating tile outside of the current webpage's context.
 
-:::note
-Supported in Chrome, Edge, and Chromium-based browsers only.
-:::
-
 <RTKSDKSelector />
 
 <RTKCodeSnippet id={["mobile-android", "mobile-ios", "mobile-react-native"]}>
 
 Picture-in-Picture is not available on this platform.
+
+</RTKCodeSnippet>
+
+<RTKCodeSnippet id={["web-web-components", "web-angular", "web-react"]}>
+
+This page shows the basic calls. For a full explanation of how Picture-in-Picture works, how to choose a resolution, and how to control what it shows, refer to [Picture-in-Picture](/realtime/realtimekit/humans/core/picture-in-picture/).
 
 </RTKCodeSnippet>
 
@@ -38,14 +40,17 @@ const isSupported = meeting.participants.pip.isSupported();
 
 ## Enable Picture-in-Picture
 
+Initialize Picture-in-Picture before you enable it. Call `enable()` from a user action, such as a click.
+
 ```js
-await meeting.participants.pip.enable();
+meeting.participants.pip.init();
+meeting.participants.pip.enable();
 ```
 
 ## Disable Picture-in-Picture
 
 ```js
-await meeting.participants.pip.disable();
+meeting.participants.pip.disable();
 ```
 
 </RTKCodeSnippet>
@@ -62,14 +67,17 @@ const isSupported = meeting.participants.pip.isSupported();
 
 ## Enable Picture-in-Picture
 
+Initialize Picture-in-Picture before you enable it. Call `enable()` from a user action, such as a click.
+
 ```jsx
-await meeting.participants.pip.enable();
+meeting.participants.pip.init();
+meeting.participants.pip.enable();
 ```
 
 ## Disable Picture-in-Picture
 
 ```jsx
-await meeting.participants.pip.disable();
+meeting.participants.pip.disable();
 ```
 
 </RTKCodeSnippet>

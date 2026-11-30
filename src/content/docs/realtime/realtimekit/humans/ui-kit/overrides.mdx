@@ -1,0 +1,443 @@
+---
+pcx_content_type: configuration
+title: Overrides
+description: Learn what UI Kit overrides are, how to set them on your RealtimeKit meeting UI, and what each override does.
+sidebar:
+  order: 12
+products:
+  - realtime
+---
+
+import RTKSDKSelector from "~/components/realtimekit/RTKSDKSelector/RTKSDKSelector.astro";
+import RTKCodeSnippet from "~/components/realtimekit/RTKCodeSnippet/RTKCodeSnippet.astro";
+
+An override is a setting that you pass in your app code to replace a decision that the UI Kit would otherwise make for you.
+
+Normally, two things decide what a participant sees in the UI Kit and how it behaves.
+
+The first is the preset. This is the configuration that you assign to a participant on the server. For example, the preset decides whether the participant can use private chat.
+
+The second is the set of UI Kit defaults. These are the choices that the UI Kit makes by itself. For example, the UI Kit shows an emoji picker in the chat.
+
+These work well for most apps. Sometimes your app needs something different for one screen or one kind of user. An override handles that case. You set a value in your app, and the UI Kit uses your value in place of its usual choice. For example, an override can hide the emoji picker.
+
+An override has a small reach:
+
+- It changes UI Kit behavior, not participant permissions.
+- It applies to the client whose app sets it. Screen-share visibility tracking can also affect the viewing status shown to the person sharing.
+- It lives in your app code. It does not change the preset.
+
+:::note[Prerequisites]
+This page builds upon the [Render Default Meeting UI](/realtime/realtimekit/humans/ui-kit/) and [Build Your Own UI](/realtime/realtimekit/humans/ui-kit/build-your-own-ui/) guides. The code examples assume that you have already initialized the SDK.
+:::
+
+<RTKSDKSelector disabledPlatforms={["mobile"]} />
+
+## Presets and overrides
+
+<RTKCodeSnippet id={["web-web-components", "web-react", "web-angular"]}>
+
+Use a [preset](/realtime/realtimekit/concepts/preset/) when a rule applies to every participant with the same role. Use an override when the change is about how your app looks, or when it applies to some meetings only.
+
+For example, some meetings are professional or sensitive, such as a legal consultation or a medical appointment. In these meetings, you might not want an emoji picker in the chat. Your app can pass an override to hide the emoji picker for these meetings only. The preset stays the same.
+
+Most apps do not need overrides. If you are not sure that you need one, do not pass it.
+
+</RTKCodeSnippet>
+
+## How overrides reach the components
+
+<RTKCodeSnippet id="web-web-components">
+
+You do not set overrides on each component. You set them once on the top-level component, which is `rtk-meeting` for the default meeting UI or `rtk-ui-provider` for a custom UI. The top-level component shares the overrides with every UI Kit component inside it.
+
+</RTKCodeSnippet>
+
+<RTKCodeSnippet id="web-react">
+
+You do not set overrides on each component. You set them once on the top-level component, which is `RtkMeeting` for the default meeting UI or `RtkUiProvider` for a custom UI. The top-level component shares the overrides with every UI Kit component inside it.
+
+</RTKCodeSnippet>
+
+<RTKCodeSnippet id="web-angular">
+
+You do not set overrides on each component. You set them once on the top-level component, which is `rtk-meeting` for the default meeting UI or `rtk-ui-provider` for a custom UI. The top-level component shares the overrides with every UI Kit component inside it.
+
+</RTKCodeSnippet>
+
+## Rules for every override
+
+<RTKCodeSnippet id={["web-web-components", "web-react", "web-angular"]}>
+
+All overrides go into one object, named `overrides`. Each override is a key in that object.
+
+The following rules apply to every override:
+
+- Every override is optional. If you leave one out, the UI Kit keeps its usual behavior for that part of the UI.
+- You can combine overrides. Add each one as a separate key in the same object.
+- You can change overrides while the meeting UI is on the screen.
+
+</RTKCodeSnippet>
+
+## Set overrides on the default meeting UI
+
+<RTKCodeSnippet id="web-web-components">
+
+To set overrides on the default meeting UI, assign an object to the `overrides` property of the `rtk-meeting` element.
+
+The value is an object, so you must set it with JavaScript. You cannot write it as an HTML attribute.
+
+```html
+<rtk-meeting id="my-meeting"></rtk-meeting>
+
+<script>
+	const meetingElement = document.getElementById("my-meeting");
+
+	meetingElement.overrides = {
+		disableEmojiPicker: true,
+		hideMediaSelectorsInSetupScreen: true,
+	};
+	meetingElement.showSetupScreen = true;
+	meetingElement.meeting = meeting;
+</script>
+```
+
+</RTKCodeSnippet>
+
+<RTKCodeSnippet id="web-react">
+
+To set overrides on the default meeting UI, pass an object to the `overrides` prop of the `RtkMeeting` component.
+
+```tsx
+import { useRealtimeKitMeeting } from "@cloudflare/realtimekit-react";
+import { RtkMeeting } from "@cloudflare/realtimekit-react-ui";
+
+const overrides = {
+	disableEmojiPicker: true,
+	hideMediaSelectorsInSetupScreen: true,
+};
+
+export default function MyMeetingUI() {
+	const { meeting } = useRealtimeKitMeeting();
+
+	return (
+		<RtkMeeting
+			meeting={meeting}
+			showSetupScreen={true}
+			overrides={overrides}
+		/>
+	);
+}
+```
+
+</RTKCodeSnippet>
+
+<RTKCodeSnippet id="web-angular">
+
+To set overrides on the default meeting UI, bind an object to the `overrides` input of the `rtk-meeting` component.
+
+```html
+<rtk-meeting
+	[meeting]="meeting"
+	[showSetupScreen]="true"
+	[overrides]="overrides"
+></rtk-meeting>
+```
+
+```ts
+import { Component } from "@angular/core";
+import type RealtimeKitClient from "@cloudflare/realtimekit";
+import type { Overrides } from "@cloudflare/realtimekit-angular-ui";
+
+@Component({
+	selector: "app-meeting",
+	templateUrl: "./meeting.component.html",
+})
+export class MeetingComponent {
+	meeting: RealtimeKitClient;
+
+	overrides: Overrides = {
+		disableEmojiPicker: true,
+		hideMediaSelectorsInSetupScreen: true,
+	};
+}
+```
+
+</RTKCodeSnippet>
+
+## Set overrides on a custom UI
+
+<RTKCodeSnippet id="web-web-components">
+
+If you build your own UI, assign the object to the `overrides` property of the `rtk-ui-provider` element. Every UI Kit component inside `rtk-ui-provider` then follows the overrides.
+
+```html
+<rtk-ui-provider id="rtk-ui-provider">
+	<rtk-setup-screen></rtk-setup-screen>
+</rtk-ui-provider>
+
+<script>
+	const provider = document.getElementById("rtk-ui-provider");
+
+	provider.overrides = {
+		disablePrivateChat: true,
+		hideMediaSelectorsInSetupScreen: true,
+	};
+	provider.meeting = meeting;
+</script>
+```
+
+</RTKCodeSnippet>
+
+<RTKCodeSnippet id="web-react">
+
+If you build your own UI, pass the object to the `overrides` prop of the `RtkUiProvider` component. Every UI Kit component inside `RtkUiProvider` then follows the overrides.
+
+```tsx
+import { useRealtimeKitMeeting } from "@cloudflare/realtimekit-react";
+import {
+	RtkChat,
+	RtkSetupScreen,
+	RtkUiProvider,
+} from "@cloudflare/realtimekit-react-ui";
+
+const overrides = {
+	disablePrivateChat: true,
+	hideMediaSelectorsInSetupScreen: true,
+};
+
+export default function MyCustomUI() {
+	const { meeting } = useRealtimeKitMeeting();
+
+	return (
+		<RtkUiProvider meeting={meeting} overrides={overrides}>
+			<RtkSetupScreen />
+		</RtkUiProvider>
+	);
+}
+```
+
+</RTKCodeSnippet>
+
+<RTKCodeSnippet id="web-angular">
+
+If you build your own UI, bind the object to the `overrides` input of the `rtk-ui-provider` component. Every UI Kit component inside `rtk-ui-provider` then follows the overrides.
+
+```html
+<rtk-ui-provider [meeting]="meeting" [overrides]="overrides">
+	<rtk-setup-screen></rtk-setup-screen>
+</rtk-ui-provider>
+```
+
+```ts
+import { Component } from "@angular/core";
+import type RealtimeKitClient from "@cloudflare/realtimekit";
+import type { Overrides } from "@cloudflare/realtimekit-angular-ui";
+
+@Component({
+	selector: "app-custom-meeting",
+	templateUrl: "./custom-meeting.component.html",
+})
+export class CustomMeetingComponent {
+	meeting: RealtimeKitClient;
+
+	overrides: Overrides = {
+		disablePrivateChat: true,
+		hideMediaSelectorsInSetupScreen: true,
+	};
+}
+```
+
+</RTKCodeSnippet>
+
+## Change overrides during a meeting
+
+<RTKCodeSnippet id="web-web-components">
+
+You can change overrides while the meeting UI is on the screen. To do this, assign a new object to the `overrides` property.
+
+Do not edit the object that you assigned earlier. The UI Kit only notices a change when it receives a new object.
+
+```js
+const meetingElement = document.getElementById("my-meeting");
+
+meetingElement.overrides = {
+	...meetingElement.overrides,
+	disableEmojiPicker: false,
+};
+```
+
+</RTKCodeSnippet>
+
+<RTKCodeSnippet id="web-react">
+
+You can change overrides while the meeting UI is on the screen. To do this, keep the object in React state and set a new object.
+
+Do not edit the object that you passed earlier. The UI Kit only notices a change when it receives a new object.
+
+```tsx
+import { useState } from "react";
+import { useRealtimeKitMeeting } from "@cloudflare/realtimekit-react";
+import { RtkMeeting } from "@cloudflare/realtimekit-react-ui";
+
+export default function MyMeetingUI() {
+	const { meeting } = useRealtimeKitMeeting();
+	const [overrides, setOverrides] = useState({ disableEmojiPicker: true });
+
+	const showEmojiPicker = () => {
+		setOverrides((current) => ({ ...current, disableEmojiPicker: false }));
+	};
+
+	return (
+		<>
+			<button onClick={showEmojiPicker}>Show emoji picker</button>
+			<RtkMeeting meeting={meeting} overrides={overrides} />
+		</>
+	);
+}
+```
+
+</RTKCodeSnippet>
+
+<RTKCodeSnippet id="web-angular">
+
+You can change overrides while the meeting UI is on the screen. To do this, assign a new object to the property that you bound to the `overrides` input.
+
+Do not edit the object that you bound earlier. The UI Kit only notices a change when it receives a new object.
+
+```ts
+showEmojiPicker() {
+	this.overrides = {
+		...this.overrides,
+		disableEmojiPicker: false,
+	};
+}
+```
+
+</RTKCodeSnippet>
+
+## Available overrides
+
+<RTKCodeSnippet id={["web-web-components", "web-react", "web-angular"]}>
+
+The following table lists every override that the UI Kit supports. Select an override to read its details.
+
+| Override                                                                        | Area         | Type      | What it does                                           |
+| ------------------------------------------------------------------------------- | ------------ | --------- | ------------------------------------------------------ |
+| [`disableEmojiPicker`](#disableemojipicker)                                     | Chat         | `boolean` | Hides the emoji picker button in the chat message box. |
+| [`disablePrivateChat`](#disableprivatechat)                                     | Chat         | `boolean` | Hides private chat, even when the preset allows it.    |
+| [`disableScreenshareVisibilityTracking`](#disablescreensharevisibilitytracking) | Screen share | `boolean` | Turns off screen-share viewing status.                 |
+| [`hideMediaSelectorsInSetupScreen`](#hidemediaselectorsinsetupscreen)           | Setup screen | `boolean` | Hides the microphone, camera, and speaker selectors.   |
+
+The following type shows the shape of the `overrides` object:
+
+```ts
+interface Overrides {
+	disableEmojiPicker?: boolean;
+	disablePrivateChat?: boolean;
+	disableScreenshareVisibilityTracking?: boolean;
+	hideMediaSelectorsInSetupScreen?: boolean;
+}
+```
+
+</RTKCodeSnippet>
+
+## Chat overrides
+
+<RTKCodeSnippet id={["web-web-components", "web-react", "web-angular"]}>
+
+Chat overrides change the chat panel.
+
+### `disableEmojiPicker`
+
+Hides the emoji picker button in the chat message box.
+
+| Type      | Default |
+| --------- | ------- |
+| `boolean` | `false` |
+
+The chat message box has a button that opens an emoji picker. When you set this override to `true`, the UI Kit does not show the button.
+
+Use this for professional or sensitive meetings where an emoji picker does not fit. Participants can still type emojis with their keyboard.
+
+```ts
+const overrides = {
+	disableEmojiPicker: true,
+};
+```
+
+### `disablePrivateChat`
+
+Hides private chat, even when the preset of the participant allows it.
+
+| Type      | Default |
+| --------- | ------- |
+| `boolean` | `false` |
+
+In the chat panel, a participant can switch between the public chat and private chats with single participants. The UI Kit shows private chat when the preset of the participant allows private messages.
+
+When you set this override to `true`, the participant sees only the public chat.
+
+This override hides the UI for one participant. It does not change what the preset allows. To turn off private chat for every participant with a role, change the chat permissions in their [preset](/realtime/realtimekit/concepts/preset/) instead.
+
+```ts
+const overrides = {
+	disablePrivateChat: true,
+};
+```
+
+</RTKCodeSnippet>
+
+## Screen share overrides
+
+<RTKCodeSnippet id={["web-web-components", "web-react", "web-angular"]}>
+
+Screen share overrides change the viewing status shown to the person sharing.
+
+### `disableScreenshareVisibilityTracking`
+
+Turns off screen-share viewing status.
+
+| Type      | Default |
+| --------- | ------- |
+| `boolean` | `false` |
+
+When you set this override to `true`, the person sharing does not see who is viewing their screen share. This client also does not report whether it is viewing another participant's screen share.
+
+Use this override until every client in your meetings runs a version that reports screen-share viewing status.
+
+```ts
+const overrides = {
+	disableScreenshareVisibilityTracking: true,
+};
+```
+
+</RTKCodeSnippet>
+
+## Setup screen overrides
+
+<RTKCodeSnippet id={["web-web-components", "web-react", "web-angular"]}>
+
+Setup screen overrides change the screen that a participant sees before they join.
+
+### `hideMediaSelectorsInSetupScreen`
+
+Hides the microphone, camera, and speaker selectors on the setup screen.
+
+| Type      | Default |
+| --------- | ------- |
+| `boolean` | `false` |
+
+The setup screen shows a preview of the camera of the participant. Under the preview, it shows three selectors to choose a microphone, a camera, and a speaker.
+
+When you set this override to `true`, the UI Kit does not show the three selectors. The preview stays on the screen.
+
+Use this when you want a shorter setup screen, or when participants should not choose devices before they join.
+
+```ts
+const overrides = {
+	hideMediaSelectorsInSetupScreen: true,
+};
+```
+
+</RTKCodeSnippet>

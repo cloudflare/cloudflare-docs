@@ -1,0 +1,310 @@
+---
+pcx_content_type: concept
+title: View modes
+description: Learn how RealtimeKit UI Kit components show participants in each view mode and how users move between the active grid and pages.
+sidebar:
+  order: 13
+products:
+  - realtime
+---
+
+import RTKSDKSelector from "~/components/realtimekit/RTKSDKSelector/RTKSDKSelector.astro";
+import RTKCodeSnippet from "~/components/realtimekit/RTKCodeSnippet/RTKCodeSnippet.astro";
+
+A view mode is the rule that decides which remote participants your app receives audio and video from. The participants that the view mode selects are the participants that the UI Kit shows on the grid.
+
+The Core SDK owns the view mode. The UI Kit does two things on top of it. It draws the selected participants, and it gives users a control to move between pages.
+
+RealtimeKit supports three view modes. The following table shows what the UI Kit does in each one:
+
+| View mode     | Who selects the participants        | What the UI Kit does                                                          |
+| ------------- | ----------------------------------- | ----------------------------------------------------------------------------- |
+| `ACTIVE_GRID` | The SDK, based on who speaks        | Shows the selected participants. This is the default.                         |
+| `PAGINATED`   | The user, one page at a time        | Shows the participants on the current page, and a control to change the page. |
+| `MANUAL`      | Your app, one participant at a time | Shows the participants that your app selects. It does not select anyone.      |
+
+For a full explanation of each view mode, refer to [Core SDK view modes](/realtime/realtimekit/humans/core/view-modes/).
+
+:::note[Prerequisites]
+This page builds upon the [Render Default Meeting UI](/realtime/realtimekit/humans/ui-kit/) and [Build Your Own UI](/realtime/realtimekit/humans/ui-kit/build-your-own-ui/) guides. The code examples assume that you have already initialized the SDK.
+:::
+
+<RTKSDKSelector disabledPlatforms={["mobile"]} />
+
+## How the grid follows the view mode
+
+<RTKCodeSnippet id="web-web-components">
+
+The `rtk-grid` component draws the participants that the Core SDK has selected. You do not pass the view mode to it.
+
+When the view mode, the page, or the selected participants change, the Core SDK emits events. `rtk-grid` listens for these events and draws the grid again. This works the same way when a user changes the page and when your own code changes the view mode.
+
+</RTKCodeSnippet>
+
+<RTKCodeSnippet id="web-react">
+
+The `RtkGrid` component draws the participants that the Core SDK has selected. You do not pass the view mode to it.
+
+When the view mode, the page, or the selected participants change, the Core SDK emits events. `RtkGrid` listens for these events and draws the grid again. This works the same way when a user changes the page and when your own code changes the view mode.
+
+</RTKCodeSnippet>
+
+<RTKCodeSnippet id="web-angular">
+
+The `rtk-grid` component draws the participants that the Core SDK has selected. You do not pass the view mode to it.
+
+When the view mode, the page, or the selected participants change, the Core SDK emits events. `rtk-grid` listens for these events and draws the grid again. This works the same way when a user changes the page and when your own code changes the view mode.
+
+</RTKCodeSnippet>
+
+## Move between the active grid and pages
+
+<RTKCodeSnippet id="web-web-components">
+
+The `rtk-grid-pagination` component is the control that users use to change pages. It has a previous button, a next button, and a label between them.
+
+</RTKCodeSnippet>
+
+<RTKCodeSnippet id="web-react">
+
+The `RtkGridPagination` component is the control that users use to change pages. It has a previous button, a next button, and a label between them.
+
+</RTKCodeSnippet>
+
+<RTKCodeSnippet id="web-angular">
+
+The `rtk-grid-pagination` component is the control that users use to change pages. It has a previous button, a next button, and a label between them.
+
+</RTKCodeSnippet>
+
+<RTKCodeSnippet id={["web-web-components", "web-react", "web-angular"]}>
+
+The control switches between `ACTIVE_GRID` and `PAGINATED` for the user. The following table shows what each action does:
+
+| Current state             | User action      | Result                                    |
+| ------------------------- | ---------------- | ----------------------------------------- |
+| `ACTIVE_GRID`             | Selects next     | Switches to `PAGINATED` and shows page 1. |
+| `PAGINATED`, any page     | Selects next     | Shows the next page, until the last page. |
+| `PAGINATED`, after page 1 | Selects previous | Shows the previous page.                  |
+| `PAGINATED`, page 1       | Selects previous | Switches back to `ACTIVE_GRID`.           |
+
+The label shows an automatic layout icon in `ACTIVE_GRID`. In `PAGINATED`, it shows the current page and the number of pages.
+
+The control appears only when the meeting has enough participants to fill more than one grid. It stays hidden in audio-only meetings.
+
+</RTKCodeSnippet>
+
+### In the default meeting UI
+
+<RTKCodeSnippet id="web-web-components">
+
+The `rtk-meeting` component already includes `rtk-grid-pagination` in its header. You do not need to add anything.
+
+</RTKCodeSnippet>
+
+<RTKCodeSnippet id="web-react">
+
+The `RtkMeeting` component already includes `RtkGridPagination` in its header. You do not need to add anything.
+
+</RTKCodeSnippet>
+
+<RTKCodeSnippet id="web-angular">
+
+The `rtk-meeting` component already includes `rtk-grid-pagination` in its header. You do not need to add anything.
+
+</RTKCodeSnippet>
+
+### In a custom UI
+
+<RTKCodeSnippet id="web-web-components">
+
+If you build your own UI, add `rtk-grid-pagination` inside `rtk-ui-provider`. Place it where you want the control to appear. It works together with any `rtk-grid` inside the same `rtk-ui-provider`.
+
+```html
+<rtk-ui-provider id="rtk-ui-provider">
+	<header>
+		<rtk-grid-pagination></rtk-grid-pagination>
+	</header>
+	<rtk-stage>
+		<rtk-grid></rtk-grid>
+	</rtk-stage>
+</rtk-ui-provider>
+```
+
+</RTKCodeSnippet>
+
+<RTKCodeSnippet id="web-react">
+
+If you build your own UI, add `RtkGridPagination` inside `RtkUiProvider`. Place it where you want the control to appear. It works together with any `RtkGrid` inside the same `RtkUiProvider`.
+
+```tsx
+import { useRealtimeKitMeeting } from "@cloudflare/realtimekit-react";
+import {
+	RtkGrid,
+	RtkGridPagination,
+	RtkStage,
+	RtkUiProvider,
+} from "@cloudflare/realtimekit-react-ui";
+
+export default function MyCustomUI() {
+	const { meeting } = useRealtimeKitMeeting();
+
+	return (
+		<RtkUiProvider meeting={meeting}>
+			<header>
+				<RtkGridPagination />
+			</header>
+			<RtkStage>
+				<RtkGrid />
+			</RtkStage>
+		</RtkUiProvider>
+	);
+}
+```
+
+</RTKCodeSnippet>
+
+<RTKCodeSnippet id="web-angular">
+
+If you build your own UI, add `rtk-grid-pagination` inside `rtk-ui-provider`. Place it where you want the control to appear. It works together with any `rtk-grid` inside the same `rtk-ui-provider`.
+
+```html
+<rtk-ui-provider [meeting]="meeting">
+	<header>
+		<rtk-grid-pagination></rtk-grid-pagination>
+	</header>
+	<rtk-stage>
+		<rtk-grid></rtk-grid>
+	</rtk-stage>
+</rtk-ui-provider>
+```
+
+</RTKCodeSnippet>
+
+<RTKCodeSnippet id={["web-web-components", "web-react", "web-angular"]}>
+
+For a complete header that includes this control, refer to [Add Custom Header](/realtime/realtimekit/humans/ui-kit/custom-header/).
+
+</RTKCodeSnippet>
+
+### Change how the control looks
+
+<RTKCodeSnippet id={["web-web-components", "web-react", "web-angular"]}>
+
+The control has three looks. Choose one with the `variant` property:
+
+| Variant   | Look                                                                                                           |
+| --------- | -------------------------------------------------------------------------------------------------------------- |
+| `rounded` | A compact pill with the page label between the two buttons. This is the default.                               |
+| `solid`   | The same layout as `rounded`, without the pill background.                                                     |
+| `grid`    | Large buttons on the left and right edges, and one dot for each page at the bottom. Made to sit over the grid. |
+
+</RTKCodeSnippet>
+
+<RTKCodeSnippet id="web-web-components">
+
+```html
+<rtk-grid-pagination variant="grid"></rtk-grid-pagination>
+```
+
+</RTKCodeSnippet>
+
+<RTKCodeSnippet id="web-react">
+
+```tsx
+<RtkGridPagination variant="grid" />;
+```
+
+</RTKCodeSnippet>
+
+<RTKCodeSnippet id="web-angular">
+
+```html
+<rtk-grid-pagination variant="grid"></rtk-grid-pagination>
+```
+
+</RTKCodeSnippet>
+
+## Start in a different view mode
+
+<RTKCodeSnippet id={["web-web-components", "web-react", "web-angular"]}>
+
+The UI Kit has no setting for the starting view mode. You set it in the Core SDK when you initialize the meeting, and the UI Kit components follow it.
+
+For example, if you start the meeting in `PAGINATED`, the grid shows page 1 and the page control shows the page numbers as soon as the user joins.
+
+To set the starting view mode, refer to [Set the initial view mode](/realtime/realtimekit/humans/core/view-modes/#set-the-initial-view-mode).
+
+</RTKCodeSnippet>
+
+## Change the view mode from your own controls
+
+<RTKCodeSnippet id={["web-web-components", "web-react", "web-angular"]}>
+
+You can change the view mode or the page from your own buttons with the Core SDK methods. The UI Kit components update by themselves, so you do not need to tell them about the change.
+
+For the methods, refer to [Change the view mode during a meeting](/realtime/realtimekit/humans/core/view-modes/#change-the-view-mode-during-a-meeting) and [Move between pages](/realtime/realtimekit/humans/core/view-modes/#move-between-pages).
+
+</RTKCodeSnippet>
+
+## Use manual mode with the UI Kit
+
+<RTKCodeSnippet id="web-web-components">
+
+In `MANUAL` mode, your app selects the participants with the Core SDK. `rtk-grid` shows whoever your app has selected, and it updates when your app selects or removes a participant.
+
+The UI Kit has no component that selects participants for you in this mode. Your app must call the Core SDK methods.
+
+Do not show `rtk-grid-pagination` in `MANUAL` mode. This control only knows `ACTIVE_GRID` and `PAGINATED`. If the user selects next, it switches the meeting to `PAGINATED`, and the SDK takes over the selection again.
+
+`rtk-meeting` shows `rtk-grid-pagination` in its header. For `MANUAL` mode, build your own UI with `rtk-ui-provider` and leave this control out.
+
+</RTKCodeSnippet>
+
+<RTKCodeSnippet id="web-react">
+
+In `MANUAL` mode, your app selects the participants with the Core SDK. `RtkGrid` shows whoever your app has selected, and it updates when your app selects or removes a participant.
+
+The UI Kit has no component that selects participants for you in this mode. Your app must call the Core SDK methods.
+
+Do not show `RtkGridPagination` in `MANUAL` mode. This control only knows `ACTIVE_GRID` and `PAGINATED`. If the user selects next, it switches the meeting to `PAGINATED`, and the SDK takes over the selection again.
+
+`RtkMeeting` shows `RtkGridPagination` in its header. For `MANUAL` mode, build your own UI with `RtkUiProvider` and leave this control out.
+
+</RTKCodeSnippet>
+
+<RTKCodeSnippet id="web-angular">
+
+In `MANUAL` mode, your app selects the participants with the Core SDK. `rtk-grid` shows whoever your app has selected, and it updates when your app selects or removes a participant.
+
+The UI Kit has no component that selects participants for you in this mode. Your app must call the Core SDK methods.
+
+Do not show `rtk-grid-pagination` in `MANUAL` mode. This control only knows `ACTIVE_GRID` and `PAGINATED`. If the user selects next, it switches the meeting to `PAGINATED`, and the SDK takes over the selection again.
+
+`rtk-meeting` shows `rtk-grid-pagination` in its header. For `MANUAL` mode, build your own UI with `rtk-ui-provider` and leave this control out.
+
+</RTKCodeSnippet>
+
+<RTKCodeSnippet id={["web-web-components", "web-react", "web-angular"]}>
+
+To select participants, refer to [Select participants in manual mode](/realtime/realtimekit/humans/core/view-modes/#select-participants-in-manual-mode). To build your own UI, refer to [Build Your Own UI](/realtime/realtimekit/humans/ui-kit/build-your-own-ui/).
+
+</RTKCodeSnippet>
+
+<RTKCodeSnippet id="web-web-components">
+
+For a complete app that uses manual mode with the UI Kit, refer to the [Web Components manual subscription example](https://github.com/cloudflare/realtimekit-web-examples/tree/main/html-examples/examples/manual-subscription).
+
+</RTKCodeSnippet>
+
+<RTKCodeSnippet id="web-react">
+
+For a complete app that uses manual mode with the UI Kit, refer to the [React manual subscription example](https://github.com/cloudflare/realtimekit-web-examples/tree/main/react-examples/examples/manual-subscription).
+
+</RTKCodeSnippet>
+
+<RTKCodeSnippet id="web-angular">
+
+For a complete app that uses manual mode with the UI Kit, refer to the [Angular manual subscription example](https://github.com/cloudflare/realtimekit-web-examples/tree/main/angular-examples/examples/manual-subscription).
+
+</RTKCodeSnippet>

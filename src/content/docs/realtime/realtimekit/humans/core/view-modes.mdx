@@ -1,0 +1,441 @@
+---
+pcx_content_type: concept
+title: View modes
+description: Learn what view modes are in the RealtimeKit Core SDK and how to choose which remote participants your app receives audio and video from.
+sidebar:
+  order: 19
+products:
+  - realtime
+---
+
+import RTKSDKSelector from "~/components/realtimekit/RTKSDKSelector/RTKSDKSelector.astro";
+import RTKCodeSnippet from "~/components/realtimekit/RTKCodeSnippet/RTKCodeSnippet.astro";
+
+A view mode is the rule that decides which remote participants your app receives audio and video from.
+
+A meeting can have more participants than fit on one screen. Receiving video from every participant also uses a lot of network and device resources. For this reason, the Core SDK does not receive media from everyone. It receives media only from a selected group of participants, and the view mode decides who is in that group.
+
+RealtimeKit supports three view modes:
+
+| View mode     | Who selects the participants   | How it works                                                                                      |
+| ------------- | ------------------------------ | ------------------------------------------------------------------------------------------------- |
+| `ACTIVE_GRID` | The SDK                        | The SDK selects participants for you, based on who is speaking. This is the default.              |
+| `PAGINATED`   | You, one page at a time        | The SDK splits participants into pages. Your app chooses which page to show.                      |
+| `MANUAL`      | You, one participant at a time | Your app chooses each participant and each kind of media. The SDK does not select anyone for you. |
+
+:::note[Prerequisites]
+This page assumes you have already initialized the SDK and know the participant maps. Refer to [Initialize Core SDK](/realtime/realtimekit/humans/core/) and [Participant Maps](/realtime/realtimekit/humans/core/remote-participants/#participant-maps).
+:::
+
+<RTKSDKSelector disabledPlatforms={["mobile"]} />
+
+<RTKCodeSnippet id={["web-react", "web-web-components", "web-angular"]}>
+
+## How view modes work
+
+Every remote participant in the meeting is in `meeting.participants.joined`. Being in this map does not mean that your app receives their media.
+
+The SDK keeps two more maps for the selected participants.
+
+The first map is `meeting.participants.videoSubscribed`. It holds the participants whose video your app receives. Use this map to draw your video grid. `meeting.participants.active` is the same map under another name.
+
+The second map is `meeting.participants.audioSubscribed`. It holds the participants whose audio your app receives.
+
+The view mode decides who is in these two maps. When the selection changes, the SDK updates the maps and starts or stops receiving media to match.
+
+The following table shows how each view mode fills the maps:
+
+| View mode     | `videoSubscribed`                                                                           | `audioSubscribed`                                                      |
+| ------------- | ------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| `ACTIVE_GRID` | Recent speakers and pinned participants first, then other participants, up to the grid size | Recent speakers, with a few more participants than the video grid      |
+| `PAGINATED`   | Participants on the current page, and pinned participants                                   | Recent speakers from the whole meeting, not only from the current page |
+| `MANUAL`      | Participants that your app subscribes to                                                    | Participants that your app subscribes to                               |
+
+The local participant is never in these maps. To show the local participant, use `meeting.self`.
+
+### Grid size
+
+The grid size is the largest number of participants that the SDK selects for video at one time. In `PAGINATED` mode, it is also the page size.
+
+The grid size comes from the [preset](/realtime/realtimekit/concepts/preset/) of the local participant. Read it from `meeting.participants.maxActiveParticipantsCount`. To change it, call `meeting.participants.setMaxActiveParticipantsCount()`.
+
+## Choose a view mode
+
+### `ACTIVE_GRID`
+
+Use `ACTIVE_GRID` when you want the SDK to do the work. This is the default, and it fits most meetings.
+
+The SDK follows who is speaking. When a participant who is not on the grid starts to speak, the SDK moves them into the grid in place of a participant who is not speaking. Your app only needs to draw the participants in `meeting.participants.videoSubscribed`.
+
+### `PAGINATED`
+
+Use `PAGINATED` when the meeting has more participants than the grid size and you want users to browse through all of them.
+
+The SDK splits the participants into numbered pages, starting at page 1. Your app chooses the page, and the SDK receives video only for the participants on that page. Speaking does not move a participant to another page. Your app still receives audio from recent speakers on other pages, so users can hear them.
+
+### `MANUAL`
+
+Use `MANUAL` when your app must decide exactly whose media it receives. For example, your app has its own layout rules, or it must receive only audio from some participants.
+
+In this mode, the SDK does not select anyone. Your app subscribes to and unsubscribes from each participant with SDK methods. Your app is also responsible for reacting when participants join, leave, or start to speak.
+
+## Set the initial view mode
+
+To start a meeting in a view mode other than `ACTIVE_GRID`, pass `viewMode` in the `defaults` option when you initialize the SDK.
+
+<RTKCodeSnippet id="web-react">
+
+```tsx
+import { useEffect } from "react";
+import { useRealtimeKitClient } from "@cloudflare/realtimekit-react";
+
+export default function App() {
+	const [meeting, initMeeting] = useRealtimeKitClient();
+
+	useEffect(() => {
+		initMeeting({
+			authToken: "<auth-token>",
+			defaults: {
+				viewMode: "PAGINATED",
+			},
+		});
+	}, []);
+
+	return <div>Your meeting component comes here</div>;
+}
+```
+
+</RTKCodeSnippet>
+
+<RTKCodeSnippet id="web-web-components">
+
+```js
+const meeting = await RealtimeKitClient.init({
+	authToken: "<auth-token>",
+	defaults: {
+		viewMode: "PAGINATED",
+	},
+});
+```
+
+</RTKCodeSnippet>
+
+<RTKCodeSnippet id="web-angular">
+
+```ts
+import { Component, OnInit } from "@angular/core";
+import RealtimeKitClient from "@cloudflare/realtimekit";
+
+@Component({
+	selector: "app-meeting",
+	template: `<div>Your meeting component comes here</div>`,
+})
+export class MeetingComponent implements OnInit {
+	meeting: RealtimeKitClient;
+
+	async ngOnInit() {
+		this.meeting = await RealtimeKitClient.init({
+			authToken: "<auth-token>",
+			defaults: {
+				viewMode: "PAGINATED",
+			},
+		});
+	}
+}
+```
+
+</RTKCodeSnippet>
+
+The value that you pass is only the starting view mode. Your app can change the view mode at any time after initialization.
+
+If you pass a value that is not one of the three view modes, initialization fails with [error code `1207`](/realtime/realtimekit/humans/core/error-codes/#error-code-1207).
+
+## Change the view mode during a meeting
+
+To change the view mode, call `meeting.participants.setViewMode()` with the new view mode.
+
+<RTKCodeSnippet id="web-react">
+
+```tsx
+import { useRealtimeKitMeeting } from "@cloudflare/realtimekit-react";
+
+function ViewModeButtons() {
+	const { meeting } = useRealtimeKitMeeting();
+
+	return (
+		<>
+			<button onClick={() => meeting.participants.setViewMode("ACTIVE_GRID")}>
+				Active grid
+			</button>
+			<button onClick={() => meeting.participants.setViewMode("PAGINATED")}>
+				Pages
+			</button>
+		</>
+	);
+}
+```
+
+</RTKCodeSnippet>
+
+<RTKCodeSnippet id={["web-web-components", "web-angular"]}>
+
+```js
+// Let the SDK select participants
+await meeting.participants.setViewMode("ACTIVE_GRID");
+
+// Show participants in pages
+await meeting.participants.setViewMode("PAGINATED");
+
+// Select participants yourself
+await meeting.participants.setViewMode("MANUAL");
+```
+
+</RTKCodeSnippet>
+
+When you switch to `PAGINATED`, the SDK starts at page 1.
+
+If the meeting is already in the view mode that you pass, the SDK does nothing.
+
+## Read the current view mode
+
+<RTKCodeSnippet id="web-react">
+
+To read the view mode and the page values, use the `useRealtimeKitSelector` hook. Your component renders again when a value changes.
+
+```tsx
+import { useRealtimeKitSelector } from "@cloudflare/realtimekit-react";
+
+function ViewModeLabel() {
+	const viewMode = useRealtimeKitSelector((m) => m.participants.viewMode);
+	const currentPage = useRealtimeKitSelector((m) => m.participants.currentPage);
+	const pageCount = useRealtimeKitSelector((m) => m.participants.pageCount);
+
+	if (viewMode !== "PAGINATED") {
+		return <span>{viewMode}</span>;
+	}
+
+	return (
+		<span>
+			Page {currentPage} of {pageCount}
+		</span>
+	);
+}
+```
+
+</RTKCodeSnippet>
+
+<RTKCodeSnippet id={["web-web-components", "web-angular"]}>
+
+To read the view mode and the page values, use the following properties:
+
+```js
+// "ACTIVE_GRID", "PAGINATED", or "MANUAL"
+const viewMode = meeting.participants.viewMode;
+
+// Current page in PAGINATED mode. 0 in the other modes.
+const currentPage = meeting.participants.currentPage;
+
+// Number of pages in PAGINATED mode. 0 in the other modes.
+const pageCount = meeting.participants.pageCount;
+```
+
+</RTKCodeSnippet>
+
+## Move between pages
+
+In `PAGINATED` mode, call `meeting.participants.setPage()` to choose the page. Pass a page number from 1 to `meeting.participants.pageCount`.
+
+<RTKCodeSnippet id="web-react">
+
+```tsx
+import {
+	useRealtimeKitMeeting,
+	useRealtimeKitSelector,
+} from "@cloudflare/realtimekit-react";
+
+function PageButtons() {
+	const { meeting } = useRealtimeKitMeeting();
+	const currentPage = useRealtimeKitSelector((m) => m.participants.currentPage);
+	const pageCount = useRealtimeKitSelector((m) => m.participants.pageCount);
+
+	return (
+		<>
+			<button
+				disabled={currentPage <= 1}
+				onClick={() => meeting.participants.setPage(currentPage - 1)}
+			>
+				Previous
+			</button>
+			<button
+				disabled={currentPage >= pageCount}
+				onClick={() => meeting.participants.setPage(currentPage + 1)}
+			>
+				Next
+			</button>
+		</>
+	);
+}
+```
+
+</RTKCodeSnippet>
+
+<RTKCodeSnippet id={["web-web-components", "web-angular"]}>
+
+```js
+const { currentPage, pageCount } = meeting.participants;
+
+// Go to the next page
+if (currentPage < pageCount) {
+	await meeting.participants.setPage(currentPage + 1);
+}
+
+// Go to the previous page
+if (currentPage > 1) {
+	await meeting.participants.setPage(currentPage - 1);
+}
+```
+
+</RTKCodeSnippet>
+
+Keep the following in mind:
+
+- `setPage()` does nothing in `ACTIVE_GRID` and `MANUAL` modes.
+- The number of pages changes when participants join or leave. Read `pageCount` again before you draw your page controls.
+- If participants leave and the current page no longer exists, the SDK moves to the last page that exists. The view mode stays `PAGINATED`.
+
+## Select participants in manual mode
+
+In `MANUAL` mode, your app selects participants with two methods:
+
+- `meeting.participants.subscribe(peerIds, kinds)` starts to receive media from the participants.
+- `meeting.participants.unsubscribe(peerIds, kinds)` stops receiving media from the participants.
+
+Both methods take a list of peer IDs and an optional list of media kinds.
+
+A peer ID is the `id` field of a participant in `meeting.participants.joined`. Do not pass the user ID or the custom participant ID of the participant.
+
+The following table lists the media kinds:
+
+| Kind               | Media                    |
+| ------------------ | ------------------------ |
+| `audio`            | Microphone audio         |
+| `video`            | Camera video             |
+| `screenshareAudio` | Audio of a shared screen |
+| `screenshareVideo` | Video of a shared screen |
+
+If you do not pass the kinds, the method applies to all four.
+
+<RTKCodeSnippet id="web-react">
+
+The following example shows buttons for one participant. Pass the `id` of the participant as `peerId`.
+
+```tsx
+import { useRealtimeKitMeeting } from "@cloudflare/realtimekit-react";
+
+// peerId is the id field of a participant in meeting.participants.joined
+function SubscribeButtons({ peerId }: { peerId: string }) {
+	const { meeting } = useRealtimeKitMeeting();
+
+	const receiveEverything = () => meeting.participants.subscribe([peerId]);
+
+	const receiveAudioOnly = async () => {
+		await meeting.participants.subscribe([peerId], ["audio"]);
+		await meeting.participants.unsubscribe(
+			[peerId],
+			["video", "screenshareVideo"],
+		);
+	};
+
+	const receiveNothing = () => meeting.participants.unsubscribe([peerId]);
+
+	return (
+		<>
+			<button onClick={receiveEverything}>Audio and video</button>
+			<button onClick={receiveAudioOnly}>Audio only</button>
+			<button onClick={receiveNothing}>Nothing</button>
+		</>
+	);
+}
+```
+
+For a complete app that uses manual mode, refer to the [React manual subscription example](https://github.com/cloudflare/realtimekit-web-examples/tree/main/react-examples/examples/manual-subscription).
+
+</RTKCodeSnippet>
+
+<RTKCodeSnippet id={["web-web-components", "web-angular"]}>
+
+The following example takes three participants from `meeting.participants.joined` and passes the `id` of each one as the peer ID.
+
+```js
+await meeting.participants.setViewMode("MANUAL");
+
+// Each participant in the joined map has an id field. This is the peer ID.
+const [first, second, third] = meeting.participants.joined.toArray();
+
+// Receive all media from two participants
+await meeting.participants.subscribe([first.id, second.id]);
+
+// Receive only microphone audio from a third participant
+await meeting.participants.subscribe([third.id], ["audio"]);
+
+// Stop receiving camera video from the first participant
+await meeting.participants.unsubscribe([first.id], ["video"]);
+
+// Stop receiving all media from the second participant
+await meeting.participants.unsubscribe([second.id]);
+```
+
+</RTKCodeSnippet>
+
+<RTKCodeSnippet id="web-web-components">
+
+For a complete app that uses manual mode, refer to the [Web Components manual subscription example](https://github.com/cloudflare/realtimekit-web-examples/tree/main/html-examples/examples/manual-subscription).
+
+</RTKCodeSnippet>
+
+<RTKCodeSnippet id="web-angular">
+
+For a complete app that uses manual mode, refer to the [Angular manual subscription example](https://github.com/cloudflare/realtimekit-web-examples/tree/main/angular-examples/examples/manual-subscription).
+
+</RTKCodeSnippet>
+
+These methods update `meeting.participants.videoSubscribed` and `meeting.participants.audioSubscribed`. The SDK then starts or stops receiving the media. Draw your grid from these maps, the same as in the other view modes.
+
+Keep the following in mind:
+
+- Both methods work only in `MANUAL` mode. In the other modes, they fail with [error code `1206`](/realtime/realtimekit/humans/core/error-codes/#error-code-1206).
+- When you switch to `MANUAL` during a meeting, the participants who are selected at that moment stay selected. From then on, the SDK only removes participants who leave the meeting.
+- The SDK does not select participants who join later. Listen for new participants on `meeting.participants.joined`, and subscribe to the ones that you want.
+- A participant stays in `videoSubscribed` while your app receives their camera video or their screen share video. The same applies to `audioSubscribed` for the two audio kinds.
+
+## Listen for changes
+
+The SDK emits events when the view mode, the page, or the selected participants change. Use them to keep your UI up to date.
+
+The following table lists the events that relate to view modes:
+
+| Event               | Emitted on                                                                        | When                                                     |
+| ------------------- | --------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| `viewModeChanged`   | `meeting.participants`                                                            | The view mode changes.                                   |
+| `pageChanged`       | `meeting.participants`                                                            | The page changes in `PAGINATED` mode.                    |
+| `participantJoined` | `meeting.participants.videoSubscribed` and `meeting.participants.audioSubscribed` | A participant is added to the map.                       |
+| `participantLeft`   | `meeting.participants.videoSubscribed` and `meeting.participants.audioSubscribed` | A participant is removed from the map.                   |
+| `videoUpdate`       | Each participant, and each map that contains the participant                      | The camera video of the participant turns on or off.     |
+| `audioUpdate`       | Each participant, and each map that contains the participant                      | The microphone audio of the participant turns on or off. |
+| `screenShareUpdate` | Each participant, and each map that contains the participant                      | The screen share of the participant starts or stops.     |
+
+The SDK does not emit `viewModeChanged` for the initial view mode that you set at initialization.
+
+For code examples of each event, refer to [Remote participant events](/realtime/realtimekit/humans/core/remote-participants/events/).
+
+## View modes and reconnects
+
+The SDK keeps the current view mode when the connection drops and comes back. It does not go back to the initial view mode.
+
+In `PAGINATED` mode, the SDK also keeps the current page. If that page no longer exists after the reconnect, the SDK moves to the last page that exists.
+
+## Use view modes with the UI Kit
+
+The UI Kit components read the view mode from the Core SDK and update by themselves. For the components that show and change the view mode, refer to [UI Kit view modes](/realtime/realtimekit/humans/ui-kit/view-modes/).
+
+</RTKCodeSnippet>
