@@ -9,7 +9,12 @@ products:
   - workers
 ---
 
-import { WranglerConfig, TypeScriptExample } from "~/components";
+import {
+	CliVariant,
+	CliVariants,
+	TypeScriptExample,
+	WranglerConfig,
+} from "~/components";
 
 A [binding](/workers/runtime-apis/bindings/) connects your [Worker](/workers/) to external resources on the Developer Platform, like [Images](/images/), [R2 buckets](/r2/buckets/), or [KV namespaces](/kv/concepts/kv-namespaces/).
 
@@ -21,7 +26,18 @@ With the Images binding, you can:
 - Resize an image, overlay a watermark, then resize the combined output into a final result — all in a single chain of operations.
 - Control the order of operations for optimization parameters. When you use the URL interface, the optimization parameters follow a fixed order of operations.
 
+<CliVariants>
+<CliVariant cli="wrangler">
+
 Bindings can be configured in the Cloudflare dashboard for your Worker or in the Wrangler configuration file in your project's directory.
+
+</CliVariant>
+<CliVariant cli="cf">
+
+Bindings can be configured in the Cloudflare dashboard for your Worker or in [`cloudflare.config.ts`](/cf/projects/cloudflare-config/) in your project's directory.
+
+</CliVariant>
+</CliVariants>
 
 :::note[Billing]
 
@@ -35,11 +51,38 @@ Refer to [Images pricing](/images/pricing/) for more information about billing.
 
 The Images binding is enabled on a per-Worker basis.
 
+<CliVariants>
+<CliVariant cli="wrangler">
+
 You can define variables in the Wrangler configuration file of your Worker project's directory. These variables are bound to external resources at runtime, and you can then interact with them through this variable.
 
 To bind Images to your Worker, add the following to the end of your Wrangler configuration file:
 
-<WranglerConfig>
+</CliVariant>
+<CliVariant cli="cf">
+
+You can define bindings in [`cloudflare.config.ts`](/cf/projects/cloudflare-config/) in your Worker project's directory. These bindings connect to external resources at runtime and are exposed on `env`.
+
+To bind Images to your Worker, add `bindings.images()` to `worker.env` in `cloudflare.config.ts`:
+
+</CliVariant>
+</CliVariants>
+
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "my-worker",
+		compatibilityDate: "$today",
+		entrypoint,
+		env: {
+			IMAGES: bindings.images(), // available in your Worker on env.IMAGES
+		},
+	},
+});`}
+>
 
 ```jsonc
 {
@@ -61,9 +104,34 @@ An operation starts with a source method — `.input()` for an image or `.text()
 
 Responses from the Images binding are not automatically cached. Every uncached call performs a full decode and re-encode of the source image, which adds unnecessary latency to every request.
 
+<CliVariants>
+<CliVariant cli="wrangler">
+
 We strongly recommend enabling [Workers Cache](/workers/cache/) so that repeat requests are served from cache without re-running your Worker or re-transforming the image. Add the following to your Wrangler configuration file:
 
-<WranglerConfig>
+</CliVariant>
+<CliVariant cli="cf">
+
+We strongly recommend enabling [Workers Cache](/workers/cache/) so that repeat requests are served from cache without re-running your Worker or re-transforming the image. Enable `cache` in `cloudflare.config.ts`:
+
+</CliVariant>
+</CliVariants>
+
+<WranglerConfig
+	cfConfig={`import { defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "my-worker",
+		compatibilityDate: "$today",
+		entrypoint,
+		cache: {
+			enabled: true,
+		},
+	},
+});`}
+>
 
 ```jsonc
 {
@@ -227,6 +295,9 @@ Outputs information about the image, such as `format`, `fileSize`, `width`, and 
 
 ## Interact with your Images binding locally
 
+<CliVariants>
+<CliVariant cli="wrangler">
+
 You can use the Images API in local development through [Wrangler](/workers/wrangler/install-and-update/). The local simulator does not incur usage charges.
 
 Wrangler supports two different versions of the Images API:
@@ -236,7 +307,7 @@ Wrangler supports two different versions of the Images API:
 
 To test the low-fidelity version of Images, you can run `wrangler dev`:
 
-```txt
+```sh
 npx wrangler dev
 ```
 
@@ -244,8 +315,53 @@ The local simulator supports `.info()` and transformations such as resizing and 
 
 To test the full Images API while running your Worker locally, set `remote: true` on the Images binding in your Wrangler configuration. To run both your Worker and the binding on Cloudflare, use `wrangler dev --remote`:
 
-```txt
+```sh
 npx wrangler dev --remote
 ```
+
+</CliVariant>
+<CliVariant cli="cf">
+
+You can use the Images API in local development through the [Cloudflare CLI (`cf`)](/cf/). The local simulator does not incur usage charges.
+
+Local development supports two versions of the Images API:
+
+- A high-fidelity remote version that supports all features available through the Images API. This is the same version that Cloudflare runs globally in production.
+- A low-fidelity offline version that supports only a subset of features, such as resizing and rotation.
+
+To test the low-fidelity offline version, run:
+
+```sh
+cf dev
+```
+
+The local simulator supports `.info()` and transformations such as resizing and rotation. When resizing, you can also set `fit`, `gravity`, and `background`. Use `format` to choose the output format.
+
+To test the full Images API while running your Worker locally, set `dev: { remote: true }` on `bindings.images()` in `cloudflare.config.ts`:
+
+```ts title="cloudflare.config.ts"
+import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "my-worker",
+		compatibilityDate: "<COMPATIBILITY_DATE>",
+		entrypoint,
+		env: {
+			IMAGES: bindings.images({ dev: { remote: true } }),
+		},
+	},
+});
+```
+
+Then start the local development server:
+
+```sh
+cf dev
+```
+
+</CliVariant>
+</CliVariants>
 
 When testing with the [Workers Vitest integration](/workers/testing/vitest-integration/), the low-fidelity offline version is used by default, to avoid hitting the Cloudflare API in tests.
