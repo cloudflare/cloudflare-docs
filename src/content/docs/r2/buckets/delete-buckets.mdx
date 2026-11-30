@@ -14,7 +14,7 @@ To delete an R2 bucket, you must first remove all objects from it. Once the buck
 
 ## Empty a bucket
 
-Emptying a bucket deletes every object inside it. The bucket itself and its configuration (lifecycle rules, CORS, event notifications, custom domains) are preserved.
+Emptying a bucket deletes the objects inside it without deleting the bucket itself.
 
 Objects removed during this process cannot be recovered. If your bucket has [bucket lock rules](/r2/buckets/bucket-locks/), you must remove them before emptying the bucket.
 
@@ -75,29 +75,55 @@ For the full list of lifecycle commands, refer to [R2 CLI commands](/r2/referenc
 </CliVariant>
 <CliVariant cli="cf">
 
-Add a lifecycle rule that expires all objects after 1 day using [`cf r2 buckets lifecycle update`](/r2/reference/cli-commands/#cf-r2-buckets-lifecycle-update):
+[`cf r2 buckets lifecycle update`](/r2/reference/cli-commands/#cf-r2-buckets-lifecycle-update) replaces the entire ruleset. To keep your existing rules, including the default rule that aborts incomplete multipart uploads, start by saving the current rules to a file:
 
 ```sh
-cf r2 buckets lifecycle update <BUCKET_NAME> \
-  --rules '[{"id":"expire-all","enabled":true,"conditions":{"prefix":""},"deleteObjectsTransition":{"condition":{"type":"Age","maxAge":86400}}}]'
+cf r2 buckets lifecycle get <BUCKET_NAME> > lifecycle.json
 ```
 
-After the bucket is empty, clear the lifecycle rules:
+Add the following rule to the `rules` array in `lifecycle.json` without removing any existing rules. If `expire-all` is already in use, choose a different ID.
+
+```json
+{
+  "id": "expire-all",
+  "enabled": true,
+  "conditions": { "prefix": "" },
+  "deleteObjectsTransition": {
+    "condition": { "type": "Age", "maxAge": 86400 }
+  }
+}
+```
+
+Apply the complete ruleset:
 
 ```sh
-cf r2 buckets lifecycle update <BUCKET_NAME> --rules '[]'
+cf r2 buckets lifecycle update <BUCKET_NAME> --body @lifecycle.json
 ```
 
-You can also submit a background delete job directly with [`cf r2 buckets jobs create`](/r2/reference/cli-commands/#cf-r2-buckets-jobs-create):
-
-```sh
-cf r2 buckets jobs create <BUCKET_NAME> --job-type prefixDelete --prefix ""
-```
+After the bucket is empty, fetch the current rules again. Remove only the temporary rule from the file, then run the update command again with all remaining rules.
 
 </CliVariant>
 </CliVariants>
 
 You can also configure lifecycle rules using the S3 API or the dashboard. For more information, refer to [Object lifecycles](/r2/buckets/object-lifecycles/).
+
+### Background delete job
+
+If the bucket has event notifications configured, the job fails with HTTP `409` (error code `10083`). To keep the notification rules, [delete the objects in batches](#other-approaches) instead.
+
+Before starting the job, stop writes to the bucket and abort any in-progress multipart uploads. Do not resume writes or start new uploads while the job is running. Then submit the job with [`cf r2 buckets jobs create`](/r2/reference/cli-commands/#cf-r2-buckets-jobs-create):
+
+```sh
+cf r2 buckets jobs create <BUCKET_NAME> --job-type prefixDelete --prefix ""
+```
+
+Use the returned job ID to check its status:
+
+```sh
+cf r2 buckets jobs get <JOB_ID> --bucket-name <BUCKET_NAME>
+```
+
+Wait for the job to complete successfully before deleting the bucket.
 
 ### Other approaches
 
