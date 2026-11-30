@@ -9,6 +9,8 @@ Workers VPC uses the following account roles:
 - `Connectivity Directory Bind` to list, read, and bind VPC Services in Workers.
 - `Connectivity Directory Admin` to create, update, and delete VPC Services, and bind directly to tunnels through a VPC Network binding.
 
+To upload or delete custom CA and client certificates for VPC Services (via the dashboard, `wrangler cert`, or `/accounts/{account_id}/mtls_certificates`), you also need the **Account: SSL and Certificates Edit** [API token permission](/fundamentals/api/reference/permissions/) (or an account role with SSL and Certificates write access).
+
 For role definitions, refer to [Roles](/fundamentals/manage-members/roles/#account-scoped-roles).
 
 If your roles were recently updated and commands are still failing, refresh Wrangler authentication:
