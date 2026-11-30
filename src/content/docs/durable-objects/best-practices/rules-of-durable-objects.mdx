@@ -674,9 +674,9 @@ export class ChatRoom extends DurableObject<Env> {
 
 ### Understand how input and output gates work
 
-While Durable Objects are single-threaded, JavaScript's `async`/`await` can allow multiple requests to interleave execution while a request waits for the result of an asynchronous operation. Cloudflare's runtime uses **input gates** and **output gates** to prevent data races and ensure correctness by default.
+Durable Objects run JavaScript on one thread, but another event can run while a handler waits for an asynchronous operation. The runtime uses **input gates** and **output gates** to protect storage operations.
 
-**Input gates** block new events (incoming requests, fetch responses) while synchronous JavaScript execution is in progress. Awaiting async operations like `fetch()` or KV storage methods opens the input gate, allowing other requests to interleave. However, storage operations provide special protection:
+Synchronous SQLite calls (`ctx.storage.sql.exec()` and `ctx.storage.kv`) do not yield to other events. By default, an **input gate** also prevents other events from interleaving across asynchronous `ctx.storage` key-value and alarm operations unless you pass `allowConcurrency: true`. Waiting for external I/O (such as `fetch()`, R2, Workers KV, or Queues) does not hold the gate closed, and neither do `ctx.storage.sync()` or PITR bookmark methods. The counter in this example relies on the input gate to keep another request from reading the old count before the first request writes the new count:
 
 <TypeScriptExample filename="index.ts">
 ```ts
@@ -699,7 +699,7 @@ export class Counter extends DurableObject<Env> {
 ```
 </TypeScriptExample>
 
-**Output gates** hold outgoing network messages (responses, fetch requests) until pending storage writes complete. This ensures clients never see confirmation of data that has not been persisted:
+By default, **output gates** hold outgoing network messages, such as responses and fetch requests, until pending storage writes complete. This keeps the instance from confirming a write before storage commits it:
 
 <TypeScriptExample filename="index.ts">
 ```ts
@@ -728,7 +728,7 @@ export class ChatRoom extends DurableObject<Env> {
 ```
 </TypeScriptExample>
 
-**Write coalescing:** Multiple storage writes without intervening `await` calls are automatically batched into a single atomic implicit transaction:
+**Write coalescing:** The runtime batches consecutive storage writes with no intervening `await` into a single implicit commit. However, batching does not roll back earlier writes if a later statement throws, and an external `await` splits writes into separate commits. Use `transactionSync()` when multiple SQLite statements must succeed or roll back together:
 
 <TypeScriptExample filename="index.ts">
 ```ts
@@ -739,46 +739,59 @@ export interface Env {
 }
 
 export class Account extends DurableObject<Env> {
-	async transfer(fromId: string, toId: string, amount: number) {
-		// ✅ Good: These writes are coalesced into one atomic transaction
+	// ✅ Good: transactionSync() rolls back all three writes if any statement throws
+	transfer(fromId: string, toId: string, amount: number) {
+		this.ctx.storage.transactionSync(() => {
+			this.ctx.storage.sql.exec(
+				"UPDATE accounts SET balance = balance - ? WHERE id = ?",
+				amount,
+				fromId,
+			);
+			this.ctx.storage.sql.exec(
+				"UPDATE accounts SET balance = balance + ? WHERE id = ?",
+				amount,
+				toId,
+			);
+			this.ctx.storage.sql.exec(
+				"INSERT INTO transfers (from_id, to_id, amount, created_at) VALUES (?, ?, ?, ?)",
+				fromId,
+				toId,
+				amount,
+				Date.now(),
+			);
+		});
+	}
+
+	// 🔴 Bad: without transactionSync(), an error on a later statement does not roll back earlier writes
+	transferWithoutTransaction(fromId: string, toId: string, amount: number) {
 		this.ctx.storage.sql.exec(
 			"UPDATE accounts SET balance = balance - ? WHERE id = ?",
 			amount,
-			fromId
+			fromId,
 		);
+		// If the next statement throws (for example, a constraint error),
+		// the debit still commits when the turn ends
 		this.ctx.storage.sql.exec(
 			"UPDATE accounts SET balance = balance + ? WHERE id = ?",
 			amount,
-			toId
-		);
-		this.ctx.storage.sql.exec(
-			"INSERT INTO transfers (from_id, to_id, amount, created_at) VALUES (?, ?, ?, ?)",
-			fromId,
 			toId,
-			amount,
-			Date.now()
 		);
-		// All three writes commit together atomically
-	}
-
-	// 🔴 Bad: await on KV operations breaks coalescing
-	async transferBrokenKV(fromId: string, toId: string, amount: number) {
-		const fromBalance = (await this.ctx.storage.get<number>(`balance:${fromId}`)) ?? 0;
-		await this.ctx.storage.put(`balance:${fromId}`, fromBalance - amount);
-		// If the next write fails, the debit already committed!
-		const toBalance = (await this.ctx.storage.get<number>(`balance:${toId}`)) ?? 0;
-		await this.ctx.storage.put(`balance:${toId}`, toBalance + amount);
 	}
 }
 ```
-
 </TypeScriptExample>
 
-For more details, see [Durable Objects: Easy, Fast, Correct — Choose three](https://blog.cloudflare.com/durable-objects-easy-fast-correct-choose-three/) and the [glossary](/durable-objects/reference/glossary/).
+For more details, refer to [Durable Objects: Easy, Fast, Correct — Choose three](https://blog.cloudflare.com/durable-objects-easy-fast-correct-choose-three/) and the [glossary](/durable-objects/reference/glossary/).
 
 ### Avoid race conditions with non-storage I/O
 
-Input gates only protect during storage operations. Non-storage I/O like `fetch()` or writing to R2 allows other requests to interleave, which can cause race conditions:
+Waiting for external I/O such as `fetch()`, R2, Workers KV, or Queues does not hold the input gate closed. Unless something else holds the gate closed, other events can run on the same instance and change memory or storage before the handler resumes:
+
+- Concurrent `fetch()` requests and RPC method calls.
+- Incoming `webSocketMessage()`, `webSocketClose()`, and `webSocketError()` handlers, including another event on a WebSocket you accepted with [`acceptWebSocket()`](/durable-objects/api/state/#acceptwebsocket).
+- Scheduled `alarm()` invocations.
+
+The following example shows how awaiting `fetch()` can introduce a race condition:
 
 <TypeScriptExample filename="index.ts">
 ```ts
@@ -789,34 +802,134 @@ export interface Env {
 }
 
 export class Processor extends DurableObject<Env> {
-	// ⚠️ Potential race condition: fetch() allows interleaving
 	async processItem(id: string) {
 		const item = await this.ctx.storage.get<{ status: string }>(`item:${id}`);
 
-    	if (item?.status === "pending") {
-    		// During this fetch, other requests CAN execute and modify storage
-    		const result = await fetch("https://api.example.com/process");
+		if (item?.status === "pending") {
+			// During this fetch, concurrent requests, webSocketMessage(),
+			// or alarm() handlers can run and modify storage
+			await fetch("https://api.example.com/process");
 
-    		// Another request may have already processed this item!
-    		await this.ctx.storage.put(`item:${id}`, { status: "completed" });
-    	}
-    }
+			// Another handler may have already updated or deleted this item
+			await this.ctx.storage.put(`item:${id}`, { status: "completed" });
+		}
+	}
 }
-
 ```
 </TypeScriptExample>
 
-To handle this, use optimistic locking (check-and-set) patterns: read a version number before the external call, then verify it has not changed before writing.
+To keep state consistent across external I/O without blocking unrelated traffic, combine an in-memory per-key queue with a conditional SQLite update. Each piece solves a different part of the race:
 
-:::note
+**Per-key in-memory queue** prevents duplicate concurrent `fetch()` calls and preserves order for the same key on the current instance. To serialize `webSocketMessage()` handlers per connection, key `this.queues` by a connection ID or use a `Map<WebSocket, Promise<void>>`. Because the queue lives in memory, it only orders handlers that enqueue on the same key and does not survive eviction or reset. This example does not cap queue length, so add a limit if callers can enqueue work faster than you process it.
 
-With the legacy KV storage backend, use the [`transaction()`](/durable-objects/api/sqlite-storage-api/#transaction) method for atomic read-modify-write operations across async boundaries.
+**Conditional SQLite update** protects stored state when another handler (such as `alarm()`) mutates the row or when the instance resets mid-flight. Read the row `version` before the external call, then run one `UPDATE` that matches both `status` and `version`. Every code path that writes protected fields must assign a fresh `crypto.randomUUID()` version — including when deleting and recreating a row with the same ID — so a recreated row cannot collide with an older version.
 
+In this example, call `createItem(id)` to insert a pending row before calling `processItem(id)`:
+
+<TypeScriptExample filename="index.ts">
+```ts
+import { DurableObject } from "cloudflare:workers";
+
+export interface Env {
+	PROCESSOR: DurableObjectNamespace<Processor>;
+}
+
+type ItemRow = {
+	version: string;
+};
+
+export class Processor extends DurableObject<Env> {
+	private queues = new Map<string, Promise<void>>();
+
+	constructor(ctx: DurableObjectState, env: Env) {
+		super(ctx, env);
+
+		this.ctx.storage.sql.exec(`
+			CREATE TABLE IF NOT EXISTS items (
+				id TEXT PRIMARY KEY,
+				status TEXT NOT NULL,
+				version TEXT NOT NULL,
+				result TEXT
+			)
+		`);
+	}
+
+	createItem(id: string): void {
+		this.ctx.storage.sql.exec(
+			`INSERT INTO items (id, status, version)
+			 VALUES (?, 'pending', ?) ON CONFLICT(id) DO NOTHING`,
+			id,
+			crypto.randomUUID(),
+		);
+	}
+
+	private enqueue<T>(key: string, work: () => Promise<T>): Promise<T> {
+		const previous = this.queues.get(key) ?? Promise.resolve();
+		const result = previous.then(() => work());
+		const tail = result.then(
+			() => undefined,
+			() => undefined,
+		);
+		this.queues.set(key, tail);
+
+		tail.finally(() => {
+			if (this.queues.get(key) === tail) {
+				this.queues.delete(key);
+			}
+		});
+
+		return result;
+	}
+
+	async processItem(id: string): Promise<{ committed: boolean }> {
+		return this.enqueue(`item:${id}`, async () => {
+			const [snapshot] = this.ctx.storage.sql
+				.exec<ItemRow>(
+					"SELECT version FROM items WHERE id = ? AND status = 'pending'",
+					id,
+				)
+				.toArray();
+
+			if (!snapshot) {
+				return { committed: false };
+			}
+
+			const response = await fetch(
+				`https://api.example.com/items/${encodeURIComponent(id)}`,
+			);
+			if (!response.ok) {
+				await response.body?.cancel();
+				throw new Error(`Upstream request failed: ${response.status}`);
+			}
+			const payload = await response.text();
+
+			const updated = this.ctx.storage.sql
+				.exec<{ id: string }>(
+					`UPDATE items
+					 SET status = 'completed', version = ?, result = ?
+					 WHERE id = ? AND status = 'pending' AND version = ?
+					 RETURNING id`,
+					crypto.randomUUID(),
+					payload,
+					id,
+					snapshot.version,
+				)
+				.toArray();
+
+			return { committed: updated.length === 1 };
+		});
+	}
+}
+```
+</TypeScriptExample>
+
+:::note[External calls with side effects]
+In this example, the upstream `GET` request only reads data. A conditional SQLite update cannot undo an external write. If your external call mutates upstream state, persist an idempotency key before calling the service, reuse that key on retries, and verify that the upstream service honors it.
 :::
 
 ### Use `blockConcurrencyWhile()` sparingly
 
-The [`blockConcurrencyWhile()`](/durable-objects/api/state/#blockconcurrencywhile) method guarantees that no other events are processed until the provided callback completes, even if the callback performs asynchronous I/O. This is useful for operations that must be atomic, such as state initialization from storage in the constructor:
+[`blockConcurrencyWhile()`](/durable-objects/api/state/#blockconcurrencywhile) holds the input gate closed to unrelated events, even while its callback awaits work it starts. Synchronous SQLite initialization (`ctx.storage.sql.exec()` or `ctx.storage.kv`) in the constructor already runs before any events are delivered and does not need `blockConcurrencyWhile()`. Use `blockConcurrencyWhile()` for short constructor initialization that needs to `await` local storage:
 
 <TypeScriptExample filename="index.ts">
 ```ts
@@ -827,52 +940,38 @@ export interface Env {
 }
 
 export class ChatRoom extends DurableObject<Env> {
+	private topic = "General";
+
 	constructor(ctx: DurableObjectState, env: Env) {
 		super(ctx, env);
 
-		// ✅ Good: Use blockConcurrencyWhile for one-time initialization
 		ctx.blockConcurrencyWhile(async () => {
-			this.ctx.storage.sql.exec(`
-				CREATE TABLE IF NOT EXISTS messages (
-					id INTEGER PRIMARY KEY,
-					content TEXT
-				)
-			`);
+			this.topic = (await this.ctx.storage.get<string>("topic")) ?? "General";
 		});
 	}
 
-	// 🔴 Bad: Don't use blockConcurrencyWhile on every request
-	async sendMessageSlow(content: string) {
-		await this.ctx.blockConcurrencyWhile(async () => {
-			this.ctx.storage.sql.exec(
-				"INSERT INTO messages (content) VALUES (?)",
-				content
-			);
-		});
-		// If this takes ~5ms, you're limited to ~200 requests/second
-	}
-
-	// ✅ Good: Let output gates handle consistency
-	async sendMessageFast(content: string) {
-		this.ctx.storage.sql.exec(
-			"INSERT INTO messages (content) VALUES (?)",
-			content
-		);
-		// Output gate ensures write completes before response is sent
-		// Other requests can be processed concurrently
+	getTopic(): string {
+		return this.topic;
 	}
 }
 ```
 
 </TypeScriptExample>
 
-Because `blockConcurrencyWhile()` blocks _all_ concurrency unconditionally, it significantly reduces throughput. If each call takes ~5ms, that individual Durable Object is limited to approximately 200 requests/second. Reserve it for initialization and migrations, not regular request handling. For normal operations, rely on input/output gates and write coalescing instead.
+For several SQLite operations that must roll back together, use [`transactionSync()`](/durable-objects/api/sqlite-storage-api/#transactionsync). If you need [`transaction()`](/durable-objects/api/sqlite-storage-api/#transaction), which also works with the legacy KV storage backend, keep the callback short. It runs inside `blockConcurrencyWhile()`, so it holds the input gate closed across `await` and resets the instance if it times out after 30 seconds or deadlocks.
 
-For atomic read-modify-write operations during request handling, prefer [`transaction()`](/durable-objects/api/sqlite-storage-api/#transaction) over `blockConcurrencyWhile()`. Transactions provide atomicity for storage operations without blocking unrelated concurrent requests.
+The following table compares how Durable Objects concurrency and transaction mechanisms behave:
+
+| Mechanism                 | Blocks unrelated events                                                                           | Rolls back storage on throw | Resets instance on throw or timeout               | Typical use                                             |
+| ------------------------- | ------------------------------------------------------------------------------------------------- | --------------------------- | ------------------------------------------------- | ------------------------------------------------------- |
+| Input gate (default)      | Across async `ctx.storage` KV and alarm operations (not external I/O, `sync()`, or PITR)          | No                          | No                                                | Automatic protection for local storage operations       |
+| `transactionSync()`       | Runs synchronously without yielding                                                               | Yes                         | No                                                | Grouping multiple synchronous SQLite or `storage.kv` writes |
+| `transaction()`           | Yes, across `await`                                                                               | Yes                         | On 30-second timeout or deadlock (not on throw)   | Async storage transactions (including legacy KV)        |
+| `blockConcurrencyWhile()` | Yes, across `await`                                                                               | No                          | Yes (on throw, rejection, timeout, or deadlock)   | Short async constructor initialization from local storage |
 
 :::caution
 
-Using `blockConcurrencyWhile()` across I/O operations (such as `fetch()`, KV, R2, or other external API calls) is an anti-pattern. This is equivalent to holding a lock across I/O in other languages or concurrency frameworks — it blocks all other requests while waiting for slow external operations, severely degrading throughput. Keep `blockConcurrencyWhile()` callbacks fast and limited to local storage operations.
+Keep external I/O outside `blockConcurrencyWhile()` and `transaction()` callbacks. Otherwise, other requests, RPC calls, WebSocket messages, and alarms must wait on the external service, and a slow upstream call can trigger the 30-second timeout and reset the instance. For external I/O, use the [per-key queue and conditional update pattern](/durable-objects/best-practices/rules-of-durable-objects/#avoid-race-conditions-with-non-storage-io).
 
 :::
 
