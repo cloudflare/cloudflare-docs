@@ -47,7 +47,7 @@ Treat this token as a credential. Anyone with it can send email from any onboard
 
 ## Authentication
 
-Cloudflare's SMTP endpoint supports two SASL mechanisms, both defined by [RFC 4954](https://datatracker.ietf.org/doc/html/rfc4954):
+Cloudflare's SMTP endpoint supports two SASL mechanisms through the SMTP `AUTH` extension defined by [RFC 4954](https://datatracker.ietf.org/doc/html/rfc4954). Each mechanism has its own specification:
 
 - `AUTH PLAIN` — preferred. Single round trip, [RFC 4616](https://datatracker.ietf.org/doc/html/rfc4616).
 - `AUTH LOGIN` — legacy [draft-murchison-sasl-login](https://datatracker.ietf.org/doc/html/draft-murchison-sasl-login-00). Supported for compatibility with older clients.
