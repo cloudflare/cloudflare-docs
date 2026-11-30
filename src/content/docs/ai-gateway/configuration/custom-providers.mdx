@@ -544,33 +544,43 @@ curl https://gateway.ai.cloudflare.com/v1/{account_id}/{gateway_id}/custom-inter
 
 #### Example 4: Provider using OpenAI SDK with a custom base URL
 
-To call [CoreWeave Serverless Inference](https://docs.coreweave.com/products/inference/serverless/api-reference), [create and enable a custom provider](#create-a-custom-provider) with the slug `coreweave` and base URL `https://api.inference.wandb.ai`. Include CoreWeave's API version (`/v1`) in the SDK base URL.
+When using the OpenAI SDK to connect to a custom provider through AI Gateway, set the SDK's `base_url` to the gateway's provider-specific endpoint path (up to and including the API version prefix that your provider expects).
 
-Set `COREWEAVE_INFERENCE_API_KEY` to your CoreWeave Forge API key and `CF_AIG_TOKEN` to your [Cloudflare gateway token](/ai-gateway/configuration/authentication/). Set `CLOUDFLARE_ACCOUNT_ID` and `GATEWAY_ID` to the IDs for your gateway.
+**Configuration:**
 
-```python title="Call CoreWeave with the OpenAI Python SDK"
-import os
+- `slug`: `alt-provider`
+- `base_url`: `https://api.alt-provider.com`
 
+**Python (OpenAI SDK):**
+
+```python title="Using OpenAI SDK with a custom provider"
 from openai import OpenAI
 
-account_id = os.environ["CLOUDFLARE_ACCOUNT_ID"]
-gateway_id = os.environ["GATEWAY_ID"]
 client = OpenAI(
-    api_key=os.environ["COREWEAVE_INFERENCE_API_KEY"],
-    base_url=f"https://gateway.ai.cloudflare.com/v1/{account_id}/{gateway_id}/custom-coreweave/v1",
+    api_key="your-provider-api-key",
+    base_url="https://gateway.ai.cloudflare.com/v1/{account_id}/{gateway_id}/custom-alt-provider/v1",
     default_headers={
-        "cf-aig-authorization": f"Bearer {os.environ['CF_AIG_TOKEN']}",
+        "cf-aig-authorization": "Bearer {cf_aig_token}",
     },
 )
 
+# The SDK appends /chat/completions to the base_url automatically.
+# Final upstream URL: https://api.alt-provider.com/v1/chat/completions
 response = client.chat.completions.create(
-    model="meta-llama/Llama-3.1-8B-Instruct",
+    model="alt-model-v2",
     messages=[{"role": "user", "content": "Hello!"}],
 )
-print(response.choices[0].message.content)
 ```
 
-The SDK appends `/chat/completions`. AI Gateway forwards the request to `https://api.inference.wandb.ai/v1/chat/completions` with the original CoreWeave model ID.
+**URL mapping:**
+| Component | Value |
+|---|---|
+| SDK `base_url` | `https://gateway.ai.cloudflare.com/v1/{account_id}/{gateway_id}/custom-alt-provider/v1` |
+| SDK appends | `/chat/completions` |
+| Full gateway URL | `https://gateway.ai.cloudflare.com/v1/{account_id}/{gateway_id}/custom-alt-provider/v1/chat/completions` |
+| Provider `base_url` | `https://api.alt-provider.com` |
+| Provider path | `/v1/chat/completions` |
+| Upstream URL | `https://api.alt-provider.com/v1/chat/completions` |
 
 ## Common errors
 
