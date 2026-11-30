@@ -9,7 +9,7 @@ products:
 
 ---
 
-import { Tabs, TabItem } from "~/components";
+import { CliVariant, CliVariants, TabItem, Tabs } from "~/components";
 
 You can add watermarks to videos uploaded using the Stream API.
 
@@ -51,10 +51,18 @@ const watermark = await client.stream.watermarks.create({
 See the full Stream [REST API and SDK reference](/api/resources/stream/) for details on using REST API from external applications, with pre-generated SDK's for external TypeScript, Python, or Go applications.
 
 </TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+```sh
+cf stream watermarks create \
+	--file <PATH_TO_IMAGE> \
+	--name "marketing videos"
+```
+
+</TabItem>
 <TabItem label="Workers Binding API">
-	<Tabs>
-	<TabItem label="index.ts">
-```ts
+
+```ts title="src/index.ts"
 export default {
 	async fetch(request, env, ctx): Promise<Response> {
 		const response = await fetch("https://example.com/cloudflare.png");
@@ -66,27 +74,52 @@ export default {
 	},
 } satisfies ExportedHandler<{ STREAM: StreamBinding }>;
 ```
-	</TabItem>
-	<TabItem label="wrangler.jsonc">
-```json
+
+<CliVariants>
+<CliVariant cli="wrangler">
+
+```jsonc title="wrangler.jsonc"
 {
 	"$schema": "node_modules/wrangler/config-schema.json",
 	"name": "<ENTER_WORKER_NAME>",
 	"main": "src/index.ts",
 	"upload_source_maps": true,
-	"compatibility_date": "$today",
+	"compatibility_date": "<COMPATIBILITY_DATE>",
 	"observability": {
-		"enabled": true
+		"enabled": true,
 	},
 	"stream": {
-		"binding": "STREAM"
-	}
+		"binding": "STREAM",
+	},
 }
 ```
-	</TabItem>
-	</Tabs>
 
-See the full [Workers Stream binding API reference](/stream/manage-video-library/bindings/).
+</CliVariant>
+<CliVariant cli="cf">
+
+```ts title="cloudflare.config.ts"
+import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "<ENTER_WORKER_NAME>",
+		compatibilityDate: "<COMPATIBILITY_DATE>",
+		entrypoint,
+		observability: {
+			enabled: true,
+		},
+		env: {
+			STREAM: bindings.stream(),
+		},
+	},
+});
+```
+
+</CliVariant>
+</CliVariants>
+
+For more information, refer to the [Workers Stream binding API reference](/stream/manage-video-library/bindings/).
 
 </TabItem>
 </Tabs>
@@ -124,10 +157,18 @@ const video = await client.stream.copy.create({
 See the full Stream [REST API and SDK reference](/api/resources/stream/) for details on using REST API from external applications, with pre-generated SDK's for external TypeScript, Python, or Go applications.
 
 </TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+```sh
+cf stream videos copy \
+	--url "https://example.com/video.mp4" \
+	--watermark-uid "<WATERMARK_UID>"
+```
+
+</TabItem>
 <TabItem label="Workers Binding API">
-	<Tabs>
-	<TabItem label="index.ts">
-```ts
+
+```ts title="src/index.ts"
 export default {
 	async fetch(request, env, ctx): Promise<Response> {
 		const video = await env.STREAM.upload(
@@ -138,27 +179,52 @@ export default {
 	},
 } satisfies ExportedHandler<{ STREAM: StreamBinding }>;
 ```
-	</TabItem>
-	<TabItem label="wrangler.jsonc">
-```json
+
+<CliVariants>
+<CliVariant cli="wrangler">
+
+```jsonc title="wrangler.jsonc"
 {
 	"$schema": "node_modules/wrangler/config-schema.json",
 	"name": "<ENTER_WORKER_NAME>",
 	"main": "src/index.ts",
 	"upload_source_maps": true,
-	"compatibility_date": "$today",
+	"compatibility_date": "<COMPATIBILITY_DATE>",
 	"observability": {
-		"enabled": true
+		"enabled": true,
 	},
 	"stream": {
-		"binding": "STREAM"
-	}
+		"binding": "STREAM",
+	},
 }
 ```
-	</TabItem>
-	</Tabs>
 
-See the full [Workers Stream binding API reference](/stream/manage-video-library/bindings/).
+</CliVariant>
+<CliVariant cli="cf">
+
+```ts title="cloudflare.config.ts"
+import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "<ENTER_WORKER_NAME>",
+		compatibilityDate: "<COMPATIBILITY_DATE>",
+		entrypoint,
+		observability: {
+			enabled: true,
+		},
+		env: {
+			STREAM: bindings.stream(),
+		},
+	},
+});
+```
+
+</CliVariant>
+</CliVariants>
+
+For more information, refer to the [Workers Stream binding API reference](/stream/manage-video-library/bindings/).
 
 </TabItem>
 </Tabs>
@@ -252,10 +318,22 @@ const watermark = await client.stream.watermarks.create({
 See the full Stream [REST API and SDK reference](/api/resources/stream/) for details on using REST API from external applications, with pre-generated SDK's for external TypeScript, Python, or Go applications.
 
 </TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+```sh
+cf stream watermarks create \
+	--file <PATH_TO_IMAGE> \
+	--name "marketing videos" \
+	--opacity 1.0 \
+	--padding 0.05 \
+	--scale 0.15 \
+	--position upperRight
+```
+
+</TabItem>
 <TabItem label="Workers Binding API">
-	<Tabs>
-	<TabItem label="index.ts">
-```ts
+
+```ts title="src/index.ts"
 export default {
 	async fetch(request, env, ctx): Promise<Response> {
 		const response = await fetch("https://example.com/cloudflare.png");
@@ -271,27 +349,52 @@ export default {
 	},
 } satisfies ExportedHandler<{ STREAM: StreamBinding }>;
 ```
-	</TabItem>
-	<TabItem label="wrangler.jsonc">
-```json
+
+<CliVariants>
+<CliVariant cli="wrangler">
+
+```jsonc title="wrangler.jsonc"
 {
 	"$schema": "node_modules/wrangler/config-schema.json",
 	"name": "<ENTER_WORKER_NAME>",
 	"main": "src/index.ts",
 	"upload_source_maps": true,
-	"compatibility_date": "$today",
+	"compatibility_date": "<COMPATIBILITY_DATE>",
 	"observability": {
-		"enabled": true
+		"enabled": true,
 	},
 	"stream": {
-		"binding": "STREAM"
-	}
+		"binding": "STREAM",
+	},
 }
 ```
-	</TabItem>
-	</Tabs>
 
-See the full [Workers Stream binding API reference](/stream/manage-video-library/bindings/).
+</CliVariant>
+<CliVariant cli="cf">
+
+```ts title="cloudflare.config.ts"
+import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "<ENTER_WORKER_NAME>",
+		compatibilityDate: "<COMPATIBILITY_DATE>",
+		entrypoint,
+		observability: {
+			enabled: true,
+		},
+		env: {
+			STREAM: bindings.stream(),
+		},
+	},
+});
+```
+
+</CliVariant>
+</CliVariants>
+
+For more information, refer to the [Workers Stream binding API reference](/stream/manage-video-library/bindings/).
 
 </TabItem>
 </Tabs>
@@ -302,9 +405,8 @@ To specify a URL for upload, please send a POST request using `application/json`
 
 <Tabs>
 <TabItem label="Workers Binding API">
-	<Tabs>
-	<TabItem label="index.ts">
-```ts
+
+```ts title="src/index.ts"
 export default {
 	async fetch(request, env, ctx): Promise<Response> {
 		const watermark = await env.STREAM.watermarks.generate(
@@ -321,27 +423,65 @@ export default {
 	},
 } satisfies ExportedHandler<{ STREAM: StreamBinding }>;
 ```
-	</TabItem>
-	<TabItem label="wrangler.jsonc">
-```json
+
+<CliVariants>
+<CliVariant cli="wrangler">
+
+```jsonc title="wrangler.jsonc"
 {
 	"$schema": "node_modules/wrangler/config-schema.json",
 	"name": "<ENTER_WORKER_NAME>",
 	"main": "src/index.ts",
 	"upload_source_maps": true,
-	"compatibility_date": "$today",
+	"compatibility_date": "<COMPATIBILITY_DATE>",
 	"observability": {
-		"enabled": true
+		"enabled": true,
 	},
 	"stream": {
-		"binding": "STREAM"
-	}
+		"binding": "STREAM",
+	},
 }
 ```
-	</TabItem>
-	</Tabs>
 
-See the full [Workers Stream binding API reference](/stream/manage-video-library/bindings/).
+</CliVariant>
+<CliVariant cli="cf">
+
+```ts title="cloudflare.config.ts"
+import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "<ENTER_WORKER_NAME>",
+		compatibilityDate: "<COMPATIBILITY_DATE>",
+		entrypoint,
+		observability: {
+			enabled: true,
+		},
+		env: {
+			STREAM: bindings.stream(),
+		},
+	},
+});
+```
+
+</CliVariant>
+</CliVariants>
+
+For more information, refer to the [Workers Stream binding API reference](/stream/manage-video-library/bindings/).
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+```sh
+cf stream watermarks create \
+	--url "<URL_TO_IMAGE>" \
+	--name "marketing videos" \
+	--opacity 1.0 \
+	--padding 0.05 \
+	--scale 0.15 \
+	--position upperRight
+```
 
 </TabItem>
 <TabItem label="REST API">
@@ -426,9 +566,8 @@ Unfortunately, Stream does not currently support specifying watermark profile at
 
 <Tabs>
 <TabItem label="Workers Binding API">
-	<Tabs>
-	<TabItem label="index.ts">
-```ts
+
+```ts title="src/index.ts"
 export default {
 	async fetch(request, env, ctx): Promise<Response> {
 		const video = await env.STREAM.upload(
@@ -439,27 +578,61 @@ export default {
 	},
 } satisfies ExportedHandler<{ STREAM: StreamBinding }>;
 ```
-	</TabItem>
-	<TabItem label="wrangler.jsonc">
-```json
+
+<CliVariants>
+<CliVariant cli="wrangler">
+
+```jsonc title="wrangler.jsonc"
 {
 	"$schema": "node_modules/wrangler/config-schema.json",
 	"name": "<ENTER_WORKER_NAME>",
 	"main": "src/index.ts",
 	"upload_source_maps": true,
-	"compatibility_date": "$today",
+	"compatibility_date": "<COMPATIBILITY_DATE>",
 	"observability": {
-		"enabled": true
+		"enabled": true,
 	},
 	"stream": {
-		"binding": "STREAM"
-	}
+		"binding": "STREAM",
+	},
 }
 ```
-	</TabItem>
-	</Tabs>
 
-See the full [Workers Stream binding API reference](/stream/manage-video-library/bindings/).
+</CliVariant>
+<CliVariant cli="cf">
+
+```ts title="cloudflare.config.ts"
+import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "<ENTER_WORKER_NAME>",
+		compatibilityDate: "<COMPATIBILITY_DATE>",
+		entrypoint,
+		observability: {
+			enabled: true,
+		},
+		env: {
+			STREAM: bindings.stream(),
+		},
+	},
+});
+```
+
+</CliVariant>
+</CliVariants>
+
+For more information, refer to the [Workers Stream binding API reference](/stream/manage-video-library/bindings/).
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+```sh
+cf stream videos copy \
+	--url "<URL_TO_VIDEO>" \
+	--watermark-uid "<WATERMARK_UID>"
+```
 
 </TabItem>
 <TabItem label="REST API">
@@ -543,9 +716,8 @@ The video uploaded with the generated unique one-time URL will be watermarked wi
 
 <Tabs>
 <TabItem label="Workers Binding API">
-	<Tabs>
-	<TabItem label="index.ts">
-```ts
+
+```ts title="src/index.ts"
 export default {
 	async fetch(request, env, ctx): Promise<Response> {
 		const directUpload = await env.STREAM.createDirectUpload({
@@ -556,27 +728,60 @@ export default {
 	},
 } satisfies ExportedHandler<{ STREAM: StreamBinding }>;
 ```
-	</TabItem>
-	<TabItem label="wrangler.jsonc">
-```json
+
+<CliVariants>
+<CliVariant cli="wrangler">
+
+```jsonc title="wrangler.jsonc"
 {
 	"$schema": "node_modules/wrangler/config-schema.json",
 	"name": "<ENTER_WORKER_NAME>",
 	"main": "src/index.ts",
 	"upload_source_maps": true,
-	"compatibility_date": "$today",
+	"compatibility_date": "<COMPATIBILITY_DATE>",
 	"observability": {
-		"enabled": true
+		"enabled": true,
 	},
 	"stream": {
-		"binding": "STREAM"
-	}
+		"binding": "STREAM",
+	},
 }
 ```
-	</TabItem>
-	</Tabs>
 
-See the full [Workers Stream binding API reference](/stream/manage-video-library/bindings/).
+</CliVariant>
+<CliVariant cli="cf">
+
+```ts title="cloudflare.config.ts"
+import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "<ENTER_WORKER_NAME>",
+		compatibilityDate: "<COMPATIBILITY_DATE>",
+		entrypoint,
+		observability: {
+			enabled: true,
+		},
+		env: {
+			STREAM: bindings.stream(),
+		},
+	},
+});
+```
+
+</CliVariant>
+</CliVariants>
+
+For more information, refer to the [Workers Stream binding API reference](/stream/manage-video-library/bindings/).
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+```sh
+cf stream videos direct-upload create \
+	--body '{"maxDurationSeconds":3600,"watermark":{"uid":"<WATERMARK_UID>"}}'
+```
 
 </TabItem>
 <TabItem label="REST API">
@@ -653,9 +858,8 @@ To view a watermark profile that you created:
 
 <Tabs>
 <TabItem label="Workers Binding API">
-	<Tabs>
-	<TabItem label="index.ts">
-```ts
+
+```ts title="src/index.ts"
 export default {
 	async fetch(request, env, ctx): Promise<Response> {
 		const watermark = await env.STREAM.watermarks.get("<WATERMARK_UID>");
@@ -663,27 +867,59 @@ export default {
 	},
 } satisfies ExportedHandler<{ STREAM: StreamBinding }>;
 ```
-	</TabItem>
-	<TabItem label="wrangler.jsonc">
-```json
+
+<CliVariants>
+<CliVariant cli="wrangler">
+
+```jsonc title="wrangler.jsonc"
 {
 	"$schema": "node_modules/wrangler/config-schema.json",
 	"name": "<ENTER_WORKER_NAME>",
 	"main": "src/index.ts",
 	"upload_source_maps": true,
-	"compatibility_date": "$today",
+	"compatibility_date": "<COMPATIBILITY_DATE>",
 	"observability": {
-		"enabled": true
+		"enabled": true,
 	},
 	"stream": {
-		"binding": "STREAM"
-	}
+		"binding": "STREAM",
+	},
 }
 ```
-	</TabItem>
-	</Tabs>
 
-See the full [Workers Stream binding API reference](/stream/manage-video-library/bindings/).
+</CliVariant>
+<CliVariant cli="cf">
+
+```ts title="cloudflare.config.ts"
+import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "<ENTER_WORKER_NAME>",
+		compatibilityDate: "<COMPATIBILITY_DATE>",
+		entrypoint,
+		observability: {
+			enabled: true,
+		},
+		env: {
+			STREAM: bindings.stream(),
+		},
+	},
+});
+```
+
+</CliVariant>
+</CliVariants>
+
+For more information, refer to the [Workers Stream binding API reference](/stream/manage-video-library/bindings/).
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+```sh
+cf stream watermarks get <WATERMARK_UID>
+```
 
 </TabItem>
 <TabItem label="REST API">
@@ -744,9 +980,8 @@ To list watermark profiles that you created:
 
 <Tabs>
 <TabItem label="Workers Binding API">
-	<Tabs>
-	<TabItem label="index.ts">
-```ts
+
+```ts title="src/index.ts"
 export default {
 	async fetch(request, env, ctx): Promise<Response> {
 		const watermarks = await env.STREAM.watermarks.list();
@@ -754,27 +989,59 @@ export default {
 	},
 } satisfies ExportedHandler<{ STREAM: StreamBinding }>;
 ```
-	</TabItem>
-	<TabItem label="wrangler.jsonc">
-```json
+
+<CliVariants>
+<CliVariant cli="wrangler">
+
+```jsonc title="wrangler.jsonc"
 {
 	"$schema": "node_modules/wrangler/config-schema.json",
 	"name": "<ENTER_WORKER_NAME>",
 	"main": "src/index.ts",
 	"upload_source_maps": true,
-	"compatibility_date": "$today",
+	"compatibility_date": "<COMPATIBILITY_DATE>",
 	"observability": {
-		"enabled": true
+		"enabled": true,
 	},
 	"stream": {
-		"binding": "STREAM"
-	}
+		"binding": "STREAM",
+	},
 }
 ```
-	</TabItem>
-	</Tabs>
 
-See the full [Workers Stream binding API reference](/stream/manage-video-library/bindings/).
+</CliVariant>
+<CliVariant cli="cf">
+
+```ts title="cloudflare.config.ts"
+import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "<ENTER_WORKER_NAME>",
+		compatibilityDate: "<COMPATIBILITY_DATE>",
+		entrypoint,
+		observability: {
+			enabled: true,
+		},
+		env: {
+			STREAM: bindings.stream(),
+		},
+	},
+});
+```
+
+</CliVariant>
+</CliVariants>
+
+For more information, refer to the [Workers Stream binding API reference](/stream/manage-video-library/bindings/).
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+```sh
+cf stream watermarks list
+```
 
 </TabItem>
 <TabItem label="REST API">
@@ -843,15 +1110,14 @@ See the full Stream [REST API and SDK reference](/api/resources/stream/) for det
 }
 ```
 
-## Delete a  watermark profile
+## Delete a watermark profile
 
 To delete a watermark profile that you created:
 
 <Tabs>
 <TabItem label="Workers Binding API">
-	<Tabs>
-	<TabItem label="index.ts">
-```ts
+
+```ts title="src/index.ts"
 export default {
 	async fetch(request, env, ctx): Promise<Response> {
 		await env.STREAM.watermarks.delete("<WATERMARK_UID>");
@@ -859,27 +1125,59 @@ export default {
 	},
 } satisfies ExportedHandler<{ STREAM: StreamBinding }>;
 ```
-	</TabItem>
-	<TabItem label="wrangler.jsonc">
-```json
+
+<CliVariants>
+<CliVariant cli="wrangler">
+
+```jsonc title="wrangler.jsonc"
 {
 	"$schema": "node_modules/wrangler/config-schema.json",
 	"name": "<ENTER_WORKER_NAME>",
 	"main": "src/index.ts",
 	"upload_source_maps": true,
-	"compatibility_date": "$today",
+	"compatibility_date": "<COMPATIBILITY_DATE>",
 	"observability": {
-		"enabled": true
+		"enabled": true,
 	},
 	"stream": {
-		"binding": "STREAM"
-	}
+		"binding": "STREAM",
+	},
 }
 ```
-	</TabItem>
-	</Tabs>
 
-See the full [Workers Stream binding API reference](/stream/manage-video-library/bindings/).
+</CliVariant>
+<CliVariant cli="cf">
+
+```ts title="cloudflare.config.ts"
+import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "<ENTER_WORKER_NAME>",
+		compatibilityDate: "<COMPATIBILITY_DATE>",
+		entrypoint,
+		observability: {
+			enabled: true,
+		},
+		env: {
+			STREAM: bindings.stream(),
+		},
+	},
+});
+```
+
+</CliVariant>
+</CliVariants>
+
+For more information, refer to the [Workers Stream binding API reference](/stream/manage-video-library/bindings/).
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+```sh
+cf stream watermarks delete <WATERMARK_UID>
+```
 
 </TabItem>
 <TabItem label="REST API">
