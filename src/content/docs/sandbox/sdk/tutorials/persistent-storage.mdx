@@ -15,8 +15,6 @@ head:
 ---
 
 import {
-	CliVariant,
-	CliVariants,
 	Render,
 	PackageManagers,
 	TypeScriptExample,
@@ -50,6 +48,8 @@ You'll also need:
 
 ## 1. Create your project
 
+Create a project from the Wrangler-based Sandbox SDK 0.12 template:
+
 <PackageManagers
 	type="create"
 	pkg="cloudflare@latest"
@@ -62,42 +62,9 @@ cd data-pipeline
 
 ## 2. Configure R2 binding
 
-Add an R2 bucket binding to your Worker configuration:
+Merge these settings into the template's `wrangler.jsonc` to add the R2 bucket binding. Keep the existing `containers` and `migrations` entries:
 
-<WranglerConfig
-	cfConfig={`import { bindings, defineConfig, defineContainer, exports } from "cf/config";
-import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
-
-const sandbox = defineContainer({
-	name: "data-pipeline-sandbox",
-	image: {
-		dockerfile: "./Dockerfile",
-	},
-});
-
-export default defineConfig({
-	worker: {
-		name: "data-pipeline",
-		entrypoint,
-		compatibilityDate: "$today",
-		compatibilityFlags: ["nodejs_compat"],
-		exports: {
-			Sandbox: exports.durableObject({
-				storage: "sqlite",
-				container: sandbox,
-			}),
-		},
-		env: {
-			Sandbox: bindings.durableObject({
-				worker: "data-pipeline",
-				exportName: "Sandbox",
-			}),
-			DATA_BUCKET: bindings.r2({ name: "my-data-bucket" }),
-		},
-	},
-	containers: [sandbox],
-});`}
->
+<WranglerConfig>
 
 ```jsonc
 {
@@ -117,7 +84,7 @@ export default defineConfig({
 
 </WranglerConfig>
 
-Replace `my-data-bucket` with your R2 bucket name. Create the bucket first using `cf r2 buckets create --name my-data-bucket` or in the [Cloudflare dashboard](https://dash.cloudflare.com/?to=/:account/r2).
+Replace `my-data-bucket` with the name of the R2 bucket you created.
 
 ## 3. Build the data processor
 
@@ -247,9 +214,6 @@ After deployment, Wrangler outputs your Worker URL (e.g., `https://data-pipeline
 
 **Set up credentials as Worker secrets:**
 
-<CliVariants>
-<CliVariant cli="wrangler">
-
 ```sh
 npx wrangler secret put AWS_ACCESS_KEY_ID
 # Paste your R2 Access Key ID
@@ -257,24 +221,6 @@ npx wrangler secret put AWS_ACCESS_KEY_ID
 npx wrangler secret put AWS_SECRET_ACCESS_KEY
 # Paste your R2 Secret Access Key
 ```
-
-</CliVariant>
-<CliVariant cli="cf">
-
-```sh
-cf workers secrets update AWS_ACCESS_KEY_ID \
-	--worker data-pipeline \
-	--type secret_text \
-	--text "<R2_ACCESS_KEY_ID>"
-
-cf workers secrets update AWS_SECRET_ACCESS_KEY \
-	--worker data-pipeline \
-	--type secret_text \
-	--text "<R2_SECRET_ACCESS_KEY>"
-```
-
-</CliVariant>
-</CliVariants>
 
 Worker secrets are encrypted and only accessible to your deployed Worker. The SDK automatically detects these credentials when `mountBucket()` is called.
 

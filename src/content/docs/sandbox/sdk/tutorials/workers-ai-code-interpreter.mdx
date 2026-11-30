@@ -36,7 +36,7 @@ You'll also need:
 
 ## 1. Create your project
 
-Create a new Sandbox SDK project:
+Create a project from the Wrangler-based Sandbox SDK 0.12 template:
 
 <PackageManagers
 	type="create"
@@ -96,44 +96,9 @@ async function handleAIRequest(input: string, env: Env): Promise<string> {
 
 ## 3. Check your configuration
 
-The template includes the Worker configuration for Workers AI, Containers, and Durable Objects:
+The template's `wrangler.jsonc` already configures Workers AI, Containers, and Durable Objects. This excerpt shows the relevant settings:
 
-<WranglerConfig
-	cfConfig={`import { bindings, defineConfig, defineContainer, exports } from "cf/config";
-import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
-
-const sandbox = defineContainer({
-	name: "sandbox",
-	image: {
-		dockerfile: "./Dockerfile",
-	},
-	instanceType: "basic",
-	maxInstances: 1,
-});
-
-export default defineConfig({
-	worker: {
-		name: "sandbox-code-interpreter-example",
-		entrypoint,
-		compatibilityDate: "$today",
-		compatibilityFlags: ["nodejs_compat"],
-		exports: {
-			Sandbox: exports.durableObject({
-				storage: "sqlite",
-				container: sandbox,
-			}),
-		},
-		env: {
-			AI: bindings.ai(),
-			Sandbox: bindings.durableObject({
-				worker: "sandbox-code-interpreter-example",
-				exportName: "Sandbox",
-			}),
-		},
-	},
-	containers: [sandbox],
-});`}
->
+<WranglerConfig>
 
 ```json
 {
