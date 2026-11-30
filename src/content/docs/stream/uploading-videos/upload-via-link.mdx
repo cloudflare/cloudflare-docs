@@ -9,10 +9,12 @@ products:
 ---
 
 import {
-	Tabs,
-	TabItem,
+	CliVariant,
+	CliVariants,
 	LinkButton,
-} from "~/components"
+	TabItem,
+	Tabs,
+} from "~/components";
 
 If you have videos stored in a cloud storage bucket (R2, S3, GCS) or hosted by a service that exposes a download link, you can pass its URL. Stream will fetch the file on your behalf.
 
@@ -54,51 +56,78 @@ Google Drive share links are _not_ recommended for this purpose. They are prone 
 See the full Stream [REST API and SDK reference](/api/resources/stream/) for details on using REST API from external applications, with pre-generated SDK's for external TypeScript, Python, or Go applications.
 
 </TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+```sh
+cf stream videos copy \
+	--url "https://pub-2da57dbfcf5f4369863991d59747d686.r2.dev/acadia.mp4" \
+	--meta '{"name":"My First Stream Video"}'
+```
+
+</TabItem>
 <TabItem label="Workers Binding API">
-	<Tabs>
-	<TabItem label="index.ts">
-```ts
+
+```ts title="src/index.ts"
 export default {
 	async fetch(request, env, ctx): Promise<Response> {
 		// upload a video with a link
 		const videoDetails = await env.STREAM.upload(
 			"https://pub-2da57dbfcf5f4369863991d59747d686.r2.dev/acadia.mp4",
 			// (optional) attach metadata
-			{ meta: { name: "My First Stream Video" } }
+			{ meta: { name: "My First Stream Video" } },
 		);
 
 		// return a Workers response
-		return new Response(
-			JSON.stringify(videoDetails),
-		);
+		return new Response(JSON.stringify(videoDetails));
 	},
-
 } satisfies ExportedHandler<{ STREAM: StreamBinding }>;
+```
 
-    ```
-    </TabItem>
-    <TabItem label="wrangler.jsonc">
+<CliVariants>
+<CliVariant cli="wrangler">
 
-```json
+```jsonc title="wrangler.jsonc"
 {
 	"$schema": "node_modules/wrangler/config-schema.json",
 	"name": "<ENTER_WORKER_NAME>",
 	"main": "src/index.ts",
 	"upload_source_maps": true,
-	"compatibility_date": "2026-04-14",
+	"compatibility_date": "<COMPATIBILITY_DATE>",
 	"observability": {
-		"enabled": true
+		"enabled": true,
 	},
 	"stream": {
-		"binding": "STREAM"
-	}
+		"binding": "STREAM",
+	},
 }
 ```
 
-    </TabItem>
-    </Tabs>
+</CliVariant>
+<CliVariant cli="cf">
 
-See the full [Workers Stream binding API reference](/stream/manage-video-library/bindings/).
+```ts title="cloudflare.config.ts"
+import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "<ENTER_WORKER_NAME>",
+		compatibilityDate: "<COMPATIBILITY_DATE>",
+		entrypoint,
+		observability: {
+			enabled: true,
+		},
+		env: {
+			STREAM: bindings.stream(),
+		},
+	},
+});
+```
+
+</CliVariant>
+</CliVariants>
+
+For more information, refer to the [Workers Stream binding API reference](/stream/manage-video-library/bindings/).
 
 </TabItem>
 </Tabs>
