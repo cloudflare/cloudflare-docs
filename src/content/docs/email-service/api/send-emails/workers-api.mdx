@@ -156,11 +156,13 @@ export default {
 			}
 
 			// Email Service errors have .code and .message properties
-			const err = error as { code: string; message: string };
-			console.error("Email sending failed:", err.code, err.message);
+			const code =
+				error instanceof Error && "code" in error ? error.code : undefined;
+			const message = error instanceof Error ? error.message : String(error);
+			console.error("Email sending failed:", code, message);
 
 			// Handle specific error types
-			switch (err.code) {
+			switch (code) {
 				case "E_SENDER_DOMAIN_NOT_AVAILABLE":
 					return new Response(
 						JSON.stringify({
@@ -183,7 +185,7 @@ export default {
 					return new Response(
 						JSON.stringify({
 							success: false,
-							error: err.message,
+							error: message,
 						}),
 						{ status: 500 },
 					);
