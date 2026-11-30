@@ -14,20 +14,6 @@ Organizations allows you to create a resource in one account and share it with o
 
 Resource sharing works the same way for both [Enterprise](/fundamentals/organizations/for-enterprise/) and [MSSP/Distributor](/fundamentals/organizations/for-mssp-distributors/) Organizations.
 
-## Names for resource sharing
-
-Different parts of Cloudflare use different names for this feature. They all refer to the same shares.
-
-| Where                 | Name                                                                               |
-| --------------------- | ---------------------------------------------------------------------------------- |
-| Dashboard             | **Share**, **Shared configurations**                                               |
-| Gateway documentation | [Tiered policies](/cloudflare-one/traffic-controls/tiered-policies/organizations/) |
-| API and SDKs          | **Resource Sharing**, with endpoints under `/accounts/{account_id}/shares`         |
-| API token permission  | **Resource Sharing Read**                                                          |
-| Terraform             | `cloudflare_share`, `cloudflare_share_recipient`, and `cloudflare_share_resource`  |
-| Resource tagging      | `resource_share` [resource type](/resource-tagging/reference/resource-types/)      |
-| Previous docs page    | Policy sharing                                                                     |
-
 ## How it works
 
 A share connects three things:
