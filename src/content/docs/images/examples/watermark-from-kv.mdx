@@ -16,7 +16,21 @@ import { TypeScriptExample, WranglerConfig } from "~/components";
 
 Enable [Workers Cache](/workers/cache/) so repeat requests for the same watermarked image are served from cache without re-running the Worker or re-transforming the image:
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "my-worker",
+		compatibilityDate: "$today",
+		entrypoint,
+		cache: {
+			enabled: true,
+		},
+	},
+});`}
+>
 
 ```jsonc
 {
