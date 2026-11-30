@@ -287,7 +287,7 @@ class MyAgent extends Agent {
 }
 ```
 
-Tasks are stored in the `cf_agents_queues` SQL table and are automatically flushed in sequence. If a task succeeds, it is automatically dequeued.
+Tasks are stored in the shared [Lifecycle job queue](/agents/runtime/lifecycle/job-queue/) (`cf_agents_jobs` SQL table; legacy `cf_agents_queues` rows are migrated and the old table is dropped automatically) and are automatically flushed in sequence. If a task succeeds, it is automatically dequeued. Use the SDK queue methods rather than querying internal tables directly.
 
 ### `this.schedule` and friends
 
@@ -324,7 +324,7 @@ class MyAgent extends Agent {
 }
 ```
 
-Schedules are stored in the `cf_agents_schedules` SQL table. Cron schedules automatically reschedule themselves after execution, while one-time schedules are deleted.
+Schedules are stored in the same [Lifecycle job queue](/agents/runtime/lifecycle/job-queue/) (`cf_agents_jobs` SQL table; legacy `cf_agents_schedules` rows are migrated and the old table is dropped automatically). Cron and interval schedules automatically reschedule themselves after execution, while one-time schedules are deleted. Use the SDK schedule methods rather than querying internal tables directly.
 
 ### `this.mcp` and friends
 
