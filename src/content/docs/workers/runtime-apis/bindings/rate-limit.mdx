@@ -103,6 +103,8 @@ The `limit()` API accepts a single argument — a configuration object with the 
 - A common pattern is to define your key by combining a string that uniquely identifies the actor initiating the request (ex: a user ID or customer ID) and a string that identifies a specific resource (ex: a particular API route).
 - The `delta` sets how much the call counts toward the limit, and defaults to `1`. Refer to [Weighted requests](#weighted-requests).
 
+The `limit()` method resolves to `{ success: boolean }` only. Refer to [Return value](#return-value) for details on `Retry-After` headers and longer windows.
+
 You can define and configure multiple rate limiting configurations per Worker, which allows you to define different limits against incoming request and/or user parameters as needed to protect your application or upstream APIs.
 
 For example, here is how you can define two rate limiting configurations for free and paid tier users:
@@ -155,6 +157,12 @@ Two rate limiting bindings that share the same `namespace_id` on the same accoun
 If you do not want to share rate limit state between bindings, use a unique `namespace_id` for each binding.
 :::
 
+:::caution[Supported period values]
+Only `10` and `60` seconds are supported for `simple.period`. Always declare rate limiting bindings under the top-level `ratelimits` key so Wrangler validates `period` before deployment. Legacy `unsafe.bindings` configurations can deploy unsupported `period` values without error and fail to enforce limits at runtime.
+
+For multi-minute, hourly, or daily windows, implement rate limiting with [Durable Objects](/durable-objects/).
+:::
+
 For example, to apply a rate limit of 1500 requests per minute, you would define a rate limiting configuration as follows:
 
 <WranglerConfig>
@@ -176,6 +184,22 @@ For example, to apply a rate limit of 1500 requests per minute, you would define
 ```
 
 </WranglerConfig>
+
+## Return value
+
+Calling `limit({ key })` returns a `Promise` that resolves to `{ success: boolean }` only:
+
+```ts
+interface RateLimitOutcome {
+	success: boolean;
+}
+```
+
+The return object does **not** include remaining quota, the current request count, a window reset timestamp, or a `Retry-After` duration.
+
+If your client expects a `Retry-After` header on HTTP `429` responses, return a fixed estimate equal to your configured `period` (for example, `Retry-After: 60` for a 60-second window). Because the binding does not expose when the current window resets, this header serves as an upper-bound estimate rather than an exact reset time.
+
+If you need exact remaining counts, accurate `Retry-After` headers, multi-hour or daily windows beyond the supported `10` or `60` second `period` values, or strict enforcement across locations, implement your rate limiter with [Durable Objects](/durable-objects/). Refer to [Strict limits](#strict-limits).
 
 ## Weighted requests
 
@@ -237,22 +261,11 @@ To use `delta` in local development, use version 4.157.0 or later of the [Wrangl
 
 ## Best practices
 
-The `key` passed to the `limit` function, that determines what to rate limit on, should represent a unique characteristic of a user or class of user that you wish to rate limit.
+Choose a `key` that identifies what you want to rate limit. For per-user limits, use an authenticated user ID or an identifier for a validated API key. Use a tenant ID for per-tenant limits, or include the route in the key to apply separate limits to different routes.
 
-- Good choices include API keys in `Authorization` HTTP headers, URL paths or routes, specific query parameters used by your application, and/or user IDs and tenant IDs. These are all stable identifiers and are unlikely to change from request-to-request.
-- It is not recommended to use IP addresses or locations (regions or countries), since these can be shared by many users in many valid cases. You may find yourself unintentionally rate limiting a wider group of users than you intended by rate limiting on these keys.
+Avoid using IP addresses or locations as user identifiers. Many users can share an IP address, especially on mobile networks or when they use a proxy.
 
-```ts
-// Recommended: use a key that represents a specific user or class of user
-const url = new URL(req.url);
-const userId = url.searchParams.get("userId") || "";
-const { success } = await env.MY_RATE_LIMITER.limit({ key: userId });
-
-// Not recommended:  many users may share a single IP, especially on mobile networks
-// or when using privacy-enabling proxies
-const ipAddress = req.headers.get("cf-connecting-ip") || "";
-const { success } = await env.MY_RATE_LIMITER.limit({ key: ipAddress });
-```
+If you must rate limit anonymous traffic by IP address, consider using the IPv6 `/64` prefix as the key instead of the full address. Address changes within that prefix do not start a new counter, but everyone on the subnet shares the same limit.
 
 ## Locality
 
