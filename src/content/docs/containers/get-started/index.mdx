@@ -37,38 +37,51 @@ In this guide, we will build and push a container image alongside your Worker co
 
 ## Deploy your first Container
 
-Run the following command to create and deploy a new Worker with a container, from the starter template:
+Create a project from the Containers starter template without deploying it yet:
 
 <PackageManagers
 	type="create"
 	pkg="cloudflare@latest"
-	args={"--template=cloudflare/templates/containers-template"}
+	args="hello-containers --template=cloudflare/templates/containers-template --no-deploy"
 />
+
+Run the remaining commands from the `hello-containers` directory.
 
 <CliVariants>
 <CliVariant cli="wrangler">
 
-When you want to deploy a code change to either the Worker or Container code, you can run the following command using [Wrangler CLI](/workers/wrangler/):
+In `wrangler.jsonc`, set `name` to `hello-containers`. Then deploy the Worker and container with [Wrangler](/workers/wrangler/):
 
-```sh
-npx wrangler deploy
-```
-
-On deploy, Wrangler uploads your Worker, builds and pushes the container image with Docker, and updates container instances on Cloudflare's network. The first build and push usually take the longest. Later deploys [reuse cached image layers](https://docs.docker.com/build/cache/).
+<PackageManagers type="exec" pkg="wrangler" args="deploy" />
 
 </CliVariant>
 <CliVariant cli="cf">
 
-The starter template creates a Wrangler project. To manage and deploy it with the [Cloudflare CLI (`cf`)](/cf/get-started/), install `cf` as a development dependency and replace `wrangler.jsonc` with the `cloudflare.config.ts` in [Configuration](#configuration) (refer to [Migrate from Wrangler](/cf/wrangler/migrate/#workflows-and-containers)), then run:
+The starter template uses Wrangler. To deploy it with `cf`, make sure your Node.js version meets the [Cloudflare CLI requirements](/cf/get-started/). Then install `cf`, Vite, and the [Cloudflare Vite plugin v2](/workers/vite-plugin/v2-beta/) as development dependencies:
 
-```sh
-cf deploy
+<PackageManagers pkg="cf vite@8 @cloudflare/vite-plugin@beta" dev />
+
+Replace `wrangler.jsonc` with the `cloudflare.config.ts` from [Configuration](#configuration). Add `vite.config.ts` in the project root:
+
+```ts title="vite.config.ts"
+import { cloudflare } from "@cloudflare/vite-plugin";
+import { defineConfig } from "vite";
+
+export default defineConfig({ plugins: [cloudflare()] });
 ```
 
-On deploy, `cf` uploads your Worker, builds and pushes the container image with Docker, and prepares the image on Cloudflare's network. The first build and push usually take the longest. Later deploys [reuse cached image layers](https://docs.docker.com/build/cache/).
+If you have not signed in to `cf` yet, sign in:
+
+<PackageManagers type="exec" pkg="cf" args="auth login" />
+
+Deploy the Worker and container:
+
+<PackageManagers type="exec" pkg="cf" args="deploy" />
 
 </CliVariant>
 </CliVariants>
+
+Both CLIs build the image with Docker and prepare the named image before uploading the Worker. The first build and push usually take the longest. Later deploys can [reuse cached image layers](https://docs.docker.com/build/cache/).
 
 :::note
 After you deploy your Worker for the first time, wait several minutes before you expect container requests to succeed. The Worker URL may respond while Cloudflare is still provisioning containers. During that time, calls into the container can error.

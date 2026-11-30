@@ -27,11 +27,12 @@ A **container instance** is one running copy of your container image on Cloudfla
 
 When an existing container application's effective configuration changes, `cf deploy` or `wrangler deploy`:
 
-1. Uploads and activates the new Worker version, including Durable Object class code.
-2. Builds and pushes a Dockerfile image when needed, or uses the configured registry image reference.
-3. Starts a rollout to apply the target container configuration.
+1. Builds the image if the container configuration specifies a Dockerfile.
+2. Uploads and activates the new Worker version, including Durable Object class code.
+3. Pushes the built image if needed, or uses the configured registry image reference.
+4. Starts a rollout to apply the target container configuration.
 
-The Worker is active before the image and rollout steps begin. These steps are not transactional, so the Worker can remain active if a later image or rollout step fails. Deploy success means the rollout started, not that every container instance has finished replacing. The first deploy creates the container application directly, and a deploy with no effective container changes starts no rollout.
+The Worker is active before the image push and rollout begin. These steps are not transactional, so the Worker can remain active if either step fails. Deploy success means the rollout started, not that every container instance has finished replacing. The first deploy creates the container application directly, and a deploy with no effective container changes starts no rollout.
 
 When the image changes, new Worker code can still reach container instances on the previous image until the rollout finishes. Prefer Worker and image changes that work together during that window, or choose [immediate](#immediate) when you need the shortest mixed window the platform allows.
 
@@ -39,15 +40,16 @@ Field names and allowed values are listed under [Programmatic configuration (`cl
 
 ## Defaults
 
-| Setting                                                                  | Default                                                                                             |
-| ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
-| `rollout.stepPercentage` (`rollout_step_percentage` in Wrangler)         | `100` if `maxInstances` (`max_instances`) is omitted or less than `2`; otherwise `[10, 100]`       |
-| `rollout.activeGracePeriod` (`rollout_active_grace_period` in Wrangler)  | `0` seconds                                                                                         |
-| Stop sequence when replacing a container instance                        | `SIGTERM` to the main process, then `SIGKILL` after 15 minutes if it has not exited                |
+| Setting | Default |
+| --- | --- |
+| `maxInstances` (`max_instances` in Wrangler) | `20` |
+| `rollout.stepPercentage` (`rollout_step_percentage` in Wrangler) | `[10, 100]` when the instance limit is at least `2`. Otherwise, one `100` step. |
+| `rollout.activeGracePeriod` (`rollout_active_grace_period` in Wrangler) | `0` seconds |
+| Stop sequence when replacing a container instance | `SIGTERM` to the main process, then `SIGKILL` after 15 minutes if it has not exited |
 
 ## Gradual rollouts
 
-By default, `cf` and Wrangler start a rolling rollout using `rollout.stepPercentage` (`rollout_step_percentage` in Wrangler). If `maxInstances` (`max_instances`) is omitted or less than `2`, the rollout uses one `100` step. Otherwise, it requests `[10, 100]`:
+If you do not configure rollout steps, `cf` and Wrangler request `[10, 100]` when the instance limit is at least `2`. If the limit is lower, the default is a single `100` step. The two-step plan works as follows:
 
 1. Request a target of about 10% of container instances with the new configuration. The platform raises this percentage when necessary so the step represents at least one instance at the configured maximum instance count.
 2. Target 100% of container instances with the new configuration.
@@ -94,14 +96,10 @@ Use a non-zero value when short sessions should finish before a rollout replaces
 
 `--containers-rollout` applies to [`wrangler deploy`](/workers/wrangler/commands/workers/#deploy) only. It does not apply to [`wrangler versions upload`](/workers/wrangler/commands/workers/#versions).
 
-On a full deploy, Wrangler activates the Worker before it processes the container image and rollout. Rollout mode controls how the target container configuration is applied.
-
 </CliVariant>
 <CliVariant cli="cf">
 
 `--containers-rollout` applies to [`cf deploy`](/cf/projects/#deploy) only. It does not apply to `cf workers versions create`.
-
-On a full deploy, `cf` activates the Worker before it processes the container image and rollout. Rollout mode controls how the target container configuration is applied.
 
 </CliVariant>
 </CliVariants>
@@ -125,11 +123,11 @@ Immediate sets the rollout plan to a single step that targets 100% of container 
 	cfCommand="cf deploy --containers-rollout=immediate"
 />
 
-Use immediate when Worker code and the container image need to stay compatible and you want the mixed window as short as the platform allows (for example a breaking change in how the Worker talks to the process in the image).
+Use immediate to shorten the time that old and new container instances serve traffic together. Keep the new Worker compatible with both image versions during the rollout.
 
 Behavior:
 
-- The new Worker version is activated before the container image and rollout are processed.
+- The CLI activates the new Worker version before it pushes the image or starts the rollout.
 - The rollout then replaces container instances toward 100% using the same [replace sequence](#how-a-container-instance-is-replaced) as gradual mode, including grace period when configured.
 - Replacements complete over wall-clock time. How long depends on how many container instances are running, how long each takes to stop and start, and any grace period.
 - When the image changes, immediate minimizes but does not eliminate the period when the new Worker can reach instances on the previous image.
@@ -139,7 +137,7 @@ Behavior:
 
 None leaves images and running container instances unchanged and deploys Worker code only.
 
-Use none when the deploy should not publish a new image or start a container instance rollout. If your container image is a Dockerfile path and Docker is unavailable, `cf` or Wrangler may require this flag or a working Docker setup so the deploy can skip container steps.
+Use none when the deploy should not publish a new image or start a container instance rollout. Wrangler also skips building Dockerfile images with this flag. `cf deploy` still builds the project and needs Docker when the project uses a Dockerfile.
 
 ## Example configuration
 
