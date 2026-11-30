@@ -13,11 +13,11 @@ import { WranglerConfig, TypeScriptExample } from "~/components";
 
 A [binding](/workers/runtime-apis/bindings/) connects your [Worker](/workers/) to external resources on the Developer Platform, like [Images](/images/), [R2 buckets](/r2/buckets/), or [KV namespaces](/kv/concepts/kv-namespaces/).
 
-The Images binding lets you optimize and manipulate images directly in a Worker. Unlike the [URL interface](/images/optimization/transformations/url/), which requires images to be accessible through a URL, the binding works with raw image bytes. You can pass images from any source, including [Images](/images/storage/upload-images/methods/), [R2](/r2/), a `fetch()` response, or a request body.
+The Images binding lets you optimize and manipulate image byte streams (`ReadableStream<Uint8Array>`) directly in a Worker. You can use the binding on `workers.dev` or a custom domain without enabling URL transformations or configuring an [origin allowlist](/images/optimization/transformations/sources/). The [URL interface](/images/optimization/transformations/url/#worker-configuration) also works on `workers.dev`, but takes a source URL instead of a byte stream.
 
 With the Images binding, you can:
 
-- Optimize an image stored in Images or R2 by passing the bytes directly, instead of fetching through a public URL.
+- Transform bytes from private [R2](/r2/) objects, [hosted images](/images/storage/binding/), a `fetch()` response, or a request body without exposing a public source URL.
 - Resize an image, overlay a watermark, then resize the combined output into a final result — all in a single chain of operations.
 - Control the order of operations for optimization parameters. When you use the URL interface, the optimization parameters follow a fixed order of operations.
 
@@ -33,7 +33,7 @@ Refer to [Images pricing](/images/pricing/) for more information about billing.
 
 ## Setup
 
-The Images binding is enabled on a per-Worker basis.
+Configure the Images binding on each Worker that uses it. You do not need a proxied Cloudflare zone or custom domain.
 
 You can define variables in the Wrangler configuration file of your Worker project's directory. These variables are bound to external resources at runtime, and you can then interact with them through this variable.
 
@@ -191,9 +191,12 @@ Generates the final image with the specified output options. Returns a result th
 
 Accepts the following options:
 
-- `format` — Encodes the image in [a supported format](/images/get-started/limits/#output-formats), such as AVIF, WebP, or JPEG. This method is required — there is no default output format.
-- `quality` — Specifies the output [quality](/images/optimization/features/#quality--q) of an image for JPEG, WebP, and AVIF formats, expressed as a fixed value or perceptual quality level.
-- `anim` — Specifies whether to [preserve animation frames](/images/optimization/features/#anim) from input files. Set `anim:false` to convert animations to still images.
+- `format` (required) — Requests `"image/avif"`, `"image/webp"`, `"image/jpeg"`, `"image/png"`, `"image/gif"`, `"rgb"`, or `"rgba"` output. `"rgb"` and `"rgba"` return raw pixels with the `application/octet-stream` content type.
+- `quality` — Takes an integer from `1` to `100` for JPEG, WebP, AVIF, or [PNG](#png-quality-and-palette-quantization). The binding rejects fractions and perceptual values such as `"high"`.
+- `background` — Sets a background color using a CSS color string, such as `"#ffffff"`. Images applies the color after the transforms, before producing the output.
+- `anim` — Set to `true` to preserve animation in GIF or WebP output. The default, `false`, keeps only the first frame of an animation.
+
+Unlike the [URL interface](/images/optimization/transformations/url/) and [`cf.image`](/images/optimization/transformations/transform-via-workers/) subrequests, `.output()` does not accept a `metadata` option. Refer to [Metadata handling](#metadata-handling).
 
 <TypeScriptExample>
 
@@ -223,7 +226,63 @@ The `Content-Type` is always set from the output format and cannot be overridden
 
 ### `.info(stream)`
 
-Outputs information about the image, such as `format`, `fileSize`, `width`, and `height`.
+Reads the supplied stream and decodes raster images. It returns an `ImageInfoResponse` object whose fields depend on the input format:
+
+| Input type | Returned fields |
+| --- | --- |
+| Raster images (JPEG, PNG, GIF, WebP, AVIF, HEIC, and TIFF) | `format` (MIME type, such as `"image/jpeg"`), `fileSize` (bytes), `width` (pixels), and `height` (pixels) |
+| SVG images | `format` (`"image/svg+xml"`) only |
+
+If `.info()` does not recognize the input as an image, it throws an `ImagesError` with code `9412`. For corrupt images in recognized formats, the error code can differ.
+
+The following example inspects a stream and checks for `width` to distinguish raster images from SVGs:
+
+<TypeScriptExample>
+
+```ts
+const info = await env.IMAGES.info(stream);
+
+if ("width" in info) {
+	// Raster image: format, fileSize, width, and height are available
+	return Response.json({
+		format: info.format,
+		fileSize: info.fileSize,
+		width: info.width,
+		height: info.height,
+	});
+}
+
+// SVG image: only format ("image/svg+xml") is returned
+return Response.json({ format: info.format });
+```
+
+</TypeScriptExample>
+
+`.info()` does not return animation frame counts, embedded metadata, or color profiles. It consumes the stream. To inspect and transform the same input, call `stream.tee()` first and pass one branch to `.info()` and the other to `.input()`.
+
+## Behavior and limitations
+
+The Images binding operates on raw byte streams inside a Worker and differs from the [URL interface](/images/optimization/transformations/url/) and [`cf.image`](/images/optimization/transformations/transform-via-workers/) subrequests in the following ways:
+
+| Capability | Images binding behavior |
+| --- | --- |
+| Image source | A byte stream, including private sources, without URL transformation settings or a source URL |
+| `metadata` option | [Preserves supported metadata](#metadata-handling) without a setting to strip it |
+| PNG with `quality` | Supports [lossless encoding and lossy palette quantization](#png-quality-and-palette-quantization) |
+| Stream inspection | [`.info()`](#infostream) reads a stream without producing a transformed image |
+| Caching | Not automatically cached — turn on [Workers Cache](/workers/cache/) and set `Cache-Control` headers |
+
+### Metadata handling
+
+Unlike the [URL interface](/images/optimization/transformations/url/), [`cf.image`](/images/optimization/transformations/transform-via-workers/) subrequests, and [preset variants](/images/optimization/hosted-images/create-variants/), the Images binding does not expose the [`metadata`](/images/optimization/features/#metadata) parameter (`keep`, `copyright`, or `none`).
+
+The binding preserves supported embedded metadata by default. For example, JPEG output can retain EXIF GPS tags. Which metadata survives depends on the source and output formats.
+
+For URL-based sources, set `metadata` through the URL interface or `cf.image` to control metadata in re-encoded output. If Images returns the source file unchanged, `metadata: "none"` does not remove its embedded metadata. If you need to remove metadata from binding output, strip it from the output bytes before serving them.
+
+### PNG quality and palette quantization
+
+When you request `format: "image/png"` with the Images binding, omit `quality` or set it to `100` to use lossless PNG encoding. Values from `1` to `99` let Images try lossy PNG8 encoding, which reduces the number of colors. Images uses lossless encoding instead if the image is too large for palette conversion or if it cannot create a suitable palette.
 
 ## Interact with your Images binding locally
 
