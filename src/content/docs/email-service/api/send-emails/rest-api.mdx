@@ -43,6 +43,8 @@ For multiple recipients, CC/BCC, and named addresses, refer to [Specify recipien
 
 Send files by including base64-encoded content in the `attachments` array. The total message size must not exceed **25 MiB** (including attachments).
 
+Replace `<BASE64_FILE_CONTENT>` with the complete base64 encoding of your file. For example, run `base64 -w 0 invoice.pdf` on Linux or `base64 -i invoice.pdf` on macOS.
+
 ```bash
 curl "https://api.cloudflare.com/client/v4/accounts/{account_id}/email/sending/send" \
   --header "Authorization: Bearer <API_TOKEN>" \
@@ -54,7 +56,7 @@ curl "https://api.cloudflare.com/client/v4/accounts/{account_id}/email/sending/s
     "html": "<h1>Invoice attached</h1><p>Please find your invoice attached.</p>",
     "attachments": [
       {
-        "content": "JVBERi0xLjQKJeLjz9MK...",
+        "content": "<BASE64_FILE_CONTENT>",
         "filename": "invoice-12345.pdf",
         "type": "application/pdf",
         "disposition": "attachment"
