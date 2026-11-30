@@ -77,13 +77,13 @@ package.json @cloudflare/content-engineering
 
 # ai-crawl-control
 
-/src/content/changelog/ai-crawl-control/ @cf-jian @cgrell-jpg @jinhee-c-lee @marinaelmore @migueldemoura @njustus1 @olipayne @wafonso @cloudflare/product-owners
-/src/content/docs/ai-crawl-control/ @cf-jian @cgrell-jpg @jinhee-c-lee @marinaelmore @migueldemoura @njustus1 @olipayne @wafonso @cloudflare/product-owners
-/src/content/partials/ai-crawl-control/ @cf-jian @cgrell-jpg @jinhee-c-lee @marinaelmore @migueldemoura @njustus1 @olipayne @wafonso @cloudflare/product-owners
-/src/assets/images/changelog/ai-crawl-control/ @cf-jian @cgrell-jpg @jinhee-c-lee @marinaelmore @migueldemoura @njustus1 @olipayne @wafonso @cloudflare/pm-changelogs @cloudflare/product-owners
-/src/assets/images/ai-crawl-control/ @cf-jian @cgrell-jpg @jinhee-c-lee @marinaelmore @migueldemoura @njustus1 @olipayne @wafonso @cloudflare/product-owners
-/src/content/directory/ai-crawl-control.yaml @cf-jian @cgrell-jpg @jinhee-c-lee @marinaelmore @migueldemoura @njustus1 @olipayne @wafonso @cloudflare/product-owners
-/src/icons/ai-crawl-control.svg @cf-jian @cgrell-jpg @jinhee-c-lee @marinaelmore @migueldemoura @njustus1 @olipayne @wafonso @cloudflare/product-owners
+/src/content/changelog/ai-crawl-control/ @cf-jian @cgrell-jpg @marinaelmore @migueldemoura @njustus1 @olipayne @wafonso @cloudflare/product-owners
+/src/content/docs/ai-crawl-control/ @cf-jian @cgrell-jpg @marinaelmore @migueldemoura @njustus1 @olipayne @wafonso @cloudflare/product-owners
+/src/content/partials/ai-crawl-control/ @cf-jian @cgrell-jpg @marinaelmore @migueldemoura @njustus1 @olipayne @wafonso @cloudflare/product-owners
+/src/assets/images/changelog/ai-crawl-control/ @cf-jian @cgrell-jpg @marinaelmore @migueldemoura @njustus1 @olipayne @wafonso @cloudflare/pm-changelogs @cloudflare/product-owners
+/src/assets/images/ai-crawl-control/ @cf-jian @cgrell-jpg @marinaelmore @migueldemoura @njustus1 @olipayne @wafonso @cloudflare/product-owners
+/src/content/directory/ai-crawl-control.yaml @cf-jian @cgrell-jpg @marinaelmore @migueldemoura @njustus1 @olipayne @wafonso @cloudflare/product-owners
+/src/icons/ai-crawl-control.svg @cf-jian @cgrell-jpg @marinaelmore @migueldemoura @njustus1 @olipayne @wafonso @cloudflare/product-owners
 
 # ai-gateway
 
