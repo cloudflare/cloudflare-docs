@@ -204,7 +204,7 @@ const userTasks = agent.getQueues("userId", "12345");
 1. **Validation**: When calling `queue()`, the method validates that the callback exists as a function on the agent.
 2. **Automatic processing**: After queuing, the system automatically attempts to flush the queue.
 3. **FIFO order**: Tasks are processed in the order they were created (`created_at` timestamp).
-4. **Context preservation**: Each queued task runs with the same agent context (connection, request, email).
+4. **Agent instance context**: Each queued callback runs in the Agent instance's context (`this` and [`getCurrentAgent()`](/agents/runtime/lifecycle/get-current-agent/) expose the `agent` instance), but it does not retain the originating `request`, `connection`, or `email` (those fields are `undefined`). Pass any serializable identifiers or job inputs you need in the task `payload` or store them in durable state.
 5. **Automatic dequeue**: Successfully executed tasks are automatically removed from the queue.
 6. **Error handling**: If a callback method does not exist at execution time, an error is logged and the task is skipped.
 7. **Persistence**: Tasks are stored in the `cf_agents_queues` SQL table and survive agent restarts.
@@ -354,7 +354,7 @@ The queue system works with other Agent SDK features:
 
 - **State management**: Access agent state within queued callbacks.
 - **Scheduling**: Combine with [`schedule()`](/agents/agent-class/schedule-tasks/) for time-based queue processing.
-- **Context**: Queued tasks maintain the original request context.
+- **Context**: Queued callbacks run with access to the Agent instance (`this` and `getCurrentAgent().agent`), not the originating `request`, `connection`, or `email`. Include needed serializable identifiers or inputs in the task `payload` or store them in durable state.
 - **Database**: Uses the same database as other agent data.
 
 ## Limitations
