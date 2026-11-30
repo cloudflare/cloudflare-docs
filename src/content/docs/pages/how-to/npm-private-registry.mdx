@@ -40,11 +40,11 @@ This will produce a read-only token that looks like a UUID string. Save this val
 
 The following section applies to users with applications that are only using private modules from the npm registry.
 
-In your Pages project's **Settings** > **Variables and Secrets**, add a new encrypted [secret](/pages/functions/bindings/#secrets) named `NPM_TOKEN` to the **Production** and **Preview** environments and paste the [read-only token you created](#registry-access-token) as its value.
+In your Pages project's **Settings** > **Environment variables**, add a new [environment variable](/pages/configuration/build-configuration/#environment-variables) named `NPM_TOKEN` to the **Production** and **Preview** environments and paste the [read-only token you created](#registry-access-token) as its value.
 
 :::caution
 
-Add `NPM_TOKEN` to both the **Production** and **Preview** environments, and choose **Secret** (encrypted) so the token value is not visible in plain text.
+Add the `NPM_TOKEN` variable to both the **Production** and **Preview** environments.
 
 :::
 
@@ -68,7 +68,7 @@ You only need to define an Access Token for the npm registry (refer to `TOKEN_FO
 
 :::
 
-Your Pages project must then have the matching encrypted [secrets](/pages/functions/bindings/#secrets) defined for all environments. In this example, `TOKEN_FOR_NPM` must contain [the read-only npm token](#registry-access-token) value and `TOKEN_FOR_GITHUB` must contain its own [personal access token](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens).
+Your Pages project must then have the matching [environment variables](/pages/configuration/build-configuration/#environment-variables) defined for all environments. In this example, `TOKEN_FOR_NPM` must contain [the read-only npm token](#registry-access-token) value and `TOKEN_FOR_GITHUB` must contain its own [personal access token](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens).
 
 ### Managing multiple environments
 
@@ -82,5 +82,5 @@ In the event that your local development no longer works with your new `.npmrc` 
    <DashButton url="/?to=/:account/workers-and-pages" />
 
 4. Select your Pages project.
-5. Go to **Settings** > **Variables and Secrets**, add a new [environment variable](/pages/configuration/build-configuration/#environment-variables) named [`NPM_CONFIG_USERCONFIG`](https://docs.npmjs.com/cli/using-npm/config#npmrc-files), and set its value to `/opt/buildhome/repo/.npmrc.pages`. If your `.npmrc.pages` file is not in your project's root directory, adjust this path accordingly.
+5. Go to **Settings** > **Environment variables**, add a new [environment variable](/pages/configuration/build-configuration/#environment-variables) named [`NPM_CONFIG_USERCONFIG`](https://docs.npmjs.com/cli/using-npm/config#npmrc-files), and set its value to `/opt/buildhome/repo/.npmrc.pages`. If your `.npmrc.pages` file is not in your project's root directory, adjust this path accordingly.
 </Steps>
