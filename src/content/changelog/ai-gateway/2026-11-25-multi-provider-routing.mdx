@@ -24,7 +24,7 @@ With this release, more models are available from alternate providers on gateway
 - [`openai/gpt-oss-20b`](https://dash.cloudflare.com/?to=/:account/ai/models/openai/gpt-oss-20b) and [`alibaba/qwen3.8-27b`](https://dash.cloudflare.com/?to=/:account/ai/models/alibaba/qwen3.8-27b) on Groq.
 - [Anthropic Claude models](https://dash.cloudflare.com/?to=/:account/ai/models&authors=anthropic) on Google Vertex AI.
 - [Google Gemini models](https://dash.cloudflare.com/?to=/:account/ai/models&authors=google) on Google AI Studio.
-- [`moonshotai/kimi-k3`](https://dash.cloudflare.com/?to=/:account/ai/models/moonshotai/kimi-k3) and [`deepseek-ai/deepseek-v4.1-flash-1017`](https://dash.cloudflare.com/?to=/:account/ai/models/deepseek-ai/deepseek-v4.1-flash-1017) on Fireworks.
+- [`moonshotai/kimi-k3`](https://dash.cloudflare.com/?to=/:account/ai/models/moonshotai/kimi-k3) and [`deepseek/deepseek-v4.1-flash-1017`](https://dash.cloudflare.com/?to=/:account/ai/models/deepseek/deepseek-v4.1-flash-1017) on Fireworks.
 
 More models and providers are on the way.
 
@@ -32,21 +32,24 @@ More models and providers are on the way.
 
 You can also control which provider AI Gateway tries first for a model. Set `routing.providerOrder` in the request body, or the `cf-aig-provider-order` header, to list the providers to try first. Set `routing.providerSort` to `price`, or the `cf-aig-provider-sort` header to `price`, to order the remaining providers by their input and output token price.
 
-For example, send this body to `/accounts/{account_id}/ai/run` to try Subconscious first, then Workers AI, and order the other providers by price:
+For example, [`deepseek/deepseek-v4.1-flash-1017`](https://dash.cloudflare.com/?to=/:account/ai/models/deepseek/deepseek-v4.1-flash-1017) is available from Workers AI, Subconscious, PrimaLabs, and Fireworks. This request tries Subconscious first, then Workers AI, and orders the other providers by price:
 
-```json
-{
-	"model": "deepseek-ai/deepseek-v4.1-flash-1017",
-	"input": {
-		"messages": [{ "role": "user", "content": "Reply with a short greeting." }]
-	},
-	"options": {
-		"extraHeaders": {
-			"cf-aig-provider-order": "subconscious,workers-ai",
-			"cf-aig-provider-sort": "price"
-		}
-	}
-}
+```bash
+curl "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/ai/run" \
+  --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+  --header "Content-Type: application/json" \
+  --data '{
+    "model": "deepseek/deepseek-v4.1-flash-1017",
+    "input": {
+      "messages": [{ "role": "user", "content": "Reply with a short greeting." }]
+    },
+    "options": {
+      "extraHeaders": {
+        "cf-aig-provider-order": "subconscious,workers-ai",
+        "cf-aig-provider-sort": "price"
+      }
+    }
+  }'
 ```
 
 The provider order is a preference. It does not remove providers from the pool, and it does not add providers that the gateway does not allow. AI Gateway can still choose a different provider if the preferred one is unhealthy.
