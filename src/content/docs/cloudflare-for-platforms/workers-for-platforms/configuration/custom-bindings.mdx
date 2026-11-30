@@ -216,6 +216,12 @@ compatibility_flags = ["d1_binding_jsrpc"]
 
 </WranglerConfig>
 
+:::note
+For D1, add `d1_binding_jsrpc` to both the Platform Worker and the User Worker. If R2 custom bindings are enabled for your account, add `r2_binding_jsrpc` only to the User Worker. Adding `r2_binding_jsrpc` to the Platform Worker breaks R2.
+
+If R2 requests freeze and fail with `TypeError: r2 binding: streamed upload is missing it's byte length.`, remove `r2_binding_jsrpc` from the Platform Worker.
+:::
+
 Deploy the Platform Worker:
 
 ```sh
@@ -309,7 +315,11 @@ The multipart field name (`worker.js`) becomes the module name and must match `m
 
 `binding_interface` and the `$binding` props syntax are not available in Wrangler configuration files. Use the upload API shown here.
 
-Only `type: "d1"` is accepted inside `$binding`. Any other binding type returns a `400`.
+For D1, only `type: "d1"` is accepted inside `$binding`. Any other binding type returns a `400`.
+:::
+
+:::caution
+When custom bindings are enabled for an account, `$binding` is a reserved word for every Worker in that account. No Worker can use `$binding` as a key in `props` for unrelated data. If a Worker uses it, deployments fail with a `400` error.
 :::
 
 #### 4. Test the binding
