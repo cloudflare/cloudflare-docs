@@ -11,7 +11,12 @@ products:
   - stream
 ---
 
-import { APIRequest } from "~/components";
+import {
+	APIRequest,
+	CliVariant,
+	CliVariants,
+	TypeScriptExample,
+} from "~/components";
 
 Cloudflare Stream cannot send [webhook notifications](/stream/manage-video-library/using-webhooks/) to `localhost` or local IP addresses. To test webhooks during local development, you need a publicly accessible URL that forwards requests to your local machine.
 
@@ -29,11 +34,27 @@ This example shows how to:
 
 ## Prerequisites
 
+<CliVariants>
+<CliVariant cli="wrangler">
+
 - A [Cloudflare account](https://dash.cloudflare.com/sign-up) with Stream enabled
 - [Node.js](https://nodejs.org/) (v18 or later)
 - The [Wrangler CLI](/workers/wrangler/install-and-update/) installed (`npm install -g wrangler`)
 
+</CliVariant>
+<CliVariant cli="cf">
+
+- A [Cloudflare account](https://dash.cloudflare.com/sign-up) with Stream enabled
+- [Node.js](https://nodejs.org/) (v22.18 or later)
+- The [Cloudflare CLI (`cf`)](/cf/get-started/) installed and signed in (`cf auth login`)
+
+</CliVariant>
+</CliVariants>
+
 ## 1. Create a Worker project
+
+<CliVariants>
+<CliVariant cli="wrangler">
 
 Create a new Worker project that will receive webhook requests:
 
@@ -41,13 +62,40 @@ Create a new Worker project that will receive webhook requests:
 npm create cloudflare@latest stream-webhook-handler
 ```
 
+</CliVariant>
+<CliVariant cli="cf">
+
+Create a new Worker project that will receive webhook requests:
+
+```sh
+cf init stream-webhook-handler
+```
+
+</CliVariant>
+</CliVariants>
+
 ## 2. Start a Cloudflare Tunnel
+
+<CliVariants>
+<CliVariant cli="wrangler">
 
 Before registering a webhook URL, you need a public URL that points to your local machine. In a terminal, start a [Quick Tunnel](/tunnel/get-started/quick-tunnels/) that forwards to the default Wrangler dev server port (`8787`):
 
 ```sh
 npx cloudflared tunnel --url http://localhost:8787
 ```
+
+</CliVariant>
+<CliVariant cli="cf">
+
+Before registering a webhook URL, you need a public URL that points to your local machine. In a terminal, start a [Quick Tunnel](/tunnel/get-started/quick-tunnels/) that forwards to the default `cf dev` port (`5173`):
+
+```sh
+npx cloudflared tunnel --url http://localhost:5173
+```
+
+</CliVariant>
+</CliVariants>
 
 `cloudflared` will output a public URL similar to:
 
@@ -59,6 +107,9 @@ Copy this URL. It changes every time you restart the tunnel.
 
 ## 3. Register the tunnel URL as your webhook endpoint
 
+<CliVariants>
+<CliVariant cli="wrangler">
+
 Use the Stream API to set the tunnel URL as your webhook notification URL. The API response includes a `secret` field — you will need this to verify webhook signatures.
 
 <APIRequest
@@ -68,6 +119,18 @@ Use the Stream API to set the tunnel URL as your webhook notification URL. The A
 		notificationUrl: "https://example-words-here.trycloudflare.com",
 	}}
 />
+
+</CliVariant>
+<CliVariant cli="cf">
+
+Use the Cloudflare CLI to set the tunnel URL as your webhook notification URL. The response includes a `secret` field — you will need this to verify webhook signatures.
+
+```sh
+cf stream webhooks update --body '{"notificationUrl":"https://example-words-here.trycloudflare.com"}'
+```
+
+</CliVariant>
+</CliVariants>
 
 The response will include a `secret` field:
 
@@ -94,7 +157,34 @@ Create a `.dev.vars` file in the root of your Worker project and add the webhook
 WEBHOOK_SECRET=85011ed3a913c6ad5f9cf6c5573cc0a7
 ```
 
+<CliVariants>
+<CliVariant cli="wrangler">
+
 Replace the value with the actual secret from step 3. Wrangler automatically loads `.dev.vars` when running `wrangler dev`.
+
+</CliVariant>
+<CliVariant cli="cf">
+
+Replace the value with the actual secret from step 3. Declare `WEBHOOK_SECRET` with `bindings.secret()` in `cloudflare.config.ts` so `cf dev` exposes it on `env`:
+
+```ts title="cloudflare.config.ts"
+import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "stream-webhook-handler",
+		compatibilityDate: "<COMPATIBILITY_DATE>",
+		entrypoint,
+		env: {
+			WEBHOOK_SECRET: bindings.secret(),
+		},
+	},
+});
+```
+
+</CliVariant>
+</CliVariants>
 
 :::caution
 
@@ -106,7 +196,9 @@ Do not commit `.dev.vars` to version control. Add it to your `.gitignore` file. 
 
 Replace the contents of `src/index.ts` in your Worker project with the following code. This Worker receives webhook `POST` requests, [verifies the signature](/stream/manage-video-library/using-webhooks/#verify-webhook-authenticity), and logs the payload.
 
-```ts title="src/index.ts"
+<TypeScriptExample filename="src/index.ts">
+
+```ts
 export interface Env {
 	WEBHOOK_SECRET: string;
 }
@@ -211,7 +303,12 @@ export default {
 } satisfies ExportedHandler<Env>;
 ```
 
+</TypeScriptExample>
+
 ## 6. Start the local dev server
+
+<CliVariants>
+<CliVariant cli="wrangler">
 
 In a separate terminal (keep the tunnel running), start the Worker locally with Wrangler:
 
@@ -221,11 +318,39 @@ npx wrangler dev
 
 Wrangler will load the `WEBHOOK_SECRET` from your `.dev.vars` file automatically.
 
+</CliVariant>
+<CliVariant cli="cf">
+
+In a separate terminal (keep the tunnel running), start the Worker locally with `cf`:
+
+```sh
+cf dev
+```
+
+`cf dev` loads `WEBHOOK_SECRET` from your `.dev.vars` file and exposes it on `env`.
+
+</CliVariant>
+</CliVariants>
+
 ## 7. Trigger a test event
+
+<CliVariants>
+<CliVariant cli="wrangler">
 
 Upload a video to Stream to trigger a webhook event. Once the video finishes processing, you will see the webhook payload logged in the terminal running `wrangler dev`, along with a confirmation that the signature was verified.
 
+</CliVariant>
+<CliVariant cli="cf">
+
+Upload a video to Stream to trigger a webhook event. Once the video finishes processing, you will see the webhook payload logged in the terminal running `cf dev`, along with a confirmation that the signature was verified.
+
+</CliVariant>
+</CliVariants>
+
 ## Moving to production
+
+<CliVariants>
+<CliVariant cli="wrangler">
 
 When you are done testing locally, deploy the Worker and update the webhook URL to your production endpoint:
 
@@ -254,3 +379,36 @@ npx wrangler secret put WEBHOOK_SECRET
 If you restart the tunnel later for additional local testing, you will need to repeat steps 3 and 4 to register the new tunnel URL and update the secret in `.dev.vars`.
 
 :::
+
+</CliVariant>
+<CliVariant cli="cf">
+
+When you are done testing locally, update the webhook subscription to point to your Worker's production URL:
+
+```sh
+cf stream webhooks update --body '{"notificationUrl":"https://stream-webhook-handler.<YOUR_SUBDOMAIN>.workers.dev"}'
+```
+
+:::caution
+
+Updating the webhook URL rotates the signing secret. Save the new `secret` from the response to an uncommitted secrets file (for example, `.env.production` with `WEBHOOK_SECRET=<SECRET>`) and pass it to `cf deploy`:
+
+```sh
+cf deploy --secrets-file .env.production
+```
+
+To rotate the secret on an already-deployed Worker later, run:
+
+```sh
+cf workers secrets update WEBHOOK_SECRET \
+	--worker stream-webhook-handler \
+	--type secret_text \
+	--text "<SECRET>"
+```
+
+If you restart the tunnel later for additional local testing, repeat steps 3 and 4 to register the new tunnel URL and update the secret in `.dev.vars`.
+
+:::
+
+</CliVariant>
+</CliVariants>
