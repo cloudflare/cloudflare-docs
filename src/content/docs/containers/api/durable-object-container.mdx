@@ -70,7 +70,7 @@ Pass a value from this map as the `image` option to [`start()`](#start).
 
 ### `running`
 
-`running` is `true` when the container is running. It does not confirm that the container is ready to accept requests.
+`running` is `true` while the container is starting or running. The runtime sets it to `false` when the container stops or fails to start, even if you do not call [`monitor()`](#monitor). A value of `true` does not confirm that the container is ready to accept requests.
 
 ```js
 this.ctx.container.running;
@@ -282,7 +282,7 @@ On Workers using a compatibility date of `2022-10-31` or later, validation error
 - `exec()` rejects with an `Error` before dispatch when the container is not running.
 - `exec()` rejects with a `TypeError` before dispatch when `cmd` is empty, a `stdout` or `stderr` stream mode is invalid, `stderr: "combined"` conflicts with `stdout: "ignore"`, or `pty` has a `stderr` value other than `"combined"`.
 - `exec()` rejects with the signal's reason before dispatch when `signal` is already aborted. The default reason for `AbortController.abort()` is a `DOMException` named `AbortError`.
-- `exec()` rejects before dispatch with an `Error` when an environment variable name contains `=` or a null character or a value contains a null character, and with a `TypeError` when `cwd` or `user` contains a null character.
+- `exec()` rejects with an `Error` before dispatch if an environment variable name contains `=`, a name contains a null character, or a value contains a null character. It rejects with a `TypeError` before dispatch if `cwd` or `user` contains a null character.
 - `exec()` rejects if the runtime cannot create or start the process. If `options.stdin` is an invalid string, `exec()` rejects with a `TypeError` after launching the process.
 - `exec()`, `output()`, and `exitCode` can reject even while the container keeps running.
 - `kill()` throws a `RangeError` when the signal is outside the supported range.
@@ -306,7 +306,7 @@ If you cannot confirm the outcome, check the system the command changes before d
 
 If you encounter `Container service had an internal error: <id>`, keep the reference ID for troubleshooting. The error does not tell you whether your command started or whether a retry will succeed.
 
-[`start()`](#start) sets `running` to `true` immediately, before the container finishes starting. `exec()` waits for the container to start up to its startup deadline, and [`monitor()`](#monitor) reports startup failures. Calling `monitor()` is also what updates `running` back to `false` when the container stops or fails to start. A successful `exec(["true"])` only confirms the container can run a command. Before sending traffic, check your application's health endpoint or another application-specific signal.
+[`start()`](#start) sets `running` to `true` immediately, before the container finishes starting. `exec()` waits for the container to start up to its startup deadline, and [`monitor()`](#monitor) reports startup failures. A successful `exec(["true"])` only confirms the container can run a command. Before sending traffic, check your application's health endpoint or another application-specific signal.
 
 For examples, refer to [Handle errors and retry safely](/containers/guides/execute-commands/#handle-errors-and-retry-safely).
 

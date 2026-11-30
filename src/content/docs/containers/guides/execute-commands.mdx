@@ -507,7 +507,7 @@ If `exec()` rejects, the command may already have started. If `exec()` returns a
 
 ### Retry read-only commands
 
-Limit automatic retries to commands you know are safe to repeat. This example retries rejected calls to read a status file. It checks `container.running` before each attempt and returns the command output for nonzero exit codes without retrying. Call [`monitor()`](/containers/api/durable-object-container/#monitor) when you start the container so `container.running` updates to `false` if the container stops between retries. If your inputs can vary, validate them before entering the retry loop.
+Limit automatic retries to commands you know are safe to repeat. This example retries rejected calls to read a status file. It checks `container.running` before each attempt and returns the command output for nonzero exit codes without retrying. If your inputs can vary, validate them before entering the retry loop.
 
 <TypeScriptExample>
 
