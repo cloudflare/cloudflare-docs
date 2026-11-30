@@ -19,6 +19,14 @@ To install or update to the latest release:
 	managers={["npm", "yarn", "pnpm"]}
 />
 
+To migrate an existing Worker project from Wrangler to `cf`, run `cf migrate` in your project directory:
+
+```sh
+cf migrate
+```
+
+`cf migrate` converts your Wrangler configuration file to `cloudflare.config.ts` and lists any remaining steps to finish by hand. To preview the changes first, run `cf migrate --dry-run`. For the full guide, refer to [Migrate a Wrangler project](/cf/wrangler/migrate/).
+
 ## What is stable
 
 We expect the following features to remain stable to `cf` 1.0:
