@@ -107,18 +107,20 @@ Create the secret with `uv run pywrangler secret put DJANGO_SECRET_KEY`.
 
 ## Choose a database setup
 
-- **If you need Django's ORM on Python Workers**, use the [`django-cf` backends](#use-cloudflare-storage-as-django-backends) for D1 or SQLite-backed Durable Objects. These backends do not support transactions and have limitations on [date expressions and text lookups](#sqlite-user-defined-functions-and-orm-lookups).
+- **If you need Django's ORM on Python Workers**, use the [`django-cf` backends](#use-cloudflare-storage-as-django-backends) for D1 or SQLite-backed Durable Objects. These backends do not support transactions and have limitations on [ORM expressions and lookups](#sqlite-user-defined-functions-and-orm-lookups).
 - **If you need Django's ORM with PostgreSQL**, run Django in a standard Python environment, such as [Cloudflare Containers](/containers/). Use [Django's PostgreSQL settings](https://docs.djangoproject.com/en/5.2/ref/databases/#postgresql-notes) to connect without Hyperdrive. This avoids the SQLite function limitations that affect the Django admin's date hierarchy.
 - **If you need PostgreSQL from Python Workers without Django's ORM**, query PostgreSQL with [`asyncpg` through Hyperdrive](/hyperdrive/examples/python-workers/). [PlanetScale Postgres](/hyperdrive/examples/connect-to-postgres/postgres-database-providers/planetscale-postgres/) is one provider option.
 
 Django's built-in PostgreSQL backend does not use `asyncpg`. To use it with `psycopg` on Python Workers, you need a compatible build of `libpq`.
 
-Even with a compatible driver, Django ORM queries can raise `SynchronousOnlyOperation` under WSGI, and ASGI can fail when Django attempts to start a thread. Do not disable [Django's async-safety checks](https://docs.djangoproject.com/en/5.2/topics/async/#async-safety) to work around these errors.
+Even with a compatible PostgreSQL driver, Django ORM queries can raise `SynchronousOnlyOperation` under WSGI, and ASGI can fail when Django attempts to start a thread. Do not disable [Django's async-safety checks](https://docs.djangoproject.com/en/5.2/topics/async/#async-safety) to work around these PostgreSQL errors.
 
 ## Use Cloudflare storage as Django backends
 
 You can use Cloudflare [D1](/d1/) and [Durable Objects](/durable-objects/) as Django database backends.
 To use them, you need to install the [`django-cf`](https://github.com/cloudflare/workers-py/tree/main/packages/django-cf) package.
+
+With `django-cf` 0.2.17, set `DJANGO_ALLOW_ASYNC_UNSAFE=1` before initializing Django in the WSGI examples below. The D1 and Durable Objects backends need this setting to run Django's synchronous ORM in the Worker. It disables Django's async-safety checks for the application. Do not use it as a workaround for other database backends.
 
 Add `django-cf` to your dependencies:
 
@@ -194,6 +196,7 @@ from workers import WorkerEntrypoint, wsgi
 
 # your Django settings module
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "app.settings")
+os.environ.setdefault("DJANGO_ALLOW_ASYNC_UNSAFE", "1")
 
 application = get_wsgi_application()
 
@@ -251,6 +254,7 @@ from workers import WorkerEntrypoint, DurableObject, wsgi
 
 # your Django settings module
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "app.settings")
+os.environ.setdefault("DJANGO_ALLOW_ASYNC_UNSAFE", "1")
 
 application = get_wsgi_application()
 
@@ -279,9 +283,19 @@ Django's standard SQLite backend registers Python user-defined functions (UDFs) 
 
 Neither the [D1 binding](/d1/worker-api/) nor the [Durable Objects SQL API](/durable-objects/api/sqlite-storage-api/) exposes `sqlite3.Connection.create_function()`. This applies even when Django runs inside the Durable Object and uses `ctx.storage.sql` directly. A [Durable Object RPC method](/durable-objects/best-practices/create-durable-object-stubs-and-send-requests/) can run a query or process its results, but SQLite cannot call that method as a SQL function.
 
-`django-cf` rewrites some date expressions to use built-in SQLite functions. In `django-cf` 0.2.17, a `TruncDay` query on a `DateTimeField` with `USE_TZ=True` can fail on either backend because the rewrite removes two SQL placeholders but still passes their values. Removing the extra values does not restore Django's behavior: the rewrite does not convert the timestamp to the requested time zone.
+In `django-cf` 0.2.17, the following ORM features fail on both D1 and Durable Objects because the backends do not register the required functions:
+
+- Date and time lookups and expressions: `__month`, `__day`, `__week_day`, `__hour`, `__date`, `Extract*`, `TruncDate`, and `TruncTime`.
+- Duration arithmetic, such as `F("start") + timedelta(days=1)` and `F("end") - F("start")`.
+- Regular expression lookups: `__regex` and `__iregex`.
+- Hash, string, and math functions: `MD5`, `SHA*`, `LPad`, `RPad`, `Repeat`, `Reverse`, `Cot`, `Power`, and `Ceil`.
+- Statistical aggregates: `StdDev` and `Variance`.
+
+There is a separate limitation for date expressions that `django-cf` rewrites to use built-in SQLite functions. In 0.2.17, `Trunc*` expressions that use this rewrite and `QuerySet.datetimes()` on a `DateTimeField` with `USE_TZ=True` fail on both backends with `Wrong number of parameter bindings for SQL query.` The rewrite removes two placeholders but still passes their values, and it does not convert the timestamp to the requested time zone.
 
 Lookups that still call unavailable functions can fail with `no such function`. For example, `__regex` uses `REGEXP`, which Django normally registers on its SQLite connection.
+
+These errors reach Python as `pyodide.ffi.JsException`, not Django's `OperationalError`.
 
 When using Django with D1 or Durable Objects:
 
