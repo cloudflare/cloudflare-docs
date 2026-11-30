@@ -40,6 +40,10 @@ this.ctx.container.start({
 
 </TypeScriptExample>
 
+:::note[Outbound HTTPS interception and CA certificates]
+`cloudflare/debian-trixie` does not include the `ca-certificates` package, and Node.js does not trust the outbound HTTPS interception CA by default. Set `NODE_EXTRA_CA_CERTS` when you launch Node.js to trust the interception CA without changing the OS trust store. Refer to [Trust the CA in the managed Node.js image](/containers/configuration/outbound-traffic/#trust-the-ca-in-the-managed-nodejs-image) for an example.
+:::
+
 ### Configure named images
 
 Configure one or more named images in the `images` map. Each entry must use exactly one image source. Set `dockerfile` to build an image from a local Dockerfile. Set `image` to use a digest-pinned image from the Cloudflare managed registry.

@@ -36,6 +36,10 @@ container.start({
 });
 ```
 
-Processes that you start with [`exec()`](/containers/api/durable-object-container/#exec) do not receive these variables, except `PATH`. Pass them in the `env` option of `exec()` instead.
+In production, processes that you start with [`exec()`](/containers/api/durable-object-container/#exec) do not receive these variables, except `PATH`. Local Docker development can inherit them. To make your code work in both environments, pass the variables in the `env` option of `exec()`.
+
+:::note[Outbound HTTPS interception]
+If you use `NODE_EXTRA_CA_CERTS` to [trust the outbound HTTPS interception CA](/containers/configuration/outbound-traffic/#trust-the-ca-certificate), set it before Node.js starts. For the main container process, set it in your Dockerfile with `ENV`, in the entrypoint, or in the `env` option of `start()`. For a process that you launch with `exec()`, pass it in the `env` option of that call.
+:::
 
 More details about defining environment variables and secrets can be found in [this example](/containers/examples/env-vars-and-secrets).
