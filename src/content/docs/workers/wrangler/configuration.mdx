@@ -1689,13 +1689,13 @@ Imported source code is "inlined/bundled" into this entry-point file.
 It is also possible to include additional modules into your Worker, which are uploaded alongside the entry-point.
 Wrangler automatically appends built-in default rules for standard text, binary, and Wasm modules:
 
-| Module type | Default globs |
-| --- | --- |
-| `Text` | `**/*.txt`, `**/*.html`, `**/*.sql` |
-| `Data` | `**/*.bin` |
-| `CompiledWasm` | `**/*.wasm`, `**/*.wasm?module` |
+| Module type    | Default globs                       |
+| -------------- | ----------------------------------- |
+| `Text`         | `**/*.txt`, `**/*.html`, `**/*.sql` |
+| `Data`         | `**/*.bin`                          |
+| `CompiledWasm` | `**/*.wasm`, `**/*.wasm?module`     |
 
-You only need to configure the `rules` key for non-default extensions (such as `**/*.md`) or to override how Wrangler treats a matching module (for example, loading `.js` files as `ESModule` instead of `CommonJS`). Custom rules are evaluated before Wrangler's built-in defaults.
+You only need to configure the `rules` key for non-default extensions (such as `**/*.md`) or to override how Wrangler treats a matching module (for example, loading `.js` files as `ESModule` instead of `CommonJS`). Wrangler evaluates custom rules before built-in defaults. To keep the default rules for the same module type, set `fallthrough: true` on the custom rule. For example, a `Text` rule for `**/*.md` needs `fallthrough: true` to keep the default `.txt`, `.html`, and `.sql` rules. Omit `fallthrough` if you intend to replace later rules for that type.
 The `rules` key accepts an array of objects with the following properties:
 
 - `type` <Type text="string" /> <MetaInfo text="required" />
