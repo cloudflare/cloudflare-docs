@@ -27,6 +27,20 @@ Resize via the Cloudflare dashboard.
 4. Name your variant and select **Create**.
 5. Define variables for your new variant, such as resizing options, type of fit, and specific metadata options.
 
+## Create a variant via the Cloudflare CLI (`cf`)
+
+Run `cf images variants create` with the variant ID and sizing options:
+
+```sh
+cf images variants create \
+	--id <NAME_OF_THE_VARIANT> \
+	--options-fit scale-down \
+	--options-metadata none \
+	--options-width 1366 \
+	--options-height 768 \
+	--never-require-signed-urls
+```
+
 ## Resize via the API
 
 Make a `POST` request to [create a variant](/api/resources/images/subresources/v1/subresources/variants/methods/create/).
