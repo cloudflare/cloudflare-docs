@@ -6,7 +6,7 @@ products:
   - pages
 ---
 
-import { Code, Details, Steps, TabItem, Tabs } from "~/components";
+import { Details, Steps, TabItem, Tabs } from "~/components";
 
 If your Git integration is experiencing issues, you may find the following banners on the **Deployments** page of your Pages project.
 
@@ -60,7 +60,7 @@ Select **Configure** on the **Cloudflare Workers and Pages** application. Scroll
 
 You may see this warning after you delete or transfer a repository. For GitHub, you can reconnect the existing Pages project to the transferred repository or to a replacement.
 
-For GitLab, if you transferred the repository, transfer it back to the original owner or create a new Pages project with the transferred repository. If you deleted the repository, create a new Pages project with a different repository.
+The reconnect steps below apply only to GitHub. For a transferred GitLab repository, transfer it back to the original owner or create a new Pages project with the transferred repository. If you deleted the GitLab repository, create a new Pages project with a different repository.
 
 #### Reconnect a GitHub repository
 
@@ -89,7 +89,10 @@ You can use `cf` if your Cloudflare account already links to the repository owne
 
 1. Set `PROJECT` to your Pages project name and save its settings before disconnecting. Keep `pages-project.json` private because it can contain environment variables.
 
-   <Code lang="sh" code={"PROJECT=my-pages-project\ncf pages get \"$PROJECT\" > pages-project.json"} />
+   ```sh
+   PROJECT=my-pages-project
+   cf pages get "$PROJECT" > pages-project.json
+   ```
 
 2. Copy the `source` object from `pages-project.json` into a new file named `pages-source.json`. Keep the branch, path, and automatic deployment settings you want. Set `config.owner` and `config.repo_name` to the GitHub owner and repository name. Look up the repository with the [GitHub REST API](https://docs.github.com/en/rest/repos/repos#get-a-repository). Copy `owner.id` to `config.owner_id` and `id` to `config.repo_id`. Put both IDs in quotes.
 
@@ -120,17 +123,23 @@ You can use `cf` if your Cloudflare account already links to the repository owne
 
    </Details>
 
-3. Disconnect the old repository. Skip this step if the project already has no connected repository.
+3. Disconnect the old repository. Skip this step if the project already has no connected repository. The command prompts for confirmation. In a non-interactive script, add `--force` to skip the prompt.
 
-   <Code lang="sh" code={"cf pages source disconnect \"$PROJECT\""} />
+   ```sh
+   cf pages source disconnect "$PROJECT"
+   ```
 
 4. Connect the repository with your updated settings.
 
-   <Code lang="sh" code={"cf pages source connect \"$PROJECT\" --body \"$(cat pages-source.json)\""} />
+   ```sh
+   cf pages source connect "$PROJECT" --body "$(cat pages-source.json)"
+   ```
 
 5. To deploy now, create a deployment. Replace `main` with the branch you want to deploy. The connect command does not start a deployment on its own.
 
-   <Code lang="sh" code={"cf pages deployments create \"$PROJECT\" --branch main"} />
+   ```sh
+   cf pages deployments create "$PROJECT" --branch main
+   ```
 
 </Steps>
 
