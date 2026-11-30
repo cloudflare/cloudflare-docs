@@ -2191,6 +2191,7 @@
 
 
 # r2
+/r2/reference/wrangler-commands/ /r2/reference/cli-commands/ 301
 /r2/get-started/local-development/ /r2/local-development/ 301
 /r2/platform/s3-compatibility/api/ /r2/api/s3/api/ 301
 /r2/platform/s3-compatibility/tokens/ /r2/api/tokens/ 301
