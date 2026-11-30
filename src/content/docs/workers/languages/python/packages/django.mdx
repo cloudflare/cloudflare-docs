@@ -265,22 +265,32 @@ class Default(WorkerEntrypoint):
 
 ## Static files
 
-Collect Django's static files into the directory you deploy with [Workers Static Assets](/workers/static-assets/). Add `django.contrib.staticfiles` to `INSTALLED_APPS`, then set the output path in your Django settings:
+Collect Django's static files into the directory you deploy with [Workers Static Assets](/workers/static-assets/). In the Django example project, update the settings as shown below. If you already have entries in `INSTALLED_APPS`, keep them and add `django.contrib.staticfiles`.
 
 ```python title="src/hello_django/settings.py"
 from pathlib import Path
 
+INSTALLED_APPS = ["django.contrib.staticfiles"]
 STATIC_URL = "/static/"
+STATICFILES_DIRS = [Path(__file__).resolve().parent / "static"]
 STATIC_ROOT = Path(__file__).resolve().parents[2] / "public" / "static"
 ```
 
-From the project directory, run `collectstatic` before deploying. The Django example uses the `hello_django.settings` module. Replace it with your settings module if it differs.
+Add a sample stylesheet so the example has a file to collect:
+
+```css title="src/hello_django/static/example.css"
+body {
+	font-family: system-ui, sans-serif;
+}
+```
+
+From the project directory, run `collectstatic` before `pywrangler dev` and before deploying. Wrangler fails if the asset directory does not exist. Replace `hello_django.settings` with your settings module if it differs.
 
 ```sh
 uv run django-admin collectstatic --settings=hello_django.settings --pythonpath=src --noinput
 ```
 
-Set `assets.directory` to `./public` in your Wrangler configuration. The `static` subdirectory preserves the `/static/` URL prefix.
+Set `assets.directory` to `./public` in your Wrangler configuration. `collectstatic` writes the stylesheet to `public/static/example.css`. Open `/static/example.css` on your local Worker and again on your deployed Worker to verify it is served.
 
 By default, requests that match static assets bypass the Python handler. You do not need to forward these requests through `ASSETS.fetch()`. If your Worker needs to authenticate requests or modify responses for a path, configure [Worker-first routing](/workers/static-assets/routing/worker-script/#run-your-worker-script-first) for that path. Use an [assets binding](/workers/static-assets/binding/#binding) to fetch assets from your Worker code.
 
