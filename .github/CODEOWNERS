@@ -77,13 +77,13 @@ package.json @cloudflare/content-engineering
 
 # ai-crawl-control
 
-/src/content/changelog/ai-crawl-control/ @cf-jian @jinhee-c-lee @marinaelmore @migueldemoura @njustus1 @olipayne @wafonso @cloudflare/product-owners
-/src/content/docs/ai-crawl-control/ @cf-jian @jinhee-c-lee @marinaelmore @migueldemoura @njustus1 @olipayne @wafonso @cloudflare/product-owners
-/src/content/partials/ai-crawl-control/ @cf-jian @jinhee-c-lee @marinaelmore @migueldemoura @njustus1 @olipayne @wafonso @cloudflare/product-owners
-/src/assets/images/changelog/ai-crawl-control/ @cf-jian @jinhee-c-lee @marinaelmore @migueldemoura @njustus1 @olipayne @wafonso @cloudflare/pm-changelogs @cloudflare/product-owners
-/src/assets/images/ai-crawl-control/ @cf-jian @jinhee-c-lee @marinaelmore @migueldemoura @njustus1 @olipayne @wafonso @cloudflare/product-owners
-/src/content/directory/ai-crawl-control.yaml @cf-jian @jinhee-c-lee @marinaelmore @migueldemoura @njustus1 @olipayne @wafonso @cloudflare/product-owners
-/src/icons/ai-crawl-control.svg @cf-jian @jinhee-c-lee @marinaelmore @migueldemoura @njustus1 @olipayne @wafonso @cloudflare/product-owners
+/src/content/changelog/ai-crawl-control/ @cf-jian @cgrell-jpg @jinhee-c-lee @marinaelmore @migueldemoura @njustus1 @olipayne @wafonso @cloudflare/product-owners
+/src/content/docs/ai-crawl-control/ @cf-jian @cgrell-jpg @jinhee-c-lee @marinaelmore @migueldemoura @njustus1 @olipayne @wafonso @cloudflare/product-owners
+/src/content/partials/ai-crawl-control/ @cf-jian @cgrell-jpg @jinhee-c-lee @marinaelmore @migueldemoura @njustus1 @olipayne @wafonso @cloudflare/product-owners
+/src/assets/images/changelog/ai-crawl-control/ @cf-jian @cgrell-jpg @jinhee-c-lee @marinaelmore @migueldemoura @njustus1 @olipayne @wafonso @cloudflare/pm-changelogs @cloudflare/product-owners
+/src/assets/images/ai-crawl-control/ @cf-jian @cgrell-jpg @jinhee-c-lee @marinaelmore @migueldemoura @njustus1 @olipayne @wafonso @cloudflare/product-owners
+/src/content/directory/ai-crawl-control.yaml @cf-jian @cgrell-jpg @jinhee-c-lee @marinaelmore @migueldemoura @njustus1 @olipayne @wafonso @cloudflare/product-owners
+/src/icons/ai-crawl-control.svg @cf-jian @cgrell-jpg @jinhee-c-lee @marinaelmore @migueldemoura @njustus1 @olipayne @wafonso @cloudflare/product-owners
 
 # ai-gateway
 
@@ -180,18 +180,18 @@ package.json @cloudflare/content-engineering
 
 # bots
 
-/src/assets/images/bots/ @cf-jian @marinaelmore @migueldemoura @njustus1 @olipayne @worenga @cloudflare/appsec-reviewers @cloudflare/product-owners
-/src/assets/images/changelog/bots/ @cf-jian @marinaelmore @migueldemoura @njustus1 @olipayne @worenga @cloudflare/appsec-reviewers @cloudflare/pm-changelogs @cloudflare/product-owners
-/src/content/changelog/bots/ @cf-jian @marinaelmore @migueldemoura @njustus1 @olipayne @worenga @cloudflare/appsec-reviewers @cloudflare/pm-changelogs @cloudflare/product-owners
-/src/content/directory/bots.yaml @cf-jian @marinaelmore @migueldemoura @njustus1 @olipayne @worenga @cloudflare/appsec-reviewers @cloudflare/product-owners
-/src/content/docs/bots/ @cf-jian @marinaelmore @migueldemoura @njustus1 @olipayne @worenga @cloudflare/appsec-reviewers @cloudflare/product-owners
-/src/content/partials/bots/ @cf-jian @marinaelmore @migueldemoura @njustus1 @olipayne @worenga @cloudflare/appsec-reviewers @cloudflare/product-owners
-/src/content/release-notes/bots.yaml @cf-jian @marinaelmore @migueldemoura @njustus1 @olipayne @worenga @cloudflare/appsec-reviewers @cloudflare/product-owners
-/src/icons/bots.svg @cf-jian @marinaelmore @migueldemoura @njustus1 @olipayne @worenga @cloudflare/appsec-reviewers @cloudflare/product-owners
+/src/assets/images/bots/ @cf-jian @cgrell-jpg @marinaelmore @migueldemoura @njustus1 @olipayne @worenga @cloudflare/appsec-reviewers @cloudflare/product-owners
+/src/assets/images/changelog/bots/ @cf-jian @cgrell-jpg @marinaelmore @migueldemoura @njustus1 @olipayne @worenga @cloudflare/appsec-reviewers @cloudflare/pm-changelogs @cloudflare/product-owners
+/src/content/changelog/bots/ @cf-jian @cgrell-jpg @marinaelmore @migueldemoura @njustus1 @olipayne @worenga @cloudflare/appsec-reviewers @cloudflare/pm-changelogs @cloudflare/product-owners
+/src/content/directory/bots.yaml @cf-jian @cgrell-jpg @marinaelmore @migueldemoura @njustus1 @olipayne @worenga @cloudflare/appsec-reviewers @cloudflare/product-owners
+/src/content/docs/bots/ @cf-jian @cgrell-jpg @marinaelmore @migueldemoura @njustus1 @olipayne @worenga @cloudflare/appsec-reviewers @cloudflare/product-owners
+/src/content/partials/bots/ @cf-jian @cgrell-jpg @marinaelmore @migueldemoura @njustus1 @olipayne @worenga @cloudflare/appsec-reviewers @cloudflare/product-owners
+/src/content/release-notes/bots.yaml @cf-jian @cgrell-jpg @marinaelmore @migueldemoura @njustus1 @olipayne @worenga @cloudflare/appsec-reviewers @cloudflare/product-owners
+/src/icons/bots.svg @cf-jian @cgrell-jpg @marinaelmore @migueldemoura @njustus1 @olipayne @worenga @cloudflare/appsec-reviewers @cloudflare/product-owners
 
 # bots.yaml
 
-/src/content/glossary/bots.yaml @cf-jian @marinaelmore @migueldemoura @njustus1 @olipayne @worenga @cloudflare/appsec-reviewers @cloudflare/product-owners
+/src/content/glossary/bots.yaml @cf-jian @cgrell-jpg @marinaelmore @migueldemoura @njustus1 @olipayne @worenga @cloudflare/appsec-reviewers @cloudflare/product-owners
 
 # browser-isolation
 
