@@ -145,7 +145,7 @@ For forwarded emails, Email Routing uses the [Sender Rewriting Scheme](https://e
 
 ### SMTP errors
 
-Email Service provides detailed SMTP error responses to help diagnose delivery issues. For Email Routing, upstream SMTP errors returned by the destination mail server are forwarded back to the sending server in-session rather than as a separate bounce message.
+Email Service provides detailed SMTP error responses to help diagnose delivery issues. For Email Routing, Cloudflare forwards messages in real time without queuing or retrying delivery itself. When the destination mail server returns a temporary (`4xx`) or permanent (`5xx`) error, Cloudflare returns an in-session SMTP error (`421 4.3.0` or `451 4.3.0` for temporary failures, `521 5.3.0` for permanent failures) to the sending server rather than sending a separate bounce message. For temporary (`4xx`) responses, the original sending server is responsible for retrying delivery according to its own retry policy.
 
 ### Realtime Block Lists
 
