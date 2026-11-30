@@ -45,6 +45,8 @@ function JoinNotifications() {
 	const { meeting } = useRealtimeKitMeeting();
 
 	useEffect(() => {
+		if (!meeting) return;
+
 		const onParticipantJoined = (participant) => {
 			// Replace this line with your own notification UI
 			console.log(`${participant.name} joined`);

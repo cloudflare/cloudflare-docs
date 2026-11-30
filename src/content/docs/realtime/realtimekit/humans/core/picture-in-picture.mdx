@@ -81,7 +81,7 @@ Not every browser supports video PiP. Check for support before you show a PiP bu
 ```tsx
 const { meeting } = useRealtimeKitMeeting();
 
-const isSupported = meeting.participants.pip.isSupported();
+const isSupported = meeting?.participants.pip.isSupported() ?? false;
 ```
 
 </RTKCodeSnippet>
@@ -112,6 +112,8 @@ import { useRealtimeKitMeeting } from "@cloudflare/realtimekit-react";
 
 function PipButton() {
 	const { meeting } = useRealtimeKitMeeting();
+	if (!meeting) return null;
+
 	const pip = meeting.participants.pip;
 
 	if (!pip.isSupported()) return null;
