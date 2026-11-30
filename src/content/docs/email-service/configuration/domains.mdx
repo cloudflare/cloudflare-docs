@@ -317,7 +317,7 @@ Email Sending and Email Routing are managed separately. Removing one does not af
 2. Select the domain to remove, then open **Settings**.
 3. Select **Remove Domain** and confirm the action.
 
-Removing a domain from Email Sending deletes the `cf-bounce` MX, SPF, DKIM, and DMARC records that Email Service created on the domain, and stops all outbound email sending from the domain.
+Removing a domain from Email Sending deletes the managed `MX` and SPF records on `cf-bounce.<DOMAIN>` and the DKIM record on `cf-bounce._domainkey.<DOMAIN>`, and stops all outbound email sending from the domain. Email Service leaves any DMARC record on `_dmarc.<DOMAIN>` intact.
 
 ### Remove a domain from Email Routing
 
