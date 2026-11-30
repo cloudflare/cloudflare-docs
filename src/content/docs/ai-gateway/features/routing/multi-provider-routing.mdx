@@ -1,0 +1,108 @@
+---
+title: Multi-provider routing
+description: Let AI Gateway send a request to any provider that serves the requested model, and choose which providers a request uses and in which order.
+pcx_content_type: how-to
+sidebar:
+  order: 3
+products:
+  - ai-gateway
+---
+
+import { DashButton, Steps } from "~/components";
+
+Many models are served by more than one provider. For example, Anthropic Claude models are available from Anthropic and from Google Vertex AI. With multi-provider routing, AI Gateway can send a request for a model to any provider that serves it. If one provider fails or is unhealthy, AI Gateway can use another.
+
+To find the providers that serve a model, refer to the [model catalog](/ai/models/).
+
+## How multi-provider routing works
+
+Each model has a set of primary providers. These are the providers the model used before more providers were added to it.
+
+- **When multi-provider routing is on**, a request for the model can use every provider that serves it.
+- **When multi-provider routing is off**, a request for the model uses only its primary providers. Providers added to the model later do not receive traffic from the gateway.
+
+Multi-provider routing is on by default for new gateways. Gateways created before multi-provider routing was available have it off.
+
+The setting does not apply to:
+
+- **Requests that name providers.** A request that sets the [`cf-aig-allowed-providers`](#choose-providers-for-a-request) header can use the providers it names, whether the setting is on or off.
+- **[Model aliases](/ai-gateway/features/routing/model-aliases/).** An alias can use every provider of its models.
+
+## Turn on multi-provider routing
+
+<Steps>
+
+1. In the Cloudflare dashboard, go to **AI** > **AI Gateway**.
+
+   <DashButton url="/?to=/:account/ai/ai-gateway" />
+
+2. Select your gateway, then go to **Settings**.
+3. Turn on **Multi-Provider Routing**.
+4. Select **Save**.
+
+</Steps>
+
+To use the API, set `multiprovider_enabled` to `true` in the request body of a [`PUT` request to update the gateway](/api/resources/ai_gateway/methods/update/):
+
+```json
+{
+	"multiprovider_enabled": true
+}
+```
+
+## Choose providers for a request
+
+Use these request headers to control which providers a request uses:
+
+| Header                     | Value                                                             | Effect                                                                                                                                                                  |
+| -------------------------- | ----------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `cf-aig-allowed-providers` | A comma-separated list of provider IDs, such as `groq,fireworks`  | Use only these providers. If none of them serve the model, AI Gateway returns a `400` error.                                                                            |
+| `cf-aig-provider-order`    | A comma-separated list of provider IDs, such as `groq,workers-ai` | Try these providers first, in this order. List each provider once.                                                                                                      |
+| `cf-aig-provider-sort`     | `price`                                                           | Order the providers that `cf-aig-provider-order` does not list by their input and output token price, lowest first. Providers without a price keep their default order. |
+
+Provider IDs match the `provider` field in your [gateway logs](/ai-gateway/observability/logging/), for example `workers-ai`, `anthropic`, `google-vertex-ai`, `google-ai-studio`, `groq`, and `fireworks`.
+
+The provider order is a preference:
+
+- It does not remove providers from the pool, so AI Gateway can still fall back to an unlisted provider.
+- It does not add providers that the gateway does not allow. On a gateway with multi-provider routing off, use `cf-aig-allowed-providers` to reach a provider that is not a primary provider.
+- AI Gateway can still choose a different provider if the preferred one is unhealthy.
+
+### Example
+
+This request tries Subconscious first, then Workers AI, and orders the other providers by price:
+
+```bash
+curl "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/ai/run" \
+  --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+  --header "Content-Type: application/json" \
+  --header "cf-aig-provider-order: subconscious,workers-ai" \
+  --header "cf-aig-provider-sort: price" \
+  --data '{
+    "model": "deepseek/deepseek-v4.1-flash-1017",
+    "input": {
+      "messages": [{ "role": "user", "content": "Reply with a short greeting." }]
+    }
+  }'
+```
+
+If your client cannot set request headers, put them in `options.extraHeaders` in the request body instead:
+
+```json
+{
+	"model": "deepseek/deepseek-v4.1-flash-1017",
+	"input": {
+		"messages": [{ "role": "user", "content": "Reply with a short greeting." }]
+	},
+	"options": {
+		"extraHeaders": {
+			"cf-aig-provider-order": "subconscious,workers-ai",
+			"cf-aig-provider-sort": "price"
+		}
+	}
+}
+```
+
+## Check which provider served a request
+
+The response does not include the provider. To find it, look up the request in your [gateway logs](/ai-gateway/observability/logging/). The `provider` field shows the provider that served the request. Use the `cf-aig-log-id` response header to find the log entry.

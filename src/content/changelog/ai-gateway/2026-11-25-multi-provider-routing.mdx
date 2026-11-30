@@ -17,7 +17,7 @@ To turn on multi-provider routing for an existing gateway, go to your gateway's 
 }
 ```
 
-When the setting is off, you can still choose a provider for a single request. Name the provider in the `cf-aig-allowed-providers` header or in `routing.allowedProviders`. [Model aliases](/ai-gateway/features/routing/model-aliases/) can use every provider whether the setting is on or off.
+When the setting is off, you can still choose a provider for a single request. Name the provider in the `cf-aig-allowed-providers` header. [Model aliases](/ai-gateway/features/routing/model-aliases/) can use every provider whether the setting is on or off.
 
 With this release, more models are available from alternate providers on gateways with multi-provider routing:
 
@@ -30,7 +30,7 @@ More models and providers are on the way.
 
 ## Set the provider order
 
-You can also control which provider AI Gateway tries first for a model. Set `routing.providerOrder` in the request body, or the `cf-aig-provider-order` header, to list the providers to try first. Set `routing.providerSort` to `price`, or the `cf-aig-provider-sort` header to `price`, to order the remaining providers by their input and output token price.
+You can also control which provider AI Gateway tries first for a model. Set the `cf-aig-provider-order` header to list the providers to try first. Set the `cf-aig-provider-sort` header to `price` to order the remaining providers by their input and output token price. You can send both as request headers or in `options.extraHeaders` in the request body.
 
 For example, [`deepseek/deepseek-v4.1-flash-1017`](https://dash.cloudflare.com/?to=/:account/ai/models/deepseek/deepseek-v4.1-flash-1017) is available from Workers AI, Subconscious, PrimaLabs, and Fireworks. This request tries Subconscious first, then Workers AI, and orders the other providers by price:
 
@@ -54,4 +54,4 @@ curl "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/ai/ru
 
 The provider order is a preference. It does not remove providers from the pool, and it does not add providers that the gateway does not allow. AI Gateway can still choose a different provider if the preferred one is unhealthy.
 
-For more information about calling models through AI Gateway, refer to the [REST API](/ai-gateway/usage/rest-api/).
+For more information, refer to [Multi-provider routing](/ai-gateway/features/routing/multi-provider-routing/).
