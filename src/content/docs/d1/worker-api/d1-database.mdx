@@ -31,6 +31,10 @@ class Default(WorkerEntrypoint):
 
 A D1 binding has the type `D1Database`, and supports a number of methods, as listed below.
 
+:::note[Timeouts and cancellation]
+The D1 binding does not accept a per-query timeout or `AbortSignal`. For guidance on retrying writes, refer to [Timeouts, aborts, and idempotent writes](/d1/best-practices/retry-queries/#timeouts-aborts-and-idempotent-writes).
+:::
+
 ## Methods
 
 ### `prepare()`
