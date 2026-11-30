@@ -103,7 +103,7 @@ this.ctx.container.start({
 #### Parameters
 
 - `options` (`object`, conditionally required): Startup options. Required for applications that use the `durable_object` scheduling policy and optional for applications that use the `default` scheduling policy.
-  - `env` (`Record<string, string>`, optional): Environment variables to pass to the container. Processes started with [`exec()`](#exec) do not receive these variables, except `PATH`.
+  - `env` (`Record<string, string>`, optional): Environment variables to pass to the container. Each variable can use up to 16,000 UTF-8 bytes for its name and value combined. Refer to [Environment variable limits](/containers/platform/limits/#environment-variable-limits) for the total limit. Processes that you start with [`exec()`](#exec) do not receive these variables, except `PATH`.
   - `entrypoint` (`string[]`, optional): Command and arguments to run in the container.
   - `enableInternet` (`boolean`, optional): Whether to allow outbound Internet access. Defaults to `false`.
   - `image` (`string`, conditionally required) <Badge text="durable_object policy only" variant="note" size="small" />: Image reference to start. Required unless you pass `containerSnapshot`. Pass the [`cloudflare/debian-trixie` managed image](/containers/guides/image-management/#use-the-cloudflare-managed-image) or a value from [`ctx.container.images`](#images).
@@ -123,6 +123,8 @@ this.ctx.container.start({
 - `start()` throws a `TypeError` when both `image` and `containerSnapshot` are set, when either is empty, or when `instance` names an unknown type.
 - `start()` throws a `RangeError` when a custom `instance` value is missing or invalid.
 - `start()` throws an `Error` when `labels` exceed the label limits, when an environment variable name contains `=`, or when an environment variable name or value contains a null character.
+
+If `env` exceeds the per-variable or total size limit, the container fails to start and [`monitor()`](#monitor) rejects.
 
 ### `inspect`
 
