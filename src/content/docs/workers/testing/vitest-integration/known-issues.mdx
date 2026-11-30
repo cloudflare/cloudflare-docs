@@ -29,9 +29,11 @@ Using WebSockets with Durable Objects is not supported with per-file storage iso
 
 ### Storage isolation
 
-Storage isolation is **per test file**, not per individual test. The test runner resets storage at the end of each test file — writes to KV, R2, D1, Durable Objects, or the Cache API persist across `test()` and `it()` blocks within the same file, and the removed Vitest 3 `isolatedStorage` option has no effect.
+By default, each test file has its own local storage environment. Tests within the same file share local KV, R2, D1, Durable Object, and Cache API state.
 
-If state leaks between tests inside the same file, reset bindings between tests, use unique per-test IDs or key prefixes, or split tests into separate files. For patterns and examples, refer to [Clean up state between tests in the same file](/workers/testing/vitest-integration/isolation-and-concurrency/#clean-up-state-between-tests-in-the-same-file).
+The integration ignores the removed `isolatedStorage` and `singleWorker` options at runtime. TypeScript reports them as unknown properties when you specify them directly in a type-checked `cloudflareTest()` options object literal.
+
+If tests in the same file affect each other, refer to [Clean up state between tests in the same file](/workers/testing/vitest-integration/isolation-and-concurrency/#clean-up-state-between-tests-in-the-same-file) for cleanup and isolation patterns.
 
 When working with per-file storage isolation, Cloudflare recommends the following actions to avoid common issues:
 
