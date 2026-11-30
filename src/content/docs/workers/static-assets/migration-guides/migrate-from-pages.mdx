@@ -38,6 +38,8 @@ If your Pages project uses [a popular framework](/workers/framework-guides/), mo
 
 For supported frameworks without an existing Workers configuration file, Wrangler can detect your framework, install the Workers adapter, and generate a `wrangler.jsonc` file with [`wrangler setup`](/workers/framework-guides/automatic-configuration/).
 
+`wrangler setup` refuses to run while a Pages configuration file with `pages_build_output_dir` is present. If Wrangler does not detect a framework, a `functions/` directory also identifies the project as Pages. For a supported framework, save the Pages configuration for rollback and move it out of the project before running setup. Otherwise, follow the [framework guide](/workers/framework-guides/) or migrate the Pages Functions manually.
+
 ### Project configuration
 
 If your project does not already have one, create a [Wrangler configuration file](/workers/wrangler/configuration/) (either `wrangler.jsonc`, `wrangler.json`, or `wrangler.toml`) in the root of your project. The two mandatory fields are:
@@ -211,7 +213,7 @@ If you authored [a `_routes.json` file](/pages/functions/routing/#create-a-_rout
 
 By default, Workers serves a matching static asset before invoking your Worker script. Set [`assets.run_worker_first`](/workers/static-assets/routing/worker-script/#run-your-worker-script-first) to `true` to run your script before static assets on every request.
 
-If you pass an array of route patterns (such as `["/api/*", "!/api/docs/*"]`), positive matches run your Worker script first and negative (`!`) matches go directly to static assets. Paths that match neither keep the default behavior, so a request can still invoke your Worker script if no asset matches.
+If you pass an array of route patterns (such as `["/api", "/api/*", "!/api/docs", "!/api/docs/*"]`), positive matches run your Worker script first and negative (`!`) matches go directly to static assets. Paths that match neither keep the default behavior: a request can still invoke your Worker script if no asset matches and [`not_found_handling`](/workers/static-assets/binding/#not_found_handling) does not serve a fallback. In Pages `_routes.json`, `/api/*` also matches `/api`, but in `run_worker_first` it does not. List the bare path separately for any include or exclude that needs to match it.
 
 Unlike `_routes.json`, an array does not limit Worker invocations to the listed paths. To preserve where your Pages Functions and middleware run, apply the original include and exclude rules in your Worker before dispatching to the compiled Functions. For requests outside that scope, return `env.ASSETS.fetch(request)` without dispatching to the Functions.
 
@@ -226,7 +228,7 @@ Unlike `_routes.json`, an array does not limit Worker invocations to the listed 
 	"assets": {
 		"directory": "./dist/client/",
 		"binding": "ASSETS",
-		"run_worker_first": ["/api/*", "!/api/docs/*"]
+		"run_worker_first": ["/api", "/api/*", "!/api/docs", "!/api/docs/*"]
 	}
 }
 ```
@@ -387,7 +389,9 @@ For new Workers created with Workers Builds, preview builds use `wrangler previe
 
 Static assets on Workers are cached automatically across Cloudflare's network. By default, matching assets are served without invoking your Worker script.
 
-If your Pages project relied on zone-level [Cache Rules](/cache/how-to/cache-rules/) in front of a Pages Function or [advanced mode `_worker.js`](/pages/functions/advanced-mode/), check the compatibility flags on your migrated Worker. Your Worker's cache settings override Cache Rules only when the relevant Fetch API or Cache API compatibility flags are enabled. Otherwise, Cache Rules take precedence. For flag names and their default enable dates, refer to [How Workers interact with Cache Rules](/cache/interaction-cloudflare-products/workers-cache-rules/).
+On Pages, zone-level [Cache Rules](/cache/how-to/cache-rules/) on a custom domain can cache responses from Pages Functions or an [advanced mode `_worker.js`](/pages/functions/advanced-mode/). On Workers, your Worker runs [before the zone cache](/workers/reference/how-the-cache-works/), so Cache Rules do not cache the responses it generates. To cache eligible Worker-generated responses, enable [Workers Cache](/workers/cache/) with `"cache": { "enabled": true }` in Wrangler and set appropriate `Cache-Control` headers on the responses you want to cache.
+
+Cache Rules still apply to subrequests made with `fetch()`. Whether your Worker's cache settings override those rules depends on its compatibility flags. Refer to [How Workers interact with Cache Rules](/cache/interaction-cloudflare-products/workers-cache-rules/).
 
 ### pages.dev
 
@@ -511,9 +515,9 @@ This compatibility matrix compares the features of Workers and Pages. Unless oth
 
 [^1]: Workers can use Early Hints when the zone setting is turned on. Your Worker must send the appropriate `Link` headers. For more information, refer to the [103 Early Hints](/workers/examples/103-early-hints/) example.
 
-[^2]: The [`run_worker_first`](/workers/static-assets/binding/#run_worker_first) option controls whether your Worker script runs before static assets. With an array of patterns, a request that matches none of the patterns can still invoke the script if no asset matches. Requests routed to the Worker script are billed as normal Worker invocations.
+[^2]: The [`run_worker_first`](/workers/static-assets/binding/#run_worker_first) option controls whether your Worker script runs before static assets. With an array of patterns, a request that matches none of the patterns can still invoke the script if no asset matches and `not_found_handling` does not serve a fallback. Requests routed to the Worker script are billed as normal Worker invocations.
 
-[^3]: [Pages Functions source maps](/pages/functions/source-maps/) require explicit opt-in (`upload_source_maps: true` or `--upload-source-maps`) and only apply to real-time logs. Workers uploads source maps by default and also supports Tail Workers and [Workers Issues](/workers/observability/issues/).
+[^3]: [Pages Functions source maps](/pages/functions/source-maps/) require explicit opt-in (`upload_source_maps: true` or `--upload-source-maps`) and only apply to real-time logs. [Workers source maps](/workers/observability/source-maps/) upload by default starting in Wrangler 4.150.0. On earlier versions, set `upload_source_maps: true` to opt in. Workers also supports source maps for Tail Workers and [Workers Issues](/workers/observability/issues/).
 
 [^4]: To [use Durable Objects with your Cloudflare Pages project](/pages/functions/bindings/#durable-objects), you must create a separate Worker with a Durable Object and then declare a binding to it in both your Production and Preview environments. Using Durable Objects with Workers is simpler and recommended.
 
