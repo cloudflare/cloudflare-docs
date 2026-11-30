@@ -55,7 +55,7 @@ Custom Vitest `environment`s or `runner`s are not supported when using the Worke
 
 Use explicit bindings when tests need fixed values across developer machines and CI. For example, a local `.dev.vars` file can supply an API token that is absent in CI, causing a test to pass locally and fail in CI. A self-contained test configuration keeps those local credentials out of the suite.
 
-Tests using `wrangler` load its `.dev.vars` entries. Tests using `config: true` also load local `.dev.vars` or `.env` values to resolve declared secrets. Values in `miniflare.bindings` override matching names, but other loaded bindings remain.
+Tests using `wrangler` load `.dev.vars` entries, or `.env` values if no `.dev.vars` file exists. Secrets declared in `secrets.required` can also come from shell environment variables. Tests using `config: true` can resolve declared secrets from local `.dev.vars` or `.env` files or from shell environment variables. Values in `miniflare.bindings` override matching names but leave other loaded bindings in place.
 
 Omit both `config` and `wrangler` to skip Worker configuration files and local secret loading:
 
@@ -80,7 +80,7 @@ export default defineConfig({
 
 </TypeScriptExample>
 
-Declare any storage, service, or Durable Object bindings that the suite needs in the same test configuration.
+Declare the compatibility settings and any storage, service, or Durable Object bindings that the suite needs in the same test configuration. For example, add `compatibilityFlags: ["nodejs_compat"]` under `miniflare` if your tests need Node.js compatibility.
 
 ## APIs
 
