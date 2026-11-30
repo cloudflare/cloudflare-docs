@@ -60,7 +60,10 @@ Commands that target remote Flagship apps call the Cloudflare API. Authenticate 
 cf auth login
 ```
 
-For automation, set `CLOUDFLARE_API_TOKEN` (in your environment or a `.env` file) to an [API token](/flagship/api-tokens/) with the appropriate Flagship permissions:
+For automation, set these variables in your environment or a `.env` file:
+
+- `CLOUDFLARE_API_TOKEN`: An [API token](/flagship/api-tokens/) with the appropriate Flagship permissions.
+- `CLOUDFLARE_ACCOUNT_ID`: The target account ID. You can omit this variable if your project sets `settings.accountId` in `cloudflare.config.ts`.
 
 | Permission           | Use it for                                                                                                |
 | -------------------- | --------------------------------------------------------------------------------------------------------- |
@@ -201,7 +204,7 @@ wrangler flagship flags create <APP_ID> new-checkout
 # Evaluate the flag for a user.
 wrangler flagship flags evaluate <APP_ID> new-checkout --targeting-key user-42
 
-# Disable the flag instantly. Disabled flags always serve their default variation.
+# Disable the flag. After propagation, it serves its default variation.
 wrangler flagship flags disable <APP_ID> new-checkout
 ```
 
@@ -222,7 +225,7 @@ cf flagship apps flags evaluate <APP_ID> \
 	--flag-key new-checkout \
 	--context '{"targetingKey":"user-42"}'
 
-# Disable the flag instantly. Disabled flags always serve their default variation.
+# Disable the flag. After propagation, it serves its default variation.
 cf flagship apps flags patch new-checkout \
 	--app-id <APP_ID> \
 	--enabled false
@@ -312,11 +315,13 @@ For scripts, `cf` writes JSON to `stdout` by default, so you can pipe directly t
 APP_ID=$(cf flagship apps create --name checkout-service | jq -r '.id')
 ```
 
-Download evaluation-only flag definitions for SDKs that evaluate locally (pass `--if-none-match <ETAG>` to avoid downloading unchanged definitions):
+Download evaluation-only flag definitions for SDKs that evaluate locally:
 
 ```sh
 cf flagship apps definitions get <APP_ID>
 ```
+
+For conditional downloads, send `If-None-Match` using the HTTP API directly. `cf` treats a `304 Not Modified` response as an error.
 
 Deleting an app deletes all of its flags and changelog history. The API returns `409` if a Worker still references the app through a Flagship binding. Pass `--force` (`-f`) to skip the confirmation prompt in scripts:
 
@@ -946,7 +951,7 @@ After you change a flag, it can take up to 30 seconds for the updated value to r
 
 **Enable and disable**
 
-Disabling a flag is an immediate kill switch. A disabled flag ignores targeting rules and serves its default variation.
+After the change propagates, a disabled flag ignores targeting rules and serves its default variation.
 
 ```sh
 wrangler flagship flags disable <APP_ID> new-checkout
@@ -1017,7 +1022,7 @@ wrangler flagship flags rollout <APP_ID> new-checkout --to on --percentage 100 -
 
 **Turn a flag on or off (kill switch)**
 
-Turning a flag off with `patch --enabled false` is an immediate kill switch. A disabled flag ignores targeting rules and serves its `default_variation`.
+Use `patch --enabled false` to disable a flag. After the change propagates, the flag ignores targeting rules and serves its `default_variation`.
 
 ```sh
 cf flagship apps flags patch new-checkout --app-id <APP_ID> --enabled false
@@ -1026,16 +1031,32 @@ cf flagship apps flags patch new-checkout --app-id <APP_ID> --enabled true
 
 **Percentage rollouts and traffic splits**
 
-`cf flagship` does not have dedicated `rollout` or `split` shortcut commands. Configure percentage rollouts and multi-variant splits by setting `rollout` thresholds in `--rules` (or `--body @flag.json`) with `cf flagship apps flags update`:
+`cf flagship` does not have dedicated `rollout` or `split` shortcut commands. To configure a percentage rollout, first save the current flag definition:
 
 ```sh
-cf flagship apps flags update new-checkout \
-	--app-id <APP_ID> \
-	--key new-checkout \
-	--variations '{"on":true,"off":false}' \
-	--default-variation off \
-	--enabled true \
-	--rules '[{"priority":1,"conditions":[],"serve_variation":"on","rollout":{"percentage":25,"attribute":"user_id"}}]'
+cf flagship apps flags get new-checkout --app-id <APP_ID> > flag.json
+```
+
+In `flag.json`, edit only the `rules` array. The following rule serves an existing variation named `on` to 25% of users who reach the rule. To adjust an existing rollout, edit its rule instead of adding a duplicate. Keep unrelated rules and give this rule a larger priority number than any targeted rules that should run first.
+
+```json
+{
+	"priority": 1,
+	"conditions": [],
+	"serve_variation": "on",
+	"rollout": {
+		"percentage": 25,
+		"attribute": "userId"
+	}
+}
+```
+
+Your application must pass a stable `userId` in its evaluation context to keep assignments consistent. If the attribute is missing, Flagship picks a random bucket for each evaluation.
+
+Send the full definition back to Flagship:
+
+```sh
+cf flagship apps flags update new-checkout --app-id <APP_ID> --body @flag.json
 ```
 
 For multi-variant A/B/n splits using cumulative rollout thresholds, refer to [Percentage rollouts](/flagship/targeting/percentage-rollouts/#abn-testing).
@@ -1084,7 +1105,8 @@ Use `cf flagship apps flags evaluate` (`POST`) to evaluate a flag with a JSON co
 
 ```sh
 cf flagship apps flags evaluate <APP_ID> \
-	--flag-key new-checkout
+	--flag-key new-checkout \
+	--context '{"userId":"user-42"}'
 
 cf flagship apps flags evaluate <APP_ID> \
 	--flag-key premium-banner \
