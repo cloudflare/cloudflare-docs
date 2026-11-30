@@ -72,7 +72,7 @@ npx wrangler r2 bucket notification create <BUCKET_NAME> --event-type <EVENT_TYP
    cf auth login
    ```
 
-2. Find your queue ID with `cf queues list`, then add [event notification rules](/r2/buckets/event-notifications/#event-notification-rules) with [`cf r2 buckets event-notifications update`](/r2/reference/cli-commands/#cf-r2-buckets-event-notifications-update). Specify trigger actions (such as `PutObject`, `CopyObject`, `CompleteMultipartUpload`, `DeleteObject`, or `LifecycleDeletion`) in `--rules`:
+2. Find your queue ID with `cf queues list`, then add [event notification rules](/r2/buckets/event-notifications/#event-notification-rules) with [`cf r2 buckets event-notifications update`](/r2/reference/cli-commands/#cf-r2-buckets-event-notifications-update). Specify trigger actions (such as `PutObject`, `CopyObject`, `CompleteMultipartUpload`, `DeleteObject`, or `LifecycleDeletion`) in `--rules`. For an unfiltered rule, use this command. To filter by prefix or suffix, use one of the examples after this step instead.
 
    ```sh
    cf r2 buckets event-notifications update <QUEUE_ID> \
@@ -82,7 +82,7 @@ npx wrangler r2 bucket notification create <BUCKET_NAME> --event-type <EVENT_TYP
 
 </Steps>
 
-To filter by `prefix` or `suffix`, include those fields in each rule object (or pass a JSON file with `--rules @rules.json`):
+To filter by `prefix` or `suffix`, include those fields in the rule object (or pass a JSON file with `--rules @rules.json`). The `update` command adds rules; it does not replace them. If you already added an unfiltered rule for the same queue and actions, [delete that rule](/r2/reference/cli-commands/#cf-r2-buckets-event-notifications-delete) using `--rule-ids` before adding a filtered rule. Otherwise, R2 rejects the overlap.
 
 ```sh
 # Filter using prefix

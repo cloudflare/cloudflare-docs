@@ -7,7 +7,13 @@ products:
   - r2
 ---
 
-import { CliVariant, CliVariants, Render } from "~/components";
+import {
+	CliVariant,
+	CliVariants,
+	PackageManagers,
+	Render,
+	WranglerConfig,
+} from "~/components";
 
 <Render file="keys" product="r2" />
 <br />
@@ -15,23 +21,35 @@ import { CliVariant, CliVariants, Render } from "~/components";
 JavaScript or TypeScript users may continue to use the [`@aws-sdk/client-s3`](https://www.npmjs.com/package/@aws-sdk/client-s3) npm package as per normal. You must pass in the R2 configuration credentials when instantiating your `S3` service client.
 
 :::note[Using the SDK in a Worker]
-The AWS SDK for JavaScript v3 works in [Workers](/workers/) with the [`nodejs_compat`](/workers/runtime-apis/nodejs/) compatibility flag enabled. Operations that parse an XML response, such as `ListObjectsV2`, `CopyObject`, `DeleteObjects`, and multipart uploads, can fail with `ReferenceError: DOMParser is not defined` when bundled for Workers. This happens because the `browser` field of `@aws-sdk/xml-builder` swaps in a parser that depends on `DOMParser`, which the Workers runtime does not provide. To work around this, install `@aws-sdk/xml-builder` as a direct dependency (for example, `npm i @aws-sdk/xml-builder`) so that it resolves from your project root, then alias the package to its CommonJS build:
+When your [Worker](/workers/) uses the Wrangler bundler, enable the [`nodejs_compat`](/workers/runtime-apis/nodejs/) compatibility flag. Operations that parse an XML response, such as `ListObjectsV2`, `CopyObject`, `DeleteObjects`, and multipart uploads, can fail with `ReferenceError: DOMParser is not defined`. By default, the bundler selects the browser build of `@aws-sdk/xml-builder`, which depends on `DOMParser`. The Workers runtime does not provide `DOMParser`.
+
+To work around this, install `@aws-sdk/xml-builder` as a direct dependency so the alias can resolve from your project root:
+
+<PackageManagers type="add" pkg="@aws-sdk/xml-builder" />
 
 <CliVariants>
 <CliVariant cli="wrangler">
 
-```toml title="wrangler.toml"
-compatibility_date = "<COMPATIBILITY_DATE>"
+Set the compatibility flag and alias the package to its CommonJS build in your Wrangler configuration:
+
+<WranglerConfig>
+
+```toml
+compatibility_date = "$today"
 compatibility_flags = ["nodejs_compat"]
 
 [alias]
 "@aws-sdk/xml-builder" = "@aws-sdk/xml-builder/dist-cjs/index.js"
 ```
 
+</WranglerConfig>
+
 </CliVariant>
 <CliVariant cli="cf">
 
-In `cloudflare.config.ts`, enable `nodejs_compat`:
+This workaround applies to `cf` projects that use the [Wrangler bundler](/cf/wrangler/migrate/#choose-a-bundler), not the Vite bundler.
+
+Set `compatibilityFlags` in `cloudflare.config.ts`. Replace `<COMPATIBILITY_DATE>` with your project's compatibility date and keep any other flags you already use:
 
 ```ts title="cloudflare.config.ts"
 import { defineConfig } from "cf/config";
@@ -39,7 +57,7 @@ import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
 
 export default defineConfig({
 	worker: {
-		name: "my-worker",
+		name: "r2-worker",
 		entrypoint,
 		compatibilityDate: "<COMPATIBILITY_DATE>",
 		compatibilityFlags: ["nodejs_compat"],
@@ -47,18 +65,14 @@ export default defineConfig({
 });
 ```
 
-In `vite.config.ts`, alias `@aws-sdk/xml-builder` to its CommonJS build:
+Alias the package to its CommonJS build in `wrangler.config.ts`:
 
-```ts title="vite.config.ts"
-import { defineConfig } from "vite";
-import { cloudflare } from "@cloudflare/vite-plugin";
+```ts title="wrangler.config.ts"
+import { defineWranglerConfig } from "wrangler/experimental-config";
 
-export default defineConfig({
-	plugins: [cloudflare()],
-	resolve: {
-		alias: {
-			"@aws-sdk/xml-builder": "@aws-sdk/xml-builder/dist-cjs/index.js",
-		},
+export default defineWranglerConfig({
+	alias: {
+		"@aws-sdk/xml-builder": "@aws-sdk/xml-builder/dist-cjs/index.js",
 	},
 });
 ```
@@ -70,7 +84,7 @@ If you only need object reads and writes from a Worker, the [R2 Workers API bind
 :::
 
 :::note
-To test S3 clients against a local bucket during `cf dev` or `wrangler dev`, configure the experimental [local S3-compatible endpoint](/r2/local-development/#serve-buckets-over-the-s3-api).
+To test an S3 client running outside the Worker, [configure a bucket for the experimental local S3-compatible endpoint](/r2/local-development/#configure-a-bucket). Use the `cloudflare.config.ts` example for `cf dev` or the Wrangler configuration example for `wrangler dev`.
 :::
 
 ```ts
