@@ -603,9 +603,6 @@ This compatibility matrix compares the features of Workers and Pages. Unless oth
 | [Deploy Hooks](/workers/ci-cd/builds/deploy-hooks/)                                                         | ✅      | ✅      |
 | [Branch Deploy Controls](/pages/configuration/branch-build-controls/)                                       | 🟡 [^6] | ✅      |
 | [Custom Branch Aliases](/pages/how-to/custom-branch-aliases/)                                               | ✅ [^7] | ✅      |
-| **Pages Functions**                                                                                         |         |         |
-| [File-based Routing](/pages/functions/routing/)                                                             | 🟡 [^8] | ✅      |
-| [Pages Plugins](/pages/functions/plugins/)                                                                  | 🟡 [^9] | ✅      |
 | **Domain Configuration**                                                                                    |         |         |
 | [Custom domains](/workers/configuration/routing/custom-domains/#add-a-custom-domain)                        | ✅      | ✅      |
 | [Custom subdomains](/workers/configuration/routing/custom-domains/#set-up-a-custom-domain-in-the-dashboard) | ✅      | ✅      |
@@ -625,7 +622,3 @@ This compatibility matrix compares the features of Workers and Pages. Unless oth
 [^6]: Workers Builds supports enabling [preview builds](/workers/ci-cd/builds/build-branches/#configure-preview-builds), though it does not have the same level of configurability as Pages.
 
 [^7]: Use [custom domain Preview URLs](/workers/previews/custom-domains/) to serve branch Previews on your own domain. Unlike Pages, where you can point any hostname at a branch, Workers serves each Preview at `<preview-name>.<your-domain>`, and the Preview name defaults to the branch name. Cloudflare creates a wildcard DNS record and certificate for the domain you choose.
-
-[^8]: Workers [supports popular frameworks](/workers/framework-guides/), many of which implement file-based routing. Additionally, you can use Wrangler to [compile your folder of `functions/`](#pages-functions-with-a-functions-folder) into a Worker to help ease the migration from Pages to Workers.
-
-[^9]: As with file-based routing, Wrangler can [compile your Pages Functions into a Worker](#pages-functions-with-a-functions-folder). Or if you are starting from scratch, everything that is possible with Pages Functions can also be achieved by adding code to your Worker or by using framework-specific plugins for relevant third-party tools.
