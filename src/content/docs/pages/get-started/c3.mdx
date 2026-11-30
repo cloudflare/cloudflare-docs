@@ -4,24 +4,21 @@ pcx_content_type: get-started
 head:
   - tag: title
     content: Create projects with C3 CLI
-description: Use C3 (`create-cloudflare` CLI) to set up and deploy new
-  applications using framework-specific setup guides to ensure each new
-  application follows Cloudflare and any third-party best practices for
-  deployment.
+description: Create a Cloudflare Pages project with C3 (`create-cloudflare` CLI). For new Workers projects, use `cf init` or automatic configuration.
 products:
   - pages
 ---
 
 import {
 	Render,
-	TabItem,
-	Tabs,
 	Type,
 	MetaInfo,
 	PackageManagers,
 } from "~/components";
 
-Cloudflare provides a CLI command for creating new Workers and Pages projects — `npm create cloudflare`, powered by the [`create-cloudflare` package](https://www.npmjs.com/package/create-cloudflare).
+For new Cloudflare Workers projects, use [`cf init`](/cf/get-started/first-worker/) with the Cloudflare CLI or [automatic configuration](/workers/framework-guides/automatic-configuration/) (`wrangler deploy` / `wrangler setup`).
+
+Cloudflare provides `npm create cloudflare`, powered by the [`create-cloudflare` package](https://www.npmjs.com/package/create-cloudflare), for scaffolding Pages projects from templates.
 
 ## Create a new application
 
@@ -39,15 +36,15 @@ To create a Pages project, specify `--platform=pages`. Otherwise, C3 creates a W
 
 If you choose "Framework Starter" with `--platform=pages`, C3 shows the following frameworks:
 
-- [Angular](/pages/framework-guides/deploy-an-angular-site/)
-- [Astro](/pages/framework-guides/deploy-an-astro-site/)
-- [Docusaurus](/pages/framework-guides/deploy-a-docusaurus-site/)
-- [Gatsby](/pages/framework-guides/deploy-a-gatsby-site/)
-- [Hono](/pages/framework-guides/deploy-a-hono-site/)
-- [Nuxt](/pages/framework-guides/deploy-a-nuxt-site/)
-- [Qwik](/pages/framework-guides/deploy-a-qwik-site/)
-- [React](/pages/framework-guides/deploy-a-react-site/)
-- [Vue](/pages/framework-guides/deploy-a-vue-site/)
+- [Angular](/workers/framework-guides/web-apps/more-web-frameworks/angular/)
+- [Astro](/workers/framework-guides/web-apps/astro/)
+- [Docusaurus](/workers/framework-guides/web-apps/more-web-frameworks/docusaurus/)
+- [Gatsby](/workers/framework-guides/web-apps/more-web-frameworks/gatsby/)
+- [Hono](/workers/framework-guides/web-apps/more-web-frameworks/hono/)
+- [Nuxt](/workers/framework-guides/web-apps/more-web-frameworks/nuxt/)
+- [Qwik](/workers/framework-guides/web-apps/more-web-frameworks/qwik/)
+- [React](/workers/framework-guides/web-apps/react/)
+- [Vue](/workers/framework-guides/web-apps/vue/)
 
 :::note
 For Workers frameworks, including [TanStack Start](/workers/framework-guides/web-apps/tanstack-start/), refer to the [Workers framework guides](/workers/framework-guides/web-apps/).
