@@ -39,7 +39,9 @@ Dynamic `import()` statements do not work inside `export default { ... }` handle
 
 ### WebSockets
 
-Using WebSockets with Durable Objects is not supported with per-file storage isolation. To work around this, run your tests with shared storage using `--max-workers=1 --no-isolate`.
+Durable Object WebSockets support per-file storage isolation with `@cloudflare/vitest-plugin` and with `@cloudflare/vitest-pool-workers` 0.13.0 and later.
+
+The legacy Vitest 3 pool requires shared storage for these tests. To use per-file isolation, first [migrate from Vitest 3 to Vitest 4](/workers/testing/vitest-integration/migration-guides/migrate-from-vitest-3-to-vitest-4/). You can then [migrate to the Vitest plugin](/workers/testing/vitest-integration/migration-guides/migrate-to-vitest-plugin/). To share state across test files, refer to [Isolation model](/workers/testing/vitest-integration/isolation-and-concurrency/#isolation-model).
 
 ### Storage isolation
 
