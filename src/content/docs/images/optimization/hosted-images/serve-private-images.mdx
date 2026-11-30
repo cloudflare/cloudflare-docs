@@ -8,7 +8,12 @@ products:
   - images
 ---
 
-import { TypeScriptExample, DashButton } from "~/components";
+import {
+	CliVariant,
+	CliVariants,
+	DashButton,
+	TypeScriptExample,
+} from "~/components";
 
 You can serve private images by using signed URL tokens. When an image requires a signed URL, the image cannot be accessed without a token unless it is being requested for a variant set to always allow public access.
 
@@ -18,6 +23,8 @@ You can serve private images by using signed URL tokens. When an image requires 
 
 2. Select **Keys**.
 3. Copy your key and use it to generate an expiring tokenized URL.
+
+You can also list or create signing keys with the [Cloudflare CLI (`cf`)](/cf/) using `cf images keys list` or `cf images keys create <SIGNING_KEY_NAME>`.
 
 :::note
 
@@ -32,7 +39,20 @@ Signed URLs are generated server-side to protect your signing key. The example b
 The Worker accepts a regular Images URL and returns a signed URL that expires after one day. Adjust the `EXPIRATION` value to set a different expiry period.
 
 :::note
+
+<CliVariants>
+<CliVariant cli="wrangler">
+
 Never hardcode your signing key in source code. Store it as a secret using [`npx wrangler secret put`](/workers/wrangler/commands/general/#secret) and access it via the `env` parameter. For more information, refer to [Secrets](/workers/configuration/secrets/).
+
+</CliVariant>
+<CliVariant cli="cf">
+
+Never hardcode your signing key in source code. Declare `IMAGES_SIGNING_KEY: bindings.secret()` in [`cloudflare.config.ts`](/cf/projects/cloudflare-config/), provide its value with `cf deploy --secrets-file <PATH>` on initial deployment (or update it on an existing Worker with `cf workers secrets update IMAGES_SIGNING_KEY --worker <WORKER_NAME> --type secret_text --text "<VALUE>"`), and access it via the `env` parameter. For more information, refer to [Secrets](/workers/configuration/secrets/).
+
+</CliVariant>
+</CliVariants>
+
 :::
 
 <TypeScriptExample>
@@ -93,7 +113,7 @@ export default {
 				.slice(1)
 				.replace("https:/imagedelivery.net", "https://imagedelivery.net"),
 		);
-		// IMAGES_SIGNING_KEY is set via `npx wrangler secret put IMAGES_SIGNING_KEY`
+		// IMAGES_SIGNING_KEY is stored as a Worker secret
 		return generateSignedUrl(imageDeliveryURL, env.IMAGES_SIGNING_KEY);
 	},
 } satisfies ExportedHandler<Env>;
