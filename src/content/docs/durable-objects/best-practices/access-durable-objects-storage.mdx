@@ -56,7 +56,7 @@ Use `new_sqlite_classes` on the migration in your Worker's Wrangler file:
 
 </WranglerConfig>
 
-[SQL API](/durable-objects/api/sqlite-storage-api/#exec) is available on `ctx.storage.sql` parameter passed to the Durable Object constructor.
+[SQL API](/durable-objects/api/sqlite-storage-api/#exec) is available on `ctx.storage.sql` parameter passed to the Durable Object constructor. To version tables and apply schema changes as your application evolves, refer to [SQLite schema migrations](/durable-objects/best-practices/sqlite-schema-migrations/).
 
 SQLite-backed Durable Objects also offer [point-in-time recovery API](/durable-objects/api/sqlite-storage-api/#pitr-point-in-time-recovery-api), which uses <GlossaryTooltip term="bookmark">bookmarks</GlossaryTooltip> to allow you to restore a Durable Object's embedded SQLite database to any point in time in the past 30 days.
 
@@ -191,4 +191,5 @@ Creating indexes for your most queried tables and filtered columns reduces how m
 
 ## Related resources
 
+- [SQLite schema migrations](/durable-objects/best-practices/sqlite-schema-migrations/)
 - [Zero-latency SQLite storage in every Durable Object blog post](https://blog.cloudflare.com/sqlite-in-durable-objects)

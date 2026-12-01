@@ -33,6 +33,8 @@ The `exports` field replaces the imperative [`migrations` array](/durable-object
 
 :::
 
+The `exports` field and the legacy `migrations` array manage Durable Object classes at deploy time. They do not change the SQLite schema inside each instance. To update a database schema, refer to [SQLite schema migrations](/durable-objects/best-practices/sqlite-schema-migrations/).
+
 ## How `exports` works
 
 When you deploy a Worker that declares `exports`, Cloudflare compares three sources of truth:
