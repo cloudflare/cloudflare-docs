@@ -65,7 +65,7 @@ cd voice-knowledge-base
 cf migrate
 ```
 
-`cf migrate` reports that Wrangler Durable Object `migrations` require manual review. You will replace the generated `cloudflare.config.ts` with an `exports.durableObject({ storage: "sqlite" })` declaration in the next step.
+`cf migrate` reports that Wrangler Durable Object `migrations` require manual review. Update the generated `cloudflare.config.ts` in the next step to declare `exports.durableObject({ storage: "sqlite" })` and add the AI Search binding while keeping the starter's existing settings.
 
 </CliVariant>
 </CliVariants>
