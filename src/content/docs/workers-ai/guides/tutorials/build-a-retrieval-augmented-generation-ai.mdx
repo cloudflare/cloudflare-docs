@@ -428,7 +428,7 @@ To expand on your Workers function in order to handle multiple routes, we will a
 
 <PackageManagers pkg="hono" />
 
-Then, import `hono` into your `src/index.js` file. You should also update the `fetch` handler to use `hono`:
+Then, import `hono` into your Worker entrypoint (`src/index.ts` or `src/index.js`). You should also update the `fetch` handler to use `hono`:
 
 ```js
 import { Hono } from "hono";
@@ -591,7 +591,7 @@ To begin, install the `@anthropic-ai/sdk` package:
 
 <PackageManagers pkg="@anthropic-ai/sdk" />
 
-In `src/index.js`, you can update the `GET /` route to check for the `ANTHROPIC_API_KEY` environment variable. If it is set, we can generate text using the Anthropic SDK. If it is not set, we'll fall back to the existing Workers AI code:
+In your Worker entrypoint (`src/index.ts` or `src/index.js`), you can update the `GET /` route to check for the `ANTHROPIC_API_KEY` environment variable. If it is set, we can generate text using the Anthropic SDK. If it is not set, we'll fall back to the existing Workers AI code:
 
 ```js
 import Anthropic from '@anthropic-ai/sdk';
@@ -687,7 +687,7 @@ cf workers secrets update ANTHROPIC_API_KEY --worker rag-ai-tutorial --type secr
 
 ## 9. Deleting notes and vectors
 
-If you no longer need a note, you can delete it from the database. Any time that you delete a note, you will also need to delete the corresponding vector from Vectorize. You can implement this by building a `DELETE /notes/:id` route in your `src/index.js` file:
+If you no longer need a note, you can delete it from the database. Any time that you delete a note, you will also need to delete the corresponding vector from Vectorize. You can implement this by building a `DELETE /notes/:id` route in your Worker entrypoint (`src/index.ts` or `src/index.js`):
 
 ```js
 app.delete("/notes/:id", async (c) => {

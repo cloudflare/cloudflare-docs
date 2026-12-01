@@ -100,7 +100,7 @@ export default defineConfig({
 		entrypoint,
 		compatibilityDate: "$today",
 		env: {
-			AI: bindings.ai(),
+			AI: bindings.ai({ dev: { remote: true } }),
 		},
 	},
 });`}
@@ -133,7 +133,7 @@ export default defineConfig({
 		compatibilityDate: "$today",
 		compatibilityFlags: ["nodejs_compat"],
 		env: {
-			AI: bindings.ai(),
+			AI: bindings.ai({ dev: { remote: true } }),
 		},
 	},
 });`}
@@ -149,6 +149,10 @@ export default defineConfig({
 ```
 
 </WranglerConfig>
+
+If you use TypeScript with `node:buffer`, install `@types/node` as a dev dependency and add `"node"` to `compilerOptions.types` in `tsconfig.json` so type checking resolves Node.js built-in modules:
+
+<PackageManagers pkg="@types/node" dev />
 
 ## 4. Handle large audio files with chunking
 
@@ -208,7 +212,7 @@ async function transcribeChunk(
 	chunkBuffer: ArrayBuffer,
 	env: Env,
 ): Promise<string> {
-	const base64 = Buffer.from(chunkBuffer, "binary").toString("base64");
+	const base64 = Buffer.from(chunkBuffer).toString("base64");
 	const res = await env.AI.run("@cf/openai/whisper-large-v3-turbo", {
 		audio: base64,
 		// Optional parameters (uncomment and set if needed):
