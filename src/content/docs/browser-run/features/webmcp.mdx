@@ -9,13 +9,13 @@ products:
   - browser-run
 ---
 
-import { Render, CURL, Example } from "~/components";
+import { CliVariant, CliVariants, Example, Render } from "~/components";
 
 [WebMCP](https://developer.chrome.com/blog/webmcp-epp) (Web Model Context Protocol) is a browser API that lets websites expose structured tools for AI agents to discover and execute directly. Instead of slow screenshot-analyze-click loops, agents can call website functions like `searchFlights()` or `bookTicket()` with typed parameters, making browser automation faster, more reliable, and less fragile.
 
 Browser Run supports WebMCP through two browser backends:
 
-- **Chrome Lab**: Start a session with `lab=true`, `wrangler browser create --lab`, or `lab: true` in the `launch()` options of `@cloudflare/puppeteer` or `@cloudflare/playwright`.
+- **Chrome Lab**: Start a session with `lab=true`, `cf browser-run devtools browser create --lab`, `wrangler browser create --lab`, or `lab: true` in the `launch()` options of `@cloudflare/puppeteer` or `@cloudflare/playwright`.
 - **[Kitesurf](/browser-run/kitesurf/)**: Add `browser=kitesurf` to the CDP WebSocket URL.
 
 Pages register tools with `document.modelContext`, as defined in the [WebMCP Community Group draft](https://webmachinelearning.github.io/webmcp/). Both backends support the `WebMCP` CDP domain, which CDP clients and [Chrome DevTools MCP](#using-an-ai-agent) use to list and run page tools. You can also run tools from the **Application** > **WebMCP** panel in Chrome DevTools, in the live view of a Lab session or in the [Kitesurf playground](https://kitesurf.dev/).
@@ -30,17 +30,34 @@ WebMCP is an experimental Chrome feature, so it requires a lab session. Browser 
 
 Lab sessions are experimental and should not be used for production workloads.
 
-Use the new `wrangler browser` command to acquire a lab browser session:
+<CliVariants>
+<CliVariant cli="wrangler">
+
+Use `wrangler browser` to acquire a lab browser session:
 
 ```sh
 # make sure you have the latest version of wrangler
 npm i -g wrangler@latest
 
-# create a lab browser session with 5 minute keep-alive
+# create a lab browser session with 5 minute keep-alive (in seconds)
 wrangler browser create --lab --keep-alive 300
 ```
 
-It will open a live view of your browser session.
+This opens a live view of your browser session.
+
+</CliVariant>
+<CliVariant cli="cf">
+
+Use `cf browser-run devtools browser create` to acquire a lab browser session (in `cf`, `--keep-alive` takes milliseconds; `300000` is five minutes):
+
+```sh
+cf browser-run devtools browser create --lab --keep-alive 300000 --targets
+```
+
+Copy `targets[0].devtoolsFrontendUrl` from the JSON response and open it in your browser to view the session.
+
+</CliVariant>
+</CliVariants>
 
 #### 2. Interact with the page
 
@@ -133,17 +150,40 @@ _Agent clicks the hotel, executes `start_booking`, then `complete_booking` with 
 Some WebMCP tools require human confirmation before completing sensitive actions. For example, `complete_booking` waits for you to select **Confirm Reservation** before finalizing a reservation.
 To interact with these human-in-the-loop (HITL) prompts, you need to open the browser's live view.
 
+<CliVariants>
+<CliVariant cli="wrangler">
+
 Once the agent has started a session, list active sessions to get the session ID:
 
 ```sh
 wrangler browser list
 ```
 
-Then, use the session ID from the previous response to open the browser's live view:
+Then, use the session ID from the response to open the browser's live view:
 
 ```sh
 wrangler browser view $SESSION_ID
 ```
+
+</CliVariant>
+<CliVariant cli="cf">
+
+Once the agent has started a session, list active sessions to get the session ID:
+
+```sh
+cf browser-run devtools session list
+```
+
+Then, generate a Live View URL for that session:
+
+```sh
+cf browser-run devtools browser live-view create <SESSION_ID> --view-mode devtools
+```
+
+Copy `devtoolsFrontendUrl` from the JSON response and open it in your browser.
+
+</CliVariant>
+</CliVariants>
 
 You can now view the live browser session and interact with it.
 
@@ -162,7 +202,7 @@ Kitesurf also supports declarative form tools, which use the `toolname` and `too
 - Lab sessions use experimental Chrome features, which may have stability issues.
 - Kitesurf does not implement the WebMCP `tools` permissions policy or origin-based tool filtering.
 - Kitesurf does not expose tools registered in iframe or popup pages through CDP.
-- Kitesurf sessions do not appear in `wrangler browser list` and have no live view. When an agent uses Chrome DevTools MCP with Kitesurf, you cannot confirm tools that wait for user interaction, such as `complete_booking`. To confirm these tools, run them manually from the DevTools **WebMCP** panel in the [Kitesurf playground](https://kitesurf.dev/).
+- Kitesurf sessions do not appear in `cf browser-run devtools session list` or `wrangler browser list` and have no live view. When an agent uses Chrome DevTools MCP with Kitesurf, you cannot confirm tools that wait for user interaction, such as `complete_booking`. To confirm these tools, run them manually from the DevTools **WebMCP** panel in the [Kitesurf playground](https://kitesurf.dev/).
 - Lab sessions count against your regular [rate limits](/browser-run/limits/) and [pricing](/browser-run/pricing/).
 
 ## More resources
