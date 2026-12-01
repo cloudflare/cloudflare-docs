@@ -20,7 +20,8 @@ test("renders copyable cf onboarding commands directly without a Wrangler/CF swi
 			ctaHref: "/cf/get-started/first-worker/",
 		},
 		ai: {
-			command: "cf ai models list",
+			command:
+				'cf ai run @cf/google/gemma-4-26b-a4b-it --prompt "Write a haiku about lava lamps"',
 			ctaHref: "/workers-ai/models/",
 		},
 		storage: {
