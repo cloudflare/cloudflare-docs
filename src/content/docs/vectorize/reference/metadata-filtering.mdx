@@ -8,7 +8,7 @@ products:
   - vectorize
 ---
 
-import { Render, PackageManagers } from "~/components";
+import { CliVariant, CliVariants, Render } from "~/components";
 
 In addition to providing an input vector to your query, you can also filter by [vector metadata](/vectorize/best-practices/insert-vectors/#metadata) associated with every vector. Query results will only include vectors that match the `filter` criteria, meaning that `filter` is applied first, and the `topK` results are taken from the filtered set.
 
@@ -122,6 +122,9 @@ For example, the following filter matches all values starting with "net":
 
 ### Add metadata
 
+<CliVariants>
+<CliVariant cli="wrangler">
+
 <Render file="vectorize-legacy" product="vectorize" />
 
 With the following index definition:
@@ -139,6 +142,28 @@ npx wrangler vectorize create-metadata-index tutorial-index --property-name=url 
 ```sh
 npx wrangler vectorize create-metadata-index tutorial-index --property-name=streaming_platform --type=string
 ```
+
+</CliVariant>
+<CliVariant cli="cf">
+
+With the following index definition:
+
+```sh
+cf vectorize create --name tutorial-index --index-config-dimensions 32 --index-config-metric cosine
+```
+
+Create metadata indexes:
+
+```sh
+cf vectorize metadata-indexes create tutorial-index --property-name url --index-type string
+```
+
+```sh
+cf vectorize metadata-indexes create tutorial-index --property-name streaming_platform --index-type string
+```
+
+</CliVariant>
+</CliVariants>
 
 Metadata can be added when [inserting or upserting vectors](/vectorize/best-practices/insert-vectors/#examples).
 
