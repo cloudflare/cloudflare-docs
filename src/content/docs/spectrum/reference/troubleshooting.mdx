@@ -140,6 +140,25 @@ The TLS handshake between Cloudflare and your origin server failed. Common cause
 3. Confirm that the Spectrum application origin is not pointing to another Cloudflare-proxied hostname. Use a direct origin IP address or a DNS name that resolves directly to your origin server (not through Cloudflare's proxy).
 4. If the origin only supports specific TLS versions, note that Spectrum supports TLS 1.1, 1.2, and 1.3 when Edge TLS Termination is turned on.
 
+## Clients disconnect when edge ALPN protocols are set
+
+### Symptoms
+
+The Spectrum application sets [edge ALPN protocols](/spectrum/reference/configuration-options/#alpn) (`edge_alpn_protocols`), and some clients cannot connect:
+
+- The TLS handshake fails with a `no_application_protocol` alert. OpenSSL reports `tlsv1 alert no application protocol`.
+- Or the TLS handshake completes, and Cloudflare closes the connection before any data is exchanged. OpenSSL reports `unexpected eof while reading`.
+
+### Cause
+
+The client offered none of the application's edge ALPN protocols, or no ALPN at all. Cloudflare rejects these clients before any data reaches your origin.
+
+### Solution
+
+1. Check which protocols the client offers. To test with OpenSSL, pass them with `-alpn`, for example `openssl s_client -connect app.example.com:443 -servername app.example.com -alpn h2`. A successful connection prints `ALPN protocol: h2`.
+2. Add the protocol the client needs to the application's edge ALPN protocols, or configure the client to offer one of them.
+3. To accept clients that do not use ALPN, remove all edge ALPN protocols from the application. Spectrum then negotiates no protocol, and clients that require ALPN cannot connect.
+
 ## Common Spectrum event log status codes
 
 Spectrum uses its own set of connection status codes that are distinct from HTTP status codes used by Cloudflare's CDN layer. Some codes share numbers (for example, 444, 499) but have different meanings.
