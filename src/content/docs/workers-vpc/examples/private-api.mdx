@@ -8,11 +8,13 @@ products:
 ---
 
 import {
-	Tabs,
-	TabItem,
-	WranglerConfig,
 	CliVariant,
 	CliVariants,
+	PackageManagers,
+	TabItem,
+	Tabs,
+	TypeScriptExample,
+	WranglerConfig,
 } from "~/components";
 
 This example demonstrates how to access a private REST API that is not exposed to the public internet. In this guide, we will configure a VPC Service for an internal API, create a Worker that makes requests to that API, and deploy the Worker to validate our changes.
@@ -125,14 +127,31 @@ Note the service ID returned for the next step. `cf` returns the service as JSON
 
 ## 3. Configure your Worker
 
-Update your Wrangler configuration file:
+Update your Worker configuration file:
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "private-api-gateway",
+		entrypoint,
+		compatibilityDate: "$today",
+		env: {
+			INTERNAL_API: bindings.vpcService({
+				id: "<YOUR_SERVICE_ID>",
+				dev: { remote: true },
+			}),
+		},
+	},
+});`}
+>
 ```jsonc
 {
 	"$schema": "./node_modules/wrangler/config-schema.json",
 	"name": "private-api-gateway",
-	"main": "src/index.js",
+	"main": "src/index.ts",
 	"upload_source_maps": true,
 	"compatibility_date": "$today",
 	"vpc_services": [
@@ -148,14 +167,17 @@ Update your Wrangler configuration file:
 
 ## 4. Implement the Worker
 
-In your Workers code, use the VPC Service binding in order to send requests to the service:
+In your Workers code, use the VPC Service binding to send requests to the service:
 
-```js title="index.js"
+<TypeScriptExample filename="src/index.ts">
+```ts
 export default {
-	async fetch(request, env, ctx) {
+	async fetch(request, env, ctx): Promise<Response> {
 		try {
 			// Fetch data from internal API and process it before returning
-			const response = await env.INTERNAL_API.fetch("http://10.0.1.50:8080/api/data");
+			const response = await env.INTERNAL_API.fetch(
+				"http://10.0.1.50:8080/api/data",
+			);
 
 			// Use the response of the private API to perform more logic in Workers, before returning the final response
 			return response;
@@ -163,18 +185,22 @@ export default {
 			return new Response("Service unavailable", { status: 503 });
 		}
 	},
-};
+} satisfies ExportedHandler<Env>;
 ```
+</TypeScriptExample>
 
 This guide demonstrates how you could create a simple proxy in your Workers. However, you could use VPC Services to fetch APIs directly and manipulate the responses to enable you to build more full-stack and backend functionality on Workers.
 
 ## 5. Deploy and test
 
-Now, you can deploy and test your Worker that you have created:
+Deploy and test your Worker:
 
-```bash
-npx wrangler deploy
-```
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="deploy"
+	cfCommand="cf deploy"
+/>
 
 ```bash
 # Test GET request
