@@ -1,0 +1,30 @@
+---
+pcx_content_type: reference
+title: CLI commands
+description: Cloudflare CLI (cf) and Wrangler commands for creating, managing, and querying Vectorize indexes.
+sidebar:
+  order: 19
+products:
+  - vectorize
+---
+
+import { CfNamespace, TabItem, Tabs, WranglerNamespace } from "~/components";
+
+<Tabs syncKey="cli">
+<TabItem label="Cloudflare CLI (cf)">
+
+:::note
+`cf vectorize` commands operate against remote Vectorize indexes in your Cloudflare account. Vectorize does not support `--local` simulations. For a full walkthrough, refer to [Introduction to Vectorize](/vectorize/get-started/intro/).
+:::
+
+<CfNamespace namespace="vectorize" />
+
+</TabItem>
+<TabItem label="Wrangler">
+
+Vectorize uses the following [Wrangler commands](/workers/wrangler/commands/).
+
+<WranglerNamespace namespace="vectorize" />
+
+</TabItem>
+</Tabs>
