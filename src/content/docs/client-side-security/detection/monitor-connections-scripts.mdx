@@ -52,7 +52,7 @@ To review the resources detected by Cloudflare:
 
 ## View all reported scripts or connections
 
-The All Reported Connections and All Reported Scripts dashboards show all the detected resources including infrequent or inactive ones, reported in the last 30 days. After 30 days without any report, Cloudflare will delete information about a previously reported resource, and it will no longer appear in any of the dashboards.
+Selecting *All* for the **Status** filter shows all resources reported in the last 30 days, including infrequent and inactive resources. After 30 days without any report, Cloudflare will delete information about a previously reported resource, and it will no longer appear in any of the dashboards.
 
 :::note
 Scripts blocked by a [content security rule](/client-side-security/rules/) continue to appear in your monitored scripts list for as long as the browser keeps loading them. A blocked script is only removed after it has not been detected for 30 consecutive days.
@@ -65,8 +65,11 @@ Scripts blocked by a [content security rule](/client-side-security/rules/) conti
 
 	2. Select the **Client-side resources** tab.
 	3. Select **Scripts** or **Connections**.
-	4. Select **View all scripts** or **View all connections**.
-	5. Review the information displayed in the dashboard.
+	4. Select **Add filter**.
+	5. In the **Field** dropdown, select _Status_.
+	6. Keep **Operator** set to _equals_, and select _All_ in the **Value** dropdown.
+	7. Select **Apply**.
+	8. Review the information displayed in the dashboard.
 </Steps>
 
 You can filter the data in these dashboards using different criteria, and print a report with the displayed records.
