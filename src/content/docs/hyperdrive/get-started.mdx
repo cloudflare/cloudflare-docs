@@ -262,8 +262,18 @@ cf hyperdrive create \
 :::note[Manage caching]
 By default, Hyperdrive caches eligible read query results (default `max_age` is 60 seconds).
 
-- With `cf`, disable caching after creation with `cf hyperdrive edit <HYPERDRIVE_ID> --caching-disabled`, or set the cache duration (in seconds) with `cf hyperdrive edit <HYPERDRIVE_ID> --caching-max-age <SECONDS>`.
-- With Wrangler, pass `--caching-disabled` or `--max-age <SECONDS>` to `wrangler hyperdrive create`.
+<CliVariants>
+<CliVariant cli="wrangler">
+
+To disable caching or set a custom cache duration (in seconds), pass `--caching-disabled` or `--max-age <SECONDS>` to `wrangler hyperdrive create`.
+
+</CliVariant>
+<CliVariant cli="cf">
+
+To disable caching or set a custom cache duration (in seconds), run `cf hyperdrive edit <HYPERDRIVE_ID> --caching-disabled` or `cf hyperdrive edit <HYPERDRIVE_ID> --caching-max-age <SECONDS>` after creation.
+
+</CliVariant>
+</CliVariants>
 
 Hyperdrive does not invalidate cached read results when your application writes to your database. If your application needs read-after-write consistency, use a separate cache-disabled Hyperdrive configuration for the reads that must return fresh data. Refer to [Query caching](/hyperdrive/concepts/query-caching/#read-after-write-behavior) for guidance and [Hyperdrive CLI commands](/hyperdrive/reference/cli-commands/) for command options.
 :::
