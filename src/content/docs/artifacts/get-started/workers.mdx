@@ -43,21 +43,17 @@ To set up Artifacts manually, complete the following steps.
 <CliVariants>
 <CliVariant cli="wrangler">
 
-You also need:
-
-- Wrangler installed. You do not need Cloudflare credentials to develop with Artifacts locally. Authenticate Wrangler before you deploy or use a remote binding. For local OAuth authentication or CI setup, refer to [`wrangler login`](/workers/wrangler/commands/general/#login) and [Running Wrangler in CI/CD](/workers/ci-cd/).
+You also need Wrangler installed. You do not need Cloudflare credentials to develop with Artifacts locally. Authenticate Wrangler before you deploy or use a remote binding. For local OAuth authentication or CI setup, refer to [`wrangler login`](/workers/wrangler/commands/general/#login) and [Running Wrangler in CI/CD](/workers/ci-cd/).
 
 </CliVariant>
 <CliVariant cli="cf">
 
-You also need:
-
-- The [Cloudflare CLI (`cf`)](/cf/) installed. You do not need Cloudflare credentials to develop with Artifacts locally. Authenticate `cf` with `cf auth login` or set `CLOUDFLARE_API_TOKEN` before you deploy or use a remote binding. For details, refer to [Sign in](/cf/get-started/#sign-in) and [Use cf in CI](/cf/ci/).
+You also need the [Cloudflare CLI (`cf`)](/cf/) installed. You do not need Cloudflare credentials to develop with Artifacts locally. Authenticate `cf` with `cf auth login` or set `CLOUDFLARE_API_TOKEN` before you deploy or use a remote binding. For details, refer to [Sign in](/cf/get-started/#sign-in) and [Use cf in CI](/cf/ci/).
 
 </CliVariant>
 </CliVariants>
 
-All workflows also require:
+In addition, make sure you have:
 
 - Access to Artifacts on the [Workers Paid plan](/artifacts/platform/pricing/) for the deployment step.
 - A namespace name, for example `default`.
