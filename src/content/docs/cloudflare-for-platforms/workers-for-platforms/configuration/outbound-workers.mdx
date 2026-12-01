@@ -142,7 +142,7 @@ To use Outbound Workers:
 
 	</TypeScriptExample>
 
-4. The Outbound Worker is now invoked on any global `fetch()` request from a user Worker, triggering a [FetchEvent](/workers/runtime-apis/handlers/fetch/) on the Outbound Worker. Access the declared parameter in the Outbound Worker through `env.<VAR_NAME>`.
+4. Implement the Outbound Worker's `fetch()` handler and access the declared parameter through `env.<VAR_NAME>`.
 
 	The following example shows an Outbound Worker that logs the fetch request from a user Worker and attaches a JWT when the request targets `api.example.com`:
 
@@ -195,6 +195,8 @@ To use Outbound Workers:
 	</TypeScriptExample>
 
 </Steps>
+
+The Outbound Worker is now invoked on any global `fetch()` request from a user Worker, triggering a [FetchEvent](/workers/runtime-apis/handlers/fetch/) on the Outbound Worker.
 
 ## Requests that Outbound Workers do not intercept
 
