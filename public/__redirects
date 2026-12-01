@@ -828,6 +828,7 @@
 # Workers VPC IA rework
 /workers-vpc/reference/limits/ /workers-vpc/platform/limits/ 301
 /workers-vpc/reference/pricing/ /workers-vpc/platform/pricing/ 301
+/workers-vpc/reference/wrangler-commands/ /workers-vpc/reference/cli-commands/ 301
 # Sandbox
 /sandbox/platform/beta-info/ /sandbox/sdk/platform/ 301
 /sandbox/guides/openai-agents-sdk/ /sandbox/sdk/tutorials/openai-agents/ 301
