@@ -60,18 +60,7 @@ Use these request headers to control which providers a request uses:
 | `cf-aig-provider-order`    | A comma-separated list of provider IDs, such as `groq,workers-ai` | Try these providers first, in this order. List each provider once.                                                                                                      |
 | `cf-aig-provider-sort`     | `price`                                                           | Order the providers that `cf-aig-provider-order` does not list by their input and output token price, lowest first. Providers without a price keep their default order. |
 
-Use these provider IDs in the headers:
-
-| Provider         | ID                 |
-| ---------------- | ------------------ |
-| Anthropic        | `anthropic`        |
-| Fireworks        | `fireworks`        |
-| Google AI Studio | `google-ai-studio` |
-| Google Vertex AI | `google-vertex-ai` |
-| Groq             | `groq`             |
-| PrimaLabs        | `primalabs`        |
-| Subconscious     | `subconscious`     |
-| Workers AI       | `workers-ai`       |
+For provider IDs, use the provider slugs shown for the model in the [model catalog](https://dash.cloudflare.com/?to=/:account/ai/models) in the Cloudflare dashboard.
 
 The provider order (`cf-aig-provider-order`) is a preference:
 
