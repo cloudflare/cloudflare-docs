@@ -30,10 +30,11 @@ Browser Run executes the submitted function in an isolated Worker connected to t
 
 To compare custom scripts with Quick Actions and other Browser Sessions methods, such as CDP, refer to [Get started](/browser-run/get-started/).
 
-You can call both script endpoints in two ways:
+You can call both script endpoints in three ways:
 
 - **REST API**: [create a custom API Token](/fundamentals/api/get-started/create-token/) with `Browser Run - Edit` permission.
 - **Workers binding**: call `env.BROWSER.script()` from a [Cloudflare Worker](/workers/). No API token is needed. Refer to [Use the browser binding](#use-the-browser-binding).
+- **Cloudflare CLI (`cf`)**: run custom scripts from your terminal with [`cf browser-run script`](/browser-run/reference/cli-commands/#browser-run-script).
 
 :::note
 The response of both `/script` and `/script/<sessionId>` includes the `X-Browser-Ms-Used` header, which reports the cumulative browser time since the session began. Refer to [Pricing](/browser-run/pricing/).
