@@ -12,9 +12,24 @@ import { TypeScriptExample, WranglerConfig } from "~/components";
 
 The Browser Run binding provides typed methods for browser session management from a [Cloudflare Worker](/workers/). Use these methods to acquire a session, connect a browser client, route browser requests through another Worker, and manage DevTools targets.
 
-Configure a [browser binding](/browser-run/reference/configuration/#bindings) in your Wrangler configuration:
+Configure a [browser binding](/browser-run/reference/configuration/#bindings) in your Worker configuration:
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "browser-binding-example",
+		entrypoint,
+		compatibilityDate: "$today",
+		compatibilityFlags: ["nodejs_compat"],
+		env: {
+			BROWSER: bindings.browser(),
+		},
+	},
+});`}
+>
 
 ```toml
 name = "browser-binding-example"
