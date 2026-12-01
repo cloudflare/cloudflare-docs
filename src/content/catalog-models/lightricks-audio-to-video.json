@@ -1,0 +1,269 @@
+{
+	"model_id": "lightricks/audio-to-video",
+	"name": "LTX Audio-to-Video",
+	"description": "LTX Audio-to-Video turns a voice, song or music track into a video that moves to it. Give it a portrait and it lip-syncs the face to the audio; add a prompt and camera move to direct the scene. Powered by LTX-2.3 Pro, up to 4K, and as long as the audio (up to 20 seconds).",
+	"task": "Image-to-Video",
+	"author": "lightricks",
+	"modality": "image-to-video",
+	"tags": [
+		"Video Generation",
+		"Lip Sync",
+		"Audio-to-Video"
+	],
+	"context_length": null,
+	"max_output_tokens": null,
+	"schema_version": "1.0.0",
+	"pricing": {
+		"Default (per second)": 0.06,
+		"@720p (per second)": 0.06,
+		"@1080p (per second)": 0.1,
+		"@2k (per second)": 0.18,
+		"@4k (per second)": 0.34
+	},
+	"examples": [
+		{
+			"name": "Talking Portrait",
+			"description": "Lip-syncs a portrait to a voice recording, with a slow push-in, in 1080p.",
+			"input": {
+				"audio_uri": "https://v3.fal.media/files/elephant/Oz_g4AwQvXtXpUHL3Pa7u_Hope.mp3",
+				"image_uri": "https://v3.fal.media/files/koala/NLVPfOI4XL1cWT2PmmqT3_Hope.png",
+				"prompt": "The person speaks warmly and directly to the camera, with natural blinks and small head movements, soft studio light",
+				"camera_motion": "dolly_in",
+				"resolution": "1920x1080"
+			},
+			"output": {
+				"video": "https://examples.aig.cloudflare.com/lightricks/audio-to-video/talking-portrait.mp4"
+			},
+			"raw_response": {
+				"state": "Completed",
+				"result": {
+					"video": "https://examples.aig.cloudflare.com/lightricks/audio-to-video/talking-portrait.mp4"
+				}
+			},
+			"code_snippets": [
+				{
+					"label": "typescript",
+					"language": "typescript",
+					"code": "const response = await env.AI.run(\n  'lightricks/audio-to-video',\n  {\n    audio_uri: 'https://v3.fal.media/files/elephant/Oz_g4AwQvXtXpUHL3Pa7u_Hope.mp3',\n    image_uri: 'https://v3.fal.media/files/koala/NLVPfOI4XL1cWT2PmmqT3_Hope.png',\n    prompt:\n      'The person speaks warmly and directly to the camera, with natural blinks and small head movements, soft studio light',\n    camera_motion: 'dolly_in',\n    resolution: '1920x1080',\n  },\n)\nconsole.log(response)"
+				},
+				{
+					"label": "curl",
+					"language": "bash",
+					"code": "curl https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/ai/run \\\n  --header \"Authorization: Bearer $CLOUDFLARE_API_TOKEN\" \\\n  --header \"Content-Type: application/json\" \\\n  --data '{\n  \"model\": \"lightricks/audio-to-video\",\n  \"input\": {\n    \"audio_uri\": \"https://v3.fal.media/files/elephant/Oz_g4AwQvXtXpUHL3Pa7u_Hope.mp3\",\n    \"image_uri\": \"https://v3.fal.media/files/koala/NLVPfOI4XL1cWT2PmmqT3_Hope.png\",\n    \"prompt\": \"The person speaks warmly and directly to the camera, with natural blinks and small head movements, soft studio light\",\n    \"camera_motion\": \"dolly_in\",\n    \"resolution\": \"1920x1080\"\n  }\n}'"
+				}
+			]
+		},
+		{
+			"name": "Scene from Audio and Prompt",
+			"description": "No image: the prompt sets the scene and the audio drives the performance, in vertical 9:16 for social.",
+			"input": {
+				"audio_uri": "https://v3.fal.media/files/elephant/Oz_g4AwQvXtXpUHL3Pa7u_Hope.mp3",
+				"prompt": "A news anchor in a bright modern studio delivers this line to camera, city skyline behind them, broadcast lighting",
+				"camera_motion": "static",
+				"resolution": "1080x1920"
+			},
+			"output": {
+				"video": "https://examples.aig.cloudflare.com/lightricks/audio-to-video/scene-from-audio-and-prompt.mp4"
+			},
+			"raw_response": {
+				"state": "Completed",
+				"result": {
+					"video": "https://examples.aig.cloudflare.com/lightricks/audio-to-video/scene-from-audio-and-prompt.mp4"
+				}
+			},
+			"code_snippets": [
+				{
+					"label": "typescript",
+					"language": "typescript",
+					"code": "const response = await env.AI.run(\n  'lightricks/audio-to-video',\n  {\n    audio_uri: 'https://v3.fal.media/files/elephant/Oz_g4AwQvXtXpUHL3Pa7u_Hope.mp3',\n    prompt:\n      'A news anchor in a bright modern studio delivers this line to camera, city skyline behind them, broadcast lighting',\n    camera_motion: 'static',\n    resolution: '1080x1920',\n  },\n)\nconsole.log(response)"
+				},
+				{
+					"label": "curl",
+					"language": "bash",
+					"code": "curl https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/ai/run \\\n  --header \"Authorization: Bearer $CLOUDFLARE_API_TOKEN\" \\\n  --header \"Content-Type: application/json\" \\\n  --data '{\n  \"model\": \"lightricks/audio-to-video\",\n  \"input\": {\n    \"audio_uri\": \"https://v3.fal.media/files/elephant/Oz_g4AwQvXtXpUHL3Pa7u_Hope.mp3\",\n    \"prompt\": \"A news anchor in a bright modern studio delivers this line to camera, city skyline behind them, broadcast lighting\",\n    \"camera_motion\": \"static\",\n    \"resolution\": \"1080x1920\"\n  }\n}'"
+				}
+			]
+		}
+	],
+	"default_example": null,
+	"code_snippets": [],
+	"supports_async": false,
+	"zdr": false,
+	"zdr_comment": null,
+	"external_info": "https://docs.ltx.io/models/ltx-2-3",
+	"terms": null,
+	"cover_image_url": null,
+	"metadata": {
+		"Audio Input": "WAV, MP3, M4A, OGG; 2-20 seconds",
+		"Lip-Sync": "Yes, from a face image",
+		"Max Duration": "20 seconds (10 seconds at 1440p/4K)",
+		"Pricing": "Per second of audio: $0.06 at 720p, $0.10 at 1080p, $0.18 at 1440p, $0.34 at 4K",
+		"Resolutions": "1280x720, 720x1280, 1920x1080, 1080x1920, 2560x1440, 1440x2560, 3840x2160, 2160x3840"
+	},
+	"request_formats": null,
+	"provider_id": "lightricks",
+	"providers": null,
+	"provider_details": [
+		{
+			"id": "lightricks",
+			"pricing": {
+				"default": 0.06,
+				"720p": 0.06,
+				"1080p": 0.1,
+				"2k": 0.18,
+				"4k": 0.34
+			}
+		}
+	],
+	"model_providers": [
+		{
+			"provider": "lightricks",
+			"pricing": {
+				"default": 0.06,
+				"720p": 0.06,
+				"1080p": 0.1,
+				"2k": 0.18,
+				"4k": 0.34
+			},
+			"rates": [
+				{
+					"key": null,
+					"label": null,
+					"description": null,
+					"rates": [
+						{
+							"key": "default",
+							"label": "Default (per second)",
+							"unit": null,
+							"value": 0.06
+						},
+						{
+							"key": "1080p",
+							"label": "@1080p (per second)",
+							"unit": null,
+							"value": 0.1
+						},
+						{
+							"key": "2k",
+							"label": "@2k (per second)",
+							"unit": null,
+							"value": 0.18
+						},
+						{
+							"key": "4k",
+							"label": "@4k (per second)",
+							"unit": null,
+							"value": 0.34
+						},
+						{
+							"key": "720p",
+							"label": "@720p (per second)",
+							"unit": null,
+							"value": 0.06
+						}
+					]
+				}
+			]
+		}
+	],
+	"banner": null,
+	"pinned": false,
+	"created_at": "2026-12-01 22:52:07",
+	"schema": {
+		"input": {
+			"$schema": "https://json-schema.org/draft/2020-12/schema",
+			"type": "object",
+			"properties": {
+				"audio_uri": {
+					"type": "string",
+					"format": "uri",
+					"description": "HTTPS URL of the driving audio: WAV, MP3, M4A or OGG. 2-20 seconds at 720p/1080p, up to 10 seconds at 1440p/4K"
+				},
+				"image_uri": {
+					"description": "HTTPS URL of the first frame (PNG, JPEG or WebP). A face here is lip-synced to the audio",
+					"type": "string",
+					"format": "uri"
+				},
+				"last_frame_uri": {
+					"description": "HTTPS URL of the last frame. Requires image_uri",
+					"type": "string",
+					"format": "uri"
+				},
+				"prompt": {
+					"description": "Scene, action and style. Required when image_uri is not given",
+					"type": "string",
+					"minLength": 1,
+					"maxLength": 5000
+				},
+				"resolution": {
+					"description": "Output resolution. Defaults to the image orientation at 1080p, else 1920x1080",
+					"type": "string",
+					"enum": [
+						"1280x720",
+						"720x1280",
+						"1920x1080",
+						"1080x1920",
+						"2560x1440",
+						"1440x2560",
+						"3840x2160",
+						"2160x3840"
+					]
+				},
+				"fps": {
+					"description": "Frames per second (default 24)",
+					"anyOf": [
+						{
+							"type": "number",
+							"const": 24
+						},
+						{
+							"type": "number",
+							"const": 25
+						},
+						{
+							"type": "number",
+							"const": 48
+						},
+						{
+							"type": "number",
+							"const": 50
+						}
+					]
+				},
+				"camera_motion": {
+					"description": "Camera movement",
+					"type": "string",
+					"enum": [
+						"dolly_in",
+						"dolly_out",
+						"dolly_left",
+						"dolly_right",
+						"jib_up",
+						"jib_down",
+						"static",
+						"focus_shift"
+					]
+				}
+			},
+			"required": [
+				"audio_uri"
+			],
+			"additionalProperties": false
+		},
+		"output": {
+			"$schema": "https://json-schema.org/draft/2020-12/schema",
+			"type": "object",
+			"properties": {
+				"video": {
+					"type": "string",
+					"format": "uri",
+					"description": "URL to the generated video"
+				}
+			},
+			"required": [
+				"video"
+			],
+			"additionalProperties": false
+		}
+	}
+}
