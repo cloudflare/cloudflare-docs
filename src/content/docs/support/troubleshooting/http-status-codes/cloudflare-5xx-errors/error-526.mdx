@@ -65,3 +65,5 @@ Workers subrequests to any hostname outside your Cloudflare zone that is not pro
 
 - Add your self-signed SSL certificate to the [Custom Origin Trust Store](/ssl/origin-configuration/custom-origin-trust-store/) and enable the [`cots_on_external_fetch` compatibility flag](/workers/configuration/compatibility-flags/#do-not-use-the-custom-origin-trust-store-for-external-subrequests) in your Worker's configuration.
   This flag enables the use of the [Custom Origin Trust Store](/ssl/origin-configuration/custom-origin-trust-store/) when making external (grey-clouded) subrequests from a Cloudflare Worker.
+
+- If a Worker's subrequests to a proxied hostname on another zone return 526, and that zone validates its origin with a [Custom Origin Trust Store](/ssl/origin-configuration/custom-origin-trust-store/), enable the [`cots_on_external_fetch` compatibility flag](/workers/configuration/compatibility-flags/#do-not-use-the-custom-origin-trust-store-for-external-subrequests) on the Worker that makes the subrequest. Without it, the destination zone's Custom Origin Trust Store is not used for these subrequests. This applies to zones in other accounts too.
