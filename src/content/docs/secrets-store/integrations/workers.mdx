@@ -49,7 +49,7 @@ This guide assumes you are working in production. To use Secrets Store locally, 
 </CliVariant>
 <CliVariant cli="cf">
 
-Sign in with `cf auth login` and run `cf secrets-store stores list` to check whether a store exists and get your `<STORE_ID>`. `cf` does not yet include a command to create a store; open the [Secrets Store page](https://dash.cloudflare.com/?to=/:account/secrets-store) in the dashboard to create your account's default store automatically, or create one with the [Secrets Store REST API](/api/resources/secrets_store/) or Wrangler.
+Sign in with `cf auth login` and run `cf secrets-store stores list` to check whether a store exists and get your `<STORE_ID>`. `cf` does not yet include a command to create a store. Open the [Secrets Store page](https://dash.cloudflare.com/?to=/:account/secrets-store) in the dashboard to create your account's default store automatically, or create one with the [Secrets Store REST API](/api/resources/secrets_store/) or Wrangler.
 
 :::caution[Local development mode]
 This guide assumes you are working with remote (production) secrets. `cf secrets-store` commands target remote secrets by default and do not yet support `--local`. To seed a local test secret for `cf dev`, run `npx wrangler secrets-store secret create <STORE_ID> --name <MY_SECRET_NAME> --scopes workers --persist-to .cloudflare/state`.
@@ -229,7 +229,7 @@ export default defineConfig({
 
 </WranglerConfig>
 
-### Via Dashboard
+### Via dashboard
 
 <Steps>
 1. In the Cloudflare dashboard, go to **Workers & Pages**.
@@ -242,10 +242,10 @@ export default defineConfig({
 5. Fill in the required fields:
    - **Variable name**: Name for the binding used by your Worker to access the secret in [step 3](#3-access-the-secret-on-the-env-object).
    - **Secret name**: Select from the list of available account secrets created in [step 1](#1-set-up-account-secrets-in-secrets-store).
-   - (Optional - Admins only) If the secret you need does not exist yet, select **Create secret**. This adds an account-level secret in the same way as [creating it in Secrets Store](/secrets-store/manage-secrets/).
+   - (Optional — Admins only) If the secret you need does not exist yet, select **Create secret**. This adds an account-level secret in the same way as [creating it in Secrets Store](/secrets-store/manage-secrets/how-to/#create-a-secret).
 6. Select **Deploy** to deploy your binding. Choose one of the following options:
-   - **Deploy:** Immediately deploy the binding to 100% of your audience.
-   - **Save version:** Save a version of the binding which you can deploy in the future.
+   - **Deploy**: Immediately deploy the binding to 100% of your audience.
+   - **Save version**: Save a version of the binding which you can deploy in the future.
 </Steps>
 
 ## 3. Access the secret on the `env` object

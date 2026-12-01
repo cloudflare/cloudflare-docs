@@ -49,24 +49,24 @@ rm secrets.json
 
 <CfCommand command="secrets-store secrets edit" headingLevel={3} />
 
-`cf secrets-store secrets edit` sends a `PATCH` request, preserving fields you omit. To rotate a secret value without placing it in shell history, pass a temporary JSON file with `--body @secret-update.json` and delete the file afterwards. Repeat `--scopes` when setting multiple scopes (for example, `--scopes workers --scopes ai_gateway`).
+`cf secrets-store secrets edit` sends a `PATCH` request, preserving fields you omit. To rotate a secret value without placing it in shell history, pass a temporary JSON file with `--body @secret-update.json` and remove the file. Repeat `--scopes` when setting multiple scopes (for example, `--scopes workers --scopes ai_gateway`).
 
 <CfCommand command="secrets-store secrets duplicate" headingLevel={3} />
 
-Repeat `--scopes` to grant multiple scopes (for example, `--scopes workers --scopes ai_gateway`), or omit `--scopes` to inherit the store's scopes.
+Pass `--scopes` with at least one valid scope (for example, `--scopes workers`), and repeat `--scopes` to grant multiple scopes (for example, `--scopes workers --scopes ai_gateway`).
 
 <CfCommand command="secrets-store secrets delete" headingLevel={3} />
 
 <CfCommand command="secrets-store secrets bulk-delete" headingLevel={3} />
 
-Repeat `--ids` to delete multiple secrets in one request (for example, `cf secrets-store secrets bulk-delete --store-id <STORE_ID> --ids <SECRET_ID_1> --ids <SECRET_ID_2>`).
+Repeat `--ids` to delete multiple secrets in one request (for example, `cf secrets-store secrets bulk-delete --store-id <STORE_ID> --ids <SECRET_ID_1> --ids <SECRET_ID_2>`). Pass `-f` (`--force`) to skip the confirmation prompt in scripts or CI.
 
 ## `secrets-store stores`
 
 Inspect stores in your Cloudflare account.
 
 :::note[Store limitation]
-[Secrets Store](/secrets-store/) is in open beta and supports one store per Cloudflare account. Your account's default store is created automatically when an administrator interacts with Secrets Store in the dashboard. `cf` currently supports listing and inspecting stores; to create or delete a store programmatically, use the [Secrets Store REST API](/api/resources/secrets_store/) or Wrangler.
+[Secrets Store](/secrets-store/) is in open beta and supports one store per Cloudflare account. Your account's default store is created automatically when an administrator interacts with Secrets Store in the dashboard. `cf` currently supports listing and inspecting stores. To create or delete a store programmatically, use the [Secrets Store REST API](/api/resources/secrets_store/) or Wrangler.
 :::
 
 <CfCommand command="secrets-store stores list" headingLevel={3} />

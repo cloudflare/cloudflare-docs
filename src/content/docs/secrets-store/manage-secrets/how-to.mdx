@@ -27,7 +27,7 @@ You must have a [Super Administrator or Secrets Store Admin role](/secrets-store
 <CliVariants>
 <CliVariant cli="wrangler">
 
-[Wrangler](/workers/wrangler/) manages Secrets Store secrets and stores from the command line. By default, Wrangler targets local development state; append `--remote` to manage production secrets. For the full command list, refer to [CLI commands](/secrets-store/cli-commands/#secrets-store-secret).
+[Wrangler](/workers/wrangler/) manages Secrets Store secrets and stores from the command line. By default, Wrangler targets local development state. Append `--remote` to manage production secrets. For the full command list, refer to [CLI commands](/secrets-store/cli-commands/#secrets-store-secret).
 
 </CliVariant>
 <CliVariant cli="cf">
@@ -163,7 +163,7 @@ Find your store ID with `cf secrets-store stores list` and your secret ID with `
 cf secrets-store secrets duplicate <SECRET_ID> --store-id <STORE_ID> --name <NEW_DUPLICATE_NAME> --scopes workers --comment "<COMMENT>"
 ```
 
-Repeat `--scopes` to grant multiple scopes (for example, `--scopes workers --scopes ai_gateway`), or omit `--scopes` to inherit the store's scopes.
+Pass `--scopes` with at least one valid scope, and repeat `--scopes` to grant multiple scopes (for example, `--scopes workers --scopes ai_gateway`).
 
 </CliVariant>
 </CliVariants>
@@ -311,13 +311,13 @@ To delete a single secret, run:
 cf secrets-store secrets delete <SECRET_ID> --store-id <STORE_ID>
 ```
 
-Pass `-f` (`--force`) to skip the confirmation prompt in scripts or CI.
-
 To delete multiple secrets in one request, use `cf secrets-store secrets bulk-delete` and repeat `--ids`:
 
 ```sh
 cf secrets-store secrets bulk-delete --store-id <STORE_ID> --ids <SECRET_ID_1> --ids <SECRET_ID_2>
 ```
+
+Pass `-f` (`--force`) to either command to skip the confirmation prompt in scripts or CI.
 
 </CliVariant>
 </CliVariants>
