@@ -9,7 +9,7 @@ products:
 
 ---
 
-import { Tabs, TabItem } from "~/components";
+import { Tabs, TabItem, TypeScriptExample } from "~/components";
 
 Adding captions and subtitles to your video library.
 
@@ -374,6 +374,8 @@ https://api.cloudflare.com/client/v4/accounts/<ACCOUNT_ID>/stream/<VIDEO_UID>/ca
 
 With the [Workers binding](/stream/manage-video-library/bindings/), `captions.get()` returns the WebVTT file as a `ReadableStream`:
 
+<TypeScriptExample>
+
 ```ts
 export default {
 	async fetch(request, env, ctx): Promise<Response> {
@@ -382,6 +384,8 @@ export default {
 	},
 } satisfies ExportedHandler<{ STREAM: StreamBinding }>;
 ```
+
+</TypeScriptExample>
 
 ### Example response to get the caption file for a video
 

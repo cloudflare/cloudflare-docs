@@ -47,7 +47,9 @@ const token = await env.STREAM.video("VIDEO_ID").generateToken({
 
 ```ts
 const vtt = await env.STREAM.video("VIDEO_ID").captions.get("en");
-return new Response(vtt, { headers: { "Content-Type": "text/vtt" } });
+const response = new Response(vtt, {
+	headers: { "Content-Type": "text/vtt" },
+});
 ```
 
 </TypeScriptExample>
