@@ -41,6 +41,8 @@ Create a KV namespace using the [Cloudflare CLI (`cf`)](/cf/) or the [Cloudflare
 cf kv namespaces create --title "<NAMESPACE_TITLE>"
 ```
 
+Copy the returned `id` value to use as `namespace_id` in the upload metadata.
+
 ### 2. Attach the KV namespace to the User Worker
 
 Use the [Upload User Worker API](/api/resources/workers_for_platforms/subresources/dispatch/subresources/namespaces/subresources/scripts/methods/update/) to attach the KV namespace binding to the Worker. You can do this when you first upload the Worker script or when you update an existing Worker.

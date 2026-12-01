@@ -53,7 +53,7 @@ curl -X PUT "https://api.cloudflare.com/client/v4/accounts/$ACCOUNT_ID/workers/d
   }'
 ```
 
-If you turn on trusted mode for a namespace that already has deployed Workers, redeploy those Workers for the `request.cf` object to become available. Any new Workers you deploy after enabling trusted mode automatically have access to it.
+If you turn on trusted mode for a namespace that already has deployed Workers, redeploy those Workers for the `request.cf` object to become available. Any new Workers you deploy after turning on trusted mode automatically have access to it.
 
 ### Maintaining cache isolation in trusted mode
 If you need access to `request.cf` but want to maintain cache isolation between customers, use customer-specific [cache keys](/workers/examples/cache-using-fetch/#custom-cache-keys) or the [Cache API](/workers/examples/cache-api/) with isolated keys. 
