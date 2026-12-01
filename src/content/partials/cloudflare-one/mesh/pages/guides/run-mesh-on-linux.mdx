@@ -4,7 +4,7 @@
 
 import { DashButton, Render, Steps, TabItem, Tabs } from "~/components";
 
-A Mesh node is a Linux server that runs the Cloudflare One Client (`cloudflare-warp` package) in headless mode. The node joins your Mesh with its own Mesh IP. It can also [route traffic to a private subnet](/mesh/features/routes/) behind it.
+A Mesh node is a Linux server that runs the Cloudflare One Client (`cloudflare-mesh` package) in headless mode. The node joins your Mesh with its own Mesh IP. It can also [route traffic to a private subnet](/mesh/features/routes/) behind it.
 
 Use this guide to install a Mesh node directly on a Linux host. To run a Mesh node without installing packages on the host, refer to [Run Mesh in Docker / Kubernetes](/mesh/guides/run-mesh-in-containers/).
 
@@ -84,7 +84,9 @@ Treat the node token as a secret. Anyone with the token can register a host as t
 
 ## 1. Install the client
 
-Install the `cloudflare-warp` package from the Cloudflare package repository. Choose the section for your distribution.
+Install the `cloudflare-mesh` package from the Cloudflare package repository. It contains the Cloudflare One Client daemon and command-line tools without the graphical user interface (GUI), and it is available in version 2026.9 and later. Choose the section for your distribution.
+
+If you need the GUI as well, install the `cloudflare-warp` package instead. It contains the same daemon and command-line tools, plus the GUI. To use it, replace `cloudflare-mesh` with `cloudflare-warp` in the install, update, and remove commands. On RHEL, `cloudflare-warp` also requires [EPEL](#install-cloudflare-warp-on-rhel). For more information, refer to [Stable releases for Linux](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/download/#linux).
 
 ### Debian and Ubuntu
 
@@ -109,7 +111,7 @@ Install the `cloudflare-warp` package from the Cloudflare package repository. Ch
 3. Install the package:
 
    ```sh
-   sudo apt-get update && sudo apt-get install -y cloudflare-warp
+   sudo apt-get update && sudo apt-get install -y cloudflare-mesh
    ```
 
 </Steps>
@@ -118,31 +120,7 @@ Install the `cloudflare-warp` package from the Cloudflare package repository. Ch
 
 <Steps>
 
-1. Enable the [Extra Packages for Enterprise Linux (EPEL)](https://docs.fedoraproject.org/en-US/epel/) repository. EPEL provides dependencies that the Cloudflare One Client needs on RHEL 9 and later. EPEL packages can depend on the CodeReady Builder (CRB) repository, so turn on CRB first.
-
-   <Tabs> <TabItem label="RHEL">
-
-   The `epel-release` package is not in the default RHEL repositories. Turn on CodeReady Builder, then install the EPEL release package for your RHEL version:
-
-   ```sh
-   sudo subscription-manager repos --enable codeready-builder-for-rhel-$(rpm -E %rhel)-$(arch)-rpms &&
-   sudo dnf install -y https://dl.fedoraproject.org/pub/epel/epel-release-latest-$(rpm -E %rhel).noarch.rpm
-   ```
-
-   The `subscription-manager` command requires a host registered with Red Hat Subscription Management. On pay-as-you-go cloud images that use Red Hat Update Infrastructure (RHUI), the CodeReady Builder repository has a different name. Refer to your cloud provider's documentation to turn it on, then run the `dnf install` command.
-
-   </TabItem> <TabItem label="Rocky Linux / AlmaLinux">
-
-   On RHEL-compatible distributions, such as Rocky Linux and AlmaLinux, `epel-release` is in the default repositories. Turn on CRB, then install it:
-
-   ```sh
-   sudo dnf config-manager --set-enabled crb &&
-   sudo dnf install -y epel-release
-   ```
-
-   </TabItem> </Tabs>
-
-2. Add the Cloudflare repository:
+1. Add the Cloudflare repository:
 
    ```sh
    curl -fsSL https://pkg.cloudflareclient.com/cloudflare-warp-ascii.repo | sudo tee /etc/yum.repos.d/cloudflare-warp.repo
@@ -150,10 +128,10 @@ Install the `cloudflare-warp` package from the Cloudflare package repository. Ch
 
    The repository file points `dnf` to the package build for your RHEL version and to the Cloudflare signing key.
 
-3. Install the package:
+2. Install the package:
 
    ```sh
-   sudo dnf install -y cloudflare-warp
+   sudo dnf install -y cloudflare-mesh
    ```
 
 </Steps>
@@ -163,6 +141,34 @@ Install from the repository instead of downloading the standalone `.rpm` file. T
 
 Rocky Linux and AlmaLinux are not in [Supported distributions](#supported-distributions). Cloudflare does not test Mesh nodes on them.
 :::
+
+#### Install `cloudflare-warp` on RHEL
+
+The `cloudflare-warp` package depends on GUI packages from [Extra Packages for Enterprise Linux (EPEL)](https://docs.fedoraproject.org/en-US/epel/). EPEL packages can depend on the CodeReady Builder (CRB) repository. Before you install `cloudflare-warp` on RHEL 9 and later, turn on CRB and EPEL:
+
+<Tabs> <TabItem label="RHEL">
+
+The `epel-release` package is not in the default RHEL repositories. Turn on CodeReady Builder, then install the EPEL release package for your RHEL version:
+
+```sh
+sudo subscription-manager repos --enable codeready-builder-for-rhel-$(rpm -E %rhel)-$(arch)-rpms &&
+sudo dnf install -y https://dl.fedoraproject.org/pub/epel/epel-release-latest-$(rpm -E %rhel).noarch.rpm
+```
+
+The `subscription-manager` command requires a host registered with Red Hat Subscription Management. On pay-as-you-go cloud images that use Red Hat Update Infrastructure (RHUI), the CodeReady Builder repository has a different name. Refer to your cloud provider's documentation to turn it on, then run the `dnf install` command.
+
+</TabItem> <TabItem label="Rocky Linux / AlmaLinux">
+
+On RHEL-compatible distributions, such as Rocky Linux and AlmaLinux, `epel-release` is in the default repositories. Turn on CRB, then install it:
+
+```sh
+sudo dnf config-manager --set-enabled crb &&
+sudo dnf install -y epel-release
+```
+
+</TabItem> </Tabs>
+
+Then install `cloudflare-warp` with step 1 and step 2 above, replacing `cloudflare-mesh` with `cloudflare-warp`.
 
 ## 2. Register and connect the node
 
@@ -246,16 +252,18 @@ If the host runs in a cloud VPC, you may also need provider settings, such as tu
 
 Updating the client briefly disconnects the node. If you run [high availability](/mesh/features/high-availability/) replicas, traffic fails over to a standby.
 
+If the node runs the `cloudflare-warp` package, such as a node you set up before version 2026.9, replace `cloudflare-mesh` with `cloudflare-warp` in these commands.
+
 <Tabs> <TabItem label="Debian / Ubuntu">
 
 ```sh
-sudo apt-get update && sudo apt-get install --only-upgrade -y cloudflare-warp
+sudo apt-get update && sudo apt-get install --only-upgrade -y cloudflare-mesh
 ```
 
 </TabItem> <TabItem label="RHEL">
 
 ```sh
-sudo dnf upgrade -y cloudflare-warp
+sudo dnf upgrade -y cloudflare-mesh
 ```
 
 </TabItem> </Tabs>
@@ -287,16 +295,18 @@ To collect a full diagnostic bundle for Cloudflare support, run `warp-diag`. For
    <Tabs> <TabItem label="Debian / Ubuntu">
 
    ```sh
-   sudo apt-get remove -y cloudflare-warp
+   sudo apt-get remove -y cloudflare-mesh
    ```
 
    </TabItem> <TabItem label="RHEL">
 
    ```sh
-   sudo dnf remove -y cloudflare-warp
+   sudo dnf remove -y cloudflare-mesh
    ```
 
    </TabItem> </Tabs>
+
+   If the node runs the `cloudflare-warp` package, replace `cloudflare-mesh` with `cloudflare-warp`.
 
 3. (Optional) If you turned on IP forwarding for this node, remove the setting:
 
@@ -334,7 +344,7 @@ Both values must be `1`. Then confirm that the destination network can route ret
 
 ### Package install fails on RHEL
 
-Run `dnf repolist` and confirm that EPEL and CodeReady Builder (`crb` on Rocky Linux and AlmaLinux) are enabled. For more information, refer to the [EPEL getting started guide](https://docs.fedoraproject.org/en-US/epel/getting-started/).
+Run `dnf repolist` and confirm that the `cloudflare-warp-stable` repository is enabled. If you install `cloudflare-warp`, also confirm that EPEL and CodeReady Builder (`crb` on Rocky Linux and AlmaLinux) are enabled. For more information, refer to [Install `cloudflare-warp` on RHEL](#install-cloudflare-warp-on-rhel) and the [EPEL getting started guide](https://docs.fedoraproject.org/en-US/epel/getting-started/).
 
 For general client issues, refer to [Troubleshoot the Cloudflare One Client](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/troubleshooting/).
 

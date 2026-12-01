@@ -3,7 +3,7 @@ title: Configure subdomains
 description: Configure Email Sending and Email Routing on subdomains within your zone.
 pcx_content_type: how-to
 sidebar:
-  order: 3
+  order: 4
 products:
   - email-service
 ---
@@ -38,10 +38,10 @@ Email Sending treats a subdomain as a separate sending domain. Onboard the subdo
 3. Select **Onboard Domain** and choose the subdomain you want to send from. The onboarding flow adds the `cf-bounce` MX, SPF, DKIM, and DMARC records to the subdomain.
 4. Select **Done**.
 
-Once verified, you can send emails from addresses on the subdomain (for example, `notifications@mail.example.com`) using either the [REST API](/email-service/api/send-emails/rest-api/) or the [Workers binding](/email-service/api/send-emails/workers-api/).
+Once verified, you can send emails from addresses on the subdomain (for example, `notifications@mail.example.com`) using the [REST API](/email-service/api/send-emails/rest-api/), the [Workers binding](/email-service/api/send-emails/workers-api/), or [SMTP](/email-service/api/send-emails/smtp/).
 
 ## Next steps
 
 - [Domain configuration](/email-service/configuration/domains/) — manage DNS records for sending and routing.
-- [Routing rules and addresses](/email-service/configuration/email-routing-addresses/) — create routing rules on subdomains.
+- [Routing rules](/email-service/configuration/email-routing-addresses/) — create routing rules on subdomains.
 - [Deliverability](/email-service/concepts/deliverability/) — separate subdomains for different email types.

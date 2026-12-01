@@ -135,7 +135,7 @@ Top-level keys apply to the Worker as a whole (and therefore all environments). 
   - Configures npm package dependency instrumentation when deploying or uploading a Worker version. Defaults to enabled.
   - `enabled` <Type text="boolean" /> — Whether Wrangler should collect and send npm package dependency metadata (package names and versions). Defaults to `true`.
 - `site` <Type text="object" /> <MetaInfo text="optional deprecated" />
-  - See the [Workers Sites](#workers-sites) section below for more information. Cloudflare Pages and Workers Assets is preferred over this approach.
+  - Refer to the [Workers Sites](#workers-sites) section below for more information. Use [Workers Static Assets](/workers/static-assets/) instead.
   - This is not supported by the [Cloudflare Vite plugin](/workers/vite-plugin/).
 
 ## Inheritable keys
@@ -173,13 +173,13 @@ The `main` key is optional for assets-only Workers.
 - `triggers` <Type text="object" /> <MetaInfo text="optional" />
   - Cron definitions to trigger a Worker's `scheduled` function. Refer to [triggers](#triggers).
 - `rules` <Type text="Rule" /> <MetaInfo text="optional" />
-  - An ordered list of rules that define which modules to import, and what type to import them as. You will need to specify rules to use `Text`, `Data` and `CompiledWasm` modules, or when you wish to have a `.js` file be treated as an `ESModule` instead of `CommonJS`.
+  - An ordered list of rules that define which modules to import, and what type to import them as. Wrangler appends built-in default rules for `Text` (`**/*.txt`, `**/*.html`, `**/*.sql`), `Data` (`**/*.bin`), and `CompiledWasm` (`**/*.wasm`, `**/*.wasm?module`), so standard text, binary, and Wasm imports do not require custom rules. Add `rules` for non-default file extensions (such as `**/*.md`) or to override how a module is treated (for example, treating a `.js` file as an `ESModule` instead of `CommonJS`). Refer to [Bundling](#bundling).
   - Not applicable if you're using the [Cloudflare Vite plugin](/workers/vite-plugin/).
 - `build` <Type text="Build" /> <MetaInfo text="optional" />
   - Configures a custom build step to be run by Wrangler when building your Worker. Refer to [Custom builds](#custom-builds).
   - Not applicable if you're using the [Cloudflare Vite plugin](/workers/vite-plugin/).
 - `no_bundle` <Type text="boolean" /> <MetaInfo text="optional" />
-  - Skip internal build steps and directly deploy your Worker script. You must have a plain JavaScript Worker with no dependencies.
+  - Skip Wrangler's internal bundling and transpilation steps and deploy your Worker script directly. Your entry point must be ready to run in the Workers runtime without Wrangler transpiling TypeScript or bundling npm dependencies. Relative imports can still target supported modules uploaded alongside the entry point (matched by `rules`, with `find_additional_modules` defaulting to `true`). Refer to [Unbundled Workers](#unbundled-workers).
   - Not applicable if you're using the [Cloudflare Vite plugin](/workers/vite-plugin/).
 - `find_additional_modules` <Type text="boolean" /> <MetaInfo text="optional" />
   - If true then Wrangler will traverse the file tree below `base_dir`.
@@ -1687,8 +1687,16 @@ In bundling mode, Wrangler will traverse all the imports of your code and genera
 Imported source code is "inlined/bundled" into this entry-point file.
 
 It is also possible to include additional modules into your Worker, which are uploaded alongside the entry-point.
-You specify which additional modules should be included into your Worker using the `rules` key, making these modules available to be imported when your Worker is invoked.
-The `rules` key will be an array of the below object.
+Wrangler automatically appends built-in default rules for standard text, binary, and Wasm modules:
+
+| Module type    | Default globs                       |
+| -------------- | ----------------------------------- |
+| `Text`         | `**/*.txt`, `**/*.html`, `**/*.sql` |
+| `Data`         | `**/*.bin`                          |
+| `CompiledWasm` | `**/*.wasm`, `**/*.wasm?module`     |
+
+You only need to configure the `rules` key for non-default extensions (such as `**/*.md`) or to override how Wrangler treats a matching module (for example, loading `.js` files as `ESModule` instead of `CommonJS`). Wrangler evaluates custom rules before built-in defaults. To keep the default rules for the same module type, set `fallthrough: true` on the custom rule. For example, a `Text` rule for `**/*.md` needs `fallthrough: true` to keep the default `.txt`, `.html`, and `.sql` rules. Omit `fallthrough` if you intend to replace later rules for that type.
+The `rules` key accepts an array of objects with the following properties:
 
 - `type` <Type text="string" /> <MetaInfo text="required" />
   - The type of module. Must be one of: `ESModule`, `CommonJS`, `CompiledWasm`, `Text` or `Data`.
@@ -1737,6 +1745,50 @@ Any files that match `rules` will also be included as unbundled, external module
 `base_dir` defaults to the directory containing your `main` entrypoint.
 
 See https://developers.cloudflare.com/workers/wrangler/bundling/ for more details and examples.
+
+### Unbundled Workers
+
+When `no_bundle` is `true`, Wrangler skips esbuild bundling and transpilation, so your entry point must already be runnable JavaScript without unbundled npm dependencies. Because `find_additional_modules` defaults to `true` in this mode, Wrangler searches recursively under `base_dir` and uploads modules that match your configured `rules` or its built-in defaults alongside the entry point.
+
+Wrangler uploads the JavaScript entry point without a module rule. To include additional JavaScript modules, add an `ESModule` rule that matches the files you import, or a `CommonJS` rule for modules written in CommonJS.
+
+To upload a plain JavaScript entry point with a relative ES module import, configure `no_bundle` and an `ESModule` rule:
+
+<WranglerConfig>
+
+```jsonc
+{
+	"main": "src/index.js",
+	"no_bundle": true,
+	"rules": [
+		{
+			"type": "ESModule",
+			"globs": ["**/*.js"],
+			"fallthrough": true,
+		},
+	],
+}
+```
+
+</WranglerConfig>
+
+```js title="src/dependency.js"
+export function greet(name) {
+	return `Hello, ${name}!`;
+}
+```
+
+```js title="src/index.js"
+import { greet } from "./dependency.js";
+
+export default {
+	fetch() {
+		return new Response(greet("world"));
+	},
+};
+```
+
+Wrangler keeps the `./dependency.js` import in `src/index.js` and uploads `src/dependency.js` as a separate ES module.
 
 ### Python Workers
 

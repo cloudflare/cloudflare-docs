@@ -164,7 +164,7 @@ msg.add_attachment(
 
 ### Error handling
 
-`smtplib` raises subclasses of `smtplib.SMTPException` with the SMTP reply code attached. See [SMTP response codes](/email-service/api/send-emails/smtp/#response-codes) and [Troubleshooting](/email-service/api/send-emails/smtp/#troubleshooting).
+`smtplib` raises subclasses of `smtplib.SMTPException` when an SMTP command fails. Subclasses of `smtplib.SMTPResponseException` (such as `SMTPAuthenticationError` and `SMTPDataError`) attach `.smtp_code` and `.smtp_error`. When the server refuses all recipients during `RCPT TO`, `smtplib` raises `smtplib.SMTPRecipientsRefused` instead. Inspect `.recipients` on that exception to read the `(code, response)` reply for each refused address. Refer to [SMTP response codes](/email-service/api/send-emails/smtp/#response-codes) and [Troubleshooting](/email-service/api/send-emails/smtp/#troubleshooting).
 
 ```python
 try:
@@ -173,6 +173,10 @@ try:
         s.send_message(msg)
 except smtplib.SMTPAuthenticationError as e:
     print(f"Auth failed: {e.smtp_code} {e.smtp_error!r}")
+except smtplib.SMTPRecipientsRefused as e:
+    for recipient, (code, response) in e.recipients.items():
+        message = response.decode("utf-8", errors="replace")
+        print(f"Recipient refused ({recipient}): {code} {message}")
 except smtplib.SMTPResponseException as e:
     print(f"SMTP error: {e.smtp_code} {e.smtp_error!r}")
 ```

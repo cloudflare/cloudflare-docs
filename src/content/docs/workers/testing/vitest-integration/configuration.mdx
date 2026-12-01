@@ -9,7 +9,7 @@ products:
   - workers
 ---
 
-import { Details } from "~/components";
+import { Details, TypeScriptExample } from "~/components";
 
 The Workers Vitest integration provides additional configuration on top of Vitest's usual options using the `cloudflareTest()` Vite plugin.
 
@@ -51,6 +51,37 @@ Custom Vitest `environment`s or `runner`s are not supported when using the Worke
 
 :::
 
+## Use explicit test bindings
+
+Use explicit bindings when tests need fixed values across developer machines and CI. For example, a local `.dev.vars` file can supply an API token that is absent in CI, causing a test to pass locally and fail in CI. A self-contained test configuration keeps those local credentials out of the suite.
+
+Tests using `wrangler` load `.dev.vars` entries, or `.env` values if no `.dev.vars` file exists. Secrets declared in `secrets.required` can also come from shell environment variables. Tests using `config: true` can resolve declared secrets from local `.dev.vars` or `.env` files or from shell environment variables. Values in `miniflare.bindings` override matching names but leave other loaded bindings in place.
+
+Omit both `config` and `wrangler` to skip Worker configuration files and local secret loading:
+
+<TypeScriptExample filename="vitest.config.ts">
+
+```ts
+import { cloudflareTest } from "@cloudflare/vitest-plugin";
+import { defineConfig } from "vitest/config";
+
+export default defineConfig({
+	plugins: [
+		cloudflareTest({
+			main: "./src/index.ts",
+			miniflare: {
+				compatibilityDate: "$today",
+				bindings: { API_TOKEN: "synthetic-test-value" },
+			},
+		}),
+	],
+});
+```
+
+</TypeScriptExample>
+
+Declare the compatibility settings and any storage, service, or Durable Object bindings that the suite needs in the same test configuration. For example, add `compatibilityFlags: ["nodejs_compat"]` under `miniflare` if your tests need Node.js compatibility.
+
 ## APIs
 
 The following APIs are exported from the `@cloudflare/vitest-plugin` package.
@@ -76,7 +107,7 @@ export default defineConfig({
 
 ### `buildPagesASSETSBinding(assetsPath)`
 
-Exported from `@cloudflare/vitest-plugin/config`. Creates a Pages ASSETS binding that serves files inside the `assetsPath`. This is required if you use `createPagesEventContext()` to test your **Pages Functions**. Refer to the [Pages recipe](/workers/testing/vitest-integration/recipes) for a full example.
+Exported from `@cloudflare/vitest-plugin`. Creates a Pages ASSETS binding that serves files inside the `assetsPath`. This is required if you use `createPagesEventContext()` to test your **Pages Functions**. Refer to the [Pages recipe](/workers/testing/vitest-integration/recipes) for a full example.
 
 ```ts
 import path from "node:path";
@@ -102,7 +133,7 @@ export default defineConfig({
 
 ### `readD1Migrations(migrationsPath)`
 
-Exported from `@cloudflare/vitest-plugin/config`. Reads all [D1 migrations](/d1/reference/migrations/) stored at `migrationsPath` and returns them ordered by migration number. Each migration will have its contents split into an array of individual SQL queries. Call the [`applyD1Migrations()`](/workers/testing/vitest-integration/test-apis/#d1) function inside a test or [setup file](https://vitest.dev/config/setupfiles) to apply migrations. Refer to the [D1 recipe](https://github.com/cloudflare/workers-sdk/tree/main/fixtures/vitest-plugin-examples/d1) for an example project using migrations.
+Exported from `@cloudflare/vitest-plugin`. Reads all [D1 migrations](/d1/reference/migrations/) stored at `migrationsPath` and returns them ordered by migration number. Each migration will have its contents split into an array of individual SQL queries. Call the [`applyD1Migrations()`](/workers/testing/vitest-integration/test-apis/#d1) function inside a test or [setup file](https://vitest.dev/config/setupfiles) to apply migrations. Refer to the [D1 recipe](https://github.com/cloudflare/workers-sdk/tree/main/fixtures/vitest-plugin-examples/d1) for an example project using migrations.
 
 ```ts
 import path from "node:path";

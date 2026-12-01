@@ -36,6 +36,7 @@ import {
 	detectApiModes,
 	formatModelPricing,
 	getTopLevelVariants,
+	promotionBanner,
 	unifiedCanonicalModelIds,
 	type ModelView,
 } from "~/util/models";
@@ -81,8 +82,15 @@ const isClef = [
 	"@cf/cloudflare/clef-omni",
 ].includes(model.name);
 
+const isDecisionModel =
+	isClef ||
+	model.name === "typesafe/jev" ||
+	model.name === "typesafe/jev-1.14.0";
+
 // Clairic extraction models take typed fields, not chat messages.
-const isClairic = model.name === "@cf/cloudflare/clairic";
+const isClairic =
+	model.name === "@cf/cloudflare/clairic" ||
+	model.name === "@cf/cloudflare/clairic-flash";
 const isJev = model.name === "typesafe/jev";
 
 // Legacy code-example overrides (only used when there is no catalog usage).
@@ -138,7 +146,9 @@ const isBeta = model.beta;
 
 // Map the banner `severity` onto the four Aside types; unknown severities fall
 // back to neutral "note".
-const banner = model.banner ?? null;
+// A running promotion (see `modelPromotions`) shows in the same banner slot as
+// a CMS banner, as GPT-5.6 Sol's "50% off" banner did. A CMS banner wins.
+const banner = model.banner ?? promotionBanner(model.name);
 function bannerAsideType(
 	severity: string,
 ): "note" | "tip" | "caution" | "danger" {
@@ -397,6 +407,13 @@ const headings: MarkdownHeading[] = [
 	</div>
 
 	<p>{description}</p>
+
+	{isDecisionModel && (
+		<p>
+			Learn how question types, probabilities, and confidence work in{" "}
+			<a href="/workers-ai/concepts/decision-models/">Decision models</a>.
+		</p>
+	)}
 
 	{banner && (
 		<Aside type={bannerAsideType(banner.severity)}>
