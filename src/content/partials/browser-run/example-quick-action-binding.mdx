@@ -1,13 +1,17 @@
 import {
-	Render,
+	CliVariant,
+	CliVariants,
 	PackageManagers,
+	Render,
 	TypeScriptExample,
-	WranglerConfig,
 } from "~/components";
 
 #### 1. Create a Worker project
 
-Create a new Worker project named `browser-quick-action` by running:
+Create a new Worker project named `browser-quick-action`:
+
+<CliVariants>
+<CliVariant cli="wrangler">
 
 <PackageManagers
 	type="create"
@@ -24,27 +28,66 @@ Create a new Worker project named `browser-quick-action` by running:
 	}}
 />
 
-#### 2. Configure the browser binding
+</CliVariant>
+<CliVariant cli="cf">
 
-Update your [Wrangler configuration file](/workers/wrangler/configuration/) with a browser [binding](/browser-run/reference/configuration/#bindings):
-
-<WranglerConfig>
-
-```toml
-name = "browser-quick-action"
-main = "src/index.ts"
-upload_source_maps = true
-compatibility_date = "$today"
-
-[browser]
-binding = "BROWSER"
+```sh
+cf init browser-quick-action
 ```
 
-</WranglerConfig>
+Change into the project directory:
+
+```sh
+cd browser-quick-action
+```
+
+</CliVariant>
+</CliVariants>
+
+#### 2. Configure the browser binding
+
+Add a [browser binding](/browser-run/reference/configuration/#bindings) to your Worker configuration file:
+
+<CliVariants>
+<CliVariant cli="wrangler">
+
+```jsonc title="wrangler.jsonc"
+{
+	"name": "browser-quick-action",
+	"main": "src/index.ts",
+	"upload_source_maps": true,
+	"compatibility_date": "<COMPATIBILITY_DATE>",
+	"browser": {
+		"binding": "BROWSER"
+	}
+}
+```
+
+</CliVariant>
+<CliVariant cli="cf">
+
+```ts title="cloudflare.config.ts"
+import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "browser-quick-action",
+		entrypoint,
+		compatibilityDate: "<COMPATIBILITY_DATE>",
+		env: {
+			BROWSER: bindings.browser(),
+		},
+	},
+});
+```
+
+</CliVariant>
+</CliVariants>
 
 :::caution
 
-Using the `.quickAction()` method requires a `compatibility_date` of `2026-03-24` or later.
+Using the `.quickAction()` method requires a compatibility date of `2026-03-24` or later (`compatibilityDate` in `cloudflare.config.ts`, or `compatibility_date` in Wrangler configuration).
 
 :::
 
@@ -52,7 +95,7 @@ Using the `.quickAction()` method requires a `compatibility_date` of `2026-03-24
 
 Replace the contents of `src/index.ts` with the following:
 
-<TypeScriptExample>
+<TypeScriptExample filename="src/index.ts">
 
 ```ts
 interface Env {
@@ -74,12 +117,26 @@ This Worker uses the browser binding to take a screenshot of `example.com` and r
 
 #### 4. Test
 
-Run `npx wrangler dev` to test your Worker locally.
+Test your Worker locally:
+
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="dev"
+	cfCommand="cf dev"
+/>
 
 <Render file="remote-binding-note" product="workers" />
 
-Visit your local URL to see the screenshot.
+Visit the local URL printed by the dev server to see the screenshot.
 
 #### 5. Deploy
 
-Run `npx wrangler deploy` to deploy your Worker to the Cloudflare global network.
+Deploy your Worker to the Cloudflare global network:
+
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="deploy"
+	cfCommand="cf deploy"
+/>
