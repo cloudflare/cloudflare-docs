@@ -8,7 +8,7 @@ products:
   - vectorize
 ---
 
-import { Render, WranglerConfig } from "~/components";
+import { CliVariant, CliVariants, Render, WranglerConfig } from "~/components";
 
 This page covers the Vectorize API available within [Cloudflare Workers](/workers/), including usage examples.
 
@@ -134,21 +134,40 @@ Retrieves the configuration of a given index directly, including its configured 
 
 :::note[Python SDK availability]
 
-The `client.vectorize.indexes.list_vectors()` method is not yet available in the current release of the [Cloudflare Python SDK](https://pypi.org/project/cloudflare/). While the method appears in the [API reference](/api/python/resources/vectorize/subresources/indexes/methods/list_vectors/), it has not been included in a published SDK version as of v4.3.1. In the meantime, you can use the [REST API](/api/resources/vectorize/subresources/indexes/methods/list_vectors/) or the Wrangler CLI to list vectors.
+The `client.vectorize.indexes.list_vectors()` method is not yet available in the current release of the [Cloudflare Python SDK](https://pypi.org/project/cloudflare/). While the method appears in the [API reference](/api/python/resources/vectorize/subresources/indexes/methods/list_vectors/), it has not been included in a published SDK version as of v4.3.1. In the meantime, you can use the [REST API](/api/resources/vectorize/subresources/indexes/methods/list_vectors/), the [Cloudflare CLI (`cf`)](/vectorize/reference/cli-commands/#cf-vectorize-vectors-list), or Wrangler to list vectors.
 
 :::
 
-List all vector identifiers in an index using paginated requests, returning up to 1000 vector identifiers per page.
+List all vector identifiers in an index using paginated requests, returning up to 1,000 vector identifiers per page.
+
+<CliVariants>
+<CliVariant cli="wrangler">
 
 ```sh
-wrangler vectorize list-vectors <index-name> [--count=<number>] [--cursor=<cursor-string>]
+npx wrangler vectorize list-vectors <INDEX_NAME> [--count=<NUMBER>] [--cursor=<CURSOR_STRING>]
 ```
 
 **Parameters:**
 
-- `<index-name>` - The name of your Vectorize index
-- `--count` (optional) - Number of vector IDs to return per page. Must be between 1 and 1000 (default: 100)
-- `--cursor` (optional) - Pagination cursor from the previous response to continue listing from that position
+- `<INDEX_NAME>` — The name of your Vectorize index.
+- `--count` (optional) — Number of vector IDs to return per page. Must be between 1 and 1,000 (default: 100).
+- `--cursor` (optional) — Pagination cursor from the previous response to continue listing from that position.
+
+</CliVariant>
+<CliVariant cli="cf">
+
+```sh
+cf vectorize vectors list --index-name <INDEX_NAME> [--result-count <NUMBER>] [--cursor <CURSOR_STRING>]
+```
+
+**Parameters:**
+
+- `--index-name` — The name of your Vectorize index.
+- `--result-count` (optional) — Maximum number of vector IDs to return per page. Must be between 1 and 1,000 (default: 100).
+- `--cursor` (optional) — Pagination cursor from the previous response to continue listing from that position.
+
+</CliVariant>
+</CliVariants>
 
 For detailed guidance on pagination behavior and best practices, refer to [List vectors best practices](/vectorize/best-practices/list-vectors/).
 
@@ -156,49 +175,109 @@ For detailed guidance on pagination behavior and best practices, refer to [List 
 
 Enable metadata filtering on the specified property. Limited to 10 properties.
 
+<CliVariants>
+<CliVariant cli="wrangler">
+
 <Render file="vectorize-wrangler-version" product="vectorize" />
 
 Run the following `wrangler vectorize` command:
 
 ```sh
-wrangler vectorize create-metadata-index <index-name> --property-name='some-prop' --type='string'
+npx wrangler vectorize create-metadata-index <INDEX_NAME> --property-name='some-prop' --type='string'
 ```
+
+</CliVariant>
+<CliVariant cli="cf">
+
+Run the following `cf vectorize` command:
+
+```sh
+cf vectorize metadata-indexes create <INDEX_NAME> --property-name some-prop --index-type string
+```
+
+</CliVariant>
+</CliVariants>
 
 ### Delete Metadata Index
 
 Allow Vectorize to delete the specified metadata index.
 
+<CliVariants>
+<CliVariant cli="wrangler">
+
 <Render file="vectorize-wrangler-version" product="vectorize" />
 
 Run the following `wrangler vectorize` command:
 
 ```sh
-wrangler vectorize delete-metadata-index <index-name> --property-name='some-prop'
+npx wrangler vectorize delete-metadata-index <INDEX_NAME> --property-name='some-prop'
 ```
+
+</CliVariant>
+<CliVariant cli="cf">
+
+Run the following `cf vectorize` command:
+
+```sh
+cf vectorize metadata-indexes delete <INDEX_NAME> --property-name some-prop
+```
+
+</CliVariant>
+</CliVariants>
 
 ### List Metadata Indexes
 
 List metadata properties on which metadata filtering is enabled.
 
+<CliVariants>
+<CliVariant cli="wrangler">
+
 <Render file="vectorize-wrangler-version" product="vectorize" />
 
 Run the following `wrangler vectorize` command:
 
 ```sh
-wrangler vectorize list-metadata-index <index-name>
+npx wrangler vectorize list-metadata-index <INDEX_NAME>
 ```
+
+</CliVariant>
+<CliVariant cli="cf">
+
+Run the following `cf vectorize` command:
+
+```sh
+cf vectorize metadata-indexes list --index-name <INDEX_NAME>
+```
+
+</CliVariant>
+</CliVariants>
 
 ### Get Index Info
 
 Get additional details about the index.
 
+<CliVariants>
+<CliVariant cli="wrangler">
+
 <Render file="vectorize-wrangler-version" product="vectorize" />
 
 Run the following `wrangler vectorize` command:
 
 ```sh
-wrangler vectorize info <index-name>
+npx wrangler vectorize info <INDEX_NAME>
 ```
+
+</CliVariant>
+<CliVariant cli="cf">
+
+Run the following `cf vectorize` command:
+
+```sh
+cf vectorize info <INDEX_NAME>
+```
+
+</CliVariant>
+</CliVariants>
 
 ## Vectors
 
@@ -225,11 +304,25 @@ let vectorExample = {
 
 [Bindings](/workers/runtime-apis/bindings/) allow you to attach resources, including Vectorize indexes or R2 buckets, to your Worker.
 
-Bindings are defined in either the [Wrangler configuration file](/workers/wrangler/configuration/) associated with your Workers project, or via the Cloudflare dashboard for your project.
+Bindings are defined in [`cloudflare.config.ts`](/cf/projects/cloudflare-config/), your [Wrangler configuration file](/workers/wrangler/configuration/), or the Cloudflare dashboard for your project.
 
-Vectorize indexes are bound by name. A binding for an index named `production-doc-search` would resemble the below:
+Vectorize indexes are bound by name. To bind an index named `production-doc-search`, add the following configuration:
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "my-worker",
+		entrypoint,
+		compatibilityDate: "$today",
+		env: {
+			PROD_SEARCH: bindings.vectorize({ name: "production-doc-search" }),
+		},
+	},
+});`}
+>
 
 ```jsonc
 {
@@ -244,8 +337,25 @@ Vectorize indexes are bound by name. A binding for an index named `production-do
 
 </WranglerConfig>
 
-Refer to the [bindings documentation](/workers/wrangler/configuration/#vectorize-indexes) for more details.
+:::note[Local development]
+
+Vectorize does not have a local simulation. To connect to your Vectorize index during local development, set `dev: { remote: true }` on `bindings.vectorize()` in `cloudflare.config.ts`, or `"remote": true` on the binding in your Wrangler configuration file.
+
+:::
+
+For more information, refer to [Declare bindings](/cf/projects/cloudflare-config/#declare-bindings) or [Vectorize indexes in Wrangler configuration](/workers/wrangler/configuration/#vectorize-indexes).
 
 ## TypeScript Types
 
+<CliVariants>
+<CliVariant cli="wrangler">
+
 <Render file="wrangler-typegen" product="workers" />
+
+</CliVariant>
+<CliVariant cli="cf">
+
+If you use TypeScript, run `cf workers types` whenever you modify `cloudflare.config.ts`. This generates types for the `env` object based on your bindings and Workers runtime types in `.cloudflare/types/index.d.ts`. In projects using the Cloudflare Vite plugin, `cf dev` and `cf build` update these types automatically. For more information, refer to [Generate types](/cf/projects/#generate-types).
+
+</CliVariant>
+</CliVariants>
