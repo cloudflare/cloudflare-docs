@@ -8,7 +8,7 @@ products:
   - vectorize
 ---
 
-import { Render } from "~/components";
+import { CliVariant, CliVariants, Render } from "~/components";
 
 Vectorize indexes allow you to insert vectors at any point: Vectorize will optimize the index behind the scenes to ensure that vector search remains efficient, even as new vectors are added or existing vectors updated.
 
@@ -157,11 +157,11 @@ let inserted = await env.TUTORIAL_INDEX.insert(sampleVectors);
 
 Refer to [Vectorize API](/vectorize/reference/client-api/) for additional examples.
 
-### wrangler CLI
+### CLI
 
 :::note[Cloudflare API rate limit]
 
-Please use a maximum of 5000 vectors per embeddings.ndjson file to prevent the global [rate limit](/fundamentals/api/reference/limits/) for the Cloudflare API.
+Use a maximum of 5,000 vectors per `embeddings.ndjson` file to avoid hitting the global [rate limit](/fundamentals/api/reference/limits/) for the Cloudflare API.
 
 :::
 
@@ -178,11 +178,28 @@ An example NDJSON formatted file:
 { "id": "6666", "values": [113.2, 67.5, 11.2], "metadata": {"url": "/products/sku/717313811"}}
 ```
 
+<CliVariants>
+<CliVariant cli="wrangler">
+
 <Render file="vectorize-wrangler-version" product="vectorize" />
 
 ```sh
-wrangler vectorize insert <your-index-name> --file=embeddings.ndjson
+npx wrangler vectorize insert <YOUR_INDEX_NAME> --file=embeddings.ndjson
 ```
+
+To overwrite existing vectors with matching IDs, use `npx wrangler vectorize upsert <YOUR_INDEX_NAME> --file=embeddings.ndjson`.
+
+</CliVariant>
+<CliVariant cli="cf">
+
+```sh
+cf vectorize vectors insert <YOUR_INDEX_NAME> --file embeddings.ndjson
+```
+
+To overwrite existing vectors with matching IDs, use `cf vectorize vectors upsert <YOUR_INDEX_NAME> --file embeddings.ndjson`.
+
+</CliVariant>
+</CliVariants>
 
 ### HTTP API
 
