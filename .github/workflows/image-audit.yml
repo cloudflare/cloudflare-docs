@@ -1,61 +1,162 @@
 name: Image audit
 
-# **What it does**: Regularly audits our documentation for unused image files.
-# **Why we have it**: Good hygiene + helps simplify future image audits.
-# **Who does it impact**: PCX team
+# Monthly PR removing unused image files from src/assets/images/.
+# Opens/updates a single bot branch (bot/remove-unused-images) using the
+# cloudflare-docs-bot GitHub App so CI runs the full Astro build and
+# lint:nimbus check on the PR before merge.
 
 on:
-  workflow_dispatch:
   schedule:
     - cron: "0 0 1 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: image-audit
+  cancel-in-progress: false
 
 jobs:
   image-audit:
-    permissions:
-      issues: write
+    name: Audit unused images
     runs-on: ubuntu-latest
-
+    timeout-minutes: 15
     steps:
-      - name: Checkout Repository
+      - name: Check out repo
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
+        with:
+          fetch-depth: 1
+          # Pushes use the App token (below), never the workflow token.
+          persist-credentials: false
 
-      - name: Find Unused Files
-        id: find-files
+      - name: Set up pnpm
+        uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v5
+        with:
+          version: 11.28.2
+
+      - name: Set up node
+        uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6
+        with:
+          node-version: 24.x
+
+      - name: Find unused images
+        id: audit
+        env:
+          SUMMARY_PATH: ${{ runner.temp }}/audit-summary.json
+          PR_BODY_PATH: ${{ runner.temp }}/pr-body.md
         run: |
-          # Find all .png and .svg files, but only look in the ./src/assets/images directory
-          FILES=$(find . -type f \( -name "*.png" -o -name "*.svg" \) -path "./src/assets/images/*" -not -path "./src/assets/images/workers-ai/*.svg" -not -path "./src/assets/images/changelog/*" -not -path "./src/assets/images/realtime/realtimekit/web/components-gallery/*.svg")
+          set -euo pipefail
+          # Dependency-free script (node builtins only), so it runs via dlx
+          # without installing the full dependency tree.
+          pnpm dlx tsx@4.23.15 bin/audit-unused-images.ts
+          cat "$SUMMARY_PATH"
 
-          # Check if files are referenced in any markdown file
-          UNUSED_FILES=""
-          for FILE in $FILES; do
-            FILENAME=$(basename "$FILE")
-            if ! grep -q -r -F --exclude-dir=.github "$FILENAME" --include="*.mdx" .; then
-              UNUSED_FILES+="$FILE\n"
-            fi
-          done
+          status=$(jq -r .status "$SUMMARY_PATH")
+          count=$(jq -r .count "$SUMMARY_PATH")
+          echo "status=$status" >> "$GITHUB_OUTPUT"
+          echo "count=$count" >> "$GITHUB_OUTPUT"
 
-          # If there are unused files, output them
-          if [ -n "$UNUSED_FILES" ]; then
-            echo "unused_files=$UNUSED_FILES" >> "$GITHUB_OUTPUT"
+      - name: Generate App token
+        if: steps.audit.outputs.status == 'found'
+        id: app-token
+        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
+        with:
+          app-id: ${{ secrets.CLOUDFLARE_DOCS_BOT_APP_ID }}
+          private-key: ${{ secrets.CLOUDFLARE_DOCS_BOT_APP_PRIVATE_KEY }}
+
+      - name: Open or update the cleanup PR
+        if: steps.audit.outputs.status == 'found'
+        env:
+          # PRs and pushes made with the App token (unlike GITHUB_TOKEN)
+          # trigger CI on the cleanup PR.
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          GH_REPO: ${{ github.repository }}
+          COUNT: ${{ steps.audit.outputs.count }}
+          SUMMARY_PATH: ${{ runner.temp }}/audit-summary.json
+          PR_BODY_PATH: ${{ runner.temp }}/pr-body.md
+        run: |
+          set -euo pipefail
+
+          BRANCH=bot/remove-unused-images
+          BASE=production
+          BOT_NAME="cloudflare-docs-bot[bot]"
+          BOT_EMAIL="cloudflare-docs-bot[bot]@users.noreply.github.com"
+          if [ "$COUNT" = "1" ]; then
+            TITLE="chore: remove 1 unused image"
+          else
+            TITLE="chore: remove $COUNT unused images"
           fi
 
-      - name: Create Issue if Unused Files Found
-        if: steps.find-files.outputs.unused_files
-        env:
-          UNUSED_FILES: ${{ steps.find-files.outputs.unused_files }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          # Create the issue and reference the unused_files variable
-          echo "The following files are not referenced in any markdown file:\n${UNUSED_FILES}" > unused_files.txt
+          # Supply the App token to a single git invocation via a header, the
+          # same way actions/checkout does, so it is never written to disk.
+          basic_auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
+          echo "::add-mask::$basic_auth"
+          git_auth() { git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $basic_auth" "$@"; }
 
-          # Use jq to safely construct JSON payload
-          BODY=$(cat unused_files.txt)
-          JSON_PAYLOAD=$(jq -n \
-            --arg title "Unused Image Files Found" \
-            --arg body "$BODY" \
-            '{title: $title, body: $body}')
+          open_pr=$(gh pr list --head "$BRANCH" --base "$BASE" --state open --json number --jq '.[0].number // empty')
 
-          curl --silent -X POST -H "Authorization: Bearer $GITHUB_TOKEN" \
-            -H "Accept: application/vnd.github+json" \
-            "https://api.github.com/repos/cloudflare/cloudflare-docs/issues" \
-            -d "$JSON_PAYLOAD"
+          # The cleanup branch is reused across runs. Only rewrite it when every
+          # non-merge commit on it is bot-authored; merges of production (the
+          # "Update branch" button) are safe to discard.
+          remote_sha=$(git ls-remote --heads origin "refs/heads/$BRANCH" | cut -f1)
+          if [ -n "$remote_sha" ]; then
+            human_commits=$(gh api "repos/$GH_REPO/compare/$BASE...$BRANCH" \
+              | jq --arg bot "$BOT_EMAIL" '[.commits[] | select((.parents | length) == 1) | select(.commit.author.email != $bot)] | length')
+            if [ "$human_commits" -gt 0 ]; then
+              if [ -n "$open_pr" ]; then
+                echo "::warning::$BRANCH has manual commits; not force-pushing. Commented on #$open_pr."
+                gh pr comment "$open_pr" --body "A new image audit found $COUNT unused image(s), but this branch has manual commits, so the bot did not force-push. Merge this PR (or drop the manual commits), then re-run the **Image audit** workflow."
+                exit 0
+              fi
+              echo "::error::$BRANCH has manual commits but no open PR. Open a PR for it or delete the branch, then re-run this workflow."
+              exit 1
+            fi
+          fi
+
+          # Rebuild the branch from the current production tip so the PR only
+          # ever contains the unused image deletions.
+          git fetch --no-tags --depth=1 origin "+refs/heads/$BASE:refs/remotes/origin/$BASE"
+          git checkout --force -B "$BRANCH" "origin/$BASE"
+
+          mapfile -t unused_files < <(jq -r '.files[]' "$SUMMARY_PATH")
+          if [ "${#unused_files[@]}" -eq 0 ]; then
+            echo "No unused images to remove."
+            exit 0
+          fi
+
+          git rm --ignore-unmatch -- "${unused_files[@]}"
+
+          if git diff --cached --quiet; then
+            echo "$BASE already has all listed images removed; nothing to do."
+            exit 0
+          fi
+
+          git config user.name "$BOT_NAME"
+          git config user.email "$BOT_EMAIL"
+          git commit --no-verify -m "$TITLE"
+
+          # Skip the push (and a redundant CI run) when the branch already has
+          # exactly this change on top of the current production tip.
+          same_tree=false
+          if [ -n "$remote_sha" ]; then
+            git fetch --no-tags --depth=2 origin "+refs/heads/$BRANCH:refs/remotes/origin/$BRANCH"
+            if [ "$(git rev-parse "origin/$BRANCH^{tree}")" = "$(git rev-parse "HEAD^{tree}")" ]; then
+              same_tree=true
+            fi
+          fi
+
+          if [ "$same_tree" = true ]; then
+            echo "$BRANCH is already up to date; not pushing."
+          else
+            # The lease fails the push if someone pushed to the branch after
+            # the manual-commit check above.
+            git_auth push --force-with-lease="refs/heads/$BRANCH:$remote_sha" origin "HEAD:refs/heads/$BRANCH"
+          fi
+
+          if [ -n "$open_pr" ]; then
+            gh pr edit "$open_pr" --title "$TITLE" --body-file "$PR_BODY_PATH"
+            echo "Updated #$open_pr"
+          else
+            gh pr create --base "$BASE" --head "$BRANCH" --title "$TITLE" --body-file "$PR_BODY_PATH"
+          fi
