@@ -55,7 +55,7 @@ Refer to the list below for default role definitions.
 - **Account Secrets Store Edit**: Allows the caller to create, edit, duplicate, or delete secrets. **Edit is also required to bind a secret to another Cloudflare resource**, such as adding a Secrets Store binding to a Worker or associating a secret with an AI Gateway. Attaching a secret to a resource is treated as a write against the secret.
 
 :::caution[Deploying Workers from CI/CD]
-If you use Wrangler in a CI/CD pipeline (for example, [`wrangler-action`](https://github.com/cloudflare/wrangler-action) in GitHub Actions) to deploy a Worker that has a [Secrets Store binding](/secrets-store/integrations/workers/), the API token used by the pipeline must have **Account Secrets Store Edit** permission. A token with only **Read** will fail at deploy time with an authorization error such as `failed to fetch secrets store binding due to authorization error - check deploy permissions and secret scopes`.
+If you deploy a Worker that has a [Secrets Store binding](/secrets-store/integrations/workers/) from a CI/CD pipeline (for example, using [`cf` in CI](/cf/ci/) or [`wrangler-action`](https://github.com/cloudflare/wrangler-action) in GitHub Actions), the API token used by the pipeline must have **Account Secrets Store Edit** permission. A token with only **Read** fails at deploy time with an authorization error such as `failed to fetch secrets store binding due to authorization error - check deploy permissions and secret scopes`.
 :::
 
 ## Secret scopes
@@ -72,4 +72,4 @@ A request to bind or associate a secret with a service will be rejected if that 
 - A user role or API token that can bind secrets (Super Administrator or Secrets Store Deployer role, or **Account Secrets Store Edit** API token permission).
 - A scope list on the secret that includes `workers`.
 
-You can set scopes when [creating a secret](/secrets-store/manage-secrets/) using the dashboard, the API (`scopes` field), or Wrangler (`--scopes` flag).
+You can set scopes when [creating a secret](/secrets-store/manage-secrets/how-to/#create-a-secret) using the dashboard, the [Cloudflare CLI (`cf`)](/secrets-store/cli-commands/#cf-secrets-store-secrets-create) (`scopes` field in `--body`), the API (`scopes` field), or Wrangler (`--scopes` flag).
