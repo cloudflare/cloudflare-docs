@@ -8,17 +8,37 @@ products:
   - workers-ai
 ---
 
-import { Type, MetaInfo, WranglerConfig } from "~/components";
+import {
+	CliVariant,
+	CliVariants,
+	MetaInfo,
+	Type,
+	WranglerConfig,
+} from "~/components";
 
 ## Workers
 
 [Workers](/workers/) provides a serverless execution environment that allows you to create new applications or augment existing ones.
 
-To use Workers AI with Workers, you must create a Workers AI [binding](/workers/runtime-apis/bindings/). Bindings allow your Workers to interact with resources, like Workers AI, on the Cloudflare Developer Platform. You create bindings on the Cloudflare dashboard or by updating your [Wrangler file](/workers/wrangler/configuration/).
+To use Workers AI with Workers, you must create a Workers AI [binding](/workers/runtime-apis/bindings/). Bindings allow your Workers to interact with resources, like Workers AI, on the Cloudflare Developer Platform. You can create bindings in the Cloudflare dashboard or by updating your Worker configuration file ([`cloudflare.config.ts`](/cf/projects/cloudflare-config/) or your [Wrangler configuration file](/workers/wrangler/configuration/)).
 
-To bind Workers AI to your Worker, add the following to the end of your Wrangler file:
+To bind Workers AI to your Worker, add the `AI` binding to your Worker configuration file:
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "my-worker",
+		entrypoint,
+		compatibilityDate: "$today",
+		env: {
+			AI: bindings.ai(), // Available in your Worker on env.AI
+		},
+	},
+});`}
+>
 
 ```jsonc
 {
@@ -30,11 +50,24 @@ To bind Workers AI to your Worker, add the following to the end of your Wrangler
 
 </WranglerConfig>
 
+Workers AI has no local simulation. Even during local development (`cf dev` or `wrangler dev`), inference calls execute remotely on Cloudflare's network and incur standard usage charges. You can make this explicit in configuration by setting `dev: { remote: true }` on `bindings.ai({ dev: { remote: true } })` or `"remote": true` in your Wrangler configuration. For more information, refer to [Remote bindings](/workers/local-development/#remote-bindings).
+
 ## Pages Functions
+
+<CliVariants>
+<CliVariant cli="wrangler">
 
 [Pages Functions](/pages/functions/) allow you to build full-stack applications with Cloudflare Pages by executing code on the Cloudflare network. Functions are Workers under the hood.
 
 To configure a Workers AI binding in your Pages Function, you must use the Cloudflare dashboard. Refer to [Workers AI bindings](/pages/functions/bindings/#workers-ai) for instructions.
+
+</CliVariant>
+<CliVariant cli="cf">
+
+For full-stack applications with static assets, use [Cloudflare Workers with Static Assets](/workers/static-assets/) instead of Cloudflare Pages. Everything you can build on Pages is supported on Workers, and you can declare the `AI` binding directly in `cloudflare.config.ts`. For more information, refer to [Migrate from Pages to Workers](/workers/static-assets/migration-guides/migrate-from-pages/).
+
+</CliVariant>
+</CliVariants>
 
 ## Methods
 
