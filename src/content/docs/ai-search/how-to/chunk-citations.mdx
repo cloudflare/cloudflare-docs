@@ -9,6 +9,8 @@ products:
 ---
 
 import {
+	CliVariant,
+	CliVariants,
 	PackageManagers,
 	TypeScriptExample,
 	WranglerConfig,
@@ -41,6 +43,9 @@ The `score` field indicates how relevant the chunk was to the query. The `chunks
 
 ## 1. Create a Worker
 
+<CliVariants>
+<CliVariant cli="wrangler">
+
 Create a Worker project for the citation examples:
 
 <PackageManagers
@@ -51,6 +56,18 @@ Create a Worker project for the citation examples:
 
 When prompted, choose **Hello World example**, **Worker only**, and **TypeScript**.
 
+</CliVariant>
+<CliVariant cli="cf">
+
+Create a Worker project for the citation examples using the [Cloudflare CLI (`cf`)](/cf/get-started/first-worker/):
+
+```sh
+cf init ai-search-citations
+```
+
+</CliVariant>
+</CliVariants>
+
 Move into the project directory:
 
 ```sh
@@ -59,9 +76,25 @@ cd ai-search-citations
 
 ## 2. Configure the binding
 
-Add an AI Search namespace binding to your Wrangler configuration:
+Add an AI Search namespace binding to your Worker configuration ([`cloudflare.config.ts`](/cf/projects/cloudflare-config/) or your [Wrangler configuration](/workers/wrangler/configuration/)):
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "ai-search-citations",
+		entrypoint,
+		compatibilityDate: "$today",
+		env: {
+			AI_SEARCH: bindings.aiSearchNamespace({
+				namespace: "default",
+			}),
+		},
+	},
+});`}
+>
 
 ```toml
 name = "ai-search-citations"
