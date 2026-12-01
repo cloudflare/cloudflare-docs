@@ -1,0 +1,158 @@
+---
+pcx_content_type: reference
+title: CLI commands
+description: Manage Workers for Platforms dispatch namespaces and user Workers using the Cloudflare CLI (cf) or Wrangler.
+sidebar:
+  order: 4
+products:
+  - cloudflare-for-platforms
+---
+
+import { CfCommand, TabItem, Tabs, WranglerCommand } from "~/components";
+
+Manage Workers for Platforms [dispatch namespaces](/cloudflare-for-platforms/workers-for-platforms/how-workers-for-platforms-works/#dispatch-namespace) and [user Workers](/cloudflare-for-platforms/workers-for-platforms/how-workers-for-platforms-works/#user-workers) from the command line.
+
+<Tabs syncKey="cli">
+<TabItem label="Cloudflare CLI (cf)">
+
+:::note
+`cf workers-for-platforms` commands operate on your remote Cloudflare account. To deploy a user Worker project directly to a dispatch namespace, run `cf deploy --dispatch-namespace <NAMESPACE_NAME>` (refer to [Develop, build, and deploy](/cf/projects/#deploy)).
+:::
+
+## `dispatch-namespaces`
+
+Create, inspect, and delete dispatch namespaces.
+
+<CfCommand
+	command="workers-for-platforms dispatch-namespaces create"
+	headingLevel={3}
+/>
+
+<CfCommand
+	command="workers-for-platforms dispatch-namespaces list"
+	headingLevel={3}
+/>
+
+<CfCommand
+	command="workers-for-platforms dispatch-namespaces get"
+	headingLevel={3}
+/>
+
+<CfCommand
+	command="workers-for-platforms dispatch-namespaces delete"
+	headingLevel={3}
+/>
+
+:::note
+You must delete all user Workers in a dispatch namespace before you can delete it. You cannot rename a dispatch namespace after creating it; to use a different name, refer to [Dispatch namespace](/cloudflare-for-platforms/workers-for-platforms/how-workers-for-platforms-works/#dispatch-namespace).
+:::
+
+## `dispatch-namespaces scripts`
+
+List, inspect, and delete user Workers deployed inside a dispatch namespace.
+
+<CfCommand
+	command="workers-for-platforms dispatch-namespaces scripts list"
+	headingLevel={3}
+/>
+
+<CfCommand
+	command="workers-for-platforms dispatch-namespaces scripts get"
+	headingLevel={3}
+/>
+
+<CfCommand
+	command="workers-for-platforms dispatch-namespaces scripts delete"
+	headingLevel={3}
+/>
+
+## `dispatch-namespaces scripts bindings` and `settings`
+
+Inspect bindings and manage metadata settings on a user Worker script.
+
+<CfCommand
+	command="workers-for-platforms dispatch-namespaces scripts bindings get"
+	headingLevel={3}
+/>
+
+<CfCommand
+	command="workers-for-platforms dispatch-namespaces scripts settings get"
+	headingLevel={3}
+/>
+
+<CfCommand
+	command="workers-for-platforms dispatch-namespaces scripts settings edit"
+	headingLevel={3}
+/>
+
+## `dispatch-namespaces scripts tags`
+
+List, replace, and delete tags on a user Worker script. For bulk operations and single-tag additions, refer to [Tags](/cloudflare-for-platforms/workers-for-platforms/configuration/tags/).
+
+<CfCommand
+	command="workers-for-platforms dispatch-namespaces scripts tags list"
+	headingLevel={3}
+/>
+
+<CfCommand
+	command="workers-for-platforms dispatch-namespaces scripts tags update"
+	headingLevel={3}
+/>
+
+<CfCommand
+	command="workers-for-platforms dispatch-namespaces scripts tags delete"
+	headingLevel={3}
+/>
+
+## `dispatch-namespaces scripts secrets`
+
+List, inspect, update, and delete secrets bound to a user Worker script.
+
+<CfCommand
+	command="workers-for-platforms dispatch-namespaces scripts secrets list"
+	headingLevel={3}
+/>
+
+<CfCommand
+	command="workers-for-platforms dispatch-namespaces scripts secrets get"
+	headingLevel={3}
+/>
+
+<CfCommand
+	command="workers-for-platforms dispatch-namespaces scripts secrets update"
+	headingLevel={3}
+/>
+
+<CfCommand
+	command="workers-for-platforms dispatch-namespaces scripts secrets bulk-edit"
+	headingLevel={3}
+/>
+
+<CfCommand
+	command="workers-for-platforms dispatch-namespaces scripts secrets delete"
+	headingLevel={3}
+/>
+
+</TabItem>
+<TabItem label="Wrangler">
+
+Wrangler commands for managing Workers for Platforms [dispatch namespaces](/cloudflare-for-platforms/workers-for-platforms/how-workers-for-platforms-works/#dispatch-namespace). To deploy a user Worker to a dispatch namespace with Wrangler, run `npx wrangler deploy --dispatch-namespace <NAMESPACE_NAME>`.
+
+## `dispatch-namespace`
+
+<WranglerCommand command="dispatch-namespace list" headingLevel={3} />
+
+<WranglerCommand command="dispatch-namespace get" headingLevel={3} />
+
+<WranglerCommand command="dispatch-namespace create" headingLevel={3} />
+
+<WranglerCommand command="dispatch-namespace delete" headingLevel={3} />
+
+:::note
+You must delete all user Workers in the dispatch namespace before you can delete it.
+
+You cannot rename a dispatch namespace, and `wrangler dispatch-namespace rename` returns error `100413`. To use a different name, refer to [Dispatch namespace](/cloudflare-for-platforms/workers-for-platforms/how-workers-for-platforms-works/#dispatch-namespace).
+:::
+
+</TabItem>
+</Tabs>
