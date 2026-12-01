@@ -16,6 +16,8 @@ Review [Namespaces](/artifacts/concepts/namespaces/) first, then use one namespa
 
 ## Compare auth methods
 
+The following table compares the authentication path for each Artifacts interface:
+
 | Interface | Authenticate with | Permissions or scopes | Use for |
 | --- | --- | --- | --- |
 | Workers binding | Configured `artifacts` binding | Local simulation needs no Cloudflare credentials. Remote development and deployment require Cloudflare CLI (`cf`) or Wrangler authentication. | Worker code that calls `env.ARTIFACTS` |
@@ -106,14 +108,14 @@ curl --request POST "$ARTIFACTS_BASE_URL/repos" \
 
 ## Authenticate the Git protocol
 
-Git uses repo-scoped Artifacts tokens, not Cloudflare API tokens. Mint these tokens from the Workers binding or the REST API, then use them with the repo `remote` URL.
+Git uses repo-scoped Artifacts tokens, not Cloudflare API tokens. Mint these tokens from the Workers binding, the [Cloudflare CLI (`cf`)](/artifacts/api/cli-commands/), or the REST API, then use them with the repo `remote` URL.
 
 | Token scope | Allowed commands |
 | --- | --- |
 | `read` | `git clone`, `git fetch`, `git pull` |
 | `write` | `git clone`, `git fetch`, `git pull`, `git push` |
 
-Use the exact repo `remote` value returned by the Workers binding or REST API:
+Use the exact repo `remote` value returned by the Workers binding, the Cloudflare CLI (`cf`), or the REST API:
 
 ```sh
 export ARTIFACTS_REMOTE="<PASTE_REMOTE_FROM_CREATE_OR_GET_RESPONSE>"
