@@ -27,7 +27,7 @@ The local Artifacts simulator lets you develop against a Git-compatible reposito
 
 The `artifacts` binding uses the local simulator when you run a Worker locally, unless you set `remote = true`. An omitted `remote` setting and `remote = false` both select local storage. If your development workflow relied on the earlier remote default, set `remote = true` and [authenticate your dev tool](/artifacts/guides/authentication/) to keep using deployed repos. Remote bindings do not sync with local repos.
 
-While `remote` is omitted, `wrangler dev`, `getPlatformProxy()`, and the Vite plugin warn that the binding uses the local simulator by default. Set `remote = false` to keep the local simulator and silence the warning, or `remote = true` to use deployed repos. In `cloudflare.config.ts`, the setting is `dev: { remote }`.
+While `remote` is omitted, `cf dev`, `wrangler dev`, `getPlatformProxy()`, and the Vite plugin warn that the binding uses the local simulator by default. Set `remote = false` to keep the local simulator and silence the warning, or `remote = true` to use deployed repos. In `cloudflare.config.ts`, the setting is `dev: { remote }`.
 
 :::note
 Cloudflare Vite plugin 1.x keeps the earlier default. With remote bindings enabled, an omitted `remote` uses deployed repos. Set `remote = false` to use the local simulator with Vite plugin 1.x.
@@ -129,7 +129,7 @@ Use the same `triggers.events` configuration that you deploy. Each target must b
 
 `wrangler dev` and Workers Vitest read `triggers.events` from your Wrangler config file. In `cloudflare.config.ts`, which the Vite plugin 2.x, Workers Vitest, and `cf` read, declare events on the Workflow export instead. The Workflow that declares an event receives it, so there is no `targets` list. The filter uses `repoName` instead of `repo_name`.
 
-`exports.workflow({ events })` requires `cf` 1.0.0-rc.0 or later, or `@cloudflare/config` 1.0.0-rc.0 or later if you import it directly. With earlier versions, TypeScript reports that `events` does not exist in `WorkflowExportOptions`. To use the `cloudflare.config.ts` example, install `cf` as a development dependency:
+`exports.workflow({ events })` requires `cf` 1.0.0-rc.0 or later. With earlier versions, TypeScript reports that `events` does not exist in `WorkflowExportOptions`. To use the `cloudflare.config.ts` example, install `cf` as a development dependency:
 
 <PackageManagers type="add" pkg="cf" dev />
 
@@ -238,7 +238,7 @@ As in production, a push that contains a file larger than 32 MiB is rejected, an
 
 Local repository metadata and Git objects persist under your dev tool's resource persistence directory. For Wrangler and Vite plugin 1.x, this is typically `.wrangler/state/` when persistence is on. Vite plugin 2.x and `cf dev` use `.cloudflare/state/`. Use the same project root and persistence settings to keep data across restarts. Turning off persistence, such as with Vite's `persistState: false`, makes the data temporary.
 
-To reset local Artifacts, stop the dev server, back up any repositories you need, and delete only the `artifacts/` directory inside that tool's resource persistence directory. Local tokens and repository data do not transfer to a remote binding.
+To reset local Artifacts, stop the dev server, back up any repositories you need, and delete only the `v3/artifacts/` directory inside that tool's resource persistence directory (for example, `.cloudflare/state/v3/artifacts/` or `.wrangler/state/v3/artifacts/`). Local tokens and repository data do not transfer to a remote binding.
 
 ## Import repositories over HTTPS
 
