@@ -15,7 +15,7 @@ Use the test server to send requests through configured routes or target a speci
 
 ## Test route dispatch across Workers
 
-When a test server runs multiple Workers, add each Worker to the `workers` array. The first Worker is the primary Worker. `server.fetch()` sends relative URLs to the primary Worker and matches absolute URLs against configured routes. If no route matches, it falls back to the primary Worker:
+To run several Workers, list each one in the `workers` array. The first Worker is the primary Worker. `server.fetch()` sends relative URLs to the primary Worker and matches absolute URLs against configured routes. If no route matches, it falls back to the primary Worker:
 
 <CliVariants>
 <CliVariant cli="wrangler">
@@ -174,7 +174,7 @@ await instance.waitForStatus("complete");
 </CliVariant>
 <CliVariant cli="cf">
 
-If your Worker starts a Workflow, you can use `worker.introspectWorkflow(exportName)` to control new instances and inspect their state. Pass the name that the Worker exports the Workflow class as. The Workflow does not need a binding.
+If your Worker starts a Workflow, you can use `worker.introspectWorkflow(exportName)` to control new instances and inspect their state. Pass the Workflow class's export name, such as `MyWorkflow`, not a binding name. The Workflow does not need a binding.
 
 <TypeScriptExample>
 

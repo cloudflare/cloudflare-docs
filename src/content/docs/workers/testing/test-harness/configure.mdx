@@ -16,7 +16,7 @@ import {
 	TypeScriptExample,
 } from "~/components";
 
-The test server can run one or more Workers at once.
+One test server can run several Workers. List each one in the `workers` array.
 
 ## Configure Worker projects
 
@@ -39,7 +39,7 @@ For Workers built by the [Cloudflare Vite plugin](/workers/vite-plugin/), run `v
 
 <PackageManagers type="exec" pkg="vite" args="build" />
 
-The generated Wrangler configuration works like any other `configPath`. Each Worker is configured independently, so one test server can run both project types:
+The generated Wrangler configuration works like any other `configPath`. Each Worker is configured independently, so one harness can run both project types:
 
 <TypeScriptExample>
 
@@ -59,7 +59,7 @@ const server = createTestHarness({
 </CliVariant>
 <CliVariant cli="cf">
 
-Point each entry in the `workers` array to a project directory that contains Build Output. Run [`cf build`](/cf/projects/#build) in each project first, so tests use its production build. Relative paths resolve from the current working directory, or from `root` if you set it:
+Set each entry's `projectDir` to a project's root directory, where [`cf build`](/cf/projects/#build) writes `.cloudflare/output`, and run `cf build` in each project first. Relative paths resolve from the current working directory, or from the top-level `root` option if you set it:
 
 <TypeScriptExample>
 
@@ -87,7 +87,7 @@ const server = createTestServer({
 
 </TypeScriptExample>
 
-Remote bindings use the same credentials as `cf`. If you are not logged in, run `cf auth login` or set `CLOUDFLARE_API_TOKEN`.
+Remote bindings use the same credentials as `cf`, so a Wrangler login does not carry over. Run `cf auth login`, or set `CLOUDFLARE_API_TOKEN` in CI.
 
 </CliVariant>
 </CliVariants>
@@ -97,7 +97,7 @@ Remote bindings use the same credentials as `cf`. If you are not logged in, run 
 <CliVariants>
 <CliVariant cli="wrangler">
 
-By default, the test server loads the top-level Wrangler configuration. Set `env` if you want to load a specific environment from the configuration.
+By default, the test harness loads the top-level Wrangler configuration. Set `env` if you want to load a specific environment from the configuration.
 
 <TypeScriptExample>
 
@@ -112,13 +112,13 @@ const server = createTestHarness({
 </CliVariant>
 <CliVariant cli="cf">
 
-The test server runs Build Output as it was built. To test a [mode](/cf/projects/#modes), build the project in that mode:
+The test server runs the Build Output in the mode it was built with. To test a [mode](/cf/projects/#modes), build the project in that mode:
 
 ```sh
 cf build --mode staging
 ```
 
-Secrets then read their local values from the `.dev.vars` and `.env` files for that mode, as in [`cf dev`](/cf/projects/#local-variables-and-secrets).
+Secrets then read their local values from the `.dev.vars` and `.env` files for that mode, as in [`cf dev`](/cf/projects/#local-variables-and-secrets). Without `--mode`, the mode that a build records depends on the build tool.
 
 </CliVariant>
 </CliVariants>
@@ -128,7 +128,7 @@ Secrets then read their local values from the `.dev.vars` and `.env` files for t
 <CliVariants>
 <CliVariant cli="wrangler">
 
-You can override `vars` and `secrets` for each Worker in the test server if you want to avoid creating a separate Wrangler environment for testing.
+You can override `vars` and `secrets` for each Worker in the harness if you want to avoid creating a separate Wrangler environment for testing.
 
 <TypeScriptExample>
 
@@ -149,7 +149,7 @@ const server = createTestHarness({
 </CliVariant>
 <CliVariant cli="cf">
 
-Use `envOverrides` to replace a Worker's variables and secrets with test values, so that you do not need a separate mode for testing. Write each value as in `cloudflare.config.ts`:
+Use `envOverrides` to replace a Worker's variables and secrets with test values, so that you do not need a separate mode for testing. Write each value with the `bindings` helpers from `cf/config` that you use in `cloudflare.config.ts`:
 
 <TypeScriptExample>
 
@@ -172,16 +172,20 @@ const server = createTestServer({
 
 </TypeScriptExample>
 
-`envOverrides` can only replace bindings that the Worker declares. A variable or secret takes `bindings.text()` or `bindings.json()`, a Durable Object takes another Durable Object, and any other binding takes one of its own type, or a [test Worker](/workers/testing/test-harness/prepare-test-state/#mock-bindings-with-test-workers) that mocks it.
+`envOverrides` can only replace bindings that the Worker declares, and each replacement must be able to stand in for the original:
 
-A secret without an override reads its local value from the project's `.dev.vars` or `.env` files. Only secrets that `cloudflare.config.ts` declares with `bindings.secret()` read these files.
+- A variable or secret: `bindings.text()` or `bindings.json()`
+- A Durable Object: another Durable Object binding
+- Any other binding: a binding of the same type, such as a local KV namespace in place of a remote one, or `bindings.worker()` to mock it with a [test Worker](/workers/testing/test-harness/prepare-test-state/#mock-bindings-with-test-workers)
+
+A secret without an override reads its local value from the project's `.dev.vars` or `.env` files, but only if `cloudflare.config.ts` declares it with `bindings.secret()`. Other keys in those files are ignored.
 
 </CliVariant>
 </CliVariants>
 
 ## Configure the test server after setup
 
-If part of the Worker configuration depends on the test setup, you can create the test server without options and configure it with `server.update()` before starting the server.
+If part of the Worker configuration depends on the test setup, you can create the test server without options, then pass them to `server.update()` before `server.listen()`.
 
 <CliVariants>
 <CliVariant cli="wrangler">
@@ -254,42 +258,15 @@ afterAll(async () => {
 
 When reusing a server across tests, call `server.reset()` after each test. It recreates local storage and restores Workers to the options used when the current session started.
 
-<CliVariants>
-<CliVariant cli="wrangler">
-
 <TypeScriptExample>
 
 ```ts
-const server = createTestHarness({
-	workers: [{ configPath: "./wrangler.jsonc" }],
-});
-
 afterEach(async () => {
 	await server.reset();
 });
 ```
 
 </TypeScriptExample>
-
-</CliVariant>
-<CliVariant cli="cf">
-
-<TypeScriptExample>
-
-```ts
-const server = createTestServer({
-	workers: [{ projectDir: "./" }],
-});
-
-afterEach(async () => {
-	await server.reset();
-});
-```
-
-</TypeScriptExample>
-
-</CliVariant>
-</CliVariants>
 
 After a reset, apply any required schema migrations and seed data again. For examples, refer to [Prepare test state](/workers/testing/test-harness/prepare-test-state/).
 
@@ -299,16 +276,9 @@ After a reset, apply any required schema migrations and seed data again. For exa
 
 The following example uses a cleanup hook from Vitest:
 
-<CliVariants>
-<CliVariant cli="wrangler">
-
 <TypeScriptExample>
 
 ```ts
-const server = createTestHarness({
-	workers: [{ configPath: "./wrangler.jsonc" }],
-});
-
 afterEach(({ task }) => {
 	if (task.result?.state === "fail") {
 		server.debug();
@@ -317,28 +287,6 @@ afterEach(({ task }) => {
 ```
 
 </TypeScriptExample>
-
-</CliVariant>
-<CliVariant cli="cf">
-
-<TypeScriptExample>
-
-```ts
-const server = createTestServer({
-	workers: [{ projectDir: "./" }],
-});
-
-afterEach(({ task }) => {
-	if (task.result?.state === "fail") {
-		server.debug();
-	}
-});
-```
-
-</TypeScriptExample>
-
-</CliVariant>
-</CliVariants>
 
 ## Specify types for Worker handles
 

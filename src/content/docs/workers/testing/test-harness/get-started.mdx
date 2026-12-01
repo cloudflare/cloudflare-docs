@@ -16,7 +16,7 @@ import {
 	TypeScriptExample,
 } from "~/components";
 
-This guide shows how to write a basic integration test for a Worker with the test server. The example uses Vitest as the test runner.
+This guide shows how to write a basic integration test for a Worker, using Vitest as the test runner.
 
 ## Prerequisites
 
@@ -34,7 +34,7 @@ You need:
 
 You need:
 
-- A Worker project with a [`cloudflare.config.ts`](/cf/projects/cloudflare-config/) file
+- A Worker project with a [`cloudflare.config.ts`](/cf/projects/cloudflare-config/) file that builds with [`cf build`](/cf/projects/#build)
 - A Node.js test runner such as [Vitest](https://vitest.dev/)
 - `@cloudflare/test-server` installed as a development dependency:
 
@@ -48,7 +48,7 @@ You need:
 <CliVariants>
 <CliVariant cli="wrangler">
 
-Import `createTestHarness()` from `wrangler`. Point the test server at your Worker configuration file.
+Import `createTestHarness()` from `wrangler`. Point the test harness at your Worker configuration file.
 
 <TypeScriptExample filename="test/index.test.ts">
 
@@ -65,13 +65,19 @@ const server = createTestHarness({
 </CliVariant>
 <CliVariant cli="cf">
 
-The test server runs your project's Build Output, so build the project before you run the tests:
+The test server runs your project's Build Output, not its source, so build the project before every test run. For example, in `package.json`:
 
-```sh
-cf build
+```json
+{
+	"scripts": {
+		"test": "cf build && vitest run"
+	}
+}
 ```
 
-Import `createTestServer()` from `@cloudflare/test-server`. Point the test server at the project directory that contains the Build Output.
+If you run Vitest in watch mode, run `cf build` again after you change the Worker.
+
+Import `createTestServer()` from `@cloudflare/test-server`. Set `projectDir` to the project's root directory, where `cf build` writes `.cloudflare/output`.
 
 <TypeScriptExample filename="test/index.test.ts">
 
@@ -84,8 +90,6 @@ const server = createTestServer({
 ```
 
 </TypeScriptExample>
-
-Run `cf build` again after you change the Worker, so the tests run the latest build.
 
 </CliVariant>
 </CliVariants>

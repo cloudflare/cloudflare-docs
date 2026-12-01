@@ -82,7 +82,7 @@ beforeEach(async () => {
 </CliVariant>
 <CliVariant cli="cf">
 
-Use `worker.applyD1Migrations(bindingName)` to apply migration files to a D1 binding. It reads `.sql` files from the `migrations` directory in the project directory. To read them from elsewhere, pass the `dir`, `pattern`, and `table` options, which work as in `cf d1 migrations apply`. It does not migrate a remote D1 database. To test against a local one, replace the binding in `envOverrides`, such as `DATABASE: bindings.d1()`.
+Use `worker.applyD1Migrations(bindingName)` to apply migration files to a D1 binding. By default, it applies the `.sql` files in the project's `migrations` directory. To use another directory, file name pattern, or table for recording applied migrations, pass the `dir`, `pattern`, or `table` option, as in `cf d1 migrations apply`. It throws for a remote D1 database. To migrate a local database instead, replace the binding in `envOverrides`, such as `DATABASE: bindings.d1()`.
 
 Call it after storage is reset to apply migrations that have not already run. Then access the database with `worker.getEnv()` and seed the required rows.
 
@@ -148,7 +148,7 @@ expect(rows).toEqual([{ value: 1 }]);
 </CliVariant>
 <CliVariant cli="cf">
 
-`worker.getDurableObjectStorage()` gives you access to the storage of a SQLite-backed Durable Object instance. Pass the name that the Worker exports the Durable Object class as. Then select the instance by name or ID.
+`worker.getDurableObjectStorage()` gives you access to the storage of a SQLite-backed Durable Object instance. Pass the class's export name, such as `Counter`, not its binding name. Then select the instance by name or ID.
 
 The returned handle executes SQL inside the Durable Object. Use it to seed an instance before a test or inspect its state after the Worker runs.
 
@@ -180,7 +180,7 @@ expect(rows).toEqual([{ value: 1 }]);
 
 </TypeScriptExample>
 
-`worker.listDurableObjectIds()` and `worker.evictDurableObject()` also take the export name.
+`worker.listDurableObjectIds()`, which lists the IDs of instances with stored data, and `worker.evictDurableObject()`, which restarts an instance and keeps its storage, also take the export name.
 
 </CliVariant>
 </CliVariants>
@@ -224,7 +224,7 @@ test("loads a user profile", async ({ expect }) => {
 <CliVariants>
 <CliVariant cli="wrangler">
 
-Use `bindingOverrides` when you want to control the behavior of a binding. It routes the binding to a test Worker running inside the test server. For example, a test Worker can replace the Browser Rendering binding and return a known screenshot without starting a browser.
+Use `bindingOverrides` when you want to control the behavior of a binding. It routes the binding to a test Worker running inside the harness. For example, a test Worker can replace the Browser Rendering binding and return a known screenshot without starting a browser.
 
 The test Worker can also expose JSRPC methods that configure its behavior. Use `worker.getExport()` to access the default export from your test.
 
@@ -261,7 +261,7 @@ expect(await response.bytes()).toEqual(Uint8Array.from([137, 80, 78, 71]));
 
 Use `envOverrides` with `bindings.worker()` when you want to control the behavior of a binding. It routes the binding to a test Worker running inside the test server. For example, a test Worker can replace the Browser Rendering binding and return a known screenshot without starting a browser.
 
-The test Worker can also expose JSRPC methods that configure its behavior. Use `worker.getExport()` to access the default export from your test.
+The test Worker can also expose JSRPC methods that configure its behavior. Use `worker.getExport()` to access the default export from your test. The test Worker in this example is a project of its own, so build it with `cf build` too.
 
 <TypeScriptExample>
 
@@ -296,7 +296,7 @@ expect(await response.bytes()).toEqual(Uint8Array.from([137, 80, 78, 71]));
 
 </TypeScriptExample>
 
-A test Worker does not need a project of its own. Pass its [Miniflare](/workers/testing/miniflare/) Worker configuration as `miniflareConfig`, and Miniflare runs it as given: the code of each module goes in `manifest`, and each binding takes the value to use. The following test Worker replaces an AI binding:
+A small test Worker does not need a project of its own. Pass a Miniflare Worker configuration as `miniflareConfig` instead. The test server does not bundle it, so put each module's JavaScript source in `manifest`, and give each binding its value directly. The following test Worker replaces an AI binding:
 
 <TypeScriptExample>
 
