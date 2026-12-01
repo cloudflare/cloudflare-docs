@@ -34,7 +34,10 @@ import AnchorHeading from "~/components/cf/AnchorHeading.astro";
 import { authorData } from "~/components/models/data";
 import {
 	detectApiModes,
+	formatCompactTokens,
+	formatModelPricing,
 	getTopLevelVariants,
+	modelCurrencyFormatter,
 	promotionBanner,
 	type ModelView,
 } from "~/util/models";
@@ -245,6 +248,168 @@ const markdownUrl = Astro.site
 	? new URL(markdownPath, Astro.site).href
 	: markdownPath;
 
+const MAX_META_DESCRIPTION_LENGTH = 155;
+
+function normalizeMetaTask(task: string): string {
+	switch (task) {
+		case "video-to-video":
+			return "Video-to-Video";
+		case "websocket":
+			return "Real-time Voice";
+		case "Dumb Pipe":
+			return "Audio";
+		default:
+			return task;
+	}
+}
+
+function formatMetaPrice(
+	pricing: Record<string, unknown> | undefined,
+): string | null {
+	const numericEntries = Object.entries(pricing ?? {}).filter(
+		(entry): entry is [string, number] =>
+			typeof entry[1] === "number" &&
+			Number.isFinite(entry[1]) &&
+			entry[1] >= 0,
+	);
+	if (numericEntries.length === 0) {
+		return formatModelPricing(pricing)[0] ?? null;
+	}
+
+	const findPrice = (patterns: RegExp[]): number | null => {
+		for (const pattern of patterns) {
+			const match = numericEntries.find(([key]) => pattern.test(key.trim()));
+			if (match) return match[1];
+		}
+		return null;
+	};
+
+	const inputTokenPrice = findPrice([
+		/^input tokens \(per 1m\)$/i,
+		/^per m input tokens$/i,
+		/^short-context input \(per 1m\)$/i,
+		/^input <=?\d+k \(per 1m\)$/i,
+		/^input text tokens \(per 1m\)$/i,
+	]);
+	const outputTokenPrice = findPrice([
+		/^output tokens \(per 1m\)$/i,
+		/^per m output tokens$/i,
+		/^short-context output \(per 1m\)$/i,
+		/^output <=?\d+k \(per 1m\)$/i,
+		/^output_text_tokens$/i,
+		/^output_audio_tokens$/i,
+		/^output image tokens \(per 1m\)$/i,
+		/^output_video_tokens$/i,
+	]);
+
+	if (inputTokenPrice !== null && outputTokenPrice !== null) {
+		return `${modelCurrencyFormatter.format(inputTokenPrice)}/1M input, ${modelCurrencyFormatter.format(outputTokenPrice)}/1M output`;
+	}
+	if (inputTokenPrice !== null) {
+		return `${modelCurrencyFormatter.format(inputTokenPrice)}/1M input tokens`;
+	}
+
+	const unitRules: [RegExp, (value: number) => string][] = [
+		[/^per image$/i, (v) => `${modelCurrencyFormatter.format(v)}/image`],
+		[/^per image \(/i, (v) => `from ${modelCurrencyFormatter.format(v)}/image`],
+		[
+			/^default \(per second\)$/i,
+			(v) => `${modelCurrencyFormatter.format(v)}/sec`,
+		],
+		[/^per character$/i, (v) => `${modelCurrencyFormatter.format(v)}/char`],
+		[
+			/^per 1k characters$/i,
+			(v) => `${modelCurrencyFormatter.format(v)}/1K chars`,
+		],
+		[
+			/^(?:per audio minute|total_audio_minutes)/i,
+			(v) => `${modelCurrencyFormatter.format(v)}/audio min`,
+		],
+		[/^per track$/i, (v) => `${modelCurrencyFormatter.format(v)}/track`],
+		[
+			/^first output megapixel$/i,
+			(v) => `${modelCurrencyFormatter.format(v)}/MP`,
+		],
+		[
+			/^per 512 by 512 tile$/i,
+			(v) => `${modelCurrencyFormatter.format(v)}/tile`,
+		],
+		[/^per step$/i, (v) => `${modelCurrencyFormatter.format(v)}/step`],
+		[
+			/^per inference request$/i,
+			(v) => `${modelCurrencyFormatter.format(v)}/request`,
+		],
+		[/^per provider unit$/i, (v) => `${modelCurrencyFormatter.format(v)}/unit`],
+		[
+			/^output_audio_seconds$/i,
+			(v) => `${modelCurrencyFormatter.format(v)}/audio sec`,
+		],
+		[
+			/^precise \(per megapixel-second\)$/i,
+			(v) => `${modelCurrencyFormatter.format(v)}/MP-sec`,
+		],
+	];
+
+	for (const [pattern, format] of unitRules) {
+		const match = numericEntries.find(([key]) => pattern.test(key.trim()));
+		if (match) return format(match[1]);
+	}
+
+	return formatModelPricing(pricing)[0] ?? null;
+}
+
+function buildMetaDescription(): string {
+	const platform =
+		model.hosting === "hosted"
+			? "Cloudflare Workers AI"
+			: "Cloudflare AI Gateway";
+	const metaTask = normalizeMetaTask(model.task);
+	const compactContext = formatCompactTokens(model.properties.context_window);
+	const contextText = compactContext
+		? `${compactContext.replace(" tokens", "")} context`
+		: null;
+	const priceText = formatMetaPrice(model.pricing);
+	const byAuthor =
+		authorName.toLowerCase() === "cloudflare" ? "" : ` by ${authorName}`;
+	const details = [contextText, priceText].filter(Boolean);
+
+	const candidates: string[] = [];
+	if (details.length > 0) {
+		const detailText = details.join(", ");
+		candidates.push(
+			`Run ${displayName}${byAuthor} on ${platform}. ${metaTask} model (${detailText}).`,
+			`${displayName}${byAuthor} on ${platform}: ${metaTask} (${detailText}).`,
+			`${displayName} on ${platform}: ${metaTask} (${detailText}).`,
+			`${displayName}: ${metaTask} (${detailText}) on Cloudflare.`,
+		);
+		if (contextText && priceText) {
+			candidates.push(
+				`${displayName}: ${metaTask} (${priceText}) on Cloudflare.`,
+			);
+		}
+	} else {
+		candidates.push(
+			`Run ${displayName}${byAuthor} on ${platform}. ${metaTask} model with API schemas and usage examples.`,
+			`Run ${displayName}${byAuthor} on ${platform}. ${metaTask} model.`,
+			`${displayName}${byAuthor}: ${metaTask} on ${platform}.`,
+		);
+	}
+
+	for (const candidate of candidates) {
+		const normalized = candidate.replace(/\s+/g, " ").trim();
+		if (normalized.length <= MAX_META_DESCRIPTION_LENGTH) {
+			return normalized;
+		}
+	}
+
+	const fallback = candidates[candidates.length - 1]
+		.replace(/\s+/g, " ")
+		.trim();
+	return `${fallback.slice(0, MAX_META_DESCRIPTION_LENGTH - 3).trimEnd()}...`;
+}
+
+const metaDescription = buildMetaDescription();
+
 // Match production Starlight: the head title carries displayName + author + AI suffix;
 // the shared Head layer then applies the product-specific suffix.
 const pageTitle = `${displayName} (${authorName})`;
@@ -267,7 +432,7 @@ const headings: MarkdownHeading[] = [
 
 <DocsLayout
 	title={displayName}
-	description={description}
+	description={metaDescription}
 	sidebar={sidebar}
 	headings={headings}
 	breadcrumbs={breadcrumbs}
