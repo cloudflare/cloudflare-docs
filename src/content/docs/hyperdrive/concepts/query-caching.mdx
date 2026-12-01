@@ -8,7 +8,13 @@ products:
   - hyperdrive
 ---
 
-import { TabItem, Tabs, WranglerConfig } from "~/components";
+import {
+	CliVariant,
+	CliVariants,
+	TabItem,
+	Tabs,
+	WranglerConfig,
+} from "~/components";
 
 Hyperdrive automatically caches cacheable read queries that your Worker sends to your database when query caching is turned on. This reduces database load and avoids a network round trip to your database for popular queries. Query caching is enabled by default.
 
@@ -136,9 +142,12 @@ If an object-relational mapping (ORM) library or authentication library owns the
 
 ## Disable caching
 
-Disable caching on a per-Hyperdrive configuration basis by using the [Wrangler](/workers/wrangler/install-and-update/) CLI to set the `--caching-disabled` option.
+Disable caching on a per-Hyperdrive configuration basis using the CLI.
 
-To create a separate cache-disabled Hyperdrive configuration against the same database:
+<CliVariants>
+<CliVariant cli="wrangler">
+
+To create a separate cache-disabled Hyperdrive configuration against the same database with [Wrangler](/workers/wrangler/install-and-update/):
 
 ```sh
 npx wrangler hyperdrive create my-database-fresh --connection-string="<DATABASE_CONNECTION_STRING>" --caching-disabled
@@ -149,6 +158,33 @@ To turn off caching on an existing Hyperdrive configuration:
 ```sh
 npx wrangler hyperdrive update <HYPERDRIVE_CONFIG_ID> --caching-disabled
 ```
+
+</CliVariant>
+<CliVariant cli="cf">
+
+To create a separate cache-disabled Hyperdrive configuration against the same database with [`cf`](/cf/), create the configuration and disable caching on the returned ID:
+
+```sh
+cf hyperdrive create \
+  --name my-database-fresh \
+  --origin-scheme postgres \
+  --origin-host <HOSTNAME_OR_IP_ADDRESS> \
+  --origin-port 5432 \
+  --origin-database <DATABASE_NAME> \
+  --origin-user <USERNAME> \
+  --origin-password <PASSWORD>
+
+cf hyperdrive edit <HYPERDRIVE_CONFIG_ID> --caching-disabled
+```
+
+To turn off caching on an existing Hyperdrive configuration:
+
+```sh
+cf hyperdrive edit <HYPERDRIVE_CONFIG_ID> --caching-disabled
+```
+
+</CliVariant>
+</CliVariants>
 
 You can configure multiple Hyperdrive connections from a single application: one connection that enables caching for popular queries, and a second connection for fresh reads that should not use query caching.
 
@@ -198,9 +234,29 @@ export default {
   </TabItem>
 </Tabs>
 
-The Wrangler configuration remains the same both for PostgreSQL and MySQL.
+The Worker configuration remains the same for both PostgreSQL and MySQL.
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "my-worker",
+		entrypoint,
+		compatibilityDate: "$today",
+		compatibilityFlags: ["nodejs_compat"],
+		env: {
+			HYPERDRIVE: bindings.hyperdrive({
+				id: "<YOUR_HYPERDRIVE_CACHE_ENABLED_CONFIGURATION_ID>",
+			}),
+			HYPERDRIVE_CACHE_DISABLED: bindings.hyperdrive({
+				id: "<YOUR_HYPERDRIVE_CACHE_DISABLED_CONFIGURATION_ID>",
+			}),
+		},
+	},
+});`}
+>
 
 ```jsonc
 {
