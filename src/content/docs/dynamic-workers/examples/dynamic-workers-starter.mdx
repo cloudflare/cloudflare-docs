@@ -11,7 +11,13 @@ tags:
   - TypeScript
 ---
 
-import { Render, TypeScriptExample, WranglerConfig } from "~/components";
+import {
+	CliVariant,
+	CliVariants,
+	Render,
+	TypeScriptExample,
+	WranglerConfig,
+} from "~/components";
 
 A [starter template](https://github.com/cloudflare/agents/tree/main/examples/dynamic-workers) for deploying a Worker that loads and runs [Dynamic Workers](/dynamic-workers/).
 
@@ -25,9 +31,23 @@ Use this pattern for AI agents that need to execute a snippet of code to complet
 
 ## Configuration
 
-Add a `worker_loaders` binding to your Wrangler file:
+Add a Worker Loader binding to your Worker configuration:
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "dynamic-workers-starter",
+		entrypoint,
+		compatibilityDate: "$today",
+		env: {
+			LOADER: bindings.workerLoader(),
+		},
+	},
+});`}
+>
 
 ```jsonc
 {
@@ -77,7 +97,26 @@ export default {
 
 <Render file="local-development-security" product="workers" />
 
+<CliVariants>
+<CliVariant cli="wrangler">
+
 ```sh
 npm install
 npm run dev
 ```
+
+</CliVariant>
+<CliVariant cli="cf">
+
+The starter repository uses Wrangler by default. To run this pattern with `cf`, create a new project, add the `LOADER` binding to `cloudflare.config.ts`, and start the local development server (defaults to `http://localhost:5173`):
+
+```sh
+cf init dynamic-workers-starter
+cd dynamic-workers-starter
+cf dev
+```
+
+To convert an existing Wrangler project to `cf`, refer to [Migrate a Wrangler project](/cf/wrangler/migrate/).
+
+</CliVariant>
+</CliVariants>
