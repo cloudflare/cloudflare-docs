@@ -8,12 +8,19 @@ products:
   - browser-run
 ---
 
-import { DashButton, DirectoryListing } from "~/components";
+import {
+	CliVariant,
+	CliVariants,
+	DashButton,
+	DirectoryListing,
+	WranglerConfig,
+} from "~/components";
 
-Quick Actions provide simple interfaces for common browser tasks like capturing screenshots, extracting HTML content, generating PDFs, and more. You can use Quick Actions in two ways:
+Quick Actions provide simple interfaces for common browser tasks like capturing screenshots, extracting HTML content, generating PDFs, and more. You can use Quick Actions in three ways:
 
 - **REST API**: HTTP endpoints for one-off requests or external integration.
 - **Workers Bindings**: Call Quick Actions directly from a [Cloudflare Worker](/workers/) using `env.BROWSER.quickAction()`.
+- **Cloudflare CLI (`cf`)**: Run Quick Actions from your terminal with [`cf browser-run quick-action`](/browser-run/reference/cli-commands/#browser-run-quick-action).
 
 The following are the available options:
 
@@ -33,48 +40,89 @@ To use Quick Actions via the REST API, [create a custom API Token](/fundamentals
 
 ### Workers binding
 
-To use Quick Actions from a [Worker](/workers/), configure a [browser binding](/browser-run/reference/configuration/#bindings) in your `wrangler.json`. No API token is needed when using the Workers binding.
+To use Quick Actions from a [Worker](/workers/), configure a [browser binding](/browser-run/reference/configuration/#bindings) in your Worker configuration. No API token is needed when using the Workers binding.
+
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "my-worker",
+		entrypoint,
+		compatibilityDate: "$today",
+		env: {
+			BROWSER: bindings.browser(),
+		},
+	},
+});`}
+>
 
 ```jsonc
 {
-  "browser": {
-    "binding": "BROWSER"
-  }
+	"name": "my-worker",
+	"main": "src/index.ts",
+	"compatibility_date": "$today",
+	"browser": {
+		"binding": "BROWSER"
+	}
 }
 ```
+
+</WranglerConfig>
 
 :::caution
 
-The `.quickAction()` method requires a compatibility date of `2026-03-24` or later.
-
-```jsonc
-{
-  "compatibility_date": "2026-03-24",
-  "browser": {
-    "binding": "BROWSER"
-  }
-}
-```
+The `.quickAction()` method requires a compatibility date of `2026-03-24` or later (`compatibilityDate` in `cloudflare.config.ts`, or `compatibility_date` in Wrangler configuration).
 
 :::
 
 ### Test Quick Actions locally
 
-Under `npx wrangler dev`, `.quickAction()` uses a Chrome instance on your machine. It returns the same responses and errors as Browser Run, with two exceptions:
+During local development (`cf dev` or `npx wrangler dev`), `.quickAction()` uses a Chrome instance on your machine. It returns the same responses and errors as Browser Run, with two exceptions:
 
-- The `json` action returns placeholder data, because [Workers AI](/workers-ai/) is not available locally. If a field in `response_format.json_schema` sets `const`, `enum`, or `default`, it gets that value, or the first `enum` entry. Other fields get an empty value, such as `""`, `0`, `false`, or `[]`. Wrangler also logs a warning.
+- The `json` action returns placeholder data, because [Workers AI](/workers-ai/) is not available locally. If a field in `response_format.json_schema` sets `const`, `enum`, or `default`, it gets that value, or the first `enum` entry. Other fields get an empty value, such as `""`, `0`, `false`, or `[]`. The development server also logs a warning.
 - The [Kitesurf](/browser-run/kitesurf/) browser is not available. If you pass `browser: "kitesurf"`, `.quickAction()` throws an error.
 
-To get real `json` results or use Kitesurf during local development, set `"remote": true` in your browser binding configuration:
+To get real `json` results or use Kitesurf during local development, connect the browser binding to Cloudflare's managed Browser Run service:
+
+<CliVariants>
+<CliVariant cli="wrangler">
+
+Set `"remote": true` in your browser binding configuration:
 
 ```jsonc
 {
-  "browser": {
-    "binding": "BROWSER",
-    "remote": true
-  }
+	"browser": {
+		"binding": "BROWSER",
+		"remote": true
+	}
 }
 ```
+
+</CliVariant>
+<CliVariant cli="cf">
+
+Set `dev: { remote: true }` on `bindings.browser()` in `cloudflare.config.ts`:
+
+```ts title="cloudflare.config.ts"
+import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "my-worker",
+		entrypoint,
+		compatibilityDate: "<COMPATIBILITY_DATE>",
+		env: {
+			BROWSER: bindings.browser({ dev: { remote: true } }),
+		},
+	},
+});
+```
+
+</CliVariant>
+</CliVariants>
 
 :::note[Note]
 
