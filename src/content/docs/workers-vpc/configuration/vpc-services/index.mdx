@@ -86,7 +86,7 @@ If your origin service presents a certificate that is not issued by one of these
 
 ### TLS certificate verification mode
 
-You can configure how the connection to your origin service verifies TLS certificates by setting the `--cert-verification-mode` option when creating or updating a VPC Service, or by choosing a **TLS certificate verification** option in the dashboard. This applies to both HTTP and TCP service types.
+You can configure how the connection to your origin service verifies TLS certificates by setting `--tls-settings-cert-verification-mode` (`cf`) or `--cert-verification-mode` (Wrangler) when creating or updating a VPC Service, or by choosing a **TLS certificate verification** option in the dashboard. This applies to both HTTP and TCP service types.
 
 | Mode          | Description                                                   |
 | ------------- | ------------------------------------------------------------- |
@@ -526,29 +526,72 @@ To set the whole configuration from a JSON file, pass `--body @service.json`. Th
 
 ## Workers binding configuration
 
-Once you have created a VPC Service, you can bind it to your Worker:
+Once you have created a VPC Service, you can bind it to your Worker. To connect to the VPC Service during local development with [remote bindings](/workers/local-development/#remote-bindings), set `dev: { remote: true }` in `cloudflare.config.ts` or `remote: true` in your Wrangler configuration:
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "my-worker",
+		entrypoint,
+		compatibilityDate: "$today",
+		env: {
+			PRIVATE_API: bindings.vpcService({
+				id: "e6a0817c-79c5-40ca-9776-a1c019defe70",
+				dev: { remote: true },
+			}),
+		},
+	},
+});`}
+>
 ```jsonc
 {
 	"$schema": "./node_modules/wrangler/config-schema.json",
 	"name": "my-worker",
-	"main": "src/index.js",
+	"main": "src/index.ts",
 	"upload_source_maps": true,
+	"compatibility_date": "$today",
 	"vpc_services": [
 		{
 			"binding": "PRIVATE_API",
 			"service_id": "e6a0817c-79c5-40ca-9776-a1c019defe70",
-			"remote": true // When true, utilizes [remote bindings](/workers/local-development/#remote-bindings) to allow access to the VPC Service during local development.
+			"remote": true
 		}
 	]
 }
 ```
 </WranglerConfig>
 
-You can have multiple VPC service bindings:
+You can configure multiple VPC Service bindings on the same Worker:
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "my-worker",
+		entrypoint,
+		compatibilityDate: "$today",
+		env: {
+			PRIVATE_API: bindings.vpcService({
+				id: "daf43e8c-a81a-4242-9912-4a2ebe4fdd79",
+				dev: { remote: true },
+			}),
+			PRIVATE_DATABASE: bindings.vpcService({
+				id: "453b6067-1327-420d-89b3-2b6ad16e6551",
+				dev: { remote: true },
+			}),
+			INTERNAL_CACHE: bindings.vpcService({
+				id: "6c39b574-237e-49f4-852a-cea5a93ed8f9",
+				dev: { remote: true },
+			}),
+		},
+	},
+});`}
+>
 ```jsonc
 {
 	"vpc_services": [
@@ -570,7 +613,6 @@ You can have multiple VPC service bindings:
 	]
 }
 ```
-
 </WranglerConfig>
 
 ## Required roles
