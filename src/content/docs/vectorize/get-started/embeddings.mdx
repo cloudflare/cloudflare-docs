@@ -44,25 +44,25 @@ This guide walks you through:
 
 To continue:
 
-1. Sign up for a [Cloudflare account](https://dash.cloudflare.com/sign-up/workers-and-pages) if you have not already.
-2. Install [`npm`](https://docs.npmjs.com/getting-started).
-3. Install [`Node.js`](https://nodejs.org/en/).
+- Sign up for a [Cloudflare account](https://dash.cloudflare.com/sign-up/workers-and-pages) if you have not already.
+- Install [`npm`](https://docs.npmjs.com/getting-started).
+- Install [`Node.js`](https://nodejs.org/en/).
 
-   <Render file="nodejs-version-manager" product="workers" />
+  <Render file="nodejs-version-manager" product="workers" />
 
-   For supported Node.js versions, refer to the [Wrangler system requirements](/workers/wrangler/install-and-update/#install-wrangler).
+  For supported Node.js versions, refer to the [Wrangler system requirements](/workers/wrangler/install-and-update/#install-wrangler).
 
 </CliVariant>
 <CliVariant cli="cf">
 
 To continue:
 
-1. Sign up for a [Cloudflare account](https://dash.cloudflare.com/sign-up/workers-and-pages) if you have not already.
-2. Install [`Node.js`](https://nodejs.org/en/).
+- Sign up for a [Cloudflare account](https://dash.cloudflare.com/sign-up/workers-and-pages) if you have not already.
+- Install [`Node.js`](https://nodejs.org/en/).
 
-   <Render file="nodejs-version-manager" product="workers" />
+  <Render file="nodejs-version-manager" product="workers" />
 
-3. [Install the Cloudflare CLI (`cf`)](/cf/get-started/) and check the [requirements](/cf/get-started/#requirements).
+- [Install the Cloudflare CLI (`cf`)](/cf/get-started/) and check the [requirements](/cf/get-started/#requirements).
 
 </CliVariant>
 </CliVariants>
@@ -172,7 +172,7 @@ Run the following `wrangler vectorize` command:
 npx wrangler vectorize create embeddings-index --dimensions=768 --metric=cosine
 ```
 
-```sh output
+```txt output
 ✅ Successfully created index 'embeddings-index'
 
 [[vectorize]]
@@ -300,10 +300,6 @@ export interface Env {
 	VECTORIZE: Vectorize;
 	AI: Ai;
 }
-interface EmbeddingResponse {
-	shape: number[];
-	data: number[][];
-}
 
 export default {
 	async fetch(request, env, ctx): Promise<Response> {
@@ -322,12 +318,16 @@ export default {
 				"This is a story about a llama",
 				"This is a story about a hugging emoji",
 			];
-			const modelResp: EmbeddingResponse = await env.AI.run(
-				"@cf/baai/bge-base-en-v1.5",
-				{
-					text: stories,
-				},
-			);
+			const modelResp = await env.AI.run("@cf/baai/bge-base-en-v1.5", {
+				text: stories,
+			});
+
+			if (!("data" in modelResp) || !modelResp.data) {
+				return Response.json(
+					{ error: "Failed to generate embeddings" },
+					{ status: 500 },
+				);
+			}
 
 			// Convert the vector embeddings into a format Vectorize can accept.
 			// Each vector needs an ID, a value (the vector) and optional metadata.
@@ -346,12 +346,16 @@ export default {
 
 		// Your query: expect this to match vector ID. 1 in this example
 		let userQuery = "orange cloud";
-		const queryVector: EmbeddingResponse = await env.AI.run(
-			"@cf/baai/bge-base-en-v1.5",
-			{
-				text: [userQuery],
-			},
-		);
+		const queryVector = await env.AI.run("@cf/baai/bge-base-en-v1.5", {
+			text: [userQuery],
+		});
+
+		if (!("data" in queryVector) || !queryVector.data?.[0]) {
+			return Response.json(
+				{ error: "Failed to generate query embedding" },
+				{ status: 500 },
+			);
+		}
 
 		let matches = await env.VECTORIZE.query(queryVector.data[0], {
 			topK: 1,
