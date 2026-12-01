@@ -2785,6 +2785,7 @@
 /hyperdrive/examples/connect-to-mysql/aws-rds-aurora/ /hyperdrive/examples/connect-to-mysql/mysql-database-providers/aws-rds-aurora/ 301
 /hyperdrive/reference/supported-databases/ /hyperdrive/reference/supported-databases-and-features/ 301
 /hyperdrive/configuration/connect-to-postgres/ /hyperdrive/examples/connect-to-postgres/ 301
+/hyperdrive/reference/wrangler-commands/ /hyperdrive/reference/cli-commands/ 301
 
 # zaraz
 /zaraz/advanced/block-zaraz/ /zaraz/advanced/load-selectively/ 301
