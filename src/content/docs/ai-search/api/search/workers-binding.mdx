@@ -18,7 +18,7 @@ import { MetaInfo, Render, Type, WranglerConfig } from "~/components";
 
 ## Instance methods
 
-The following methods are available on both the `ai_search_namespaces` and `ai_search` bindings. With the namespace binding, call methods on the handle returned by `get()`. With the instance binding, call methods directly on the binding (for example, `env.MY_SEARCH.search()`).
+The following methods are available on both namespace and instance bindings. With the namespace binding, call methods on the handle returned by `get()`. With the instance binding, call methods directly on the binding (for example, `env.MY_SEARCH.search()`).
 
 The examples below use the namespace binding.
 
@@ -132,7 +132,7 @@ data: [DONE]
 
 ## Namespace methods
 
-The following methods are only available when using the `ai_search_namespaces` binding. Search and chat across multiple instances in a single call using the namespace handle directly (`env.AI_SEARCH`).
+The following methods are only available when using the namespace binding (`bindings.aiSearchNamespace()` in `cloudflare.config.ts`, `ai_search_namespaces` in Wrangler). Search and chat across multiple instances in a single call using the namespace handle directly (`env.AI_SEARCH`).
 
 ### `search()`
 
@@ -200,7 +200,7 @@ Same as [instance-level chat completions](#response-non-streaming), with additio
 
 ## Local development
 
-Local development is supported by proxying requests to your deployed AI Search instance. Enable remote mode on your binding (`dev: { remote: true }` in `cloudflare.config.ts`, or `remote: true` in Wrangler) for local development with `cf dev` or `wrangler dev`:
+Local development is supported by proxying requests to your deployed AI Search instance. Enable remote mode on your binding (`dev: { remote: true }` in `cloudflare.config.ts`, or `remote = true` in Wrangler) for local development with `cf dev` or `wrangler dev`:
 
 <WranglerConfig
 	cfConfig={`import { bindings, defineConfig } from "cf/config";
