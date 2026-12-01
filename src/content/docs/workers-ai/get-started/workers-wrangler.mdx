@@ -5,19 +5,29 @@ sidebar:
   order: 1
 head:
   - tag: title
-    content: Get started - Workers and Wrangler
+    content: Get started - Workers Bindings
 description: Deploy your first Cloudflare Workers AI project using the CLI.
 products:
   - workers-ai
 ---
 
-import { Render, PackageManagers, WranglerConfig, TypeScriptExample } from "~/components";
+import {
+	CliVariant,
+	CliVariants,
+	PackageManagers,
+	Render,
+	TypeScriptExample,
+	WranglerConfig,
+} from "~/components";
 
 This guide will instruct you through setting up and deploying your first Workers AI project. You will use [Workers](/workers/), a Workers AI binding, and a large language model (LLM) to deploy your first AI-powered application on the Cloudflare global network.
 
 <Render file="prereqs" product="workers" />
 
 ## 1. Create a Worker project
+
+<CliVariants>
+<CliVariant cli="wrangler">
 
 You will create a new Worker project using the `create-cloudflare` CLI (C3). [C3](https://github.com/cloudflare/workers-sdk/tree/main/packages/create-cloudflare) is a command-line tool designed to help you set up and deploy new applications to Cloudflare.
 
@@ -41,6 +51,25 @@ This will create a new `hello-ai` directory. Your new `hello-ai` directory will 
 - A `"Hello World"` [Worker](/workers/get-started/guide/#3-write-code) at `src/index.ts`.
 - A [`wrangler.jsonc`](/workers/wrangler/configuration/) configuration file.
 
+</CliVariant>
+<CliVariant cli="cf">
+
+If you have not installed the Cloudflare CLI yet, follow [Install `cf`](/cf/get-started/).
+
+Create a new project named `hello-ai` by running:
+
+```sh
+cf init hello-ai
+```
+
+`cf init` prompts for your package manager, creates the project in `hello-ai`, installs dependencies, and generates types for your bindings. Your new `hello-ai` directory includes:
+
+- A starter [Worker](/cf/get-started/first-worker/) at `src/index.ts`.
+- A [`cloudflare.config.ts`](/cf/projects/cloudflare-config/) configuration file.
+
+</CliVariant>
+</CliVariants>
+
 Go to your application directory:
 
 ```sh
@@ -51,9 +80,23 @@ cd hello-ai
 
 You must create an AI binding for your Worker to connect to Workers AI. [Bindings](/workers/runtime-apis/bindings/) allow your Workers to interact with resources, like Workers AI, on the Cloudflare Developer Platform.
 
-To bind Workers AI to your Worker, add the following to the end of your Wrangler file:
+To bind Workers AI to your Worker, add the `AI` binding to your Worker configuration file:
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "hello-ai",
+		entrypoint,
+		compatibilityDate: "$today",
+		env: {
+			AI: bindings.ai({ dev: { remote: true } }),
+		},
+	},
+});`}
+>
 
 ```jsonc
 {
@@ -67,21 +110,30 @@ To bind Workers AI to your Worker, add the following to the end of your Wrangler
 
 Your binding is [available in your Worker code](/workers/reference/migrate-to-module-workers/#bindings-in-es-modules-format) on [`env.AI`](/workers/runtime-apis/handlers/fetch/).
 
-{/* <!-- TODO update this once we know if we'll have it --> */}
+<CliVariants>
+<CliVariant cli="wrangler">
 
 You can also bind Workers AI to a Pages Function. For more information, refer to [Functions Bindings](/pages/functions/bindings/#workers-ai).
+
+</CliVariant>
+<CliVariant cli="cf">
+
+For full-stack applications with static assets, use [Cloudflare Workers with Static Assets](/workers/static-assets/). Everything you can build on Pages is supported on Workers. If you have an existing Pages project, refer to [Migrate from Pages to Workers](/workers/static-assets/migration-guides/migrate-from-pages/).
+
+</CliVariant>
+</CliVariants>
 
 ## 3. Run an inference task in your Worker
 
 You are now ready to run an inference task in your Worker. In this case, you will use an LLM, [`gemma-4-26b-a4b-it`](/workers-ai/models/gemma-4-26b-a4b-it/), to answer a question.
 
-Update the `index.ts` file in your `hello-ai` application directory with the following code:
+Update `src/index.ts` in your `hello-ai` application directory with the following code:
 
-<TypeScriptExample filename="index.ts">
+<TypeScriptExample filename="src/index.ts">
 
 ```ts
 export interface Env {
-	// If you set another name in the Wrangler config file as the value for 'binding',
+	// If you set another binding name in your Worker configuration file,
 	// replace "AI" with the variable name you defined.
 	AI: Ai;
 }
@@ -112,7 +164,10 @@ export default {
 
 Up to this point, you have created an AI binding for your Worker and configured your Worker to execute the Gemma 4 26B A4B model with reasoning disabled. You can now test your project locally before you deploy globally.
 
-## 4. Develop locally with Wrangler
+## 4. Develop locally
+
+<CliVariants>
+<CliVariant cli="wrangler">
 
 While in your project directory, test Workers AI locally by running [`wrangler dev`](/workers/wrangler/commands/general/#dev):
 
@@ -122,7 +177,31 @@ npx wrangler dev
 
 <Render file="ai-local-usage-charges" product="workers" />
 
-You will be prompted to log in after you run `wrangler dev`. When you run `npx wrangler dev`, Wrangler will give you a URL (most likely `localhost:8787`) to review your Worker. After you go to the URL Wrangler provides, the response will have a shape similar to the following example:
+You will be prompted to log in after you run `wrangler dev`. When you run `npx wrangler dev`, Wrangler will give you a URL (most likely `http://localhost:8787`) to review your Worker.
+
+</CliVariant>
+<CliVariant cli="cf">
+
+Because Workers AI has no local simulation and runs inference on Cloudflare's network during local development (enabled by `dev: { remote: true }` in `cloudflare.config.ts`), sign in before starting the local server:
+
+```sh
+cf auth login
+```
+
+While in your project directory, start the local development server with `cf dev`:
+
+```sh
+cf dev
+```
+
+<Render file="ai-local-usage-charges" product="workers" />
+
+`cf dev` starts the development server and prints a local URL (by default, `http://localhost:5173`).
+
+</CliVariant>
+</CliVariants>
+
+When you open the local URL in your browser, the response has a shape similar to the following example:
 
 ```json
 {
@@ -147,6 +226,9 @@ You will be prompted to log in after you run `wrangler dev`. When you run `npx w
 
 ## 5. Deploy your AI Worker
 
+<CliVariants>
+<CliVariant cli="wrangler">
+
 Before deploying your AI Worker globally, log in with your Cloudflare account by running:
 
 ```sh
@@ -161,6 +243,24 @@ Finally, deploy your Worker to make your project accessible on the Internet. To 
 npx wrangler deploy
 ```
 
+</CliVariant>
+<CliVariant cli="cf">
+
+If you have not signed in yet, authenticate with your Cloudflare account:
+
+```sh
+cf auth login
+```
+
+Deploy your Worker to make your project accessible on the Internet:
+
+```sh
+cf deploy
+```
+
+</CliVariant>
+</CliVariants>
+
 ```sh output
 https://hello-ai.<YOUR_SUBDOMAIN>.workers.dev
 ```
@@ -173,4 +273,4 @@ By finishing this tutorial, you have created a Worker, connected it to Workers A
 
 - [Cloudflare Developers community on Discord](https://discord.cloudflare.com) - Submit feature requests, report bugs, and share your feedback directly with the Cloudflare team by joining the Cloudflare Discord server.
 - [Models](/workers-ai/models/) - Browse the Workers AI models catalog.
-- [AI SDK](/workers-ai/configuration/ai-sdk) - Learn how to integrate with an AI model.
+- [AI SDK](/workers-ai/configuration/ai-sdk/) - Learn how to integrate with an AI model.
