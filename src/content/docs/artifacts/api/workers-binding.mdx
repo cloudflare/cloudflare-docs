@@ -86,10 +86,10 @@ npx wrangler types
 </CliVariant>
 <CliVariant cli="cf">
 
-After you run `cf workers types` (or start `cf dev` in a Vite project), your generated `Env` interface in `.cloudflare/types/index.d.ts` includes the binding:
+After you run `cf workers types` (or start `cf dev` in a Vite project), `.cloudflare/types/index.d.ts` infers the binding on the global `Env` interface from `cloudflare.config.ts`:
 
 ```ts
-export interface Env {
+interface Env {
 	ARTIFACTS: Artifacts;
 }
 ```
