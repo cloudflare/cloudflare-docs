@@ -60,7 +60,7 @@ If your account exceeds the bandwidth limit, R2 throttles requests rather than r
 
 R2 returns `429 Too Many Requests` only for new requests if your account has so many concurrent requests that a new one would not get enough bandwidth to make progress.
 
-You can view your bandwidth limit and usage on the R2 **Metrics** page in the Cloudflare dashboard, or query both through [R2 analytics](/r2/platform/metrics-analytics/#bandwidth-dataset) with the GraphQL Analytics API.
+You can view your bandwidth limit and usage on the R2 **Metrics** page in the Cloudflare dashboard, or query both through [R2 analytics](/r2/platform/metrics-analytics/#bandwidth-dataset) with the GraphQL Analytics API. R2 analytics returns the limit only for time ranges that contain transfers.
 
 <DashButton url="/?to=/:account/r2/metrics" buttonName="R2 Metrics" />
 
