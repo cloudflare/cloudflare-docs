@@ -9,7 +9,15 @@ products:
   - workers
 ---
 
-import { CardGrid, DashButton, Description, Details, LinkTitleCard } from "~/components";
+import {
+	CardGrid,
+	CliVariant,
+	CliVariants,
+	DashButton,
+	Description,
+	Details,
+	LinkTitleCard,
+} from "~/components";
 
 <Description>
 
@@ -25,13 +33,16 @@ Get the best of both products, build for Workers global distribution and optimiz
 
 ## Create a database from the command line
 
+You can also create a Cloudflare-billed PlanetScale database from the command line with the [PlanetScale CLI](https://planetscale.com/docs/reference/planetscale-cli) (`pscale`), using the Cloudflare CLI (`cf`) or [Wrangler](/workers/wrangler/) to authorize the Cloudflare billing side of the request. This requires `pscale` v0.313.0 or newer.
+
+<CliVariants>
+<CliVariant cli="wrangler">
+
 :::note
 
 The `wrangler hyperdrive planetscale signature` command is experimental, and its interface may change.
 
 :::
-
-You can also create a Cloudflare-billed PlanetScale database from the command line with the [PlanetScale CLI](https://planetscale.com/docs/reference/planetscale-cli) (`pscale`), using [Wrangler](/workers/wrangler/) to authorize the Cloudflare billing side of the request. This requires `pscale` v0.313.0 or newer.
 
 Generate the billing authorization:
 
@@ -49,7 +60,7 @@ This prints a JSON payload:
 }
 ```
 
-`pscale database create` accepts this payload through its `--cloudflare-billing` flag. Passing `@-` makes the PlanetScale CLI read it from standard input, which we recommend over passing the signature as a command line argument:
+`pscale database create` accepts this payload through its `--cloudflare-billing` flag. Passing `@-` makes the PlanetScale CLI read it from standard input, which is recommended over passing the signature as a command-line argument:
 
 ```sh
 npx wrangler hyperdrive planetscale signature | \
@@ -60,9 +71,44 @@ npx wrangler hyperdrive planetscale signature | \
     --format json
 ```
 
-`pscale database create` defaults to Vitess, so pass `--engine postgresql` for a Postgres database, and `--format json` is recommended when the output is consumed by an agent.
-
 Your PlanetScale credentials stay between you and `pscale`. Wrangler authorizes the Cloudflare billing side only.
+
+</CliVariant>
+<CliVariant cli="cf">
+
+Generate the billing authorization:
+
+```sh
+cf hyperdrive integration planetscale signature
+```
+
+This prints a JSON payload:
+
+```json
+{
+	"account_id": "<ACCOUNT_ID>",
+	"timestamp": "<TIMESTAMP>",
+	"signature": "<SIGNATURE>"
+}
+```
+
+`pscale database create` accepts this payload through its `--cloudflare-billing` flag. Passing `@-` makes the PlanetScale CLI read it from standard input, which is recommended over passing the signature as a command-line argument:
+
+```sh
+cf hyperdrive integration planetscale signature | \
+  pscale database create <DATABASE_NAME> \
+    --org <PLANETSCALE_ORG> \
+    --engine postgresql \
+    --cloudflare-billing @- \
+    --format json
+```
+
+Your PlanetScale credentials stay between you and `pscale`. `cf` authorizes the Cloudflare billing side only.
+
+</CliVariant>
+</CliVariants>
+
+`pscale database create` defaults to Vitess, so pass `--engine postgresql` for a Postgres database, and `--format json` is recommended when the output is consumed by an agent.
 
 The signature is a cryptographically signed token that authorizes creating a database billed to your Cloudflare account. Treat it as a credential and do not share it.
 
