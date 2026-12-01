@@ -1,22 +1,38 @@
 ---
 {}
-
 ---
 
 import { WranglerConfig } from "~/components";
 
-You must create a binding in your [Wrangler configuration file](/workers/wrangler/configuration/) for your Worker to connect to your Hyperdrive configuration. [Bindings](/workers/runtime-apis/bindings/) allow your Workers to access resources, like Hyperdrive, on the Cloudflare developer platform.
+You must create a binding in your Worker configuration file ([`cloudflare.config.ts`](/cf/projects/cloudflare-config/) or your [Wrangler configuration file](/workers/wrangler/configuration/)) for your Worker to connect to your Hyperdrive configuration. [Bindings](/workers/runtime-apis/bindings/) allow your Workers to access resources, such as Hyperdrive, on the Cloudflare Developer Platform.
 
-To bind your Hyperdrive configuration to your Worker, add the following to the end of your Wrangler file:
+To bind your Hyperdrive configuration to your Worker, add the Hyperdrive binding to your Worker configuration file:
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "hyperdrive-example",
+		entrypoint,
+		compatibilityDate: "$today",
+		compatibilityFlags: ["nodejs_compat"],
+		env: {
+			HYPERDRIVE: bindings.hyperdrive({
+				id: "<YOUR_HYPERDRIVE_ID>", // the ID associated with the Hyperdrive you just created
+			}),
+		},
+	},
+});`}
+>
 
 ```jsonc
 {
 	"hyperdrive": [
 		{
 			"binding": "HYPERDRIVE",
-			"id": "<YOUR_DATABASE_ID>" // the ID associated with the Hyperdrive you just created
+			"id": "<YOUR_HYPERDRIVE_ID>" // the ID associated with the Hyperdrive you just created
 		}
 	]
 }
@@ -26,22 +42,40 @@ To bind your Hyperdrive configuration to your Worker, add the following to the e
 
 Specifically:
 
-- The value (string) you set for the `binding` (binding name) will be used to reference this database in your Worker. In this tutorial, name your binding `HYPERDRIVE`.
-- The binding must be [a valid JavaScript variable name](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Grammar_and_types#variables). For example, `binding = "hyperdrive"` or `binding = "productionDB"` would both be valid names for the binding.
+- The binding name you set will be used to reference this database in your Worker. In this guide, name your binding `HYPERDRIVE`.
+- The binding must be [a valid JavaScript variable name](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Grammar_and_types#variables). For example, `hyperdrive` or `productionDB` are both valid names.
 - Your binding is available in your Worker at `env.<BINDING_NAME>`.
 
+To use a local database during development, add a local connection string (`dev.connectionString` in `cloudflare.config.ts` or `localConnectionString` in your Wrangler configuration file):
 
-If you wish to use a local database during development, you can add a `localConnectionString` to your  Hyperdrive configuration with the connection string of your database:
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
 
-
-<WranglerConfig>
+export default defineConfig({
+	worker: {
+		name: "hyperdrive-example",
+		entrypoint,
+		compatibilityDate: "$today",
+		compatibilityFlags: ["nodejs_compat"],
+		env: {
+			HYPERDRIVE: bindings.hyperdrive({
+				id: "<YOUR_HYPERDRIVE_ID>", // the ID associated with the Hyperdrive you just created
+				dev: {
+					connectionString: "<LOCAL_DATABASE_CONNECTION_URI>",
+				},
+			}),
+		},
+	},
+});`}
+>
 
 ```jsonc
 {
 	"hyperdrive": [
 		{
 			"binding": "HYPERDRIVE",
-			"id": "<YOUR_DATABASE_ID>", // the ID associated with the Hyperdrive you just created
+			"id": "<YOUR_HYPERDRIVE_ID>", // the ID associated with the Hyperdrive you just created
 			"localConnectionString": "<LOCAL_DATABASE_CONNECTION_URI>"
 		}
 	]
@@ -51,7 +85,5 @@ If you wish to use a local database during development, you can add a `localConn
 </WranglerConfig>
 
 :::note
-
-Learn more about setting up [Hyperdrive for local development](/hyperdrive/configuration/local-development/).
-
+For more information, refer to [Local development](/hyperdrive/configuration/local-development/).
 :::
