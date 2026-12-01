@@ -266,7 +266,7 @@ export default defineConfig({
 		entrypoint,
 		compatibilityDate: "$today",
 		env: {
-			AI: bindings.ai(),
+			AI: bindings.ai({ dev: { remote: true } }),
 			AI_SEARCH: bindings.aiSearchNamespace({
 				namespace: "default",
 				dev: { remote: true },

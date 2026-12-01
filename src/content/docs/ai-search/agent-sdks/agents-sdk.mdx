@@ -92,7 +92,7 @@ export default defineConfig({
 			SearchAgent: exports.durableObject({ storage: "sqlite" }),
 		},
 		env: {
-			AI: bindings.ai(),
+			AI: bindings.ai({ dev: { remote: true } }),
 			AI_SEARCH: bindings.aiSearchNamespace({
 				namespace: "default",
 				dev: { remote: true },
@@ -132,7 +132,7 @@ new_sqlite_classes = ["SearchAgent"]
 
 </WranglerConfig>
 
-The namespace binding (`bindings.aiSearchNamespace()` in `cloudflare.config.ts` or `ai_search_namespaces` in Wrangler), not the single-instance binding, is required because the agent calls `create()` at runtime. Enabling the remote option lets your local development server proxy requests to your deployed instance, since AI Search does not run locally. `AIChatAgent` persists messages to SQLite, so `SearchAgent` uses SQLite storage (`exports.durableObject({ storage: "sqlite" })` in `cloudflare.config.ts`, or `new_sqlite_classes` in Wrangler).
+The namespace binding (`bindings.aiSearchNamespace()` in `cloudflare.config.ts` or `ai_search_namespaces` in Wrangler), not the single-instance binding, is required because the agent calls `create()` at runtime. Enabling the remote option lets your local development server proxy requests to your remote AI Search and Workers AI bindings, since AI Search does not run locally. `AIChatAgent` persists messages to SQLite, so `SearchAgent` uses SQLite storage (`exports.durableObject({ storage: "sqlite" })` in `cloudflare.config.ts`, or `new_sqlite_classes` in Wrangler).
 
 ## 4. Write the agent
 
