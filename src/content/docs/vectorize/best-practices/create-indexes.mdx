@@ -8,7 +8,7 @@ products:
   - vectorize
 ---
 
-import { Render } from "~/components";
+import { CliVariant, CliVariants, Render } from "~/components";
 
 Indexes are the "atom" of Vectorize. Vectors are inserted into an index and enable you to query the index for similar vectors for a given input vector.
 
@@ -24,7 +24,10 @@ The configuration of an index cannot be changed after creation.
 
 ## Create an index
 
-### wrangler CLI
+### CLI
+
+<CliVariants>
+<CliVariant cli="wrangler">
 
 <Render file="vectorize-wrangler-version" product="vectorize" />
 
@@ -36,11 +39,29 @@ To create an index with `wrangler`:
 npx wrangler vectorize create your-index-name --dimensions=NUM_DIMENSIONS --metric=SELECTED_METRIC
 ```
 
-To create an index that can accept vector embeddings from Worker's AI's [`@cf/baai/bge-base-en-v1.5`](/workers-ai/models/?tasks=Text+Embeddings) embedding model, which outputs vectors with 768 dimensions, use the following command:
+To create an index that accepts vector embeddings from Workers AI's [`@cf/baai/bge-base-en-v1.5`](/workers-ai/models/?tasks=Text+Embeddings) embedding model, which outputs vectors with 768 dimensions, run:
 
 ```sh
 npx wrangler vectorize create your-index-name --dimensions=768 --metric=cosine
 ```
+
+</CliVariant>
+<CliVariant cli="cf">
+
+To create an index with `cf`:
+
+```sh
+cf vectorize create --name <YOUR_INDEX_NAME> --index-config-dimensions <NUM_DIMENSIONS> --index-config-metric <SELECTED_METRIC>
+```
+
+To create an index that accepts vector embeddings from Workers AI's [`@cf/baai/bge-base-en-v1.5`](/workers-ai/models/?tasks=Text+Embeddings) embedding model, which outputs vectors with 768 dimensions, run:
+
+```sh
+cf vectorize create --name <YOUR_INDEX_NAME> --index-config-dimensions 768 --index-config-metric cosine
+```
+
+</CliVariant>
+</CliVariants>
 
 ### HTTP API
 
