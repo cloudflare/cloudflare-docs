@@ -13,7 +13,7 @@ tags:
   - REST API
 ---
 
-import { CURL, Steps } from "~/components";
+import { APIRequest, Steps } from "~/components";
 
 Cloudflare Access can use a Cloudflare One Client session from another account in your [Cloudflare Organization](/fundamentals/organizations/). This is also called cross-account WARP authentication. Users remain enrolled in their source account while accessing applications in other accounts.
 
@@ -50,30 +50,32 @@ Configure sharing on the **source account**, not the application account.
 
 1. Read and save A's existing trust settings:
 
-   <CURL
-     url="https://api.cloudflare.com/client/v4/accounts/$SOURCE_ACCOUNT_ID/access/organizations/trust_settings"
-     headers={{ Authorization: "Bearer $CLOUDFLARE_API_TOKEN" }}
+   <APIRequest
+     path="/accounts/{account_id}/access/organizations/trust_settings"
+     method="GET"
+     parameters={{ account_id: "$SOURCE_ACCOUNT_ID" }}
    />
 
 2. Add B to the complete list of accounts allowed to use A's resources:
 
-   <CURL
-     url="https://api.cloudflare.com/client/v4/accounts/$SOURCE_ACCOUNT_ID/access/organizations/trust_settings"
+   <APIRequest
+     path="/accounts/{account_id}/access/organizations/trust_settings"
      method="PATCH"
-     headers={{ Authorization: "Bearer $CLOUDFLARE_API_TOKEN" }}
+     parameters={{ account_id: "$SOURCE_ACCOUNT_ID" }}
      json={{
        grant_trust_to_all_accounts_in_org: false,
        trusting_accounts: ["<APPLICATION_ACCOUNT_ID>"],
      }}
    />
 
-   This example is for an account without existing recipients. If A already shares resources with other accounts, include their IDs too. The `trusting_accounts` array replaces the explicit list; it does not append an account.
+   This example is for an account without existing recipients. If A already shares resources with other accounts, include their IDs too. The `trusting_accounts` array replaces the explicit list instead of adding an account to it.
 
 3. Read B's Zero Trust organization:
 
-   <CURL
-     url="https://api.cloudflare.com/client/v4/accounts/$APPLICATION_ACCOUNT_ID/access/organizations"
-     headers={{ Authorization: "Bearer $CLOUDFLARE_API_TOKEN" }}
+   <APIRequest
+     path="/accounts/{account_id}/access/organizations"
+     method="GET"
+     parameters={{ account_id: "$APPLICATION_ACCOUNT_ID" }}
    />
 
    After the sharing configuration is provisioned, `result.trusted_accounts` contains A's account ID. This is a read-only list of source accounts B can use. Do not set it directly on B.
@@ -86,10 +88,10 @@ To share with every account in your Cloudflare Organization instead, set `grant_
 
 Create an Allow policy in A. This example allows one user and requires a successful posture check owned by A:
 
-<CURL
-	url="https://api.cloudflare.com/client/v4/accounts/$SOURCE_ACCOUNT_ID/access/policies"
+<APIRequest
+	path="/accounts/{account_id}/access/policies"
 	method="POST"
-	headers={{ Authorization: "Bearer $CLOUDFLARE_API_TOKEN" }}
+	parameters={{ account_id: "$SOURCE_ACCOUNT_ID" }}
 	json={{
 		name: "Allow enrolled user with required posture",
 		decision: "allow",
@@ -112,10 +114,10 @@ When B uses A's reusable policy, account-scoped resources in that policy resolve
 
 Create a [self-hosted application](/cloudflare-one/access-controls/applications/http-apps/) in B with client authentication turned on:
 
-<CURL
-	url="https://api.cloudflare.com/client/v4/accounts/$APPLICATION_ACCOUNT_ID/access/apps"
+<APIRequest
+	path="/accounts/{account_id}/access/apps"
 	method="POST"
-	headers={{ Authorization: "Bearer $CLOUDFLARE_API_TOKEN" }}
+	parameters={{ account_id: "$APPLICATION_ACCOUNT_ID" }}
 	json={{
 		name: "Internal dashboard",
 		type: "self_hosted",
@@ -145,10 +147,10 @@ B can also create its own policy rather than attach A's reusable policy. Choose 
 
 To keep the policy in B but use a posture check in A, set `account_id` on the `device_posture` rule:
 
-<CURL
-	url="https://api.cloudflare.com/client/v4/accounts/$APPLICATION_ACCOUNT_ID/access/policies"
+<APIRequest
+	path="/accounts/{account_id}/access/policies"
 	method="POST"
-	headers={{ Authorization: "Bearer $CLOUDFLARE_API_TOKEN" }}
+	parameters={{ account_id: "$APPLICATION_ACCOUNT_ID" }}
 	json={{
 		name: "Require posture from source account",
 		decision: "allow",
