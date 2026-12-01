@@ -9,17 +9,26 @@ products:
   - workers
 ---
 
-import { Render, PackageManagers, WranglerConfig } from "~/components";
+import {
+	CliVariant,
+	CliVariants,
+	FileTree,
+	PackageManagers,
+	Render,
+	Steps,
+	TypeScriptExample,
+	WranglerConfig,
+} from "~/components";
 
 <Render file="vectorize-ga" product="vectorize" />
 
-Vectorize is Cloudflare's vector database. Vector databases allow you to use machine learning (ML) models to perform semantic search, recommendation, classification and anomaly detection tasks, as well as provide context to LLMs (Large Language Models).
+Vectorize is Cloudflare's vector database. Vector databases allow you to use machine learning (ML) models to perform semantic search, recommendation, classification, and anomaly detection tasks, as well as provide context to Large Language Models (LLMs).
 
-This guide will instruct you through:
+This guide walks you through:
 
 - Creating your first Vectorize index.
 - Connecting a [Cloudflare Worker](/workers/) to your index.
-- Inserting and performing a similarity search by querying your index.
+- Inserting vectors and performing a similarity search by querying your index.
 
 ## Prerequisites
 
@@ -28,6 +37,9 @@ This guide will instruct you through:
 Vectorize is available to all users on the [Workers Free or Paid plans](/workers/platform/pricing/#workers).
 
 :::
+
+<CliVariants>
+<CliVariant cli="wrangler">
 
 To continue, you will need:
 
@@ -39,15 +51,33 @@ To continue, you will need:
 
    For supported Node.js versions, refer to the [Wrangler system requirements](/workers/wrangler/install-and-update/#install-wrangler).
 
+</CliVariant>
+<CliVariant cli="cf">
+
+To continue, you will need:
+
+1. Sign up for a [Cloudflare account](https://dash.cloudflare.com/sign-up/workers-and-pages) if you have not already.
+2. Install [`Node.js`](https://nodejs.org/en/).
+
+   <Render file="nodejs-version-manager" product="workers" />
+
+3. [Install the Cloudflare CLI (`cf`)](/cf/get-started/) and check the [requirements](/cf/get-started/#requirements).
+
+</CliVariant>
+</CliVariants>
+
 ## 1. Create a Worker
 
 :::note[New to Workers?]
 
-Refer to [How Workers works](/workers/reference/how-workers-works/) to learn about the Workers serverless execution model works. Go to the [Workers Get started guide](/workers/get-started/guide/) to set up your first Worker.
+Refer to [How Workers works](/workers/reference/how-workers-works/) to understand the Workers serverless execution model. Go to the [Workers Get started guide](/workers/get-started/guide/) to set up your first Worker.
 
 :::
 
-You will create a new project that will contain a Worker, which will act as the client application for your Vectorize index.
+You will create a new project that contains a Worker, which acts as the client application for your Vectorize index.
+
+<CliVariants>
+<CliVariant cli="wrangler">
 
 Create a new project named `vectorize-tutorial` by running:
 
@@ -66,22 +96,57 @@ Create a new project named `vectorize-tutorial` by running:
 	}}
 />
 
-This will create a new `vectorize-tutorial` directory. Your new `vectorize-tutorial` directory will include:
+This creates a new `vectorize-tutorial` directory. Your new `vectorize-tutorial` directory includes:
 
 - A `"Hello World"` [Worker](/workers/get-started/guide/#3-write-code) at `src/index.ts`.
-- A [`wrangler.jsonc`](/workers/wrangler/configuration/) configuration file. `wrangler.jsonc` is how your `vectorize-tutorial` Worker will access your index.
+- A [`wrangler.jsonc`](/workers/wrangler/configuration/) configuration file. `wrangler.jsonc` is how your `vectorize-tutorial` Worker accesses your index.
 
 :::note
 
-If you are familiar with Cloudflare Workers, or initializing projects in a Continuous Integration (CI) environment, initialize a new project non-interactively by setting `CI=true` as an [environmental variable](/workers/configuration/environment-variables/) when running `create cloudflare@latest`.
+If you are familiar with Cloudflare Workers, or initializing projects in a Continuous Integration (CI) environment, initialize a new project non-interactively by setting `CI=true` as an [environment variable](/workers/configuration/environment-variables/) when running `create cloudflare@latest`.
 
-For example: `CI=true npm create cloudflare@latest vectorize-tutorial --type=simple --git --ts --deploy=false` will create a basic "Hello World" project ready to build on.
+For example: `CI=true npm create cloudflare@latest vectorize-tutorial --type=simple --git --ts --deploy=false` creates a basic "Hello World" project ready to build on.
 
 :::
 
+</CliVariant>
+<CliVariant cli="cf">
+
+Create a new project named `vectorize-tutorial` by running:
+
+```sh
+cf init vectorize-tutorial
+```
+
+`cf init` prompts for your package manager, creates the project in `vectorize-tutorial`, installs dependencies, and generates types for your bindings. For non-interactive setup, pass `--package-manager npm` (or `pnpm`, `yarn`, or `bun`).
+
+<FileTree>
+- vectorize-tutorial/
+	- .cloudflare/
+		- types/
+			- index.d.ts
+	- src/
+		- **index.ts**
+	- test/
+		- index.test.ts
+	- **cloudflare.config.ts**
+	- package.json
+	- tsconfig.json
+	- vite.config.ts
+	- vitest.config.ts
+</FileTree>
+
+Your new `vectorize-tutorial` directory includes:
+
+- A starter [Worker](/cf/get-started/first-worker/) at `src/index.ts`.
+- A [`cloudflare.config.ts`](/cf/projects/cloudflare-config/) configuration file, which declares how your `vectorize-tutorial` Worker accesses your index.
+
+</CliVariant>
+</CliVariants>
+
 ## 2. Create an index
 
-A vector database is distinct from a traditional SQL or NoSQL database. A vector database is designed to store vector embeddings, which are representations of data, but not the original data itself.
+A vector database is distinct from a traditional SQL or NoSQL database. A vector database stores vector embeddings, which are representations of data, rather than the original data itself.
 
 To create your first Vectorize index, change into the directory you just created for your Workers project:
 
@@ -89,15 +154,18 @@ To create your first Vectorize index, change into the directory you just created
 cd vectorize-tutorial
 ```
 
-<Render file="vectorize-legacy" product="vectorize" />
+When creating an index, provide a name for the index. A good index name is:
 
-To create an index, you will need to use the `wrangler vectorize create` command and provide a name for the index. A good index name is:
-
-- A combination of lowercase and/or numeric ASCII characters, shorter than 32 characters, starts with a letter, and uses dashes (-) instead of spaces.
-- Descriptive of the use-case and environment. For example, "production-doc-search" or "dev-recommendation-engine".
+- A combination of lowercase and/or numeric ASCII characters, shorter than 32 characters, starts with a letter, and uses dashes (`-`) instead of spaces.
+- Descriptive of the use-case and environment. For example, `"production-doc-search"` or `"dev-recommendation-engine"`.
 - Only used for describing the index, and is not directly referenced in code.
 
-In addition, you will need to define both the `dimensions` of the vectors you will store in the index, as well as the distance `metric` used to determine similar vectors when creating the index. A `metric` can be euclidean, cosine, or dot product. **This configuration cannot be changed later**, as a vector database is configured for a fixed vector configuration.
+In addition, define both the `dimensions` of the vectors you will store in the index and the distance `metric` used to determine similar vectors. A `metric` can be `euclidean`, `cosine`, or `dot-product`. **This configuration cannot be changed later**, as a vector database is configured for a fixed vector configuration.
+
+<CliVariants>
+<CliVariant cli="wrangler">
+
+<Render file="vectorize-legacy" product="vectorize" />
 
 <Render file="vectorize-wrangler-version" product="vectorize" />
 
@@ -117,24 +185,58 @@ binding = "VECTORIZE" # available in your Worker on env.VECTORIZE
 index_name = "tutorial-index"
 ```
 
-The command above will create a new vector database, and output the [binding](/workers/runtime-apis/bindings/) configuration needed in the next step.
+This command creates a new vector database and outputs the [binding](/workers/runtime-apis/bindings/) configuration needed in the next step.
+
+</CliVariant>
+<CliVariant cli="cf">
+
+If you have not already signed in with `cf`, sign in first:
+
+```sh
+cf auth login
+```
+
+Create the index in your Cloudflare account by running:
+
+```sh
+cf vectorize create --name tutorial-index --index-config-dimensions 32 --index-config-metric euclidean
+```
+
+This command creates a new remote Vectorize index named `tutorial-index` in your Cloudflare account.
+
+</CliVariant>
+</CliVariants>
 
 ## 3. Bind your Worker to your index
 
-You must create a binding for your Worker to connect to your Vectorize index. [Bindings](/workers/runtime-apis/bindings/) allow your Workers to access resources, like Vectorize or R2, from Cloudflare Workers. You create bindings by updating the worker's Wrangler file.
+You must create a binding for your Worker to connect to your Vectorize index. [Bindings](/workers/runtime-apis/bindings/) allow your Workers to access resources, such as Vectorize or R2, from Cloudflare Workers. You create bindings by updating your Worker configuration file.
 
-To bind your index to your Worker, add the following to the end of your Wrangler file:
+To bind your index to your Worker, update your Worker configuration file:
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "vectorize-tutorial",
+		entrypoint,
+		compatibilityDate: "$today",
+		env: {
+			VECTORIZE: bindings.vectorize({ name: "tutorial-index" }),
+		},
+	},
+});`}
+>
 
 ```jsonc
 {
 	"vectorize": [
 		{
 			"binding": "VECTORIZE", // available in your Worker on env.VECTORIZE
-			"index_name": "tutorial-index"
-		}
-	]
+			"index_name": "tutorial-index",
+		},
+	],
 }
 ```
 
@@ -142,21 +244,30 @@ To bind your index to your Worker, add the following to the end of your Wrangler
 
 Specifically:
 
-- The value (string) you set for `<BINDING_NAME>` will be used to reference this database in your Worker. In this tutorial, name your binding `VECTORIZE`.
-- The binding must be [a valid JavaScript variable name](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Grammar_and_types#variables). For example, `binding = "MY_INDEX"` or `binding = "PROD_SEARCH_INDEX"` would both be valid names for the binding.
-- Your binding is available in your Worker at `env.<BINDING_NAME>` and the Vectorize [client API](/vectorize/reference/client-api/) is exposed on this binding for use within your Workers application.
+- The binding name you set is used to reference this database in your Worker. In this tutorial, name your binding `VECTORIZE`.
+- The binding must be [a valid JavaScript variable name](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Grammar_and_types#variables). For example, `MY_INDEX` or `PROD_SEARCH_INDEX` are valid binding names.
+- Your binding is available in your Worker at `env.<BINDING_NAME>`, and the Vectorize [client API](/vectorize/reference/client-api/) is exposed on this binding for use within your Workers application.
 
-## 4. [Optional] Create metadata indexes
+:::note[Local development]
 
-Vectorize allows you to add up to 10KiB of metadata per vector into your index, and also provides the ability to filter on that metadata while querying vectors. To do so you would need to specify a metadata field as a "metadata index" for your Vectorize index.
-
-:::note[When to create metadata indexes?]
-
-As of today, the metadata fields on which vectors can be filtered need to be specified before the vectors are inserted, and it is recommended that these metadata fields are specified right after the creation of a Vectorize index.
+Vectorize does not have a local simulation. To connect to your Vectorize index during local development, set `dev: { remote: true }` on `bindings.vectorize()` in `cloudflare.config.ts`, or `"remote": true` on the binding in your Wrangler configuration file.
 
 :::
 
-To enable vector filtering on a metadata field during a query, use a command like:
+## 4. [Optional] Create metadata indexes
+
+Vectorize allows you to add up to 10 KiB of metadata per vector into your index and filter on that metadata while querying vectors. To do so, specify a metadata field as a "metadata index" for your Vectorize index.
+
+:::note[When to create metadata indexes?]
+
+Specify the metadata fields on which vectors can be filtered before inserting vectors. Cloudflare recommends creating metadata indexes immediately after creating a Vectorize index.
+
+:::
+
+<CliVariants>
+<CliVariant cli="wrangler">
+
+To enable vector filtering on a metadata field during a query, run:
 
 ```sh
 npx wrangler vectorize create-metadata-index tutorial-index --property-name=url --type=string
@@ -167,9 +278,9 @@ npx wrangler vectorize create-metadata-index tutorial-index --property-name=url 
 ✅ Successfully enqueued metadata index creation request. Mutation changeset identifier: xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx.
 ```
 
-Here `url` is the metadata field on which filtering would be enabled. The `--type` parameter defines the data type for the metadata field; `string`, `number` and `boolean` types are supported.
+Here `url` is the metadata field on which filtering is enabled. The `--type` parameter defines the data type for the metadata field; `string`, `number`, and `boolean` types are supported.
 
-It typically takes a few seconds for the metadata index to be created. You can check the list of metadata indexes for your Vectorize index by running:
+It typically takes a few seconds for the metadata index to be created. Check the list of metadata indexes for your Vectorize index by running:
 
 ```sh
 npx wrangler vectorize list-metadata-index tutorial-index
@@ -184,23 +295,42 @@ npx wrangler vectorize list-metadata-index tutorial-index
 └──────────────┴────────┘
 ```
 
+</CliVariant>
+<CliVariant cli="cf">
+
+To enable vector filtering on a metadata field during a query, run:
+
+```sh
+cf vectorize metadata-indexes create tutorial-index --property-name url --index-type string
+```
+
+Here `url` is the metadata field on which filtering is enabled. The `--index-type` flag defines the data type for the metadata field; `string`, `number`, and `boolean` types are supported.
+
+It typically takes a few seconds for the metadata index to be created. Check the list of metadata indexes for your Vectorize index by running:
+
+```sh
+cf vectorize metadata-indexes list --index-name tutorial-index
+```
+
+</CliVariant>
+</CliVariants>
+
 You can create up to 10 metadata indexes per Vectorize index.
 
 For metadata indexes of type `number`, the indexed number precision is that of float64.
 
-For metadata indexes of type `string`, each vector indexes the first 64B of the string data truncated on UTF-8 character boundaries to the longest well-formed UTF-8 substring within that limit, so vectors are filterable on the first 64B of their value for each indexed property.
+For metadata indexes of type `string`, each vector indexes the first 64 B of the string data truncated on UTF-8 character boundaries to the longest well-formed UTF-8 substring within that limit, so vectors are filterable on the first 64 B of their value for each indexed property.
 
-See [Vectorize Limits](/vectorize/platform/limits/) for a complete list of limits.
+Refer to [Vectorize Limits](/vectorize/platform/limits/) for a complete list of limits.
 
 ## 5. Insert vectors
 
-Before you can query a vector database, you need to insert vectors for it to query against. These vectors would be generated from data (such as text or images) you pass to a machine learning model. However, this tutorial will define static vectors to illustrate how vector search works on its own.
+Before you can query a vector database, you need to insert vectors for it to query against. These vectors are normally generated from data (such as text or images) passed to a machine learning model. This tutorial defines static vectors to illustrate how vector search works on its own.
 
-First, go to your `vectorize-tutorial` Worker and open the `src/index.ts` file. The `index.ts` file is where you configure your Worker's interactions with your Vectorize index.
+Open the `src/index.ts` file in your `vectorize-tutorial` Worker project. Clear its contents and paste the following code:
 
-Clear the content of `index.ts`, and paste the following code snippet into your `index.ts` file. On the `env` parameter, replace `<BINDING_NAME>` with `VECTORIZE`:
-
-```typescript
+<TypeScriptExample filename="src/index.ts">
+```ts
 export interface Env {
 	// This makes your vector index methods available on env.VECTORIZE.*
 	// For example, env.VECTORIZE.insert() or query()
@@ -281,12 +411,13 @@ export default {
 	},
 } satisfies ExportedHandler<Env>;
 ```
+</TypeScriptExample>
 
-In the code above, you:
+In this code, you:
 
-1. Define a binding to your Vectorize index from your Workers code. This binding matches the `binding` value you set in the `wrangler.jsonc` file under the `"vectorise"` key.
+1. Define a binding to your Vectorize index from your Workers code. This binding matches the `VECTORIZE` binding you configured in your Worker configuration file.
 2. Specify a set of example vectors that you will query against in the next step.
-3. Insert those vectors into the index and confirm it was successful.
+3. Insert those vectors into the index and return the mutation identifier.
 
 In the next step, you will expand the Worker to query the index and the vectors you insert.
 
@@ -294,11 +425,10 @@ In the next step, you will expand the Worker to query the index and the vectors 
 
 In this step, you will take a vector representing an incoming query and use it to search your index.
 
-First, go to your `vectorize-tutorial` Worker and open the `src/index.ts` file. The `index.ts` file is where you configure your Worker's interactions with your Vectorize index.
+Open `src/index.ts` in your `vectorize-tutorial` Worker project, clear its contents, and paste the following code:
 
-Clear the content of `index.ts`. Paste the following code snippet into your `index.ts` file. On the `env` parameter, replace `<BINDING_NAME>` with `VECTORIZE`:
-
-```typescript
+<TypeScriptExample filename="src/index.ts">
+```ts
 export interface Env {
 	// This makes your vector index methods available on env.VECTORIZE.*
 	// For example, env.VECTORIZE.insert() or query()
@@ -375,8 +505,6 @@ export default {
 			return Response.json(inserted);
 		}
 
-		// return Response.json({text: "nothing to do... yet"}, { status: 404 })
-
 		// In a real application, you would take a user query. For example, "what is a
 		// vector database" - and transform it into a vector embedding first.
 		//
@@ -410,120 +538,159 @@ export default {
 	},
 } satisfies ExportedHandler<Env>;
 ```
+</TypeScriptExample>
 
 You can also use the Vectorize `queryById()` operation to search for vectors similar to a vector that is already present in the index.
 
 ## 7. Deploy your Worker
 
-Before deploying your Worker globally, log in with your Cloudflare account by running:
+<CliVariants>
+<CliVariant cli="wrangler">
+
+Before deploying your Worker globally, log in to your Cloudflare account by running:
 
 ```sh
 npx wrangler login
 ```
 
-You will be directed to a web page asking you to log in to the Cloudflare dashboard. After you have logged in, you will be asked if Wrangler can make changes to your Cloudflare account. Scroll down and select **Allow** to continue.
+You will be directed to a web page asking you to log in to the Cloudflare dashboard. After you have logged in, you will be asked if Wrangler can make changes to your Cloudflare account. Select **Allow** to continue.
 
-From here, you can deploy your Worker to make your project accessible on the Internet. To deploy your Worker, run:
+Deploy your Worker to make your project accessible on the Internet:
 
 ```sh
 npx wrangler deploy
 ```
 
+</CliVariant>
+<CliVariant cli="cf">
+
+If you have not already signed in with `cf`, sign in to your Cloudflare account:
+
+```sh
+cf auth login
+```
+
+Deploy your Worker to make your project accessible on the Internet:
+
+```sh
+cf deploy
+```
+
+</CliVariant>
+</CliVariants>
+
 Once deployed, preview your Worker at `https://vectorize-tutorial.<YOUR_SUBDOMAIN>.workers.dev`.
 
 ## 8. Query your index
 
-To insert vectors and then query them, use the URL for your deployed Worker, such as `https://vectorize-tutorial.<YOUR_SUBDOMAIN>.workers.dev/`. Open your browser and:
+To insert vectors and then query them, use the URL for your deployed Worker, such as `https://vectorize-tutorial.<YOUR_SUBDOMAIN>.workers.dev/`. Open your browser and complete these steps:
 
-1. Insert your vectors first by visiting `/insert`. This should return the below JSON:
+<Steps>
 
-```json
-// https://vectorize-tutorial.<YOUR_SUBDOMAIN>.workers.dev/insert
-{
-	"mutationId": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
-}
-```
+1. Insert your vectors first by visiting `/insert`. This returns a JSON response containing the mutation identifier:
 
-The mutationId here refers to a unique identifier that corresponds to this asynchronous insert operation. Typically it takes a few seconds for inserted vectors to be available for querying.
+   ```json
+   // https://vectorize-tutorial.<YOUR_SUBDOMAIN>.workers.dev/insert
+   {
+   	"mutationId": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+   }
+   ```
 
-You can use the index info operation to check the last processed mutation:
+   The `mutationId` refers to a unique identifier that corresponds to this asynchronous insert operation. Typically it takes a few seconds for inserted vectors to be available for querying.
 
-```sh
-npx wrangler vectorize info tutorial-index
-```
+   You can use the index info operation to check the last processed mutation:
 
-```sh output
-📋 Fetching index info...
-┌────────────┬─────────────┬──────────────────────────────────────┬──────────────────────────┐
-│ dimensions │ vectorCount │ processedUpToMutation                │ processedUpToDatetime    │
-├────────────┼─────────────┼──────────────────────────────────────┼──────────────────────────┤
-│ 32         │ 5           │ xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx │ YYYY-MM-DDThh:mm:ss.SSSZ │
-└────────────┴─────────────┴──────────────────────────────────────┴──────────────────────────┘
-```
+   <CliVariants>
+   <CliVariant cli="wrangler">
 
-Subsequent inserts using the same vector ids will return a mutation id, but it would not change the index vector count since the same vector ids cannot be inserted twice. You will need to use an `upsert` operation instead to update the vector values for an id that already exists in an index.
+   ```sh
+   npx wrangler vectorize info tutorial-index
+   ```
 
-2. Query your index - expect your query vector of `[0.13, 0.25, 0.44, ...]` to be closest to vector ID `4` by visiting the root path of `/` . This query will return the three (`topK: 3`) closest matches, as well as their vector values and metadata.
+   ```sh output
+   📋 Fetching index info...
+   ┌────────────┬─────────────┬──────────────────────────────────────┬──────────────────────────┐
+   │ dimensions │ vectorCount │ processedUpToMutation                │ processedUpToDatetime    │
+   ├────────────┼─────────────┼──────────────────────────────────────┼──────────────────────────┤
+   │ 32         │ 5           │ xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx │ YYYY-MM-DDThh:mm:ss.SSSZ │
+   └────────────┴─────────────┴──────────────────────────────────────┴──────────────────────────┘
+   ```
 
-You will notice that `id: 4` has a `score` of `0.46348256`. Because you are using `euclidean` as our distance metric, the closer the score to `0.0`, the closer your vectors are.
+   </CliVariant>
+   <CliVariant cli="cf">
 
-```json
-// https://vectorize-tutorial.<YOUR_SUBDOMAIN>.workers.dev/
-{
-	"matches": {
-		"count": 3,
-		"matches": [
-			{
-				"id": "4",
-				"score": 0.46348256,
-				"values": [
-					0.17, 0.29, 0.42, 0.57, 0.64, 0.38, 0.51, 0.72, 0.22, 0.85, 0.39,
-					0.66, 0.74, 0.32, 0.53, 0.48, 0.21, 0.69, 0.77, 0.34, 0.8, 0.55, 0.41,
-					0.29, 0.7, 0.62, 0.35, 0.68, 0.53, 0.3, 0.79, 0.49
-				],
-				"metadata": {
-					"url": "/products/sku/418313"
-				}
-			},
-			{
-				"id": "3",
-				"score": 0.52920616,
-				"values": [
-					0.21, 0.33, 0.55, 0.67, 0.8, 0.22, 0.47, 0.63, 0.31, 0.74, 0.35, 0.53,
-					0.68, 0.45, 0.55, 0.7, 0.28, 0.64, 0.71, 0.3, 0.77, 0.6, 0.43, 0.39,
-					0.85, 0.55, 0.31, 0.69, 0.52, 0.29, 0.72, 0.48
-				],
-				"metadata": {
-					"url": "/products/sku/97913813"
-				}
-			},
-			{
-				"id": "2",
-				"score": 0.6337869,
-				"values": [
-					0.14, 0.23, 0.36, 0.51, 0.62, 0.47, 0.59, 0.74, 0.33, 0.89, 0.41,
-					0.53, 0.68, 0.29, 0.77, 0.45, 0.24, 0.66, 0.71, 0.34, 0.86, 0.57,
-					0.62, 0.48, 0.78, 0.52, 0.37, 0.61, 0.69, 0.28, 0.8, 0.53
-				],
-				"metadata": {
-					"url": "/products/sku/10148191"
-				}
-			}
-		]
-	}
-}
-```
+   ```sh
+   cf vectorize info tutorial-index
+   ```
 
-From here, experiment by passing a different `queryVector` and observe the results: the matches and the `score` should change based on the change in distance between the query vector and the vectors in our index.
+   </CliVariant>
+   </CliVariants>
 
-In a real-world application, the `queryVector` would be the vector embedding representation of a query from a user or system, and our `sampleVectors` would be generated from real content. To build on this example, read the [vector search tutorial](/vectorize/get-started/embeddings/) that combines Workers AI and Vectorize to build an end-to-end application with Workers.
+   Subsequent inserts using the same vector IDs return a mutation ID, but do not change the index vector count because the same vector IDs cannot be inserted twice. Use an `upsert` operation instead to update the vector values for an ID that already exists in an index.
 
-By finishing this tutorial, you have successfully created and queried your first Vectorize index, a Worker to access that index, and deployed your project globally.
+2. Query your index — expect your query vector of `[0.13, 0.25, 0.44, ...]` to be closest to vector ID `4` — by visiting the root path of `/`. This query returns the three (`topK: 3`) closest matches, as well as their vector values and metadata.
+
+   You will notice that `id: 4` has a `score` of `0.46348256`. Because you are using `euclidean` as your distance metric, the closer the score to `0.0`, the closer your vectors are.
+
+   ```json
+   // https://vectorize-tutorial.<YOUR_SUBDOMAIN>.workers.dev/
+   {
+   	"matches": {
+   		"count": 3,
+   		"matches": [
+   			{
+   				"id": "4",
+   				"score": 0.46348256,
+   				"values": [
+   					0.17, 0.29, 0.42, 0.57, 0.64, 0.38, 0.51, 0.72, 0.22, 0.85, 0.39,
+   					0.66, 0.74, 0.32, 0.53, 0.48, 0.21, 0.69, 0.77, 0.34, 0.8, 0.55, 0.41,
+   					0.29, 0.7, 0.62, 0.35, 0.68, 0.53, 0.3, 0.79, 0.49
+   				],
+   				"metadata": {
+   					"url": "/products/sku/418313"
+   				}
+   			},
+   			{
+   				"id": "3",
+   				"score": 0.52920616,
+   				"values": [
+   					0.21, 0.33, 0.55, 0.67, 0.8, 0.22, 0.47, 0.63, 0.31, 0.74, 0.35, 0.53,
+   					0.68, 0.45, 0.55, 0.7, 0.28, 0.64, 0.71, 0.3, 0.77, 0.6, 0.43, 0.39,
+   					0.85, 0.55, 0.31, 0.69, 0.52, 0.29, 0.72, 0.48
+   				],
+   				"metadata": {
+   					"url": "/products/sku/97913813"
+   				}
+   			},
+   			{
+   				"id": "2",
+   				"score": 0.6337869,
+   				"values": [
+   					0.14, 0.23, 0.36, 0.51, 0.62, 0.47, 0.59, 0.74, 0.33, 0.89, 0.41,
+   					0.53, 0.68, 0.29, 0.77, 0.45, 0.24, 0.66, 0.71, 0.34, 0.86, 0.57,
+   					0.62, 0.48, 0.78, 0.52, 0.37, 0.61, 0.69, 0.28, 0.8, 0.53
+   				],
+   				"metadata": {
+   					"url": "/products/sku/10148191"
+   				}
+   			}
+   		]
+   	}
+   }
+   ```
+
+</Steps>
+
+From here, experiment by passing a different `queryVector` and observe the results: the matches and the `score` change based on the distance between the query vector and the vectors in your index.
+
+In a real-world application, the `queryVector` is the vector embedding representation of a query from a user or system, and `sampleVectors` are generated from real content. To build on this example, refer to the [vector search tutorial](/vectorize/get-started/embeddings/) that combines Workers AI and Vectorize to build an end-to-end application with Workers.
+
+By finishing this tutorial, you have created and queried your first Vectorize index, created a Worker to access that index, and deployed your project globally.
 
 ## Related resources
 
 - [Build an end-to-end vector search application](/vectorize/get-started/embeddings/) using Workers AI and Vectorize.
-- Learn more about [how vector databases work](/vectorize/reference/what-is-a-vector-database/).
-- Read [examples](/vectorize/reference/client-api/) on how to use the Vectorize API from Cloudflare Workers.
+- For more information on vector databases, refer to [Vector databases](/vectorize/reference/what-is-a-vector-database/).
+- Refer to [Vectorize API](/vectorize/reference/client-api/) for examples of using the Vectorize API from Cloudflare Workers.
 - [Euclidean Distance vs Cosine Similarity](https://www.baeldung.com/cs/euclidean-distance-vs-cosine-similarity).
 - [Dot product](https://en.wikipedia.org/wiki/Dot_product).
