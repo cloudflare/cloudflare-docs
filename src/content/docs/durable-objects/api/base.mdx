@@ -316,9 +316,10 @@ Import the `onHibernate` symbol from `cloudflare:durable-objects`. Define the ho
   : <Type text="void" /> | <Type text="Promise<void>" />
   - Use this handler for best-effort cleanup during idle eviction, such as a final storage checkpoint. The hook is not guaranteed to run. Persist important changes during normal request processing.
   - The runtime reads the handler once after the constructor returns. Adding or replacing the handler later does not change the registered callback.
-  - The hook has a 10-second time limit, including any asynchronous cleanup. The runtime awaits the returned promise within this limit. Await asynchronous cleanup in the handler rather than leaving it to background work.
-  - The runtime blocks delivery of new requests to the Durable Object while the hook runs.
-  - After the hook finishes, throws an error, or times out, the runtime cancels remaining pending work, including timers and `waitUntil()` tasks, then flushes storage writes. A failed flush can prevent writes from completing.
+  - The hook has a 10-second wall-clock limit, including any asynchronous cleanup. The runtime awaits the returned promise within this limit. Await asynchronous cleanup in the handler rather than leaving it to background work.
+  - New requests wait for the hook and the final storage flush before reaching a new instance. Keep cleanup short to reduce request delays. The hook's 10-second limit does not bound the total request delay.
+  - Do not call the Durable Object's own stub from inside the hook. Awaiting such a call stalls cleanup until the hook times out. Call a local helper method instead.
+  - After the hook finishes, throws an error, or times out, the runtime cancels remaining pending work, including timers and `waitUntil()` tasks, then flushes storage writes. A failed flush can prevent writes from completing and causes waiting requests to fail.
   - The symbol is not exposed on a Durable Object stub. Therefore, callers cannot invoke the hook over RPC.
   - Your code can call the symbol-keyed method directly after importing the symbol. Make the handler idempotent if you call it directly.
 

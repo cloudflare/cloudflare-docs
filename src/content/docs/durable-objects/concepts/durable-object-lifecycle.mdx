@@ -139,9 +139,10 @@ SQLite storage operations such as `sql.exec()` are synchronous, while key-value 
 ### Shutdown behavior
 
 - The runtime reads the handler once after the constructor returns.
-- The hook has a 10-second time limit, including any asynchronous cleanup. The runtime awaits the returned promise within this limit.
-- The runtime blocks delivery of new requests to the Durable Object while the hook runs.
-- When the hook finishes, throws, or times out, the runtime cancels remaining pending work and flushes storage writes. A failed flush can prevent writes from completing.
+- The hook has a 10-second wall-clock limit, including any asynchronous cleanup. The runtime awaits the returned promise within this limit.
+- New requests wait for the hook and the final storage flush before reaching a new instance. Keep cleanup short to reduce request delays. The hook's 10-second limit does not bound the total request delay.
+- Do not call the Durable Object's own stub from inside the hook. Awaiting such a call stalls cleanup until the hook times out. Call a local helper method instead.
+- When the hook finishes, throws, or times out, the runtime cancels remaining pending work and flushes storage writes. A failed flush can prevent writes from completing and causes waiting requests to fail.
 - The symbol is not exposed on a Durable Object stub, so callers cannot invoke it over RPC. For the complete contract, refer to [`onHibernate`](/durable-objects/api/base/#onhibernate).
 
 For an example that combines regular checkpoints with a final checkpoint during idle eviction, refer to [Design for unexpected shutdowns](/durable-objects/best-practices/rules-of-durable-objects/#design-for-unexpected-shutdowns).
