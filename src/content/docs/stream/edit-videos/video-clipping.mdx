@@ -63,6 +63,22 @@ While the clipped video processes, the video status response displays **Queued**
 
 To receive a notification when your video is done processing and ready to play, you can [subscribe to webhook notifications](/stream/manage-video-library/using-webhooks/).
 
+## Clip with the Workers binding
+
+From a Worker, call `clip()` on the [Stream binding](/stream/manage-video-library/bindings/#clipvideoid-params). It returns the new video, with `clippedFromId` set to the source video's ID.
+
+```ts
+export default {
+	async fetch(request, env, ctx): Promise<Response> {
+		const clip = await env.STREAM.clip("0ea62994907491cf9ebefb0a34c1e2c6", {
+			startTimeSeconds: 10,
+			endTimeSeconds: 15,
+		});
+		return Response.json(clip);
+	},
+} satisfies ExportedHandler<{ STREAM: StreamBinding }>;
+```
+
 ## Set video name
 
 When you clip a video, you can also specify a new name for the clipped video. In the example below, the `name` field indicates the new name to use for the clipped video.

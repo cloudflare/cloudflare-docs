@@ -372,6 +372,17 @@ curl \
 https://api.cloudflare.com/client/v4/accounts/<ACCOUNT_ID>/stream/<VIDEO_UID>/captions/<LANGUAGE_TAG>/vtt
 ```
 
+With the [Workers binding](/stream/manage-video-library/bindings/), `captions.get()` returns the WebVTT file as a `ReadableStream`:
+
+```ts
+export default {
+	async fetch(request, env, ctx): Promise<Response> {
+		const vtt = await env.STREAM.video("<VIDEO_UID>").captions.get("en");
+		return new Response(vtt, { headers: { "Content-Type": "text/vtt" } });
+	},
+} satisfies ExportedHandler<{ STREAM: StreamBinding }>;
+```
+
 ### Example response to get the caption file for a video
 
 ``` text

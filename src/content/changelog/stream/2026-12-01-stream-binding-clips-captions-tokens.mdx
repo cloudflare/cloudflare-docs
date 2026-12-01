@@ -1,0 +1,55 @@
+---
+title: Clip videos, get caption files, and customize signed tokens with the Stream binding
+description: The Stream binding for Workers can now clip videos, fetch caption files, and generate tokens with custom restrictions.
+products:
+  - stream
+  - workers
+date: 2026-12-01
+---
+
+import { TypeScriptExample } from "~/components";
+
+The [Stream binding for Workers](/stream/manage-video-library/bindings/) now supports clipping videos, customizing signed URL tokens, and fetching caption files.
+
+**Clip a video** into a new video from a time range of an existing one:
+
+<TypeScriptExample>
+
+```ts
+const clip = await env.STREAM.clip("VIDEO_ID", {
+	startTimeSeconds: 10,
+	endTimeSeconds: 40,
+});
+```
+
+</TypeScriptExample>
+
+**Customize signed URL tokens** with an expiry, download access, IP and country access rules, or your own signing key, without making an API call:
+
+<TypeScriptExample>
+
+```ts
+const token = await env.STREAM.video("VIDEO_ID").generateToken({
+	expiresAt: new Date(Date.now() + 30 * 60 * 1000),
+	downloadable: true,
+	accessRules: [
+		{ type: "ip.geoip.country", action: "allow", country: ["US"] },
+		{ type: "any", action: "block" },
+	],
+});
+```
+
+</TypeScriptExample>
+
+**Fetch a caption file** as a WebVTT stream:
+
+<TypeScriptExample>
+
+```ts
+const vtt = await env.STREAM.video("VIDEO_ID").captions.get("en");
+return new Response(vtt, { headers: { "Content-Type": "text/vtt" } });
+```
+
+</TypeScriptExample>
+
+These methods also work in the binding's local simulation during local development. Refer to [Local development](/stream/manage-video-library/bindings/#local-development) for what the local simulation does not support.

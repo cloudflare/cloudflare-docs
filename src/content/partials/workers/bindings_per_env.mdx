@@ -28,6 +28,7 @@
 | **R2**                                  |      ✅       |             ✅             |
 | **Rate Limiting**                       |      ✅       |             ❌             |
 | **Service Bindings (multiple Workers)** |      ✅       |             ✅             |
+| **Stream**                              |    ✅ [^7]    |             ✅             |
 | **Vectorize**                           |      ❌       |             ✅             |
 | **Workflows**                           |      ✅       |          ❌ [^2]           |
 
@@ -42,6 +43,8 @@
 [^5]: Set `localConnectionString` to connect directly to a database without Hyperdrive. Set `remote: true` to use your deployed configuration. Refer to [Hyperdrive local development](/hyperdrive/configuration/local-development/).
 
 [^6]: `remote: true` does not make Queue producer bindings send to deployed queues in local development. Messages stay in the [local Queues environment](/queues/configuration/local-development/).
+
+[^7]: Local simulation stores videos without transcoding them and does not support `createDirectUpload()`. Refer to [Stream binding local development](/stream/manage-video-library/bindings/#local-development) for other limitations.
 
 For automated tests that need to run offline without Cloudflare credentials, refer to [Offline and local binding support](/workers/testing/vitest-integration/#offline-and-local-binding-support).
 
@@ -71,5 +74,6 @@ Supported only in [`wrangler dev --remote`](/workers/wrangler/commands/general/#
 | **R2**                                  |         ✅         |
 | **Rate Limiting**                       |         ✅         |
 | **Service Bindings (multiple Workers)** |         ✅         |
+| **Stream**                              |         ✅         |
 | **Vectorize**                           |         ✅         |
 | **Workflows**                           |         ❌         |
