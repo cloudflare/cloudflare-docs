@@ -1,0 +1,39 @@
+---
+pcx_content_type: reference
+title: CLI commands
+sidebar:
+  order: 3
+description: Manage Artifacts namespaces, repositories, and repo tokens from the command line using the Cloudflare CLI (cf) or Wrangler.
+products:
+  - artifacts
+---
+
+import {
+	CfNamespace,
+	TabItem,
+	Tabs,
+	WranglerNamespace,
+} from "~/components";
+
+<Tabs syncKey="cli">
+<TabItem label="Cloudflare CLI (cf)">
+
+Use [Cloudflare CLI (`cf`)](/cf/) `cf artifacts` commands to manage Artifacts namespaces, repositories, repository content, and repo-scoped tokens from the command line.
+
+:::note
+`cf artifacts` commands operate on remote Cloudflare resources only (`--local` is not supported). For local development, use the local Artifacts simulator described in [Local development](/artifacts/guides/local-development/).
+
+When forking a repository with `cf artifacts namespaces repos fork`, pass the new repository name in `--body` (for example, `cf artifacts namespaces repos fork <SOURCE_REPO> --namespace <NAMESPACE> --body '{"name":"<NEW_REPO>"}'`), because the positional `<name>` argument identifies the source repository.
+:::
+
+<CfNamespace namespace="artifacts" />
+
+</TabItem>
+<TabItem label="Wrangler">
+
+Use `wrangler artifacts` commands to manage Artifacts namespaces, repositories, and repo-scoped tokens from the command line.
+
+<WranglerNamespace namespace="artifacts" />
+
+</TabItem>
+</Tabs>
