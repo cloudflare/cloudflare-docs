@@ -15,6 +15,7 @@ import {
 	CliVariant,
 	CliVariants,
 	Render,
+	Steps,
 	TypeScriptExample,
 	WranglerConfig,
 } from "~/components";
@@ -108,13 +109,26 @@ npm run dev
 </CliVariant>
 <CliVariant cli="cf">
 
-The starter repository uses Wrangler by default. To run this pattern with `cf`, create a new project, add the `LOADER` binding to `cloudflare.config.ts`, and start the local development server (defaults to `http://localhost:5173`):
+The starter repository uses Wrangler by default. To run this pattern with `cf`:
 
-```sh
-cf init dynamic-workers-starter
-cd dynamic-workers-starter
-cf dev
-```
+<Steps>
+
+1. Create a new project and move into its directory:
+
+   ```sh
+   cf init dynamic-workers-starter
+   cd dynamic-workers-starter
+   ```
+
+2. Add the `LOADER` binding to `cloudflare.config.ts` and add the `fetch` handler to `src/index.ts`.
+
+3. Start the local development server. `cf dev` serves your Worker at `http://localhost:5173` by default:
+
+   ```sh
+   cf dev
+   ```
+
+</Steps>
 
 To convert an existing Wrangler project to `cf`, refer to [Migrate a Wrangler project](/cf/wrangler/migrate/).
 
