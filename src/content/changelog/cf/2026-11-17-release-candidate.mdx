@@ -12,7 +12,20 @@ Cloudflare CLI (`cf`) `1.0.0-rc.1` is a release candidate for `cf` 1.0. `cf` has
 
 To install or update to the latest release:
 
-<PackageManagers type="add" pkg="cf@latest" global />
+<PackageManagers
+	type="add"
+	pkg="cf@latest"
+	global
+	managers={["npm", "yarn", "pnpm"]}
+/>
+
+To migrate an existing Worker project from Wrangler to `cf`, run `cf migrate` in your project directory:
+
+```sh
+cf migrate
+```
+
+`cf migrate` converts your Wrangler configuration file to `cloudflare.config.ts` and lists any remaining steps to finish by hand. To preview the changes first, run `cf migrate --dry-run`. For the full guide, refer to [Migrate a Wrangler project](/cf/wrangler/migrate/).
 
 ## What is stable
 
