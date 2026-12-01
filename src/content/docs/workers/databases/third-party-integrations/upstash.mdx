@@ -1,20 +1,20 @@
 ---
 pcx_content_type: configuration
 title: Upstash
-description: Connect Cloudflare Workers to Upstash for serverless Redis and Kafka integrations.
+description: Connect Cloudflare Workers to Upstash Redis and QStash.
 products:
   - workers
 ---
 
 import { Render, PackageManagers } from "~/components";
 
-[Upstash](https://upstash.com/) is a serverless database with Redis\* and Kafka API. Upstash also offers QStash, a task queue/scheduler designed for the serverless.
+[Upstash](https://upstash.com/) is a serverless database with a Redis\* API. Upstash also offers QStash, a task queue/scheduler designed for the serverless.
 
 ## Upstash for Redis
 
 To set up an integration with Upstash:
 
-1. You need an existing Upstash database to connect to. [Create an Upstash database](https://docs.upstash.com/redis#create-a-database) or [load data from an existing database to Upstash](https://docs.upstash.com/redis/howto/connectclient).
+1. You need an existing Upstash database to connect to. [Create an Upstash database](https://upstash.com/docs/redis/overall/getstarted) or [load data from an existing database to Upstash](https://upstash.com/docs/redis/howto/importexport).
 
 2. Insert some data to your Upstash database. You can add data to your Upstash database in two ways:
 
@@ -87,19 +87,19 @@ To set up an integration with Upstash:
 
    :::note
 
-   `Redis.fromEnv(env)` automatically picks up the default `url` and `token` names created in the integration.
+   `Redis.fromEnv(env)` automatically picks up the `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` secrets you added in step 3.
 
-   If you have renamed the secrets, you must declare them explicitly like in the [Upstash basic example](https://docs.upstash.com/redis/sdks/redis-ts/getstarted#basic-usage).
+   If you have renamed the secrets, you must declare them explicitly like in the [Upstash basic example](https://upstash.com/docs/redis/sdks/ts/getstarted#basic-usage).
 
    :::
 
-To learn more about Upstash, refer to the [Upstash documentation](https://docs.upstash.com/redis).
+To learn more about Upstash, refer to the [Upstash documentation](https://upstash.com/docs/redis/quickstarts/cloudflareworkers). The same `@upstash/redis` client also works with [Upstash Redis Search](https://upstash.com/docs/redis/search/introduction), for full-text and semantic search over the data in your database.
 
 ## Upstash QStash
 
 To set up an integration with Upstash QStash:
 
-1. Configure the [publicly available HTTP endpoint](https://docs.upstash.com/qstash#1-public-api) that you want to send your messages to.
+1. Configure the [publicly available HTTP endpoint](https://upstash.com/docs/qstash/overall/getstarted#public-api) that you want to send your messages to.
 
 2. Configure the Upstash QStash credentials in your Worker:
 
@@ -115,6 +115,6 @@ To set up an integration with Upstash QStash:
 
    <PackageManagers pkg="@upstash/qstash" />
 
-4. Refer to the [Upstash documentation on how to receive webhooks from QStash in your Cloudflare Worker](https://docs.upstash.com/qstash/quickstarts/cloudflare-workers#3-use-qstash-in-your-handler).
+4. Refer to the [Upstash documentation on how to receive webhooks from QStash in your Cloudflare Worker](https://upstash.com/docs/qstash/quickstarts/cloudflare-workers#3-use-qstash-in-your-handler).
 
 \* Redis is a trademark of Redis Ltd. Any rights therein are reserved to Redis Ltd. Any use by Upstash is for referential purposes only and does not indicate any sponsorship, endorsement or affiliation between Redis and Upstash.
