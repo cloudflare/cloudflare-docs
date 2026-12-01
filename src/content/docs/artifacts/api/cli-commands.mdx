@@ -23,7 +23,7 @@ Use [Cloudflare CLI (`cf`)](/cf/) `cf artifacts` commands to manage Artifacts na
 :::note
 `cf artifacts` commands operate on remote Cloudflare resources only (`--local` is not supported). For local development, use the local Artifacts simulator described in [Local development](/artifacts/guides/local-development/).
 
-When forking a repository with `cf artifacts namespaces repos fork`, pass the new repository name in `--body` (for example, `cf artifacts namespaces repos fork <SOURCE_REPO> --namespace <NAMESPACE> --body '{"name":"<NEW_REPO>"}'`), because the positional `<name>` argument identifies the source repository.
+When forking a repository with `cf artifacts namespaces repos fork`, pass the new repository name in `--body` (for example, `cf artifacts namespaces repos fork <SOURCE_REPO> --namespace <NAMESPACE> --body '{"name":"<NEW_REPO>"}'`), because the positional `<name>` argument identifies the source repository. Because `--body` bypasses individual body flags, include any optional fields such as `description`, `read_only`, or `default_branch_only` inside the same JSON object.
 :::
 
 <CfNamespace namespace="artifacts" />
