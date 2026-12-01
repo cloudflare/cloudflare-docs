@@ -540,6 +540,7 @@
 /ai-search/configuration/public-endpoint/ /ai-search/configuration/retrieval/public-endpoint/ 301
 /ai-search/configuration/embed-search-snippets/ /ai-search/configuration/retrieval/public-endpoint/embed-search-snippets/ 301
 /ai-search/configuration/retrieval/embed-search-snippets/ /ai-search/configuration/retrieval/public-endpoint/embed-search-snippets/ 301
+/ai-search/wrangler-commands/ /ai-search/cli-commands/ 301
 
 # bots
 /bots/attribution-business-insights/ /bots/business-insights/ 301

@@ -25,7 +25,7 @@ To index a website, you also need a domain [onboarded to your Cloudflare account
 
 If you already have an instance with indexed content, skip to [step 2](#2-enable-the-mcp-endpoint).
 
-Create an instance with the [Wrangler CLI](/ai-search/wrangler-commands/). This example indexes a documentation site, using the Cloudflare Developer Docs at `developers.cloudflare.com`, so an assistant can answer questions from it. Connect the site as a [website data source](/ai-search/configuration/data-source/website/) so AI Search crawls and indexes it automatically:
+Create an instance with the [Wrangler CLI](/ai-search/cli-commands/). This example indexes a documentation site, using the Cloudflare Developer Docs at `developers.cloudflare.com`, so an assistant can answer questions from it. Connect the site as a [website data source](/ai-search/configuration/data-source/website/) so AI Search crawls and indexes it automatically:
 
 ```sh
 npx wrangler ai-search create docs-search --type web-crawler --source developers.cloudflare.com
