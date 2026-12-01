@@ -69,6 +69,8 @@ npx wrangler dev
 </CliVariant>
 <CliVariant cli="cf">
 
+`cf dev` reads `CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_<BINDING_NAME>` from your shell environment or a `.env` file (not `.dev.vars`):
+
 ```sh
 # Your configured Hyperdrive binding is "HYPERDRIVE"
 export CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE="postgres://user:password@your-database-host:5432/database"
@@ -233,7 +235,7 @@ For more information on configuring local development sessions, refer to [`wrang
 </CliVariant>
 <CliVariant cli="cf">
 
-`cf dev` runs your Worker locally and does not have a `--remote` flag to execute the Worker remotely on Cloudflare. To test your Worker locally against a deployed Hyperdrive configuration (with connection pooling and query caching active), configure `dev: { remote: true }` on `bindings.hyperdrive()` as shown in [Use a remote binding](#use-wrangler-dev-with-a-remote-binding).
+`cf dev` runs your Worker locally and does not have a `--remote` flag to execute the Worker remotely on Cloudflare. To test your Worker locally against a deployed Hyperdrive configuration (with connection pooling and query caching active), configure `dev: { remote: true }` on `bindings.hyperdrive()`. Refer to [Use a remote binding](#use-wrangler-dev-with-a-remote-binding).
 
 To test your Worker running inside Cloudflare's network before deploying to production, deploy a [Worker Preview](/cf/projects/#deploy-a-preview) with `cf previews deploy`.
 
