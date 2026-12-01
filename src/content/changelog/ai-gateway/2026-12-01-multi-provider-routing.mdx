@@ -32,21 +32,20 @@ More models and providers are on the way.
 
 You can also control which provider AI Gateway tries first for a model. Set the `cf-aig-provider-order` header to list the providers to try first. Set the `cf-aig-provider-sort` header to `price` to order the remaining providers by their input and output token price. You can send both as request headers or in `options.extraHeaders` in the request body.
 
-For example, [`deepseek/deepseek-v4.1-flash-1017`](https://dash.cloudflare.com/?to=/:account/ai/models/deepseek/deepseek-v4.1-flash-1017) is available from Workers AI, Subconscious, PrimaLabs, and Fireworks. This request tries Subconscious first, then Workers AI, and orders the other providers by price:
+For example, [`anthropic/claude-opus-5.5`](https://dash.cloudflare.com/?to=/:account/ai/models/anthropic/claude-opus-5.5) is available from Anthropic and Google Vertex AI. On a gateway with multi-provider routing on, this request tries Google Vertex AI first, and falls back to Anthropic:
 
 ```bash
 curl "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/ai/run" \
   --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
   --header "Content-Type: application/json" \
   --data '{
-    "model": "deepseek/deepseek-v4.1-flash-1017",
+    "model": "anthropic/claude-opus-5.5",
     "input": {
       "messages": [{ "role": "user", "content": "Reply with a short greeting." }]
     },
     "options": {
       "extraHeaders": {
-        "cf-aig-provider-order": "subconscious,workers-ai",
-        "cf-aig-provider-sort": "price"
+        "cf-aig-provider-order": "google-vertex-ai"
       }
     }
   }'

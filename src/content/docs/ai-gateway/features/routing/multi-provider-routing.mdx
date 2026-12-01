@@ -16,10 +16,10 @@ To find the providers that serve a model, open the model in the [model catalog](
 
 ## How multi-provider routing works
 
-Each model has one or more primary providers. These are the providers that served the model before AI Gateway added more providers to it. Most models have one primary provider, often the model author. For example, the primary provider for `anthropic/claude-opus-5.5` is Anthropic. Some models have more than one. For example, `deepseek/deepseek-v4.1-flash-1017` has Workers AI, Subconscious, and PrimaLabs.
+Each model has a primary provider. This is the provider that served the model before AI Gateway added more providers to it, often the model author. For example, the primary provider for `anthropic/claude-opus-5.5` is Anthropic.
 
 - **When multi-provider routing is on**, a request for the model can use every provider that serves it.
-- **When multi-provider routing is off**, a request for the model uses only its primary providers. Providers added to the model later do not receive traffic from the gateway.
+- **When multi-provider routing is off**, a request for the model uses only its primary provider. Providers added to the model later do not receive traffic from the gateway.
 
 Multi-provider routing is on by default for gateways created on or after December 9, 2026. Gateways created before then have it off until you turn it on.
 
@@ -81,16 +81,15 @@ The provider order (`cf-aig-provider-order`) is a preference:
 
 ### Example
 
-This request tries Subconscious first, then Workers AI, and orders the other providers by price:
+`anthropic/claude-opus-5.5` is available from Anthropic and Google Vertex AI. On a gateway with multi-provider routing on, this request tries Google Vertex AI first, and falls back to Anthropic:
 
 ```bash
 curl "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/ai/run" \
   --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
   --header "Content-Type: application/json" \
-  --header "cf-aig-provider-order: subconscious,workers-ai" \
-  --header "cf-aig-provider-sort: price" \
+  --header "cf-aig-provider-order: google-vertex-ai" \
   --data '{
-    "model": "deepseek/deepseek-v4.1-flash-1017",
+    "model": "anthropic/claude-opus-5.5",
     "input": {
       "messages": [{ "role": "user", "content": "Reply with a short greeting." }]
     }
@@ -101,14 +100,13 @@ If your client cannot set request headers, put them in `options.extraHeaders` in
 
 ```json
 {
-	"model": "deepseek/deepseek-v4.1-flash-1017",
+	"model": "anthropic/claude-opus-5.5",
 	"input": {
 		"messages": [{ "role": "user", "content": "Reply with a short greeting." }]
 	},
 	"options": {
 		"extraHeaders": {
-			"cf-aig-provider-order": "subconscious,workers-ai",
-			"cf-aig-provider-sort": "price"
+			"cf-aig-provider-order": "google-vertex-ai"
 		}
 	}
 }
