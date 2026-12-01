@@ -9,11 +9,10 @@ products:
 ---
 
 import {
-	Render,
-	WranglerConfig,
-	TabItem,
-	Tabs,
+	CliVariant,
+	CliVariants,
 	PackageManagers,
+	WranglerConfig,
 } from "~/components";
 
 [Playwright](https://playwright.dev/) is an open-source package developed by Microsoft that can do browser automation tasks; it is commonly used to write frontend tests, create screenshots, or crawl pages.
@@ -36,13 +35,29 @@ If you want to skip the steps and get started quickly, select **Deploy to Cloudf
 
 [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/cloudflare/browser-run/tree/main/packages/playwright-cloudflare/examples/todomvc)
 
-Make sure you have the [browser binding](/browser-run/reference/configuration/#bindings) configured in your Wrangler configuration file:
+Make sure you have the [browser binding](/browser-run/reference/configuration/#bindings) configured in your Worker configuration file:
 
 :::note
-To use the latest version of `@cloudflare/playwright`, your Worker configuration must include the `nodejs_compat` compatibility flag and a `compatibility_date` of 2025-09-15 or later. This change is necessary because the library's functionality requires the native `node.fs` API.
+To use the latest version of `@cloudflare/playwright`, your Worker configuration must include the `nodejs_compat` compatibility flag and a compatibility date of `2025-09-15` or later. This change is necessary because the library's functionality requires the native `node:fs` API.
 :::
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "cloudflare-playwright-example",
+		entrypoint,
+		workersDev: true,
+		compatibilityFlags: ["nodejs_compat"],
+		compatibilityDate: "$today",
+		env: {
+			MYBROWSER: bindings.browser(),
+		},
+	},
+});`}
+>
 
 ```jsonc
 {
@@ -196,13 +211,32 @@ Playwright supports [storage state](https://playwright.dev/docs/api/class-browse
 
 First, ensure you have a KV namespace. You can create a new one with:
 
-```bash
-npx wrangler kv namespace create KV
-```
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="kv namespace create KV"
+	cfCommand="cf kv namespaces create --title KV"
+/>
 
-Then, add the KV namespace to your Wrangler configuration file:
+Then, add the KV namespace to your Worker configuration file (in `cloudflare.config.ts`, `id` is optional if you let `cf deploy` provision a namespace automatically):
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "storage-state-examples",
+		entrypoint,
+		compatibilityFlags: ["nodejs_compat"],
+		compatibilityDate: "$today",
+		env: {
+			MYBROWSER: bindings.browser(),
+			KV: bindings.kv({ id: "<YOUR_KV_NAMESPACE_ID>" }),
+		},
+	},
+});`}
+>
 
 ```jsonc
 {
@@ -217,7 +251,7 @@ Then, add the KV namespace to your Wrangler configuration file:
 	"kv_namespaces": [
 		{
 			"binding": "KV",
-			"id": "<YOUR-KV-NAMESPACE-ID>",
+			"id": "<YOUR_KV_NAMESPACE_ID>",
 		},
 	],
 }
@@ -306,7 +340,10 @@ The `userAgent` parameter does not bypass bot protection. Requests from Browser 
 
 ## Local debugging with headful mode (experimental)
 
-When developing locally with `wrangler dev` or `vite dev`, Chrome runs in headless mode by default. To launch Chrome in visible (headful) mode, set the `X_BROWSER_HEADFUL` environment variable:
+When developing locally, Chrome runs in headless mode by default. To launch Chrome in visible (headful) mode, set the `X_BROWSER_HEADFUL` environment variable:
+
+<CliVariants>
+<CliVariant cli="wrangler">
 
 ```sh
 X_BROWSER_HEADFUL=true npx wrangler dev
@@ -317,6 +354,16 @@ Or with the [Cloudflare Vite plugin](/workers/vite-plugin/):
 ```sh
 X_BROWSER_HEADFUL=true npx vite dev
 ```
+
+</CliVariant>
+<CliVariant cli="cf">
+
+```sh
+X_BROWSER_HEADFUL=true cf dev
+```
+
+</CliVariant>
+</CliVariants>
 
 This opens a browser window so you can watch your Playwright automation in real time, making it easier to debug navigation, element selection, and page interactions.
 
