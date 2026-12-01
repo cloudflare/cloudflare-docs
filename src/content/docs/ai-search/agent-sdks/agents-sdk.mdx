@@ -9,11 +9,13 @@ products:
 ---
 
 import {
-	Render,
-	PackageManagers,
-	WranglerConfig,
-	TypeScriptExample,
+	CliVariant,
+	CliVariants,
 	LinkCard,
+	PackageManagers,
+	Render,
+	TypeScriptExample,
+	WranglerConfig,
 } from "~/components";
 
 The [Cloudflare Agents SDK](/agents/) lets you build stateful AI agents that run on Workers. This guide builds a chat agent that provisions its own AI Search instance, indexes a document, and then searches that content with a tool before it answers.
@@ -25,6 +27,9 @@ This guide uses the recommended agent pattern, exposing AI Search's `search()` t
 <Render file="prereqs" product="workers" />
 
 ## 1. Create a Worker project
+
+<CliVariants>
+<CliVariant cli="wrangler">
 
 Create a new Worker project using the `create-cloudflare` CLI (C3). [C3](https://github.com/cloudflare/workers-sdk/tree/main/packages/create-cloudflare) is a command-line tool designed to help you set up and deploy new applications to Cloudflare.
 
@@ -45,6 +50,18 @@ Create a new project named `ai-search-agent` by running:
 	}}
 />
 
+</CliVariant>
+<CliVariant cli="cf">
+
+Create a new Worker project named `ai-search-agent` using the [Cloudflare CLI (`cf`)](/cf/get-started/first-worker/):
+
+```sh
+cf init ai-search-agent
+```
+
+</CliVariant>
+</CliVariants>
+
 Go to your application directory:
 
 ```sh
@@ -59,9 +76,35 @@ Install the Agents SDK and the AI SDK. The example calls Workers AI with [`creat
 
 ## 3. Bind your Worker to AI Search
 
-Replace your [Wrangler configuration file](/workers/wrangler/configuration/) with the following. This adds a [namespace binding](/ai-search/concepts/namespaces/) for AI Search, a Workers AI binding for response generation, and the Durable Object that stores chat history for the agent.
+Replace your Worker configuration file ([`cloudflare.config.ts`](/cf/projects/cloudflare-config/) or your [Wrangler configuration file](/workers/wrangler/configuration/)) with the following. This adds a [namespace binding](/ai-search/concepts/namespaces/) for AI Search, a Workers AI binding for response generation, and the Durable Object that stores chat history for the agent.
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig, exports } from "cf/config";
+import * as entrypoint from "./src/server.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "ai-search-agent",
+		entrypoint,
+		compatibilityDate: "$today",
+		compatibilityFlags: ["nodejs_compat"],
+		exports: {
+			SearchAgent: exports.durableObject({ storage: "sqlite" }),
+		},
+		env: {
+			AI: bindings.ai(),
+			AI_SEARCH: bindings.aiSearchNamespace({
+				namespace: "default",
+				dev: { remote: true },
+			}),
+			SearchAgent: bindings.durableObject({
+				worker: "ai-search-agent",
+				exportName: "SearchAgent",
+			}),
+		},
+	},
+});`}
+>
 
 ```toml
 name = "ai-search-agent"
@@ -89,7 +132,7 @@ new_sqlite_classes = ["SearchAgent"]
 
 </WranglerConfig>
 
-The namespace binding (`ai_search_namespaces`), not the single-instance `ai_search` binding, is required because the agent calls `create()` at runtime. The `remote` option lets `wrangler dev` proxy requests to your deployed instance, since AI Search does not run locally. `AIChatAgent` persists messages to SQLite, so its class must be listed in `new_sqlite_classes`.
+The namespace binding (`bindings.aiSearchNamespace()` in `cloudflare.config.ts` or `ai_search_namespaces` in Wrangler), not the single-instance binding, is required because the agent calls `create()` at runtime. Enabling the remote option lets your local development server proxy requests to your deployed instance, since AI Search does not run locally. `AIChatAgent` persists messages to SQLite, so `SearchAgent` uses SQLite storage (`exports.durableObject({ storage: "sqlite" })` in `cloudflare.config.ts`, or `new_sqlite_classes` in Wrangler).
 
 ## 4. Write the agent
 
@@ -225,10 +268,24 @@ The `save_resolution` tool calls `items.upload()`, which uploads a document to b
 
 Generate types and start the development server:
 
+<CliVariants>
+<CliVariant cli="wrangler">
+
 ```sh
 npx wrangler types
 npm run dev
 ```
+
+</CliVariant>
+<CliVariant cli="cf">
+
+```sh
+cf workers types
+cf dev
+```
+
+</CliVariant>
+</CliVariants>
 
 `AIChatAgent` speaks its chat protocol over a WebSocket, so drive it from a chat client rather than a plain `curl` request. The quickest way is to point a UI built with the Agents SDK [`useAgentChat`](/agents/agent-class/communication-channels/chat/chat-agents/) hook at your local server.
 
@@ -236,22 +293,28 @@ Send a message such as `How do I get started?`. On the first message, the agent 
 
 You know the integration works when:
 
-- The `wrangler dev` logs show a request to `/agents/search-agent/<name>`, followed by the `search_knowledge_base` tool running before the reply.
+- The development server logs show a request to `/agents/search-agent/<name>`, followed by the `search_knowledge_base` tool running before the reply.
 - The agent's answer is grounded in the seeded content and cites it, rather than answering generically.
 
 ## 6. Deploy
 
 Log in with your Cloudflare account:
 
-```sh
-npx wrangler login
-```
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="login"
+	cfCommand="cf auth login"
+/>
 
 Deploy your Worker to make it accessible on the Internet:
 
-```sh
-npx wrangler deploy
-```
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="deploy"
+	cfCommand="cf deploy"
+/>
 
 ## Next steps
 
