@@ -11,11 +11,13 @@ products:
 ---
 
 import {
-	Render,
-	PackageManagers,
-	WranglerConfig,
-	TypeScriptExample,
+	CliVariant,
+	CliVariants,
 	LinkCard,
+	PackageManagers,
+	Render,
+	TypeScriptExample,
+	WranglerConfig,
 } from "~/components";
 
 This tutorial builds an agent that searches a knowledge base and adds to it, with a human approving every write. Letting an agent modify your data is risky, so each save pauses for approval before it runs, and you can roll back a save that turned out wrong.
@@ -42,6 +44,9 @@ Code Mode is experimental and may introduce breaking changes. Use caution in pro
 
 ## 1. Create a Worker project
 
+<CliVariants>
+<CliVariant cli="wrangler">
+
 Create a new Worker project using the `create-cloudflare` CLI (C3). [C3](https://github.com/cloudflare/workers-sdk/tree/main/packages/create-cloudflare) is a command-line tool designed to help you set up and deploy new applications to Cloudflare.
 
 Create a new project named `kb-agent` by running:
@@ -63,19 +68,64 @@ Go to your application directory:
 cd kb-agent
 ```
 
-Install the dependencies. The `ai` and `zod` versions are pinned to the ranges the Agents SDK expects as peer dependencies:
-
-<PackageManagers pkg="@cloudflare/codemode @cloudflare/ai-chat agents ai@6 workers-ai-provider zod@4" />
-
 This tutorial uses the AI Search and Worker Loader bindings, which require Wrangler v4. If `create-cloudflare` set up your project with an earlier version, upgrade it:
 
 <PackageManagers pkg="wrangler@4" dev />
 
-## 2. Configure Wrangler
+</CliVariant>
+<CliVariant cli="cf">
 
-Replace your [Wrangler configuration file](/workers/wrangler/configuration/) with the following. This adds the AI Search binding, a Workers AI binding for the model, a Worker Loader binding that runs the model's code in an isolated Worker, and the Durable Object that stores the agent's chat history and durable runtime state.
+Create a new Worker project named `kb-agent` using the [Cloudflare CLI (`cf`)](/cf/get-started/first-worker/):
 
-<WranglerConfig>
+```sh
+cf init kb-agent
+```
+
+Go to your application directory:
+
+```sh
+cd kb-agent
+```
+
+</CliVariant>
+</CliVariants>
+
+Install the dependencies. The `ai` and `zod` versions are pinned to the ranges the Agents SDK expects as peer dependencies:
+
+<PackageManagers pkg="@cloudflare/codemode @cloudflare/ai-chat agents ai@6 workers-ai-provider zod@4" />
+
+## 2. Configure bindings
+
+Replace your Worker configuration file ([`cloudflare.config.ts`](/cf/projects/cloudflare-config/) or your [Wrangler configuration file](/workers/wrangler/configuration/)) with the following. This adds the AI Search binding, a Workers AI binding for the model, a Worker Loader binding that runs the model's code in an isolated Worker, and the Durable Object that stores the agent's chat history and durable runtime state.
+
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig, exports } from "cf/config";
+import * as entrypoint from "./src/server.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "kb-agent",
+		entrypoint,
+		compatibilityDate: "$today",
+		compatibilityFlags: ["nodejs_compat"],
+		exports: {
+			Chat: exports.durableObject({ storage: "sqlite" }),
+		},
+		env: {
+			AI: bindings.ai(),
+			AI_SEARCH: bindings.aiSearchNamespace({
+				namespace: "default",
+				dev: { remote: true },
+			}),
+			LOADER: bindings.workerLoader(),
+			Chat: bindings.durableObject({
+				worker: "kb-agent",
+				exportName: "Chat",
+			}),
+		},
+	},
+});`}
+>
 
 ```toml
 name = "kb-agent"
@@ -106,7 +156,7 @@ new_sqlite_classes = ["Chat"]
 
 </WranglerConfig>
 
-AI Search has no local emulator, so the binding always talks to the remote service (`remote = true`). Because of this, you exercise the agent by deploying it rather than with `wrangler dev`. `AIChatAgent` persists messages to SQLite, so its class must be listed in `new_sqlite_classes`.
+AI Search has no local emulator, so the binding talks to the remote service. Because of this, you exercise the agent by deploying it rather than using a local development server. `AIChatAgent` persists messages to SQLite, so `Chat` uses SQLite storage (`exports.durableObject({ storage: "sqlite" })` in `cloudflare.config.ts`, or `new_sqlite_classes` in Wrangler).
 
 ## 3. Create the AI Search connector
 
@@ -319,9 +369,12 @@ export default {
 
 Generate types:
 
-```sh
-npx wrangler types
-```
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="types"
+	cfCommand="cf workers types"
+/>
 
 ## 5. Deploy
 
@@ -329,17 +382,23 @@ Because AI Search runs remotely, you deploy the Worker to run the agent.
 
 Log in with your Cloudflare account:
 
-```sh
-npx wrangler login
-```
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="login"
+	cfCommand="cf auth login"
+/>
 
 Deploy your Worker to make it accessible on the Internet:
 
-```sh
-npx wrangler deploy
-```
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="deploy"
+	cfCommand="cf deploy"
+/>
 
-Wrangler prints your Worker's URL, for example `https://kb-agent.<your-subdomain>.workers.dev`. You use it in the next step.
+The CLI prints your Worker's URL, for example `https://kb-agent.<your-subdomain>.workers.dev`. You use it in the next step.
 
 ## 6. Try the approval and rollback flow
 
