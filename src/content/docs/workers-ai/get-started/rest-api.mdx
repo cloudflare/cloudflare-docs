@@ -75,7 +75,17 @@ This example execution uses the `@cf/meta/llama-3.1-8b-instruct` model, but you 
 
 By completing this guide, you have created a Cloudflare account (if you did not have one already) and an API token with `Workers AI - Read` and `Workers AI - Edit` permissions for your account. You executed the [`@cf/meta/llama-3.1-8b-instruct`](/workers-ai/models/llama-3.1-8b-instruct/) model using a cURL command from the terminal and received an answer to your prompt in a JSON response.
 
+### Run a model with the Cloudflare CLI (`cf`)
+
+You can also run the same model directly from your terminal with the [Cloudflare CLI (`cf`)](/cf/get-started/) after signing in with `cf auth login`:
+
+```sh
+cf ai run @cf/meta/llama-3.1-8b-instruct --body '{ "prompt": "Where did the phrase Hello World come from" }'
+```
+
+Run `cf ai models list` to browse available models, or `cf ai run <MODEL> --help` to inspect a model's input flags.
+
 ## Related resources
 
 - [Models](/workers-ai/models/) - Browse the Workers AI models catalog.
-- [AI SDK](/workers-ai/configuration/ai-sdk) - Learn how to integrate with an AI model.
+- [AI SDK](/workers-ai/configuration/ai-sdk/) - Learn how to integrate with an AI model.
