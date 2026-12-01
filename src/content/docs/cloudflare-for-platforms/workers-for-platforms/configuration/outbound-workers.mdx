@@ -6,7 +6,13 @@ products:
   - cloudflare-for-platforms
 ---
 
-import { WranglerConfig } from "~/components";
+import {
+	CliVariant,
+	CliVariants,
+	Steps,
+	TypeScriptExample,
+	WranglerConfig,
+} from "~/components";
 
 Outbound Workers sit between your customer's Workers and the public Internet. They give you visibility into outgoing requests that user Workers make with the global `fetch()`. Requests made through bindings are not intercepted. Refer to [Requests that Outbound Workers do not intercept](#requests-that-outbound-workers-do-not-intercept).
 
@@ -33,109 +39,162 @@ to create outbound TCP Sockets. This ensures that user code cannot bypass the Ou
 
 To use Outbound Workers:
 
-1. Create a Worker intended to serve as your Outbound Worker.
-2. Outbound Worker can be specified as an optional parameter in the [dispatch namespaces](/cloudflare-for-platforms/workers-for-platforms/configuration/dynamic-dispatch/) binding in a project's [Wrangler configuration file](/workers/wrangler/configuration/). Optionally, to pass data from your dynamic dispatch Worker to the Outbound Worker, the variable names can be specified under **parameters**.
+<Steps>
 
-Make sure that you have `wrangler@3.3.0` or later [installed](/workers/wrangler/install-and-update/).
+1. Create a Worker to serve as your Outbound Worker.
 
-<WranglerConfig>
+2. Add the Outbound Worker configuration to your [dispatch namespace](/cloudflare-for-platforms/workers-for-platforms/configuration/dynamic-dispatch/) binding. Optionally, list variable names under `parameters` to pass data from your dynamic dispatch Worker to the Outbound Worker.
 
-```jsonc
-{
-	"dispatch_namespaces": [
-		{
-			"binding": "dispatcher",
-			"namespace": "<NAMESPACE_NAME>",
-			"outbound": {
-				"service": "<SERVICE_NAME>",
-				"parameters": [
-					"params_object"
-				]
+	<CliVariants>
+	<CliVariant cli="wrangler">
+
+	Add `outbound` to the `dispatch_namespaces` entry in your [Wrangler configuration file](/workers/wrangler/configuration/). Make sure that you have `wrangler@3.3.0` or later [installed](/workers/wrangler/install-and-update/).
+
+	<WranglerConfig>
+
+	```jsonc
+	{
+		"dispatch_namespaces": [
+			{
+				"binding": "dispatcher",
+				"namespace": "<NAMESPACE_NAME>",
+				"outbound": {
+					"service": "<SERVICE_NAME>",
+					"parameters": [
+						"params_object"
+					]
+				}
 			}
-		}
-	]
-}
-```
+		]
+	}
+	```
 
-</WranglerConfig>
+	</WranglerConfig>
 
-3. Edit your dynamic dispatch Worker to call the Outbound Worker and declare variables to pass on `dispatcher.get()`.
+	</CliVariant>
+	<CliVariant cli="cf">
 
-```js
-export default {
-	async fetch(request, env) {
-		try {
-			// parse the URL, read the subdomain
-			let workerName = new URL(request.url).host.split(".")[0];
+	Add `outbound` to `bindings.dispatchNamespace()` in [`cloudflare.config.ts`](/cf/projects/cloudflare-config/):
 
-			let context_from_dispatcher = {
-				customer_name: workerName,
-				url: request.url,
-			};
+	```ts title="cloudflare.config.ts"
+	import { bindings, defineConfig } from "cf/config";
+	import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
 
-			let userWorker = env.dispatcher.get(
-				workerName,
-				{},
-				{
-					// outbound arguments. object name must match parameters in the binding
+	export default defineConfig({
+		worker: {
+			name: "dispatch-worker",
+			entrypoint,
+			compatibilityDate: "<COMPATIBILITY_DATE>",
+			env: {
+				dispatcher: bindings.dispatchNamespace({
+					namespace: "<NAMESPACE_NAME>",
 					outbound: {
-						params_object: context_from_dispatcher,
+						worker: "<WORKER_NAME>",
+						parameters: ["params_object"],
 					},
-				},
-			);
-			return await userWorker.fetch(request);
-		} catch (e) {
-			if (e.message.startsWith("Worker not found")) {
-				// we tried to get a worker that doesn't exist in our dispatch namespace
-				return new Response("", { status: 404 });
-			}
-			return new Response(e.message, { status: 500 });
-		}
-	},
-};
-```
-
-4. The Outbound Worker will now be invoked on any global `fetch()` requests from a user Worker. The user Worker will trigger a [FetchEvent](/workers/runtime-apis/handlers/fetch/) on the Outbound Worker. The variables declared in the binding can be accessed in the Outbound Worker through `env.<VAR_NAME>`.
-
-The following is an example of an Outbound Worker that logs the fetch request from user Worker and creates a JWT if the fetch request matches `api.example.com`.
-
-```js
-export default {
-	// this event is fired when the dispatched Workers make a subrequest
-	async fetch(request, env, ctx) {
-		// env contains the values we set in `dispatcher.get()`
-		const customer_name = env.customer_name;
-		const original_url = env.url;
-
-		// log the request
-		ctx.waitUntil(
-			fetch("https://logs.example.com", {
-				method: "POST",
-				body: JSON.stringify({
-					customer_name,
-					original_url,
 				}),
-			}),
-		);
+			},
+		},
+	});
+	```
 
-		const url = new URL(original_url);
-		if (url.host === "api.example.com") {
-			// pre-auth requests to our API
-			const jwt = make_jwt_for_customer(customer_name);
+	</CliVariant>
+	</CliVariants>
 
-			let headers = new Headers(request.headers);
-			headers.set("Authorization", `Bearer ${jwt}`);
+3. Edit your dynamic dispatch Worker to pass variables on `dispatcher.get()`:
 
-			// clone the request to set new headers using existing body
-			let new_request = new Request(request, { headers });
+	<TypeScriptExample filename="dispatcher/src/index.ts">
 
-			return fetch(new_request);
-		}
+	```ts
+	export default {
+		async fetch(request, env): Promise<Response> {
+			try {
+				// parse the URL, read the subdomain
+				const workerName = new URL(request.url).host.split(".")[0];
 
-		return fetch(request);
-	},
-};
-```
+				const context_from_dispatcher = {
+					customer_name: workerName,
+					url: request.url,
+				};
+
+				const userWorker = env.dispatcher.get(
+					workerName,
+					{},
+					{
+						// outbound arguments. object name must match parameters in the binding
+						outbound: {
+							params_object: context_from_dispatcher,
+						},
+					},
+				);
+				return await userWorker.fetch(request);
+			} catch (e) {
+				const message = e instanceof Error ? e.message : String(e);
+				if (message.startsWith("Worker not found")) {
+					// we tried to get a worker that does not exist in our dispatch namespace
+					return new Response("", { status: 404 });
+				}
+				return new Response(message, { status: 500 });
+			}
+		},
+	} satisfies ExportedHandler<Cloudflare.Env>;
+	```
+
+	</TypeScriptExample>
+
+4. The Outbound Worker is now invoked on any global `fetch()` request from a user Worker, triggering a [FetchEvent](/workers/runtime-apis/handlers/fetch/) on the Outbound Worker. Access the declared parameter in the Outbound Worker through `env.<VAR_NAME>`.
+
+	The following example shows an Outbound Worker that logs the fetch request from a user Worker and attaches a JWT when the request targets `api.example.com`:
+
+	<TypeScriptExample filename="outbound-worker/src/index.ts">
+
+	```ts
+	interface Env {
+		params_object: {
+			customer_name: string;
+			url: string;
+		};
+	}
+
+	export default {
+		// this event is fired when the dispatched Workers make a subrequest
+		async fetch(request, env, ctx): Promise<Response> {
+			// env.params_object contains the values set in `dispatcher.get()`
+			const { customer_name, url: original_url } = env.params_object;
+
+			// log the request
+			ctx.waitUntil(
+				fetch("https://logs.example.com", {
+					method: "POST",
+					body: JSON.stringify({
+						customer_name,
+						original_url,
+					}),
+				}),
+			);
+
+			const url = new URL(original_url);
+			if (url.host === "api.example.com") {
+				// pre-auth requests to our API
+				const jwt = make_jwt_for_customer(customer_name);
+
+				const headers = new Headers(request.headers);
+				headers.set("Authorization", `Bearer ${jwt}`);
+
+				// clone the request to set new headers using existing body
+				const new_request = new Request(request, { headers });
+
+				return fetch(new_request);
+			}
+
+			return fetch(request);
+		},
+	} satisfies ExportedHandler<Env>;
+	```
+
+	</TypeScriptExample>
+
+</Steps>
 
 ## Requests that Outbound Workers do not intercept
 
