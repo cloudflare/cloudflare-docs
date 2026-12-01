@@ -8,11 +8,13 @@ products:
 ---
 
 import {
-	Tabs,
-	TabItem,
-	WranglerConfig,
 	CliVariant,
 	CliVariants,
+	PackageManagers,
+	TabItem,
+	Tabs,
+	TypeScriptExample,
+	WranglerConfig,
 } from "~/components";
 
 This example demonstrates how to access a private S3 bucket that is not exposed to the public internet. In this guide, we will configure a Workers VPC Service for an internal S3-compatible storage service, create a Worker that makes requests to that bucket, and deploy the Worker to validate our changes.
@@ -164,14 +166,30 @@ curl -i https://your-bucket-name.s3.us-west-2.amazonaws.com/test-file.txt
 
 ## 4. Configure your Worker
 
-Update your Wrangler configuration file:
+Update your Worker configuration file:
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "private-s3-gateway",
+		entrypoint,
+		compatibilityDate: "$today",
+		env: {
+			S3_STORAGE: bindings.vpcService({
+				id: "<YOUR_SERVICE_ID>",
+			}),
+		},
+	},
+});`}
+>
 ```jsonc
 {
 	"$schema": "./node_modules/wrangler/config-schema.json",
 	"name": "private-s3-gateway",
-	"main": "src/index.js",
+	"main": "src/index.ts",
 	"upload_source_maps": true,
 	"compatibility_date": "$today",
 	"vpc_services": [
@@ -186,14 +204,17 @@ Update your Wrangler configuration file:
 
 ## 5. Implement the Worker
 
-In your Workers code, use the Workers VPC Service binding in order to send requests to the service:
+In your Workers code, use the Workers VPC Service binding to send requests to the service:
 
-```js title="index.js"
+<TypeScriptExample filename="src/index.ts">
+```ts
 export default {
-	async fetch(request, env, ctx) {
+	async fetch(request, env, ctx): Promise<Response> {
 		try {
 			// Fetch a file from the private S3 bucket via VPC endpoint
-			const response = await env.S3_STORAGE.fetch("https://s3.us-west-2.amazonaws.com/my-bucket/data.json");
+			const response = await env.S3_STORAGE.fetch(
+				"https://s3.us-west-2.amazonaws.com/my-bucket/data.json",
+			);
 
 			// Use the response from S3 to perform more logic in Workers, before returning the final response
 			return response;
@@ -201,18 +222,22 @@ export default {
 			return new Response("Storage unavailable", { status: 503 });
 		}
 	},
-};
+} satisfies ExportedHandler<Env>;
 ```
+</TypeScriptExample>
 
 This guide demonstrates how you could access private object storage from your Workers. You could use Workers VPC Services to fetch files directly and manipulate the responses to enable you to build more full-stack and backend functionality on Workers.
 
 ## 6. Deploy and test
 
-Now, you can deploy and test your Worker that you have created:
+Deploy and test your Worker:
 
-```bash
-npx wrangler deploy
-```
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="deploy"
+	cfCommand="cf deploy"
+/>
 
 ```bash
 # Test GET request
