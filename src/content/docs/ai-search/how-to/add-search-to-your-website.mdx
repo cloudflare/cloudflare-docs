@@ -10,11 +10,13 @@ products:
 ---
 
 import {
-	Render,
+	CliVariant,
+	CliVariants,
 	DashButton,
-	Steps,
-	PackageManagers,
 	LinkCard,
+	PackageManagers,
+	Render,
+	Steps,
 } from "~/components";
 
 This tutorial creates an AI Search instance that indexes your website, then adds a working search bar, chat bubble, and search modal to your site's frontend. It uses the [UI snippets](/ai-search/configuration/retrieval/public-endpoint/embed-search-snippets/), pre-built web components that connect to your instance's public endpoint, so you add search with only a few lines of frontend code.
@@ -31,26 +33,46 @@ This tutorial adds search to an existing React app. If you are starting a new pr
 
 ## 1. Create an AI Search instance
 
-Create an instance with the [Wrangler CLI](/ai-search/cli-commands/). To index a website you own, connect it as a data source so AI Search crawls and indexes it automatically:
+Create an instance from the [command line](/ai-search/cli-commands/). To index a website you own, connect it as a data source so AI Search crawls and indexes it automatically:
 
 <PackageManagers
 	type="exec"
 	pkg="wrangler"
 	args="ai-search create my-search --type web-crawler --source <YOUR_DOMAIN>"
+	cfCommand="cf ai-search create my-search --type web-crawler --source <YOUR_DOMAIN>"
 />
 
-Replace `<YOUR_DOMAIN>` with a domain [onboarded to your Cloudflare account](/ai-search/configuration/data-source/website/). To create an instance without a data source and upload files yourself instead, run `npx wrangler ai-search create my-search --type builtin` and add content from the [dashboard](/ai-search/get-started/dashboard/#upload-content).
+Replace `<YOUR_DOMAIN>` with a domain [onboarded to your Cloudflare account](/ai-search/configuration/data-source/website/).
+
+<CliVariants>
+<CliVariant cli="wrangler">
+
+To create an instance without a data source and upload files yourself instead, run `npx wrangler ai-search create my-search --type builtin` and add content from the [dashboard](/ai-search/get-started/dashboard/#upload-content).
+
+</CliVariant>
+<CliVariant cli="cf">
+
+To create an instance without a data source and upload files yourself instead, run `cf ai-search create my-search` and upload content with `cf ai-search items upload my-search --file <PATH>` or from the [dashboard](/ai-search/get-started/dashboard/#upload-content).
+
+</CliVariant>
+</CliVariants>
 
 Check indexing progress:
 
-<PackageManagers type="exec" pkg="wrangler" args="ai-search stats my-search" />
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="ai-search stats my-search"
+	cfCommand="cf ai-search stats my-search"
+/>
 
-Once indexing completes, you can test a query from the command line:
+Once indexing completes, test a query from the command line:
 
 <PackageManagers
 	type="exec"
 	pkg="wrangler"
 	args="ai-search search my-search --query 'What is this site about?'"
+	cfCommand="cf ai-search search my-search 'What is this site about?'"
 />
 
 ## 2. Enable the public endpoint
@@ -176,7 +198,7 @@ The snippets work anywhere your site is served. When you deploy your site to its
 />
 
 <LinkCard
-	title="Wrangler commands"
+	title="CLI commands"
 	href="/ai-search/cli-commands/"
 	description="Manage AI Search instances from the command line."
 />
