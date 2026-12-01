@@ -223,7 +223,7 @@ Send a `POST` request to the Worker Loader with a tenant ID header and a JSON pa
 <CliVariants>
 <CliVariant cli="wrangler">
 
-```bash
+```sh
 curl -X POST http://localhost:8787/ \
   -H "x-tenant-id: tenant-42" \
   -H "Content-Type: application/json" \
@@ -250,7 +250,7 @@ Use the instance ID returned from the previous request to check the Workflow sta
 <CliVariants>
 <CliVariant cli="wrangler">
 
-```bash
+```sh
 curl "http://localhost:8787/api/status?instanceId=YOUR_INSTANCE_ID"
 ```
 
