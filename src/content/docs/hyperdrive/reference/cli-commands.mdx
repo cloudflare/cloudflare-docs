@@ -21,7 +21,9 @@ import {
 The following [Cloudflare CLI (`cf`)](/cf/) commands create and manage Hyperdrive configurations in your Cloudflare account.
 
 :::note
-`cf hyperdrive create` and `cf hyperdrive replace` accept individual origin flags (`--origin-scheme`, `--origin-host`, `--origin-port`, `--origin-database`, `--origin-user`, and `--origin-password`) instead of a single connection string flag. Use `cf hyperdrive edit` (`PATCH`) to update caching settings, mTLS certificates, name, or `--origin-connection-limit` without resending origin credentials, and `cf hyperdrive replace` (`PUT`) to replace origin connection details.
+`cf hyperdrive create` and `cf hyperdrive replace` accept individual origin flags (`--origin-scheme`, `--origin-host`, `--origin-port`, `--origin-database`, `--origin-user`, and `--origin-password`) instead of a single connection string flag. `cf hyperdrive create` does not accept caching flags: use `cf hyperdrive edit` (`PATCH`) after creation to update caching settings, mTLS certificates, name, or `--origin-connection-limit` without resending origin credentials, and `cf hyperdrive replace` (`PUT`) to replace origin connection details.
+
+`cf hyperdrive` commands operate on remote Cloudflare resources only (`--local` is not supported). For local development, configure `dev.connectionString` or `CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_<BINDING_NAME>` as described in [Local development](/hyperdrive/configuration/local-development/).
 :::
 
 <CfNamespace namespace="hyperdrive" />
