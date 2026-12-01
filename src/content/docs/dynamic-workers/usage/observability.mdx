@@ -8,7 +8,7 @@ products:
   - dynamic-workers
 ---
 
-import { WranglerConfig } from "~/components";
+import { PackageManagers, WranglerConfig } from "~/components";
 
 Dynamic Workers capture logs from `console.log()` calls, exceptions, and request metadata during execution. To access these logs, attach a [Tail Worker](/workers/observability/logs/tail-workers/), a callback that runs after the Dynamic Worker finishes and passes along all the logs, exceptions, and metadata it collected.
 
@@ -31,9 +31,27 @@ Tail Workers run asynchronously after the Dynamic Worker has already sent its re
 
 ### Enable Workers Logs on the loader Worker
 
-Turn on [Workers Logs](/workers/observability/logs/workers-logs/) by adding the `observability` setting to the loader Worker's Wrangler configuration. Workers Logs only captures log output from the loader Worker itself. Dynamic Workers are separate, so their `console.log()` calls are not included automatically. To get Dynamic Worker logs into Workers Logs, define a Tail Worker that receives logs from the Dynamic Worker and writes them into the loader Worker's Workers Logs.
+Turn on [Workers Logs](/workers/observability/logs/workers-logs/) by adding the `observability` setting to the loader Worker's configuration ([`cloudflare.config.ts`](/cf/projects/cloudflare-config/) or your [Wrangler configuration file](/workers/wrangler/configuration/)). Workers Logs only captures log output from the loader Worker itself. Dynamic Workers are separate, so their `console.log()` calls are not included automatically. To get Dynamic Worker logs into Workers Logs, define a Tail Worker that receives logs from the Dynamic Worker and writes them into the loader Worker's Workers Logs.
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "my-loader",
+		entrypoint,
+		compatibilityDate: "$today",
+		env: {
+			LOADER: bindings.workerLoader(),
+		},
+		observability: {
+			enabled: true,
+			headSamplingRate: 1,
+		},
+	},
+});`}
+>
 
 ```toml
 [observability]
@@ -97,6 +115,17 @@ const worker = env.LOADER.get(workerId, () => ({
 
 return worker.getEntrypoint().fetch(request);
 ```
+
+### Stream live logs
+
+After deploying the loader Worker with Workers Logs turned on (`observability.enabled`), stream live logs from the loader Worker and its `DynamicWorkerTail` handler in your terminal:
+
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="tail my-loader"
+	cfCommand="cf observability tail --worker my-loader"
+/>
 
 ## Return logs in real time
 
