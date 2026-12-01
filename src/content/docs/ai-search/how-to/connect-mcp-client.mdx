@@ -9,7 +9,15 @@ products:
   - ai-search
 ---
 
-import { Render, DashButton, Steps, LinkCard } from "~/components";
+import {
+	CliVariant,
+	CliVariants,
+	DashButton,
+	LinkCard,
+	PackageManagers,
+	Render,
+	Steps,
+} from "~/components";
 
 Every AI Search instance can expose a built-in [Model Context Protocol (MCP)](https://modelcontextprotocol.io/) endpoint. The endpoint provides a `search` tool over your indexed content, so any MCP client or agent, such as an AI assistant or IDE, can search your knowledge base without any code.
 
@@ -25,19 +33,38 @@ To index a website, you also need a domain [onboarded to your Cloudflare account
 
 If you already have an instance with indexed content, skip to [step 2](#2-enable-the-mcp-endpoint).
 
-Create an instance with the [Wrangler CLI](/ai-search/cli-commands/). This example indexes a documentation site, using the Cloudflare Developer Docs at `developers.cloudflare.com`, so an assistant can answer questions from it. Connect the site as a [website data source](/ai-search/configuration/data-source/website/) so AI Search crawls and indexes it automatically:
+Create an instance from the [command line](/ai-search/cli-commands/). This example indexes a documentation site, using the Cloudflare Developer Docs at `developers.cloudflare.com`, so an assistant can answer questions from it. Connect the site as a [website data source](/ai-search/configuration/data-source/website/) so AI Search crawls and indexes it automatically:
 
-```sh
-npx wrangler ai-search create docs-search --type web-crawler --source developers.cloudflare.com
-```
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="ai-search create docs-search --type web-crawler --source developers.cloudflare.com"
+	cfCommand="cf ai-search create docs-search --type web-crawler --source developers.cloudflare.com"
+/>
 
-Replace `developers.cloudflare.com` with a domain you have [onboarded to your Cloudflare account](/fundamentals/manage-domains/add-site/), since you can only crawl sites you own. To index content without crawling a site, run `npx wrangler ai-search create docs-search --type builtin` and upload files to [built-in storage](/ai-search/configuration/data-source/built-in-storage/) instead.
+Replace `developers.cloudflare.com` with a domain you have [onboarded to your Cloudflare account](/fundamentals/manage-domains/add-site/), since you can only crawl sites you own.
+
+<CliVariants>
+<CliVariant cli="wrangler">
+
+To index content without crawling a site, run `npx wrangler ai-search create docs-search --type builtin` and upload files to [built-in storage](/ai-search/configuration/data-source/built-in-storage/) instead.
+
+</CliVariant>
+<CliVariant cli="cf">
+
+To index content without crawling a site, run `cf ai-search create docs-search` and upload files to [built-in storage](/ai-search/configuration/data-source/built-in-storage/) with `cf ai-search items upload docs-search --file <PATH>` or from the dashboard.
+
+</CliVariant>
+</CliVariants>
 
 Check indexing progress:
 
-```sh
-npx wrangler ai-search stats docs-search
-```
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="ai-search stats docs-search"
+	cfCommand="cf ai-search stats docs-search"
+/>
 
 Once indexing completes, your instance has content to expose over MCP.
 
