@@ -8,7 +8,7 @@ products:
   - artifacts
 ---
 
-import { WranglerConfig } from "~/components";
+import { CliVariant, CliVariants, WranglerConfig } from "~/components";
 
 Artifacts uses a different authentication path for each interface. Choose auth based on how your code reaches the repo.
 
@@ -18,7 +18,8 @@ Review [Namespaces](/artifacts/concepts/namespaces/) first, then use one namespa
 
 | Interface | Authenticate with | Permissions or scopes | Use for |
 | --- | --- | --- | --- |
-| Workers binding | Configured `artifacts` binding | Local simulation needs no Cloudflare credentials. Remote development and deployment require Wrangler authentication. | Worker code that calls `env.ARTIFACTS` |
+| Workers binding | Configured `artifacts` binding | Local simulation needs no Cloudflare credentials. Remote development and deployment require Cloudflare CLI (`cf`) or Wrangler authentication. | Worker code that calls `env.ARTIFACTS` |
+| Cloudflare CLI (`cf`) | `cf auth login` or `CLOUDFLARE_API_TOKEN` | **Artifacts** > **Read** for read commands and **Artifacts** > **Edit** for write commands. | Control-plane CLI operations |
 | REST API | Cloudflare API token in `Authorization: Bearer ...` | **Artifacts** > **Read** for read routes and **Artifacts** > **Edit** for write routes. | Control-plane HTTP requests |
 | Git protocol | Repo-scoped Artifacts token | `read` for clone, fetch, and pull. `write` for push. | Standard Git over HTTPS |
 
@@ -26,11 +27,27 @@ Cloudflare API tokens authenticate control-plane access. Repo-scoped Artifacts t
 
 ## Authenticate the Workers binding
 
-The Workers binding uses the `artifacts` binding you configure in Wrangler. Your Worker code does not pass a token when it calls `env.ARTIFACTS`.
+The Workers binding uses the `artifacts` binding in your Worker configuration. Your Worker code does not pass a token when it calls `env.ARTIFACTS`.
 
-Add the binding in your Wrangler config:
+Add the binding in your Worker configuration:
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`
+import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "artifacts-worker",
+		entrypoint,
+		compatibilityDate: "$today",
+		env: {
+			ARTIFACTS: bindings.artifacts({ namespace: "default" }),
+		},
+	},
+});
+`}
+>
 
 ```toml title="wrangler.toml"
 name = "artifacts-worker"
@@ -45,7 +62,18 @@ namespace = "default"
 
 </WranglerConfig>
 
+<CliVariants>
+<CliVariant cli="wrangler">
+
 At runtime, deployed Workers use the configured binding directly. `wrangler dev` with a local Artifacts binding does not require Cloudflare credentials. To deploy or use `remote = true` during development, authenticate Wrangler. For OAuth authentication, refer to [`wrangler login`](/workers/wrangler/commands/general/#login). For CI or headless environments, refer to [Running Wrangler in CI/CD](/workers/ci-cd/). For the local Git prerequisite, refer to [Local development](/artifacts/guides/local-development/).
+
+</CliVariant>
+<CliVariant cli="cf">
+
+At runtime, deployed Workers use the configured binding directly. `cf dev` with a local Artifacts binding does not require Cloudflare credentials. To deploy or use `dev: { remote: true }` during development, sign in with `cf auth login` or set `CLOUDFLARE_API_TOKEN`. For details, refer to [Sign in](/cf/get-started/#sign-in) and [Use cf in CI](/cf/ci/). For the local Git prerequisite, refer to [Local development](/artifacts/guides/local-development/).
+
+</CliVariant>
+</CliVariants>
 
 ## Authenticate the REST API
 
