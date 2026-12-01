@@ -7,7 +7,7 @@ publish_future_dated_entry: true
 
 AI Gateway now supports multi-provider routing. When it is on, a request for a model can go to any provider that serves that model. For example, a request for a Claude model can go to Anthropic or to Google Vertex AI.
 
-Multi-provider routing is on by default for new gateways. Existing gateways keep using the providers they use today until you turn the setting on.
+Starting December 9, 2026, multi-provider routing is on by default for new gateways. Gateways created before then keep using the providers they use today until you turn the setting on.
 
 To turn on multi-provider routing for an existing gateway, go to your gateway's **Settings** and turn on **Multi-Provider Routing**. To use the API, set `multiprovider_enabled` to `true` in the request body of a [`PUT` request to update the gateway](/api/resources/ai_gateway/methods/update/):
 
