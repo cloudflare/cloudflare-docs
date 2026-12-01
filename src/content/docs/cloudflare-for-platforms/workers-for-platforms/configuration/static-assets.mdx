@@ -327,11 +327,15 @@ Run `cf deploy` with `--dispatch-namespace` to build and upload both your Worker
 cf deploy --dispatch-namespace <NAMESPACE_NAME>
 ```
 
-`cf deploy` names the user Worker after `worker.name` in `cloudflare.config.ts`. For an assets-only static site with no Worker entrypoint, pass the built directory directly:
+`cf deploy` names the user Worker after `worker.name` in `cloudflare.config.ts`.
+
+For an assets-only static site with no Worker entrypoint (where `cloudflare.config.ts` omits `entrypoint`, or no `cloudflare.config.ts` exists), pass the built directory directly:
 
 ```sh
 cf deploy ./public --dispatch-namespace <NAMESPACE_NAME>
 ```
+
+When `cloudflare.config.ts` is omitted, `cf` names the user Worker after `name` in `package.json`, or after the project directory. If `cloudflare.config.ts` configures `entrypoint`, omit the directory argument so `cf` builds both the Worker and its static assets. For more information, refer to [Deploy a static assets directory](/cf/projects/#deploy-a-static-assets-directory).
 
 </CliVariant>
 </CliVariants>
