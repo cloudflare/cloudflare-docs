@@ -11,11 +11,13 @@ products:
 ---
 
 import {
-	Render,
-	PackageManagers,
-	WranglerConfig,
-	TypeScriptExample,
+	CliVariant,
+	CliVariants,
 	LinkCard,
+	PackageManagers,
+	Render,
+	TypeScriptExample,
+	WranglerConfig,
 } from "~/components";
 
 AI Search can query several instances in one request, merge the results, and tag each result with the instance it came from. This guide uses that to search two knowledge bases together: a shared **general** knowledge base that every user can search, plus a **tenant-specific** knowledge base that holds one customer's private content. A single query returns relevant content from both.
@@ -31,6 +33,9 @@ Keeping each tenant's content in its own instance is the recommended way to isol
 The instances you search across must belong to the same [namespace](/ai-search/concepts/namespaces/). This guide creates them for you.
 
 ## 1. Create a Worker project
+
+<CliVariants>
+<CliVariant cli="wrangler">
 
 Create a new Worker project using the `create-cloudflare` CLI (C3). [C3](https://github.com/cloudflare/workers-sdk/tree/main/packages/create-cloudflare) is a command-line tool designed to help you set up and deploy new applications to Cloudflare.
 
@@ -51,17 +56,46 @@ Create a new project named `multi-source-search` by running:
 	}}
 />
 
+</CliVariant>
+<CliVariant cli="cf">
+
+Create a new Worker project named `multi-source-search` using the [Cloudflare CLI (`cf`)](/cf/get-started/first-worker/):
+
+```sh
+cf init multi-source-search
+```
+
+</CliVariant>
+</CliVariants>
+
 Go to your application directory:
 
 ```sh
 cd multi-source-search
 ```
 
-## 2. Configure Wrangler
+## 2. Configure bindings
 
-Add an [AI Search namespace binding](/ai-search/concepts/namespaces/) to your [Wrangler configuration file](/workers/wrangler/configuration/). Searching across instances is a method on the namespace binding, so a single binding can reach every instance in the namespace.
+Add an [AI Search namespace binding](/ai-search/concepts/namespaces/) to your Worker configuration file ([`cloudflare.config.ts`](/cf/projects/cloudflare-config/) or your [Wrangler configuration file](/workers/wrangler/configuration/)). Searching across instances is a method on the namespace binding, so a single binding can reach every instance in the namespace.
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "multi-source-search",
+		entrypoint,
+		compatibilityDate: "$today",
+		env: {
+			AI_SEARCH: bindings.aiSearchNamespace({
+				namespace: "default",
+				dev: { remote: true },
+			}),
+		},
+	},
+});`}
+>
 
 ```toml
 name = "multi-source-search"
@@ -77,7 +111,7 @@ remote = true
 
 </WranglerConfig>
 
-The `remote` option lets `wrangler dev` proxy requests to your deployed instances, since AI Search does not run locally.
+Enabling the remote option lets your local development server proxy requests to your deployed instances, since AI Search does not run locally.
 
 ## 3. Add the Worker code
 
@@ -185,6 +219,9 @@ If one instance fails, for example because the ID does not exist, the others sti
 
 ## 4. Run it
 
+<CliVariants>
+<CliVariant cli="wrangler">
+
 Start a local development server:
 
 ```sh
@@ -196,6 +233,24 @@ Send a request with a tenant header and a query. The first request takes a momen
 ```sh
 curl "http://localhost:8787/?q=support+hours+and+my+plan" -H "x-tenant-id: acme"
 ```
+
+</CliVariant>
+<CliVariant cli="cf">
+
+Start a local development server:
+
+```sh
+cf dev
+```
+
+Send a request with a tenant header and a query. The first request takes a moment because it creates and seeds the instances:
+
+```sh
+curl "http://localhost:5173/?q=support+hours+and+my+plan" -H "x-tenant-id: acme"
+```
+
+</CliVariant>
+</CliVariants>
 
 The response separates results from the shared instance and the tenant instance:
 
@@ -241,10 +296,24 @@ The response also includes the retrieved `chunks` (each tagged with its `instanc
 
 Log in with your Cloudflare account, then deploy your Worker:
 
+<CliVariants>
+<CliVariant cli="wrangler">
+
 ```sh
 npx wrangler login
 npx wrangler deploy
 ```
+
+</CliVariant>
+<CliVariant cli="cf">
+
+```sh
+cf auth login
+cf deploy
+```
+
+</CliVariant>
+</CliVariants>
 
 ## Next steps
 
