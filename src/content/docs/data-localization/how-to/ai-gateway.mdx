@@ -1,0 +1,76 @@
+---
+title: AI Gateway
+pcx_content_type: how-to
+description: Use AI Gateway with the Data Localization Suite to control where prompts and responses are stored and exported.
+products:
+  - data-localization
+  - ai-gateway
+tags:
+  - Logging
+sidebar:
+  order: 9
+---
+
+import { DashButton, Steps } from "~/components";
+
+The following sections describe how to use AI Gateway with the Data Localization Suite, and how to stop AI Gateway from storing or exporting prompts and responses.
+
+AI Gateway is not compatible with Regional Services or Geo Key Manager. It is compatible with [Customer Metadata Boundary](/data-localization/metadata-boundary/) for analytics.
+
+## Customer Metadata Boundary
+
+With Customer Metadata Boundary set to US or EU, [AI Gateway analytics](/ai-gateway/observability/analytics/) are stored in the selected region. Customer Metadata Boundary does not localize AI Gateway logs. The [AI Gateway Events](/data-localization/metadata-boundary/logpush-datasets/) Logpush dataset respects the boundary.
+
+Jurisdictional restrictions for AI Gateway log storage are not supported yet. All other AI Gateway features are available in every Customer Metadata Boundary region.
+
+## Turn off prompt and response storage
+
+Customers with privacy-sensitive workloads can turn off each feature that stores or exports prompts and responses. These steps are optional, and they reduce the detail available when you troubleshoot requests.
+
+### Turn off logs
+
+Logs are the primary place AI Gateway stores prompts and responses. Turning logs off for a gateway is the same as sending [`cf-aig-collect-log: false`](/ai-gateway/observability/logging/#collect-logs-cf-aig-collect-log) on every request.
+
+<Steps>
+
+1. In the Cloudflare dashboard, go to the **AI Gateway** page.
+
+   <DashButton url="/?to=/:account/ai/ai-gateway" />
+
+2. Select your gateway, then select **Settings**.
+3. Turn **Logs** off.
+
+</Steps>
+
+A request that sends `cf-aig-collect-log: true` overrides the gateway setting. Make sure your clients do not send this header.
+
+### Remove OpenTelemetry exporters
+
+[OpenTelemetry](/ai-gateway/observability/otel-integration/) exports prompts and completions to the collector you configure. This export is independent of log storage. To stop it, remove all OpenTelemetry exporters from the gateway settings.
+
+To keep metadata in OpenTelemetry but remove prompts and completions, send [`cf-aig-collect-log-payload: false`](/ai-gateway/observability/logging/#collect-log-payload-cf-aig-collect-log-payload) with requests. The model, provider, token counts, cost, and `cf-aig-metadata` fields are still exported. Custom metadata is exported with each span, so add only the values you need for correlation.
+
+### Keep caching off
+
+Caching is disabled by default. When caching is on, AI Gateway [stores responses](/ai-gateway/features/caching/) and serves them to identical requests. Do not set a cache TTL, and do not send `cf-aig-cache-key` or `cf-aig-cache-ttl` with requests.
+
+### Turn off Logpush or export to your region
+
+The [AI Gateway Events](/data-localization/metadata-boundary/logpush-datasets/) Logpush dataset exports request and response bodies when a job for it runs. This is separate from the gateway **Logs** setting, so turning logs off does not stop it. Turn the job off, or send it to a destination in your region.
+
+Exported logs are [encrypted before export](/ai-gateway/observability/logging/logpush/#how-logs-are-encrypted), and only you can decrypt them.
+
+## Data that is still stored
+
+These controls do not remove all data. AI Gateway still stores the following:
+
+- **Analytics:** One request-level row for each request, with model, provider, token counts, cost, and status. No prompts or responses. Used for the Analytics tab and for billing.
+- **Rejected requests:** A metadata-only log entry for requests the gateway rejects, such as rate limits, spend limits, insufficient balance, and Bring Your Own Keys (BYOK) configuration errors. Custom metadata is removed.
+- **Unified Billing:** An additional metadata-only log entry and billing records for the charge. No prompts or responses.
+
+## Data processed by the model provider
+
+AI Gateway forwards prompts to the model provider, which processes them under its own data policy.
+
+- With Unified Billing, you can turn on [Zero Data Retention (ZDR)](/ai-gateway/features/unified-billing/#zero-data-retention-zdr) in the gateway settings, or send `cf-aig-zdr: true` with a request. Support varies by model. Check the [model catalog](/ai/models/) before you rely on it.
+- With BYOK, retention depends on your agreement with the provider.
