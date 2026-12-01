@@ -11,7 +11,16 @@ products:
   - browser-run
 ---
 
-import { GlossaryTooltip, Render, DashButton, Steps, Tabs, TabItem } from "~/components";
+import {
+	CliVariant,
+	CliVariants,
+	DashButton,
+	GlossaryTooltip,
+	Render,
+	Steps,
+	TabItem,
+	Tabs,
+} from "~/components";
 
 Below you will find answers to our most commonly asked questions about Browser Run (formerly Browser Rendering).
 
@@ -93,7 +102,7 @@ Browser sessions open on Cloudflare's global network, close to the incoming requ
 
 ### Does local development support all Browser Run features?
 
-Wrangler uses local Chrome for Browser Run. On first use, Wrangler downloads Chrome if it is not already cached. For offline tests, run a browser test once while online and reuse the cache, or mock the binding.
+Local development (`cf dev` and `wrangler dev`) uses local Chrome for Browser Run. On first use, the local runtime downloads Chrome if it is not already cached. For offline tests, run a browser test once while online and reuse the cache, or mock the binding.
 
 Local development has the following limitations:
 
@@ -102,9 +111,22 @@ Local development has the following limitations:
 
 You can also run Chrome in visible (headful) mode during local development to visually debug your automation scripts (experimental). Set the `X_BROWSER_HEADFUL` environment variable before starting your dev server:
 
+<CliVariants>
+<CliVariant cli="wrangler">
+
 ```sh
 X_BROWSER_HEADFUL=true npx wrangler dev
 ```
+
+</CliVariant>
+<CliVariant cli="cf">
+
+```sh
+X_BROWSER_HEADFUL=true cf dev
+```
+
+</CliVariant>
+</CliVariants>
 
 <Render file="remote-binding-note" product="workers" />
 
