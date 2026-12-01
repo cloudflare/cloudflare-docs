@@ -22,9 +22,23 @@ Install the Agents SDK and Pi AI. `createAI` needs `@earendil-works/pi-ai@~1.6.1
 
 <PackageManagers pkg="agents @earendil-works/pi-ai" />
 
-Add the `AI` binding to your Wrangler configuration:
+Add the `AI` binding to your Worker configuration file:
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "my-worker",
+		entrypoint,
+		compatibilityDate: "$today",
+		env: {
+			AI: bindings.ai(),
+		},
+	},
+});`}
+>
 
 ```jsonc
 {
