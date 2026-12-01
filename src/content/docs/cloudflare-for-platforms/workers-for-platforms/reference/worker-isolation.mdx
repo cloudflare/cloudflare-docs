@@ -33,18 +33,27 @@ In trusted mode:
 In trusted mode, Workers can potentially access cached responses from other Workers in the namespace. Only enable this if you control all Worker code or have appropriate cache key isolation strategies.
 ::: 
 
-To convert a namespace from untrusted to trusted:
+To create a new dispatch namespace in trusted mode with the [Cloudflare CLI (`cf`)](/cf/):
+
+```sh
+cf workers-for-platforms dispatch-namespaces create \
+  --name <NAMESPACE_NAME> \
+  --trusted-workers
+```
+
+To convert an existing namespace from untrusted to trusted, use the Cloudflare API:
+
 ```bash
-curl -X PUT "https://api.cloudflare.com/client/v4/accounts/{account_id}/workers/dispatch/namespaces/{namespace_name}" \
-  -H "Authorization: Bearer {api_token}" \
+curl -X PUT "https://api.cloudflare.com/client/v4/accounts/$ACCOUNT_ID/workers/dispatch/namespaces/$NAMESPACE_NAME" \
+  -H "Authorization: Bearer $API_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{
-    "name": "{namespace_name}",
+    "name": "<NAMESPACE_NAME>",
     "trusted_workers": true
   }'
-  ```
+```
 
-If you enable trusted mode for a namespace that already has deployed Workers, you'll need to redeploy those Workers for the `request.cf` object to become available. Any new Workers you deploy after enabling trusted mode will automatically have access to it. 
+If you turn on trusted mode for a namespace that already has deployed Workers, redeploy those Workers for the `request.cf` object to become available. Any new Workers you deploy after enabling trusted mode automatically have access to it.
 
 ### Maintaining cache isolation in trusted mode
 If you need access to `request.cf` but want to maintain cache isolation between customers, use customer-specific [cache keys](/workers/examples/cache-using-fetch/#custom-cache-keys) or the [Cache API](/workers/examples/cache-api/) with isolated keys. 
