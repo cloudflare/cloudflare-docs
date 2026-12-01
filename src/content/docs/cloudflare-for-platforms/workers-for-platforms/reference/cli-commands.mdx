@@ -16,7 +16,7 @@ Manage Workers for Platforms [dispatch namespaces](/cloudflare-for-platforms/wor
 <TabItem label="Cloudflare CLI (cf)">
 
 :::note
-`cf workers-for-platforms` commands operate on your remote Cloudflare account. To deploy a user Worker project directly to a dispatch namespace, run `cf deploy --dispatch-namespace <NAMESPACE_NAME>` (refer to [Develop, build, and deploy](/cf/projects/#deploy)).
+`cf workers-for-platforms` commands operate on your remote Cloudflare account. To deploy a user Worker project directly to a dispatch namespace, run `cf deploy --dispatch-namespace <NAMESPACE_NAME>`. For more information, refer to [Develop, build, and deploy](/cf/projects/#deploy).
 :::
 
 ## `dispatch-namespaces`
@@ -44,7 +44,7 @@ Create, inspect, and delete dispatch namespaces.
 />
 
 :::note
-You must delete all user Workers in a dispatch namespace before you can delete it. You cannot rename a dispatch namespace after creating it; to use a different name, refer to [Dispatch namespace](/cloudflare-for-platforms/workers-for-platforms/how-workers-for-platforms-works/#dispatch-namespace).
+You must delete all user Workers in a dispatch namespace before you can delete it. You cannot rename a dispatch namespace after creating it. To use a different name, refer to [Dispatch namespace](/cloudflare-for-platforms/workers-for-platforms/how-workers-for-platforms-works/#dispatch-namespace).
 :::
 
 ## `dispatch-namespaces scripts`
@@ -66,14 +66,18 @@ List, inspect, and delete user Workers deployed inside a dispatch namespace.
 	headingLevel={3}
 />
 
-## `dispatch-namespaces scripts bindings` and `settings`
+## `dispatch-namespaces scripts bindings`
 
-Inspect bindings and manage metadata settings on a user Worker script.
+Inspect bindings attached to a user Worker script.
 
 <CfCommand
 	command="workers-for-platforms dispatch-namespaces scripts bindings get"
 	headingLevel={3}
 />
+
+## `dispatch-namespaces scripts settings`
+
+Inspect and update metadata settings on a user Worker script.
 
 <CfCommand
 	command="workers-for-platforms dispatch-namespaces scripts settings get"
