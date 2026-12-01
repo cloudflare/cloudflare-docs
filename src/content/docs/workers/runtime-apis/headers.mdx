@@ -68,6 +68,10 @@ Cloudflare sets a number of its own custom headers on incoming requests and outg
 
 For a list of documented Cloudflare request headers, refer to [Cloudflare HTTP headers](/fundamentals/reference/http-headers/).
 
+:::caution[Avoid using CF-Connecting-IP for security controls]
+Cloudflare sets `CF-Connecting-IP` on incoming edge requests to deployed Workers and Pages Functions, but IP addresses are a weak primitive for rate limiting, allowlists, or authorization (shared NATs/proxies cause false positives, and attackers rotate IPs easily). Before reading `CF-Connecting-IP`, review [recommended alternatives and trust boundaries](/fundamentals/reference/http-headers/#cf-connecting-ip).
+:::
+
 ## Related resources
 
 * [Logging headers to console](/workers/examples/logging-headers/) - Review how to log headers in the console.
