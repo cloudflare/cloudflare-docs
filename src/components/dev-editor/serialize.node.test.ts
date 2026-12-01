@@ -106,6 +106,10 @@ describe("collectEditableDescriptors & component adapters", () => {
 					</div>
 				</aside>
 				<article class="group/card">
+					<div aria-hidden="true"></div>
+					<div aria-hidden="true"></div>
+					<div aria-hidden="true"></div>
+					<div aria-hidden="true"></div>
 					<h3 class="text-foreground"><a id="linkcard-title" href="/workers/">LinkCard title</a></h3>
 					<div id="linkcard-desc">Direct description prop</div>
 				</article>
@@ -206,6 +210,53 @@ describe("collectEditableDescriptors & component adapters", () => {
 		expect(
 			findComponentContext(document.getElementById("details-body")!),
 		).toEqual(['<Details header="Expand details">']);
+	});
+
+	test("omits plaintext/text code languages and classifies DashButton strictly by hostname", () => {
+		document.body.innerHTML = `
+			<article class="docs-content">
+				<pre data-language="plaintext"><code id="code-plaintext">plain output</code></pre>
+				<pre data-language="text"><code id="code-text">text output</code></pre>
+				<pre data-language="bash"><code id="code-bash">echo hi</code></pre>
+				<a id="dash-core" data-nb-button href="https://dash.cloudflare.com/?to=/:account/workers">Workers</a>
+				<a id="dash-zt" data-nb-button href="https://one.dash.cloudflare.com/">Zero Trust</a>
+				<a id="dash-query" data-nb-button href="https://example.com/?next=https://dash.cloudflare.com">External</a>
+				<a id="dash-spoof" data-nb-button href="https://evil-dash.cloudflare.com/login">Spoofed</a>
+			</article>
+		`;
+
+		const descriptors = collectEditableDescriptors(document);
+		expect(
+			descriptors.map((d) => ({
+				id: d.element.id,
+				kind: d.kind,
+				codeLang: d.codeLang,
+			})),
+		).toEqual([
+			{ id: "code-plaintext", kind: "code block", codeLang: undefined },
+			{ id: "code-text", kind: "code block", codeLang: undefined },
+			{ id: "code-bash", kind: "code block (bash)", codeLang: "bash" },
+			{
+				id: "dash-core",
+				kind: "<DashButton> label",
+				codeLang: undefined,
+			},
+			{
+				id: "dash-zt",
+				kind: "<DashButton> label",
+				codeLang: undefined,
+			},
+			{
+				id: "dash-query",
+				kind: "<LinkButton> label",
+				codeLang: undefined,
+			},
+			{
+				id: "dash-spoof",
+				kind: "<LinkButton> label",
+				codeLang: undefined,
+			},
+		]);
 	});
 
 	test("finds embedded non-editable UI controls inside prose blocks", () => {

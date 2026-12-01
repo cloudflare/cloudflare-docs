@@ -83,12 +83,14 @@ const wranglerToml = `name = "demo-worker"
 main = "src/index.ts"
 compatibility_date = "$today"`;
 
-const cfConfigSnippet = `import { defineConfig } from "@cloudflare/config";
+const cfConfigSnippet = `import { defineConfig } from "cf/config";
 
 export default defineConfig({
-	name: "demo-worker",
-	main: "src/index.ts",
-	compatibilityDate: "$today",
+	worker: {
+		name: "demo-worker",
+		entrypoint: "src/index.ts",
+		compatibilityDate: "$today",
+	},
 });`;
 
 const plainCode = `curl https://api.cloudflare.com/client/v4/user/tokens/verify \\

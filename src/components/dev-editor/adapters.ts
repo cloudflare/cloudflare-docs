@@ -21,6 +21,21 @@ function getDirectTextContent(el: Element): string {
 	return (el.textContent ?? "").replace(/\s+/g, " ").trim();
 }
 
+const DASHBOARD_HOSTS = new Set([
+	"dash.cloudflare.com",
+	"one.dash.cloudflare.com",
+]);
+
+function isDashboardUrl(href: string, baseURI: string): boolean {
+	if (!href) return false;
+	try {
+		const { hostname } = new URL(href, baseURI);
+		return DASHBOARD_HOSTS.has(hostname);
+	} catch {
+		return false;
+	}
+}
+
 function resolveCodeLanguage(codeEl: HTMLElement): string | undefined {
 	if (codeEl.hasAttribute("data-nb-pm-code")) return "sh";
 	const pre = codeEl.closest("pre");
@@ -30,7 +45,7 @@ function resolveCodeLanguage(codeEl: HTMLElement): string | undefined {
 		pre?.getAttribute("data-nb-lang") ??
 		figure?.getAttribute("data-nb-lang") ??
 		undefined;
-	return lang && lang !== "plaintext" && lang !== "text" ? lang : lang;
+	return lang && lang !== "plaintext" && lang !== "text" ? lang : undefined;
 }
 
 function resolvePackageManagerTabLabel(panel: Element): string | null {
@@ -104,7 +119,9 @@ export function collectComponentDescriptors(
 			const headingLink = heading?.querySelector<HTMLElement>(":scope > a");
 			add(headingLink ?? heading, `${componentName} title`, "single-line");
 
-			const bodyDiv = card.querySelector<HTMLElement>(":scope > div");
+			const bodyDiv = card.querySelector<HTMLElement>(
+				':scope > div:not([aria-hidden="true"])',
+			);
 			if (
 				bodyDiv &&
 				bodyDiv.querySelector(PROSE_CHILD_BLOCK_SELECTOR) === null
@@ -268,9 +285,7 @@ export function collectComponentDescriptors(
 				continue;
 			}
 			const href = btn.getAttribute("href") ?? "";
-			const isDash =
-				href.includes("dash.cloudflare.com") ||
-				href.includes("one.dash.cloudflare.com");
+			const isDash = isDashboardUrl(href, doc.baseURI);
 			add(
 				btn,
 				isDash ? "<DashButton> label" : "<LinkButton> label",
