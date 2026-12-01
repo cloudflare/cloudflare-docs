@@ -9,6 +9,7 @@ weight: 0
 
 import {
 	APIRequest,
+	DashButton,
 	PackageManagers,
 	Steps,
 	TabItem,
@@ -226,28 +227,53 @@ For TCP applications, default settings will apply. The minimum TLS version will 
 
 ### ALPN
 
-Some protocols require the client and server to agree on an application protocol during the TLS handshake, using ALPN. For example, gRPC clients require `h2`, and PostgreSQL clients using direct TLS require `postgresql`. By default, Spectrum does not negotiate ALPN, so these clients fail when Edge TLS Termination is on.
+Application-Layer Protocol Negotiation (ALPN) is a TLS extension that lets a client and server agree on an application protocol during the TLS handshake ([RFC 7301](https://www.rfc-editor.org/rfc/rfc7301.html)). The client sends the protocol IDs it supports, such as `h2` for HTTP/2 or `http/1.1`, and the server selects one. IANA maintains the [registry of ALPN protocol IDs](https://www.iana.org/assignments/tls-extensiontype-values/tls-extensiontype-values.xhtml#alpn-protocol-ids).
 
-To fix this, set the application's edge ALPN protocols (`edge_alpn_protocols`) to the protocols your origin speaks, in order of preference. When this is set, Cloudflare rejects clients that offer none of the listed protocols, or no ALPN at all, before any data reaches your origin. Leave it empty to keep the default behavior.
+Some clients refuse to connect unless the server selects a protocol. For example, gRPC clients require `h2`, and PostgreSQL clients using direct TLS require `postgresql`. When Edge TLS Termination is on, Spectrum completes the TLS handshake and does not select a protocol by default, so these clients fail. When Edge TLS Termination is off, the handshake passes through to your origin, which handles ALPN itself.
 
-Edge ALPN protocols require Edge TLS Termination (**Flexible**, **Full**, or **Full (Strict)**) and are not available for FTP applications. Protocol IDs are case-sensitive, and each is 1 to 255 bytes.
+To have Spectrum negotiate ALPN, set the application's edge ALPN protocols (`edge_alpn_protocols`) to the protocol IDs your origin expects, in order of preference. Spectrum selects the first protocol in this list that the client also offers. Leave the list empty to keep the default behavior.
+
+When the list is set, Cloudflare rejects clients that offer none of the listed protocols, or no ALPN at all, before any data reaches your origin. Depending on what the client offers, the TLS handshake fails with a `no_application_protocol` alert, or it completes and Cloudflare closes the connection.
+
+ALPN applies to the connection between the client and Cloudflare. Spectrum does not pass the negotiated protocol on to your origin:
+
+- With **Flexible**, your origin receives the application protocol without TLS. For `h2`, this is HTTP/2 with prior knowledge: cleartext HTTP/2 that starts with the HTTP/2 connection preface.
+- With **Full** or **Full (Strict)**, Spectrum's TLS handshake with your origin offers no ALPN, so origin servers that require ALPN reject the connection. For example, gRPC servers built with grpc-go 1.67 or later reject TLS connections without ALPN by default. Use **Flexible** for these origins, or configure the origin server to accept connections without ALPN.
+
+Edge ALPN protocols require Edge TLS Termination (**Flexible**, **Full**, or **Full (Strict)**) and are not available for FTP applications. For Worker origins, set `tls` to `flexible`. Protocol IDs are case-sensitive and must be unique. Each ID is 1 to 255 bytes, and the encoded list, which counts each ID plus one length byte, can be at most 65,535 bytes.
+
+:::note
+Edge ALPN protocols require Spectrum Enterprise, which is separate from a zone's Enterprise plan. Applications on Pro and Business zones without Spectrum Enterprise do not terminate TLS, so they cannot set `edge_alpn_protocols`. Refer to [Protocols per plan](/spectrum/protocols-per-plan/).
+:::
 
 <Tabs syncKey="dashPlusAPI">
 
 <TabItem label="Dashboard">
 
 <Steps>
-1. In the Cloudflare dashboard, go to **Spectrum**. Select **Create an Application**, or open an existing application's menu and select **Edit**.
-2. Under **Advanced Options**, make sure **Edge TLS Termination** is on.
-3. In **Edge ALPN protocols**, enter each protocol ID, such as `h2`, and press **Enter** after each one. Enter them in order of preference.
-4. Select **Add Application** or **Save**.
+1. In the Cloudflare dashboard, go to **Spectrum**.
+
+   <DashButton url="/?to=/:account/:zone/spectrum" />
+
+2. Select **Create an Application**, or open an existing application's menu and select **Edit**.
+3. Under **Advanced Options**, make sure **Edge TLS Termination** is on.
+4. In **Edge ALPN protocols**, enter each protocol ID, such as `h2`, and press **Enter** after each one. Enter them in order of preference.
+5. Select **Add Application** or **Save**.
 </Steps>
 
 </TabItem>
 
 <TabItem label="Cloudflare CLI">
 
-When you create an application, pass the protocol IDs with `--edge-alpn-protocols`, for example `--tls flexible --edge-alpn-protocols h2`.
+To create an application, pass the protocol IDs to `--edge-alpn-protocols`, separated by spaces, in order of preference:
+
+<PackageManagers
+   type="dlx"
+   pkg="cf@latest"
+   args="spectrum apps create --zone example.com --dns-type CNAME --dns-name grpc.example.com --protocol tcp/443 --traffic-type direct --origin-direct tcp://192.0.2.1:50051 --tls flexible --edge-alpn-protocols h2 http/1.1"
+/>
+
+You can also repeat the flag, as in `--edge-alpn-protocols h2 --edge-alpn-protocols http/1.1`. Do not separate protocol IDs with commas: `h2,http/1.1` is a single protocol ID.
 
 To change an existing application, use `--body`. An update replaces the whole application configuration, and fields you leave out are reset to their defaults. Send the complete configuration with `edge_alpn_protocols` added.
 
@@ -265,7 +291,7 @@ To change an existing application, use `--body`. An update replaces the whole ap
    <PackageManagers
       type="dlx"
       pkg="cf@latest"
-      args={`spectrum apps update <APP_ID> --zone example.com --body '{"dns":{"type":"CNAME","name":"grpc.example.com"},"protocol":"tcp/443","traffic_type":"direct","origin_direct":["tcp://192.0.2.1:50051"],"tls":"full","edge_alpn_protocols":["h2"]}'`}
+      args={`spectrum apps update <APP_ID> --zone example.com --body '{"dns":{"type":"CNAME","name":"grpc.example.com"},"protocol":"tcp/443","traffic_type":"direct","origin_direct":["tcp://192.0.2.1:50051"],"tls":"flexible","edge_alpn_protocols":["h2"]}'`}
    />
 
    Replace the example fields with the application's current values, keeping any other fields it has, such as `edge_ips`, `ip_firewall`, or `proxy_protocol`.
@@ -298,7 +324,7 @@ An update replaces the whole application configuration, and fields you leave out
         protocol: "tcp/443",
         traffic_type: "direct",
         origin_direct: ["tcp://192.0.2.1:50051"],
-        tls: "full",
+        tls: "flexible",
         edge_alpn_protocols: ["h2"],
       }}
    />
