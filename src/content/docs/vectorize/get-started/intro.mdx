@@ -43,25 +43,25 @@ Vectorize is available to all users on the [Workers Free or Paid plans](/workers
 
 To continue, you will need:
 
-1. Sign up for a [Cloudflare account](https://dash.cloudflare.com/sign-up/workers-and-pages) if you have not already.
-2. Install [`npm`](https://docs.npmjs.com/getting-started).
-3. Install [`Node.js`](https://nodejs.org/en/).
+- Sign up for a [Cloudflare account](https://dash.cloudflare.com/sign-up/workers-and-pages) if you have not already.
+- Install [`npm`](https://docs.npmjs.com/getting-started).
+- Install [`Node.js`](https://nodejs.org/en/).
 
-   <Render file="nodejs-version-manager" product="workers" />
+  <Render file="nodejs-version-manager" product="workers" />
 
-   For supported Node.js versions, refer to the [Wrangler system requirements](/workers/wrangler/install-and-update/#install-wrangler).
+  For supported Node.js versions, refer to the [Wrangler system requirements](/workers/wrangler/install-and-update/#install-wrangler).
 
 </CliVariant>
 <CliVariant cli="cf">
 
 To continue, you will need:
 
-1. Sign up for a [Cloudflare account](https://dash.cloudflare.com/sign-up/workers-and-pages) if you have not already.
-2. Install [`Node.js`](https://nodejs.org/en/).
+- Sign up for a [Cloudflare account](https://dash.cloudflare.com/sign-up/workers-and-pages) if you have not already.
+- Install [`Node.js`](https://nodejs.org/en/).
 
-   <Render file="nodejs-version-manager" product="workers" />
+  <Render file="nodejs-version-manager" product="workers" />
 
-3. [Install the Cloudflare CLI (`cf`)](/cf/get-started/) and check the [requirements](/cf/get-started/#requirements).
+- [Install the Cloudflare CLI (`cf`)](/cf/get-started/) and check the [requirements](/cf/get-started/#requirements).
 
 </CliVariant>
 </CliVariants>
@@ -175,7 +175,7 @@ Run the following `wrangler vectorize` command:
 npx wrangler vectorize create tutorial-index --dimensions=32 --metric=euclidean
 ```
 
-```sh output
+```txt output
 🚧 Creating index: 'tutorial-index'
 ✅ Successfully created a new Vectorize index: 'tutorial-index'
 📋 To start querying from a Worker, add the following binding configuration into 'wrangler.toml':
@@ -273,7 +273,7 @@ To enable vector filtering on a metadata field during a query, run:
 npx wrangler vectorize create-metadata-index tutorial-index --property-name=url --type=string
 ```
 
-```sh output
+```txt output
 📋 Creating metadata index...
 ✅ Successfully enqueued metadata index creation request. Mutation changeset identifier: xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx.
 ```
@@ -286,7 +286,7 @@ It typically takes a few seconds for the metadata index to be created. Check the
 npx wrangler vectorize list-metadata-index tutorial-index
 ```
 
-```sh output
+```txt output
 📋 Fetching metadata indexes...
 ┌──────────────┬────────┐
 │ propertyName │ type   │
@@ -310,6 +310,17 @@ It typically takes a few seconds for the metadata index to be created. Check the
 
 ```sh
 cf vectorize metadata-indexes list --index-name tutorial-index
+```
+
+```json output
+{
+  "metadataIndexes": [
+    {
+      "propertyName": "url",
+      "indexType": "String"
+    }
+  ]
+}
 ```
 
 </CliVariant>
@@ -607,7 +618,7 @@ To insert vectors and then query them, use the URL for your deployed Worker, suc
    npx wrangler vectorize info tutorial-index
    ```
 
-   ```sh output
+   ```txt output
    📋 Fetching index info...
    ┌────────────┬─────────────┬──────────────────────────────────────┬──────────────────────────┐
    │ dimensions │ vectorCount │ processedUpToMutation                │ processedUpToDatetime    │
@@ -621,6 +632,15 @@ To insert vectors and then query them, use the URL for your deployed Worker, suc
 
    ```sh
    cf vectorize info tutorial-index
+   ```
+
+   ```json output
+   {
+     "dimensions": 32,
+     "vectorCount": 5,
+     "processedUpToDatetime": "YYYY-MM-DDThh:mm:ss.SSSZ",
+     "processedUpToMutation": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+   }
    ```
 
    </CliVariant>

@@ -147,7 +147,7 @@ List all vector identifiers in an index using paginated requests, returning up t
 npx wrangler vectorize list-vectors <INDEX_NAME> [--count=<NUMBER>] [--cursor=<CURSOR_STRING>]
 ```
 
-**Parameters:**
+The command accepts the following arguments and options:
 
 - `<INDEX_NAME>` — The name of your Vectorize index.
 - `--count` (optional) — Number of vector IDs to return per page. Must be between 1 and 1,000 (default: 100).
@@ -160,7 +160,7 @@ npx wrangler vectorize list-vectors <INDEX_NAME> [--count=<NUMBER>] [--cursor=<C
 cf vectorize vectors list --index-name <INDEX_NAME> [--result-count <NUMBER>] [--cursor <CURSOR_STRING>]
 ```
 
-**Parameters:**
+The command accepts the following options:
 
 - `--index-name` — The name of your Vectorize index.
 - `--result-count` (optional) — Maximum number of vector IDs to return per page. Must be between 1 and 1,000 (default: 100).

@@ -72,7 +72,7 @@ Use the following pattern to process all vectors in an index:
 npx wrangler vectorize list-vectors my-index --count=1000
 
 # Continue with cursor from response
-npx wrangler vectorize list-vectors my-index --count=1000 --cursor="<cursor-from-response>"
+npx wrangler vectorize list-vectors my-index --count=1000 --cursor="<CURSOR_FROM_RESPONSE>"
 
 # Repeat until no more results
 ```
@@ -85,7 +85,7 @@ npx wrangler vectorize list-vectors my-index --count=1000 --cursor="<cursor-from
 cf vectorize vectors list --index-name my-index --result-count 1000
 
 # Continue with cursor from response
-cf vectorize vectors list --index-name my-index --result-count 1000 --cursor "<cursor-from-response>"
+cf vectorize vectors list --index-name my-index --result-count 1000 --cursor "<CURSOR_FROM_RESPONSE>"
 
 # Repeat until no more results
 ```
