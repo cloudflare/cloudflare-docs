@@ -206,8 +206,6 @@ test("renders a user profile", async ({ page, network }) => {
 </CliVariant>
 <CliVariant cli="cf">
 
-Build both projects with `cf build` before you run Playwright.
-
 <TypeScriptExample filename="tests/playwright.test.ts">
 
 ```ts
@@ -240,6 +238,7 @@ const test = base.extend<TestFixtures, WorkerFixtures>({
 		async ({}, use) => {
 			const server = createTestServer({
 				workers: [
+					// Run `cf build` in each project first
 					{ projectDir: "./workers/web" },
 					{ projectDir: "./workers/api" },
 				],

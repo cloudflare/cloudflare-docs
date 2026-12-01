@@ -174,15 +174,14 @@ await instance.waitForStatus("complete");
 </CliVariant>
 <CliVariant cli="cf">
 
-If your Worker starts a Workflow, you can use `worker.introspectWorkflow(exportName)` to control new instances and inspect their state. Pass the Workflow class's export name, such as `MyWorkflow`, not a binding name. The Workflow does not need a binding.
+If your Worker starts a Workflow, you can use `worker.introspectWorkflow(exportName)` to control new instances and inspect their state. Pass the name of the Workflow class that the Worker exports, such as `MyWorkflow`.
 
 <TypeScriptExample>
 
 ```ts
-const worker =
-	server.getWorker<typeof import("../workers/api/cloudflare.config")>(
-		"api-worker",
-	);
+const worker = server.getWorker<
+	typeof import("../workers/api/cloudflare.config.ts")
+>("api-worker");
 await using workflow = await worker.introspectWorkflow("MyWorkflow");
 
 await workflow.modifyAll(async (modifier) => {

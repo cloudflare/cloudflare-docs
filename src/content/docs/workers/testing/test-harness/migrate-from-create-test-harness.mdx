@@ -11,9 +11,9 @@ products:
 
 import { PackageManagers } from "~/components";
 
-`createTestServer()` from `@cloudflare/test-server` works like Wrangler's `createTestHarness()`, but it runs each Worker from its project's Build Output, which [`cf build`](/cf/projects/#build) writes. Your tests then exercise the build that you deploy.
+Wrangler's `createTestHarness()` only supports Wrangler configuration files. If you are moving a project to `cf` and `cloudflare.config.ts`, use `@cloudflare/test-server` for your integration tests instead. This guide shows how to update tests written for `createTestHarness()`.
 
-This guide covers your test code, and assumes that the project builds with `cf build`. If the project only has a Wrangler configuration file, convert it first with [Migrate a Wrangler project](/cf/wrangler/migrate/).
+If you have not converted the project yet, start with [Migrate a Wrangler project](/cf/wrangler/migrate/).
 
 Every test suite needs the first two steps. The rest apply only if your tests use what the heading describes.
 
@@ -30,7 +30,7 @@ Import `createTestServer()` from the new package in place of Wrangler's `createT
 
 ## Run each project's Build Output
 
-Build each project with `cf build` before the tests run. Then replace `configPath` with `projectDir`, the project's root directory, where `cf build` writes `.cloudflare/output`. If one build writes several Workers, such as a Vite project with auxiliary Workers, add an entry for each, and set `name` for the ones other than the default:
+Build each project with `cf build` before the tests run. Then replace `configPath` with `projectDir`, the project's root directory. If one build writes several Workers, such as a Vite project with auxiliary Workers, add an entry for each, and set `name` for the ones other than the default:
 
 ```diff
 - const server = createTestHarness({
@@ -83,13 +83,9 @@ Build each project with `cf build` before the tests run. Then replace `configPat
 
 ## Write inline Workers as Miniflare configuration
 
-Replace an inline Worker's `config`, which is a Wrangler configuration, with `miniflareConfig`, a Miniflare Worker configuration. The test server does not bundle it, so compile a TypeScript mock to JavaScript first, and put each module's source in `manifest`. Give each binding its value directly, such as `{ type: "text", value }`, because inline Workers do not read `.dev.vars` or `.env`:
+An inline Worker now takes its code inline: a Miniflare Worker configuration in `miniflareConfig`, instead of a Wrangler configuration that points at a file. Write the module's JavaScript in the test, so the test shows what the mock does. Give each binding its value directly, such as `{ type: "text", value }`, because inline Workers do not read `.dev.vars` or `.env`:
 
 ```diff
-+ import { readFile } from "node:fs/promises";
-+
-+ const mockAiSource = await readFile("./mocks/ai.js", "utf8");
-
 {
 -	config: {
 -		name: "mock-ai",
@@ -101,11 +97,26 @@ Replace an inline Worker's `config`, which is a Wrangler configuration, with `mi
 +		compatibilityDate: "2026-06-01",
 +		manifest: {
 +			mainModule: "index.js",
-+			modules: { "index.js": { type: "esm", contents: mockAiSource } },
++			modules: {
++				"index.js": {
++					type: "esm",
++					contents: `
++						import { WorkerEntrypoint } from "cloudflare:workers";
++
++						export default class extends WorkerEntrypoint {
++							run() {
++								return { response: "Hello from a mock model" };
++							}
++						}
++					`,
++				},
++			},
 +		},
 +	},
 }
 ```
+
+If the mock is complex or shared across tests, make it a Worker project instead, build it with `cf build`, and list it with `projectDir`. An auxiliary Worker in another project's build works the same way.
 
 ## Declare the secrets that tests read from files
 
@@ -141,7 +152,7 @@ If a Worker's only remote bindings are ones that always run remotely, such as AI
 
 ## Pass D1 migration options
 
-Build Output has no migrations configuration, so `applyD1Migrations()` takes the `dir`, `pattern`, and `table` options of `cf d1 migrations apply` instead of reading them from the Wrangler configuration. `dir` defaults to `./migrations` in the project directory:
+`applyD1Migrations()` no longer reads migration settings from the Wrangler configuration. Pass the `dir`, `pattern`, and `table` options instead. `dir` defaults to `./migrations` in the project directory:
 
 ```diff
 - await worker.applyD1Migrations("DATABASE"); // migrations_dir from wrangler.jsonc
@@ -166,7 +177,7 @@ As in production, an uncaught Worker error is a `500` response from `fetch()`, i
 
 ```diff
 - const api = server.getWorker<ApiEnv, typeof import("../workers/api/index")>("api-worker");
-+ const api = server.getWorker<typeof import("../workers/api/cloudflare.config")>("api-worker");
++ const api = server.getWorker<typeof import("../workers/api/cloudflare.config.ts")>("api-worker");
 ```
 
 You no longer need to generate an environment interface for each Worker. Without a config type, a handle's environment and exports are `any`. To type them directly, pass the types to `getEnv<Env>()` and `getExport<Export>()`, for example `getExport<{ getMessage(): string }>()`.

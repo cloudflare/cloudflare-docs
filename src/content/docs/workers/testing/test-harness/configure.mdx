@@ -59,13 +59,16 @@ const server = createTestHarness({
 </CliVariant>
 <CliVariant cli="cf">
 
-Set each entry's `projectDir` to a project's root directory, where [`cf build`](/cf/projects/#build) writes `.cloudflare/output`, and run `cf build` in each project first. Relative paths resolve from the current working directory, or from the top-level `root` option if you set it:
+Set each entry's `projectDir` to a project's root directory, and run [`cf build`](/cf/projects/#build) in each project first. Relative paths resolve from the current working directory, or from the top-level `root` option if you set it:
 
 <TypeScriptExample>
 
 ```ts
 const server = createTestServer({
-	workers: [{ projectDir: "./workers/web" }, { projectDir: "./workers/api" }],
+	workers: [
+		{ projectDir: "./workers/web" },
+		{ projectDir: "./workers/api" },
+	],
 });
 ```
 
@@ -334,10 +337,9 @@ Pass the type of a Worker's `cloudflare.config.ts` module to `server.getWorker()
 <TypeScriptExample>
 
 ```ts
-const apiWorker =
-	server.getWorker<typeof import("../workers/api/cloudflare.config")>(
-		"api-worker",
-	);
+const apiWorker = server.getWorker<
+	typeof import("../workers/api/cloudflare.config.ts")
+>("api-worker");
 ```
 
 </TypeScriptExample>
