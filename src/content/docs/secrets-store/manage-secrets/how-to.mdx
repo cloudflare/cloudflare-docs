@@ -1,79 +1,175 @@
 ---
 title: How to
 pcx_content_type: how-to
-description: Create, update, duplicate, and delete secrets using the dashboard, API, or Wrangler.
+description: Create, edit, duplicate, and delete secrets using the dashboard, CLI, or API.
 products:
   - secrets-store
 sidebar:
   order: 2
 ---
 
-import { Tabs, TabItem, APIRequest, DashButton } from "~/components";
+import {
+	APIRequest,
+	CliVariant,
+	CliVariants,
+	DashButton,
+	Steps,
+	TabItem,
+	Tabs,
+} from "~/components";
 
-Refer to the sections below to learn about common actions you might want to take when managing your data in Secrets Store.
+Manage account secrets in Secrets Store using the Cloudflare dashboard, CLI, or REST API.
 
 You must have a [Super Administrator or Secrets Store Admin role](/secrets-store/access-control/) within your Cloudflare account.
 
-## Manage via Wrangler
+## Manage via CLI
 
-[Wrangler](/workers/wrangler/) is a command-line interface (CLI) that allows you to manage [Cloudflare Workers](/workers/) projects. Refer to [Wrangler commands](/workers/wrangler/commands/secrets-store/#secrets-store-secret) for guidance on how to use it with Secrets Store.
+<CliVariants>
+<CliVariant cli="wrangler">
+
+[Wrangler](/workers/wrangler/) manages Secrets Store secrets and stores from the command line. By default, Wrangler targets local development state; append `--remote` to manage production secrets. For the full command list, refer to [CLI commands](/secrets-store/cli-commands/#secrets-store-secret).
+
+</CliVariant>
+<CliVariant cli="cf">
+
+The [Cloudflare CLI (`cf`)](/cf/) manages remote Secrets Store secrets from the command line by default (no `--remote` flag required). Sign in with `cf auth login`, list your account stores with `cf secrets-store stores list` to get your `<STORE_ID>`, and list secrets with `cf secrets-store secrets list --store-id <STORE_ID>` to get a `<SECRET_ID>`. For the full command list, refer to [CLI commands](/secrets-store/cli-commands/).
+
+</CliVariant>
+</CliVariants>
 
 ## Create a secret
 
-<Tabs syncKey="dashPlusAPI"> <TabItem label="Dashboard">
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
 
+<Steps>
 1. In the Cloudflare dashboard, go to the **Secrets Store** page.
 
    <DashButton url="/?to=/:account/secrets-store" />
 
 2. Select **Create secret**.
-3. Fill in the required fields. Note that, once the secret is saved, the secret value will no longer be available for viewing.
+3. Fill in the required fields. Once the secret is saved, the secret value is no longer available for viewing.
 4. (Optional) Select **Add additional secret** to create more than one secret at a time.
 5. Select **Save** to confirm.
+</Steps>
 
-</TabItem> <TabItem label="API">
+</TabItem>
+<TabItem label="CLI">
+
+<CliVariants>
+<CliVariant cli="wrangler">
+
+Find your store ID in the [Secrets Store page](https://dash.cloudflare.com/?to=/:account/secrets-store) or run `npx wrangler secrets-store store list --remote`. A secret `name` cannot contain spaces.
+
+```sh
+npx wrangler secrets-store secret create <STORE_ID> --name <MY_SECRET_NAME> --scopes workers --remote
+```
+
+Wrangler prompts for the secret value interactively so the value does not appear in shell history. Omit `--remote` to create a local development secret.
+
+</CliVariant>
+<CliVariant cli="cf">
+
+Find your store ID in the [Secrets Store page](https://dash.cloudflare.com/?to=/:account/secrets-store) or run `cf secrets-store stores list`. A secret `name` cannot contain spaces.
+
+`cf secrets-store secrets create` takes a JSON array of secret objects via `--body` and creates remote secrets in your Cloudflare account. Write the payload to a temporary JSON file so secret values do not appear in shell history, run the command, and remove the file:
+
+```json title="secrets.json"
+[
+	{
+		"name": "<MY_SECRET_NAME>",
+		"value": "<SECRET_VALUE>",
+		"scopes": ["workers"],
+		"comment": ""
+	}
+]
+```
+
+```sh
+cf secrets-store secrets create <STORE_ID> --body @secrets.json
+rm secrets.json
+```
+
+Add more objects to the JSON array to create multiple secrets in a single request.
+
+</CliVariant>
+</CliVariants>
+
+</TabItem>
+<TabItem label="API">
 
 :::note
 A secret `name` cannot contain spaces. Refer to [Secrets Store API](/api/resources/secrets_store/) for the full API documentation.
 :::
 
 <APIRequest
-  path="/accounts/{account_id}/secrets_store/stores/{store_id}/secrets"
+	path="/accounts/{account_id}/secrets_store/stores/{store_id}/secrets"
 	method="POST"
 	json={[
 		{
-			"name":"<MY_SECRET_NAME>",
-			"value":"<SECRET_VALUE>",
-			"scopes":["workers"],
-			"comment":""
-			},
+			name: "<MY_SECRET_NAME>",
+			value: "<SECRET_VALUE>",
+			scopes: ["workers"],
+			comment: "",
+		},
 		{
-			"name":"<MY_SECRET_NAME_2>",
-			"value":"<SECRET_VALUE>",
-			"scopes":["workers"],
-			"comment":""
-			}
-]}
+			name: "<MY_SECRET_NAME_2>",
+			value: "<SECRET_VALUE>",
+			scopes: ["workers"],
+			comment: "",
+		},
+	]}
 />
 
-</TabItem> </Tabs>
+</TabItem>
+</Tabs>
 
 ## Duplicate a secret
 
-Duplicate a secret to keep the same secret value but change name, scope, or comments.
+Duplicate a secret to keep the same secret value while changing the name, scopes, or comment.
 
-<Tabs syncKey="dashPlusAPI"> <TabItem label="Dashboard">
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
 
+<Steps>
 1. In the Cloudflare dashboard, go to the **Secrets Store** page.
 
    <DashButton url="/?to=/:account/secrets-store" />
 
-2. Search for the secret you would like to duplicate within the existing secrets list.
-3. Select the three dots next to the secret and choose **Duplicate**.
-4. Edit the **Secret name**, **Permission scope**, or **Comment**, according to your needs.
+2. Search for the secret you want to duplicate in the existing secrets list.
+3. Select the three dots next to the secret and select **Duplicate**.
+4. Edit the **Secret name**, **Permission scope**, or **Comment**.
 5. Select **Save** to confirm.
+</Steps>
 
-</TabItem> <TabItem label="API">
+</TabItem>
+<TabItem label="CLI">
+
+<CliVariants>
+<CliVariant cli="wrangler">
+
+Find your store ID with `npx wrangler secrets-store store list --remote` and your secret ID with `npx wrangler secrets-store secret list <STORE_ID> --remote`. A secret `name` cannot contain spaces.
+
+```sh
+npx wrangler secrets-store secret duplicate <STORE_ID> --secret-id <SECRET_ID> --name <NEW_DUPLICATE_NAME> --scopes workers --comment "<COMMENT>" --remote
+```
+
+</CliVariant>
+<CliVariant cli="cf">
+
+Find your store ID with `cf secrets-store stores list` and your secret ID with `cf secrets-store secrets list --store-id <STORE_ID>`. A secret `name` cannot contain spaces.
+
+```sh
+cf secrets-store secrets duplicate <SECRET_ID> --store-id <STORE_ID> --name <NEW_DUPLICATE_NAME> --scopes workers --comment "<COMMENT>"
+```
+
+Repeat `--scopes` to grant multiple scopes (for example, `--scopes workers --scopes ai_gateway`), or omit `--scopes` to inherit the store's scopes.
+
+</CliVariant>
+</CliVariants>
+
+</TabItem>
+<TabItem label="API">
 
 :::note
 A secret `name` cannot contain spaces. Refer to [Secrets Store API](/api/resources/secrets_store/) for the full API documentation.
@@ -90,29 +186,75 @@ curl https://api.cloudflare.com/client/v4/accounts/$ACCOUNT_ID/secrets_store/sto
 }'
 ```
 
-</TabItem> </Tabs>
+</TabItem>
+</Tabs>
 
 ## Edit a secret
 
 Edit a secret to replace an existing value with a new one.
 
 :::caution
-This action will cause the replacement in all services using the secret.
+This action replaces the secret value in all services using the secret.
 :::
 
 You can also edit the secret **Permission scope** and **Comment**.
 
-<Tabs syncKey="dashPlusAPI"> <TabItem label="Dashboard">
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
 
+<Steps>
 1. In the Cloudflare dashboard, go to the **Secrets Store** page.
 
    <DashButton url="/?to=/:account/secrets-store" />
 
-2. Search for the secret you would like to edit within the existing secrets list.
-3. Select the three dots next to the secret and choose **Edit**.
-4. Edit the available fields according to your needs and select **Save** to confirm.
+2. Search for the secret you want to edit in the existing secrets list.
+3. Select the three dots next to the secret and select **Edit**.
+4. Edit the available fields and select **Save** to confirm.
+</Steps>
 
-</TabItem> <TabItem label="API">
+</TabItem>
+<TabItem label="CLI">
+
+<CliVariants>
+<CliVariant cli="wrangler">
+
+Find your store ID with `npx wrangler secrets-store store list --remote` and your secret ID with `npx wrangler secrets-store secret list <STORE_ID> --remote`. Omit `--value` to enter the updated secret value at the interactive prompt instead of passing it on the command line:
+
+```sh
+npx wrangler secrets-store secret update <STORE_ID> --secret-id <SECRET_ID> --scopes workers --comment "<NEW_COMMENT>" --remote
+```
+
+</CliVariant>
+<CliVariant cli="cf">
+
+`cf secrets-store secrets edit` sends a `PATCH` request, so fields you omit remain unchanged.
+
+To update the secret value without placing it in shell history, write the updated fields to a temporary JSON file, pass `--body @secret-update.json`, and remove the file:
+
+```json title="secret-update.json"
+{
+	"value": "<NEW_SECRET_VALUE>",
+	"scopes": ["workers"],
+	"comment": "<NEW_COMMENT>"
+}
+```
+
+```sh
+cf secrets-store secrets edit <SECRET_ID> --store-id <STORE_ID> --body @secret-update.json
+rm secret-update.json
+```
+
+To update only non-sensitive metadata such as scopes or comments, pass flags directly (repeat `--scopes` for multiple scopes):
+
+```sh
+cf secrets-store secrets edit <SECRET_ID> --store-id <STORE_ID> --scopes workers --comment "<NEW_COMMENT>"
+```
+
+</CliVariant>
+</CliVariants>
+
+</TabItem>
+<TabItem label="API">
 
 Refer to [Secrets Store API](/api/resources/secrets_store/) for the full API documentation.
 
@@ -128,7 +270,8 @@ https://api.cloudflare.com/client/v4/accounts/$ACCOUNT_ID/secrets_store/stores/$
 }'
 ```
 
-</TabItem> </Tabs>
+</TabItem>
+</Tabs>
 
 ## Delete a secret
 
@@ -136,23 +279,58 @@ https://api.cloudflare.com/client/v4/accounts/$ACCOUNT_ID/secrets_store/stores/$
 Before deleting a secret, make sure it is not deployed in your [Workers applications](https://dash.cloudflare.com/?to=/:account/workers-and-pages/) or [AI gateways](https://dash.cloudflare.com/?to=/:account/ai/ai-gateway).
 :::
 
-<Tabs syncKey="dashPlusAPI"> <TabItem label="Dashboard">
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
 
+<Steps>
 1. In the Cloudflare dashboard, go to the **Secrets Store** page.
 
    <DashButton url="/?to=/:account/secrets-store" />
 
-2. Search for the secret you would like to delete within the existing secrets list.
-3. Select the three dots next to the secret and choose **Delete**.
+2. Search for the secret you want to delete in the existing secrets list.
+3. Select the three dots next to the secret and select **Delete**.
 4. Type in the secret name and select **Delete** to confirm.
+</Steps>
 
-</TabItem> <TabItem label="API">
+</TabItem>
+<TabItem label="CLI">
+
+<CliVariants>
+<CliVariant cli="wrangler">
+
+```sh
+npx wrangler secrets-store secret delete <STORE_ID> --secret-id <SECRET_ID> --remote
+```
+
+</CliVariant>
+<CliVariant cli="cf">
+
+To delete a single secret, run:
+
+```sh
+cf secrets-store secrets delete <SECRET_ID> --store-id <STORE_ID>
+```
+
+Pass `-f` (`--force`) to skip the confirmation prompt in scripts or CI.
+
+To delete multiple secrets in one request, use `cf secrets-store secrets bulk-delete` and repeat `--ids`:
+
+```sh
+cf secrets-store secrets bulk-delete --store-id <STORE_ID> --ids <SECRET_ID_1> --ids <SECRET_ID_2>
+```
+
+</CliVariant>
+</CliVariants>
+
+</TabItem>
+<TabItem label="API">
 
 Refer to [Secrets Store API](/api/resources/secrets_store/) for the full API documentation.
 
 <APIRequest
-  path="/accounts/{account_id}/secrets_store/stores/{store_id}/secrets/{secret_id}"
+	path="/accounts/{account_id}/secrets_store/stores/{store_id}/secrets/{secret_id}"
 	method="DELETE"
 />
 
-</TabItem> </Tabs>
+</TabItem>
+</Tabs>
