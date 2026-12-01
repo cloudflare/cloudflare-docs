@@ -127,7 +127,7 @@ cf workers-vpc services create \
 Replace:
 
 - `<YOUR_TUNNEL_ID>` with the tunnel ID from step 1.
-- `<YOUR_DATABASE_IP>` with the private IP address of your database (for example, `10.0.0.5`). To use a DNS hostname instead of an IP address, pass `--host-hostname <YOUR_DATABASE_HOSTNAME>` with `--host-resolver-network-tunnel-id <YOUR_TUNNEL_ID>` in `cf` (or `--hostname` instead of `--ipv4` in Wrangler).
+- `<YOUR_DATABASE_IP>` with the private IP address of your database (for example, `10.0.0.5`). To use a DNS hostname instead of an IP address, pass `--host-hostname <YOUR_DATABASE_HOSTNAME>` and `--host-resolver-network-tunnel-id <YOUR_TUNNEL_ID>` instead of `--host-ipv4` and `--host-network-tunnel-id` in `cf` (or `--hostname` instead of `--ipv4` in Wrangler).
 
 The command returns a service ID. Save this value for the next step.
 
@@ -186,7 +186,7 @@ cf workers-vpc services create \
   --tls-settings-cert-verification-mode verify_ca
 ```
 
-To change the verification mode of an existing VPC Service, run `cf workers-vpc services update` (a full `PUT` replacement that requires the service's full configuration):
+To change the verification mode of an existing VPC Service, inspect its current settings with `cf workers-vpc services get <YOUR_SERVICE_ID>` first, then run `cf workers-vpc services update` (a full `PUT` replacement that requires the service's full configuration):
 
 ```sh
 cf workers-vpc services update <YOUR_SERVICE_ID> \
