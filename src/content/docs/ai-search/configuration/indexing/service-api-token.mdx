@@ -94,6 +94,14 @@ curl -X POST "https://api.cloudflare.com/client/v4/accounts/<ACCOUNT_ID>/ai-sear
   }'
 ```
 
+You can also register the token using the [Cloudflare CLI (`cf`)](/ai-search/cli-commands/):
+
+```sh
+cf ai-search tokens create "AI Search Service Token" \
+  --api-token-id "<CF_API_ID>" \
+  --api-token "<CF_API_KEY>"
+```
+
 Save the `id` from the response. This is your `token_id` to pass when creating R2-backed or D1-backed instances:
 
 ```json
@@ -155,4 +163,10 @@ List the service API tokens registered with AI Search in your account:
 ```bash
 curl https://api.cloudflare.com/client/v4/accounts/<ACCOUNT_ID>/ai-search/tokens \
   -H "Authorization: Bearer <API_TOKEN>"
+```
+
+With the [Cloudflare CLI (`cf`)](/ai-search/cli-commands/):
+
+```sh
+cf ai-search tokens list
 ```
