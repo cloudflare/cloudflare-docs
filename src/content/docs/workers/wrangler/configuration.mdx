@@ -1998,12 +1998,12 @@ In many cases, this allows you to work provide just enough of an API to make a d
 
 [Source maps](/workers/observability/source-maps/) translate compiled and minified code back to the original code that you wrote. Source maps are combined with the stack trace returned by the JavaScript runtime to present you with a stack trace.
 
-Source maps are uploaded by default for JavaScript and TypeScript Workers. Frameworks and custom builds must also [generate maps](/workers/observability/source-maps/#frameworks-and-custom-builds).
+Source maps are uploaded by default for JavaScript and TypeScript Workers that enable [`observability`](#observability). Frameworks and custom builds must also [generate maps](/workers/observability/source-maps/#frameworks-and-custom-builds).
 
 - `upload_source_maps` <Type text="boolean" /> <MetaInfo text="optional" />
   - Controls whether Wrangler generates and uploads source map files when you run [`wrangler deploy`](/workers/wrangler/commands/general/#deploy), [`wrangler versions upload`](/workers/wrangler/commands/general/#versions-upload), or [`wrangler preview`](/workers/wrangler/commands/workers/#preview).
-  - When unset, Wrangler uploads source maps and skips any it cannot resolve. This is the default from Wrangler 4.150.0. Earlier versions only upload source maps when this is set to `true`.
-  - When set to `true`, Wrangler fails the upload if a source map cannot be resolved.
+  - When unset, Wrangler uploads source maps only if the Worker enables `observability` (logs, traces, or Issues), and skips any it cannot resolve. This is the default from Wrangler 4.171.0. Wrangler 4.150.0 to 4.170.0 upload source maps for every Worker when this is unset, and earlier versions only upload source maps when this is set to `true`.
+  - When set to `true`, Wrangler uploads source maps whether or not observability is enabled, and fails the upload if a source map cannot be resolved.
   - When set to `false`, Wrangler does not upload source maps.
 
 Example:

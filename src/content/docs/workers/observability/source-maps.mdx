@@ -14,9 +14,11 @@ import { Render, WranglerConfig, FileTree } from "~/components";
 
 ## Enable source maps
 
-Source maps are uploaded by default from Wrangler 4.150.0. When you run [`wrangler deploy`](/workers/wrangler/commands/general/#deploy), [`wrangler versions upload`](/workers/wrangler/commands/general/#versions-upload), or [`wrangler preview`](/workers/wrangler/commands/workers/#preview), Wrangler generates and uploads source maps for your Worker, so stack traces show original file names and line numbers without any configuration.
+Source maps are uploaded by default for Workers that enable [Workers Observability](/workers/observability/). When your Worker's configuration turns on [`observability`](/workers/wrangler/configuration/#observability), including only logs, traces, or Issues, [`wrangler deploy`](/workers/wrangler/commands/general/#deploy), [`wrangler versions upload`](/workers/wrangler/commands/general/#versions-upload), and [`wrangler preview`](/workers/wrangler/commands/workers/#preview) generate and upload source maps for your Worker, so stack traces show original file names and line numbers without any other configuration.
 
-By default, Wrangler skips source maps it cannot resolve, such as inline `data:` source maps or a `sourceMappingURL` that points to a missing file, and continues the upload. To fail the upload instead, set `upload_source_maps` to `true` in your Worker's [Wrangler configuration](/workers/wrangler/configuration/):
+In that case, Wrangler skips source maps it cannot resolve, such as inline `data:` source maps or a `sourceMappingURL` that points to a missing file, and continues the upload.
+
+To upload source maps for every deployment, whether or not observability is enabled, set `upload_source_maps` to `true` in your Worker's [Wrangler configuration](/workers/wrangler/configuration/). Do this if you read stack traces in [real-time logs](/workers/observability/logs/real-time-logs/) or [Tail Workers](/workers/observability/logs/tail-workers/) without Workers Observability. With `upload_source_maps` set to `true`, Wrangler fails the upload if a source map cannot be resolved:
 
 <WranglerConfig>
 
@@ -28,9 +30,9 @@ By default, Wrangler skips source maps it cannot resolve, such as inline `data:`
 
 </WranglerConfig>
 
-On earlier versions of Wrangler, source maps are only uploaded when `upload_source_maps` is set to `true`.
+From Wrangler 4.150.0 to 4.170.0, Wrangler uploads source maps by default for every Worker, whether or not observability is enabled. Earlier versions only upload source maps when `upload_source_maps` is set to `true`.
 
-[`cf deploy`](/cf/) also uploads source maps by default. It uploads every source map in the build output, and `cf build` generates them for Workers built with the Cloudflare Vite plugin 1.64.0 or later, or with Wrangler 4.151.0 or later. To opt out, [disable source maps](#disable-source-maps) in your build.
+[`cf deploy`](/cf/) uploads every source map in the build output. `cf build` generates them by default for Workers that enable observability, when the Worker is built with the Cloudflare Vite plugin 1.71.0 or later, or with Wrangler 4.171.0 or later. To opt out, [disable source maps](#disable-source-maps) in your build.
 
 :::note
 
@@ -42,9 +44,9 @@ Miniflare can also [output source maps](https://miniflare.dev/developing/source-
 
 When Vite or another build tool bundles your Worker, that tool must generate source maps. Wrangler only uploads maps that already exist in the build output.
 
-The [Cloudflare Vite plugin](/workers/vite-plugin/) generates external maps for your [Worker environment](/workers/vite-plugin/reference/vite-environments/) by default from version 1.64.0, unless you set Vite's `build.sourcemap` or the Worker's `upload_source_maps`. Maps are not added to the client environment, so they do not end up in your public assets.
+The [Cloudflare Vite plugin](/workers/vite-plugin/) generates external maps for your [Worker environment](/workers/vite-plugin/reference/vite-environments/) by default when the Worker enables `observability`, unless you set Vite's `build.sourcemap` or the Worker's `upload_source_maps`. Maps are not added to the client environment, so they do not end up in your public assets. Versions 1.64.0 to 1.70.x generate them by default for every Worker.
 
-On earlier versions, enable external maps for your Worker environment. For a Worker environment named `my_worker`, use:
+To generate source maps without enabling observability, or on versions earlier than 1.64.0, enable external maps for your Worker environment. For a Worker environment named `my_worker`, use:
 
 ```ts title="vite.config.ts"
 import { defineConfig } from "vite";
