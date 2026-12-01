@@ -65,7 +65,7 @@ The following example uses raw CDP commands. It opens a Browser Run session, rou
 
 ```ts
 interface Env {
-	BROWSER: Fetcher;
+	BROWSER: BrowserRun;
 	OUTBOUND: Fetcher;
 }
 
@@ -100,8 +100,8 @@ function sendCdpCommand(
 			reject(new Error("CDP connection closed before the command completed"));
 		};
 
-		const onMessage = (event: MessageEvent<string>) => {
-			const message = JSON.parse(event.data) as CdpResponse;
+		const onMessage = (event: MessageEvent) => {
+			const message = JSON.parse(String(event.data)) as CdpResponse;
 			if (message.id !== id) return;
 
 			cleanup();
