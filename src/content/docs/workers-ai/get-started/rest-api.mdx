@@ -77,10 +77,10 @@ By completing this guide, you have created a Cloudflare account (if you did not 
 
 ### Run a model with the Cloudflare CLI (`cf`)
 
-You can also run the same model directly from your terminal with the [Cloudflare CLI (`cf`)](/cf/get-started/) after signing in with `cf auth login`:
+You can also run a model directly from your terminal with the [Cloudflare CLI (`cf`)](/cf/get-started/) after signing in with `cf auth login`:
 
 ```sh
-cf ai run @cf/meta/llama-3.1-8b-instruct --body '{ "prompt": "Where did the phrase Hello World come from" }'
+cf ai run @cf/meta/llama-3.3-70b-instruct-fp8-fast --body '{ "prompt": "Where did the phrase Hello World come from" }'
 ```
 
 Run `cf ai models list` to browse available models, or `cf ai run <MODEL> --help` to inspect a model's input flags.
