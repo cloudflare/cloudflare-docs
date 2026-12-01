@@ -192,7 +192,9 @@ this.broadcastToClients({ type: "update", data: result });
 
 #### waitForApproval(step, options?)
 
-Wait for an approval event. Throws `WorkflowRejectedError` if rejected.
+Wait for an approval event. Returns the metadata passed to `approveWorkflow()`, or `undefined` when none was sent. Throws `WorkflowRejectedError` if rejected.
+
+If no decision arrives before `timeout`, the error from `step.waitForEvent()` propagates. The timeout defaults to 24 hours and accepts up to 365 days. Refer to [Timeout handling](/agents/concepts/agentic-patterns/human-in-the-loop/#timeout-handling) to continue after a timeout.
 
 <TypeScriptExample>
 
