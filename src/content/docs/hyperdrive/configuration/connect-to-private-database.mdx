@@ -12,7 +12,16 @@ products:
   - cloudflare-one
 ---
 
-import { TabItem, Tabs, Render, Steps, Details } from "~/components";
+import {
+	CliVariant,
+	CliVariants,
+	Details,
+	PackageManagers,
+	Render,
+	Steps,
+	TabItem,
+	Tabs,
+} from "~/components";
 
 Hyperdrive can securely connect to your private databases using [Cloudflare Tunnel](/cloudflare-one/networks/connectors/cloudflare-tunnel/) and [Cloudflare Access](/cloudflare-one/access-controls/policies/).
 
@@ -148,16 +157,41 @@ The service token will be used to restrict requests to the tunnel, and is needed
 
 ### 2.3. (Manual) Create a Hyperdrive configuration
 
-To create a Hyperdrive configuration for your private database, you'll need to specify the Access application and Cloudflare Tunnel information upon creation.
+To create a Hyperdrive configuration for your private database, specify the Access service token and Cloudflare Tunnel hostname upon creation.
 
-<Tabs> <TabItem label="Wrangler">
+<Tabs>
+<TabItem label="CLI">
+
+<CliVariants>
+<CliVariant cli="wrangler">
 
 ```sh
 # wrangler v3.65 and above required
 npx wrangler hyperdrive create <NAME-OF-HYPERDRIVE-CONFIGURATION-FOR-DB-VIA-TUNNEL> --host=<HOSTNAME-FOR-THE-TUNNEL> --user=<USERNAME-FOR-YOUR-DATABASE> --password=<PASSWORD-FOR-YOUR-DATABASE> --database=<DATABASE-TO-CONNECT-TO> --access-client-id=<YOUR-ACCESS-CLIENT-ID> --access-client-secret=<YOUR-SERVICE-TOKEN-CLIENT-SECRET>
 ```
 
-</TabItem> <TabItem label="Terraform">
+</CliVariant>
+<CliVariant cli="cf">
+
+```sh
+cf hyperdrive create \
+  --name <NAME_OF_HYPERDRIVE_CONFIGURATION> \
+  --origin-scheme postgres \
+  --origin-host <HOSTNAME_FOR_THE_TUNNEL> \
+  --origin-user <USERNAME_FOR_YOUR_DATABASE> \
+  --origin-password <PASSWORD_FOR_YOUR_DATABASE> \
+  --origin-database <DATABASE_TO_CONNECT_TO> \
+  --origin-access-client-id <YOUR_ACCESS_CLIENT_ID> \
+  --origin-access-client-secret <YOUR_SERVICE_TOKEN_CLIENT_SECRET>
+```
+
+Use `--origin-scheme mysql` if connecting to a MySQL database.
+
+</CliVariant>
+</CliVariants>
+
+</TabItem>
+<TabItem label="Terraform">
 
 ```terraform
 resource "cloudflare_hyperdrive_config"  "<TERRAFORM_VARIABLE_NAME_FOR_CONFIGURATION>" {
@@ -178,14 +212,13 @@ resource "cloudflare_hyperdrive_config"  "<TERRAFORM_VARIABLE_NAME_FOR_CONFIGURA
 }
 ```
 
-</TabItem> </Tabs>
+</TabItem>
+</Tabs>
 
-This will create a Hyperdrive configuration using the usual database information (database name, database host, database user, and database password).
-
-In addition, it will also set the Access Client ID and the Access Client Secret of the Service Token. When Hyperdrive makes requests to the tunnel, requests will be intercepted by Access and validated using the credentials of the Service Token.
+This creates a Hyperdrive configuration using your database connection details together with the Access Client ID and Client Secret of the Service Token. When Hyperdrive sends requests to the tunnel, Cloudflare Access validates them using the Service Token credentials.
 
 :::note
-When creating the Hyperdrive configuration for the private database, you must enter the `access-client-id` and the `access-client-secret`, and omit the `port`. Hyperdrive will route database messages to the public hostname of the tunnel, and the tunnel will rely on its service configuration (as configured in [1.2. Connect your database using a public hostname](#12-connect-your-database-using-a-public-hostname)) to route requests to the database within your private network.
+When creating the Hyperdrive configuration for a private database over Tunnel, provide the Access Client ID and Client Secret (`--origin-access-client-id` and `--origin-access-client-secret` in `cf`, or `--access-client-id` and `--access-client-secret` in Wrangler) and omit the port. Hyperdrive routes database messages to the public hostname of the tunnel, and the tunnel relies on its service configuration (from [1.2. Connect your database using a public hostname](#12-connect-your-database-using-a-public-hostname)) to reach the database within your private network.
 :::
 
 </Details>
@@ -211,9 +244,12 @@ Use [node-postgres](https://node-postgres.com/) (`pg`) to send a test query to v
 
 Now, deploy your Worker:
 
-```bash
-npx wrangler deploy
-```
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="deploy"
+	cfCommand="cf deploy"
+/>
 
 If you successfully receive the list of `pg_tables` from your database when you access your deployed Worker, your Hyperdrive has now been configured to securely connect to a private database using [Cloudflare Tunnel](/cloudflare-one/networks/connectors/cloudflare-tunnel/) and [Cloudflare Access](/cloudflare-one/access-controls/policies/).
 
@@ -226,9 +262,12 @@ Use [mysql2](https://github.com/sidorares/node-mysql2) to send a test query to v
 
 Now, deploy your Worker:
 
-```bash
-npx wrangler deploy
-```
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="deploy"
+	cfCommand="cf deploy"
+/>
 
 If you successfully receive the list of tables from your database when you access your deployed Worker, your Hyperdrive has now been configured to securely connect to a private database using [Cloudflare Tunnel](/cloudflare-one/networks/connectors/cloudflare-tunnel/) and [Cloudflare Access](/cloudflare-one/access-controls/policies/).
 
