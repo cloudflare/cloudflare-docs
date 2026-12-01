@@ -8,17 +8,33 @@ products:
   - ai-search
 ---
 
-import { WranglerConfig } from "~/components";
+import { CliVariant, CliVariants, WranglerConfig } from "~/components";
 
-The `ai_search_namespaces` binding gives a [Worker](/workers/) access to one [namespace](/ai-search/concepts/namespaces/). Use it to get, list, create, and delete instances in that namespace, and to search across several of its instances in one call.
+The namespace binding (`bindings.aiSearchNamespace()` in `cloudflare.config.ts`, `ai_search_namespaces` in Wrangler) gives a [Worker](/workers/) access to one [namespace](/ai-search/concepts/namespaces/). Use it to get, list, create, and delete instances in that namespace, and to search across several of its instances in one call.
 
 The binding is scoped to the namespace you configure. It cannot create, list, update, or delete namespaces. To manage namespaces, use the [REST API](/ai-search/api/namespaces/rest-api/), [Terraform](/ai-search/api/namespaces/terraform/), or the [CLI](/ai-search/cli-commands/).
 
 ## Configure the binding
 
-Add an `ai_search_namespaces` entry to your [Wrangler configuration](/workers/wrangler/configuration/) and set the namespace the binding can access:
+Add a namespace binding to your Worker configuration ([`cloudflare.config.ts`](/cf/projects/cloudflare-config/) or your [Wrangler configuration](/workers/wrangler/configuration/)) and set the namespace the binding can access:
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "my-worker",
+		entrypoint,
+		compatibilityDate: "$today",
+		env: {
+			AI_SEARCH: bindings.aiSearchNamespace({
+				namespace: "support",
+			}),
+		},
+	},
+});`}
+>
 
 ```toml
 compatibility_date = "$today"
@@ -30,11 +46,25 @@ namespace = "support"
 
 </WranglerConfig>
 
+<CliVariants>
+<CliVariant cli="wrangler">
+
 | Field       | Type    | Required | Description                                                                                                                                     |
 | ----------- | ------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
 | `binding`   | string  | Yes      | The variable name available on `env`. For example, `"AI_SEARCH"` makes it accessible as `env.AI_SEARCH`.                                        |
 | `namespace` | string  | Yes      | The namespace to bind to. A `default` namespace exists for every account. If the namespace does not exist, Wrangler creates it when you deploy. |
 | `remote`    | boolean | No       | Set to `true` for local development with `wrangler dev`.                                                                                        |
+
+</CliVariant>
+<CliVariant cli="cf">
+
+| Option       | Type    | Required | Description                                                                                                                          |
+| ------------ | ------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `namespace`  | string  | Yes      | The namespace to bind to. A `default` namespace exists for every account. The namespace must exist at deploy time.                   |
+| `dev.remote` | boolean | No       | Set to `true` (`dev: { remote: true }`) to proxy requests to your remote AI Search namespace during local development with `cf dev`. |
+
+</CliVariant>
+</CliVariants>
 
 ## What the binding can do
 
@@ -92,7 +122,22 @@ Deleting an instance permanently removes all indexed data, including embeddings,
 
 Declare one binding per namespace. Each binding only reaches the instances in its own namespace.
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "my-worker",
+		entrypoint,
+		compatibilityDate: "$today",
+		env: {
+			BLOG_SEARCH: bindings.aiSearchNamespace({ namespace: "blog" }),
+			SUPPORT_SEARCH: bindings.aiSearchNamespace({ namespace: "support" }),
+		},
+	},
+});`}
+>
 
 ```toml
 [[ai_search_namespaces]]
