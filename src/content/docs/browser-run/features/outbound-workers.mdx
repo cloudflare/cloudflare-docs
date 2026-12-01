@@ -18,7 +18,23 @@ This feature is useful when the browser should request a hostname that has no pu
 
 Declare a Browser Run binding and a service binding for the outbound Worker:
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "browser-runner",
+		entrypoint,
+		compatibilityDate: "$today",
+		compatibilityFlags: ["nodejs_compat"],
+		env: {
+			BROWSER: bindings.browser(),
+			OUTBOUND: bindings.worker({ worker: "outbound-worker" }),
+		},
+	},
+});`}
+>
 
 ```toml
 name = "browser-runner"
