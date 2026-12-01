@@ -8,7 +8,13 @@ products:
   - dynamic-workers
 ---
 
-import { WranglerConfig, TypeScriptExample } from "~/components";
+import {
+	CliVariant,
+	CliVariants,
+	PackageManagers,
+	TypeScriptExample,
+	WranglerConfig,
+} from "~/components";
 
 You can create a Worker that spins up other Workers, called Dynamic Workers, at runtime to execute code on-demand in a secure, sandboxed environment. You provide the code, choose which bindings the Dynamic Worker can access, and control whether the Dynamic Worker can reach the network.
 
@@ -37,9 +43,23 @@ You can also deploy the [Dynamic Workers Playground](https://github.com/cloudfla
 
 For a Worker to create Dynamic Workers, it needs a Worker Loader binding. Unlike most Workers bindings, this binding does not point at any external resource. It provides access to the Worker Loader API.
 
-Add the following to your Worker's Wrangler configuration:
+Add a Worker Loader binding to your Worker configuration ([`cloudflare.config.ts`](/cf/projects/cloudflare-config/) or your [Wrangler configuration file](/workers/wrangler/configuration/)):
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "my-loader",
+		entrypoint,
+		compatibilityDate: "$today",
+		env: {
+			LOADER: bindings.workerLoader(),
+		},
+	},
+});`}
+>
 
 ```jsonc
 {
@@ -125,6 +145,39 @@ const worker = env.LOADER.get("hello-v1", async () => {
 });
 ```
 </TypeScriptExample>
+
+## Develop and deploy
+
+Test your loader Worker locally and deploy it to Cloudflare:
+
+<CliVariants>
+<CliVariant cli="wrangler">
+
+Start a local development server (defaults to `http://localhost:8787`):
+
+<PackageManagers type="exec" pkg="wrangler" args="dev" />
+
+Deploy your Worker to Cloudflare:
+
+<PackageManagers type="exec" pkg="wrangler" args="deploy" />
+
+</CliVariant>
+<CliVariant cli="cf">
+
+Start a local development server (defaults to `http://localhost:5173` in Vite projects):
+
+```sh
+cf dev
+```
+
+Deploy your Worker to Cloudflare:
+
+```sh
+cf deploy
+```
+
+</CliVariant>
+</CliVariants>
 
 ## Supported languages
 
