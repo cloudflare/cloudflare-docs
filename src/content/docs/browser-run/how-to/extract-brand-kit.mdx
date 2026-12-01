@@ -13,6 +13,8 @@ sidebar:
 ---
 
 import {
+	CliVariant,
+	CliVariants,
 	PackageManagers,
 	Steps,
 	TypeScriptExample,
@@ -49,9 +51,28 @@ To follow this tutorial, you need:
 
 Create a new Worker project named `brand-kit`:
 
+<CliVariants>
+<CliVariant cli="wrangler">
+
 <PackageManagers type="create" pkg="cloudflare@latest" args={"brand-kit"} />
 
 When prompted, choose a **Hello World** Worker using **TypeScript**.
+
+</CliVariant>
+<CliVariant cli="cf">
+
+```sh
+cf init brand-kit
+```
+
+Change into the project directory:
+
+```sh
+cd brand-kit
+```
+
+</CliVariant>
+</CliVariants>
 
 ## 2. Install Puppeteer
 
@@ -63,15 +84,38 @@ In your `brand-kit` directory, install Cloudflare's fork of Puppeteer:
 
 Extracting a brand kit drives a full browser session, so you want to cache the result and avoid re-running the browser for repeat lookups of the same URL. Create a [KV](/kv/) namespace for the cache:
 
-<PackageManagers type="exec" pkg="wrangler" args="kv namespace create CACHE" />
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="kv namespace create CACHE"
+	cfCommand="cf kv namespaces create --title CACHE"
+/>
 
-Copy the namespace `id` from the command output. You will add it to your Wrangler configuration in the next step.
+Copy the namespace `id` from the command output to add to your Worker configuration in the next step. In `cloudflare.config.ts`, `id` is optional if you let `cf deploy` provision a namespace automatically.
 
 ## 4. Configure Browser Run
 
-Add a Browser Run binding, the KV namespace, and the [Node.js compatibility flag](/workers/configuration/compatibility-flags/#nodejs-compatibility-flag) (required by Puppeteer) to your Wrangler configuration:
+Add a Browser Run binding, the KV namespace, and the [Node.js compatibility flag](/workers/configuration/compatibility-flags/#nodejs-compatibility-flag) (required by Puppeteer) to your Worker configuration:
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "brand-kit",
+		entrypoint,
+		compatibilityDate: "$today",
+		compatibilityFlags: ["nodejs_compat"],
+		env: {
+			// Browser Run binding — driven by Puppeteer.
+			BROWSER: bindings.browser(),
+			// KV cache for extracted brand kits.
+			CACHE: bindings.kv({ id: "<YOUR_KV_NAMESPACE_ID>" }),
+		},
+	},
+});`}
+>
 
 ```toml
 name = "brand-kit"
@@ -94,7 +138,7 @@ id = "<YOUR_KV_NAMESPACE_ID>"
 
 :::note
 
-Puppeteer requires the `nodejs_compat` compatibility flag and a `compatibility_date` of `2025-09-15` or later.
+Puppeteer requires the `nodejs_compat` compatibility flag and a compatibility date of `2025-09-15` or later.
 
 :::
 
@@ -378,11 +422,16 @@ The Worker checks KV first. On a cache miss, it launches a browser, loads the pa
 
 ## 7. Test the extractor
 
+<CliVariants>
+<CliVariant cli="wrangler">
+
 <Steps>
 
 1. Start your Worker in remote mode so Browser Run runs against managed headless Chrome:
 
-   <PackageManagers type="exec" pkg="wrangler" args="dev --remote" />
+   ```sh
+   npx wrangler dev --remote
+   ```
 
 2. In another terminal, request a brand kit:
 
@@ -394,13 +443,42 @@ The Worker checks KV first. On a cache miss, it launches a browser, loads the pa
 
 </Steps>
 
+</CliVariant>
+<CliVariant cli="cf">
+
+<Steps>
+
+1. Start the local development server (set `dev: { remote: true }` on `bindings.browser()` in `cloudflare.config.ts` if you want Browser Run to connect to managed headless Chrome on Cloudflare's network instead of local Chrome):
+
+   ```sh
+   cf dev
+   ```
+
+2. In another terminal, request a brand kit:
+
+   ```bash
+   curl "http://localhost:5173/?url=https://www.cloudflare.com/"
+   ```
+
+   The response is a JSON object with the extracted `name`, `description`, `logoUrl`, `colorScheme`, `colors`, and `fonts`. Request the same URL again and `cached` will be `true`.
+
+</Steps>
+
+</CliVariant>
+</CliVariants>
+
 ## 8. Deploy
 
 <Steps>
 
 1. Deploy the Worker after local validation:
 
-   <PackageManagers type="exec" pkg="wrangler" args="deploy" />
+   <PackageManagers
+   	type="exec"
+   	pkg="wrangler"
+   	args="deploy"
+   	cfCommand="cf deploy"
+   />
 
 2. After deployment, request a brand kit from your Worker URL:
 
@@ -429,7 +507,7 @@ Because everything is read from real computed styles, the values reflect what th
 
 :::note
 
-`wrangler dev --remote` runs Browser Run against Cloudflare's network. Browser Run is not available in fully local development mode, so use `--remote` when testing locally.
+By default, local development runs Puppeteer against local Chrome. To test against Cloudflare's managed Browser Run service during local development, set `dev: { remote: true }` on `bindings.browser()` in `cloudflare.config.ts`, or run `wrangler dev --remote` (or set `"remote": true` on the browser binding in Wrangler configuration).
 
 :::
 
