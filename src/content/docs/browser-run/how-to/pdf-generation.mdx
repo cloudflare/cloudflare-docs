@@ -8,7 +8,15 @@ products:
   - browser-run
 ---
 
-import { Aside, WranglerConfig, PackageManagers, Render } from "~/components";
+import {
+	CliVariant,
+	CliVariants,
+	PackageManagers,
+	Render,
+	Steps,
+	TypeScriptExample,
+	WranglerConfig,
+} from "~/components";
 
 As seen in the [Deploy a Browser Run Worker](/browser-run/how-to/deploy-worker/) guide, Browser Run can be used to generate screenshots for any given URL. Alongside screenshots, you can also generate full PDF documents for a given webpage, and can also provide the webpage markup and style ourselves.
 
@@ -23,61 +31,117 @@ The following example shows you how to generate a PDF using [Puppeteer](/browser
 
 ## Prerequisites
 
-1. Use the `create-cloudflare` CLI to generate a new Hello World Cloudflare Worker script:
+<Steps>
 
-<PackageManagers type="create" pkg="cloudflare@latest" args="browser-worker" />
+1. Create a new Worker project named `browser-worker`:
+
+   <CliVariants>
+   <CliVariant cli="wrangler">
+
+   <PackageManagers
+   	type="create"
+   	pkg="cloudflare@latest"
+   	args="browser-worker"
+   />
+
+   </CliVariant>
+   <CliVariant cli="cf">
+
+   ```sh
+   cf init browser-worker
+   ```
+
+   Change into the project directory:
+
+   ```sh
+   cd browser-worker
+   ```
+
+   </CliVariant>
+   </CliVariants>
 
 2. Install `@cloudflare/puppeteer`, which allows you to control the Browser Run instance:
 
-<PackageManagers pkg="@cloudflare/puppeteer" dev />
+   <PackageManagers pkg="@cloudflare/puppeteer" dev />
 
-3. Add your Browser Run binding to your new Wrangler configuration:
+3. Add your Browser Run binding and `nodejs_compat` to your Worker configuration:
 
-<WranglerConfig>
+   <WranglerConfig
+   	cfConfig={[
+   		'import { bindings, defineConfig } from "cf/config";',
+   		'import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };',
+   		"",
+   		"export default defineConfig({",
+   		"\tworker: {",
+   		'\t\tname: "browser-worker",',
+   		"\t\tentrypoint,",
+   		'\t\tcompatibilityDate: "$today",',
+   		'\t\tcompatibilityFlags: ["nodejs_compat"],',
+   		"\t\tenv: {",
+   		"\t\t\tBROWSER: bindings.browser(),",
+   		"\t\t},",
+   		"\t},",
+   		"});",
+   	].join("\n")}
+   >
 
-```jsonc
-{
-	"browser": {
-		"binding": "BROWSER",
-	},
-}
-```
+   ```jsonc
+   {
+   	"name": "browser-worker",
+   	"main": "src/index.ts",
+   	"compatibility_date": "$today",
+   	"compatibility_flags": ["nodejs_compat"],
+   	"browser": {
+   		"binding": "BROWSER",
+   	},
+   }
+   ```
 
-</WranglerConfig>
+   </WranglerConfig>
 
-<Render file="remote-binding-note" product="workers" />
+   <Render file="remote-binding-note" product="workers" />
 
-4. Replace the contents of `src/index.ts` (or `src/index.js` for JavaScript projects) with the following skeleton script:
+4. Replace the contents of `src/index.ts` with the following skeleton script:
 
-```ts
-import puppeteer from "@cloudflare/puppeteer";
+   <TypeScriptExample filename="src/index.ts">
 
-const generateDocument = (name: string) => {};
+   ```ts
+   import puppeteer from "@cloudflare/puppeteer";
 
-export default {
-	async fetch(request, env) {
-		const { searchParams } = new URL(request.url);
-		let name = searchParams.get("name");
+   interface Env {
+   	BROWSER: Fetcher;
+   }
 
-		if (!name) {
-			return new Response("Please provide a name using the ?name= parameter");
-		}
+   const generateDocument = (name: string) => "";
 
-		const browser = await puppeteer.launch(env.BROWSER);
-		const page = await browser.newPage();
+   export default {
+   	async fetch(request, env): Promise<Response> {
+   		const { searchParams } = new URL(request.url);
+   		const name = searchParams.get("name");
 
-		// Step 1: Define HTML and CSS
-		const document = generateDocument(name);
+   		if (!name) {
+   			return new Response("Please provide a name using the ?name= parameter");
+   		}
 
-		// Step 2: Send HTML and CSS to our browser
-		await page.setContent(document);
+   		const browser = await puppeteer.launch(env.BROWSER);
+   		const page = await browser.newPage();
 
-		// Step 3: Generate and return PDF
+   		// Step 1: Define HTML and CSS
+   		const document = generateDocument(name);
 
-		return new Response();
-	},
-};
-```
+   		// Step 2: Send HTML and CSS to our browser
+   		await page.setContent(document);
+
+   		// Step 3: Generate and return PDF
+
+   		return new Response();
+   	},
+   } satisfies ExportedHandler<Env>;
+   ```
+
+   </TypeScriptExample>
+
+</Steps>
 
 ## 1. Define HTML and CSS
 
@@ -185,8 +249,14 @@ return new Response(pdf, {
 
 The full Worker script now looks as follows:
 
+<TypeScriptExample filename="src/index.ts">
+
 ```ts
 import puppeteer from "@cloudflare/puppeteer";
+
+interface Env {
+	BROWSER: Fetcher;
+}
 
 const generateDocument = (name: string) => {
 	return `
@@ -217,7 +287,7 @@ const generateDocument = (name: string) => {
         display: flex;
         align-items: center;
         justify-content: center;
-		text-align: center
+		text-align: center;
       }
     </style>
   </head>
@@ -234,9 +304,9 @@ const generateDocument = (name: string) => {
 };
 
 export default {
-	async fetch(request, env) {
+	async fetch(request, env): Promise<Response> {
 		const { searchParams } = new URL(request.url);
-		let name = searchParams.get("name");
+		const name = searchParams.get("name");
 
 		if (!name) {
 			return new Response("Please provide a name using the ?name= parameter");
@@ -248,10 +318,10 @@ export default {
 		// Step 1: Define HTML and CSS
 		const document = generateDocument(name);
 
-		// // Step 2: Send HTML and CSS to our browser
+		// Step 2: Send HTML and CSS to our browser
 		await page.setContent(document);
 
-		// // Step 3: Generate and return PDF
+		// Step 3: Generate and return PDF
 		const pdf = await page.pdf({ printBackground: true });
 
 		// Close browser since we no longer need it
@@ -263,14 +333,33 @@ export default {
 			},
 		});
 	},
-};
+} satisfies ExportedHandler<Env>;
 ```
 
-You can run this script to test it via:
+</TypeScriptExample>
 
-<PackageManagers type="exec" pkg="wrangler" args="dev" />
+Run the Worker locally to test it:
 
-With your script now running, you can pass in a `?name` parameter to the local URL (such as `http://localhost:8787/?name=Harley`) and should see the following:
+<CliVariants>
+<CliVariant cli="wrangler">
+
+```sh
+npx wrangler dev
+```
+
+With your script running, pass a `?name` parameter to the local URL (such as `http://localhost:8787/?name=Harley`) to see the generated PDF:
+
+</CliVariant>
+<CliVariant cli="cf">
+
+```sh
+cf dev
+```
+
+With your script running, pass a `?name` parameter to the local URL (such as `http://localhost:5173/?name=Harley`) to see the generated PDF:
+
+</CliVariant>
+</CliVariants>
 
 ![A screenshot of a generated PDF, with the author's name shown in a mock certificate.](~/assets/images/browser-run/pdf-generation.png).
 
