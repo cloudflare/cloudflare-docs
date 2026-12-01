@@ -1,0 +1,89 @@
+releaseNotes: |-
+  This release includes the following highlights:
+
+  - Added automatic endpoint selection for Global Acceleration. When Global Acceleration is enabled for an organization, the client connects to the Global Acceleration endpoints while the device is in the acceleration region and to the standard anycast endpoints otherwise, and reconnects when a network change moves the device between them without requiring action from the user. The Connectivity page shows which tunnel and API endpoints are in use, and users who are allowed to override the selection can choose endpoints in Settings.
+  - Added a Diagnostics page to the client that shows the connection status and health, live tunnel and device metrics, network details and the results of DEX tests in one place. Users can run a speed test from the page that compares performance inside and outside the tunnel while the client is connected using single-connection saturation (just like [our speed test](https://speed.cloudflare.com) page does). The Troubleshooting tools button collects a full warp-diag bundle, or runs a captive portal test that briefly reconnects Wi-Fi, and saves the result to the Desktop, so users no longer need to run warp-diag from a terminal.
+  - The client now shows a banner when the network limits the tunnel MTU to a degraded or critically low value. The banner clears when the MTU recovers or the client disconnects.
+
+  **Additional changes and improvements**
+
+  - The client now applies tunnel MTUs between 1147 and 1199 bytes measured by Path MTU Discovery. Previously the client ignored these values and kept a larger MTU, which could drop larger packets on networks such as mobile hotspots while the client showed as connected. See [Path MTU Discovery](https://developers.cloudflare.com/cloudflare-one/team-and-resources/devices/cloudflare-one-client/deployment/mdm-deployment/path-mtu-discovery/).
+  - When Path MTU Discovery is enabled, the client now accepts larger packets from Cloudflare instead of limiting them to the size it uses for its own outbound packets.
+  - When Path MTU Discovery measures an IPv6 path MTU below 1280 bytes, the client now reconnects over IPv4 and keeps preferring IPv4 until the network changes. Previously the client could stay on a smaller tunnel MTU over IPv6 on networks where IPv4 supports larger packets.
+  - Access reauthentication requests now trust certificates in the operating system's certificate store, so reauthentication works on networks that perform TLS inspection.
+  - For Zero Trust deployments, the client now records a traceroute of the network path outside the tunnel when the tunnel degrades or fails to connect. warp-diag includes the same trace.
+  - Added the MDM parameters managed_network_probe_interval_secs (30–300, default 30) and managed_network_probe_count (0 disables probing, 1–10, or -1 to keep probing until a managed network is found; default 1). After a registration or network change finds no managed network, the client now rechecks, so a device doesn't stay on the default profile because of a transient connection failure. Set the count to 0 to keep the previous behavior. See [Managed networks](https://developers.cloudflare.com/cloudflare-one/team-and-resources/devices/cloudflare-one-client/configure/managed-networks/) and [`managed_network_probe_count`](https://developers.cloudflare.com/cloudflare-one/team-and-resources/devices/cloudflare-one-client/deployment/mdm-deployment/parameters/#managed_network_probe_count).
+  - Added the `multicast` network policy and MDM setting (`allow` or `drop`, default `drop`). When set to `allow`, the client sends traffic for multicast addresses through the tunnel instead of dropping it, for legacy products and networks that use multicast ranges for other traffic.
+  - In proxy mode for Zero Trust, the client now sends hostnames from HTTP/HTTPS and SOCKS5 requests to Cloudflare for resolution, instead of resolving them on the device. See [Local proxy mode](https://developers.cloudflare.com/cloudflare-one/team-and-resources/devices/cloudflare-one-client/configure/modes/#local-proxy-mode).
+  - The Connectivity page now shows the IPv4 and IPv6 addresses assigned to the tunnel while the client is connected.
+  - The Profile tab now shows the device's registration ID and, for Zero Trust, its device profile ID, which users can copy when contacting support. The connection type and interface IP previously shown there are available on the Diagnostics page.
+  - When the app cannot reach the client service, the home screen now says why (service not running, not accepting connections, not responding, or connection dropped and reconnecting). It shows an error code and a Learn more link instead of "IPC error".
+  - The client now shows a notification when an administrator removes the user's selected virtual network, and shows a specific message when the user selects a virtual network that is no longer available. See [VNET availability](https://developers.cloudflare.com/cloudflare-one/team-and-resources/devices/cloudflare-one-client/configure/settings/#vnet-availability).
+  - The virtual network list in the client now picks up virtual networks that an administrator adds, renames or removes the next time the client window is opened. Running `warp-cli vnet` shows the current list.
+  - Added Swahili (sw-KE) to the client's supported languages.
+  - The consumer client home screen now shows when the connection is post-quantum encrypted.
+  - `warp-cli target list` now accepts `--hostname` to filter targets by one or more comma-separated hostnames.
+  - DEX HTTP tests now send a default User-Agent that identifies the Cloudflare One Client when the test does not configure one.
+  - Reduced the client UI's memory usage on the home screen.
+  - Fixed the tunnel losing its IPv6 addresses and routes for the rest of the session after Path MTU Discovery lowered the tunnel MTU below 1280 bytes. While the MTU is below 1280 bytes, IPv6 traffic for the tunnel is no longer sent outside it, and the client reconnects with IPv6 restored once the MTU rises again.
+  - Fixed the client continuing to use the previous tunnel protocol after a key rotation for a protocol change failed. The client now retries the rotation the next time it connects.
+  - Fixed service token enrollment failing when it ran shortly after the service token was created. The client now retries while the new token becomes available.
+  - Fixed the client reconnecting repeatedly when Global Acceleration automatic endpoint selection was enabled on devices in the acceleration region, including devices using Exclude split tunnel mode, and fixed the client keeping its previous data center after the selected endpoints changed.
+  - Fixed the client service failing to start when a split tunnel address in mdm.xml had no prefix length. A bare IP address is now treated as a single host.
+  - Fixed the client applying no settings from mdm.xml when the file contained a single malformed element. The client now skips the malformed element with a warning and applies the rest of the file. The copy of mdm.xml in warp-diag now shows the file exactly as written, so it matches what the client parsed.
+  - Fixed a hostname-based split tunnel entry not taking effect until the next reconnect after its firewall rule failed to apply.
+  - Fixed `warp-cli dns fallback add` accepting an empty domain, which sent all DNS queries to the local resolver instead of Gateway. Fallback domain and split tunnel entries are now normalized, so removing an entry matches regardless of case or a trailing dot.
+  - Fixed the DNS proxy caching answers for longer than the TTL of a CNAME record in the chain.
+  - Fixed `warp-cli registration license` reporting an error on slow networks even though the license was applied, which left the client registered to a WARP+ account it did not recognize.
+  - Fixed Digital Experience Monitoring (DEX) results being reported with timestamps offset from the actual time after the system clock was corrected.
+
+  **Known issues**
+
+  - When in DNS Only mode, the client may send DNS queries for names that are configured for Local Domain Fallback to the encrypted DNS server instead of falling back to the system configuration. Local Domain Fallback works as expected in other client modes. See [Local Domain Fallback](https://developers.cloudflare.com/cloudflare-one/team-and-resources/devices/cloudflare-one-client/configure/route-traffic/local-domains/).
+
+  For Zero Trust documentation, see: https://developers.cloudflare.com/cloudflare-one/team-and-resources/devices/cloudflare-one-client/  
+  For Consumer documentation, see: https://developers.cloudflare.com/warp-client/
+version: 2026.9.3927.0
+releaseDate: 2026-11-30T15:27:17.000Z
+packageId: full
+packageURL: https://downloads.cloudflareclient.com/v1/download/resolute-arm/version/2026.9.3927.0/packages/full
+packageSize: 79236834
+platformName: Linux
+linuxPlatforms:
+  resolute-arm: 79236834
+  fedora44-arm: 84336942
+  fedora43-arm: 84287131
+  fedora44-intel: 81257630
+  almalinux10-arm: 84301478
+  almalinux10-intel: 81244660
+  bookworm-intel: 77135266
+  jammy-intel: 77130210
+  fedora43-intel: 81240972
+  trixie-intel: 76965682
+  almalinux9-arm: 81855723
+  noble-arm: 79495228
+  bookworm-arm: 78960140
+  resolute-intel: 76944270
+  trixie-arm: 79286738
+  noble-intel: 76966792
+  jammy-arm: 78951518
+  almalinux9-intel: 79684468
+linuxHeadlessPlatforms:
+  resolute-arm: 62580322
+  fedora44-arm: 64436944
+  almalinux10-arm: 64394723
+  fedora44-intel: 61235908
+  fedora43-arm: 64386318
+  fedora43-intel: 61215751
+  jammy-intel: 60253544
+  almalinux10-intel: 61224552
+  trixie-intel: 60096386
+  bookworm-intel: 60250352
+  almalinux9-arm: 62550224
+  noble-arm: 62830692
+  trixie-arm: 62626744
+  resolute-intel: 60073172
+  bookworm-arm: 62305684
+  noble-intel: 60090468
+  jammy-arm: 62318728
+  almalinux9-intel: 60035728
