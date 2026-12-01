@@ -92,7 +92,7 @@ export default defineConfig({
 		entrypoint,
 		compatibilityDate: "$today",
 		env: {
-			AI: bindings.ai(),
+			AI: bindings.ai({ dev: { remote: true } }),
 		},
 	},
 });`}
@@ -182,7 +182,7 @@ You will be prompted to log in after you run `wrangler dev`. When you run `npx w
 </CliVariant>
 <CliVariant cli="cf">
 
-Because Workers AI runs inference on Cloudflare's network even during local development, sign in before starting the local server:
+Because Workers AI has no local simulation and runs inference on Cloudflare's network during local development (enabled by `dev: { remote: true }` in `cloudflare.config.ts`), sign in before starting the local server:
 
 ```sh
 cf auth login

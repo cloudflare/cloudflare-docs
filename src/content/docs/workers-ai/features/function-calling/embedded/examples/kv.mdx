@@ -36,7 +36,7 @@ export default defineConfig({
 		entrypoint,
 		compatibilityDate: "$today",
 		env: {
-			AI: bindings.ai(),
+			AI: bindings.ai({ dev: { remote: true } }),
 			KV: bindings.kv({ id: "<NAMESPACE_ID>" }),
 		},
 	},

@@ -24,7 +24,7 @@ export default defineConfig({
 		entrypoint,
 		compatibilityDate: "$today",
 		env: {
-			AI: bindings.ai(), // Available in your Worker on env.AI
+			AI: bindings.ai({ dev: { remote: true } }), // Available in your Worker on env.AI
 		},
 	},
 });`}

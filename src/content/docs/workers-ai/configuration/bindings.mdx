@@ -34,7 +34,7 @@ export default defineConfig({
 		entrypoint,
 		compatibilityDate: "$today",
 		env: {
-			AI: bindings.ai(), // Available in your Worker on env.AI
+			AI: bindings.ai({ dev: { remote: true } }), // Available in your Worker on env.AI
 		},
 	},
 });`}
@@ -50,7 +50,7 @@ export default defineConfig({
 
 </WranglerConfig>
 
-Workers AI has no local simulation. Even during local development (`cf dev` or `wrangler dev`), inference calls execute remotely on Cloudflare's network and incur standard usage charges. You can make this explicit in configuration by setting `dev: { remote: true }` on `bindings.ai({ dev: { remote: true } })` or `"remote": true` in your Wrangler configuration. For more information, refer to [Remote bindings](/workers/local-development/#remote-bindings).
+Workers AI has no local simulation. Even during local development (`cf dev` or `wrangler dev`), inference calls execute remotely on Cloudflare's network and incur standard usage charges. In `cloudflare.config.ts`, set `dev: { remote: true }` on `bindings.ai({ dev: { remote: true } })` so `cf dev` proxies AI requests to Cloudflare's network (without it, `env.AI.run()` fails locally with a remote-binding error). In Wrangler configuration, you can set `"remote": true` explicitly. For more information, refer to [Remote bindings](/workers/local-development/#remote-bindings).
 
 ## Pages Functions
 
