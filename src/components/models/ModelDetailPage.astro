@@ -61,11 +61,20 @@ interface Props {
 
 const { model, basePath, slug } = Astro.props;
 
-// Display name: catalog displayName, or fall back to last segment of model ID.
+// Display name: explicit casing for Cloudflare decision/extraction models,
+// catalog displayName, or fall back to last segment of model ID.
+const displayNameOverrides: Record<string, string> = {
+	"@cf/cloudflare/clef": "Clef",
+	"@cf/cloudflare/clef-flash": "Clef-flash",
+	"@cf/cloudflare/clef-omni": "Clef-omni",
+	"@cf/cloudflare/clairic": "Clairic",
+	"@cf/cloudflare/clairic-flash": "Clairic-flash",
+};
 const displayName =
-	model.displayName !== model.slug
+	displayNameOverrides[model.name] ??
+	(model.displayName !== model.slug
 		? model.displayName
-		: (model.name.split("/").at(-1) ?? model.name);
+		: (model.name.split("/").at(-1) ?? model.name));
 
 // For catalog models, the first example is the "Usage" section; the rest go
 // into the Examples disclosure list.

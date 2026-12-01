@@ -30,7 +30,7 @@
     ],
     "id": "059de3ad-d350-4cb6-8b31-e4f34847d10a",
     "source": 1,
-    "description": "Clef-flash is a fast 9B multimodal decision model that turns a state and a schema of typed questions into decisions. It reads the state as text, JSON, images, or video, and returns a probability for every allowed option of every question.",
+    "description": "Clef-flash is Cloudflare's fast 9B multimodal decision model for low-latency classification, routing, and scoring. Evaluate text, JSON, images, or video against typed questions with per-option probabilities.",
     "task": {
         "id": "c329a1f9-323d-4e91-b2aa-582dd4188d34",
         "name": "Text Generation",

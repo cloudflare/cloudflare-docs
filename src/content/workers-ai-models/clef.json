@@ -30,7 +30,7 @@
     ],
     "id": "87f39d62-116c-4b26-b2cd-562a9ba01f2f",
     "source": 1,
-    "description": "Clef is a 27B multimodal decision model that turns a state and a schema of typed questions into decisions. It reads the state as text, JSON, images, or video, and returns a probability for every allowed option of every question.",
+    "description": "Clef is Cloudflare's 27B multimodal decision model for classification, routing, and scoring. Evaluate text, JSON, images, or video against typed questions and get probabilities for every allowed option.",
     "task": {
         "id": "c329a1f9-323d-4e91-b2aa-582dd4188d34",
         "name": "Text Generation",
