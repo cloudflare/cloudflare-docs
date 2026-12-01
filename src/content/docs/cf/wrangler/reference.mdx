@@ -70,7 +70,7 @@ and pipe the value through standard input:
 echo "$SECRET_VALUE" | cf workers secrets update <SECRET_NAME> --worker <WORKER_NAME> --type secret_text
 ```
 
-The group also has `list`, `get`, `delete`, and `bulk` commands. Run
+The group also has `list`, `get`, `delete`, and `bulk-edit` commands. Run
 `cf workers secrets --help` to see their options. To upload secrets with a new
 Worker version instead, pass `--secrets-file <PATH>` to `cf deploy` or
 `cf workers versions create`.
