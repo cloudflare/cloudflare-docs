@@ -16,10 +16,10 @@ To find the providers that serve a model, open the model in the [model catalog](
 
 ## How multi-provider routing works
 
-Each model has a primary provider. This is the provider that served the model before AI Gateway added more providers to it, often the model author. For example, the primary provider for `anthropic/claude-opus-5.5` is Anthropic.
+Each model has a primary provider, usually the company that built the model. For example, the primary provider for `anthropic/claude-opus-5.5` is Anthropic.
 
 - **When multi-provider routing is on**, a request for the model can use every provider that serves it.
-- **When multi-provider routing is off**, a request for the model uses only its primary provider. Providers added to the model later do not receive traffic from the gateway.
+- **When multi-provider routing is off**, a request for the model uses only its primary provider. Other providers that serve the model do not receive traffic from the gateway.
 
 Multi-provider routing is on by default for gateways created on or after December 9, 2026. Gateways created before then have it off until you turn it on.
 
