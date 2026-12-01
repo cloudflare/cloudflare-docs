@@ -1433,7 +1433,7 @@ export class ChatRoom extends DurableObject<Env> {
 
 <Render file="working-without-shutdown-hooks" product="durable-objects" />
 
-Use [`onHibernate`](/durable-objects/api/base/#onhibernate) for a final best-effort checkpoint. Combine it with relaxed count-based or time-based checkpoints during normal requests.
+Use [`onHibernate`](/durable-objects/api/base/#onhibernate) for a final best-effort checkpoint during idle eviction. Combine it with relaxed count-based or time-based checkpoints during normal requests.
 
 The following counter accepts the loss of increments since the previous checkpoint after an unexpected shutdown. It checkpoints every 100 increments and again if the hook runs:
 

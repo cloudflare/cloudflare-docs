@@ -308,21 +308,24 @@ class MyDurableObject(DurableObject):
 
 ### `onHibernate`
 
+The runtime invokes this hook only during idle eviction. It does not run for code deployments or Workers runtime updates. [Durable Object Facets](/dynamic-workers/usage/durable-object-facets/) never run the hook.
+
 Import the `onHibernate` symbol from `cloudflare:durable-objects`. Define the hook with a computed method name, as shown in the example.
 
 - `[onHibernate](info)`
   : <Type text="void" /> | <Type text="Promise<void>" />
-  - Use this handler for best-effort clean shutdown logic, such as a final storage checkpoint. The hook is not guaranteed to run. Persist important changes during normal request processing.
+  - Use this handler for best-effort cleanup during idle eviction, such as a final storage checkpoint. The hook is not guaranteed to run. Persist important changes during normal request processing.
   - The runtime reads the handler once after the constructor returns. Adding or replacing the handler later does not change the registered callback.
-  - The runtime awaits the returned promise. Await asynchronous cleanup in the handler rather than leaving it to background work.
+  - The hook has a 10-second time limit, including any asynchronous cleanup. The runtime awaits the returned promise within this limit. Await asynchronous cleanup in the handler rather than leaving it to background work.
+  - The runtime blocks delivery of new requests to the Durable Object while the hook runs.
   - After the hook finishes, throws an error, or times out, the runtime cancels remaining pending work, including timers and `waitUntil()` tasks, then flushes storage writes. A failed flush can prevent writes from completing.
   - The symbol is not exposed on a Durable Object stub. Therefore, callers cannot invoke the hook over RPC.
   - Your code can call the symbol-keyed method directly after importing the symbol. Make the handler idempotent if you call it directly.
 
 #### Parameters
 
-- `info` <Type text="DurableObjectHibernationInfo" /> - a frozen object describing why shutdown is happening:
-  - `reason` <Type text="string" /> <MetaInfo text="read-only" /> - defined values include `"inactive"`, `"codeUpdated"`, and `"system"`. Handle unknown values because more reasons may be added.
+- `info` <Type text="DurableObjectHibernationInfo" /> - a frozen object describing why the hook is running:
+  - `reason` <Type text="string" /> <MetaInfo text="read-only" /> - `"inactive"` for idle eviction. Handle unknown values defensively.
 
 #### Return values
 

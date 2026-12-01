@@ -114,7 +114,9 @@ Refer to [Durable Objects code updates](/durable-objects/deployments/durable-obj
 
 Design your application to write state incrementally rather than relying only on a shutdown notification.
 
-If you need an explicit hook to save state, a Durable Object can also define an [`onHibernate`](/durable-objects/api/base/#onhibernate) hook for a best-effort final checkpoint. The hook is not guaranteed to run.
+If you need an explicit hook to save state during idle eviction, a Durable Object can also define an [`onHibernate`](/durable-objects/api/base/#onhibernate) hook for a best-effort final checkpoint. The hook is not guaranteed to run.
+
+The hook runs only during idle eviction, not for code deployments or Workers runtime updates. [Durable Object Facets](/dynamic-workers/usage/durable-object-facets/) never run the hook.
 
 <TypeScriptExample filename="index.ts">
 ```ts
@@ -130,14 +132,16 @@ export class Counter extends DurableObject<Env> {
 ```
 </TypeScriptExample>
 
-`info` is a frozen `DurableObjectHibernationInfo` object. Its read-only `reason` can be `"inactive"`, `"codeUpdated"`, or `"system"`. Handle unknown values because more reasons may be added. Refer to [`onHibernate` parameters](/durable-objects/api/base/#onhibernate) for the full reference.
+`info` is a frozen `DurableObjectHibernationInfo` object. Its read-only `reason` is `"inactive"` for idle eviction. Handle unknown values defensively. Refer to [`onHibernate` parameters](/durable-objects/api/base/#onhibernate) for the full reference.
 
 SQLite storage operations such as `sql.exec()` are synchronous, while key-value storage operations are strongly consistent and complete asynchronously.
 
 ### Shutdown behavior
 
 - The runtime reads the handler once after the constructor returns.
-- The runtime awaits the returned promise. When the hook finishes, throws, or times out, the runtime cancels remaining pending work and flushes storage writes. A failed flush can prevent writes from completing.
+- The hook has a 10-second time limit, including any asynchronous cleanup. The runtime awaits the returned promise within this limit.
+- The runtime blocks delivery of new requests to the Durable Object while the hook runs.
+- When the hook finishes, throws, or times out, the runtime cancels remaining pending work and flushes storage writes. A failed flush can prevent writes from completing.
 - The symbol is not exposed on a Durable Object stub, so callers cannot invoke it over RPC. For the complete contract, refer to [`onHibernate`](/durable-objects/api/base/#onhibernate).
 
-For an example that combines regular checkpoints with a final shutdown checkpoint, refer to [Design for unexpected shutdowns](/durable-objects/best-practices/rules-of-durable-objects/#design-for-unexpected-shutdowns).
+For an example that combines regular checkpoints with a final checkpoint during idle eviction, refer to [Design for unexpected shutdowns](/durable-objects/best-practices/rules-of-durable-objects/#design-for-unexpected-shutdowns).
