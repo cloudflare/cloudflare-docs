@@ -70,28 +70,28 @@ The provider order (`cf-aig-provider-order`) is a preference:
 
 ### Example
 
-`anthropic/claude-opus-5.5` is available from Anthropic and Google Vertex AI. On a gateway with multi-provider routing on, this request tries Google Vertex AI first, and falls back to Anthropic:
+`anthropic/claude-haiku-5.5` is available from Anthropic and Google Vertex AI. On a gateway with multi-provider routing on, this request tries Google Vertex AI first, and falls back to Anthropic:
 
 ```bash
-curl "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/ai/run" \
+curl "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/ai/v1/messages" \
   --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
   --header "Content-Type: application/json" \
   --header "cf-aig-provider-order: google-vertex-ai" \
   --data '{
-    "model": "anthropic/claude-opus-5.5",
-    "input": {
-      "messages": [{ "role": "user", "content": "Reply with a short greeting." }]
-    }
+    "model": "anthropic/claude-haiku-5.5",
+    "messages": [{ "role": "user", "content": "Reply with a short greeting." }],
+    "max_tokens": 128
   }'
 ```
 
-If your client cannot set request headers, put them in `options.extraHeaders` in the request body instead:
+If your client cannot set request headers, use the `/ai/run` endpoint and put the headers in `options.extraHeaders` in the request body:
 
 ```json
 {
-	"model": "anthropic/claude-opus-5.5",
+	"model": "anthropic/claude-haiku-5.5",
 	"input": {
-		"messages": [{ "role": "user", "content": "Reply with a short greeting." }]
+		"messages": [{ "role": "user", "content": "Reply with a short greeting." }],
+		"max_tokens": 128
 	},
 	"options": {
 		"extraHeaders": {
