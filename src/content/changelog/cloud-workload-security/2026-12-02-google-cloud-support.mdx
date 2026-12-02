@@ -4,7 +4,9 @@ description: Apply Cloud Workload Security policies to Google Cloud API requests
 date: 2026-12-02
 ---
 
-[Cloud Workload Security (CWS)](/cloudflare-one/cloud-workload-security/) now supports Google Cloud, in addition to Cloudflare and Amazon Web Services (AWS). Apply policy controls to Google Cloud API requests before they reach Google Cloud.
+[Cloud Workload Security (CWS)](/cloudflare-one/cloud-workload-security/) now supports Google Cloud, in addition to Cloudflare and Amazon Web Services (AWS). Route Google Cloud API requests through the CWS proxy to apply policy guardrails before requests reach Google Cloud.
+
+You can use workload filters and policies to allow approved operations and, when enforcement is enabled, block requests that violate your rules. For example, apply stricter controls to production projects than to development projects.
 
 Use `application.name == "GCP"` in workload and policy filters to select Google Cloud requests. Target projects and locations with the `application.gcp.project_id`, `application.gcp.project_number`, and `application.gcp.location` fields. The proxy evaluates each part of a Google Cloud batch request as its own request.
 
