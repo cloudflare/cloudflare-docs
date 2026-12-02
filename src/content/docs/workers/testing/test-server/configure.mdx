@@ -179,7 +179,7 @@ const server = createTestServer({
 
 - A variable or secret: `bindings.text()` or `bindings.json()`
 - A Durable Object: another Durable Object binding
-- Any other binding: a binding of the same type, such as a local KV namespace in place of a remote one, or `bindings.worker()` to mock it with a [test Worker](/workers/testing/test-harness/prepare-test-state/#mock-bindings-with-test-workers)
+- Any other binding: a binding of the same type, such as a local KV namespace in place of a remote one, or `bindings.worker()` to mock it with a [test Worker](/workers/testing/test-server/prepare-test-state/#mock-bindings-with-test-workers)
 
 A secret without an override reads its local value from the project's `.dev.vars` or `.env` files, but only if `cloudflare.config.ts` declares it with `bindings.secret()`. Other keys in those files are ignored.
 
@@ -271,7 +271,7 @@ afterEach(async () => {
 
 </TypeScriptExample>
 
-After a reset, apply any required schema migrations and seed data again. For examples, refer to [Prepare test state](/workers/testing/test-harness/prepare-test-state/).
+After a reset, apply any required schema migrations and seed data again. For examples, refer to [Prepare test state](/workers/testing/test-server/prepare-test-state/).
 
 ## Print debug output when tests fail
 
