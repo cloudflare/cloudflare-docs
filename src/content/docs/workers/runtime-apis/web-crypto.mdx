@@ -449,7 +449,7 @@ These methods are all accessed via [`crypto.subtle`](https://developer.mozilla.o
 
 
 
-* <code>unwrapKey(format, key, unwrappingKey, unwrapAlgo, <br/> unwrappedKeyAlgo, extractable, keyUsages)</code> : Promise\<CryptoKey>
+* <code>unwrapKey(format, wrappedKey, unwrappingKey, unwrapAlgo, <br/> unwrappedKeyAlgo, extractable, keyUsages)</code> : Promise\<CryptoKey>
 
   * Transform a key that was wrapped by `wrapKey()` back into a `CryptoKey`.
 
@@ -463,15 +463,19 @@ These methods are all accessed via [`crypto.subtle`](https://developer.mozilla.o
 
   * Described the [data format of the key to be unwrapped](https://developer.mozilla.org/en-US/docs/Web/API/SubtleCrypto/unwrapKey#Syntax).
 
-* <code>key</code>CryptoKey
+* <code>wrappedKey</code> BufferSource
 
-* <code>unwrappingKey</code>CryptoKey
+  * The encrypted key bytes. Pass the `ArrayBuffer` returned by `wrapKey()`, or a typed array or `DataView` containing those bytes.
 
-* <code>unwrapAlgo</code>object
+* <code>unwrappingKey</code> CryptoKey
+
+  * The `CryptoKey` used to decrypt `wrappedKey`.
+
+* <code>unwrapAlgo</code> string | object
 
   * Describes the algorithm that was used to encrypt the wrapped key, [in an algorithm-specific format](https://developer.mozilla.org/en-US/docs/Web/API/SubtleCrypto/unwrapKey#Syntax).
 
-* <code>unwrappedKeyAlgo</code>object
+* <code>unwrappedKeyAlgo</code> string | object
 
   * Describes the key to be unwrapped, [in an algorithm-specific format](https://developer.mozilla.org/en-US/docs/Web/API/SubtleCrypto/unwrapKey#Syntax).
 
