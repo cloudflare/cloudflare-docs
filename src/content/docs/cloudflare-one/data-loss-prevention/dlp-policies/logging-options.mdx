@@ -10,6 +10,8 @@ sidebar:
   order: 2
 ---
 
+import { Steps, TabItem, Tabs } from "~/components";
+
 Data Loss Prevention allows you to capture, store, and view the data that triggered a specific DLP policy for use as forensic evidence. DLP offers three logging approaches, each suited to different needs:
 
 | Approach                                                                    | What it captures                                            | Encryption                      | Availability |
@@ -36,21 +38,47 @@ DLP can log the payload of matched HTTP requests in your Cloudflare logs. Use pa
 
 You can enable payload logging for any Allow or Block HTTP policy that uses the [_DLP Profile_](/cloudflare-one/traffic-controls/http-policies/#dlp-profile) selector — the filter condition that matches traffic against your DLP detection profiles.
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
+<Steps>
 1. Go to **Traffic policies** > **Firewall policies** > **HTTP**.
 2. Edit an existing Allow or Block DLP policy, or [create a new policy](/cloudflare-one/data-loss-prevention/dlp-policies/#2-create-a-dlp-policy).
 3. In the policy builder, scroll down to **Configure policy settings** and turn on **Log the payload of matched rules**.
 4. Select **Save**.
+</Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+The `cf zero-trust gateway rules` command group includes a payload-logging rule setting. Check `cf zero-trust gateway rules create --help` or `update --help` for the exact flag, and verify it on a test rule before applying it to production.
+
+</TabItem>
+</Tabs>
 
 Data Loss Prevention will now store a portion of the payload for HTTP requests that match this policy.
 
 ### View payload logs
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
 To view DLP payload logs:
 
+<Steps>
 1. Go to **Insights** > **Logs** > **HTTP request logs**.
 2. Go to the DLP log you are interested in reviewing and expand the row.
 3. Select **Decrypt payload log**.
 4. Enter your private key and select **Decrypt**.
+</Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+The CLI command groups inspected do not decrypt or display payload log content. Use the dashboard procedure; keep your private key local and never provide it to Cloudflare support or an agent.
+
+</TabItem>
+</Tabs>
 
 You will see the [ID of the matched DLP Profile](/api/resources/zero_trust/subresources/dlp/subresources/profiles/methods/list/) followed by the decrypted payload.
 
@@ -62,12 +90,25 @@ Cloudflare does not store the key or the decrypted payload.
 
 When you have [AI context analysis](/cloudflare-one/data-loss-prevention/dlp-profiles/advanced-settings/#ai-context-analysis) turned on for a DLP profile, you can improve detection accuracy over time by reporting false and true positives. A false positive is a match that DLP flagged incorrectly (the content was not actually sensitive). A true positive confirms that DLP correctly identified sensitive data. These reports train the AI model to adjust its confidence threshold.
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
 To report a DLP match payload as a false or true positive:
 
+<Steps>
 1. [Find and decrypt](#view-payload-logs) the payload log you want to report.
 2. In **Log details**, choose a detected context match.
 3. In **Context**, select the redacted match data.
 4. In **Match details**, choose whether you want to report the match as a false positive or a true positive.
+</Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Reporting AI context analysis feedback from a matched payload is a dashboard workflow; the DLP command groups inspected do not expose an equivalent command.
+
+</TabItem>
+</Tabs>
 
 Based on your report, DLP's machine learning will adjust its confidence in future matches for the associated profile.
 
@@ -86,22 +127,48 @@ DLP can detect and log the prompt topic sent to an AI tool.
 
 You can enable AI prompt content logging for any Allow or Block HTTP policy that uses the [_Application_](/cloudflare-one/traffic-controls/http-policies/#application) selector with a supported [Application Granular Controls](/cloudflare-one/traffic-controls/http-policies/#granular-controls) application. This means your policy must target a specific AI application (such as ChatGPT) that Gateway can inspect at a granular level.
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
+<Steps>
 1. Go to **Traffic policies** > **Firewall policies** > **HTTP**.
 2. Edit an existing Allow or Block DLP policy, or [create a new policy](/cloudflare-one/data-loss-prevention/dlp-policies/#2-create-a-dlp-policy).
 3. In the policy builder, scroll down to **Configure policy settings** and turn on **Capture generative AI prompt content in logs**.
 4. Select **Save**.
+</Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Gateway rule commands may expose the prompt-logging setting. Confirm the current flag using `cf zero-trust gateway rules create --help` or `update --help`, then validate the behavior with a test rule. Do not assume payload logging and AI prompt logging are interchangeable.
+
+</TabItem>
+</Tabs>
 
 Data Loss Prevention will now store the user prompt and AI model response for requests that match this policy.
 
 ### View prompt logs
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
 To view generative AI prompt log details:
 
+<Steps>
 1. Go to **Insights** > **Logs** > **HTTP request logs**.
 2. Go to the DLP log you are interested in reviewing and expand the row.
 3. Select **Decrypt payload log**.
 4. Enter your private key and select **Decrypt**.
 5. In **Summary** > **GenAI prompt captured**, select **View prompt**.
+</Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+The CLI command groups inspected do not decrypt or display prompt log content. Use the dashboard procedure and keep your private key local.
+
+</TabItem>
+</Tabs>
 
 Gateway logs will provide a summary of the conversation, including the topic and AI model used, and the user prompt and AI model's raw response if available. A text prompt must be present for DLP to capture the prompt.
 
@@ -117,6 +184,10 @@ Gateway allows you to send copies of entire HTTP requests matched in HTTP Allow 
 
 To set up the DLP Forensic Copy Logpush job:
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
+<Steps>
 1. In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Zero Trust** > **Insights** >**Logs**, and select **Manage Logpush**.
 2. In Logpush, select **Create a Logpush job**.
 3. Choose a [Logpush destination](/logs/logpush/logpush-job/enable-destinations/).
@@ -126,6 +197,15 @@ To set up the DLP Forensic Copy Logpush job:
 7. In the policy builder, scroll down to **Configure policy settings** and turn on **Send DLP forensic copies to storage**.
 8. Select a storage destination. Gateway will list any configured Logpush jobs or integrations that can receive HTTP requests.
 9. Select **Save policy**.
+</Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+The CLI exposes Logpush job management and a Gateway rule forensic-copy setting. Review `cf logpush --help` and `cf zero-trust gateway rules create --help` or `update --help` for the exact dataset and destination options. Verify end-to-end delivery with a test job before sending request copies to a production destination.
+
+</TabItem>
+</Tabs>
 
 DLP will now send a copy of HTTP requests that match this policy to your Logpush destination.
 
