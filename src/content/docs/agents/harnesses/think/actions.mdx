@@ -159,6 +159,8 @@ await agent.rejectExecution(executionId, "Not this release");
 
 `approveExecution()` runs `execute` once and auto-continues the turn even if no client is connected; `rejectExecution()` resolves the action without running it. `pendingApprovals()` merges parked actions and paused [Codemode](/agents/tools/codemode/) executions, so a single approval UI can drive both. (`durable-pause` requires an `approval` policy — an action that would never park is rejected at definition time.)
 
+While the action waits, the turn has ended. The reply is stored with the call waiting for approval, and Think makes no model call until a decision arrives. After `approveExecution()`, the rest of the reply is added to the same assistant message.
+
 Both approval-gated and durable-pause parts carry a stable `ActionApprovalDescriptor` (`{ requestId, toolCallId, action, summary, input, permissions, risk, kind }`) so your UI has everything it needs to render the prompt.
 
 ## Authorization
