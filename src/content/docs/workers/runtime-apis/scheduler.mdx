@@ -33,11 +33,15 @@ await scheduler.wait(delay, options);
   - Optional configuration for the wait operation.
 
   - `signal` AbortSignal optional
-    - An [`AbortSignal`](/workers/runtime-apis/web-standards/#abortcontroller-and-abortsignal) that cancels the wait. When the signal is aborted, the returned Promise rejects with an `AbortError`.
+    - An [`AbortSignal`](/workers/runtime-apis/web-standards/#abortcontroller-and-abortsignal) that cancels the wait. When the signal aborts, the returned Promise rejects with `signal.reason`.
 
 ## Return value
 
-A `Promise<void>` that resolves after `delay` milliseconds. If an `AbortSignal` is provided and aborted before the delay elapses, the Promise rejects with an `AbortError`.
+A `Promise<void>` that resolves after `delay` milliseconds. If you provide an `AbortSignal` that is already aborted or aborts before the delay elapses, the Promise rejects with `signal.reason`:
+
+- Calling `AbortController.abort()` with no argument rejects with an `AbortError`.
+- Using `AbortSignal.timeout()` rejects with a `TimeoutError`.
+- Passing a custom value to `AbortController.abort(reason)` rejects with that reason.
 
 ## Examples
 
