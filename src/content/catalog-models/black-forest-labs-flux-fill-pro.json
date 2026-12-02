@@ -3,6 +3,8 @@
 	"name": "FLUX.1 Fill [pro]",
 	"description": "FLUX.1 Fill [pro] is Black Forest Labs' professional inpainting and outpainting model. It repaints only the masked part of an image from a text prompt, blending seamlessly with the rest, and can also fill transparent areas or extend an image past its borders.",
 	"task": "Image-to-Image",
+	"author": "black-forest-labs",
+	"modality": "image-to-image",
 	"tags": [
 		"Image Editing",
 		"Image-to-Image",
@@ -121,7 +123,8 @@
 						}
 					]
 				}
-			]
+			],
+			"byok_only": false
 		}
 	],
 	"banner": null,

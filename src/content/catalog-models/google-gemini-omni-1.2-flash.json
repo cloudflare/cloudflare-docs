@@ -3,6 +3,8 @@
 	"name": "Gemini Omni 1.2 Flash",
 	"description": "Gemini Omni 1.2 Flash is Google's video generation and editing model with native audio. It turns text, images or video into 3 to 15 second clips at up to 4K, and supports conversational editing, video extension and first and last frame interpolation.",
 	"task": "Text-to-Video",
+	"author": "google",
+	"modality": "text-to-video",
 	"tags": [
 		"Video Generation",
 		"Audio",
@@ -145,7 +147,7 @@
 	"default_example": null,
 	"code_snippets": [],
 	"supports_async": false,
-	"zdr": false,
+	"zdr": true,
 	"zdr_comment": null,
 	"external_info": "https://ai.google.dev/gemini-api/docs/models/gemini-omni-flash",
 	"terms": "https://ai.google.dev/gemini-api/terms",
@@ -175,8 +177,67 @@
 	"model_providers": [
 		{
 			"provider": "google-ai-studio",
-			"ordinal": 0,
-			"pricing": null
+			"pricing": {
+				"input_text_tokens": 1.5,
+				"input_image_tokens": 1.5,
+				"input_video_tokens": 1.5,
+				"input_audio_tokens": 1.5,
+				"output_text_tokens": 9,
+				"output_reasoning_tokens": 9,
+				"output_video_tokens": 12
+			},
+			"rates": [
+				{
+					"key": null,
+					"label": null,
+					"description": null,
+					"rates": [
+						{
+							"key": "input_audio_tokens",
+							"label": "Input audio",
+							"unit": "per_1m_tokens",
+							"value": 1.5
+						},
+						{
+							"key": "input_image_tokens",
+							"label": "Input image",
+							"unit": "per_1m_tokens",
+							"value": 1.5
+						},
+						{
+							"key": "input_text_tokens",
+							"label": "Input text",
+							"unit": "per_1m_tokens",
+							"value": 1.5
+						},
+						{
+							"key": "input_video_tokens",
+							"label": "Input video",
+							"unit": "per_1m_tokens",
+							"value": 1.5
+						},
+						{
+							"key": "output_reasoning_tokens",
+							"label": "Reasoning",
+							"unit": "per_1m_tokens",
+							"value": 9
+						},
+						{
+							"key": "output_text_tokens",
+							"label": "Output text",
+							"unit": "per_1m_tokens",
+							"value": 9
+						},
+						{
+							"key": "output_video_tokens",
+							"label": "Output video",
+							"unit": "per_1m_tokens",
+							"value": 12
+						}
+					]
+				}
+			],
+			"byok_only": false
 		}
 	],
 	"banner": null,

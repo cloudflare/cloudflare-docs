@@ -3,6 +3,8 @@
 	"name": "Gemini 4 Neon",
 	"description": "Gemini 4 Neon is a Gemini 4 model from Google for reasoning, coding and agentic work.",
 	"task": "Text Generation",
+	"author": "google",
+	"modality": "text-generation",
 	"tags": [
 		"LLM",
 		"Multimodal",
@@ -398,7 +400,8 @@
 						}
 					]
 				}
-			]
+			],
+			"byok_only": false
 		}
 	],
 	"banner": null,

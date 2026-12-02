@@ -3,6 +3,8 @@
 	"name": "GPT-6.2 Sol",
 	"description": "OpenAI's go-to model for everyday work, from coding to powering agents at scale. GPT-6.2 Sol offers capable reasoning and tool use across common workflows.",
 	"task": "Text Generation",
+	"author": "openai",
+	"modality": "text-generation",
 	"tags": [
 		"LLM",
 		"Coding",
@@ -18,9 +20,9 @@
 		"Short-context cached input (per 1M)": 0.1,
 		"Short-context cache write (per 1M)": 2.5,
 		"Short-context output (per 1M)": 10,
-		"Long-context input (per 1M)": 3,
-		"Long-context cached input (per 1M)": 0.15,
-		"Long-context cache write (per 1M)": 3.75,
+		"Long-context input (per 1M)": 4,
+		"Long-context cached input (per 1M)": 0.2,
+		"Long-context cache write (per 1M)": 5,
 		"Long-context output (per 1M)": 15
 	},
 	"examples": [
@@ -513,9 +515,9 @@
 				"short_context_input_cached_tokens": 0.1,
 				"short_context_input_cache_creation_tokens": 2.5,
 				"short_context_output_tokens": 10,
-				"long_context_input_tokens": 3,
-				"long_context_input_cached_tokens": 0.15,
-				"long_context_input_cache_creation_tokens": 3.75,
+				"long_context_input_tokens": 4,
+				"long_context_input_cached_tokens": 0.2,
+				"long_context_input_cache_creation_tokens": 5,
 				"long_context_output_tokens": 15,
 				"long_context_threshold_tokens": 272000
 			}
@@ -529,9 +531,9 @@
 				"short_context_input_cached_tokens": 0.1,
 				"short_context_input_cache_creation_tokens": 2.5,
 				"short_context_output_tokens": 10,
-				"long_context_input_tokens": 3,
-				"long_context_input_cached_tokens": 0.15,
-				"long_context_input_cache_creation_tokens": 3.75,
+				"long_context_input_tokens": 4,
+				"long_context_input_cached_tokens": 0.2,
+				"long_context_input_cache_creation_tokens": 5,
 				"long_context_output_tokens": 15,
 				"long_context_threshold_tokens": 272000
 			},
@@ -557,7 +559,7 @@
 							"key": "long_context_input_tokens",
 							"label": "Long-context input",
 							"unit": "per_1m_tokens",
-							"value": 3
+							"value": 4
 						},
 						{
 							"key": "long_context_output_tokens",
@@ -569,13 +571,13 @@
 							"key": "long_context_input_cache_creation_tokens",
 							"label": "Long-context cache write",
 							"unit": "per_1m_tokens",
-							"value": 3.75
+							"value": 5
 						},
 						{
 							"key": "long_context_input_cached_tokens",
 							"label": "Long-context cached input",
 							"unit": "per_1m_tokens",
-							"value": 0.15
+							"value": 0.2
 						},
 						{
 							"key": "short_context_input_cache_creation_tokens",
@@ -591,7 +593,8 @@
 						}
 					]
 				}
-			]
+			],
+			"byok_only": false
 		}
 	],
 	"banner": null,

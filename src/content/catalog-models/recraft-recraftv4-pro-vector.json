@@ -1,9 +1,10 @@
 {
 	"model_id": "recraft/recraftv4-pro-vector",
-	"provider_id": "recraft",
 	"name": "Recraft V4 Pro SVG",
 	"description": "Generate detailed, production-ready SVG vector graphics from text prompts with fine geometry, scalable to any size for print and design work.",
 	"task": "Text-to-Image",
+	"author": "recraft",
+	"modality": "text-to-image",
 	"tags": [
 		"Image Generation",
 		"SVG",
@@ -183,6 +184,7 @@
 		"Resolution": "2048px+"
 	},
 	"request_formats": null,
+	"provider_id": "recraft",
 	"providers": null,
 	"provider_details": [
 		{
@@ -192,7 +194,32 @@
 			}
 		}
 	],
+	"model_providers": [
+		{
+			"provider": "recraft",
+			"pricing": {
+				"output_image_count": 0.3
+			},
+			"rates": [
+				{
+					"key": null,
+					"label": null,
+					"description": null,
+					"rates": [
+						{
+							"key": "output_image_count",
+							"label": "Per image",
+							"unit": null,
+							"value": 0.3
+						}
+					]
+				}
+			],
+			"byok_only": false
+		}
+	],
 	"banner": null,
+	"pinned": false,
 	"created_at": "2026-05-22 17:53:55",
 	"schema": {
 		"input": {
