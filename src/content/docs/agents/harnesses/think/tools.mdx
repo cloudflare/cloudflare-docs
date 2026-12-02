@@ -617,7 +617,7 @@ export class MyAgent extends Think<Env> {
 				manifest: {
 					name: "math",
 					version: "1.0.0",
-					permissions: { network: false },
+					permissions: { network: [] },
 				},
 				source: `({
 					tools: {
@@ -683,7 +683,7 @@ getExtensions() {
 		manifest: {
 			name: "notes",
 			version: "1.0.0",
-			permissions: { network: false },
+			permissions: { network: [] },
 			context: [
 				{ label: "scratchpad", description: "Extension scratch space", maxTokens: 500 },
 			],

@@ -315,11 +315,13 @@ Called when an error occurs during a turn, **before** `onChatError`. Maps a raw 
 classifyChatError(error: unknown, ctx?: ChatErrorContext): ChatErrorClassification | void
 ```
 
-`ChatErrorClassification` is `"context_overflow" | "rate_limit" | "transient" | "fatal" | "unknown"`. Today this hook drives only context-overflow recovery. Think calls it when a turn errors and `contextOverflow.reactive` is enabled. If reactive is off, it is not called.
+`ChatErrorClassification` is `"context_overflow" | "rate_limit" | "transient" | "fatal" | "unknown"`. Think calls this hook when a turn's stream errors, and reacts to the result:
 
-Returning `"context_overflow"` runs the compact-and-retry backstop (refer to [Context-window overflow recovery](/agents/harnesses/think/recovery/#context-window-overflow-recovery)). If recovery cannot save the turn, that classification is surfaced on the terminal `onChatError` call through `ChatErrorContext.classification`.
+- `"context_overflow"` runs the compact-and-retry backstop when `contextOverflow.reactive` is enabled (refer to [Context-window overflow recovery](/agents/harnesses/think/recovery/#context-window-overflow-recovery)). If recovery cannot save the turn, that classification is surfaced on the terminal `onChatError` call through `ChatErrorContext.classification`.
+- `"transient"` and `"rate_limit"` route the turn into [bounded chat recovery](/agents/harnesses/think/recovery/), the same path as a stream stall. Think calls `onChatRecovery`, keeps the partial response unless the hook returns `persist: false`, and continues the turn. The wait is 1 second on the first attempt and doubles on each later attempt, up to 30 seconds. A provider's `Retry-After` header is honored up to 60 seconds. Once `chatRecovery.maxAttempts` is spent, the turn ends with the configured terminal message and `onExhausted`, not the raw error.
+- `"fatal"` and `"unknown"` end the turn with the error.
 
-The other categories are reserved for future use. Returning one today is a no-op and is not forwarded to `onChatError`. Returning `void` (the default) keeps the existing terminal behavior.
+When `classifyChatError` returns nothing, or is not overridden, Think reads the provider's error itself. A context-window error (OpenAI `context_length_exceeded`, Anthropic "prompt is too long", and the other common providers' wording) is `"context_overflow"`. An HTTP 429 is `"rate_limit"`. A 408, a 5xx or a 529 is `"transient"`. Your override always wins. To stop Think from retrying such an error, for example a 429 that you want to fail at once, return `"fatal"` for it.
 
 The argument may be an `Error`, an AI SDK `APICallError` (with `statusCode`/`responseBody`), or — for in-stream provider errors that surface as a stream error part rather than a throw — the error message string. Narrow accordingly. Provider context-overflow errors arrive as in-stream error parts, so this hook receives them in string form, not as a thrown exception.
 
@@ -327,34 +329,19 @@ The second argument is a [`ChatErrorContext`](#onchaterror). During overflow rec
 
 ### Example
 
-For the common case, assign the bundled `defaultContextOverflowClassifier`, which matches the context-overflow errors of Anthropic, OpenAI, Google, Bedrock, and others:
+Think already reads the common providers' errors, so override this hook only for errors it does not know. Return nothing to fall back to Think's own reading:
 
 <TypeScriptExample>
 
 ```ts
-import { Think, defaultContextOverflowClassifier } from "@cloudflare/think";
-
-export class MyAgent extends Think<Env> {
-	override classifyChatError = defaultContextOverflowClassifier;
-}
-```
-
-</TypeScriptExample>
-
-Or write your own, optionally delegating to the bundled classifier:
-
-<TypeScriptExample>
-
-```ts
+import { Think } from "@cloudflare/think";
 import type { ChatErrorClassification } from "@cloudflare/think";
-import { Think, defaultContextOverflowClassifier } from "@cloudflare/think";
 
 export class MyAgent extends Think<Env> {
 	override classifyChatError(error: unknown): ChatErrorClassification | void {
-		if (error instanceof Error && /rate.?limit/i.test(error.message)) {
-			return "rate_limit";
+		if (error instanceof Error && /quota exhausted/i.test(error.message)) {
+			return "fatal";
 		}
-		return defaultContextOverflowClassifier(error);
 	}
 }
 ```
