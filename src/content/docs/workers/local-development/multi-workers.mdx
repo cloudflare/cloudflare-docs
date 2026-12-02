@@ -9,7 +9,7 @@ products:
   - workers
 ---
 
-import { PackageManagers, Steps, WranglerConfig } from "~/components";
+import { PackageManagers } from "~/components";
 
 When building complex applications, you may want to run multiple Workers during development. This guide covers the different approaches for running multiple Workers locally and when to use each approach.
 
@@ -19,19 +19,19 @@ When building complex applications, you may want to run multiple Workers during 
 We recommend this approach as the default for most development workflows as it ensures the best compatibility with bindings.
 :::
 
-You can run multiple Workers in a single dev command by passing multiple configuration files to your dev server:
+Run one primary Worker and its dependencies in the same local development session.
 
-**Using Wrangler**
-   
+### Wrangler multi-config
+
 <PackageManagers
-  type="exec"
-  pkg="wrangler"
-  args="dev -c ./app/wrangler.jsonc -c ./api/wrangler.jsonc"
+	type="exec"
+	pkg="wrangler"
+	args="dev -c ./app/wrangler.jsonc -c ./api/wrangler.jsonc"
 />
 
-The first config (`./app/wrangler.jsonc`) is treated as the primary Worker, exposed at `http://localhost:8787`. Additional configs (e.g. `./api/wrangler.jsonc`) run as auxiliary Workers, available via service bindings or tail consumers from the primary Worker.
+Wrangler exposes the first Worker (`./app/wrangler.jsonc`) at `http://localhost:8787`. Additional configurations run as auxiliary Workers, which can be used through bindings or as tail consumers.
 
-**Using the Vite plugin**
+### Vite plugin v1
 
 Configure `auxiliaryWorkers` in your Vite configuration:
 
@@ -40,16 +40,16 @@ import { defineConfig } from "vite";
 import { cloudflare } from "@cloudflare/vite-plugin";
 
 export default defineConfig({
-  plugins: [
-    cloudflare({
-      configPath: "./app/wrangler.jsonc",
-      auxiliaryWorkers: [
-        {
-          configPath: "./api/wrangler.jsonc",
-        },
-      ],
-    }),
-  ],
+	plugins: [
+		cloudflare({
+			configPath: "./app/wrangler.jsonc",
+			auxiliaryWorkers: [
+				{
+					configPath: "./api/wrangler.jsonc",
+				},
+			],
+		}),
+	],
 });
 ```
 
@@ -57,31 +57,90 @@ Then run:
 
 <PackageManagers type="exec" pkg="vite" args="dev" />
 
+### Vite plugin v2 beta
+
+The [Vite plugin v2 beta](/workers/vite-plugin/v2-beta/) reads the primary Worker's `cloudflare.config.ts`. Pass each auxiliary Worker definition through `auxiliaryWorkers[].config`, not `configPath`.
+
+For example, configure an auxiliary Worker named `api-worker` that exports a Durable Object class named `Counter`. Set the auxiliary `entrypoint` relative to the Vite project root (`app/` in this example).
+
+```ts title="app/vite.config.ts"
+import { cloudflare } from "@cloudflare/vite-plugin";
+import { exports as workerExports } from "cf/config";
+import { defineConfig } from "vite";
+
+export default defineConfig({
+	plugins: [
+		cloudflare({
+			auxiliaryWorkers: [
+				{
+					config: {
+						name: "api-worker",
+						entrypoint: "../api/src/index.ts",
+						compatibilityDate: "2026-11-01",
+						exports: {
+							Counter: workerExports.durableObject({ storage: "sqlite" }),
+						},
+					},
+				},
+			],
+		}),
+	],
+});
+```
+
+From `app/`, run `cf dev` (or `vite dev`). [`cf dev` delegates to Vite](/cf/projects/#how-cf-runs-your-project) for this setup, so both commands use the same `auxiliaryWorkers` configuration.
+
 **Use this approach when:**
 
 - You want the simplest setup for development
 - Workers are part of the same application or codebase
-- You need to access a Durable Object namespace or Workflow from another Worker using `script_name`, or set up Queues where the producer and consumer Workers are separated.
+- You need to run a Workflow from another Worker using `script_name`, or set up Queues where the producer and consumer Workers are separated.
 
 ## Multiple dev commands
 
-You can also run each Worker in separate dev commands, each with its own terminal and configuration.
+To run Workers independently, start each Worker in its own terminal.
+
+### Separate Wrangler processes
 
 <PackageManagers
-  comment="Terminal 1"
-  type="exec"
-  pkg="wrangler"
-  args="dev -c ./app/wrangler.jsonc"
+	comment="Terminal 1"
+	type="exec"
+	pkg="wrangler"
+	args="dev -c ./app/wrangler.jsonc"
 />
 
 <PackageManagers
-  comment="Terminal 2"
-  type="exec"
-  pkg="wrangler"
-  args="dev -c ./api/wrangler.jsonc"
+	comment="Terminal 2"
+	type="exec"
+	pkg="wrangler"
+	args="dev -c ./api/wrangler.jsonc"
 />
 
-These Workers run in different dev commands but can still communicate with each other via service bindings or tail consumers **regardless of whether they are started with `wrangler dev` or `vite dev`**.
+### Cloudflare CLI
+
+For projects configured with [`cloudflare.config.ts`](/cf/projects/cloudflare-config/), run `cf dev` from each project directory. Use different ports so both servers can run at the same time.
+
+```sh title="Terminal 1"
+cd ./app
+cf dev -- --port 8787
+```
+
+```sh title="Terminal 2"
+cd ./api
+cf dev -- --port 8788
+```
+
+`cf dev` forwards options after `--` to the selected dev server. Use separate processes when `cf dev` delegates to Wrangler. Wrangler's repeated `-c` flags do not apply to `cf dev`.
+
+If you are moving from a Wrangler configuration, [migrate it to `cloudflare.config.ts`](/cf/wrangler/migrate/) first.
+
+### Separate Vite projects
+
+Omit Workers you run separately from `auxiliaryWorkers`. Start each Vite project from its directory with `vite dev` or, for Vite plugin v2, `cf dev`.
+
+### Shared local development registry
+
+Separate dev processes use a shared local development registry to find each other by Worker name. This lets them communicate through service bindings or tail consumers. If you mix `cf dev`, `wrangler dev`, or `vite dev`, set [`CLOUDFLARE_DEV_REGISTRY_PATH`](/cf/environment-variables/#supported-variables) to the same absolute path in each terminal before starting the servers.
 
 :::note
 You can also combine both approaches — for example, run a group of Workers together through `vite dev` using `auxiliaryWorkers`, while running another Worker separately with `wrangler dev`. This allows you to keep tightly coupled Workers running under a single dev command, while keeping independent or shared Workers in separate ones.
@@ -94,3 +153,10 @@ You can also combine both approaches — for example, run a group of Workers tog
 - You need the flexibility to run and develop Workers independently without restructuring your project or consolidating configs
 
 This setup is especially useful in larger projects where each team maintains a subset of Workers. Running everything in a single dev command might require significant restructuring or build integration that isn't always practical.
+
+## Cross-Worker Durable Object bindings
+
+Start both the Worker that uses the binding and the Worker that exports the Durable Object class. You can start them in the same dev session or in separate sessions. Both setups support stub `fetch()` and remote procedure call (RPC) methods.
+
+- **Wrangler and Vite plugin v1:** In `durable_objects.bindings`, set `script_name` to the owning Worker's `name` and `class_name` to its exported class name. For example, use `script_name: "api-worker"` and `class_name: "Counter"`.
+- **Cloudflare CLI and Vite plugin v2:** In `app/cloudflare.config.ts`, set a binding such as `COUNTERS: bindings.durableObject({ worker: "api-worker", exportName: "Counter" })` in `worker.env`. You can also [import the owning Worker definition](/cf/projects/cloudflare-config/#type-cross-worker-bindings) for type checking. The binding links to the owner; it does not start it. In the configuration that starts the owning Worker, [declare the class in `exports`](/cf/projects/cloudflare-config/#manage-durable-object-lifecycle).
