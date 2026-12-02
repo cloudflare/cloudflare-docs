@@ -21,6 +21,8 @@ const participantsNamedJohn = meeting.participants.active.toArray()
 
 * [RTKParticipant](#module_RTKParticipant)
     * [.id](#module_RTKParticipant+id)
+    * [.peerIdBeforeReconnect](#module_RTKParticipant+peerIdBeforeReconnect)
+    * [.replacedByPeerId](#module_RTKParticipant+replacedByPeerId)
     * [.userId](#module_RTKParticipant+userId)
     * [.name](#module_RTKParticipant+name)
     * [.picture](#module_RTKParticipant+picture)
@@ -45,12 +47,26 @@ const participantsNamedJohn = meeting.participants.active.toArray()
     * [.disableVideo()](#module_RTKParticipant+disableVideo)
     * [.registerVideoElement(videoElem)](#module_RTKParticipant+registerVideoElement)
     * [.deregisterVideoElement([videoElem])](#module_RTKParticipant+deregisterVideoElement)
+    * [.registerScreenshareVideoElement(videoElem)](#module_RTKParticipant+registerScreenshareVideoElement)
+    * [.deregisterScreenshareVideoElement(videoElem)](#module_RTKParticipant+deregisterScreenshareVideoElement)
 
 <a name="module_RTKParticipant+id"></a>
 
 ### participant.id
 The peer ID of the participant.
 The participants are indexed by this ID in the participant map.
+
+**Kind**: instance property of [<code>RTKParticipant</code>](#module_RTKParticipant)  
+<a name="module_RTKParticipant+peerIdBeforeReconnect"></a>
+
+### participant.peerIdBeforeReconnect
+The peer ID this participant used before reconnecting, when available.
+
+**Kind**: instance property of [<code>RTKParticipant</code>](#module_RTKParticipant)  
+<a name="module_RTKParticipant+replacedByPeerId"></a>
+
+### participant.replacedByPeerId
+The peer ID that replaced this participant after they reconnected, when available.
 
 **Kind**: instance property of [<code>RTKParticipant</code>](#module_RTKParticipant)  
 <a name="module_RTKParticipant+userId"></a>
@@ -193,6 +209,9 @@ Requires the permission to disable video for a participant.
 <a name="module_RTKParticipant+registerVideoElement"></a>
 
 ### participant.registerVideoElement(videoElem)
+Plays the participant's video in the video element and keeps it updated.
+A video element that is already registered in the meeting is ignored.
+
 **Kind**: instance method of [<code>RTKParticipant</code>](#module_RTKParticipant)  
 
 | Param | Type |
@@ -202,9 +221,37 @@ Requires the permission to disable video for a participant.
 <a name="module_RTKParticipant+deregisterVideoElement"></a>
 
 ### participant.deregisterVideoElement([videoElem])
+Stops rendering the participant's video onto the video element.
+Does nothing unless a registered video element is passed.
+
 **Kind**: instance method of [<code>RTKParticipant</code>](#module_RTKParticipant)  
 
 | Param | Type |
 | --- | --- |
 | [videoElem] | <code>HTMLVideoElement</code> | 
+
+<a name="module_RTKParticipant+registerScreenshareVideoElement"></a>
+
+### participant.registerScreenshareVideoElement(videoElem)
+Plays the participant's screenshare in the video element and keeps it updated.
+The element is also shown in Picture-in-Picture, above the participant videos.
+A video element that is already registered in the meeting is ignored.
+
+**Kind**: instance method of [<code>RTKParticipant</code>](#module_RTKParticipant)  
+
+| Param | Type |
+| --- | --- |
+| videoElem | <code>HTMLVideoElement</code> | 
+
+<a name="module_RTKParticipant+deregisterScreenshareVideoElement"></a>
+
+### participant.deregisterScreenshareVideoElement(videoElem)
+Stops updating the video element and removes it from Picture-in-Picture.
+Does nothing unless a registered video element is passed.
+
+**Kind**: instance method of [<code>RTKParticipant</code>](#module_RTKParticipant)  
+
+| Param | Type |
+| --- | --- |
+| videoElem | <code>HTMLVideoElement</code> | 
 
