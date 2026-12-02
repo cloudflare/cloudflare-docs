@@ -203,6 +203,8 @@ To set up the Logpush job, refer to [Logpush integration](/cloudflare-one/insigh
 
 ### SSH features
 
+The Cloudflare SSH proxy supports post-quantum hybrid key exchange (KEX). It prefers the `mlkem768x25519-sha256` KEX algorithm by default. Client-to-proxy and proxy-to-server connections negotiate KEX independently. Each peer must support the algorithm before a connection uses it.
+
 The following SSH features are not supported:
 
 - Local and remote port forwarding
