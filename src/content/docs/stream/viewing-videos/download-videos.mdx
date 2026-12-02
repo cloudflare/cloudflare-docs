@@ -7,7 +7,7 @@ sidebar:
 products:
   - stream
 ---
-import { CliVariant, CliVariants, TabItem, Tabs } from "~/components";
+import { CliVariant, CliVariants, TabItem, Tabs, TypeScriptExample } from "~/components";
 
 When you upload a video to Stream, it can be streamed using HLS/DASH. However, for certain use-cases, you may want to download the MP4 or M4A file.
 For cases such as offline viewing, you may want to download the MP4 file. Whereas, for downstream tasks like AI summarization, if you want to extract only the audio, downloading an M4A file may be more useful.
@@ -501,14 +501,24 @@ If your video is public, the MP4 will also be publicly accessible. If your video
 
 You can generate a signed token using the Stream binding:
 
+<TypeScriptExample>
+
 ```ts
+interface Env {
+	STREAM: StreamBinding;
+}
+
 export default {
 	async fetch(request, env) {
-		const token = await env.STREAM.video("VIDEO_ID").generateToken();
+		const token = await env.STREAM.video("VIDEO_ID").generateToken({
+			downloadable: true,
+		});
 		return Response.json({ token });
 	},
-};
+} satisfies ExportedHandler<Env>;
 ```
+
+</TypeScriptExample>
 
 Download links will not work for videos which already require signed URLs if the `downloadable` flag is not present in the token.
 

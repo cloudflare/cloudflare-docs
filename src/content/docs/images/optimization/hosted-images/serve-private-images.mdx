@@ -24,7 +24,7 @@ You can serve private images by using signed URL tokens. When an image requires 
 2. Select **Keys**.
 3. Copy your key and use it to generate an expiring tokenized URL.
 
-You can also list or create signing keys with the [Cloudflare CLI (`cf`)](/cf/) using `cf images keys list` or `cf images keys create <SIGNING_KEY_NAME>`.
+You can also list signing keys with `cf images keys list` or create one with `cf images keys create docskey` using the [Cloudflare CLI (`cf`)](/cf/). Use a name of at most 20 characters.
 
 :::note
 
@@ -58,6 +58,10 @@ Never hardcode your signing key in source code. Declare `IMAGES_SIGNING_KEY: bin
 <TypeScriptExample>
 
 ```ts
+interface Env {
+	IMAGES_SIGNING_KEY: string;
+}
+
 const EXPIRATION = 60 * 60 * 24; // 1 day
 
 const bufferToHex = (buffer: ArrayBuffer) =>
@@ -84,7 +88,7 @@ async function generateSignedUrl(
 
 	// Attach the expiration value to the URL
 	const expiry = Math.floor(Date.now() / 1000) + EXPIRATION;
-	url.searchParams.set("exp", expiry);
+	url.searchParams.set("exp", String(expiry));
 	// `url` now looks like
 	// https://imagedelivery.net/cheeW4oKsx5ljh8e8BoL2A/bc27a117-9509-446b-8c69-c81bfeac0a01/mobile?exp=1631289275
 
@@ -102,7 +106,7 @@ async function generateSignedUrl(
 	// Attach the signature to the URL
 	url.searchParams.set("sig", sig);
 
-	return new Response(url);
+	return new Response(url.toString());
 }
 
 export default {

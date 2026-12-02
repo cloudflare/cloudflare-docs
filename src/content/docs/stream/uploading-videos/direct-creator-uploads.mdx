@@ -294,17 +294,18 @@ For more details on using tus and example client code, refer to [Resumable and l
 
 ## Upload-Metadata header syntax
 
-You can apply the [same constraints](/api/resources/stream/subresources/direct_upload/methods/create/) as Direct Creator Upload via basic upload when using tus. To do so, you must pass the `expiry` and `maxDurationSeconds` as part of the `Upload-Metadata` request header as part of the first request (made by the Worker in the example above.) The `Upload-Metadata` values are ignored from subsequent requests that do the actual file upload.
+You can apply the [same constraints](/api/resources/stream/subresources/direct_upload/methods/create/) as Direct Creator Upload via basic upload when using tus. Set options such as `maxDurationSeconds` and `expiry` in the `Upload-Metadata` header of the request that creates the upload URL. Stream ignores `Upload-Metadata` in subsequent requests that upload the file.
 
 The `Upload-Metadata` header should contain key-value pairs. The keys are text and the values should be encoded in base64. Separate the key and values by a space, _not_ an equal sign. To join multiple key-value pairs, include a comma with no additional spaces.
 
-In the example below, the `Upload-Metadata` header is instructing Stream to only accept uploads with max video duration of 10 minutes, uploaded prior to the expiry timestamp, and to make this video private:
+The following command uses Node.js to generate an `Upload-Metadata` header for a video with a maximum duration of 10 minutes. It sets the upload URL to expire in 30 minutes and requires signed URLs for playback:
 
-`'Upload-Metadata: maxDurationSeconds NjAw,requiresignedurls,expiry MjAyNC0wMi0yN1QwNzoyMDo1MFo='`
+```sh
+expiry=$(node -p 'Buffer.from(new Date(Date.now() + 30 * 60_000).toISOString()).toString("base64")')
+printf 'Upload-Metadata: maxDurationSeconds NjAw,requiresignedurls,expiry %s\n' "$expiry"
+```
 
-`NjAw` is the base64 encoded value for "600" (or 10 minutes).
-
-`MjAyNC0wMi0yN1QwNzoyMDo1MFo=` is the base64 encoded value for "2024-02-27T07:20:50Z" (an RFC3339 format timestamp)
+`NjAw` is the base64 encoding of `600` seconds. The `expiry` value is a base64-encoded RFC 3339 timestamp.
 
 ## Track upload progress
 

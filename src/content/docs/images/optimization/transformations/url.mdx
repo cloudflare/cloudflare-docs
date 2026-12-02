@@ -124,7 +124,7 @@ enabled = true
 ```
 </WranglerConfig>
 
-If your source images are outside the Worker's zone, then set an explicit allowlist with `allowed_origins` in Wrangler or `allowedOrigins` in `cloudflare.config.ts`:
+If your source images are outside the Worker's zone, set an explicit allowlist with `allowed_origins` in Wrangler or `allowedOrigins` in `cloudflare.config.ts`. When you configure an allowlist and use relative source paths in production, include each hostname that serves those sources, such as the Worker's `workers.dev` hostname or custom domain:
 
 <WranglerConfig
 	cfConfig={`import { defineConfig } from "cf/config";
@@ -169,7 +169,7 @@ Named Wrangler environments do not inherit `images.url_transformations`.
 </CliVariant>
 <CliVariant cli="cf">
 
-Run `cf deploy` to apply them to the deployed Worker. For local development, run `cf dev`.
+Run `cf deploy` to apply these settings to the deployed Worker.
 
 [Version URLs](/workers/versions-and-deployments/version-urls/) support the URL interface using the Worker's deployed settings, rather than version-specific settings. Uploading a version with `cf workers versions create` does not update `worker.images.urlTransformations`.
 
@@ -185,19 +185,19 @@ You can use the URL interface in local development through [Wrangler](/workers/w
 
 Set `images.url_transformations.enabled` to `true` to enable URLs locally.
 
+In `wrangler dev`, transformation URLs always accept relative sources. Any allowed origins are additional.
+
+Local transformations simulate a subset of features, such as resizing, rotation, and format conversion. Deploy your Worker to test complete production behavior.
+
 </CliVariant>
 <CliVariant cli="cf">
 
-You can use the URL interface in local development through the [Cloudflare CLI (`cf`)](/cf/). Usage in local development does not incur billable usage.
+In a Vite project scaffolded with `cf init`, `/cdn-cgi/image/` requests can return `404` in `cf dev` even when `worker.images.urlTransformations.enabled` is `true`. To test the URL interface, run `cf deploy` and send requests to the deployed Worker.
 
-Set `worker.images.urlTransformations.enabled` to `true` in `cloudflare.config.ts` to enable URLs locally.
+To test transformations locally, use the [`cf.image` option on a Worker subrequest](/images/optimization/transformations/transform-via-workers/).
 
 </CliVariant>
 </CliVariants>
-
-In local development, transformation URLs always accept relative sources; any allowed origins are additional.
-
-Local transformations use a low-fidelity offline version that supports a limited subset of features such as resizing, rotation, and format conversion. Deploy your Worker to test complete production behavior.
 
 <AnchorHeading title="REST API" slug="worker-rest-api" depth={3} />
 

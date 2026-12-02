@@ -343,6 +343,8 @@ For more information, refer to the [Workers Stream binding API reference](/strea
 
 ## Direct creator upload
 
+If you set an expiry for the upload URL, use a timestamp more than two minutes in the future.
+
 <Tabs>
 <TabItem label="REST API">
 
@@ -352,7 +354,7 @@ For more information, refer to the [Workers Stream binding API reference](/strea
 curl "https://api.cloudflare.com/client/v4/accounts/{account_id}/stream/direct_upload" \
 --header "Authorization: Bearer <AUTH_TOKEN>" \
 --header "Content-Type: application/json" \
---data '{"maxDurationSeconds":300,"expiry":"2021-01-02T02:20:00Z","creator": "<CREATOR_ID>", "thumbnailTimestampPct":0.529241,"allowedOrigins":["example.com"],"requireSignedURLs":true,"watermark":{"uid":"ea95132c15732412d22c1476fa83f27a"}}'
+--data '{"maxDurationSeconds":300,"creator": "<CREATOR_ID>", "thumbnailTimestampPct":0.529241,"allowedOrigins":["example.com"],"requireSignedURLs":true,"watermark":{"uid":"ea95132c15732412d22c1476fa83f27a"}}'
 ```
 		</TabItem>
 		<TabItem label="TypeScript">
@@ -365,7 +367,6 @@ const client = new Cloudflare({
 const directUpload = await client.stream.directUpload.create({
 	account_id: '<ACCOUNT_ID>',
 	maxDurationSeconds: 300,
-	expiry: '2021-01-02T02:20:00Z',
 	creator: '<CREATOR_ID>',
 	thumbnailTimestampPct: 0.529241,
 	allowedOrigins: ['example.com'],
@@ -412,7 +413,6 @@ See the full Stream [REST API and SDK reference](/api/resources/stream/) for det
 ```sh
 cf stream videos direct-upload create \
 	--max-duration-seconds 300 \
-	--expiry "2021-01-02T02:20:00Z" \
 	--creator "<CREATOR_ID>" \
 	--thumbnail-timestamp-pct 0.529241 \
 	--allowed-origins "example.com" \
@@ -428,7 +428,6 @@ export default {
 	async fetch(request, env) {
 		const directUpload = await env.STREAM.createDirectUpload({
 			maxDurationSeconds: 300,
-			expiry: "2021-01-02T02:20:00Z",
 			creator: "<CREATOR_ID>",
 			thumbnailTimestampPct: 0.529241,
 			allowedOrigins: ["example.com"],

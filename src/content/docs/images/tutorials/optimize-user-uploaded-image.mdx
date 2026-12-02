@@ -202,7 +202,7 @@ export default {
 				// Parse form data
 				const formData = await request.formData();
 				const file = formData.get("image");
-				if (!file || typeof file.stream !== "function") {
+				if (!(file instanceof File)) {
 					return new Response("No image file provided", { status: 400 });
 				}
 
@@ -251,7 +251,7 @@ export default {
 				// Parse form data
 				const formData = await request.formData();
 				const file = formData.get("image");
-				if (!file || typeof file.stream !== "function") {
+				if (!(file instanceof File)) {
 					return new Response("No image file provided", { status: 400 });
 				}
 
@@ -298,7 +298,7 @@ export default {
 				// Parse form data
 				const formData = await request.formData();
 				const file = formData.get("image");
-				if (!file || typeof file.stream !== "function") {
+				if (!(file instanceof File)) {
 					return new Response("No image file provided", { status: 400 });
 				}
 
@@ -388,7 +388,7 @@ export default {
 				// Parse form data
 				const formData = await request.formData();
 				const file = formData.get("image");
-				if (!file || typeof file.stream !== "function") {
+				if (!(file instanceof File)) {
 					return new Response("No image file provided", { status: 400 });
 				}
 
@@ -439,6 +439,8 @@ export default {
 ```
 
 </TypeScriptExample>
+
+To test the full AVIF-to-R2 upload, deploy the Worker or [use a remote Images binding](/images/optimization/binding/#interact-with-your-images-binding-locally). The offline Images simulation can return a stream without the length R2 needs for this upload.
 
 ## Next steps
 

@@ -28,9 +28,9 @@ This example covers webhooks for on-demand (VOD) videos only. Live stream webhoo
 
 This example shows how to:
 
-1. Start a [Quick Tunnel](/tunnel/get-started/quick-tunnels/) to get a public URL for your local environment.
-2. Register that URL as your webhook endpoint, which returns the signing secret.
-3. Create a Cloudflare Worker that receives Stream webhook events and verifies their signatures.
+1. Create a Cloudflare Worker that receives Stream webhook events and verifies their signatures.
+2. Start a [Quick Tunnel](/tunnel/get-started/quick-tunnels/) and verify that its public URL reaches the local Worker.
+3. Register that URL as your webhook endpoint and configure the signing secret.
 
 ## Prerequisites
 
@@ -45,7 +45,7 @@ This example shows how to:
 <CliVariant cli="cf">
 
 - A [Cloudflare account](https://dash.cloudflare.com/sign-up) with Stream enabled
-- [Node.js](https://nodejs.org/) (v22.18 or later)
+- A [Node.js version supported by the Cloudflare CLI](/cf/get-started/#requirements)
 - The [Cloudflare CLI (`cf`)](/cf/get-started/) installed and signed in (`cf auth login`)
 
 </CliVariant>
@@ -73,6 +73,8 @@ cf init stream-webhook-handler
 
 </CliVariant>
 </CliVariants>
+
+Run the remaining commands from the `stream-webhook-handler` directory in each terminal you use.
 
 ## 2. Start a Cloudflare Tunnel
 
@@ -105,94 +107,7 @@ https://example-words-here.trycloudflare.com
 
 Copy this URL. It changes every time you restart the tunnel.
 
-## 3. Register the tunnel URL as your webhook endpoint
-
-<CliVariants>
-<CliVariant cli="wrangler">
-
-Use the Stream API to set the tunnel URL as your webhook notification URL. The API response includes a `secret` field — you will need this to verify webhook signatures.
-
-<APIRequest
-	path="/accounts/{account_id}/stream/webhook"
-	method="PUT"
-	json={{
-		notificationUrl: "https://example-words-here.trycloudflare.com",
-	}}
-/>
-
-</CliVariant>
-<CliVariant cli="cf">
-
-Use the Cloudflare CLI to set the tunnel URL as your webhook notification URL. The response includes a `secret` field — you will need this to verify webhook signatures.
-
-```sh
-cf stream webhooks update --body '{"notificationUrl":"https://example-words-here.trycloudflare.com"}'
-```
-
-</CliVariant>
-</CliVariants>
-
-The response will include a `secret` field:
-
-```json title="Example response"
-{
-	"result": {
-		"notificationUrl": "https://example-words-here.trycloudflare.com",
-		"modified": "2024-01-01T00:00:00.000000Z",
-		"secret": "85011ed3a913c6ad5f9cf6c5573cc0a7"
-	},
-	"success": true,
-	"errors": [],
-	"messages": []
-}
-```
-
-Save the `secret` value. You will use it in the next step.
-
-## 4. Store the webhook secret for local development
-
-Create a `.dev.vars` file in the root of your Worker project and add the webhook secret from the API response:
-
-```txt title=".dev.vars"
-WEBHOOK_SECRET=85011ed3a913c6ad5f9cf6c5573cc0a7
-```
-
-<CliVariants>
-<CliVariant cli="wrangler">
-
-Replace the value with the actual secret from step 3. Wrangler automatically loads `.dev.vars` when running `wrangler dev`.
-
-</CliVariant>
-<CliVariant cli="cf">
-
-Replace the value with the actual secret from step 3. Declare `WEBHOOK_SECRET` with `bindings.secret()` in `cloudflare.config.ts` so `cf dev` exposes it on `env`:
-
-```ts title="cloudflare.config.ts"
-import { bindings, defineConfig } from "cf/config";
-import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
-
-export default defineConfig({
-	worker: {
-		name: "stream-webhook-handler",
-		compatibilityDate: "<COMPATIBILITY_DATE>",
-		entrypoint,
-		env: {
-			WEBHOOK_SECRET: bindings.secret(),
-		},
-	},
-});
-```
-
-</CliVariant>
-</CliVariants>
-
-:::caution
-
-Do not commit `.dev.vars` to version control. Add it to your `.gitignore` file. For more information, refer to [Local development with secrets](/workers/configuration/secrets/#local-development-with-secrets).
-
-:::
-
-## 5. Add the webhook handler
+## 3. Add the webhook handler
 
 Replace the contents of `src/index.ts` in your Worker project with the following code. This Worker receives webhook `POST` requests, [verifies the signature](/stream/manage-video-library/using-webhooks/#verify-webhook-authenticity), and logs the payload.
 
@@ -305,7 +220,7 @@ export default {
 
 </TypeScriptExample>
 
-## 6. Start the local dev server
+## 4. Start the local dev server and verify the tunnel
 
 <CliVariants>
 <CliVariant cli="wrangler">
@@ -316,18 +231,104 @@ In a separate terminal (keep the tunnel running), start the Worker locally with 
 npx wrangler dev
 ```
 
-Wrangler will load the `WEBHOOK_SECRET` from your `.dev.vars` file automatically.
+</CliVariant>
+<CliVariant cli="cf">
+
+In a separate terminal (keep the tunnel running), start the Worker locally with `cf`. Allow only the exact hostname of your Quick Tunnel in Vite. Replace the example hostname with yours, without `https://`, a path, or a wildcard:
+
+```sh
+__VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS='example-words-here.trycloudflare.com' cf dev
+```
+
+If you restart the tunnel, restart `cf dev` with the new hostname.
+
+</CliVariant>
+</CliVariants>
+
+Send a `GET` request to your tunnel URL before registering it with Stream:
+
+```sh
+curl --include 'https://example-words-here.trycloudflare.com'
+```
+
+The Worker returns `405 Method Not Allowed` because it only accepts `POST` requests. If you get a different response, check that the tunnel forwards to the port shown by your dev server.
+
+## 5. Register the tunnel URL as your webhook endpoint
+
+:::caution
+
+This update replaces the account's existing on-demand Stream webhook URL and rotates its signing secret. Use a test account, or coordinate the change with anyone who relies on the existing webhook.
+
+:::
+
+<CliVariants>
+<CliVariant cli="wrangler">
+
+Use the Stream API to set your tunnel URL as the notification URL:
+
+<APIRequest
+	path="/accounts/{account_id}/stream/webhook"
+	method="PUT"
+	json={{
+		notificationUrl: "https://example-words-here.trycloudflare.com",
+	}}
+/>
 
 </CliVariant>
 <CliVariant cli="cf">
 
-In a separate terminal (keep the tunnel running), start the Worker locally with `cf`:
+Use the Cloudflare CLI to set your tunnel URL as the notification URL:
 
 ```sh
-cf dev
+cf stream webhooks update --body '{"notificationUrl":"https://example-words-here.trycloudflare.com"}'
 ```
 
-`cf dev` loads `WEBHOOK_SECRET` from your `.dev.vars` file and exposes it on `env`.
+</CliVariant>
+</CliVariants>
+
+Save the `secret` value from the response to use in the next step.
+
+## 6. Store the webhook secret for local development
+
+In the root of your Worker project, create a `.dev.vars` file. Replace `<SECRET>` with the signing secret from step 5:
+
+```txt title=".dev.vars"
+WEBHOOK_SECRET=<SECRET>
+```
+
+:::caution
+
+Do not commit `.dev.vars` to version control. Add it to your `.gitignore` file. For more information, refer to [Local development with secrets](/workers/configuration/secrets/#local-development-with-secrets).
+
+:::
+
+<CliVariants>
+<CliVariant cli="wrangler">
+
+Restart `wrangler dev` to load `WEBHOOK_SECRET` from `.dev.vars`.
+
+</CliVariant>
+<CliVariant cli="cf">
+
+Declare `WEBHOOK_SECRET` with `bindings.secret()` in `cloudflare.config.ts` so `cf dev` exposes it on `env`:
+
+```ts title="cloudflare.config.ts"
+import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "stream-webhook-handler",
+		compatibilityDate: "<COMPATIBILITY_DATE>",
+		entrypoint,
+		env: {
+			WEBHOOK_SECRET: bindings.secret(),
+		},
+	},
+});
+```
+
+Restart `cf dev` with the same `__VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS` value from step 4 to load the secret.
 
 </CliVariant>
 </CliVariants>
@@ -349,6 +350,12 @@ Upload a video to Stream to trigger a webhook event. Once the video finishes pro
 
 ## Moving to production
 
+:::caution
+
+Updating the webhook replaces the account's on-demand Stream webhook URL and rotates its signing secret. Coordinate the change with anyone who relies on the existing webhook.
+
+:::
+
 <CliVariants>
 <CliVariant cli="wrangler">
 
@@ -368,17 +375,11 @@ Then update the webhook subscription to point to your deployed Worker URL:
 	}}
 />
 
-:::caution
-
-Updating the webhook URL rotates the signing secret. After you update the URL to your production endpoint, copy the new `secret` from the API response and set it as a secret on your deployed Worker:
+Copy the new `secret` from the API response and set it as a secret on your deployed Worker:
 
 ```sh
 npx wrangler secret put WEBHOOK_SECRET
 ```
-
-If you restart the tunnel later for additional local testing, you will need to repeat steps 3 and 4 to register the new tunnel URL and update the secret in `.dev.vars`.
-
-:::
 
 </CliVariant>
 <CliVariant cli="cf">
@@ -389,9 +390,7 @@ When you are done testing locally, update the webhook subscription to point to y
 cf stream webhooks update --body '{"notificationUrl":"https://stream-webhook-handler.<YOUR_SUBDOMAIN>.workers.dev"}'
 ```
 
-:::caution
-
-Updating the webhook URL rotates the signing secret. Save the new `secret` from the response to an uncommitted secrets file (for example, `.env.production` with `WEBHOOK_SECRET=<SECRET>`) and pass it to `cf deploy`:
+Save the new `secret` from the response to an uncommitted secrets file (for example, `.env.production` with `WEBHOOK_SECRET=<SECRET>`) and pass it to `cf deploy`:
 
 ```sh
 cf deploy --secrets-file .env.production
@@ -406,9 +405,7 @@ cf workers secrets update WEBHOOK_SECRET \
 	--text "<SECRET>"
 ```
 
-If you restart the tunnel later for additional local testing, repeat steps 3 and 4 to register the new tunnel URL and update the secret in `.dev.vars`.
-
-:::
-
 </CliVariant>
 </CliVariants>
+
+If you restart the tunnel for more local testing, repeat steps 4 through 6 with the new tunnel URL.

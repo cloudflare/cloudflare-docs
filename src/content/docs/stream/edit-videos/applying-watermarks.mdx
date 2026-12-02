@@ -473,9 +473,15 @@ For more information, refer to the [Workers Stream binding API reference](/strea
 </TabItem>
 <TabItem label="Cloudflare CLI (cf)">
 
+Download the PNG watermark image, then pass the local file to `cf`:
+
+```sh
+curl --fail --location "<URL_TO_IMAGE>" --output watermark.png
+```
+
 ```sh
 cf stream watermarks create \
-	--url "<URL_TO_IMAGE>" \
+	--file ./watermark.png \
 	--name "marketing videos" \
 	--opacity 1.0 \
 	--padding 0.05 \
