@@ -306,20 +306,4 @@ Viewing availability is subject to the Customer Metadata Boundary limitations li
 
 ### Examples
 
-#### Example 1
-
-A Worker serves 15 million requests per month. Each request emits 1 invocation log and 1 `console.log`. `head_sampling_rate` is configured to 1.
-
-|           | Monthly Costs | Formula                                                                                                                |
-| --------- | ------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| **Logs**  | $6.00         | ((15,000,000 requests per month \* 2 logs per request \* 100% sample) - 20,000,000 included logs) / 1,000,000 \* $0.60 |
-| **Total** | $6.00         |                                                                                                                        |
-
-#### Example 2
-
-A Worker serves 1 billion requests per month. Each request emits 1 invocation log and 1 `console.log`. `head_sampling_rate` is configured to 0.1.
-
-|           | Monthly Costs | Formula                                                                                                                  |
-| --------- | ------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| **Logs**  | $108.00       | ((1,000,000,000 requests per month \* 2 logs per request \* 10% sample) - 20,000,000 included logs) / 1,000,000 \* $0.60 |
-| **Total** | $108.00       |                                                                                                                          |
+Costs depend on the volume of data ingested and stored, rather than the number of log events. Sampling can reduce billable usage. Refer to the [Observability pricing example](/observability/pricing/#pricing-example) for an example of calculating ingestion and storage charges.
