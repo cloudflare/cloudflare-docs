@@ -70,7 +70,7 @@ DLP does not support regular expressions with `+` or `*` operators because they 
 </TabItem>
 <TabItem label="Cloudflare CLI (cf)">
 
-Use `cf zero-trust dlp patterns validate` to validate a regex, then `cf zero-trust dlp entries create` to create a custom detection entry. See the [DLP CLI commands reference](/cloudflare-one/data-loss-prevention/cli-commands/#detection-entries-and-patterns) for supported fields and flags.
+Use `cf zero-trust dlp patterns validate` to check a regex against the CLI validator, then `cf zero-trust dlp entries create` to create a custom detection entry. Validation does not waive the DLP pattern limits described above: keep patterns bounded and avoid `+` and `*`. See the [DLP CLI commands reference](/cloudflare-one/data-loss-prevention/cli-commands/#detection-entries-and-patterns) for supported fields and flags.
 
 </TabItem>
 </Tabs>
