@@ -82,7 +82,14 @@ export class ChatAgent extends AIChatAgent<Env> {
 
 ## Tool calls left pending
 
-Before each turn, tool calls and approvals that an earlier reply left pending are failed, and the agent publishes `chat:transcript:repaired`. While a reply waits on a client tool or an approval, `continueLastTurn()` returns `{ status: "skipped", reason: "awaiting-client" }`.
+Before each turn, tool calls and approvals that an earlier reply left pending are failed, and the agent publishes `chat:transcript:repaired`. This fixes a conversation that could not go on:
+
+- A reply waits on a client tool, and the user sends a new message without answering. The call is stored as `output-error` with the text "The conversation moved on before this tool call was answered", and the new message is answered. In 0.12 the call stayed `input-available`, and the new message's turn ended in an error with no reply.
+- A reply waits on an approval, and the user sends a new message. The call is stored as `output-error` with the text "The conversation moved on before this tool call was approved", and the model is sent the call with that result. In 0.12 the call stayed `approval-requested` and was left out of the model request.
+
+A UI that shows a pending tool call should handle the call turning into `output-error` when the user moves on.
+
+While a reply waits on a client tool or an approval, `continueLastTurn()` returns `{ status: "skipped", reason: "awaiting-client" }`.
 
 A repeated tool result for the same call does nothing. An approval that arrives before the call's input is complete keeps the final input.
 
