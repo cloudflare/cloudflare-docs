@@ -1,0 +1,54 @@
+---
+title: Limit how many Workflow steps run at once with concurrency keys
+description: Cap how many steps that call a shared resource run at the same time, across every Workflow in your account, with step concurrency keys.
+products:
+  - workflows
+date: 2026-12-02
+---
+
+import { APIRequest, TypeScriptExample } from "~/components";
+
+{/* TODO: set `date` and the filename date to the release date. */}
+
+You can now limit how many [Workflows](/workflows/) steps run at the same time with [concurrency keys](/workflows/build/step-concurrency/). A concurrency key is a named limit that belongs to your account. Every step that references the key shares its limit, in every instance of every Workflow in your account.
+
+Use concurrency keys to protect a resource that can only handle so many requests at once:
+
+- A third-party API that rejects requests past a number of concurrent connections
+- A database with a connection limit
+- A large language model (LLM) provider with a concurrency quota
+
+Steps over the limit wait for a free slot instead of failing, and waiting does not use any of their retry attempts. Steps that do not reference a key are not limited, so the rest of each Workflow keeps running.
+
+To get started, create a key with the Cloudflare API:
+
+<APIRequest
+	path="/accounts/{account_id}/workflows/concurrency"
+	method="POST"
+	json={{ name: "payments-api", limit: 10 }}
+/>
+
+Then set `concurrency` on the steps that call the resource:
+
+<TypeScriptExample>
+
+```ts
+const charge = await step.do(
+	"charge card",
+	{
+		concurrency: "payments-api",
+		retries: { limit: 3, delay: "5 seconds", backoff: "exponential" },
+	},
+	async () => {
+		return await chargeCard(order);
+	},
+);
+```
+
+</TypeScriptExample>
+
+With this configuration, no more than 10 `charge card` steps run at the same time across your account. Workflows checks keys when a step runs, so you can create a key, change its limit, or delete it without redeploying.
+
+Concurrency keys limit steps, not instances. To cap how many instances of a single Workflow run at once, set a [per-Workflow concurrency limit](/workflows/build/concurrency-limits/) instead.
+
+Step concurrency is in beta. For more information, refer to [Step concurrency](/workflows/build/step-concurrency/).

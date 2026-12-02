@@ -20,6 +20,8 @@ Use a per-Workflow concurrency limit to:
 - Spread bursts of expensive calls over time, instead of making them all at once.
 - Stop one high-volume Workflow from using all of your account's concurrency and delaying instances of your other Workflows.
 
+A concurrency limit caps instances. To cap only the steps that call a shared resource, across every Workflow in your account, use [step concurrency](/workflows/build/step-concurrency/).
+
 ### Set a per-Workflow concurrency limit
 
 Configure `limit` within the `concurrency` property of your Workflow definition in your Wrangler configuration, then deploy your Worker:
@@ -86,4 +88,5 @@ Each deploy sets the limit from your configuration. Keep `concurrency.limit` in 
 ## Related resources
 
 - [Workflow limits](/workflows/reference/limits/): account-level concurrency and other limits.
+- [Step concurrency](/workflows/build/step-concurrency/): cap how many steps that reference a concurrency key run at once, across every Workflow in your account.
 - [Metrics and analytics](/workflows/observability/metrics-analytics/): track `WORKFLOW_QUEUED` events to see when instances are waiting for capacity.
