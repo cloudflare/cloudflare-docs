@@ -355,7 +355,7 @@ To make remote usage explicit and suppress the Wrangler warning, set `remote: tr
 
 The Media Transformations API is available _in remote mode_ for local development through the [Cloudflare CLI (`cf`)](/cf/). Transformation operations are performed using a remote resource and are subject to usage charges beyond the included free tier.
 
-To make remote usage explicit, set `dev: { remote: true }` on the binding in `cloudflare.config.ts`:
+To use the binding with `cf dev`, set `dev: { remote: true }` on the binding in `cloudflare.config.ts`:
 
 </CliVariant>
 </CliVariants>
@@ -393,12 +393,12 @@ Then run:
 <CliVariants>
 <CliVariant cli="wrangler">
 
-The Media Transformations binding uses a remote resource even if you omit `remote`. Wrangler rejects `remote: false` because the binding has no local simulation.
+The Media Transformations binding uses a remote resource if you omit `remote`. Setting `remote: false` does not provide a usable binding because there is no local simulation.
 
 </CliVariant>
 <CliVariant cli="cf">
 
-The Media Transformations binding uses a remote resource even if you omit `dev: { remote: true }` because it has no local simulation.
+There is no local simulation for the Media Transformations binding. If you omit `dev: { remote: true }`, the binding does not work in `cf dev`.
 
 </CliVariant>
 </CliVariants>

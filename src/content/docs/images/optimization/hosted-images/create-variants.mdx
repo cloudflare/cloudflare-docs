@@ -29,11 +29,11 @@ Resize via the Cloudflare dashboard.
 
 ## Create a variant via the Cloudflare CLI (`cf`)
 
-Run `cf images variants create` with the variant ID and sizing options:
+Run `cf images variants create` with the variant ID and sizing options. This example creates a variant named `thumbnail`:
 
 ```sh
 cf images variants create \
-	--id <NAME_OF_THE_VARIANT> \
+	--id thumbnail \
 	--options-fit scale-down \
 	--options-metadata none \
 	--options-width 1366 \
