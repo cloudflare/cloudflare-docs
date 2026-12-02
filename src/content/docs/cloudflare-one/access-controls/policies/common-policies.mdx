@@ -17,11 +17,22 @@ The following Cloudflare Access policies are commonly used to secure application
 
 Refer to the [Access policies page](/cloudflare-one/access-controls/policies/) for a comprehensive list of available actions, rule types, and selectors. To learn how to create and manage policies, refer to [Manage Access policies](/cloudflare-one/access-controls/policies/policy-management/).
 
+The CLI examples use the [Cloudflare CLI (`cf`)](/cf/). If you have not used `cf` before, [install it and sign in](/cf/get-started/) first.
+
 ## Allow employees by email domain
 
 The most basic Access policy grants access to anyone who authenticates with an email address belonging to your organization. This is a good starting point when you first protect an application with Access and want to restrict it to employees using your corporate [identity provider](/cloudflare-one/integrations/identity-providers/).
 
-<Tabs syncKey="dashPlusAPI"> <TabItem label="Dashboard">
+<Tabs syncKey="dashPlusAPI"> <TabItem label="CLI">
+
+```sh
+cf zero-trust access policies create \
+  --name "Allow employees by email domain" \
+  --decision allow \
+  --include '[{"email_domain":{"domain":"example.com"}}]'
+```
+
+</TabItem> <TabItem label="Dashboard">
 
 <Render file="access/example-allow-email-domain" product="cloudflare-one" />
 
@@ -78,7 +89,15 @@ This policy allows corporate users from approved countries, except for the email
 
 Because Require rules use AND logic, you cannot add multiple countries directly to a single Require rule — that would require the user to be in all countries simultaneously. Instead, first create a [rule group](/cloudflare-one/access-controls/policies/groups/) that lists the approved countries:
 
-<Tabs syncKey="dashPlusAPI"> <TabItem label="Dashboard">
+<Tabs syncKey="dashPlusAPI"> <TabItem label="CLI">
+
+```sh
+cf zero-trust access rule-groups create \
+  --name "Approved countries" \
+  --include '[{"geo":{"country_code":"US"}},{"geo":{"country_code":"PT"}}]'
+```
+
+</TabItem> <TabItem label="Dashboard">
 
 | Rule type | Selector | Value                       |
 | --------- | -------- | --------------------------- |
@@ -141,7 +160,20 @@ resource "cloudflare_zero_trust_access_group" "approved_countries" {
 
 Then reference the rule group in your Access policy:
 
-<Tabs syncKey="dashPlusAPI"> <TabItem label="Dashboard">
+<Tabs syncKey="dashPlusAPI"> <TabItem label="CLI">
+
+```sh
+cf zero-trust access policies create \
+  --name "Allow employees from specific countries" \
+  --decision allow \
+  --include '[{"email_domain":{"domain":"example.com"}}]' \
+  --require '[{"group":{"id":"<APPROVED_COUNTRIES_GROUP_ID>"}}]' \
+  --exclude '[{"email":{"email":"user-1@example.com"}},{"email":{"email":"user-2@example.com"}}]'
+```
+
+Replace `<APPROVED_COUNTRIES_GROUP_ID>` with the `id` returned when you created the rule group above. To look up existing groups, run `cf zero-trust access rule-groups list`.
+
+</TabItem> <TabItem label="Dashboard">
 
 | Action | Rule type | Selector         | Value                                      |
 | ------ | --------- | ---------------- | ------------------------------------------ |
@@ -242,7 +274,19 @@ For applications that contain sensitive data, you can verify that users connect 
 Before creating this policy, [create device posture checks](/cloudflare-one/reusable-components/posture-checks/) for each requirement and [enable the Require Gateway posture check](/cloudflare-one/reusable-components/posture-checks/client-checks/require-gateway/).
 :::
 
-<Tabs syncKey="dashPlusAPI"> <TabItem label="Dashboard">
+<Tabs syncKey="dashPlusAPI"> <TabItem label="CLI">
+
+```sh
+cf zero-trust access policies create \
+  --name "Require device posture for sensitive apps" \
+  --decision allow \
+  --include '[{"okta":{"name":"Full-Time Employees","identity_provider_id":"<OKTA_IDP_ID>"}}]' \
+  --require '[{"device_posture":{"integration_uid":"<GATEWAY_CHECK_ID>"}},{"device_posture":{"integration_uid":"<OS_VERSION_CHECK_ID>"}}]'
+```
+
+Replace the `okta` rule with the [appropriate rule for your identity provider](/api/resources/zero_trust/subresources/access/subresources/policies/methods/create/). To get your identity provider ID, run `cf zero-trust identity-providers list`. To get the integration UIDs for your device posture checks, run `cf zero-trust devices posture rules list`.
+
+</TabItem> <TabItem label="Dashboard">
 
 | Action | Rule type | Selector       | Value                                                    |
 | ------ | --------- | -------------- | -------------------------------------------------------- |
@@ -338,7 +382,19 @@ Access supports two approaches to enforcing MFA:
 
 If your identity provider reports the authentication method used during login, you can add an **Authentication method** selector to require a specific MFA method such as a hardware security key.
 
-<Tabs syncKey="dashPlusAPI"> <TabItem label="Dashboard">
+<Tabs syncKey="dashPlusAPI"> <TabItem label="CLI">
+
+```sh
+cf zero-trust access policies create \
+  --name "Require MFA for high-security apps" \
+  --decision allow \
+  --include '[{"okta":{"name":"Employees","identity_provider_id":"<OKTA_IDP_ID>"}}]' \
+  --require '[{"auth_method":{"auth_method":"swk"}},{"device_posture":{"integration_uid":"<GATEWAY_CHECK_ID>"}}]'
+```
+
+The `auth_method` value uses [RFC 8176](https://datatracker.ietf.org/doc/html/rfc8176#section-2) authentication method reference values. For example, `swk` represents a software-secured key (security key). Replace the `okta` rule with the [appropriate rule for your identity provider](/api/resources/zero_trust/subresources/access/subresources/policies/methods/create/). To get your identity provider ID, run `cf zero-trust identity-providers list`. To get `<GATEWAY_CHECK_ID>`, run `cf zero-trust devices posture rules list`.
+
+</TabItem> <TabItem label="Dashboard">
 
 | Action | Rule type | Selector              | Value          |
 | ------ | --------- | --------------------- | -------------- |
@@ -438,7 +494,19 @@ When you collaborate with external contractors or partners who are not part of y
 Before creating this policy, [enable OTP as a login method](/cloudflare-one/integrations/identity-providers/one-time-pin/#set-up-otp) in your identity provider settings.
 :::
 
-<Tabs syncKey="dashPlusAPI"> <TabItem label="Dashboard">
+<Tabs syncKey="dashPlusAPI"> <TabItem label="CLI">
+
+```sh
+cf zero-trust access policies create \
+  --name "Allow contractor access with OTP" \
+  --decision allow \
+  --include '[{"email_domain":{"domain":"contractor-a.com"}},{"email_domain":{"domain":"contractor-b.com"}}]' \
+  --require '[{"login_method":{"id":"<OTP_IDENTITY_PROVIDER_ID>"}}]'
+```
+
+To get the ID of your OTP identity provider, run `cf zero-trust identity-providers list`.
+
+</TabItem> <TabItem label="Dashboard">
 
 | Action | Rule type | Selector         | Value                                    |
 | ------ | --------- | ---------------- | ---------------------------------------- |
@@ -530,7 +598,26 @@ When contractors or other external users need to view internal applications but 
 Before creating this policy, you must turn on [Clientless Web Isolation](/cloudflare-one/remote-browser-isolation/setup/clientless-browser-isolation/).
 :::
 
-<Tabs syncKey="dashPlusAPI"> <TabItem label="Dashboard">
+<Tabs syncKey="dashPlusAPI"> <TabItem label="CLI">
+
+First, enable Clientless Web Isolation on your account if you have not already:
+
+```sh
+cf zero-trust gateway configurations edit \
+  --settings-browser-isolation-url-browser-isolation-enabled
+```
+
+Then, create the Access policy with `--isolation-required`:
+
+```sh
+cf zero-trust access policies create \
+  --name "Isolate contractor access" \
+  --decision allow \
+  --include '[{"email_domain":{"domain":"contractor-a.com"}},{"email_domain":{"domain":"contractor-b.com"}}]' \
+  --isolation-required
+```
+
+</TabItem> <TabItem label="Dashboard">
 
 | Action | Rule type | Selector         | Value                                    |
 | ------ | --------- | ---------------- | ---------------------------------------- |
@@ -665,7 +752,19 @@ If your organization restricts access from certain countries due to internal pol
 Before creating this policy, [create a list](/cloudflare-one/reusable-components/lists/) with your approved IP ranges.
 :::
 
-<Tabs syncKey="dashPlusAPI"> <TabItem label="Dashboard">
+<Tabs syncKey="dashPlusAPI"> <TabItem label="CLI">
+
+```sh
+cf zero-trust access policies create \
+  --name "Block requests from high-risk countries" \
+  --decision deny \
+  --include '[{"geo":{"country_code":"RU"}}]' \
+  --exclude '[{"ip_list":{"id":"<CORPORATE_IP_ALLOWLIST_ID>"}}]'
+```
+
+To get the ID of your IP list, run `cf zero-trust gateway lists list`.
+
+</TabItem> <TabItem label="Dashboard">
 
 <Render file="access/example-block-country" product="cloudflare-one" />
 
@@ -736,7 +835,17 @@ Block policies are best used together with [Allow policies](#allow-employees-by-
 
 If your organization uses [Cloudflare User Risk Scores](/cloudflare-one/team-and-resources/users/risk-score/), you can exclude high-risk users from an Allow policy. This prevents that policy from granting access when it evaluates a user as high risk. Another Allow policy can still grant access. To deny high-risk users regardless of other Allow policies, use a Block policy evaluated before those Allow policies.
 
-<Tabs syncKey="dashPlusAPI"> <TabItem label="Dashboard">
+<Tabs syncKey="dashPlusAPI"> <TabItem label="CLI">
+
+```sh
+cf zero-trust access policies create \
+  --name "Exclude high-risk users" \
+  --decision allow \
+  --include '[{"email_domain":{"domain":"example.com"}}]' \
+  --exclude '[{"user_risk_score":{"user_risk_score":["high"]}}]'
+```
+
+</TabItem> <TabItem label="Dashboard">
 
 <Render file="access/example-exclude-risk-score" product="cloudflare-one" />
 
@@ -807,7 +916,19 @@ Automated services such as CI/CD pipelines, monitoring systems, and backend APIs
 Before creating this policy, [create a service token](/cloudflare-one/access-controls/service-credentials/service-tokens/#create-a-service-token).
 :::
 
-<Tabs syncKey="dashPlusAPI"> <TabItem label="Dashboard">
+<Tabs syncKey="dashPlusAPI"> <TabItem label="CLI">
+
+```sh
+cf zero-trust access policies create \
+  --name "Authenticate service with service token" \
+  --decision non_identity \
+  --include '[{"service_token":{"token_id":"<SERVICE_TOKEN_ID>"}}]' \
+  --require '[{"ip":{"ip":"192.0.2.0/24"}}]'
+```
+
+To get the ID of your service token, run `cf zero-trust access service-tokens list`.
+
+</TabItem> <TabItem label="Dashboard">
 
 | Action       | Rule type | Selector      | Value              |
 | ------------ | --------- | ------------- | ------------------ |
@@ -885,7 +1006,16 @@ Before creating this policy, [upload a certificate authority (CA)](/cloudflare-o
 
 To restrict access to a specific client, use the **Common Name** selector to match the identity in the client certificate:
 
-<Tabs syncKey="dashPlusAPI"> <TabItem label="Dashboard">
+<Tabs syncKey="dashPlusAPI"> <TabItem label="CLI">
+
+```sh
+cf zero-trust access policies create \
+  --name "Authenticate service with mTLS" \
+  --decision non_identity \
+  --include '[{"common_name":{"common_name":"John Doe"}}]'
+```
+
+</TabItem> <TabItem label="Dashboard">
 
 <Render file="access/example-service-auth-mtls" product="cloudflare-one" />
 
@@ -936,7 +1066,16 @@ resource "cloudflare_zero_trust_access_policy" "authenticate_service_with_mtls" 
 
 To allow any client presenting a valid certificate signed by your CA, use the **Valid Certificate** selector. This selector is useful when you trust all certificates issued by your CA and do not need to check a specific Common Name.
 
-<Tabs syncKey="dashPlusAPI"> <TabItem label="Dashboard">
+<Tabs syncKey="dashPlusAPI"> <TabItem label="CLI">
+
+```sh
+cf zero-trust access policies create \
+  --name "Authenticate service with valid certificate" \
+  --decision non_identity \
+  --include '[{"certificate":{}}]'
+```
+
+</TabItem> <TabItem label="Dashboard">
 
 | Action       | Rule type | Selector          |
 | ------------ | --------- | ----------------- |
@@ -987,7 +1126,21 @@ resource "cloudflare_zero_trust_access_policy" "authenticate_service_with_valid_
 
 For applications such as database admin tools, production consoles, or HR systems, you can require users to provide a written reason each time they access the application. This creates an audit trail that helps security teams understand why access was requested. The justification prompt appears after the user authenticates and before they reach the application. For more information, refer to [Require purpose justification](/cloudflare-one/access-controls/policies/require-purpose-justification/).
 
-<Tabs syncKey="dashPlusAPI"> <TabItem label="Dashboard">
+<Tabs syncKey="dashPlusAPI"> <TabItem label="CLI">
+
+```sh
+cf zero-trust access policies create \
+  --name "Require purpose justification for sensitive apps" \
+  --decision allow \
+  --include '[{"okta":{"name":"IT Administrators","identity_provider_id":"<OKTA_IDP_ID>"}}]' \
+  --require '[{"device_posture":{"integration_uid":"<GATEWAY_CHECK_ID>"}},{"device_posture":{"integration_uid":"<WINDOWS_VERSION_CHECK_ID>"}}]' \
+  --purpose-justification-required \
+  --purpose-justification-prompt "Please enter a justification for accessing this application."
+```
+
+Replace the `okta` rule with the [appropriate rule for your identity provider](/api/resources/zero_trust/subresources/access/subresources/policies/methods/create/). To get your identity provider ID, run `cf zero-trust identity-providers list`. To get the integration UIDs for your device posture checks, run `cf zero-trust devices posture rules list`.
+
+</TabItem> <TabItem label="Dashboard">
 
 | Action | Rule type | Selector       | Value                                                 |
 | ------ | --------- | -------------- | ----------------------------------------------------- |
@@ -1083,7 +1236,16 @@ You can combine purpose justification with [temporary authentication](/cloudflar
 
 Some applications have endpoints that must be publicly reachable, such as OAuth callback URLs, webhook receivers, or health check paths. You can create a Bypass policy scoped to a specific [application path](/cloudflare-one/access-controls/policies/app-paths/) to disable Access enforcement for that endpoint only. For example, if your application is `app.example.com`, you could create a separate Access application for `app.example.com/oauth/callback` and apply the following Bypass policy:
 
-<Tabs syncKey="dashPlusAPI"> <TabItem label="Dashboard">
+<Tabs syncKey="dashPlusAPI"> <TabItem label="CLI">
+
+```sh
+cf zero-trust access policies create \
+  --name "Bypass public endpoint" \
+  --decision bypass \
+  --include '[{"everyone":{}}]'
+```
+
+</TabItem> <TabItem label="Dashboard">
 
 <Render file="access/example-bypass-everyone" product="cloudflare-one" />
 
