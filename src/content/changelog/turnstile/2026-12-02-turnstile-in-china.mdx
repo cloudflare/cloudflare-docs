@@ -1,10 +1,12 @@
 ---
 title: Turnstile in China
 description: Serve Turnstile challenges and validate tokens through endpoints within Mainland China.
-date: 2026-12-01
+date: 2026-12-02
 ---
 
 Turnstile in China is now available. Challenges and token validation use endpoints within Mainland China, eliminating cross-border network calls and making Turnstile 10x faster. For businesses serving customers in China, that means less waiting during signups, logins, and other protected interactions.
+
+Turnstile in China is included with the [Turnstile Enterprise plan](/turnstile/plans/). To get Turnstile Enterprise, contact your account team. A China Network subscription is not required.
 
 When creating a widget, select **China** as its region via the [dashboard](/turnstile/get-started/widget-management/dashboard/), [API](/turnstile/get-started/widget-management/api/), or [Terraform](/turnstile/get-started/widget-management/terraform/). You cannot change the region after creating the widget.
 
@@ -40,4 +42,4 @@ curl https://challenges.cloudflare-cn.com/turnstile/v0/siteverify \
   --data-urlencode "response=TOKEN_FROM_WIDGET"
 ```
 
-A China Network subscription is not required; contact your account team to request access. For more details on implementation, refer to [Get started with Turnstile](/turnstile/get-started/).
+For implementation guidance, refer to [Turnstile in China](/turnstile/get-started/turnstile-in-china/).
