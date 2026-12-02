@@ -18,7 +18,7 @@ Use the [Cloudflare CLI (`cf`)](/cf/) to manage supported Data Loss Prevention (
 The command groups below are generated from the Cloudflare CLI version pinned in this repository. For available flags and examples, run a command with `--help`.
 
 :::note[CLI coverage]
-The CLI provides commands for DLP profiles, detection entries, datasets, Data Classification resources, and account-level settings. DLP policy workflows in Gateway, Passive Detection, Test scan, and some dashboard-only configuration flows are not represented by these DLP command groups. Use the linked dashboard procedures where no CLI equivalent is listed.
+The CLI provides commands for DLP profiles, detection entries, datasets, Data Classification resources, account-level settings, and Zero Trust Gateway rules. The command reference does not include dedicated DLP commands for Passive Detection or Test scan. Live verification of Gateway rule expressions that use the DLP Profile selector is still required before relying on a CLI policy example.
 :::
 
 :::note[Local mode]
@@ -80,6 +80,12 @@ Review account-level settings, content validators, and DLP resource limits.
 <CfNamespace namespace="zero-trust dlp validators" headingLevel={3} />
 
 <CfNamespace namespace="zero-trust dlp limits" headingLevel={3} />
+
+## Gateway HTTP policies
+
+The Cloudflare CLI exposes Zero Trust Gateway rule management. Use the Gateway rules command group to create and manage Gateway policies; verify the DLP Profile selector expression and rule behavior in a test account before applying rules to production traffic.
+
+<CfNamespace namespace="zero-trust gateway rules" headingLevel={3} />
 
 ## Email DLP
 
