@@ -412,10 +412,26 @@ const waitlistedParticipants = useRealtimeKitSelector(
 
 ## View Modes
 
+<RTKCodeSnippet id={["web-web-components", "web-angular", "web-react"]}>
+
+The view mode decides which participants are in `meeting.participants.active`. RealtimeKit supports three view modes:
+
+- **`ACTIVE_GRID` mode** - The SDK selects the participants. It checks who is speaking. This is the default mode.
+- **`PAGINATED` mode** - The SDK divides the participants into pages. Use `setPage()` to choose the page.
+- **`MANUAL` mode** - Your app chooses the participants with `subscribe()` and `unsubscribe()`.
+
+For more information about each view mode, refer to [View modes](/realtime/realtimekit/humans/core/view-modes/).
+
+</RTKCodeSnippet>
+
+<RTKCodeSnippet id={["mobile-android", "mobile-ios", "mobile-react-native"]}>
+
 The view mode indicates whether participants are populated in `ACTIVE_GRID` mode or `PAGINATED` mode.
 
 - **`ACTIVE_GRID` mode** - Participants are automatically replaced in `meeting.participants.active` based on who is speaking or who has their video turned on
 - **`PAGINATED` mode** - Participants in `meeting.participants.active` are fixed. Use `setPage()` to change the active participants
+
+</RTKCodeSnippet>
 
 ### Set view mode
 
@@ -427,24 +443,30 @@ await meeting.participants.setViewMode("PAGINATED");
 
 // Set the view mode to active grid
 await meeting.participants.setViewMode("ACTIVE_GRID");
+
+// Set the view mode to manual
+await meeting.participants.setViewMode("MANUAL");
 ```
 
 </RTKCodeSnippet>
 
 <RTKCodeSnippet id="web-react">
 
-Use the `useRealtimeKitClient` hook to access the meeting object:
+Use the `useRealtimeKitMeeting` hook to access the meeting object:
 
 ```jsx
-import { useRealtimeKitClient } from "@cloudflare/realtimekit-react";
+import { useRealtimeKitMeeting } from "@cloudflare/realtimekit-react";
 
-const [meeting] = useRealtimeKitClient();
+const { meeting } = useRealtimeKitMeeting();
 
 // Set the view mode to paginated
 await meeting.participants.setViewMode("PAGINATED");
 
 // Set the view mode to active grid
 await meeting.participants.setViewMode("ACTIVE_GRID");
+
+// Set the view mode to manual
+await meeting.participants.setViewMode("MANUAL");
 ```
 
 </RTKCodeSnippet>
@@ -486,9 +508,9 @@ await meeting.participants.setPage(2);
 <RTKCodeSnippet id="web-react">
 
 ```jsx
-import { useRealtimeKitClient } from "@cloudflare/realtimekit-react";
+import { useRealtimeKitMeeting } from "@cloudflare/realtimekit-react";
 
-const [meeting] = useRealtimeKitClient();
+const { meeting } = useRealtimeKitMeeting();
 
 // Switch to second page
 await meeting.participants.setPage(2);
@@ -585,9 +607,9 @@ participant.kick();
 <RTKCodeSnippet id="web-react">
 
 ```jsx
-import { useRealtimeKitClient } from "@cloudflare/realtimekit-react";
+import { useRealtimeKitMeeting } from "@cloudflare/realtimekit-react";
 
-const [meeting] = useRealtimeKitClient();
+const { meeting } = useRealtimeKitMeeting();
 const participant = meeting.participants.joined.get(participantId);
 
 // Disable a participant's video stream
@@ -673,9 +695,9 @@ await meeting.participants.acceptWaitingRoomRequest(participantId);
 <RTKCodeSnippet id="web-react">
 
 ```jsx
-import { useRealtimeKitClient } from "@cloudflare/realtimekit-react";
+import { useRealtimeKitMeeting } from "@cloudflare/realtimekit-react";
 
-const [meeting] = useRealtimeKitClient();
+const { meeting } = useRealtimeKitMeeting();
 
 await meeting.participants.acceptWaitingRoomRequest(participantId);
 ```
@@ -718,9 +740,9 @@ await meeting.participants.rejectWaitingRoomRequest(participantId);
 <RTKCodeSnippet id="web-react">
 
 ```jsx
-import { useRealtimeKitClient } from "@cloudflare/realtimekit-react";
+import { useRealtimeKitMeeting } from "@cloudflare/realtimekit-react";
 
-const [meeting] = useRealtimeKitClient();
+const { meeting } = useRealtimeKitMeeting();
 
 await meeting.participants.rejectWaitingRoomRequest(participantId);
 ```
@@ -771,9 +793,9 @@ await participant.unpin();
 <RTKCodeSnippet id="web-react">
 
 ```jsx
-import { useRealtimeKitClient } from "@cloudflare/realtimekit-react";
+import { useRealtimeKitMeeting } from "@cloudflare/realtimekit-react";
 
-const [meeting] = useRealtimeKitClient();
+const { meeting } = useRealtimeKitMeeting();
 const participant = meeting.participants.joined.get(participantId);
 
 // Pin a participant
@@ -941,9 +963,9 @@ participant.deregisterVideoElement(videoElement);
 To play a participant's video track on a `<video>` element:
 
 ```jsx
-import { useRealtimeKitClient } from "@cloudflare/realtimekit-react";
+import { useRealtimeKitMeeting } from "@cloudflare/realtimekit-react";
 
-const [meeting] = useRealtimeKitClient();
+const { meeting } = useRealtimeKitMeeting();
 
 // Get the video element
 const videoElement = document.getElementById("participant-video");
