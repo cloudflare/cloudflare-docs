@@ -156,7 +156,7 @@ This setup is especially useful in larger projects where each team maintains a s
 
 ## Cross-Worker Durable Object bindings
 
-Start both the Worker that uses the binding and the Worker that exports the Durable Object class. You can start them in the same dev session or in separate sessions. Both setups support stub `fetch()` and remote procedure call (RPC) methods.
+Start both the calling Worker and the Worker that exports the Durable Object class. The binding does not start the owning Worker. Stub `fetch()` and remote procedure call (RPC) methods work in both shared and separate dev sessions.
 
-- **Wrangler and Vite plugin v1:** In `durable_objects.bindings`, set `script_name` to the owning Worker's `name` and `class_name` to its exported class name. For example, use `script_name: "api-worker"` and `class_name: "Counter"`.
-- **Cloudflare CLI and Vite plugin v2:** In `app/cloudflare.config.ts`, set a binding such as `COUNTERS: bindings.durableObject({ worker: "api-worker", exportName: "Counter" })` in `worker.env`. You can also [import the owning Worker definition](/cf/projects/cloudflare-config/#type-cross-worker-bindings) for type checking. The binding links to the owner; it does not start it. In the configuration that starts the owning Worker, [declare the class in `exports`](/cf/projects/cloudflare-config/#manage-durable-object-lifecycle).
+- **Wrangler and Vite plugin v1:** In `durable_objects.bindings`, set `script_name: "api-worker"` and `class_name: "Counter"`.
+- **Cloudflare CLI and Vite plugin v2:** In `worker.env`, set `COUNTERS: bindings.durableObject({ worker: "api-worker", exportName: "Counter" })`. Refer to [typed cross-Worker bindings](/cf/projects/cloudflare-config/#type-cross-worker-bindings) and [Durable Object exports](/cf/projects/cloudflare-config/#manage-durable-object-lifecycle) for more details.
