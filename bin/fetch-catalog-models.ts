@@ -12,6 +12,8 @@
  *   The API fetch uses two passes:
  *     1. Paginated list endpoint to get all model IDs
  *     2. Individual detail endpoint for each model (has full examples, schemas, code snippets)
+ *   It then writes the provider catalog (names, icons) to
+ *   src/content/catalog-providers/providers.json.
  *
  *   Set CF_API_BASE_URL to override the API base (defaults to https://api.cloudflare.com).
  *
@@ -85,6 +87,33 @@ interface CatalogModel {
 	created_at?: string;
 	updated_at?: string;
 	pricing?: Record<string, unknown>;
+	// Providers that serve the model, in routing order. `provider` is the ID
+	// used in `cf-aig-allowed-providers`.
+	model_providers?: Array<{
+		provider: string;
+		pricing: Record<string, unknown> | null;
+		rates?: Array<{
+			key: string | null;
+			label: string | null;
+			description: string | null;
+			rates: Array<{
+				key: string;
+				label: string;
+				unit: string | null;
+				value: number;
+			}>;
+		}> | null;
+	}> | null;
+}
+
+/** An entry from `/ai/catalog/providers`: display name, aliases, and icons. */
+interface CatalogProvider {
+	id: string;
+	name: string;
+	aliases: string[];
+	website_url: string | null;
+	description: string | null;
+	icons: Record<string, string | null> | null;
 }
 
 interface CatalogListResponse {
@@ -106,6 +135,10 @@ interface CatalogDetailResponse {
 }
 
 const OUTPUT_DIR = path.join(process.cwd(), "src/content/catalog-models");
+const PROVIDERS_FILE = path.join(
+	process.cwd(),
+	"src/content/catalog-providers/providers.json",
+);
 const API_BASE_URL =
 	process.env.CF_API_BASE_URL || "https://api.cloudflare.com";
 const PER_PAGE = 100;
@@ -329,6 +362,45 @@ async function fetchFromApi(): Promise<CatalogModel[]> {
 }
 
 /**
+ * Fetches the provider catalog, which gives the display names and icons for
+ * the provider IDs in `model_providers`. Returns `null` on failure so the
+ * committed file stays as it is.
+ */
+async function fetchProviders(): Promise<CatalogProvider[] | null> {
+	const API_TOKEN = process.env.CLOUDFLARE_API_TOKEN;
+	const ACCOUNT_ID = process.env.CLOUDFLARE_ACCOUNT_ID;
+	if (!API_TOKEN || !ACCOUNT_ID) return null;
+
+	const url = `${API_BASE_URL}/client/v4/accounts/${ACCOUNT_ID}/ai/catalog/providers`;
+	try {
+		const response = await fetch(url, { headers: getApiHeaders(API_TOKEN) });
+		if (!response.ok) {
+			console.error(`  Failed to fetch providers: ${response.status}`);
+			return null;
+		}
+		const data = (await response.json()) as {
+			success: boolean;
+			result: CatalogProvider[];
+		};
+		return data.success ? data.result : null;
+	} catch (error) {
+		console.error("  Failed to fetch providers:", error);
+		return null;
+	}
+}
+
+function writeProviders(providers: CatalogProvider[]): void {
+	const sorted = [...providers].sort((a, b) => a.id.localeCompare(b.id));
+	fs.mkdirSync(path.dirname(PROVIDERS_FILE), { recursive: true });
+	fs.writeFileSync(
+		PROVIDERS_FILE,
+		stringifyAsciiSafe(sorted, "\t") + "\n",
+		"utf-8",
+	);
+	console.log(`  Written: ${sorted.length} providers to ${PROVIDERS_FILE}`);
+}
+
+/**
  * Pre-signed URL query parameters that carry credentials or signatures.
  * Catalog responses sometimes embed pre-signed delivery URLs (e.g. VolcEngine
  * TOS, AWS S3, GCS, Runway CloudFront with `_jwt`) in `raw_response` fields.
@@ -475,6 +547,12 @@ async function main() {
 	}
 
 	writeModels(models);
+
+	if (!args.file) {
+		const providers = await fetchProviders();
+		if (providers) writeProviders(providers);
+		else console.log("  Providers unchanged (fetch failed)");
+	}
 }
 
 main().catch((err) => {

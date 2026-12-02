@@ -24,6 +24,7 @@ import { Aside } from "~/components/ui/aside";
 import { PageActions } from "~/components/ui/page-actions";
 import ModelBadges from "~/components/models/ModelBadges.astro";
 import ModelFeatures from "~/components/models/ModelFeatures.astro";
+import ModelProviders from "~/components/models/ModelProviders.astro";
 import CopyableCode from "~/components/models/CopyableCode.astro";
 import ExampleCard from "~/components/models/ExampleCard.astro";
 import Render from "~/components/Render.astro";
@@ -250,7 +251,11 @@ const markdownUrl = Astro.site
 const pageTitle = `${displayName} (${authorName})`;
 const headTitle = `${pageTitle} · Cloudflare AI docs`;
 
+const providers = model.providers ?? [];
+const hasProviders = providers.length > 0;
+
 const headings: MarkdownHeading[] = [
+	hasProviders && { depth: 2, slug: "providers", text: "Providers" },
 	hasReasoningEffortGuidance && {
 		depth: 2,
 		slug: "reasoning-effort",
@@ -438,7 +443,22 @@ const headings: MarkdownHeading[] = [
 		<Render file="workers-paid-only-note" product="workers-ai" />
 	)}
 
+	{model.catalogTwin && (
+		<Aside type="note">
+			<p>
+				This model is also in the AI model catalog as{" "}
+				<a href={`/ai/models/${model.catalogTwin.slug}/`}>
+					{model.catalogTwin.displayName}
+				</a>
+				. There, AI Gateway can send requests to other providers that serve the
+				model.
+			</p>
+		</Aside>
+	)}
+
 	<ModelFeatures model={model} />
+
+	{hasProviders && <ModelProviders providers={providers} />}
 
 	{isClef && (
 		<Render

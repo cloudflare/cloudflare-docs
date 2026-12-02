@@ -19,6 +19,12 @@ import type {
 } from "./model-types";
 import { getModelAuthor } from "./model-helpers";
 import { CAPABILITY_PROPERTIES } from "./model-properties";
+import {
+	findCatalogTwin,
+	indexProviderInfo,
+	resolveModelProviders,
+	type ProviderInfo,
+} from "./model-providers";
 
 export type LegacyEntry = CollectionEntry<"workers-ai-models">;
 export type CatalogEntry = CollectionEntry<"catalog-models">;
@@ -114,7 +120,10 @@ function buildView(args: {
  * async_queue, zdr, then metadata flags) in a fixed order so badges/facets
  * work uniformly across both sources.
  */
-export function catalogToResolved(entry: CatalogEntry): ModelView {
+export function catalogToResolved(
+	entry: CatalogEntry,
+	providerInfo: Map<string, ProviderInfo> = new Map(),
+): ModelView {
 	const model = entry.data as Record<string, any>;
 	const properties: Record<string, unknown> = {};
 	const propertiesList: { property_id: string; value: unknown }[] = [];
@@ -146,30 +155,33 @@ export function catalogToResolved(entry: CatalogEntry): ModelView {
 		output: (model.schema?.output ?? {}) as Record<string, unknown>,
 	};
 
-	return buildView({
-		id: entry.id,
-		name: model.model_id,
-		slug: model.model_id,
-		displayName: model.name,
-		dataSource: "catalog",
-		source: 2,
-		hosting: "proxied",
-		task: model.task,
-		description: model.description,
-		tags: Array.isArray(model.tags) ? model.tags : [],
-		properties,
-		propertiesList,
-		schema,
-		createdAt:
-			typeof model.created_at === "string" ? model.created_at : undefined,
-		zdrComment: model.zdr_comment ?? null,
-		modelId: model.model_id,
-		requestFormats: (model.request_formats as string[] | undefined) ?? null,
-		pricing: model.pricing,
-		examples: (model.examples as ModelExample[] | undefined) ?? [],
-		banner: (model.banner as ModelBanner | null | undefined) ?? null,
-		digest: entry.digest,
-	});
+	return {
+		...buildView({
+			id: entry.id,
+			name: model.model_id,
+			slug: model.model_id,
+			displayName: model.name,
+			dataSource: "catalog",
+			source: 2,
+			hosting: "proxied",
+			task: model.task,
+			description: model.description,
+			tags: Array.isArray(model.tags) ? model.tags : [],
+			properties,
+			propertiesList,
+			schema,
+			createdAt:
+				typeof model.created_at === "string" ? model.created_at : undefined,
+			zdrComment: model.zdr_comment ?? null,
+			modelId: model.model_id,
+			requestFormats: (model.request_formats as string[] | undefined) ?? null,
+			pricing: model.pricing,
+			examples: (model.examples as ModelExample[] | undefined) ?? [],
+			banner: (model.banner as ModelBanner | null | undefined) ?? null,
+			digest: entry.digest,
+		}),
+		providers: resolveModelProviders(entry.data.model_providers, providerInfo),
+	};
 }
 
 /** Legacy row → `ModelView`. Flattens the `properties[]` array into a map/list. */
@@ -213,31 +225,51 @@ export function legacyToResolved(entry: LegacyEntry): ModelView {
 }
 
 /**
- * All models, catalog preferred over legacy. Catalog rows first, then legacy
- * rows whose `name` is not shadowed by a catalog `model_id`. Feeds `/ai/models`.
+ * Catalog models, plus the legacy models whose `name` is not shadowed by a
+ * catalog `model_id`. Each legacy model gets its `catalogTwin`, if any.
  */
-export async function getResolvedModels(): Promise<ModelView[]> {
-	const [catalogModels, legacyModels] = await Promise.all([
+async function loadModels(): Promise<{
+	catalog: ModelView[];
+	legacy: ModelView[];
+}> {
+	const [catalogModels, legacyModels, providers] = await Promise.all([
 		getCollection("catalog-models"),
 		getCollection("workers-ai-models"),
+		getCollection("catalog-providers"),
 	]);
 
+	const providerInfo = indexProviderInfo(providers.map((entry) => entry.data));
 	const catalogBySlug = new Map<string, ModelView>();
 	for (const entry of catalogModels) {
-		const resolved = catalogToResolved(entry);
+		const resolved = catalogToResolved(entry, providerInfo);
 		catalogBySlug.set(resolved.slug, resolved);
 	}
+	const catalog = [...catalogBySlug.values()];
 
-	const resolved: ModelView[] = [...catalogBySlug.values()];
-	const catalogSlugs = new Set(catalogBySlug.keys());
+	const legacy = legacyModels
+		.filter((entry) => !catalogBySlug.has(entry.data.name))
+		.map((entry) => {
+			const view = legacyToResolved(entry);
+			const twin = findCatalogTwin(view.name, catalog);
+			return twin
+				? {
+						...view,
+						catalogTwin: { slug: twin.slug, displayName: twin.displayName },
+					}
+				: view;
+		});
 
-	for (const entry of legacyModels) {
-		if (!catalogSlugs.has(entry.data.name)) {
-			resolved.push(legacyToResolved(entry));
-		}
-	}
+	return { catalog, legacy };
+}
 
-	return resolved;
+/**
+ * All models, catalog preferred over legacy. Catalog rows first, then legacy
+ * rows whose `name` is not shadowed by a catalog `model_id`. Feeds `/ai/models`.
+ * Use `listedModels` to hide catalog twins from lists.
+ */
+export async function getResolvedModels(): Promise<ModelView[]> {
+	const { catalog, legacy } = await loadModels();
+	return [...catalog, ...legacy];
 }
 
 /**
@@ -245,22 +277,11 @@ export async function getResolvedModels(): Promise<ModelView[]> {
  * Feeds `/workers-ai/models`.
  */
 export async function getLegacyModels(): Promise<ModelView[]> {
-	const [catalogModels, legacyModels] = await Promise.all([
-		getCollection("catalog-models"),
-		getCollection("workers-ai-models"),
-	]);
-
-	const catalogSlugs = new Set(
-		catalogModels.map((entry) => entry.data.model_id),
-	);
-
-	return legacyModels
-		.filter((entry) => !catalogSlugs.has(entry.data.name))
-		.map(legacyToResolved);
+	return (await loadModels()).legacy;
 }
 
-/** Strip the heavy `schema` blob for the catalog index pages. */
+/** Strip the heavy `schema` and `providers` data for the catalog index pages. */
 export function toModelCardData(model: ModelView): ModelCardData {
-	const { schema: _schema, ...card } = model;
+	const { schema: _schema, providers: _providers, ...card } = model;
 	return card;
 }
