@@ -940,14 +940,14 @@ package.json @cloudflare/content-engineering
 
 # stream
 
-/src/content/docs/stream/ @renandincer @third774 @tsmith512 @cloudflare/product-owners
-/src/content/release-notes/stream.yaml @tsmith512 @cloudflare/product-owners
-/src/assets/images/changelog/stream/ @renandincer @third774 @tsmith512 @cloudflare/pm-changelogs @cloudflare/product-owners
-/src/assets/images/stream/ @renandincer @third774 @tsmith512 @cloudflare/product-owners
-/src/content/changelog/stream/ @renandincer @third774 @tsmith512 @cloudflare/pm-changelogs @cloudflare/product-owners
-/src/content/partials/stream/ @renandincer @third774 @tsmith512 @cloudflare/product-owners
-/src/content/directory/stream.yaml @renandincer @third774 @tsmith512 @cloudflare/product-owners
-/src/icons/stream.svg @renandincer @third774 @tsmith512 @cloudflare/product-owners
+/src/content/docs/stream/ @austin-mc @bkrebsbach @dlindquist-cf @everlag @mbetz08 @renandincer @willigeiger2 @cloudflare/product-owners
+/src/content/release-notes/stream.yaml @austin-mc @bkrebsbach @dlindquist-cf @everlag @mbetz08 @renandincer @willigeiger2 @cloudflare/product-owners
+/src/assets/images/changelog/stream/ @austin-mc @bkrebsbach @dlindquist-cf @everlag @mbetz08 @renandincer @willigeiger2 @cloudflare/pm-changelogs @cloudflare/product-owners
+/src/assets/images/stream/ @austin-mc @bkrebsbach @dlindquist-cf @everlag @mbetz08 @renandincer @willigeiger2 @cloudflare/product-owners
+/src/content/changelog/stream/ @austin-mc @bkrebsbach @dlindquist-cf @everlag @mbetz08 @renandincer @willigeiger2 @cloudflare/pm-changelogs @cloudflare/product-owners
+/src/content/partials/stream/ @austin-mc @bkrebsbach @dlindquist-cf @everlag @mbetz08 @renandincer @willigeiger2 @cloudflare/product-owners
+/src/content/directory/stream.yaml @austin-mc @bkrebsbach @dlindquist-cf @everlag @mbetz08 @renandincer @willigeiger2 @cloudflare/product-owners
+/src/icons/stream.svg @austin-mc @bkrebsbach @dlindquist-cf @everlag @mbetz08 @renandincer @willigeiger2 @cloudflare/product-owners
 
 # style-guide
 
