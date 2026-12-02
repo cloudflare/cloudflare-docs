@@ -30,6 +30,14 @@ Recovery continues the turn itself. An override of `continueLastTurn()` or `wait
 
 Recovery does not call `hasPendingClientInteraction()` either. `chatRecovery.stableTimeoutMs` has no effect, and you can remove it.
 
+## Recovery work units
+
+`chatRecovery.maxRecoveryWork` and `ctx.work` count ten stored stream chunks per unit. If you set `maxRecoveryWork` to a number of chunks, divide it by ten.
+
+## A message sent while a turn runs
+
+A message that arrives while a turn runs is stored when its own turn starts. The transcript reads question, reply, question, reply. Every tab still sees the waiting message at once: the message list the agent sends ends with it and names it in `queuedMessageIds`. Code that read the waiting message from `this.messages` during the running turn does not find it there until its own turn starts.
+
 ## A turn stores its own messages
 
 A turn writes its messages itself. An override of `persistMessages()` does not see those writes. To change what is stored, use [`sanitizeMessageForPersistence()`](/agents/agent-class/communication-channels/chat/chat-agents/#sanitizemessageforpersistence). To act after a reply is stored, use [`onChatResponse`](/agents/agent-class/communication-channels/chat/chat-agents/#onchatresponse).
@@ -88,6 +96,15 @@ If your `onChatMessage` builds its request from something other than `this.messa
 ## A recovered reply that waits on a client
 
 A recovered reply that waits on a client tool or an approval ends its recovery at once, with the event `chat:recovery:skipped` and the reason `awaiting_client_interaction`. The answer from the client then starts an ordinary continuation.
+
+## A WebSocket client of your own
+
+`useAgentChat` handles what follows. Read this section only if you wrote your own client for the chat protocol.
+
+- A tab that reconnects learns how a request ended by naming the request in `requestIds` of its resume request. A tab that names several is sent the end of each one that ended. A tab that names none is told of the newest end only when it was an error.
+- A client that reconnects after a reply ended in an error is sent the stored messages, which hold the partial reply, and then the error. The chunks of the reply are not replayed.
+- When a recovered reply waits on a client tool or an approval, tabs are sent `cf_agent_chat_recovering` off before `cf_agent_message_updated`.
+- When `onChatRecovery` declines to recover a stalled stream, tabs are sent `cf_agent_chat_recovering` on and then off.
 
 ## `agents/chat` exports less
 
