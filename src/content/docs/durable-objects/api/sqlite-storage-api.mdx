@@ -181,7 +181,7 @@ const rows = cursor.toArray();
 - `toArray()`
   - Iterates through remaining cursor value(s) and returns an array of returned row objects.
 - `one()`
-  - Returns a row object if query result has exactly one row. If query result has zero rows or more than one row, `one()` throws an exception.
+  - Returns the remaining row object when exactly one unconsumed row remains from the current cursor position. If no unconsumed rows remain or more than one unconsumed row remains, `one()` throws an exception. To verify that the full query result contains exactly one row, call `one()` on a fresh cursor before advancing it.
 - `raw()`: <Type text='Iterator' />
   - Returns an Iterator over the same query results, with each row as an array of column values (with no column names) rather than an object.
   - Returned Iterator supports `next()` and `toArray()` methods above.
