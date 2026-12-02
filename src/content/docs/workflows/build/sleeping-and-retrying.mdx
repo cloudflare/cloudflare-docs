@@ -44,15 +44,54 @@ The second argument to `step.sleep` accepts both `number` (milliseconds) or a hu
 
 ### Sleep until a fixed date
 
-Use `step.sleepUntil` to have a Workflow sleep to a specific `Date`: this can be useful when you have a timestamp from another system or want to "schedule" work to occur at a specific time (e.g. Sunday, 9AM UTC).
+Use `step.sleepUntil` to pause a Workflow until a specific point in time, such as a scheduled deadline from another system.
+
+`step.sleepUntil` accepts a JavaScript `Date` object or a number in milliseconds since the Unix epoch. The following example reads an ISO 8601 date and time with a time zone from the Workflow payload. It skips the sleep if the deadline has already passed when it runs the check.
+
+<TypeScriptExample>
 
 ```ts
-// sleepUntil accepts a Date object as its second argument
-const workflowsLaunchDate = Date.parse("24 Oct 2024 13:00:00 UTC");
-await step.sleepUntil("sleep until X times out", workflowsLaunchDate);
+import {
+	WorkflowEntrypoint,
+	type WorkflowEvent,
+	type WorkflowStep,
+} from "cloudflare:workers";
+import { NonRetryableError } from "cloudflare:workflows";
+
+type Params = {
+	runAtIso: string;
+};
+
+export class MyWorkflow extends WorkflowEntrypoint<unknown, Params> {
+	async run(event: WorkflowEvent<Params>, step: WorkflowStep) {
+		const deadlineMs = await step.do("check scheduled deadline", async () => {
+			const timestamp = Date.parse(event.payload.runAtIso);
+			if (Number.isNaN(timestamp)) {
+				throw new NonRetryableError(
+					"Could not parse runAtIso as a date and time.",
+				);
+			}
+			return timestamp > Date.now() ? timestamp : null;
+		});
+
+		if (deadlineMs !== null) {
+			await step.sleepUntil("wait until scheduled deadline", deadlineMs);
+		}
+	}
+}
 ```
 
-You can also provide a UNIX timestamp (milliseconds since the UNIX epoch) directly to `sleepUntil`.
+</TypeScriptExample>
+
+`Date.parse()` returns a number, not a `Date` object. To pass a `Date` instead, use `new Date(deadlineMs)` as the second argument to `step.sleepUntil`.
+
+Workflows saves the result of `step.do`, so a replay makes the same decision about whether to sleep without reading the clock again. Refer to [Rules of Workflows](/workflows/build/rules-of-workflows/) for more on deterministic control flow.
+
+:::caution
+
+A `step.sleepUntil` call throws if its deadline is in the past and Workflows has not checkpointed that sleep. This can happen if the deadline passes between the check and the start of the sleep. Once Workflows checkpoints the sleep, replaying the same call after the deadline does not throw this error.
+
+:::
 
 ## Retry steps
 
