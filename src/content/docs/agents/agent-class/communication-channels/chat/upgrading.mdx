@@ -34,9 +34,22 @@ Recovery does not call `hasPendingClientInteraction()` either. `chatRecovery.sta
 
 `chatRecovery.maxRecoveryWork` and `ctx.work` count ten stored stream chunks per unit. If you set `maxRecoveryWork` to a number of chunks, divide it by ten.
 
+## Provider errors are retried
+
+A provider error that reaches the agent with an HTTP status of 429, 408, 5xx or 529, or an in-stream error that says the provider is overloaded, is recovered within the `chatRecovery` budget. Recovery honors a provider's `Retry-After` header, up to 60 seconds. A context-window overflow is recognized as well.
+
+The agent calls `onChatRecovery` first. To end the turn with the error, return `{ continue: false }` from it.
+
 ## A message sent while a turn runs
 
 A message that arrives while a turn runs is stored when its own turn starts. The transcript reads question, reply, question, reply. Every tab still sees the waiting message at once: the message list the agent sends ends with it and names it in `queuedMessageIds`. Code that read the waiting message from `this.messages` during the running turn does not find it there until its own turn starts.
+
+The other rules for waiting work:
+
+- Waiting messages are dropped only by a clear. A message that was cancelled or superseded stays so across a restart.
+- A stop also drops the auto-continuations that wait behind the stopped reply.
+- An `aborted` result carries `reason: "stopped"` or `reason: "interrupted"`.
+- A tab that asks to resume right after it answered a client tool is told to wait for the continuation.
 
 ## A turn stores its own messages
 
@@ -67,6 +80,17 @@ export class ChatAgent extends AIChatAgent<Env> {
 
 </TypeScriptExample>
 
+## Tool calls left pending
+
+Before each turn, tool calls and approvals that an earlier reply left pending are failed, and the agent publishes `chat:transcript:repaired`. While a reply waits on a client tool or an approval, `continueLastTurn()` returns `{ status: "skipped", reason: "awaiting-client" }`.
+
+A repeated tool result for the same call does nothing. An approval that arrives before the call's input is complete keeps the final input.
+
+## Stored messages
+
+- A reply that cannot be stored reaches `onChatResponse` with `status: "error"`.
+- With `maxPersistedMessages`, a tab that still shows messages the limit removed does not bring them back when it sends its next message. Do not rely on the client to supply history that the limit trimmed.
+
 ## A reply that ends in reasoning is kept
 
 A reply that finished with reasoning alone stays in the transcript. If your `onChatMessage` sends `this.messages` to Anthropic, leave a reply's trailing reasoning out of the request yourself.
@@ -96,6 +120,12 @@ If your `onChatMessage` builds its request from something other than `this.messa
 ## A recovered reply that waits on a client
 
 A recovered reply that waits on a client tool or an approval ends its recovery at once, with the event `chat:recovery:skipped` and the reason `awaiting_client_interaction`. The answer from the client then starts an ordinary continuation.
+
+## Agent tools
+
+An `AIChatAgent` that runs as an agent tool runs as its chat turn, which is one durable run. A reset of the child resumes the run, and a cancel ends it at once. Runs that were in flight across the upgrade carry on.
+
+Progress and milestone frames from a sub-agent's `reportProgress` reach the parent's clients live, with the default delivery and with `eventDelivery: "terminal"`. A detached run that makes no progress ends `interrupted`.
 
 ## A WebSocket client of your own
 
