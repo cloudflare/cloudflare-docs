@@ -27,22 +27,30 @@ In many cases (described below), the system will automatically realize when a st
 
 ## Explicit Resource Management
 
-To ensure resources are properly disposed of, you should use [Explicit Resource Management](https://github.com/tc39/proposal-explicit-resource-management), a new JavaScript language feature that allows you to explicitly signal when resources can be disposed of. Explicit Resource Management is a Stage 3 TC39 proposal — it is [coming to V8 soon](https://bugs.chromium.org/p/v8/issues/detail?id=13559).
+To dispose of resources reliably, use [Explicit Resource Management](https://github.com/tc39/proposal-explicit-resource-management), a JavaScript language feature supported natively in the Workers runtime.
 
-Explicit Resource Management adds the following language features:
+Explicit Resource Management provides the following language features:
 
 - The [`using` declaration](https://github.com/tc39/proposal-explicit-resource-management?tab=readme-ov-file#using-declarations)
 - [`Symbol.dispose` and `Symbol.asyncDispose`](https://github.com/tc39/proposal-explicit-resource-management?tab=readme-ov-file#additions-to-symbol)
 
-If a variable is declared with `using`, when the variable is no longer in scope, the variable's disposer will be invoked. For example:
+When a variable declared with `using` leaves scope, the runtime invokes its disposer. For example:
 
 ```js
-function sendEmail(id, message) {
-  using user = await env.USER_SERVICE.findUser(id);
-  await user.sendEmail(message);
+async function sendEmail(env, id, message) {
+	using user = await env.USER_SERVICE.findUser(id);
+	await user.sendEmail(message);
 
-  // user[Symbol.dispose]() is implicitly called at the end of the scope.
+	// user[Symbol.dispose]() is implicitly called at the end of the scope.
 }
+
+export default {
+	async fetch(request, env) {
+		const { id, message } = await request.json();
+		await sendEmail(env, id, message);
+		return new Response("Sent");
+	},
+};
 ```
 
 `using` declarations are useful to make sure you can't forget to dispose stubs — even if your code is interrupted by an exception.
