@@ -168,11 +168,15 @@ AI Search still reads excluded rows from D1, so filtering with `WHERE` in the qu
 
 ## How syncing works
 
-D1-backed instances sync on the instance [sync interval](/ai-search/configuration/indexing/syncing/). On each sync:
+D1-backed instances sync on the instance [sync interval](/ai-search/configuration/indexing/syncing/). To detect changes, AI Search compares a checksum based on the row's `id`, rendered Markdown, extracted `meta_*` metadata, and relevant indexing settings such as chunk size.
 
 - New rows are indexed.
-- Changed rows are re-indexed. Unchanged rows are skipped.
+- Existing rows with a changed checksum are re-indexed. A matching checksum skips re-indexing for up-to-date items, but AI Search can still retry items that failed to index.
 - Rows that the query no longer returns are deleted, but only after AI Search reads the full result.
+
+For example, a help center query returns `id`, `title`, `content`, and `view_count` for each published article. If a page view changes only `view_count`, AI Search still reads the row at the next sync.
+
+With the `content_only` [template](#document-templates), if `content` is not blank after trimming, the counter does not appear in the document and the edit does not trigger re-indexing. With the default `labelled` template, the counter appears in the document, so the same edit triggers re-indexing.
 
 If the query fails or returns no rows, the sync job ends with an error and the indexed items are kept. Every sync reads the full query result at least twice with your service API token (once to check the `id` values, then in pages), so it counts toward your D1 [rows read](/d1/platform/pricing/). For row errors, sync job errors, and pauses, refer to [Indexing error codes](/ai-search/troubleshooting/indexing-error-codes/#d1-database) and [Sync job errors](/ai-search/troubleshooting/indexing-error-codes/#sync-job-errors).
 
@@ -184,7 +188,7 @@ To see the items created from your rows, [list the instance's items](/ai-search/
 
 ## Best practices
 
-- **Select only the columns you need.** Leave out volatile columns, such as view counters or `updated_at`, because a changed value re-indexes the row.
+- **Select only the columns you need.** Omit unused columns to reduce the amount of data returned by the query. Leave out frequently changing columns such as `view_count` unless you need them in the document or as custom metadata.
 - **Use a stable, indexed `id`.** The table primary key lets D1 read each page efficiently. A computed `id` can make D1 scan the full result for every page, which increases rows read.
 - **Filter with `WHERE`.** Index only the rows you want to be searchable.
 
