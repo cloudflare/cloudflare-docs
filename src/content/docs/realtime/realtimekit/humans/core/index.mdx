@@ -301,15 +301,19 @@ init({
 
 You can pass the following options as `defaults` to alter default behavior.
 
-| Option                    | Description                                                                        | Type                                       | Required |
-| ------------------------- | ---------------------------------------------------------------------------------- | ------------------------------------------ | -------- |
-| **video**                 | Should video be enabled by default                                                 | `boolean`                                  | false    |
-| **audio**                 | Should audio be enabled by default                                                 | `boolean`                                  | false    |
-| **viewMode**              | Sets the initial view mode for Web Core 2.1.0 or later; retained across reconnects | `"ACTIVE_GRID" \| "PAGINATED" \| "MANUAL"` | false    |
-| **mediaConfiguration**    | Allows you to pass custom media quality constraints                                | `MediaConfiguration`                       | false    |
-| **autoSwitchAudioDevice** | Automatically switch to a newly plugged microphone or speaker                      | `boolean`                                  | false    |
-| **isNonPreferredDevice**  | Allows you to set specific devices as "not preferred"                              | `(device: MediaDeviceInfo) => boolean`     | false    |
-| **recording**             | Allows you to configure recording settings                                         | RecordingConfig                            | false    |
+| Option                         | Description                                                                             | Type                                                            | Required |
+| ------------------------------ | --------------------------------------------------------------------------------------- | --------------------------------------------------------------- | -------- |
+| **video**                      | Should video be enabled by default                                                      | `boolean`                                                       | false    |
+| **audio**                      | Should audio be enabled by default                                                      | `boolean`                                                       | false    |
+| **viewMode**                   | Sets the initial view mode for Web Core 2.1.0 or later; retained across reconnects      | `"ACTIVE_GRID" \| "PAGINATED" \| "MANUAL"`                      | false    |
+| **mediaConfiguration**         | Allows you to pass custom media quality constraints                                     | `MediaConfiguration`                                            | false    |
+| **autoSwitchAudioDevice**      | Automatically switch to a newly plugged microphone or speaker                           | `boolean`                                                       | false    |
+| **isNonPreferredDevice**       | Allows you to set specific devices as "not preferred"                                   | `(device: MediaDeviceInfo) => boolean`                          | false    |
+| **recording**                  | Allows you to configure recording settings                                              | RecordingConfig                                                 | false    |
+| **mediaProducerConfiguration** | Sets the codecs for the media that the participant sends. For Web Core 2.2.0 or later   | `MediaProducerConfiguration`                                    | false    |
+| **pip**                        | Sets up Picture-in-Picture when you initialize the meeting. For Web Core 2.2.0 or later | `PipInitOptions & { autoInit?: boolean; autoEnable?: boolean }` | false    |
+
+To choose codecs with `mediaProducerConfiguration`, refer to [Codec support](/realtime/realtimekit/best-practices/codec-support/). To set up Picture-in-Picture with `pip`, refer to [Picture-in-Picture](/realtime/realtimekit/humans/core/picture-in-picture/#set-up-picture-in-picture-during-meeting-initialization).
 
 :::info
 By default, audio and video are auto enabled, as per preset permissions. SDK uses 640x480 quality as default for group calls, which can be overridden with `mediaConfiguration`. By default, the SDK automatically switches to the best available device and marks virtual devices as not preferred.
@@ -358,6 +362,22 @@ interface RecordingConfig {
 	};
 }
 
+type VideoCodecs = "VP8" | "VP9" | "H264" | "H265" | "AV1";
+type AudioCodecs = "OPUS" | "PCMA" | "PCMU";
+
+interface MediaProducerConfiguration {
+	video?: { codec?: VideoCodecs };
+	audio?: { codec?: AudioCodecs };
+	screenshareVideo?: { codec?: VideoCodecs };
+	screenshareAudio?: { codec?: AudioCodecs };
+}
+
+interface PipInitOptions {
+	width?: number;
+	height?: number;
+	maxParticipantsOnGrid?: number;
+}
+
 interface DefaultOptions {
 	video?: boolean;
 	audio?: boolean;
@@ -366,6 +386,8 @@ interface DefaultOptions {
 	isNonPreferredDevice?: (device: MediaDeviceInfo) => boolean;
 	autoSwitchAudioDevice?: boolean;
 	recording?: RecordingConfig;
+	mediaProducerConfiguration?: MediaProducerConfiguration;
+	pip?: PipInitOptions & { autoInit?: boolean; autoEnable?: boolean };
 }
 
 interface Overrides {
