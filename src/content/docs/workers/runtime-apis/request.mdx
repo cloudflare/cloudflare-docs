@@ -495,22 +495,35 @@ This code snippet will throw during script startup, and the `"fetch"` event list
 
 ### Set the `Content-Length` header
 
-The `Content-Length` header will be automatically set by the runtime based on whatever the data source for the `Request` is. Any value manually set by user code in the `Headers` will be ignored. To have a `Content-Length` header with a specific value specified, the `body` of the `Request` must be either a `FixedLengthStream` or a fixed-length value just as a string or `TypedArray`.
+When `fetch()` sends a request body of known length, Workers sets `Content-Length` to the body's byte length. This overrides a manually set length on the wire without changing the `Request` object's `headers`.
 
-A `FixedLengthStream` is an identity `TransformStream` that permits only a fixed number of bytes to be written to it.
+Pass a string, a `TypedArray`, or another fixed-length value to provide the length. To stream a known number of bytes, pass the `readable` side of a `FixedLengthStream` as the body.
+
+A `FixedLengthStream` accepts exactly the number of bytes specified when you create it. Write to `writable`, then call `writer.close()` after the writes finish. Start `fetch()` without waiting for the producer to finish, or backpressure can stall the stream:
 
 ```js
-  const { writable, readable } = new FixedLengthStream(11);
+export default {
+	async fetch() {
+		const { writable, readable } = new FixedLengthStream(11);
 
-  const enc = new TextEncoder();
-  const writer = writable.getWriter();
-  writer.write(enc.encode("hello world"));
-  writer.end();
+		const enc = new TextEncoder();
+		const writer = writable.getWriter();
+		const writePromise = (async () => {
+			await writer.write(enc.encode("hello world"));
+			await writer.close();
+		})();
 
-  const req = new Request('https://example.org', { method: 'POST', body: readable });
+		const req = new Request("https://example.org", {
+			method: "POST",
+			body: readable,
+		});
+		const [res] = await Promise.all([fetch(req), writePromise]);
+		return res;
+	},
+};
 ```
 
-Using any other type of `ReadableStream` as the body of a request will result in Chunked-Encoding being used.
+Over HTTP/1.1, Workers uses chunked transfer encoding for request bodies of unknown length.
 
 ***
 
