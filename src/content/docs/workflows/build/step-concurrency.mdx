@@ -4,8 +4,6 @@ description: Limit how many Workflow steps that use a shared resource run at the
 pcx_content_type: concept
 sidebar:
   order: 7
-  badge:
-    text: Beta
 products:
   - workflows
 ---
@@ -22,7 +20,7 @@ You control step concurrency with concurrency keys. A concurrency key is a named
 
 :::note
 
-Step concurrency is in beta. If it is not available for your account yet, requests to create or update a concurrency key return a `403` error with code `10800`. Workflows also ignores the `concurrency` option: steps run without a limit, and `step.do()` does not report an error.
+If step concurrency is not available for your account yet, requests to create or update a concurrency key return a `403` error with code `10800`. Workflows also ignores the `concurrency` option: steps run without a limit, and `step.do()` does not report an error.
 
 :::
 

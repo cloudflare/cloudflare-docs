@@ -4,12 +4,10 @@ description: Cap how many steps that call a shared resource run at the same time
 products:
   - workflows
   - workers
-date: 2026-12-02
+date: 2026-12-11
 ---
 
 import { APIRequest, TypeScriptExample } from "~/components";
-
-{/* TODO: set `date` and the filename date to the release date. */}
 
 You can now limit how many [Workflows](/workflows/) steps run at the same time with [concurrency keys](/workflows/build/step-concurrency/). A concurrency key is a named limit that belongs to your account. Every step that references the key shares its limit, in every instance of every Workflow in your account.
 
@@ -52,4 +50,4 @@ With this configuration, no more than 10 `charge card` steps run at the same tim
 
 Concurrency keys limit steps, not instances. To cap how many instances of a single Workflow run at once, set a [per-Workflow concurrency limit](/workflows/build/concurrency-limits/) instead.
 
-Step concurrency is in beta. For more information, refer to [Step concurrency](/workflows/build/step-concurrency/).
+For more information, refer to [Step concurrency](/workflows/build/step-concurrency/).
