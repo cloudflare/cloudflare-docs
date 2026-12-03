@@ -334,11 +334,11 @@ package.json @cloudflare/content-engineering
 
 # cloud-workload-security
 
-/src/content/changelog/cloud-workload-security/ @madhu-cf @marcuslean @johnc @joe-kivera @tyler-matheson @cloudflare/cf1-reviewers @cloudflare/pm-changelogs @cloudflare/product-owners
-/src/content/docs/cloudflare-one/cloud-workload-security/ @madhu-cf @marcuslean @johnc @joe-kivera @tyler-matheson @cloudflare/cf1-reviewers @cloudflare/product-owners
-/src/content/directory/cloud-workload-security.yaml @madhu-cf @marcuslean @johnc @joe-kivera @tyler-matheson @cloudflare/cf1-reviewers @cloudflare/product-owners
-/src/icons/cloud-workload-security.svg @madhu-cf @marcuslean @johnc @joe-kivera @tyler-matheson @cloudflare/cf1-reviewers @cloudflare/product-owners
-/public/cloudflare-one/cloud-workload-security/ @madhu-cf @marcuslean @johnc @joe-kivera @tyler-matheson @cloudflare/cf1-reviewers @cloudflare/product-owners
+/src/content/changelog/cloud-workload-security/ @madhu-cf @cloudflare-noelle @marcuslean @johnc @joe-kivera @tyler-matheson @cloudflare/cf1-reviewers @cloudflare/pm-changelogs @cloudflare/product-owners
+/src/content/docs/cloudflare-one/cloud-workload-security/ @madhu-cf @cloudflare-noelle @marcuslean @johnc @joe-kivera @tyler-matheson @cloudflare/cf1-reviewers @cloudflare/product-owners
+/src/content/directory/cloud-workload-security.yaml @madhu-cf @cloudflare-noelle @marcuslean @johnc @joe-kivera @tyler-matheson @cloudflare/cf1-reviewers @cloudflare/product-owners
+/src/icons/cloud-workload-security.svg @madhu-cf @cloudflare-noelle @marcuslean @johnc @joe-kivera @tyler-matheson @cloudflare/cf1-reviewers @cloudflare/product-owners
+/public/cloudflare-one/cloud-workload-security/ @madhu-cf @cloudflare-noelle @marcuslean @johnc @joe-kivera @tyler-matheson @cloudflare/cf1-reviewers @cloudflare/product-owners
 
 # cloudflare-one-client
 
