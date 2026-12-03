@@ -50,6 +50,8 @@ When Cloudflare serves your website or API, the visitor connection and the conne
 
 ### Configure the origin connection
 
+If your origin cannot yet negotiate post-quantum key exchange, you can use [Cloudflare Tunnel](/ssl/post-quantum-cryptography/pqc-to-origin/) to protect the connection between Cloudflare and `cloudflared` without upgrading the origin server.
+
 For an origin behind Cloudflare Tunnel, use the [connector settings](#private-applications-behind-cloudflare-tunnel). For a direct HTTPS origin:
 
 <Steps>
