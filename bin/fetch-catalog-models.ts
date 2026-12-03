@@ -481,13 +481,12 @@ function writeModels(models: CatalogModel[]): void {
 		fs.mkdirSync(OUTPUT_DIR, { recursive: true });
 	}
 
-	// Clear existing files (except .gitkeep)
-	const existingFiles = fs.readdirSync(OUTPUT_DIR);
-	for (const file of existingFiles) {
-		if (file !== ".gitkeep") {
-			fs.unlinkSync(path.join(OUTPUT_DIR, file));
-		}
-	}
+	// Existing files are not deleted. A model can disappear from the API
+	// without a deprecation, so removing its page is a manual decision.
+	const existingFiles = fs
+		.readdirSync(OUTPUT_DIR)
+		.filter((file) => file.endsWith(".json"));
+	const writtenFiles = new Set<string>();
 
 	// Write each model to a JSON file
 	let written = 0;
@@ -521,8 +520,11 @@ function writeModels(models: CatalogModel[]): void {
 			stringifyAsciiSafe(redacted, "\t") + "\n",
 			"utf-8",
 		);
+		writtenFiles.add(`${fileName}.json`);
 		written++;
 	}
+
+	const notReturned = existingFiles.filter((file) => !writtenFiles.has(file));
 
 	console.log(`\nDone!`);
 	console.log(`  Written: ${written} models`);
@@ -531,6 +533,14 @@ function writeModels(models: CatalogModel[]): void {
 	}
 	if (skippedDeprecated.length > 0) {
 		console.log(`  Skipped (deprecated): ${skippedDeprecated.length}`);
+	}
+	if (notReturned.length > 0) {
+		console.log(
+			`  Kept (not returned by the API, delete by hand if retired): ${notReturned.length}`,
+		);
+		for (const file of notReturned) {
+			console.log(`    - ${file}`);
+		}
 	}
 	console.log(`  Output: ${OUTPUT_DIR}`);
 }
