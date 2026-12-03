@@ -10,12 +10,16 @@ tags:
 - Authentication
 ---
 
-import { CURL } from "~/components";
+import { CURL, Steps, TabItem, Tabs } from "~/components";
 
 With Cloudflare Access, you can require that users obtain approval before they can access a specific self-hosted application or SaaS application. The administrator will receive an email notification to approve or deny the request. Unlike a typical Allow policy, the user will have to request access at the end of each session. This allows you to define the users who should have persistent access and those who must request temporary access.
 
 ## Set up temporary authentication
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
+<Steps>
 1. In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Zero Trust** > **Access controls** > **Applications**.
 2. Choose a **Self-hosted** or **SaaS** application and select **Edit**.
 3. Choose an **Allow** policy and select **Edit**.
@@ -26,6 +30,40 @@ With Cloudflare Access, you can require that users obtain approval before they c
 	Your approvers must be authenticated by Access. If they do not have an active session, Access will verify their identity against your [App Launcher Access policy](/cloudflare-one/access-controls/access-settings/app-launcher/).
 	:::
 7. Save the policy.
+</Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Access: Apps and Policies Write** permission.
+
+<Steps>
+1. Get the current settings of the Allow policy:
+
+   ```sh
+   cf zero-trust access policies get <POLICY_ID>
+   ```
+
+2. Update the policy with [`cf zero-trust access policies update`](/cloudflare-one/access-controls/cli-commands/#cf-zero-trust-access-policies-update). Pass the policy's current name, decision, rules, and other settings, because the update replaces the whole policy:
+
+   ```sh
+   cf zero-trust access policies update <POLICY_ID> \
+     --name "Temporary access" \
+     --decision allow \
+     --include '[{"email_domain":{"domain":"example.com"}}]' \
+     --purpose-justification-required true \
+     --approval-required true \
+     --approval-groups '[{"approvals_needed":1,"email_addresses":["approver@example.com"]}]'
+   ```
+
+   - `--approval-required`: Corresponds to **Temporary authentication**. Requires `--purpose-justification-required true`.
+   - `--approval-groups`: The **Email addresses of the approvers**, and how many approvals are needed.
+
+   The policy cannot be attached to a bookmark application.
+</Steps>
+
+</TabItem>
+</Tabs>
 
 Temporary authentication is now enabled for users who match this policy. You can optionally add a second **Allow** policy for users who should have persistent access. Be sure the policy order is set to allow persistent users through.
 
@@ -42,7 +80,9 @@ Approvers will receive a request similar to the example below. The approver can 
 
 Temporary authentication requests have separate logs from Access authentication events. The just-in-time (JIT) request logs include the requester, application, purpose justification, request status, expiration time, approval count, and approver email addresses.
 
-To list requests across your account, send a `GET` request to the JIT request logs endpoint. You can filter the results by `status`, `search`, `since`, and `until`, and use `page` and `per_page` for pagination. Valid status values are `PENDING`, `APPROVED`, `DENIED`, and `CANCELED`.
+To list requests across your account with `cf`, run [`cf zero-trust access logs jit-requests list`](/cloudflare-one/access-controls/cli-commands/#cf-zero-trust-access-logs-jit-requests-list), for example `cf zero-trust access logs jit-requests list --status APPROVED --page 1 --per-page 25`. To review one request, run `cf zero-trust access logs jit-requests get <KNOCK_REQUEST_ID>`.
+
+To list requests across your account with the API, send a `GET` request to the JIT request logs endpoint. You can filter the results by `status`, `search`, `since`, and `until`, and use `page` and `per_page` for pagination. Valid status values are `PENDING`, `APPROVED`, `DENIED`, and `CANCELED`.
 
 <CURL
 	url="https://api.cloudflare.com/client/v4/accounts/{account_id}/access/logs/jit_requests?status=APPROVED&page=1&per_page=25"
