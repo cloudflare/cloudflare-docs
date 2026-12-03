@@ -350,10 +350,11 @@ You can roll back to Think 0.24 and roll forward again, more than once. Roll all
 - **Nothing the old version wrote is lost or offered twice.** An approval that the old version asked for, a submission that it accepted, a sub-agent's run that it started, and a schedule that it recorded: when the new version answers, finishes or runs one of them, it is settled for the old version too. No approval is offered twice, and no approved tool runs twice.
 - **What only the new version knows waits for it.** A durable pause or a submission that was made on the new version is not seen by the old version. It is there again after you roll forward. A turn that was running at the moment of the rollback is not continued or ended by the old version, and a returning tab is told there is nothing to resume. After you roll forward, a reply that was streaming or waiting to retry is answered once. A turn that was running an agent tool (a sub-agent) ends with an error.
 
-Two limits:
+Three limits:
 
 - The new version rebuilds the table that holds compactions. The old version works with the rebuilt table.
 - An action keyed and run on the new version can run again if the same key reaches the old version after a rollback.
+- After a rollback, a sub-agent's scheduled tasks (`getScheduledTasks()`) resume on the previous release the next time that sub-agent is used. Until then, the tasks of an idle sub-agent do not fire there. The root's own tasks carry on, nothing is lost and nothing runs twice, and after you roll forward again they carry on without a call.
 
 The cost of keeping the old version's tables: an agent that upgraded reads 36 more rows at each start, until a later release removes those tables. Its first start after the upgrade carries the old rows over once.
 
