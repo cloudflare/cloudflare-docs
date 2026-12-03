@@ -788,7 +788,8 @@
 /containers/reference/rollouts/ /containers/configuration/rollouts/ 301
 /containers/concepts/workers-connections/ /containers/configuration/workers-connections/ 301
 /containers/wrangler-configuration/ /containers/reference/wrangler-configuration/ 301
-/containers/wrangler-commands/ /containers/reference/wrangler-commands/ 301
+/containers/wrangler-commands/ /workers/wrangler/commands/containers/ 301
+/containers/reference/wrangler-commands/ /workers/wrangler/commands/containers/ 301
 # Cloudflare Tunnel IA rework
 /tunnel/setup/ /tunnel/get-started/ 301
 /tunnel/routing/ /tunnel/concepts/routing/ 301
