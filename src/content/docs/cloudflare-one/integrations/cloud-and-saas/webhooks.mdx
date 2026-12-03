@@ -30,6 +30,7 @@ After you configure a webhook destination, you can test delivery from the **Webh
 
 <Tabs syncKey="dashPlusAPI"> <TabItem label="Dashboard">
 
+<Steps>
 1. In [Cloudflare One](https://one.dash.cloudflare.com), go to **Integrations** > **Webhooks**.
 2. Select **Create webhook**.
 3. Enter a **Name** for the webhook.
@@ -38,6 +39,42 @@ After you configure a webhook destination, you can test delivery from the **Webh
 6. Enter the required credentials, headers, or signing secret.
 7. (Optional) Select **Test delivery** to validate the destination before saving.
 8. Select **Save**.
+</Steps>
+
+</TabItem> <TabItem label="Cloudflare CLI (cf)">
+
+Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **CASB Write** permission.
+
+<Steps>
+1. (Optional) Test delivery to the destination before you create the webhook with [`cf zero-trust casb webhooks evaluate`](/cloudflare-one/cloud-and-saas-findings/cli-commands/#cf-zero-trust-casb-webhooks-evaluate):
+
+   ```sh
+   cf zero-trust casb webhooks evaluate \
+     --destination-url https://example.com/webhook \
+     --authentication-type "Bearer Auth" \
+     --headers '[{"key":"Authorization","value":"Bearer <TOKEN>"}]'
+   ```
+
+   The output includes `success` and the `status_code` that the destination returned.
+
+2. Create the webhook with [`cf zero-trust casb webhooks create`](/cloudflare-one/cloud-and-saas-findings/cli-commands/#cf-zero-trust-casb-webhooks-create):
+
+   ```sh
+   cf zero-trust casb webhooks create \
+     --label "Send to SIEM" \
+     --destination-url https://example.com/webhook \
+     --authentication-type "Bearer Auth" \
+     --headers '[{"key":"Authorization","value":"Bearer <TOKEN>"}]'
+   ```
+
+   - `--label`: The webhook **Name**.
+   - `--authentication-type`: The **Authentication method**: `None`, `Basic Auth`, `Bearer Auth`, `Static Headers`, or `HMAC-Signing`.
+   - `--headers`: The headers to send. Header values are not returned in the output.
+   - `--signing-secret`: The signing secret, for `HMAC-Signing`.
+   - `--status`: (Optional) `enabled` or `disabled`. Defaults to `enabled`.
+
+3. Note the `id` in the output. You need it to update, delete, or send findings to the webhook.
+</Steps>
 
 </TabItem> <TabItem label="API">
 
@@ -113,14 +150,39 @@ Test delivery does not send a live finding instance from your environment.
 
 To update an existing webhook:
 
+<Steps>
 1. In [Cloudflare One](https://one.dash.cloudflare.com), go to **Integrations** > **Webhooks**.
 2. Select the webhook you want to update.
 3. Modify the webhook configuration.
 4. Select **Save**.
+</Steps>
 
 To turn a webhook off or on, use the status toggle on the **Webhooks** page.
 
 To delete a webhook, open the webhook menu and select **Delete**.
+
+</TabItem> <TabItem label="Cloudflare CLI (cf)">
+
+[`cf zero-trust casb webhooks update`](/cloudflare-one/cloud-and-saas-findings/cli-commands/#cf-zero-trust-casb-webhooks-update) replaces the existing configuration, so pass `--label`, `--destination-url`, `--authentication-type`, and `--status` along with every header you want to keep. To keep a stored header value, pass its `key` without a `value`.
+
+For example, to turn a webhook off:
+
+```sh
+cf zero-trust casb webhooks update <WEBHOOK_ID> \
+  --label "Send to SIEM" \
+  --destination-url https://example.com/webhook \
+  --authentication-type "Bearer Auth" \
+  --headers '[{"key":"Authorization"}]' \
+  --status disabled
+```
+
+To test delivery to an existing webhook, run `cf zero-trust casb webhooks evaluate-existing <WEBHOOK_ID>`.
+
+To delete a webhook, run [`cf zero-trust casb webhooks delete`](/cloudflare-one/cloud-and-saas-findings/cli-commands/#cf-zero-trust-casb-webhooks-delete):
+
+```sh
+cf zero-trust casb webhooks delete <WEBHOOK_ID>
+```
 
 </TabItem> <TabItem label="API">
 
@@ -192,6 +254,10 @@ data "cloudflare_zero_trust_casb_webhooks" "all" {
 
 After you configure one or more webhook destinations, you can send posture finding instances directly from the findings workflow.
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
+<Steps>
 1. In [Cloudflare One](https://one.dash.cloudflare.com), go to **Cloud & SaaS findings** > **Posture Findings**.
 2. Choose **SaaS** or **Cloud**.
 3. Choose the finding you want to review, then select **Manage**.
@@ -199,6 +265,31 @@ After you configure one or more webhook destinations, you can send posture findi
 5. In the instance details panel, select **Send webhook**.
 6. Choose the webhook destination or destinations you want to use.
 7. Select **Send webhooks**.
+</Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+<Steps>
+1. Find the `id` of the finding with `cf zero-trust casb findings list --type Posture`, and then the `id` of the instance:
+
+   ```sh
+   cf zero-trust casb findings instances list --finding-id <FINDING_ID>
+   ```
+
+2. Send the instance to one or more webhooks with [`cf zero-trust casb webhooks jobs create`](/cloudflare-one/cloud-and-saas-findings/cli-commands/#cf-zero-trust-casb-webhooks-jobs-create):
+
+   ```sh
+   cf zero-trust casb webhooks jobs create \
+     --webhook-ids <WEBHOOK_ID_1> <WEBHOOK_ID_2> \
+     --finding-instance-ids <INSTANCE_ID>
+   ```
+
+   CASB creates one job for each combination of webhook and instance, up to 100 jobs per request.
+</Steps>
+
+</TabItem>
+</Tabs>
 
 Cloudflare queues webhook sends in the background. A success message means that Cloudflare accepted the request for delivery.
 
