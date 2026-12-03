@@ -197,6 +197,6 @@ Three limits:
 
 - The new version rebuilds the table that holds compactions. The old version works with the rebuilt table.
 - After a rollback and roll-forward, a reply that was being written in an agent that nobody then calls is finished the next time that agent is used. Its scheduled tasks resume by themselves within a minute or two. On an ordinary upgrade the reply is finished right after the deploy.
-- A schedule that a sub-agent made on the new version does not run on the previous release. After you roll forward, it runs once, with no call needed: a one-off that fell due runs once, and a recurring one catches up once and then runs on time. A root agent's schedules run on the previous release as usual.
+- A schedule that a sub-agent made on the new version does not run on the previous release. After you roll forward, it runs once, without a call to that sub-agent, once its parent agent has run again: a one-off that fell due runs once, and a recurring one catches up once and then runs on time. A root agent's schedules run on the previous release as usual.
 
 The cost of keeping the old version's tables: an agent that upgraded reads 25 more rows at each start, until a later release removes those tables. Its first start after the upgrade carries the old rows over once.
