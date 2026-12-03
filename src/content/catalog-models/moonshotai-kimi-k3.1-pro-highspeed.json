@@ -3,6 +3,8 @@
 	"name": "Kimi K3.1 Pro Highspeed",
 	"description": "Kimi K3.1 Pro Highspeed is the high-speed variant of Moonshot's Kimi K3.1 Pro, delivering 2-3x the speed of K3.1 Pro for more responsive interactions. It is built for long-horizon coding and end-to-end knowledge work with a 1M-token context window and always-on reasoning.",
 	"task": "Text Generation",
+	"author": "moonshotai",
+	"modality": "text-generation",
 	"tags": [
 		"LLM",
 		"Coding",
@@ -16106,7 +16108,8 @@
 						}
 					]
 				}
-			]
+			],
+			"byok_only": false
 		}
 	],
 	"banner": null,

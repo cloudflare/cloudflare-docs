@@ -12,7 +12,7 @@ import { DashButton, Steps } from "~/components";
 
 Many models are served by more than one provider. For example, Anthropic Claude models are available from Anthropic and from Google Vertex AI. With multi-provider routing, AI Gateway can send a request for a model to any provider that serves it. If one provider fails or is unhealthy, AI Gateway can use another.
 
-To find the providers that serve a model, open the model in the [model catalog](https://dash.cloudflare.com/?to=/:account/ai/models) in the Cloudflare dashboard.
+To find the providers that serve a model, open the model in the [AI model catalog](/ai/models/). The **Providers** section lists each provider, its ID, and its prices.
 
 ## How multi-provider routing works
 
@@ -60,7 +60,7 @@ Use these request headers to control which providers a request uses:
 | `cf-aig-provider-order`    | A comma-separated list of provider IDs, such as `groq,workers-ai` | Try these providers first, in this order. List each provider once.                                                                                                      |
 | `cf-aig-provider-sort`     | `price`                                                           | Order the providers that `cf-aig-provider-order` does not list by their input and output token price, lowest first. Providers without a price keep their default order. |
 
-For provider IDs, use the provider slugs shown for the model in the [model catalog](https://dash.cloudflare.com/?to=/:account/ai/models) in the Cloudflare dashboard.
+For provider IDs, use the IDs in the **Providers** section of the model's page in the [AI model catalog](/ai/models/).
 
 The provider order (`cf-aig-provider-order`) is a preference:
 

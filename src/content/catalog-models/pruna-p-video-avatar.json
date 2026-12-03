@@ -1,9 +1,10 @@
 {
 	"model_id": "pruna/p-video-avatar",
-	"provider_id": "pruna",
 	"name": "P-Video-Avatar",
 	"description": "Pruna's P-Video-Avatar generates talking-head videos from a single portrait image driven by a text script or audio file, with multiple voices, languages, and output resolutions.",
 	"task": "Image-to-Video",
+	"author": "pruna",
+	"modality": "image-to-video",
 	"tags": [
 		"Video Generation",
 		"Talking Head",
@@ -62,10 +63,11 @@
 	"terms": null,
 	"cover_image_url": null,
 	"metadata": {
-		"Resolutions": "720p, 1080p",
-		"Input Modalities": "Image + (script or audio)"
+		"Input Modalities": "Image + (script or audio)",
+		"Resolutions": "720p, 1080p"
 	},
 	"request_formats": null,
+	"provider_id": "pruna",
 	"providers": null,
 	"provider_details": [
 		{
@@ -77,7 +79,46 @@
 			}
 		}
 	],
+	"model_providers": [
+		{
+			"provider": "pruna",
+			"pricing": {
+				"default": 0.025,
+				"720p": 0.025,
+				"1080p": 0.045
+			},
+			"rates": [
+				{
+					"key": null,
+					"label": null,
+					"description": null,
+					"rates": [
+						{
+							"key": "default",
+							"label": "Default (per second)",
+							"unit": null,
+							"value": 0.025
+						},
+						{
+							"key": "1080p",
+							"label": "@1080p (per second)",
+							"unit": null,
+							"value": 0.045
+						},
+						{
+							"key": "720p",
+							"label": "@720p (per second)",
+							"unit": null,
+							"value": 0.025
+						}
+					]
+				}
+			],
+			"byok_only": false
+		}
+	],
 	"banner": null,
+	"pinned": false,
 	"created_at": "2026-06-18 15:52:58",
 	"schema": {
 		"input": {

@@ -3,6 +3,8 @@
 	"name": "Kling v3 Motion Control",
 	"description": "Kling AI Motion Control 3.0 transfers a reference video's motion to a character image, generating 3\u201330 seconds when matching the video orientation or up to 10 seconds when matching the image orientation, with optional prompt guidance and 720p or 1080p output.",
 	"task": "video-to-video",
+	"author": "klingai",
+	"modality": "video-to-video",
 	"tags": [
 		"Video Generation",
 		"Video-to-Video",
@@ -114,7 +116,8 @@
 						}
 					]
 				}
-			]
+			],
+			"byok_only": false
 		}
 	],
 	"banner": null,

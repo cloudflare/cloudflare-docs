@@ -1,6 +1,6 @@
 import { defineCollection, reference } from "astro:content";
 import { z } from "astro/zod";
-import { glob } from "astro/loaders";
+import { file, glob } from "astro/loaders";
 import {
 	docsCollection,
 	partialsCollection,
@@ -466,9 +466,58 @@ export const collections = {
 			schema_version: z.string().nullable(),
 			private: z.boolean().optional(),
 
+			// Providers that serve the model, in routing order. `provider` is
+			// the ID that `cf-aig-allowed-providers` accepts.
+			model_providers: z
+				.array(
+					z.looseObject({
+						provider: z.string(),
+						pricing: z.record(z.string(), z.unknown()).nullable().optional(),
+						rates: z
+							.array(
+								z.object({
+									key: z.string().nullable(),
+									label: z.string().nullable(),
+									description: z.string().nullable(),
+									rates: z.array(
+										z.object({
+											key: z.string(),
+											label: z.string(),
+											unit: z.string().nullable(),
+											value: z.number(),
+										}),
+									),
+								}),
+							)
+							.nullable()
+							.optional(),
+					}),
+				)
+				.nullable()
+				.optional(),
+
 			// Timestamps
 			created_at: z.string().optional(),
 			updated_at: z.string().optional(),
+		}),
+	}),
+	// Provider catalog (`/ai/catalog/providers`): display names and icons for
+	// the provider IDs in `model_providers`. Written by
+	// `bin/fetch-catalog-models.ts`.
+	"catalog-providers": defineCollection({
+		loader: file("src/content/catalog-providers/providers.json"),
+		schema: z.looseObject({
+			id: z.string(),
+			name: z.string(),
+			aliases: z.array(z.string()).default([]),
+			website_url: z.string().nullable().optional(),
+			icons: z
+				.looseObject({
+					brand: z.string().nullable().optional(),
+					brand_dark: z.string().nullable().optional(),
+				})
+				.nullable()
+				.optional(),
 		}),
 	}),
 };

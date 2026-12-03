@@ -3,6 +3,8 @@
 	"name": "Gemini 4 Carbon",
 	"description": "Google's most capable Gemini 4 reasoning model, built for complex software engineering, math and science problems, autonomous multi-step agents, and long outputs up to 1M tokens.",
 	"task": "Text Generation",
+	"author": "google",
+	"modality": "text-generation",
 	"tags": [
 		"LLM",
 		"Multimodal",
@@ -14,9 +16,9 @@
 	"max_output_tokens": 65536,
 	"schema_version": "1.0.0",
 	"pricing": {
-		"Input tokens (per 1M)": 2,
-		"Output tokens (per 1M)": 10,
-		"Cached input tokens (per 1M)": 0.1
+		"Input tokens (per 1M)": 4,
+		"Output tokens (per 1M)": 20,
+		"Cached input tokens (per 1M)": 0.2
 	},
 	"examples": [
 		{
@@ -345,17 +347,54 @@
 		{
 			"id": "google-vertex-ai",
 			"pricing": {
-				"input_tokens": 2,
-				"output_tokens": 10,
-				"input_cached_tokens": 0.1
+				"input_tokens": 4,
+				"output_tokens": 20,
+				"input_cached_tokens": 0.2
 			}
 		}
 	],
 	"model_providers": [
 		{
 			"provider": "google-vertex-ai",
-			"ordinal": 0,
-			"pricing": null
+			"pricing": {
+				"input_tokens": 4,
+				"output_tokens": 20,
+				"input_cached_tokens": 0.2
+			},
+			"rates": [
+				{
+					"key": null,
+					"label": null,
+					"description": null,
+					"rates": [
+						{
+							"key": "input_tokens",
+							"label": "Input",
+							"unit": "per_1m_tokens",
+							"value": 4
+						},
+						{
+							"key": "input_cached_tokens",
+							"label": "Cached input",
+							"unit": "per_1m_tokens",
+							"value": 0.2
+						},
+						{
+							"key": "output_tokens",
+							"label": "Output",
+							"unit": "per_1m_tokens",
+							"value": 20
+						}
+					]
+				}
+			],
+			"byok_only": false
+		},
+		{
+			"provider": "google-ai-studio",
+			"pricing": null,
+			"rates": null,
+			"byok_only": false
 		}
 	],
 	"banner": null,

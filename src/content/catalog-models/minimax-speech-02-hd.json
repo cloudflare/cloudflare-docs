@@ -3,6 +3,8 @@
 	"name": "MiniMax Speech 02 HD",
 	"description": "MiniMax Speech 02 HD is a studio-quality multilingual text-to-speech model with emotion control and support for cloned and designed voices.",
 	"task": "Text-to-Speech",
+	"author": "minimax",
+	"modality": "text-to-speech",
 	"tags": [
 		"TTS",
 		"Speech Synthesis",
@@ -195,7 +197,8 @@
 						}
 					]
 				}
-			]
+			],
+			"byok_only": false
 		}
 	],
 	"banner": null,

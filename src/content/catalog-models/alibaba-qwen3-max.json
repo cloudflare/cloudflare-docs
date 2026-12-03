@@ -1,9 +1,10 @@
 {
 	"model_id": "alibaba/qwen3-max",
-	"provider_id": "alibaba",
 	"name": "Qwen 3 Max",
 	"description": "Alibaba's Qwen 3 Max is a large language model with strong coding, reasoning, and multilingual capabilities, served via DashScope's OpenAI-compatible endpoint.",
 	"task": "Text Generation",
+	"author": "alibaba",
+	"modality": "text-generation",
 	"tags": [
 		"LLM",
 		"Coding",
@@ -1823,6 +1824,7 @@
 		"chat-completions",
 		"responses"
 	],
+	"provider_id": "alibaba",
 	"providers": null,
 	"provider_details": [
 		{
@@ -1833,7 +1835,39 @@
 			}
 		}
 	],
+	"model_providers": [
+		{
+			"provider": "alibaba",
+			"pricing": {
+				"input_tokens": 1.2,
+				"output_tokens": 6
+			},
+			"rates": [
+				{
+					"key": null,
+					"label": null,
+					"description": null,
+					"rates": [
+						{
+							"key": "input_tokens",
+							"label": "Input",
+							"unit": "per_1m_tokens",
+							"value": 1.2
+						},
+						{
+							"key": "output_tokens",
+							"label": "Output",
+							"unit": "per_1m_tokens",
+							"value": 6
+						}
+					]
+				}
+			],
+			"byok_only": false
+		}
+	],
 	"banner": null,
+	"pinned": false,
 	"created_at": "2026-05-22 17:52:51",
 	"schema": {
 		"input": {
