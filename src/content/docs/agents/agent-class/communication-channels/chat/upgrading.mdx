@@ -130,6 +130,8 @@ A UI that shows a pending tool call should handle the call turning into `output-
 
 While a reply waits on a client tool or an approval, `continueLastTurn()` returns `{ status: "skipped", reason: "awaiting-client" }`.
 
+An approval or a denial that is sent while the reply that asked for it is still streaming is kept when the agent restarts before that reply is stored. In 0.12 it was lost: the call went back to waiting for approval, and the tool never ran.
+
 A repeated tool result for the same call does nothing. An approval that arrives before the call's input is complete keeps the final input.
 
 ## Stored messages
