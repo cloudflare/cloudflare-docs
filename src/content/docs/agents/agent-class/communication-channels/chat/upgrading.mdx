@@ -34,12 +34,6 @@ Recovery does not call `hasPendingClientInteraction()` either. `chatRecovery.sta
 
 `chatRecovery.maxRecoveryWork` and `ctx.work` count ten stored stream chunks per unit. If you set `maxRecoveryWork` to a number of chunks, divide it by ten.
 
-## Provider errors are retried
-
-A provider error that reaches the agent with an HTTP status of 429, 408, 5xx or 529, or an in-stream error that says the provider is overloaded, is recovered within the `chatRecovery` budget. Recovery honors a provider's `Retry-After` header, up to 60 seconds. A context-window overflow is recognized as well.
-
-The agent calls `onChatRecovery` first. To end the turn with the error, return `{ continue: false }` from it.
-
 ## A message sent while a turn runs
 
 A message that arrives while a turn runs is stored when its own turn starts. The transcript reads question, reply, question, reply. Every tab still sees the waiting message at once: the message list the agent sends ends with it and names it in `queuedMessageIds`. Code that read the waiting message from `this.messages` during the running turn does not find it there until its own turn starts.
