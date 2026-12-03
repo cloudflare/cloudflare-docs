@@ -117,17 +117,17 @@ These settings apply to the connection between `cloudflared` and Cloudflare.
 
 ### Cloudflare Gateway: protect inspected HTTPS traffic
 
-When Gateway inspects an HTTPS request, it opens a separate TLS connection to the destination website. Gateway automatically negotiates post-quantum key exchange with destinations that support it. The setting you control is how devices or sites connect to Gateway.
+When Gateway inspects HTTPS traffic, it terminates the client’s TLS connection and uses a separate TLS connection to the destination website. Gateway automatically negotiates hybrid post-quantum key exchange with compatible destinations over TLS 1.3. Post-quantum protection on this connection is independent of how traffic reaches Gateway.
 
 <Steps>
 
-1. **Check the connection to Gateway.** For managed devices, set **Device tunnel protocol** to **MASQUE** in the applicable Cloudflare One Client profile. For sites connected through IPsec, use the hybrid key exchange settings in the [Magic Transit and Cloudflare WAN](#magic-transit-and-cloudflare-wan) section.
+1. **Check the connection to Gateway.** For devices using the Cloudflare One Client, set **Device tunnel protocol** to **MASQUE** in the applicable device profile. Run `warp-cli settings` on the device to confirm that MASQUE is active. For sites connected through IPsec, follow the hybrid key exchange guidance in the [Magic Transit and Cloudflare WAN](#magic-transit-and-cloudflare-wan) section.
 
-2. **Verify the connection from Gateway.** From a device whose HTTPS traffic Gateway inspects, open the [Cloudflare post-quantum test site](https://pq.cloudflareresearch.com/). The result shows what Gateway negotiated with that site. Other websites negotiate independently.
+2. **Verify the connection from Gateway.** From a device whose HTTPS traffic Gateway inspects, open the [Cloudflare post-quantum test site](https://pq.cloudflareresearch.com/). Confirm that Gateway inspected the test request. The result shows the key exchange between Gateway and that site. It does not verify the connection from the device or site to Gateway. Other websites negotiate independently.
 
 </Steps>
 
-Refer to [Post-quantum cryptography in Cloudflare One: Secure Web Gateway](/ssl/post-quantum-cryptography/pqc-and-zero-trust/#secure-web-gateway) for the configuration example.
+Refer to [Post-quantum cryptography in Cloudflare One: Secure Web Gateway](/ssl/post-quantum-cryptography/pqc-and-zero-trust/#secure-web-gateway) for the connection example.
 
 ### Access for Infrastructure SSH
 
