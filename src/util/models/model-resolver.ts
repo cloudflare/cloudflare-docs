@@ -34,6 +34,24 @@ const isTrue = (v: unknown): boolean => v === true || v === "true";
 const authorDisplayName = (author: string): string =>
 	authorData[author]?.name ?? author;
 
+/**
+ * The `authorData` key for a catalog author. The catalog can use an ID that
+ * `authorData` does not have, such as `z-ai` for `zai`, so this also tries the
+ * matching provider's ID and aliases. Returns the author unchanged when
+ * nothing matches.
+ */
+function resolveAuthor(
+	author: string,
+	providerInfo: Map<string, ProviderInfo>,
+): string {
+	if (authorData[author]) return author;
+	const provider = providerInfo.get(author.toLowerCase());
+	if (!provider) return author;
+	return (
+		[provider.id, ...provider.aliases].find((key) => authorData[key]) ?? author
+	);
+}
+
 function legacyPricing(value: unknown): Record<string, unknown> {
 	if (!Array.isArray(value)) return {};
 	return Object.fromEntries(
@@ -154,31 +172,36 @@ export function catalogToResolved(
 		output: (model.schema?.output ?? {}) as Record<string, unknown>,
 	};
 
+	const view = buildView({
+		id: entry.id,
+		name: model.model_id,
+		slug: model.model_id,
+		displayName: model.name,
+		dataSource: "catalog",
+		source: 2,
+		hosting: "proxied",
+		task: model.task,
+		description: model.description,
+		tags: Array.isArray(model.tags) ? model.tags : [],
+		properties,
+		propertiesList,
+		schema,
+		createdAt:
+			typeof model.created_at === "string" ? model.created_at : undefined,
+		zdrComment: model.zdr_comment ?? null,
+		modelId: model.model_id,
+		requestFormats: (model.request_formats as string[] | undefined) ?? null,
+		pricing: model.pricing,
+		examples: (model.examples as ModelExample[] | undefined) ?? [],
+		banner: (model.banner as ModelBanner | null | undefined) ?? null,
+		digest: entry.digest,
+	});
+	const author = resolveAuthor(view.author, providerInfo);
+
 	return {
-		...buildView({
-			id: entry.id,
-			name: model.model_id,
-			slug: model.model_id,
-			displayName: model.name,
-			dataSource: "catalog",
-			source: 2,
-			hosting: "proxied",
-			task: model.task,
-			description: model.description,
-			tags: Array.isArray(model.tags) ? model.tags : [],
-			properties,
-			propertiesList,
-			schema,
-			createdAt:
-				typeof model.created_at === "string" ? model.created_at : undefined,
-			zdrComment: model.zdr_comment ?? null,
-			modelId: model.model_id,
-			requestFormats: (model.request_formats as string[] | undefined) ?? null,
-			pricing: model.pricing,
-			examples: (model.examples as ModelExample[] | undefined) ?? [],
-			banner: (model.banner as ModelBanner | null | undefined) ?? null,
-			digest: entry.digest,
-		}),
+		...view,
+		author,
+		authorName: authorDisplayName(author),
 		providers: resolveModelProviders(entry.data.model_providers, providerInfo),
 	};
 }
