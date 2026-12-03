@@ -193,6 +193,9 @@ You can roll back to `@cloudflare/ai-chat` 0.12 and roll forward again, more tha
 - **Nothing the old version wrote is lost or run twice.** Your agent's state, its messages, its schedules and its MCP servers are there after a rollback and after the roll-forward. A schedule does not run twice. A tool approval that the old version asked for and the new version answered is not offered again, and its tool runs once.
 - **What only the new version knows waits for it.** A turn that was running at the moment of the rollback is not continued or ended by the old version, and a returning tab is told there is nothing to resume. After you roll forward, a reply that was streaming or waiting to retry is answered once. A turn that was running an agent tool (a sub-agent) ends with an error.
 
-One limit: the new version rebuilds the table that holds compactions. The old version works with the rebuilt table.
+Two limits:
+
+- The new version rebuilds the table that holds compactions. The old version works with the rebuilt table.
+- After a rollback, a sub-agent's schedules resume on the previous release the next time that sub-agent is used. Until then, the schedules of an idle sub-agent do not fire there. The root's own schedules carry on, nothing is lost and nothing runs twice, and after you roll forward again they carry on without a call.
 
 The cost of keeping the old version's tables: an agent that upgraded reads 25 more rows at each start, until a later release removes those tables. Its first start after the upgrade carries the old rows over once.
