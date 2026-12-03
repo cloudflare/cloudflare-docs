@@ -81,7 +81,7 @@ socket.addEventListener("message", (event) => {
 
 The same holds when the upgrade itself lands in the middle of a reply. Think keeps the text already streamed and continues the reply under the same request ID.
 
-`saveMessages()` and `continueLastTurn()` resolve when recovery has finished the turn, with how it ended. Code that handled an early result with `reason: "interrupted"` by waiting for the reply itself can drop that wait.
+`saveMessages()` and `continueLastTurn()` resolve when recovery has finished the turn, with how it ended. In 0.24 a call whose stream stalled resolved with `status: "aborted"` while recovery went on to finish the reply. Code that handled an early result with `reason: "interrupted"` by waiting for the reply itself can drop that wait.
 
 ## A tool that is safe to repeat can run again after a restart
 
