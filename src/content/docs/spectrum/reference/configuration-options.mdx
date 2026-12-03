@@ -7,9 +7,18 @@ products:
 weight: 0
 ---
 
+import {
+	APIRequest,
+	DashButton,
+	PackageManagers,
+	Steps,
+	TabItem,
+	Tabs,
+} from "~/components";
+
 Spectrum is a global TCP and UDP proxy running on Cloudflare's edge nodes. It does not terminate the connection in the application-layer sense. However, at Layer 4, Spectrum does terminate the TCP and UDP sockets in both directions. The L4 payloads of TCP segments and UDP datagrams are passed back and forth as-is, without modifications.
 
-This means Spectrum does not inspect, modify, or upgrade application-layer protocols. For example, Spectrum cannot convert an HTTP connection to HTTPS, add HTTP headers, or apply WAF rules to TCP traffic. To add Layer 7 functionality such as CDN, Workers, or Bot Management, set the [application type](#application-type) to **HTTP/HTTPS**.
+This means Spectrum does not inspect, modify, or upgrade application-layer protocols. For example, Spectrum cannot convert an HTTP connection to HTTPS, add HTTP headers, or apply WAF rules to TCP traffic. To add Layer 7 functionality such as CDN or Bot Management, set the [application type](#application-type) to **HTTP/HTTPS**.
 
 For common issues and troubleshooting guidance, refer to [Spectrum Troubleshooting](/spectrum/reference/troubleshooting/).
 
@@ -19,7 +28,30 @@ Some of these features require an Enterprise plan. If you would like to upgrade,
 
 ## Application type
 
-The application type determines the protocol by which data travels from the edge to your origin. Select _TCP/UDP_ if you want to proxy directly to the origin. If you want to set up products like CDN, Workers, or Bot management, you need to select _HTTP/HTTPS_. In this case, traffic is routed through Cloudflare's pipeline instead of connecting directly to your origin.
+The application type determines how data travels from the edge to your origin:
+
+- Select **TCP/UDP** to proxy directly to an IP address, hostname, load balancer, or virtual network.
+- Select **HTTP/HTTPS** to route traffic through Cloudflare's Layer 7 pipeline.
+
+For a TCP application, you can select a [Worker origin](#worker-origin) to send connections to a Worker's `connect()` handler.
+
+## Worker origin
+
+:::note[Public beta]
+Spectrum applications with Worker origins are in public beta.
+:::
+
+Set `traffic_type` to `worker` and `origin_worker_id` to the immutable 32-character tag assigned to the target Worker. Refer to [Route TCP traffic to a Worker](/spectrum/how-to/route-tcp-traffic-to-a-worker/) for setup instructions.
+
+Worker origins have the following constraints:
+
+- For the TCP beta, `protocol` must specify TCP on a single port. Port ranges are not supported.
+- Pro and Business zones without Spectrum Enterprise support one Worker-origin application per zone, in addition to their existing plan-supported applications. Free zones are not supported.
+- On Pro and Business zones without Spectrum Enterprise, omit `tls`. Spectrum does not terminate TLS for these applications.
+- With Spectrum Enterprise, `tls` can be `off` or `flexible`.
+- `origin_direct`, `origin_dns`, `origin_port`, `virtual_network_id`, Proxy Protocol, and Argo Smart Routing are not supported.
+
+Without TLS termination, Spectrum passes the TCP payload to the Worker. An encrypted service must terminate TLS behind the Worker. With Spectrum Enterprise and `tls` set to `flexible`, Spectrum terminates TLS at the edge and sends the decrypted TCP payload to the Worker.
 
 ## IP addresses
 
@@ -51,6 +83,8 @@ Cloudflare supports all TCP ports.
 ## Port ranges
 
 Spectrum applications can be configured to proxy traffic on ranges of ports.
+
+Worker origins do not support port ranges. Configure a single TCP port instead.
 
 For direct origins:
 
@@ -90,8 +124,18 @@ For example, in the configurations above, a connection to `range.example.com:100
 
 If [IP Access rules](/waf/tools/ip-access-rules/create/) are enabled for a Spectrum application, Cloudflare will respect the IP Access rules configured for that domain. Cloudflare only respects rules created for specific IP addresses, IP blocks, countries, or ASNs for Spectrum applications. Spectrum will also only respect rules created with the actions `allow` or `block`.
 
+IP Access Rules are off by default for new TCP and UDP applications, whether you create them in the dashboard or through the API with `ip_firewall` omitted. To turn them on, edit the application in the dashboard and turn on **IP Access Rules** under **Advanced Options**, or set `ip_firewall` to `true` through the API. The `ip_firewall` setting applies only to TCP and UDP applications. The API rejects `ip_firewall: true` for HTTP and HTTPS applications, and the dashboard does not show the switch for them.
+
 :::note
 Network analytics data for Spectrum does not reflect the outcomes of IP Access rules. Instead, to verify whether traffic was allowed or blocked based on these rules, consult the Spectrum event logs.
+:::
+
+:::caution[Health checks and IP Access Rules]
+When IP Access Rules are enabled with an allowlist model (allow specific IPs, block all others), health checks targeting the Spectrum application may be blocked, causing endpoints to appear unhealthy. This applies when the Spectrum application is the target of a Cloudflare Health Check or a Load Balancer monitor. To prevent this, add [Cloudflare IP addresses](https://www.cloudflare.com/ips/) to your allowlist. Refer to [Spectrum Troubleshooting](/spectrum/reference/troubleshooting/#health-checks-fail-when-ip-access-rules-are-enabled) for details.
+:::
+
+:::note
+[Custom rules](/waf/custom-rules/) (WAF rules) do not apply to Spectrum applications configured with the TCP/UDP application type. IP Access Rules are the only supported IP-based filtering mechanism for these applications. Refer to [Spectrum Limitations](/spectrum/reference/limitations/#ip-access-control) for details.
 :::
 
 ## Argo Smart Routing
@@ -180,6 +224,117 @@ For TCP applications, default settings will apply. The minimum TLS version will 
 | DES-CBC3-SHA                  |
 
 :::
+
+### ALPN
+
+Application-Layer Protocol Negotiation (ALPN) is a TLS extension that lets a client and server agree on an application protocol during the TLS handshake ([RFC 7301](https://www.rfc-editor.org/rfc/rfc7301.html)). The client sends the protocol IDs it supports, such as `h2` for HTTP/2 or `http/1.1`, and the server selects one. IANA maintains the [registry of ALPN protocol IDs](https://www.iana.org/assignments/tls-extensiontype-values/tls-extensiontype-values.xhtml#alpn-protocol-ids).
+
+Some clients refuse to connect unless the server selects a protocol. For example, gRPC clients require `h2`, and PostgreSQL clients using direct TLS require `postgresql`. When Edge TLS Termination is on, Spectrum completes the TLS handshake and does not select a protocol by default, so these clients fail. When Edge TLS Termination is off, the handshake passes through to your origin, which handles ALPN itself.
+
+To have Spectrum negotiate ALPN, set the application's edge ALPN protocols (`edge_alpn_protocols`) to the protocol IDs your origin expects, in order of preference. Spectrum selects the first protocol in this list that the client also offers. Leave the list empty to keep the default behavior.
+
+When the list is set, Cloudflare rejects clients that offer none of the listed protocols, or no ALPN at all, before any data reaches your origin. Depending on what the client offers, the TLS handshake fails with a `no_application_protocol` alert, or it completes and Cloudflare closes the connection.
+
+ALPN applies to the connection between the client and Cloudflare. Spectrum does not pass the negotiated protocol on to your origin:
+
+- With **Flexible**, your origin receives the application protocol without TLS. For `h2`, this is HTTP/2 with prior knowledge: cleartext HTTP/2 that starts with the HTTP/2 connection preface.
+- With **Full** or **Full (Strict)**, Spectrum's TLS handshake with your origin offers no ALPN, so origin servers that require ALPN reject the connection. For example, gRPC servers built with grpc-go 1.67 or later reject TLS connections without ALPN by default. Use **Flexible** for these origins, or configure the origin server to accept connections without ALPN.
+
+Edge ALPN protocols require Edge TLS Termination (**Flexible**, **Full**, or **Full (Strict)**) and are not available for FTP applications. For Worker origins, set `tls` to `flexible`. Protocol IDs are case-sensitive and must be unique. Each ID is 1 to 255 bytes, and the encoded list, which counts each ID plus one length byte, can be at most 65,535 bytes.
+
+:::note
+Edge ALPN protocols require Spectrum Enterprise, which is separate from a zone's Enterprise plan. Applications on Pro and Business zones without Spectrum Enterprise do not terminate TLS, so they cannot set `edge_alpn_protocols`. Refer to [Protocols per plan](/spectrum/protocols-per-plan/).
+:::
+
+<Tabs syncKey="dashPlusAPI">
+
+<TabItem label="Dashboard">
+
+<Steps>
+1. In the Cloudflare dashboard, go to **Spectrum**.
+
+   <DashButton url="/?to=/:account/:zone/spectrum" />
+
+2. Select **Create an Application**, or open an existing application's menu and select **Edit**.
+3. Under **Advanced Options**, make sure **Edge TLS Termination** is on.
+4. In **Edge ALPN protocols**, enter each protocol ID, such as `h2`, and press **Enter** after each one. Enter them in order of preference.
+5. Select **Add Application** or **Save**.
+</Steps>
+
+</TabItem>
+
+<TabItem label="Cloudflare CLI">
+
+To create an application, pass the protocol IDs to `--edge-alpn-protocols`, separated by spaces, in order of preference:
+
+<PackageManagers
+   type="dlx"
+   pkg="cf@latest"
+   args="spectrum apps create --zone example.com --dns-type CNAME --dns-name grpc.example.com --protocol tcp/443 --traffic-type direct --origin-direct tcp://192.0.2.1:50051 --tls flexible --edge-alpn-protocols h2 http/1.1"
+/>
+
+You can also repeat the flag, as in `--edge-alpn-protocols h2 --edge-alpn-protocols http/1.1`. Do not separate protocol IDs with commas: `h2,http/1.1` is a single protocol ID.
+
+To change an existing application, use `--body`. An update replaces the whole application configuration, and fields you leave out are reset to their defaults. Send the complete configuration with `edge_alpn_protocols` added.
+
+<Steps>
+1. Get the application's current configuration:
+
+   <PackageManagers
+      type="dlx"
+      pkg="cf@latest"
+      args="spectrum apps get <APP_ID> --zone example.com"
+   />
+
+2. Update the application with the same configuration plus `edge_alpn_protocols`:
+
+   <PackageManagers
+      type="dlx"
+      pkg="cf@latest"
+      args={`spectrum apps update <APP_ID> --zone example.com --body '{"dns":{"type":"CNAME","name":"grpc.example.com"},"protocol":"tcp/443","traffic_type":"direct","origin_direct":["tcp://192.0.2.1:50051"],"tls":"flexible","edge_alpn_protocols":["h2"]}'`}
+   />
+
+   Replace the example fields with the application's current values, keeping any other fields it has, such as `edge_ips`, `ip_firewall`, or `proxy_protocol`.
+</Steps>
+
+</TabItem>
+
+<TabItem label="API">
+
+An update replaces the whole application configuration, and fields you leave out are reset to their defaults. Send the complete configuration with `edge_alpn_protocols` added.
+
+<Steps>
+1. Get the application's current configuration with the [Get Spectrum application endpoint](/api/resources/spectrum/subresources/apps/methods/get/):
+
+   <APIRequest
+      path="/zones/{zone_id}/spectrum/apps/{app_id}"
+      method="GET"
+   />
+
+2. Send the same configuration plus `edge_alpn_protocols` to the [Update Spectrum application endpoint](/api/resources/spectrum/subresources/apps/methods/update/):
+
+   <APIRequest
+      path="/zones/{zone_id}/spectrum/apps/{app_id}"
+      method="PUT"
+      json={{
+        dns: {
+          type: "CNAME",
+          name: "grpc.example.com",
+        },
+        protocol: "tcp/443",
+        traffic_type: "direct",
+        origin_direct: ["tcp://192.0.2.1:50051"],
+        tls: "flexible",
+        edge_alpn_protocols: ["h2"],
+      }}
+   />
+
+   Replace the example fields with the application's current values, keeping any other fields it has, such as `edge_ips`, `ip_firewall`, or `proxy_protocol`.
+</Steps>
+
+</TabItem>
+
+</Tabs>
 
 ## Origin TLS Termination
 

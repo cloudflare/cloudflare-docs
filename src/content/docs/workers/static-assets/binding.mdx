@@ -80,6 +80,7 @@ Controls whether to invoke the Worker script regardless of a request which would
 	"name": "my-worker",
 	"compatibility_date": "$today",
 	"main": "src/index.ts",
+	"upload_source_maps": true,
 	// The following configuration unconditionally invokes the Worker script at
 	// `src/index.ts`, which can programmatically fetch assets via the ASSETS binding
 	"assets": {
@@ -109,6 +110,7 @@ The order in which the patterns are listed is not significant.
 	"name": "my-spa-worker",
 	"compatibility_date": "$today",
 	"main": "./src/index.ts",
+	"upload_source_maps": true,
 	"assets": {
 		"directory": "./dist/",
 		"not_found_handling": "single-page-application",
@@ -130,7 +132,9 @@ Common uses for `run_worker_first` include authentication checks, A/B testing, a
 
 ## `binding`
 
-Configuring the optional [binding](/workers/runtime-apis/bindings) gives you access to the collection of assets from within your Worker script.
+Configure the optional [binding](/workers/runtime-apis/bindings/) to serve static assets from your Worker script. `env.ASSETS.fetch(request)` returns a response using the configured [HTML handling](/workers/static-assets/routing/advanced/html-handling/) and [missing-asset fallbacks](/workers/static-assets/#routing-behavior).
+
+The binding uses the current Worker version's assets and configuration. It does not search other versions' assets. Refer to [Version skew and static assets](/workers/versions-and-deployments/version-skew/) for how this affects deployments.
 
 <WranglerConfig>
 
@@ -139,6 +143,7 @@ Configuring the optional [binding](/workers/runtime-apis/bindings) gives you acc
 	"$schema": "./node_modules/wrangler/config-schema.json",
 	"name": "my-worker",
 	"main": "./src/index.js",
+	"upload_source_maps": true,
 	"compatibility_date": "$today",
 	"assets": {
 		"directory": "./public/",
@@ -159,9 +164,11 @@ In the example above, assets would be available through `env.ASSETS`.
 
 - `request: Request | URL | string` Pass a [Request object](/workers/runtime-apis/request/), URL object, or URL string. Requests made through this method have `html_handling` and `not_found_handling` configuration applied to them.
 
+The binding matches the URL pathname [case-sensitively](/workers/static-assets/routing/advanced/html-handling/#case-sensitive-path-matching) against deployed assets.
+
 **Response**
 
-- `Promise<Response>` Returns a static asset response for the given request.
+- `Promise<Response>` Returns the response for the request, including any HTML redirects or missing-asset handling.
 
 **Example**
 

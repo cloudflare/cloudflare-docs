@@ -42,6 +42,7 @@ Set `not_found_handling` to `"single-page-application"` so that every route retu
 {
 	"name": "my-spa",
 	"main": "src/worker.ts",
+	"upload_source_maps": true,
 	"compatibility_date": "$today",
 	"compatibility_flags": ["nodejs_compat"],
 	"assets": {
@@ -144,6 +145,7 @@ Because the SPA is not in Workers Static Assets, you do not need an `assets` blo
 {
 	"name": "my-spa-proxy",
 	"main": "src/worker.ts",
+	"upload_source_maps": true,
 	"compatibility_date": "$today",
 	"compatibility_flags": ["nodejs_compat"],
 	"vars": {
@@ -335,4 +337,4 @@ new HTMLRewriter()
 - [Static Assets binding](/workers/static-assets/binding/) — Reference for the `ASSETS` binding and routing options.
 - [Custom Domains](/workers/configuration/routing/custom-domains/) — Attach a Worker to a domain as the origin.
 - [Routes](/workers/configuration/routing/routes/) — Run a Worker in front of an existing origin server.
-- [Workers Best Practices](/workers/best-practices/workers-best-practices/) — Code patterns and configuration guidance for Workers.
+- [Workers Best Practices](/workers/best-practices/) — Code patterns and configuration guidance for Workers.

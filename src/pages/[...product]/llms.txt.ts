@@ -1,6 +1,5 @@
 import type { APIRoute, GetStaticPaths, InferGetStaticPropsType } from "astro";
 import { getCollection } from "astro:content";
-import dedent from "dedent";
 import {
 	assertLlmsIndexLinkBudget,
 	compareLlmsSidebarOrderPath,
@@ -14,12 +13,12 @@ import {
 } from "../../util/llms-delegation";
 import {
 	formatPage,
-	formatWorkersAiModel,
+	formatModel,
 	normalizeForIndexMd,
 } from "../../util/llms-txt";
 import { isExternalRedirect, resolveRedirect } from "../../util/redirects";
 import { isDisallowedByRobots } from "../../util/robots";
-import { getLegacyModels } from "../../util/models";
+import { getLegacyModels, getResolvedModels } from "../../util/models";
 
 const DIRECTORY_PROSE_THRESHOLD = 250;
 
@@ -32,10 +31,42 @@ function isDirectoryOnlyPage(body: string): boolean {
 	return prose.trim().length <= DIRECTORY_PROSE_THRESHOLD;
 }
 
+function isHiddenFromLlms(page: {
+	data: {
+		noindex?: boolean;
+		sidebar?: { hidden?: boolean } | unknown;
+	};
+}): boolean {
+	if (page.data.noindex) return true;
+	const sidebar = page.data.sidebar;
+	return (
+		typeof sidebar === "object" &&
+		sidebar !== null &&
+		"hidden" in sidebar &&
+		sidebar.hidden === true
+	);
+}
+
+type ResolvedModel = Awaited<ReturnType<typeof getResolvedModels>>[number];
+
+// Workers AI model pages use the last segment of the `@cf/...` name.
+const workersAiSlug = (model: ResolvedModel) => model.name.split("/").at(-1)!;
+
+function toModelEntry(slugOf: (model: ResolvedModel) => string) {
+	return (model: ResolvedModel) => ({
+		id: model.id,
+		title: model.name,
+		slug: slugOf(model),
+		description: model.description,
+		digest: model.digest,
+	});
+}
+
 export const getStaticPaths = (async () => {
 	const directory = await getCollection("directory");
 	const docs = await getCollection("docs");
 	const workersAiModels = await getLegacyModels();
+	const allModels = await getResolvedModels();
 	const documentIds = new Set(docs.map((page) => page.id));
 
 	const mapped = directory
@@ -54,6 +85,7 @@ export const getStaticPaths = (async () => {
 			const productPages = docs.filter(
 				(e) =>
 					(e.id.startsWith(prefix + "/") || e.id === prefix) &&
+					!isHiddenFromLlms(e) &&
 					!isDisallowedByRobots(`/${e.id}/`) &&
 					!isExternalRedirect(`/${e.id}/`) &&
 					(!e.data.external_link || e.data.external_link.startsWith("/")),
@@ -73,22 +105,22 @@ export const getStaticPaths = (async () => {
 
 			if (pages.length === 0) return null;
 
+			// Model pages are generated from collections, not `docs`, so they have
+			// to be added to the index explicitly.
 			const models =
 				productUrl === "/workers-ai/"
-					? workersAiModels
-							.map(({ id, name, description, digest }) => ({
-								id,
-								name,
-								description,
-								digest,
-							}))
-							.toSorted((a, b) => a.name.localeCompare(b.name))
-					: [];
+					? workersAiModels.map(toModelEntry(workersAiSlug))
+					: productUrl === "/ai/"
+						? allModels.map(toModelEntry((model) => model.slug))
+						: [];
+			models.sort((a, b) => a.title.localeCompare(b.title));
 
 			return {
 				params: { product: urlPath },
 				props: { entry, pages, navigationPages, models },
-				cacheKey: `${entry.digest}:${pages.map((p) => p.digest).join(",")}:${models.map((model) => model.digest ?? model.id).join(",")}`,
+				// Directory-only pages are not listed, but their title and sidebar order
+				// name and place sections, so their digests must invalidate the page.
+				cacheKey: `${entry.digest}:${pages.map((p) => p.digest).join(",")}:${navigationPages.map((p) => p.digest).join(",")}:${models.map((model) => model.digest ?? model.id).join(",")}`,
 			};
 		})
 		.filter((p): p is NonNullable<typeof p> => p !== null);
@@ -131,11 +163,7 @@ export const getStaticPaths = (async () => {
 		const productUrl = `/${product.params.product}/`;
 		const delegatedIndexes = getDelegatedIndexes(productUrl, indexes);
 		const cacheKey = isInDelegatingLlmsTree(productUrl)
-			? [
-					product.cacheKey,
-					product.props.navigationPages.map((page) => page.digest).join(","),
-					JSON.stringify(delegatedIndexes),
-				].join(":")
+			? [product.cacheKey, JSON.stringify(delegatedIndexes)].join(":")
 			: product.cacheKey;
 
 		return {
@@ -269,14 +297,17 @@ function buildSections(
 		sectionMap.get(sectionId)!.delegatedIndexes.push(index);
 	}
 
-	if (hasDelegation) {
-		for (const [sectionId, section] of sectionMap) {
-			const metadataPage = metadataPages.get(sectionId);
-			if (metadataPage) {
-				section.label =
-					getSidebarGroupLabel(metadataPage) ?? metadataPage.data.title;
-				section.order = getSidebarOrder(metadataPage);
-			}
+	for (const [sectionId, section] of sectionMap) {
+		// A section whose index page only renders a directory listing is left
+		// out of `pages`, but its title and sidebar order still name and place
+		// the section.
+		if (!hasDelegation && section.indexPage) continue;
+		const metadataPage = metadataPages.get(sectionId);
+		if (metadataPage) {
+			section.label = hasDelegation
+				? (getSidebarGroupLabel(metadataPage) ?? metadataPage.data.title)
+				: metadataPage.data.title;
+			section.order = getSidebarOrder(metadataPage);
 		}
 	}
 
@@ -354,7 +385,9 @@ export const GET: APIRoute<Props> = async ({ props, url }) => {
 				}
 				if (section.id === `${prefix}/models`) {
 					lines.push(
-						...models.map((model) => formatWorkersAiModel(base, model)),
+						...models.map((model) =>
+							formatModel(base, `/${section.id}`, model),
+						),
 					);
 				}
 				return `${heading}\n\n${lines.join("\n")}`;
@@ -382,22 +415,27 @@ export const GET: APIRoute<Props> = async ({ props, url }) => {
 			? "Links below point directly to Markdown versions of pages or to a more detailed `llms.txt` index for a section."
 			: "Links below point directly to Markdown versions of each page.";
 
-	const markdown = dedent(`
-		# ${title}
+	const blockquoteParagraphs = [
+		`> ${linksDescription} Any page can also be retrieved as Markdown by sending an \`Accept: text/markdown\` header to the page's URL without the \`index.md\` suffix (for example, \`curl -H "Accept: text/markdown" ${base}${productUrl}\`).`,
+		...(productUrl === "/pages/"
+			? [
+					`> Starting a new project? Use [Cloudflare Workers](${base}/workers/llms.txt) for new static sites and full-stack applications. Start with [Workers Static Assets](${base}/workers/static-assets/get-started/index.md), [Workers framework guides](${base}/workers/framework-guides/index.md), or [automatic configuration](${base}/workers/framework-guides/automatic-configuration/index.md) for existing projects. To migrate an existing Pages project, refer to [Migrate from Pages to Workers](${base}/workers/static-assets/migration-guides/migrate-from-pages/index.md).`,
+				]
+			: []),
+		`> For other Cloudflare products, see the [Cloudflare documentation directory](${base}/llms.txt).`,
+	].join("\n>\n");
 
-		${description ?? ""}
-
-		> ${linksDescription} Any page can also be retrieved as Markdown by sending an \`Accept: text/markdown\` header to the page's URL without the \`index.md\` suffix (for example, \`curl -H "Accept: text/markdown" ${base}${productUrl}\`).
-		>
-		> For other Cloudflare products, see the [Cloudflare documentation directory](${base}/llms.txt).
-
-		${pagesSection}
-	`);
+	const markdown = [
+		`# ${title}`,
+		description ?? "",
+		blockquoteParagraphs,
+		pagesSection,
+	].join("\n\n");
 	assertLlmsIndexLinkBudget(productUrl, markdown);
 
 	return new Response(markdown, {
 		headers: {
-			"content-type": "text/plain",
+			"content-type": "text/plain; charset=utf-8",
 		},
 	});
 };

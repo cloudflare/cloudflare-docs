@@ -7,7 +7,13 @@ products:
   - workers-vpc
 ---
 
-import { Tabs, TabItem, WranglerConfig } from "~/components";
+import {
+	Tabs,
+	TabItem,
+	WranglerConfig,
+	CliVariant,
+	CliVariants,
+} from "~/components";
 
 This example demonstrates how to access a private REST API that is not exposed to the public internet. In this guide, we will configure a VPC Service for an internal API, create a Worker that makes requests to that API, and deploy the Worker to validate our changes.
 
@@ -21,6 +27,9 @@ This example demonstrates how to access a private REST API that is not exposed t
 
 A Cloudflare Tunnel creates a secure connection from your private network to Cloudflare. This tunnel will allow Workers to securely access your private resources.
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
 1. Navigate to the [Workers VPC dashboard](https://dash.cloudflare.com/?to=/:account/workers/vpc/tunnels) and select the **Tunnels** tab.
 
 2. Select **Create** to create a new tunnel.
@@ -33,9 +42,35 @@ A Cloudflare Tunnel creates a secure connection from your private network to Clo
 
 The dashboard will confirm when your tunnel is successfully connected. Note the tunnel ID for the next step.
 
+</TabItem>
+<TabItem label="Cloudflare CLI">
+
+[Install the Cloudflare CLI (`cf`) and sign in](/cf/get-started/). Then create a remotely-managed tunnel and get its token:
+
+```sh
+TUNNEL_ID=$(cf tunnels create --name private-api-tunnel --config-source cloudflare | jq -r '.id')
+cf tunnels token get "$TUNNEL_ID" | jq -r '.'
+```
+
+On the machine that can reach your private services, run the tunnel with the token:
+
+```sh
+cf tunnels run --token <TUNNEL_TOKEN>
+```
+
+`cf tunnels run` keeps the tunnel running in your terminal and offers to download `cloudflared` if it is not installed. To run the tunnel as a system service instead, [install `cloudflared`](/cloudflare-one/networks/connectors/cloudflare-tunnel/downloads/) and run `sudo cloudflared service install <TUNNEL_TOKEN>`.
+
+To confirm that the tunnel is connected, run `cf tunnels connections list --tunnel-id "$TUNNEL_ID"`. Note the tunnel ID for the next step.
+
+</TabItem>
+</Tabs>
+
 ## 2. Create the Workers VPC Service
 
 First, create a Workers VPC Service for your internal API:
+
+<CliVariants>
+<CliVariant cli="wrangler">
 
 ```bash
 npx wrangler vpc service create api-service \
@@ -45,7 +80,25 @@ npx wrangler vpc service create api-service \
   --http-port 8080
 ```
 
+</CliVariant>
+<CliVariant cli="cf">
+
+```sh
+cf workers-vpc services create \
+  --name api-service \
+  --type http \
+  --host-ipv4 10.0.1.50 \
+  --host-network-tunnel-id <YOUR_TUNNEL_ID> \
+  --http-port 8080
+```
+
+</CliVariant>
+</CliVariants>
+
 You can also create a VPC Service for a service using its hostname:
+
+<CliVariants>
+<CliVariant cli="wrangler">
 
 ```bash
 npx wrangler vpc service create api-service \
@@ -54,7 +107,21 @@ npx wrangler vpc service create api-service \
   --hostname internal-hostname.example.com
 ```
 
-Note the service ID returned for the next step.
+</CliVariant>
+<CliVariant cli="cf">
+
+```sh
+cf workers-vpc services create \
+  --name api-service \
+  --type http \
+  --host-hostname internal-hostname.example.com \
+  --host-resolver-network-tunnel-id <YOUR_TUNNEL_ID>
+```
+
+</CliVariant>
+</CliVariants>
+
+Note the service ID returned for the next step. `cf` returns the service as JSON, with the ID in the `id` field.
 
 ## 3. Configure your Worker
 
@@ -66,6 +133,7 @@ Update your Wrangler configuration file:
 	"$schema": "./node_modules/wrangler/config-schema.json",
 	"name": "private-api-gateway",
 	"main": "src/index.js",
+	"upload_source_maps": true,
 	"compatibility_date": "$today",
 	"vpc_services": [
 		{

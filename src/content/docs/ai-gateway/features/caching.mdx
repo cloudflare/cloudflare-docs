@@ -2,7 +2,7 @@
 pcx_content_type: configuration
 title: Caching
 sidebar:
-  order: 2
+  order: 3
 head: []
 description: Override caching settings on a per-request basis.
 products:
@@ -12,6 +12,8 @@ products:
 import { Render, TabItem, Tabs } from "~/components";
 
 When caching is enabled, AI Gateway can cache responses from your AI model providers, serving them directly from Cloudflare's cache for identical requests.
+
+To reuse prompt prefixes at the provider instead, refer to [Prompt caching](/ai-gateway/features/prompt-caching/).
 
 ## Benefits of Using Caching
 

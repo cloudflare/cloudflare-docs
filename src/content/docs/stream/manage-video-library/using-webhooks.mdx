@@ -18,6 +18,12 @@ Webhooks works differently for live broadcasting. For more information, refer to
 
 :::
 
+:::tip[Need more control over events?]
+
+Webhooks send all video ready and error events to one URL. To choose which events you receive and route them to multiple destinations, use [event subscriptions](/stream/event-subscriptions/) instead. Event subscriptions also include caption, download, and video update events.
+
+:::
+
 ## Subscribe to webhook notifications
 
 To subscribe to receive webhook notifications on your service or modify an existing subscription, generate an API token on the **Account API tokens** page of the Cloudflare dashboard.
@@ -176,7 +182,7 @@ If the signatures match, you can trust that Cloudflare sent the webhook.
 
 - Webhooks will only be sent after video processing is complete, and the body will indicate whether the video processing succeeded or failed.
 - Only one webhook subscription is allowed per-account.
-- Cloudflare cannot send webhooks to `localhost` or local IP addresses. A publicly accessible URL is required. For local testing, use a [Quick Tunnel](/cloudflare-one/networks/connectors/cloudflare-tunnel/do-more-with-tunnels/trycloudflare/) to expose your local server to the Internet. For a step-by-step walkthrough, refer to [Test webhooks locally](/stream/examples/test-webhooks-locally/).
+- Cloudflare cannot send webhooks to `localhost` or local IP addresses. A publicly accessible URL is required. For local testing, use a [Quick Tunnel](/tunnel/get-started/quick-tunnels/) to expose your local server to the Internet. For a step-by-step walkthrough, refer to [Test webhooks locally](/stream/examples/test-webhooks-locally/).
 
 ## Examples
 

@@ -64,6 +64,25 @@ To create a new Cloudflare Tunnel:
 Your tunnel should appear on the **Tunnels** page with a `Healthy` [status](/tunnel/observability/#tunnel-health).
 
 </TabItem>
+<TabItem label="Cloudflare CLI">
+
+1. [Install the Cloudflare CLI (`cf`) and sign in](/cf/get-started/). If you sign in to `cf` with an API token, the token needs the **Cloudflare Tunnel Edit** permission, and **DNS Edit** to create the DNS record in [Publish an application](#publish-an-application).
+
+2. Create a tunnel and save its ID:
+
+   ```sh
+   TUNNEL_ID=$(cf tunnels create --name production-web --config-source cloudflare | jq -r '.id')
+   ```
+
+   This command uses `jq` to read the `id` value from the output. Install `jq` before you run it. You will need the tunnel ID to configure and run the tunnel.
+
+3. Get the tunnel token:
+
+   ```sh
+   cf tunnels token get "$TUNNEL_ID" | jq -r '.'
+   ```
+
+</TabItem>
 <TabItem label="API">
 
 1. [Create an API token](/fundamentals/api/get-started/create-token/) with the following permissions:
@@ -119,6 +138,41 @@ If your origin already serves HTTPS or redirects HTTP to HTTPS, refer to [Troubl
 6. Select **Add route**.
 
 </TabItem>
+<TabItem label="Cloudflare CLI">
+
+1. Configure your tunnel's ingress rules:
+
+   ```sh
+   cf tunnels config update <TUNNEL_ID> \
+     --tunnel-config-ingress '[{"hostname": "app.example.com", "service": "http://localhost:80"}, {"service": "http_status:404"}]'
+   ```
+
+   Your ingress rules must include a catch-all rule at the end. In this example, `cloudflared` will respond with a 404 status code when the request does not match any hostname.
+
+   To check the configuration, run `cf tunnels config get <TUNNEL_ID>`.
+
+2. Create a DNS record for your application:
+
+   ```sh
+   cf dns records create --zone example.com \
+     --body '{"type": "CNAME", "name": "app.example.com", "content": "<TUNNEL_ID>.cfargotunnel.com", "proxied": true}'
+   ```
+
+3. Run the tunnel on your server with the token from [Create a tunnel](/tunnel/get-started/#create-a-tunnel):
+
+   ```sh
+   cf tunnels run --token <TUNNEL_TOKEN>
+   ```
+
+   `cf` uses the `cloudflared` binary set in `CLOUDFLARED_PATH`, then the one in your `PATH`. If it finds neither, `cf` offers to download `cloudflared`.
+
+   To run `cloudflared` as a system service instead, [install `cloudflared`](/tunnel/downloads/) on your server, then run:
+
+   ```sh
+   sudo cloudflared service install <TUNNEL_TOKEN>
+   ```
+
+</TabItem>
 <TabItem label="API">
 
 1. Configure your tunnel's ingress rules:
@@ -170,17 +224,11 @@ Your application is now live at the hostname you configured. Cloudflare automati
 Non-HTTP services (SSH, TCP, RDP) require `cloudflared` on the client side. Refer to the [protocols reference](/tunnel/concepts/routing/#supported-protocols) for details.
 :::
 
-## Quick tunnels (development)
+## Quick Tunnels (development)
 
-For local development, you can instantly expose localhost without a Cloudflare account:
+Quick Tunnels expose a local HTTP service through a temporary `trycloudflare.com` URL. You can create a public URL or restrict access by email without a Cloudflare account.
 
-```sh
-cloudflared tunnel --url http://localhost:8080
-```
-
-This generates a random `trycloudflare.com` subdomain that proxies traffic to your local server. Quick tunnels are for testing only — they have a 200 concurrent request limit and do not support Server-Sent Events (SSE).
-
-For production use, [create a tunnel](#create-a-tunnel) instead.
+To share a local service, refer to [Quick Tunnels](/tunnel/get-started/quick-tunnels/).
 
 ## Next steps
 

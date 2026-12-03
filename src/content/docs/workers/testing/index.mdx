@@ -1,14 +1,18 @@
 ---
 pcx_content_type: overview
 title: Testing
-description: Choose testing tools for Cloudflare Workers, including createTestHarness and the Vitest integration.
+description: Choose testing tools for Cloudflare Workers, including the test server and the Vitest integration.
 sidebar:
   order: 15
 products:
   - workers
 ---
 
-The Workers platform provides complementary tools for testing different parts of your application. For most projects, use the [Workers Vitest integration](/workers/testing/vitest-integration/) for unit tests and the [`createTestHarness()`](/workers/testing/test-harness/) API for integration tests.
+import { Render } from "~/components";
+
+The Workers platform provides complementary tools for testing different parts of your application. For most projects, use the [Workers Vitest integration](/workers/testing/vitest-integration/) for unit tests and the [test server](/workers/testing/test-server/) for integration tests.
+
+<Render file="local-development-security" product="workers" />
 
 ## Unit tests
 
@@ -20,16 +24,16 @@ The Workers Vitest integration provides:
 - Direct assertions against binding state, such as values written to KV, R2, D1, or Durable Objects.
 - Direct calls to Durable Objects and other runtime APIs.
 
-To set up unit tests, refer to [Write your first Vitest test](/workers/testing/vitest-integration/write-your-first-test/).
+To set up unit tests, refer to [Write your first Vitest test](/workers/testing/vitest-integration/write-your-first-test/). To check which bindings run offline in Miniflare and how to mock remote-only bindings such as Workers AI and Vectorize in CI, refer to [Offline and local binding support](/workers/testing/vitest-integration/#offline-and-local-binding-support).
 
 ## Integration tests
 
-Use the [`createTestHarness()`](/workers/testing/test-harness/) API to exercise one or more Workers as a whole and test how they interact with each other and with external services.
+Use the [test server](/workers/testing/test-server/) to exercise one or more Workers as a whole and test how they interact with each other and with external services.
 
-The integration test harness provides:
+The test server provides:
 
 - Confidence from exercising production Worker builds.
 - Coverage through configured HTTP routes across Workers.
 - Compatibility with any Node.js test runner and tools such as Playwright or MSW.
 
-To set up integration tests, refer to [Get started with the integration test harness](/workers/testing/test-harness/get-started/).
+To set up integration tests, refer to [Get started with the test server](/workers/testing/test-server/get-started/).

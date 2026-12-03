@@ -11,6 +11,10 @@ products:
 
 Store and process incoming emails with comprehensive storage, queue processing, and support ticket automation for streamlined email workflow management.
 
+:::note[Handle redelivery]
+These examples generate a new ID each time the `email()` handler runs. If the sender retries delivery, your handler can store, queue, or reply to the same message again. Before using these patterns in production, [make your handler safe to retry](/email-service/api/route-emails/email-handler/#handle-redelivery).
+:::
+
 ## Store emails in KV
 
 Store emails in a KV namespace for later processing. This example uses [`mimetext`](https://www.npmjs.com/package/mimetext) to build replies, which requires the [`nodejs_compat`](/workers/runtime-apis/nodejs/) compatibility flag.
@@ -77,8 +81,8 @@ async function handleSupportEmail(message, env, emailId) {
 	const messageId = message.headers.get("Message-ID");
 	const reply = createMimeMessage();
 	if (messageId) {
+		// Email Service populates References automatically to preserve the full thread chain
 		reply.setHeader("In-Reply-To", messageId);
-		reply.setHeader("References", messageId);
 	}
 	reply.setSender(message.to);
 	reply.setRecipient(message.from);
@@ -177,8 +181,8 @@ export default {
 		const messageId = message.headers.get("Message-ID");
 		const reply = createMimeMessage();
 		if (messageId) {
+			// Email Service populates References automatically to preserve the full thread chain
 			reply.setHeader("In-Reply-To", messageId);
-			reply.setHeader("References", messageId);
 		}
 		reply.setSender(message.to);
 		reply.setRecipient(message.from);

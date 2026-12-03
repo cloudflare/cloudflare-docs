@@ -3,7 +3,7 @@ pcx_content_type: concept
 title: Previews
 description: Test branch and pull request changes in isolated copies of your Worker before production.
 sidebar:
-  order: 8.5
+  order: 10
 products:
   - workers
 ---
@@ -37,6 +37,8 @@ Each Preview gets two types of URLs. You can serve them on `workers.dev`, a [cus
 | `workers.dev` | `<preview-name>-<worker-name>.<subdomain>.workers.dev` | `<deployment-id>-<worker-name>.<subdomain>.workers.dev` |
 | Custom domain | `<preview-name>.app.example.com`                       | `<deployment-id>-<preview-name>.app.example.com`        |
 
+To prevent search engines from indexing your Preview, use its `workers.dev` URL, which includes an `X-Robots-Tag: noindex` response header. For custom domain Preview URLs, use [Cloudflare Access](/workers/previews/custom-domains/#protect-preview-content).
+
 ### Settings and isolation
 
 Previews do not inherit production settings. Define them in the `previews` block of your Wrangler configuration file. When you run `npx wrangler preview` on a branch, Wrangler creates or updates its Preview using that branch's `previews` block. For more information, refer to [Configuration](/workers/previews/configuration/).
@@ -45,7 +47,7 @@ Since secrets cannot be stored in the configuration file or version control, use
 
 Cloudflare automatically provisions a new [Durable Object namespace](/workers/previews/resources/#durable-objects) and [container instances](/workers/previews/resources/#containers) for each Preview. KV, D1, R2, and other resources are isolated when you bind the Preview to a separate resource. For the full matrix, refer to [Resources and isolation](/workers/previews/resources/).
 
-Workflow bindings use existing Workflows and do not create Preview-specific Workflows. Service bindings from a Preview call the bound Worker's production deployment. Routes and Cron Triggers target production. Queue consumers cannot target a Preview. For details, refer to [Limitations](/workers/previews/resources/#limitations).
+Workflow bindings use existing Workflows and do not create Preview-specific Workflows. Service bindings from a Preview always call a deployed Worker and cannot target another Worker's Preview. Routes and Cron Triggers target production. Queue consumers cannot target a Preview. For workarounds and details, refer to [Limitations](/workers/previews/resources/#limitations).
 
 ### Access control
 

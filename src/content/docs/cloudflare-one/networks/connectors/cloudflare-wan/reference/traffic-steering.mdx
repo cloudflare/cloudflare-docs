@@ -20,9 +20,9 @@ When traffic enters Cloudflare's network, it needs to reach the correct destinat
 The Cloudflare Virtual Network is a virtual network overlay, private to your account, that spans all Cloudflare data centers globally. This overlay network provides:
 
 - Magic Transit delivery for [Denial of Service (DoS)](/ddos-protection/) and [Cloudflare Network Firewall](/cloudflare-network-firewall/) filtered Internet traffic, from the entry data center where the traffic ingressed, to your publicly addressed edge/border network.
-- Cloudflare WAN packet transport between IPsec/GRE tunnels, interconnects, [Cloudflare Load Balancer](/load-balancing/), and [Zero Trust](/cloudflare-one/) connections such as [Cloudflare One Client](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/), [Remote Browser Isolation](/cloudflare-one/remote-browser-isolation/), [Access](/cloudflare-one/access-controls/policies/), and [Gateway](/cloudflare-one/traffic-policies/).
+- Cloudflare WAN packet transport between IPsec/GRE tunnels, interconnects, [Cloudflare Load Balancer](/load-balancing/), and [Zero Trust](/cloudflare-one/) connections such as [Cloudflare One Client](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/), [Remote Browser Isolation](/cloudflare-one/remote-browser-isolation/), [Access](/cloudflare-one/access-controls/policies/), and [Gateway](/cloudflare-one/traffic-controls/).
 
-The Cloudflare Virtual Network supports routing the Cloudflare WAN traffic through anycast tunnels using [GRE and Internet Protocol Security (IPsec)](/cloudflare-one/networks/connectors/cloudflare-wan/reference/gre-ipsec-tunnels/) or [CNI with Dataplane v2](/network-interconnect/). You can add entries to the Cloudflare Virtual Network routing table through static route configuration or through routes learned through BGP peering (beta). Traffic can also be routed automatically according to tracked flow state.
+The Cloudflare Virtual Network supports routing the Cloudflare WAN traffic through anycast tunnels using [GRE and Internet Protocol Security (IPsec)](/cloudflare-one/networks/connectors/cloudflare-wan/reference/gre-ipsec-tunnels/) or [CNI with Dataplane v2](/network-interconnect/). You can add entries to the Cloudflare Virtual Network routing table through static route configuration or through routes learned through BGP peering. Traffic can also be routed automatically according to tracked flow state.
 
 <Aside>
 	For a conceptual overview of virtual networks, including how they work across
@@ -172,8 +172,9 @@ Automatic Return Routing applies when:
   - A Cloudflare One Client
   - A private network connected to Cloudflare through Cloudflare Tunnel
   - A private network connected to Cloudflare through Cloudflare Mesh
+  - A private network connected through another Cloudflare WAN connection (TCP and UDP only)
 
-ARR does not change routing for traffic between Cloudflare WAN connections (for example, traffic from one IPsec/GRE tunnel or interconnect to another). That traffic continues to follow your configured Cloudflare WAN routes.
+For TCP and UDP traffic destined towards another Cloudflare WAN connection, ARR will source NAT to a [Cloudflare Source IP](/cloudflare-one/networks/connectors/cloudflare-wan/configuration/how-to/configure-cloudflare-source-ips/). The initial request still follows your configured routes, but the traffic returning from the origin will route back to the original tunnel. ICMP traffic will be unaffected by ARR and will strictly follow your configured Cloudflare WAN routes.
 
 <AnchorHeading title="Unified Routing mode" slug="unified-routing" depth={2} />
 
@@ -193,7 +194,7 @@ Unified Routing is generally available and is our recommended routing mode for a
 | Routing fabric                     | Uses separate routing systems for Zero Trust and WAN routes.                                                                                              | Uses one routing fabric across all supported connection types.                                                                |
 | Route selection                    | Applies longest-prefix match within each routing system. For cross-system traffic, a Zero Trust route can take precedence over a more specific WAN route. | Applies longest-prefix match across supported connection types. When prefix lengths match, Zero Trust routes take precedence. |
 | Cloudflare service source IPs      | Uses public Cloudflare source IPs for traffic sent to private networks.                                                                                   | Uses a dedicated, non-Internet-routable private source range. You can configure the IPv4 range.                               |
-| Cloudflare Mesh and Cloudflare WAN | Does not support traffic between Mesh and WAN connections.                                                                                                | Supports Mesh and WAN connections in the same account.                                                                        |
+| Cloudflare Mesh and Cloudflare WAN | Does not support Mesh and WAN connections in the same account.                                                                                            | Supports Mesh and WAN connections in the same account.                                                                        |
 | Load Balancing with WAN origins    | Supported. Traffic uses public Cloudflare source IPs.                                                                                                     | Generally available. Traffic uses dedicated private Cloudflare source IPs.                                                    |
 | BGP over CNI                       | Closed beta and not available to new customers.                                                                                                           | Closed beta and not available to new customers.                                                                               |
 | IPv6                               | Beta for Magic Transit only.                                                                                                                              | Beta for Cloudflare WAN and Magic Transit.                                                                                    |
@@ -204,11 +205,11 @@ The following features require Unified Routing.
 
 | Feature                                                                                                                                                   | Availability with Unified Routing                                                                  |
 | --------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| [Automatic Return Routing](#automatic-return-routing)                                                                                                     | Generally available for Internet return traffic. Routing between WAN connections is not available. |
-| [BGP over IPsec and GRE](#release-status)                                                                                                                 | Beta and available to all Unified Routing accounts.                                                |
+| [Automatic Return Routing](#automatic-return-routing)                                                                                                     | Generally available for Internet return traffic. Site-to-site traffic uses Cloudflare Source IPs.   |
+| [BGP over IPsec and GRE](#release-status)                                                                                                                 | Generally available.                                                                               |
 | [Cloudflare source IPs](/cloudflare-one/networks/connectors/cloudflare-wan/configuration/how-to/configure-cloudflare-source-ips/)                         | Generally available.                                                                               |
 | [Custom Cloudflare One Client device subnets](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/configure/device-ips/) with Cloudflare WAN | Generally available.                                                                               |
-| [Cloudflare Mesh](/mesh/) and Cloudflare WAN interoperability                                                                                             | Generally available.                                                                               |
+| [Cloudflare Mesh](/mesh/) and Cloudflare WAN compatibility                                                                                                | Generally available.                                                                               |
 
 #### Check feature availability before upgrading
 
@@ -218,7 +219,7 @@ Features outside Cloudflare Network Firewall have the following availability:
 | ---------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
 | [Sample packet captures](/cloudflare-network-firewall/packet-captures/#sample-packet-captures) | Generally available.                                                                                                    |
 | [Full packet captures](/cloudflare-network-firewall/packet-captures/#full-packet-captures)     | Not available.                                                                                                          |
-| [Gateway filtering](/cloudflare-one/traffic-policies/)                                         | Generally available. Supports WAN-to-Internet and WAN-to-WAN filtering. Configure WAN-to-WAN filtering through the API. |
+| [Gateway filtering](/cloudflare-one/traffic-controls/)                                         | Generally available. Supports WAN-to-Internet and WAN-to-WAN filtering. Contact your account team to enable WAN-to-WAN filtering. |
 | [Load Balancing](/load-balancing/private-network/)                                             | Generally available.                                                                                                    |
 | [Workers VPC](/workers-vpc/)                                                                   | Generally available.                                                                                                    |
 | Application Services                                                                           | Generally available.                                                                                                    |
@@ -236,7 +237,7 @@ Features outside Cloudflare Network Firewall have the following availability:
 | SIP rules                        | Beta.                             |
 | Intrusion detection system (IDS) | Beta for Cloudflare WAN only.     |
 | Rate limiting                    | Not available.                    |
-| Managed rulesets                 | Not available.                    |
+| Managed rulesets                 | Beta.                             |
 
 #### Evaluate performance
 
@@ -275,11 +276,11 @@ Unified Routing uses a single routing fabric for all connection types. Route sel
 
 When routes have the same prefix length, Zero Trust routes take precedence over WAN routes.
 
-For scenarios with overlapping IP space across sites, enable [Automatic Return Routing](#automatic-return-routing) to ensure return traffic reaches the correct origin.
+For scenarios with overlapping IP space across sites, [Automatic Return Routing](#automatic-return-routing) can direct return traffic to the originating connection. You still need a route to select the destination site for the initial request.
 
 <AnchorHeading depth={3} title="Legacy Routing mode" />
 
-For accounts using Legacy Routing, route selection depends on the traffic source.
+For accounts using Legacy Routing, route selection depends on the traffic source. Accounts on Legacy Routing do not support Cloudflare Mesh when Cloudflare WAN is enabled.
 
 <AnchorHeading depth={4} title="Cloudflare One Client to private network" />
 
@@ -293,7 +294,7 @@ For traffic between WAN connections (IPsec to IPsec, GRE to GRE, and CNI to CNI)
 
 <AnchorHeading depth={4} title="Site-to-site traffic with Gateway" />
 
-When [Gateway network policies](/cloudflare-one/traffic-policies/network-policies/) are applied to site-to-site WAN traffic, route selection follows these rules:
+When [Gateway network policies](/cloudflare-one/traffic-controls/network-policies/) are applied to site-to-site WAN traffic, route selection follows these rules:
 
 | Scenario                                      | Behavior                                                                              |
 | --------------------------------------------- | ------------------------------------------------------------------------------------- |
@@ -313,7 +314,7 @@ When [Gateway network policies](/cloudflare-one/traffic-policies/network-policie
 
 Legacy Routing uses two routing components:
 
-- **Zero Trust routing** (handles Cloudflare One Client, Cloudflare Tunnel, and Cloudflare Mesh)
+- **Zero Trust routing** (handles Cloudflare One Client and Cloudflare Tunnel)
 - **WAN routing** (handles IPsec, GRE, and CNI)
 
 Cross-system traffic follows the same rules as [site-to-site traffic with Gateway](#site-to-site-traffic-with-gateway). A more specific Zero Trust route works correctly; a more specific WAN route is not guaranteed to be selected.
@@ -492,10 +493,7 @@ For more on Cloudflare WAN tunnel weights, contact your Cloudflare customer serv
 
 ## BGP information
 
-Using BGP peering with your Cloudflare One or Magic Transit network routing table allows you to:
-
-- Automate the process of adding or removing networks and subnets.
-- Take advantage of failure detection and session recovery features.
+Using BGP peering with your Cloudflare One or Magic Transit network routing table allows you to automate the process of adding or removing networks and subnets. BGP does not replace tunnel health checks. Refer to [Tunnel health checks](#tunnel-health-checks).
 
 With this functionality, you can:
 
@@ -507,10 +505,10 @@ With this functionality, you can:
 
 The following table outlines the current availability and recommended use cases for BGP across different connectivity methods.
 
-| Feature                        | Release stage | Recommended use                                            | Prerequisites                                                                         |
-| ------------------------------ | ------------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| **BGP over CNI**               | Closed Beta   | Not available to new customers — contact your account team | Cloudflare Network Interconnect (CNI) v2                                              |
-| **BGP over Anycast IPsec/GRE** | Open Beta     | Non-production workloads                                   | Available to all [Unified Routing](#unified-routing) accounts; no enablement required |
+| Feature                        | Release stage       | Recommended use                                            | Prerequisites                                                                         |
+| ------------------------------ | ------------------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| **BGP over Anycast IPsec/GRE** | Generally available | Production workloads                                       | Available to all [Unified Routing](#unified-routing) accounts; no enablement required |
+| **BGP over CNI**               | Closed beta         | Not available to new customers — contact your account team | Cloudflare Network Interconnect (CNI) v2                                              |
 
 ### BGP architecture
 
@@ -559,7 +557,7 @@ Once connectivity between the Cloudflare edge and the centralized relay is resto
 	title="BGP peering with the Cloudflare Virtual Network routing table"
 />
 
-Cloudflare WAN BGP peering is with the Cloudflare Virtual Network routing table (as opposed to peering with the Cloudflare Internet global network). BGP peers configured by following this guide will receive advertisements for all prefixes in the Cloudflare Virtual Network routing table plus any additional prefixes configured in the on-ramp [Advertised prefix list](/cloudflare-one/networks/connectors/cloudflare-wan/configuration/how-to/configure-routes/#set-up-bgp-peering).
+Cloudflare WAN BGP peering is with the Cloudflare Virtual Network routing table (as opposed to peering with the Cloudflare Internet global network). BGP peers configured by following this guide receive advertisements for some of the routes in the Cloudflare Virtual Network routing table, plus any additional prefixes configured in the on-ramp [Advertised prefix list](/cloudflare-one/networks/connectors/cloudflare-wan/configuration/how-to/configure-routes/#set-up-bgp-peering). For details, refer to [BGP route distribution and convergence](#bgp-route-distribution-and-convergence).
 
 If instead you are seeking to do public peering with the Cloudflare ASN 13335 at one of the Cloudflare data centers, refer to [PNI and peering setup](/network-interconnect/). It is not currently possible to share Cloudflare Virtual Network BGP peering and PNI on the same physical interconnect port.
 
@@ -567,7 +565,15 @@ If instead you are seeking to do public peering with the Cloudflare ASN 13335 at
 
 Cloudflare redistributes routes received from your device into the Cloudflare Virtual Network routing table, which both Cloudflare WAN and Magic Transit use.
 
-All routes in the Cloudflare Virtual Network routing table are advertised to BGP peers. Each BGP peer receives each prefix route along with the full `AS_PATH`, with the selected Cloudflare side [ASN](https://www.cloudflare.com/learning/network-layer/what-is-an-autonomous-system/) prepended. This is so that the peer can accurately perform [loop prevention](https://datatracker.ietf.org/doc/html/rfc4271#section-9.1.2).
+Cloudflare advertises the following routes to BGP peers:
+
+- Static WAN routes, unless you turn off [static route redistribution](/cloudflare-one/networks/connectors/cloudflare-wan/configuration/how-to/configure-routes/#configure-route-redistribution).
+- Routes learned from your other BGP peers.
+- Prefixes in the on-ramp **Additional Advertised prefix list**.
+
+Cloudflare does not advertise routes from other connector types, such as Cloudflare Tunnel and Cloudflare Mesh routes, or system routes. To advertise these prefixes to a BGP peer, add them to the on-ramp **Additional Advertised prefix list**.
+
+Each BGP peer receives each prefix route along with the full `AS_PATH`, with the selected Cloudflare side [ASN](https://www.cloudflare.com/learning/network-layer/what-is-an-autonomous-system/) prepended. This is so that the peer can accurately perform [loop prevention](https://datatracker.ietf.org/doc/html/rfc4271#section-9.1.2).
 
 BGP peering sessions can advertise reachable prefixes to a peer and withdraw previously advertised prefixes. This propagation takes no more than a few minutes.
 
@@ -577,11 +583,11 @@ Cloudflare uses the following timers, which are not configurable:
 
 | Setting              | Description                                                                                                                                                                                                                       |
 | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Hold timer**       | 240 seconds for CNI and 90 seconds for GRE and IPsec tunnels<br /> (_To establish a session, Cloudflare compares its hold timer and the peer's hold timer, and uses the smaller of the two values to establish the BGP session._) |
+| **Hold timer**       | 240 seconds<br /> _(To establish a session, Cloudflare compares its hold timer and the peer's hold timer, and uses the smaller of the two values to establish the BGP session.)_ |
 | **Keepalive timer**  | One third of the hold timer.                                                                                                                                                                                                      |
-| **Graceful restart** | 120 seconds (currently, only supported on CNI)                                                                                                                                                                                    |
+| **Graceful restart** | Helper mode only. Cloudflare advertises a restart time of 120 seconds and honors a peer restart time of up to 90 seconds.                                                                                                         |
 
-- **Hold timer**: Specifies the maximum amount of time that a BGP peer waits to receive a keepalive, update, or notification message before declaring the BGP session down. Cloudflare uses the smaller of this default hold timer and that received from the peer in the open message.
+- **Hold timer**: Specifies the maximum amount of time that a BGP peer waits to receive a KEEPALIVE, UPDATE, or NOTIFICATION message before declaring the BGP session down. Cloudflare uses the smaller of this default hold timer and that received from the peer in the OPEN message.
 - **Keepalive timer**: BGP systems exchange keepalive messages to determine whether the peer router is reachable. If keepalive messages are not received within the hold timer, the session is assumed to be down, indicating that the peer is no longer reachable at the BGP protocol level.
 - **Graceful restart timer**: Tracks how long a router waits for a peer to re-establish a BGP session after the peer initiates a graceful restart. If the peer does not reconnect within this time, the router declares the session down and removes stale routes.
 
@@ -589,14 +595,15 @@ Cloudflare uses the following timers, which are not configurable:
 
 BGP multipath is supported. If BGP learns the same prefix on two different interconnects, Cloudflare distributes traffic destined for that prefix across each interconnect according to the usual ECMP behavior.
 
-BGP Graceful Restart is supported in a passive (helper/aware) mode. Cloudflare maintains forwarding state for a restarting neighbor.
+Cloudflare supports BGP Graceful Restart ([RFC 4724](https://datatracker.ietf.org/doc/html/rfc4724)) in helper mode only. Cloudflare never acts as the restarting speaker, because your device always initiates the BGP session.
 
-BGP support currently has the following limitations:
+If your device negotiates graceful restart and then restarts, Cloudflare keeps its routes as stale while it reconnects. Cloudflare removes stale routes after your device sends End-of-RIB, or after 90 seconds.
+
+BGP support has the following limitations:
 
 - The Cloudflare account ASN and your device ASN must be different. Only eBGP is supported.
 - Cloudflare always injects routes with a priority of `100`.
 - Bidirectional Forwarding Detection (BFD) is not supported.
-- If you are using BGP with IPsec/CNI (beta), you must set the ASN on the Cloudflare side to `13335`. Private ASNs are not yet supported.
 
 ### Tunnel health checks
 
@@ -606,4 +613,4 @@ You need to enable [legacy health checks](/cloudflare-one/networks/connectors/cl
 
 By default, Cloudflare balances and steers traffic based on network-layer characteristics (IP, port etc). If you are using the Cloudflare WAN Connector, you can also steer traffic based on well-known applications. Application-aware policies provide easier management and more granularity over traffic flows.
 
-For more information, refer to [Applications and app types](/cloudflare-one/traffic-policies/application-app-types/).
+For more information, refer to [Applications and app types](/cloudflare-one/traffic-controls/application-app-types/).

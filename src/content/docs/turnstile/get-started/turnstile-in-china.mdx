@@ -1,0 +1,43 @@
+---
+title: Turnstile in China
+pcx_content_type: concept
+description: Set up Turnstile for visitors in Mainland China with regional challenge and token validation endpoints.
+products:
+  - turnstile
+sidebar:
+  order: 5
+---
+
+Turnstile in China serves challenges and validates tokens through endpoints within China. For China domain widgets, send [**Siteverify requests**](/turnstile/get-started/server-side-validation/#siteverify-api-overview) from a backend with a source IP address in Mainland China. Cross-border token validation from outside Mainland China is not supported.
+
+For Cloudflare customers on the China Network, China-native challenge pages require no configuration changes.
+
+Turnstile in China is included in the [**Turnstile Enterprise entitlement**](/turnstile/plans/). To get Turnstile Enterprise, contact your account team.
+
+## Widget region
+
+Select **China** when creating a widget for visitors in Mainland China. You cannot change a widget's region after creation. You can create a widget using the [Cloudflare dashboard](/turnstile/get-started/widget-management/dashboard/), [API](/turnstile/get-started/widget-management/api/), or [Terraform](/turnstile/get-started/widget-management/terraform/).
+
+## Client-side rendering
+
+Load the China-hosted Turnstile script for a China domain widget:
+
+```html
+<script
+	src="https://challenges.cloudflare-cn.com/turnstile/v0/api.js"
+	async
+	defer
+></script>
+```
+
+Refer to [Embed the widget](/turnstile/get-started/client-side-rendering/) for rendering methods and examples.
+
+## Server-side validation
+
+Send the token to the China Siteverify endpoint from a backend with a Mainland China source IP address:
+
+```shell title="China Siteverify endpoint"
+POST https://challenges.cloudflare-cn.com/turnstile/v0/siteverify
+```
+
+Refer to [Validate the token](/turnstile/get-started/server-side-validation/) for request parameters and server-side examples.

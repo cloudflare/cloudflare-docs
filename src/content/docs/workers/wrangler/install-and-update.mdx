@@ -10,13 +10,17 @@ products:
   - workers
 ---
 
-import { Render, PackageManagers } from "~/components";
+import { Render, PackageManagers, Tabs, TabItem } from "~/components";
 
 Wrangler is a command-line tool for building with Cloudflare developer products.
 
 ## Install Wrangler
 
-To install [Wrangler](https://github.com/cloudflare/workers-sdk/tree/main/packages/wrangler), ensure you have [Node.js](https://nodejs.org/en/) and [npm](https://docs.npmjs.com/getting-started) installed, preferably using a Node version manager like [mise](https://github.com/jdx/mise) or [nvm](https://github.com/nvm-sh/nvm). Using a version manager helps avoid permission issues and allows you to change Node.js versions.
+To install [Wrangler](https://github.com/cloudflare/workers-sdk/tree/main/packages/wrangler), ensure you have [Node.js](https://nodejs.org/en/) and [npm](https://docs.npmjs.com/getting-started) installed.
+
+<Render file="nodejs-version-manager" product="workers" />
+
+For setup instructions, refer to [Install `vp` globally](https://viteplus.dev/guide/#install-vp-globally). You can use `vp env` without adding Vite+ to your project.
 
 <details>
 <summary>Wrangler System Requirements</summary>
@@ -56,6 +60,58 @@ npx wrangler -v
 To update the version of Wrangler used in your project, run:
 
 <PackageManagers pkg="wrangler@latest" dev />
+
+## Certificate errors
+
+If your network uses TLS inspection, for example through a corporate proxy or VPN, Wrangler does not trust the certificate that the network presents. Wrangler commands then fail with the following output:
+
+```txt
+▲ [WARNING] Wrangler detected that a corporate proxy or VPN might be enabled on your machine, resulting in API calls failing due to a certificate mismatch. It is likely that you need to install the missing system roots provided by your corporate proxy vendor.
+
+▲ [WARNING] A fetch request failed, likely due to a connectivity issue.
+
+✘ [ERROR] fetch failed
+```
+
+If your login has expired, Wrangler reports the same problem as `Your auth token has expired and could not be refreshed because the Cloudflare auth server could not be reached`. Other Node.js tools report it as `SELF_SIGNED_CERT_IN_CHAIN` or `UNABLE_TO_VERIFY_LEAF_SIGNATURE`.
+
+To fix this, obtain your organization's CA certificate in PEM format. If your organization uses Cloudflare Gateway, [download the Cloudflare root certificate](/cloudflare-one/team-and-resources/devices/user-side-certificates/manual-deployment/#1-download-a-cloudflare-root-certificate). Then set the [`NODE_EXTRA_CA_CERTS`](https://nodejs.org/api/cli.html#node_extra_ca_certsfile) environment variable to the path of the certificate:
+
+<Tabs syncKey="os">
+<TabItem label="macOS / Linux">
+
+```sh
+export NODE_EXTRA_CA_CERTS="/path/to/company-ca.pem"
+```
+
+To keep the setting for new terminal sessions, add this line to your shell profile, for example `~/.zshrc` or `~/.bashrc`.
+
+</TabItem>
+<TabItem label="Windows (PowerShell)">
+
+```powershell
+$env:NODE_EXTRA_CA_CERTS="C:\path\to\company-ca.pem"
+```
+
+To keep the setting for new PowerShell sessions, add this line to your PowerShell profile. To find the profile path, run `echo $PROFILE`.
+
+</TabItem>
+<TabItem label="Windows (Command Prompt)">
+
+```txt frame="terminal"
+set NODE_EXTRA_CA_CERTS=C:\path\to\company-ca.pem
+```
+
+To keep the setting for new Command Prompt windows, run `setx NODE_EXTRA_CA_CERTS C:\path\to\company-ca.pem`. `setx` does not change the current window.
+
+</TabItem>
+</Tabs>
+
+Node.js reads `NODE_EXTRA_CA_CERTS` only when it starts, so set it before you run Wrangler. The variable applies to every Wrangler command in that session, including `wrangler dev`, where it also lets `fetch()` requests from your Worker trust the certificate. To confirm that Wrangler can reach the Cloudflare API, run:
+
+<PackageManagers type="exec" pkg="wrangler" args="whoami" />
+
+Do not set `NODE_TLS_REJECT_UNAUTHORIZED=0` to work around this error. It disables certificate verification entirely.
 
 ## Related resources
 

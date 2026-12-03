@@ -41,10 +41,10 @@ Let's get started!
 2. Install [`Node.js`](https://docs.npmjs.com/downloading-and-installing-node-js-and-npm).
 
 <Details header="Node.js version manager">
-	Use a Node version manager like [Volta](https://volta.sh/) or
-	[nvm](https://github.com/nvm-sh/nvm) to avoid permission issues and change
-	Node.js versions. [Wrangler](/workers/wrangler/install-and-update/), discussed
-	later in this guide, requires a Node version of `16.17.0` or later.
+	<Render file="nodejs-version-manager" product="workers" />
+
+	For supported Node.js versions, refer to the
+	[Wrangler system requirements](/workers/wrangler/install-and-update/#install-wrangler).
 </Details>
 
 ## 1. Create a new project
@@ -278,7 +278,7 @@ npm run dev
 
 :::note[Workers Static Assets]
 
-[Workers Static Assets](/workers/static-assets/binding/) is currently in beta. You can also use Cloudflare Pages to serve the frontend. However, you will need a separate Worker for the backend.
+[Workers Static Assets](/workers/static-assets/) serves your frontend static files and Durable Objects backend from a single Worker deployment.
 
 :::
 

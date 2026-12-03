@@ -19,6 +19,7 @@ Configure a [browser binding](/browser-run/reference/wrangler/#bindings) in your
 ```toml
 name = "browser-binding-example"
 main = "src/index.ts"
+upload_source_maps = true
 compatibility_date = "$today"
 compatibility_flags = ["nodejs_compat"]
 
@@ -30,18 +31,19 @@ binding = "BROWSER"
 
 ## Session methods
 
-| Method                                | Description                                                                                                               |
-| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `acquire(options?)`                   | Creates a browser session and returns its session ID. Set `targets: true` to include the session's current targets.       |
-| `connectSession(sessionId, options?)` | Returns a connection object with a session-pinned `webSocket` Fetcher for connecting a CDP client to an existing session. |
-| `launch(options?)`                    | Acquires a session and returns the same connection result as `connectSession()`.                                          |
-| `getLiveView(sessionId, options?)`    | Creates a Live View URL for a session or target.                                                                          |
-| `listSessions(options?)`              | Lists active sessions in the account.                                                                                     |
-| `history(options?)`                   | Lists recent active and closed sessions.                                                                                  |
-| `limits()`                            | Returns the current session limits and usage values.                                                                      |
-| `getSession(sessionId)`               | Returns session details or `null` when the session does not exist.                                                        |
-| `closeSession(sessionId)`             | Closes a session and returns `closing` or `closed`.                                                                       |
-| `devtools`                            | Provides typed methods for the DevTools JSON endpoints.                                                                   |
+| Method                                | Description                                                                                                                                   |
+| ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `acquire(options?)`                   | Creates a browser session and returns its session ID. Set `targets: true` to include the session's current targets.                           |
+| `connectSession(sessionId, options?)` | Returns a connection object with a session-pinned `webSocket` Fetcher for connecting a CDP client to an existing session.                     |
+| `launch(options?)`                    | Acquires a session and returns the same connection result as `connectSession()`.                                                              |
+| `getLiveView(sessionId, options?)`    | Creates a Live View URL for a session or target.                                                                                              |
+| `listSessions(options?)`              | Lists active sessions in the account.                                                                                                         |
+| `history(options?)`                   | Lists recent active and closed sessions.                                                                                                      |
+| `limits()`                            | Returns the current session limits and usage values.                                                                                          |
+| `getSession(sessionId)`               | Returns session details or `null` when the session does not exist.                                                                            |
+| `closeSession(sessionId)`             | Closes a session and returns `closing` or `closed`.                                                                                           |
+| `script(code, options?)`              | Runs a [custom script](/browser-run/script/#use-the-browser-binding) in a new session, or in an existing one when `options.sessionId` is set. |
+| `devtools`                            | Provides typed methods for the DevTools JSON endpoints.                                                                                       |
 
 ## Acquire and connect to a session
 
@@ -188,7 +190,6 @@ async function useLaunch(env: Env): Promise<unknown> {
 | ------------------------ | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `keepAlive`              | `number`                  | Session inactivity timeout in milliseconds. The value must be between 10 seconds and 20 minutes.                                                           |
 | `recording`              | `boolean`                 | Records the session for later inspection.                                                                                                                  |
-| `location`               | `string`                  | ISO 3166-1 alpha-2 country code for the browser location.                                                                                                  |
 | `outboundByHost`         | `Record<string, Fetcher>` | Routes requests for each hostname through a Worker Fetcher. Refer to [Route requests through an outbound Worker](/browser-run/features/outbound-workers/). |
 | `guardrails`             | `object`                  | Restricts the hostnames that the browser session can access. Refer to [Guardrails](/browser-run/features/guardrails/).                                     |
 | `targets`                | `boolean`                 | Includes the session's DevTools targets in the result.                                                                                                     |

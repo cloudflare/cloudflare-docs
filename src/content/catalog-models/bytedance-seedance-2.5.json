@@ -17,11 +17,11 @@
 	"max_output_tokens": null,
 	"schema_version": "1.0.0",
 	"pricing": {
-		"Default (per second)": 0.2312,
+		"@480p non-video input (per second)": 0.1028,
+		"@720p non-video input (per second)": 0.2312,
 		"@480p video input (per second)": 0.4304,
 		"@720p video input (per second)": 0.9676,
-		"@480p non-video input (per second)": 0.1028,
-		"@720p non-video input (per second)": 0.2312
+		"Default (per second)": 0.2312
 	},
 	"examples": [
 		{
@@ -181,7 +181,7 @@
 		"Max Reference Images": "30",
 		"Max Reference Videos": "10",
 		"Native Audio": "Yes",
-		"Resolutions": "480p, 720p"
+		"Resolutions": "480p, 720p, 1080p, 4k"
 	},
 	"request_formats": null,
 	"providers": null,
@@ -189,11 +189,11 @@
 		{
 			"id": "bytedance",
 			"pricing": {
-				"default": 0.2312,
+				"480p_non_video_in": 0.1028,
+				"720p_non_video_in": 0.2312,
 				"480p_video_in": 0.4304,
 				"720p_video_in": 0.9676,
-				"480p_non_video_in": 0.1028,
-				"720p_non_video_in": 0.2312
+				"default": 0.2312
 			}
 		}
 	],
@@ -262,7 +262,9 @@
 					"type": "string",
 					"enum": [
 						"480p",
-						"720p"
+						"720p",
+						"1080p",
+						"4k"
 					]
 				},
 				"aspect_ratio": {

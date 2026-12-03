@@ -16,8 +16,8 @@
 	"schema_version": "1.0.0",
 	"pricing": {
 		"Input tokens (per 1M)": 2.5,
-		"Output tokens (per 1M)": 7.5,
-		"Cached input tokens (per 1M)": 0.25
+		"Cached input tokens (per 1M)": 0.25,
+		"Output tokens (per 1M)": 7.5
 	},
 	"examples": [
 		{
@@ -311,7 +311,7 @@
 	"default_example": null,
 	"code_snippets": [],
 	"supports_async": false,
-	"zdr": false,
+	"zdr": true,
 	"zdr_comment": null,
 	"external_info": "https://unbiased.ai/model-card/",
 	"terms": "https://unbiased.ai/terms/",
@@ -319,7 +319,8 @@
 	"metadata": {
 		"Architecture": "Blended model",
 		"Modalities": "Text and vision",
-		"Provider": "Unbiased"
+		"Provider": "Unbiased",
+		"fedrampAvailable": "true"
 	},
 	"request_formats": [
 		"chat-completions"
@@ -330,8 +331,8 @@
 			"id": "unbiased",
 			"pricing": {
 				"input_tokens": 2.5,
-				"output_tokens": 7.5,
-				"input_cached_tokens": 0.25
+				"input_cached_tokens": 0.25,
+				"output_tokens": 7.5
 			}
 		}
 	],

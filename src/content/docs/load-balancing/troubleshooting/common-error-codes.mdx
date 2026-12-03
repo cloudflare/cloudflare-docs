@@ -11,15 +11,11 @@ sidebar:
 
 The Cloudflare Load Balancing API adds global health to each pool and endpoint. It also gives you a view into what our network sees at a wider level. Cloudflare uses a quorum system to determine pool and endpoint health status. The quorum is taken from PoPs responsible for running health monitor requests in a region, and the majority result is used.
 
-When troubleshooting failures, use the Cloudflare API for programmatic access to Cloudflare Load Balancing. The Health Monitor Events and Load Balancer Monitors routes are excellent tools for accessing load balancing event logs and reconfiguring Cloudflare monitors.
+When troubleshooting failures, use the Cloudflare API for programmatic access to Cloudflare Load Balancing. Health events and the Load Balancer Monitors routes are useful for reviewing endpoint health changes and reconfiguring Cloudflare monitors.
 
-You can get a per-data center breakdown of the health of your endpoints from the Cloudflare API from the List Health Monitor Events command:
+You can get a global and per-region breakdown of the health of your endpoints from the `lbHealthEvents` dataset in the GraphQL Analytics API. Refer to [Health events](/load-balancing/reference/load-balancing-analytics/#health-events) for a sample query.
 
-```txt
-GET user/load_balancing_analytics/events
-```
-
-If a health monitor request fails, the breakdown will include the reason.
+If a health monitor request fails, each endpoint in the event includes the reason in `failureReason`.
 
 Common troubleshooting causes and solutions are listed below.
 
@@ -212,11 +208,16 @@ Ensure the endpoint responds to requests and that no applications have crashed o
 
 ### Cause
 
-The endpoint hostname does not exist.
+The endpoint hostname does not exist, or the monitor's DNS resolver could not obtain a usable response for the hostname.
+
+A common cause of the second scenario is a DNS answer that exceeds 512 bytes over UDP — for example, a hostname that resolves to a large number of A records (typically 20 or more). The load balancer monitor performs an uncached DNS lookup on every health check using UDP by default. If the DNS response is too large and the resolver does not fall back to TCP, the lookup fails and the monitor reports `DNS Unknown Host` — even though the hostname resolves correctly for clients.
 
 ### Solution
 
-Confirm the endpoint resolves to an IP address.
+- **Confirm the hostname exists:** verify it resolves to at least one IP address using `dig` or `nslookup`.
+- **If the hostname resolves correctly for clients but the monitor still reports this error:** use an individual IP address as the pool endpoint instead of a hostname. This eliminates the DNS lookup from the health check path entirely. If you cannot use a bare IP address, use a hostname for which Cloudflare is authoritative (primary or secondary DNS).
+
+For more information on DNS lookup failures with FQDN endpoints, refer to [What happens when a pool or endpoint becomes unhealthy?](/load-balancing/troubleshooting/load-balancing-faq/#what-happens-when-a-pool-or-endpoint-becomes-unhealthy)
 
 ***
 

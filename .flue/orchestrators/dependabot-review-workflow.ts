@@ -46,6 +46,8 @@ export interface DependabotReviewParams {
 	triggerCommentId?: number;
 	/** Reaction id of the 👀 to remove when the review completes. */
 	triggerEyesReactionId?: number | null;
+	/** Local replay: the rendered comment is returned in the workflow output. */
+	replay?: boolean;
 }
 
 interface DependabotEnv {
@@ -115,15 +117,36 @@ export class DependabotReviewWorkflow extends WorkflowEntrypoint<
 			};
 		});
 
-		if (!ctx.isDependabot) {
-			return {
-				acted: false,
-				reason: "not_dependabot",
+		if (!ctx.isDependabot || ctx.packages.length === 0) {
+			const reason = ctx.isDependabot ? "no_packages_parsed" : "not_dependabot";
+			console.warn({
+				message: `Dependabot review skipped: PR #${number} — ${reason}`,
+				event: "dependabot_review",
+				number,
 				author: ctx.author,
-			};
-		}
-		if (ctx.packages.length === 0) {
-			return { acted: false, reason: "no_packages_parsed" };
+				runId,
+				action: reason,
+			});
+			// A slash command left 👀 on its comment; swap it for 😕 so the
+			// command does not look stuck.
+			if (reviewMode === "comment" && params.triggerCommentId) {
+				const commentId = params.triggerCommentId;
+				await step.do("react-skipped", async () => {
+					const token = await getInstallationToken(ghEnv);
+					if (params.triggerEyesReactionId) {
+						await removeReactionFromComment(
+							token,
+							commentId,
+							params.triggerEyesReactionId,
+						).catch(() => {});
+					}
+					await addReactionToComment(token, commentId, "confused").catch(
+						() => {},
+					);
+					return { reacted: true };
+				});
+			}
+			return { acted: false, reason, author: ctx.author };
 		}
 
 		console.log({
@@ -202,6 +225,7 @@ export class DependabotReviewWorkflow extends WorkflowEntrypoint<
 		const published = await step.do<{
 			finalized: boolean;
 			reason?: string;
+			commentBody?: string;
 		}>("publish", async () => {
 			const token = await getInstallationToken(ghEnv);
 
@@ -232,7 +256,10 @@ export class DependabotReviewWorkflow extends WorkflowEntrypoint<
 					action: "complete_log_mode",
 					commentBody,
 				});
-				return { finalized: true };
+				return {
+					finalized: true,
+					commentBody: params.replay ? commentBody : undefined,
+				};
 			}
 
 			const fresh = await findExistingBotComment(token, number);
@@ -262,7 +289,10 @@ export class DependabotReviewWorkflow extends WorkflowEntrypoint<
 				runId,
 				action: "complete_comment_posted",
 			});
-			return { finalized: true };
+			return {
+				finalized: true,
+				commentBody: params.replay ? commentBody : undefined,
+			};
 		});
 
 		if (!published.finalized) {
@@ -277,7 +307,9 @@ export class DependabotReviewWorkflow extends WorkflowEntrypoint<
 			acted: true,
 			recommendation: result.recommendation,
 			packageCount: ctx.packages.length,
-			summary: result.summary,
+			headline: result.headline,
+			mode: reviewMode,
+			commentBody: published.commentBody,
 		};
 	}
 }

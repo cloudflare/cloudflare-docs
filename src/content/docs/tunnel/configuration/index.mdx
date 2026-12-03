@@ -26,13 +26,13 @@ This page covers the most common configuration options for `cloudflared` tunnels
 
 When you run a tunnel, `cloudflared` establishes four outbound-only, [post-quantum encrypted](/ssl/post-quantum-cryptography/) connections to at least two distinct Cloudflare data centers. If any connection, server, or data center goes offline, your resources remain available.
 
-A replica is an additional `cloudflared` instance that points to the same tunnel. Each replica creates four new connections, providing additional ingress points to your origin. You can run up to 25 replicas (100 connections) per tunnel. Traffic routes to the geographically closest replica.
+A replica is an additional `cloudflared` instance that points to the same tunnel. Each replica creates four new connections, providing additional ingress points to your origin. You can run up to 25 replicas (100 connections) per tunnel. Traffic routes to the geographically closest replica. To see which replica received a specific session, refer to [Network session logs](/tunnel/observability/#network-session-logs).
 
 <Render file="tunnel/availability/cloudflared-replicas-diagram" product="cloudflare-one" />
 
 ### Deploy a replica
 
-<Tabs>
+<Tabs syncKey="dashPlusAPI">
 <TabItem label="Dashboard">
 
 To deploy a replica for a remotely-managed tunnel:
@@ -47,12 +47,34 @@ To deploy a replica for a remotely-managed tunnel:
 5. Copy the installation command and run it on the host.
 
 </TabItem>
+<TabItem label="Cloudflare CLI">
 
-<TabItem label="CLI">
+To deploy a replica for a remotely-managed or [locally-managed tunnel](/tunnel/features/locally-managed-tunnels/):
+
+1. Get the tunnel token:
+
+   ```sh
+   cf tunnels token get <TUNNEL_ID> | jq -r '.'
+   ```
+
+2. On the additional host, run the tunnel with the token:
+
+   ```sh
+   cf tunnels run --token <TUNNEL_TOKEN>
+   ```
+
+   If `cf` is signed in on that host with access to read tunnel tokens, you can run `cf tunnels run <TUNNEL_ID or NAME>` instead.
+
+   For a locally-managed tunnel, the host also needs the same [configuration file](/tunnel/features/locally-managed-tunnels/configuration-file/), which defines the tunnel's ingress rules.
+
+To confirm that the replica connected, run `cf tunnels connections list --tunnel-id <TUNNEL_ID>`. Each replica appears as a separate connector.
+
+</TabItem>
+<TabItem label="cloudflared">
 To deploy a replica for a [locally-managed tunnel](/tunnel/features/locally-managed-tunnels/), run `cloudflared tunnel run <NAME>` on an additional host using the same [tunnel credentials](/tunnel/features/locally-managed-tunnels/tunnel-permissions/).
 </TabItem>
-
 </Tabs>
+
 :::note
 For intelligent traffic steering, failover logic, or health alerts, use [Cloudflare Load Balancing](/tunnel/concepts/routing/#load-balancing) instead of replicas.
 :::

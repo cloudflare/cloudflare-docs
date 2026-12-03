@@ -165,6 +165,22 @@ For locally-managed tunnels only.
 
 Specifies the path to a <a href={props.configurationFileURL}>configuration file</a> in YAML format.
 
+### `disable-path-normalization`
+
+:::note
+Requires `cloudflared` version `2026.10.0` or later.
+:::
+
+| Syntax                                                                        | Default | Environment Variable                |
+| ----------------------------------------------------------------------------- | ------- | ----------------------------------- |
+| `cloudflared tunnel --disable-path-normalization=<BOOLEAN> run <UUID or NAME>` | `true`  | `TUNNEL_DISABLE_PATH_NORMALIZATION` |
+
+When `false`, normalizes URLs before matching ingress rules for tunnels requiring [Cloudflare Access](/cloudflare-one/access-controls/) validation. The URL path sent to your origin stays the same. Set `--disable-path-normalization=false` to turn on normalization.
+
+Version `2026.11.0` and later also handles semicolon-delimited path parameters during normalization.
+
+The default is `true`. For the planned default change, refer to the [URL normalization changelog](/changelog/post/2026-10-22-cloudflared-path-normalization/).
+
 ### `dns-resolver-addrs`
 
 :::note
@@ -315,6 +331,12 @@ Post-quantum key agreements are not supported when using `http2` protocol.
 Specifies the protocol used to establish a connection between `cloudflared` and the Cloudflare global network. Available values are `auto`, `http2`, and `quic`.
 
 The `auto` value will automatically configure the `quic` protocol. If `cloudflared` is unable to establish UDP connections, it will fallback to using the `http2` protocol.
+
+:::note[Protocol selection and performance]
+Cloudflare applies the same request concurrency and rate limits to tunnels regardless of whether `cloudflared` connects over `quic` or `http2`. Throughput differences between the two protocols stem from transport behavior (such as TCP head-of-line blocking under packet loss on `http2` versus independent streams on `quic`) and network path conditions rather than Cloudflare throttling.
+
+To inspect connection-level transport metrics, refer to <a href={props.metricsURL}>Tunnel metrics</a>.
+:::
 
 ### `region`
 

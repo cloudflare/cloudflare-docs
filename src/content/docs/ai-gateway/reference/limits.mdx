@@ -18,7 +18,7 @@ The following limits apply to gateway configurations, logs, and related features
 | --------------------------------------------------------------------- | ---------------------------------------------------- |
 | [Cacheable request size](/ai-gateway/features/caching/)               | 25 MB per request                                    |
 | [Cache TTL](/ai-gateway/features/caching/#cache-ttl-cf-aig-cache-ttl) | 1 month                                              |
-| [Custom metadata](/ai-gateway/observability/custom-metadata/)         | 5 entries per request                                |
+| [Custom metadata](/ai-gateway/observability/custom-metadata/)         | 10 entries and 12,288 bytes per request              |
 | Gateways free plan                                                    | 10 per account                                       |
 | Gateways paid plan                                                    | 20 per account                                       |
 | Gateway name length                                                   | 64 characters                                        |
@@ -26,7 +26,8 @@ The following limits apply to gateway configurations, logs, and related features
 
 <sup>1</sup> This rate limit applies to requests that use Cloudflare-managed
 credentials through [Unified Billing](/ai-gateway/features/unified-billing/).
-When the limit is exceeded, AI Gateway returns a `429` error. This limit does
+When the limit is exceeded, AI Gateway returns HTTP `429` with error code
+[`2018`](/ai-gateway/reference/troubleshooting/#429-unified-billing-rate-limit-2018). This limit does
 not apply to requests that use your own provider keys through [bring your own
 keys (BYOK)](/ai-gateway/configuration/bring-your-own-keys/).
 

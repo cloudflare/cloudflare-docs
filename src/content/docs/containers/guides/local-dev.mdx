@@ -1,17 +1,21 @@
 ---
 pcx_content_type: reference
 title: Local Development
-description: Learn how to run Container-enabled Workers locally with `wrangler dev` and `vite dev`.
+description: Run Container-enabled Workers locally and test raw TCP and gRPC traffic with Wrangler.
 sidebar:
   order: 2
 products:
   - containers
 ---
 
-You can run both your container and your Worker locally by simply running [`npx wrangler dev`](/workers/wrangler/commands/general/#dev) (or `vite dev` for Vite projects using the [Cloudflare Vite plugin](/workers/vite-plugin/)) in your project's directory.
+import { WranglerConfig } from "~/components";
+
+You can run both your container and your Worker locally by running [`npx wrangler dev`](/workers/wrangler/commands/workers/#dev) (or `vite dev` for Vite projects using the [Cloudflare Vite plugin](/workers/vite-plugin/)) in your project's directory.
 
 To develop Container-enabled Workers locally, you will need to first ensure that a
 Docker compatible CLI tool and Engine are installed. For instance, you could use [Docker Desktop](https://docs.docker.com/desktop/) or [Colima](https://github.com/abiosoft/colima).
+
+Containers that use the [Durable Object scheduling policy](/containers/configuration/scheduling-policy/#use-the-durable-object-scheduling-policy) require Wrangler 4.136.0 or later for local development. To run the [`cloudflare/debian-trixie` managed image](/containers/guides/image-management/#use-the-cloudflare-managed-image) locally, use Wrangler 4.141.0 or later.
 
 When you start a dev session, your container image will be built or downloaded. If your
 [Wrangler configuration](/workers/wrangler/configuration/#containers) sets
@@ -30,6 +34,22 @@ As a workaround for Cloudflare Registry images, point `vite dev` at a local Dock
 
 Container instances will be launched locally when your Worker code calls to create
 a new container. Requests will then automatically be routed to the correct locally-running container.
+
+## Test TCP and gRPC locally
+
+To receive raw TCP connections locally, export a [`connect()` handler](/workers/runtime-apis/handlers/connect/) and configure a TCP listener in `wrangler.jsonc`:
+
+<WranglerConfig>
+```jsonc
+{
+	"connect": [{ "protocol": "tcp", "port": 8788 }],
+}
+```
+</WranglerConfig>
+
+Connect TCP or gRPC clients to `localhost:8788`. The port comes from this configuration; exporting the handler alone does not create a listener.
+
+Refer to [Bidirectional gRPC with Workers and Containers](/containers/examples/bidirectional-grpc/) for a complete local development workflow.
 
 When the dev session ends, all associated container instances should be stopped, but
 local images are not removed, so that they can be reused in subsequent builds.
@@ -64,6 +84,14 @@ You may prefer to set up your own code watchers and reloading mechanisms, or mou
 into the local container images to sync code changes. This can be done, but there is no built-in
 mechanism for doing so, and best-practices will depend on the languages and frameworks
 you are using in your container code.
+
+## Differences after you deploy
+
+Local development runs your container in Docker. A deployed container that uses the [Durable Object scheduling policy](/containers/configuration/scheduling-policy/#use-the-durable-object-scheduling-policy) grants Linux capabilities differently from a local container. Code that works locally can fail after you deploy.
+
+### Other Linux users keep root capabilities
+
+Locally, Docker gives no capabilities to a process that runs as a user other than `root`. File permissions apply to that process. In a deployed container, every process has the same Linux capabilities as `root`, regardless of user. For more information, refer to the [`exec()` `user` option](/containers/api/durable-object-container/#exec).
 
 ## Troubleshooting
 

@@ -312,7 +312,7 @@ Refer to Stream's [Pricing](/stream/pricing/) information for costs. Transformat
 
 The Media Transformations API is available _in remote mode_ for local development through [Wrangler](/workers/wrangler/install-and-update/), the command-line interface for Workers. Transformations operations will be performed using a remote resource and are subject to usage charges beyond the included free tier.
 
-To enable usage in local development, add `remote` to the binding configuration:
+To make remote usage explicit and suppress the Wrangler warning, set `remote: true` on the binding:
 
 <WranglerConfig>
 
@@ -332,6 +332,6 @@ npx wrangler dev
 
 :::note
 
-The Media Transformation binding does not support local simulation. If `remote = true` is not specified, the binding will produce an error during local development.
+The Media Transformations binding uses a remote resource even if you omit `remote`. Wrangler rejects `remote: false` because the binding has no local simulation.
 
 :::

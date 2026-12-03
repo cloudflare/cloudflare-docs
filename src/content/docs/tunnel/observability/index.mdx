@@ -23,7 +23,7 @@ Cloudflare Tunnel exposes logs, metrics, and diagnostic tools to help you monito
 
 ## Tunnel health
 
-You can check your tunnel connection status in the [Cloudflare dashboard](https://dash.cloudflare.com/) by going to **Networking** > **Tunnels**, or by running `cloudflared tunnel list`.
+You can check your tunnel connection status in the [Cloudflare dashboard](https://dash.cloudflare.com/) by going to **Networking** > **Tunnels**, by running `cf tunnels list --tun-types cfd_tunnel --is-deleted false` with the [Cloudflare CLI](/cf/), or by running `cloudflared tunnel list`. To filter by health with `cf`, add `--status healthy`, `--status degraded`, `--status down`, or `--status inactive`. To list a tunnel's active connections, run `cf tunnels connections list --tunnel-id <TUNNEL_ID>`.
 
 <DashButton url="/?to=/:account/tunnels" />
 
@@ -37,7 +37,7 @@ The tunnel status only reflects the connection between `cloudflared` and the Clo
 
 Administrators can receive alerts when tunnels change health or deployment status. Notifications can be delivered by email, webhook, or third-party services.
 
-To configure tunnel notifications, refer to [Create a notification](/notifications/get-started/#create-a-notification).
+To configure tunnel notifications, refer to [Create a notification](/notifications/get-started/#create-an-alert).
 
 <AvailableNotifications product="Tunnel" />
 
@@ -62,8 +62,48 @@ Tunnel logs record all activity between `cloudflared` and the Cloudflare global 
 
 You can stream real-time logs from a running tunnel without SSH access to the server.
 
-<Tabs>
-<TabItem label="CLI">
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
+<Render file="tunnel/logs/view-logs-dashboard" product="cloudflare-one" />
+
+</TabItem>
+<TabItem label="Cloudflare CLI">
+
+The [Cloudflare CLI (`cf`)](/cf/) runs `cloudflared tail` for you with your `cf` sign-in, so you do not need to authenticate `cloudflared`. If `cloudflared` is not installed, `cf` offers to download it.
+
+1. [Install `cf` and sign in](/cf/get-started/).
+
+2. Stream logs for a specific tunnel:
+
+   ```sh
+   cf tunnels tail <TUNNEL_ID>
+   ```
+
+3. If you are running multiple [replicas](/tunnel/configuration/#replicas-and-high-availability), you can specify which replica to stream logs from:
+
+   ```sh
+   cf tunnels tail <TUNNEL_ID> --connector-id <CONNECTOR_ID>
+   ```
+
+   To find the replica's connector ID, run `cf tunnels connections list --tunnel-id <TUNNEL_ID>`.
+
+4. To filter the logs, use the following flags:
+
+   | Flag       | Values                                                   |
+   | ---------- | -------------------------------------------------------- |
+   | `--event`  | `cloudflared`, `http`, `tcp`, or `udp`. Can be repeated. |
+   | `--level`  | `debug`, `info`, `warn`, or `error`.                     |
+   | `--sample` | A fraction greater than `0.0` and no greater than `1.0`. |
+
+   For example, to stream only HTTP errors:
+
+   ```sh
+   cf tunnels tail <TUNNEL_ID> --event http --level error
+   ```
+
+</TabItem>
+<TabItem label="cloudflared">
 
 <Render file="tunnel/logs/view-logs-cli" product="cloudflare-one" />
 
@@ -85,12 +125,17 @@ You can stream real-time logs from a running tunnel without SSH access to the se
 </Details>
 
 </TabItem>
-<TabItem label="Dashboard">
-
-<Render file="tunnel/logs/view-logs-dashboard" product="cloudflare-one" />
-
-</TabItem>
 </Tabs>
+
+### Network session logs
+
+<Render
+	file="tunnel/logs/network-session-logs"
+	product="cloudflare-one"
+	params={{
+		tailURL: "#remote-log-streaming",
+	}}
+/>
 
 ## Metrics
 
@@ -142,6 +187,42 @@ Cloudflare Tunnel generates diagnostic reports that collect data from a single `
 
 ### Generate diagnostics
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Cloudflare CLI">
+
+1. (Linux only) To include network diagnostics in the logs, allow the `cloudflared` user to create RAW and PACKET sockets without root permissions:
+
+   ```sh
+   sudo setcap cap_net_raw+ep /usr/bin/traceroute
+   ```
+
+   If you do not set `cap_net_raw`, then traceroute data will be unavailable.
+
+2. Get diagnostic logs:
+
+   ```sh
+   cf tunnels diag
+   ```
+
+   If multiple instances of `cloudflared` are running on the same host, specify the [metrics server IP and port](#configure-a-custom-address) for the instance you want to diagnose. For example:
+
+   ```sh
+   cf tunnels diag --metrics 127.0.0.1:20241
+   ```
+
+   To collect logs from a Docker container or Kubernetes pod, add `--diag-container-id <CONTAINER>` or `--diag-pod-id <POD>`. To leave out a section of the report, add `--no-diag-logs`, `--no-diag-metrics`, `--no-diag-network`, `--no-diag-runtime`, or `--no-diag-system`.
+
+This command will output the status of each diagnostic task and place a `cloudflared-diag-YYYY-MM-DDThh-mm-ss.zip` file in your working directory.
+
+To check whether a local `cloudflared` instance is ready to serve traffic, query its `/ready` endpoint:
+
+```sh
+cf tunnels ready --metrics 127.0.0.1:20241
+```
+
+</TabItem>
+<TabItem label="cloudflared">
+
 <Render
 	file="tunnel/diagnostics/host-environment"
 	product="cloudflare-one"
@@ -149,6 +230,9 @@ Cloudflare Tunnel generates diagnostic reports that collect data from a single `
 		metricsURL: "#configure-a-custom-address",
 	}}
 />
+
+</TabItem>
+</Tabs>
 
 <Details header="Docker diagnostics">
 

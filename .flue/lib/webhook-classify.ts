@@ -41,6 +41,13 @@ export interface WebhookClassification {
 	 * dated in the past). Additive to review routing — it never replaces it.
 	 */
 	isChangelogDateEvent: boolean;
+	/**
+	 * PR event that should reconcile the `size/*` label. Includes Dependabot
+	 * and draft PRs.
+	 */
+	isSizeLabelEvent: boolean;
+	/** Issue opened, reopened, or title/body edited by a non-bot: assess `effort:*`. */
+	isEffortLabelEvent: boolean;
 	/** Whether the PR is a draft (code review is suppressed unless ready_for_review). */
 	isDraft: boolean;
 	/** Codeowner slash command, if the event is an actionable PR comment. */
@@ -49,6 +56,15 @@ export interface WebhookClassification {
 	commentId: number | undefined;
 	/** PR author login read from an `issue_comment` payload (`issue.user.login`). */
 	commentPrAuthorLogin: string | undefined;
+	/**
+	 * New comment from a non-exempt author on an issue or PR that should run
+	 * the comment spam gate. Payload-derived exemptions (write access, bots,
+	 * item author) are applied here; the codeowner check needs GitHub API
+	 * calls, so it happens in the CommentSpamWorkflow.
+	 */
+	isCommentSpamEvent: boolean;
+	/** Whether an `issue_comment` event targets a PR (as opposed to an issue). */
+	commentIsOnPullRequest: boolean;
 }
 
 const PR_REVIEW_ACTIONS = [
@@ -128,19 +144,55 @@ export function classifyWebhook(
 		action !== undefined &&
 		CHANGELOG_DATE_ACTIONS.includes(action);
 
+	const isSizeLabelEvent = eventType === "pull_request" && isPrReviewAction;
+
+	const changes = asRecord(body.changes);
+	const isEffortLabelEvent =
+		eventType === "issues" &&
+		(action === "opened" ||
+			action === "reopened" ||
+			(action === "edited" &&
+				(changes?.body !== undefined || changes?.title !== undefined))) &&
+		!/\[bot\]$/.test(senderLogin ?? "");
+
 	const isDraft = pullRequest?.draft === true;
 
 	// Slash commands: issue_comment created on a PR.
 	const issue = asRecord(body.issue);
-	const isOnPullRequest =
-		eventType === "issue_comment" &&
-		action === "created" &&
-		issue?.pull_request !== undefined;
-	const commentBody = asRecord(body.comment)?.body as string | undefined;
+	const comment = asRecord(body.comment);
+	const commentIsOnPullRequest =
+		eventType === "issue_comment" && issue?.pull_request !== undefined;
+	const isOnPullRequest = commentIsOnPullRequest && action === "created";
+	const commentBody = comment?.body as string | undefined;
 	const command = isOnPullRequest ? commandFromComment(commentBody) : null;
-	const commentId = asRecord(body.comment)?.id as number | undefined;
+	const commentId = comment?.id as number | undefined;
 	const commentPrAuthorLogin = asRecord(issue?.user)?.login as
 		string | undefined;
+
+	// Comment spam gate: a new comment on an issue or PR (open or closed)
+	// whose author survives the payload-derived exemptions. Exact-match slash
+	// commands route to command handling instead, and codeowners are filtered
+	// in the workflow where the API-backed check belongs.
+	const commentAuthorLogin = asRecord(comment?.user)?.login as
+		string | undefined;
+	const commentAuthorAssociation = comment?.author_association as
+		string | undefined;
+	const hasWriteAccess =
+		commentAuthorAssociation === "OWNER" ||
+		commentAuthorAssociation === "MEMBER" ||
+		commentAuthorAssociation === "COLLABORATOR";
+	const isBotAuthor =
+		commentAuthorLogin !== undefined && /\[bot\]$/.test(commentAuthorLogin);
+	const isItemAuthor =
+		commentAuthorLogin !== undefined &&
+		commentAuthorLogin === commentPrAuthorLogin;
+	const isCommentSpamEvent =
+		eventType === "issue_comment" &&
+		action === "created" &&
+		command === null &&
+		!hasWriteAccess &&
+		!isBotAuthor &&
+		!isItemAuthor;
 
 	return {
 		eventType,
@@ -154,10 +206,14 @@ export function classifyWebhook(
 		isSpamFilterEvent,
 		isCodeReviewEvent,
 		isChangelogDateEvent,
+		isSizeLabelEvent,
+		isEffortLabelEvent,
 		isDraft,
 		command,
 		commentId,
 		commentPrAuthorLogin,
+		isCommentSpamEvent,
+		commentIsOnPullRequest,
 	};
 }
 
@@ -169,6 +225,9 @@ export function isActionable(c: WebhookClassification): boolean {
 		c.isSpamFilterEvent ||
 		c.isCodeReviewEvent ||
 		c.isChangelogDateEvent ||
+		c.isSizeLabelEvent ||
+		c.isEffortLabelEvent ||
+		c.isCommentSpamEvent ||
 		c.command !== null
 	);
 }
