@@ -336,7 +336,7 @@ if (result.status === "skipped" && result.reason === "awaiting-client") {
 - `getScheduledTasksScope()` is removed. A sub-agent arms the tasks it declares in `getScheduledTasks()`, and its root wakes it. If you declared tasks on a sub-agent class and relied on them not running there, move them to the root.
 - `beforeToolCall` receives the step's index as `stepNumber`. It was `undefined`.
 - `StepConfig`, the type `beforeStep` returns, lists every field of a step again. With AI SDK v7 it held only `model`, so returning `providerOptions`, `toolChoice`, `activeTools` or `messages` worked but did not typecheck.
-- Messengers. A reply that a restart cut off is answered again or apologized for, and replies that 0.24 left open are carried over. If you built on the messenger runtime directly, three things changed:
+- Messengers. A reply that a restart cut off is answered again or apologized for, and replies that 0.24 left open are carried over. With `conversation: "self"`, when the platform fails the post of a reply that was recovered after a restart, the reply is still not sent again, but the thread gets the messenger's error text once. In 0.24 the thread got nothing. If you built on the messenger runtime directly, three things changed:
   - `messengerReplySnapshot`, `parseMessengerReplySnapshot`, `MessengerReplySnapshot`, `MESSENGER_REPLY_FIBER_NAME`, `DeliveryTag` and `defaultDeliveryTag` are removed.
   - `messengerReplyRecoveryMode()` takes a stage. It took a snapshot.
   - `ThinkMessengerRuntime` no longer has `handleFiberRecovery()`, `hasLiveReply()`, `initialReplySnapshot()` or `executeLiveReply()`, and `deliverMessengerReply()` takes `onStage` where it took `checkpoint`, `fiber` and `snapshotThread`.
