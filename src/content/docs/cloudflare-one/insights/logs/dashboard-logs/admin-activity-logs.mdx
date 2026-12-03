@@ -14,6 +14,18 @@ Admin activity logs record configuration changes made by members of your Cloudfl
 
 To view admin activity logs, log in to the [Cloudflare dashboard](https://dash.cloudflare.com/) and go to **Zero Trust** > **Insights** > **Logs** > **Admin activity logs**.
 
+To list admin activity logs with the [Cloudflare CLI (`cf`)](/cf/), run `cf accounts logs audit list` and filter by the Zero Trust product category. The API token needs **Account Settings Read** permission.
+
+```sh
+cf accounts logs audit list \
+  --product-category zerotrust \
+  --since 2026-01-01T00:00:00Z \
+  --before 2026-01-02T00:00:00Z \
+  --limit 25
+```
+
+`--since` and `--before` are required. To filter by product, use `--resource-product` (for example, `access`, `gateway`, or `devices`). To filter by the member who made the change, use `--actor-email user@example.com`.
+
 ## Explanation of the fields
 
 | Field           | Description                                           | Example Value                                                                      |

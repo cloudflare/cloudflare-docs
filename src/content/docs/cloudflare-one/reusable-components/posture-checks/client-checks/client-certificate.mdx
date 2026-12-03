@@ -11,7 +11,7 @@ tags:
   - mTLS
 ---
 
-import { Details, Render, TabItem, Tabs } from "~/components";
+import { Details, Render, Steps, TabItem, Tabs } from "~/components";
 
 The Client Certificate device posture attribute checks if the device has a valid client certificate signed by a trusted certificate. The trusted certificate is uploaded to Cloudflare and specified as part of the posture check rule. The client certificate posture check can be used in Gateway and Access policies to ensure that the user is connecting from a managed device.
 
@@ -55,6 +55,10 @@ To generate a sample root CA for testing, refer to [Generate mTLS certificates](
 
 ## Configure the client certificate check
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
+<Steps>
 1. <Render
    	file="upload-mtls-cert"
    	product="cloudflare-one"
@@ -98,6 +102,54 @@ To generate a sample root CA for testing, refer to [Generate mTLS certificates](
    8. **Subject Alternative Name**: (Optional) To check for a Subject Alternative Name (SAN) on the client certificate, enter a string with optional `${serial_number}` and `${hostname}` variables (for example, `${serial_number}_mycompany`). The Cloudflare One Client matches supported SAN types exactly, ignoring case. The client certificate posture check does not match `otherName` SAN entries. You can add multiple SAN values to the posture check. One value with a supported SAN type must match.
 
 6. Select **Save**.
+</Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Zero Trust Write** and **SSL and Certificates Write** permissions.
+
+<Steps>
+1. Upload the signing certificate in PEM format with `cf ssl mtls-certificates create`:
+
+   ```sh
+   cf ssl mtls-certificates create \
+     --name "Device signing CA" \
+     --ca true \
+     --certificates @signing-ca.pem
+   ```
+
+   Pass the file with the `@` prefix. If you only use this certificate for posture checks, you do not need to upload its private key. Note the `id` in the output.
+
+2. Create the client certificate check with [`cf zero-trust devices posture rules create`](/cloudflare-one/team-and-resources/devices/cli-commands/#cf-zero-trust-devices-posture-rules-create). For example, to check the Windows trust stores:
+
+   ```sh
+   cf zero-trust devices posture rules create \
+     --name "Corporate client certificate" \
+     --type client_certificate_v2 \
+     --match '[{"platform":"windows"}]' \
+     --input-operating-system windows \
+     --input-certificate-id <CERTIFICATE_ID> \
+     --input-locations-trust-stores system user \
+     --input-cn '${serial_number}_mycompany' \
+     --input-check-private-key true \
+     --input-extended-key-usage clientAuth
+   ```
+
+   - `--match` and `--input-operating-system`: The operating system to run the check on (`windows`, `mac`, or `linux`). Set both to the same value.
+   - `--input-certificate-id`: The `id` of the signing certificate that you uploaded.
+   - `--input-locations-trust-stores`: The **OS locations** to search, as a space-separated list. Use `system` for the Windows local machine trust store or the macOS System keychain, and `user` for the Windows user trust store.
+   - `--input-locations-paths`: (Linux only) Absolute paths to search instead of NSSDB, for example `--input-locations-paths /usr/local/mycompany/certs/client.pem /usr/local/mycompany/certs/client_key.pem`.
+   - `--input-cn`: (Optional) The **Common name** to match. Wrap values that contain `${serial_number}` or `${hostname}` in single quotes so that your shell does not expand them.
+   - `--input-extended-key-usage`: (Optional) `clientAuth`, `emailProtection`, or both, separated by a space.
+   - `--input-check-private-key`: Set to `true` (recommended) to check that the device has the private key for the client certificate. `cf` requires this option when you pass `--input-locations-*` or `--input-extended-key-usage`.
+   - `--input-subject-alternative-names`: (Optional) One or more **Subject Alternative Name** values to match.
+
+3. Note the `id` in the output to use the check in a [device posture policy](/cloudflare-one/reusable-components/posture-checks/#3-build-a-device-posture-policy).
+</Steps>
+
+</TabItem>
+</Tabs>
 
 Next, go to **Insights** > **Logs** > **Posture logs** and verify that the client certificate check is returning the expected results.
 
