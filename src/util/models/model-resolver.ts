@@ -52,6 +52,17 @@ function resolveAuthor(
 	);
 }
 
+/** The provider catalog's brand icon for an author, if it is an HTTPS URL. */
+function brandIcon(
+	author: string,
+	providerInfo: Map<string, ProviderInfo>,
+): string | undefined {
+	const icon = providerInfo.get(author.toLowerCase())?.icons?.brand;
+	return typeof icon === "string" && icon.startsWith("https://")
+		? icon
+		: undefined;
+}
+
 function legacyPricing(value: unknown): Record<string, unknown> {
 	if (!Array.isArray(value)) return {};
 	return Object.fromEntries(
@@ -109,6 +120,7 @@ function buildView(args: {
 		displayName: args.displayName,
 		author,
 		authorName: authorDisplayName(author),
+		authorLogo: authorData[author]?.logo,
 		hosting: args.hosting,
 		dataSource: args.dataSource,
 		source: args.source,
@@ -202,6 +214,7 @@ export function catalogToResolved(
 		...view,
 		author,
 		authorName: authorDisplayName(author),
+		authorLogo: authorData[author]?.logo ?? brandIcon(author, providerInfo),
 		providers: resolveModelProviders(entry.data.model_providers, providerInfo),
 	};
 }

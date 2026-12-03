@@ -83,6 +83,11 @@ export interface ModelView {
 	author: string;
 	/** Author display name, e.g. `Meta` / `OpenAI`. */
 	authorName: string;
+	/**
+	 * Author logo URL: the `authorData` logo, else the provider catalog's brand
+	 * icon. `undefined` shows a letter tile.
+	 */
+	authorLogo?: string;
 	/** "hosted" (Cloudflare) | "proxied" (third-party). */
 	hosting: "hosted" | "proxied";
 	dataSource: "catalog" | "legacy";
