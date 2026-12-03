@@ -79,15 +79,15 @@ export interface ModelView {
 	shortName: string;
 	/** Human-readable name. */
 	displayName: string;
-	/** Author org id, e.g. `meta` / `openai`. */
-	author: string;
-	/** Author display name, e.g. `Meta` / `OpenAI`. */
-	authorName: string;
 	/**
-	 * Author logo URL: the `authorData` logo, else the provider catalog's brand
-	 * icon. `undefined` shows a letter tile.
+	 * Author ID: the provider catalog ID when the model ID's author segment
+	 * matches a provider ID or alias (`z-ai` → `zai`), else that segment.
 	 */
-	authorLogo?: string;
+	author: string;
+	/** Author display name from the provider catalog, else `author`. */
+	authorName: string;
+	/** Provider catalog brand icons. `null` shows a letter tile. */
+	authorLogo: { light: string; dark: string } | null;
 	/** "hosted" (Cloudflare) | "proxied" (third-party). */
 	hosting: "hosted" | "proxied";
 	dataSource: "catalog" | "legacy";

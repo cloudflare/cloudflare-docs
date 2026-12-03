@@ -287,7 +287,7 @@
 	},
 	{
 		"id": "huggingface",
-		"name": "Huggingface",
+		"name": "Hugging Face",
 		"aliases": [],
 		"website_url": "https://huggingface.co/",
 		"description": "Hugging Face hosts open machine learning models and datasets and provides tools and services for AI development.",
@@ -872,7 +872,7 @@
 	},
 	{
 		"id": "zai",
-		"name": "Zai",
+		"name": "Z.ai",
 		"aliases": ["zai-org", "z-ai"],
 		"website_url": "https://z.ai/",
 		"description": "Z.ai develops GLM family AI models and related conversational and agent products.",

@@ -100,12 +100,20 @@ const pricing = formatModelPricing(model.pricing);
 		)}
 		<div class={`flex items-center gap-3${isPinned ? " pr-9" : ""}`}>
 			{authorLogo ? (
-				<img
-					src={authorLogo}
-					alt={`${model.authorName} logo`}
-					loading="lazy"
-					class="border-border bg-card size-10 shrink-0 rounded-md border object-contain p-1 dark:bg-gray-200"
-				/>
+				<>
+					<img
+						src={authorLogo.light}
+						alt={`${model.authorName} logo`}
+						loading="lazy"
+						class="border-border bg-card size-10 shrink-0 rounded-md border object-contain p-1.5 dark:hidden"
+					/>
+					<img
+						src={authorLogo.dark}
+						alt={`${model.authorName} logo`}
+						loading="lazy"
+						class="border-border bg-card hidden size-10 shrink-0 rounded-md border object-contain p-1.5 dark:block"
+					/>
+				</>
 			) : (
 				<span
 					aria-hidden="true"

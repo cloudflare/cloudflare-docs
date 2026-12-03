@@ -14,6 +14,7 @@ const model: ModelCardData = {
 	shortName: "verylongmodelnamethatmustwrapwithouttruncation",
 	author: "fixture-author",
 	authorName: "Fixture Author",
+	authorLogo: null,
 	hosting: "proxied",
 	dataSource: "catalog",
 	source: 2,

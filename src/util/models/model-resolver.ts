@@ -10,7 +10,6 @@
  * data source (catalog ⇒ proxied, legacy ⇒ hosted).
  */
 import { getCollection, type CollectionEntry } from "astro:content";
-import { authorData } from "~/components/models/data";
 import type {
 	ModelBanner,
 	ModelCardData,
@@ -21,6 +20,7 @@ import { getModelAuthor } from "./model-helpers";
 import { CAPABILITY_PROPERTIES } from "./model-properties";
 import {
 	indexProviderInfo,
+	providerIcon,
 	resolveModelProviders,
 	type ProviderInfo,
 } from "./model-providers";
@@ -30,37 +30,23 @@ export type CatalogEntry = CollectionEntry<"catalog-models">;
 
 const isTrue = (v: unknown): boolean => v === true || v === "true";
 
-/** Display name from the author table, falling back to the raw id. */
-const authorDisplayName = (author: string): string =>
-	authorData[author]?.name ?? author;
-
 /**
- * The `authorData` key for a catalog author. The catalog can use an ID that
- * `authorData` does not have, such as `z-ai` for `zai`, so this also tries the
- * matching provider's ID and aliases. Returns the author unchanged when
- * nothing matches.
+ * Author ID, name, and logo from the provider catalog. The model ID's author
+ * segment can be a provider alias (`z-ai`, `zai-org`), so models from one
+ * provider share one ID and name. Authors not in the catalog keep their
+ * segment as the ID and name, with no logo.
  */
 function resolveAuthor(
-	author: string,
+	modelName: string,
 	providerInfo: Map<string, ProviderInfo>,
-): string {
-	if (authorData[author]) return author;
-	const provider = providerInfo.get(author.toLowerCase());
-	if (!provider) return author;
-	return (
-		[provider.id, ...provider.aliases].find((key) => authorData[key]) ?? author
-	);
-}
-
-/** The provider catalog's brand icon for an author, if it is an HTTPS URL. */
-function brandIcon(
-	author: string,
-	providerInfo: Map<string, ProviderInfo>,
-): string | undefined {
-	const icon = providerInfo.get(author.toLowerCase())?.icons?.brand;
-	return typeof icon === "string" && icon.startsWith("https://")
-		? icon
-		: undefined;
+): Pick<ModelView, "author" | "authorName" | "authorLogo"> {
+	const segment = getModelAuthor(modelName);
+	const provider = providerInfo.get(segment.toLowerCase());
+	return {
+		author: provider?.id ?? segment,
+		authorName: provider?.name ?? segment,
+		authorLogo: providerIcon(provider),
+	};
 }
 
 function legacyPricing(value: unknown): Record<string, unknown> {
@@ -106,8 +92,8 @@ function buildView(args: {
 	examples?: ModelExample[];
 	banner?: ModelBanner | null;
 	digest?: number | string;
+	providerInfo: Map<string, ProviderInfo>;
 }): ModelView {
-	const author = getModelAuthor(args.name);
 	const capabilities = args.propertiesList
 		.filter((p) => p.property_id in CAPABILITY_PROPERTIES && p.value === "true")
 		.map((p) => CAPABILITY_PROPERTIES[p.property_id].label);
@@ -118,9 +104,7 @@ function buildView(args: {
 		slug: args.slug,
 		shortName: args.name.split("/").at(-1) ?? args.name,
 		displayName: args.displayName,
-		author,
-		authorName: authorDisplayName(author),
-		authorLogo: authorData[author]?.logo,
+		...resolveAuthor(args.name, args.providerInfo),
 		hosting: args.hosting,
 		dataSource: args.dataSource,
 		source: args.source,
@@ -207,20 +191,20 @@ export function catalogToResolved(
 		examples: (model.examples as ModelExample[] | undefined) ?? [],
 		banner: (model.banner as ModelBanner | null | undefined) ?? null,
 		digest: entry.digest,
+		providerInfo,
 	});
-	const author = resolveAuthor(view.author, providerInfo);
 
 	return {
 		...view,
-		author,
-		authorName: authorDisplayName(author),
-		authorLogo: authorData[author]?.logo ?? brandIcon(author, providerInfo),
 		providers: resolveModelProviders(entry.data.model_providers, providerInfo),
 	};
 }
 
 /** Legacy row → `ModelView`. Flattens the `properties[]` array into a map/list. */
-export function legacyToResolved(entry: LegacyEntry): ModelView {
+export function legacyToResolved(
+	entry: LegacyEntry,
+	providerInfo: Map<string, ProviderInfo> = new Map(),
+): ModelView {
 	const d = entry.data as Record<string, any>;
 
 	const properties: Record<string, unknown> = {};
@@ -256,6 +240,7 @@ export function legacyToResolved(entry: LegacyEntry): ModelView {
 		},
 		createdAt: typeof d.created_at === "string" ? d.created_at : undefined,
 		digest: entry.digest,
+		providerInfo,
 	});
 }
 
@@ -283,7 +268,7 @@ async function loadModels(): Promise<{
 
 	const legacy = legacyModels
 		.filter((entry) => !catalogBySlug.has(entry.data.name))
-		.map(legacyToResolved);
+		.map((entry) => legacyToResolved(entry, providerInfo));
 
 	return { catalog, legacy };
 }

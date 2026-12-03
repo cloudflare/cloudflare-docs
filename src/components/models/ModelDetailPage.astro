@@ -286,11 +286,18 @@ const headings: MarkdownHeading[] = [
 	<div slot="page-title">
 		<div class="not-prose mt-6 flex items-center gap-4">
 			{authorLogo ? (
-				<img
-					class="bg-card h-14 w-14 shrink-0 rounded-sm object-contain dark:bg-gray-200 dark:p-1"
-					src={authorLogo}
-					alt={`${authorName} logo`}
-				/>
+				<>
+					<img
+						class="border-border bg-card h-14 w-14 shrink-0 rounded-md border object-contain p-2 dark:hidden"
+						src={authorLogo.light}
+						alt={`${authorName} logo`}
+					/>
+					<img
+						class="border-border bg-card hidden h-14 w-14 shrink-0 rounded-md border object-contain p-2 dark:block"
+						src={authorLogo.dark}
+						alt={`${authorName} logo`}
+					/>
+				</>
 			) : (
 				<span
 					aria-hidden="true"

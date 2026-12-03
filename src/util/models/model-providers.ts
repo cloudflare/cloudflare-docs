@@ -60,6 +60,18 @@ export interface ProviderInfo {
 const isHttpUrl = (value: unknown): value is string =>
 	typeof value === "string" && /^https?:\/\//i.test(value);
 
+/**
+ * The provider's brand icons for light and dark themes. The dark icon falls
+ * back to the light one. `null` when the provider has no HTTP(S) icon.
+ */
+export function providerIcon(
+	provider: ProviderInfo | undefined,
+): { light: string; dark: string } | null {
+	const light = provider?.icons?.brand;
+	const dark = provider?.icons?.brand_dark ?? light;
+	return isHttpUrl(light) && isHttpUrl(dark) ? { light, dark } : null;
+}
+
 /** Indexes the provider catalog by ID and alias, in lowercase. */
 export function indexProviderInfo(
 	providers: ProviderInfo[],
@@ -95,13 +107,11 @@ export function resolveModelProviders(
 		seen.add(signature);
 
 		const match = info.get(entry.provider.toLowerCase());
-		const light = match?.icons?.brand;
-		const dark = match?.icons?.brand_dark ?? light;
 		providers.push({
 			id: entry.provider,
 			name: match?.name ?? entry.provider,
 			websiteUrl: isHttpUrl(match?.website_url) ? match.website_url : null,
-			icon: isHttpUrl(light) && isHttpUrl(dark) ? { light, dark } : null,
+			icon: providerIcon(match),
 			rateGroups,
 		});
 	}
