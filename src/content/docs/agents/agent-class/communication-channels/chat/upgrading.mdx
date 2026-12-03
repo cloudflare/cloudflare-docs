@@ -190,9 +190,7 @@ Remove the import, or use the hook or option on `AIChatAgent` or Think that does
 
 ## The current AI SDK 7.x releases
 
-`AIChatAgent` and the React hooks pass their test suites on `ai` 7.0.187 and `@ai-sdk/react` 4.0.192, the newest releases when this was measured, with one exception.
-
-After a reconnect finds nothing to resume, `useAgentChat` reports `ready` for a reply that failed, where it should stay `error`, and for a message that is sent while that check ends, where it should be `submitted`. Its status also differs when the resume check is never answered.
+`AIChatAgent` and the React hooks pass their test suites on `ai` 7.0.187 and `@ai-sdk/react` 4.0.192, the newest releases when this was measured.
 
 ## Rolling back
 
