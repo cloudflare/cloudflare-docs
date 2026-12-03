@@ -83,11 +83,11 @@ The same holds when the upgrade itself lands in the middle of a reply. Think kee
 
 `saveMessages()` and `continueLastTurn()` resolve when recovery has finished the turn, with how it ended. Code that handled an early result with `reason: "interrupted"` by waiting for the reply itself can drop that wait.
 
-## A tool call that a restart cut off is not run again
+## A tool that is safe to repeat can run again after a restart
 
-If the Durable Object restarts while a server tool is running, Think does not run that tool a second time when the turn recovers. The model is told the call was interrupted and may or may not have taken effect, and it decides what to do next. A payment or an email cannot happen twice without the model knowing.
+If the Durable Object restarts while a server tool is running, Think does not run that tool a second time when the turn recovers. The call is stored as an error, the model is told the call was interrupted and may or may not have taken effect, and it decides what to do next. A payment or an email cannot happen twice without the model knowing. This is the same as in 0.24.
 
-A tool that is safe to repeat, such as a read or an idempotent write, can opt back in with `recovery: "rerun"`:
+New in this release: a tool that is safe to repeat, such as a read or an idempotent write, can opt in to running again with `recovery: "rerun"`:
 
 <TypeScriptExample>
 
@@ -122,7 +122,7 @@ export class MyAgent extends Think<Env> {
 
 </TypeScriptExample>
 
-Go through your tools once and mark the ones that only read.
+You do not have to change anything. Mark the tools that only read if you want their calls to finish after a restart.
 
 A related fix: a tool that finishes after the browser tab that started the turn has closed keeps its result. If your code read an interrupted-call error on such a call as "the tool did not run", it now gets the tool's output.
 
