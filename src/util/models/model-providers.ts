@@ -122,7 +122,7 @@ export interface ProviderTableRow {
 }
 
 export interface ProviderTable {
-	/** Token columns that at least one provider has a rate for. */
+	/** Token columns that at least one provider has a rate for. Prices are per 1M tokens. */
 	columns: { key: string; label: string }[];
 	rows: ProviderTableRow[];
 	hasOther: boolean;
@@ -164,7 +164,7 @@ export function buildProviderTable(providers: ModelProvider[]): ProviderTable {
 	return {
 		columns: TOKEN_COLUMNS.filter((c) => used.has(c.key)).map((c) => ({
 			key: c.key,
-			label: `${c.label} (per 1M tokens)`,
+			label: c.label,
 		})),
 		rows,
 		hasOther: rows.some((row) => row.other.length > 0),

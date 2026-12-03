@@ -20,7 +20,7 @@ const otherHeader = table.columns.length > 0 ? "Other pricing" : "Pricing";
 <AnchorHeading depth={2} title="Providers" slug="providers" />
 <p>
 	These providers serve this model, in order of preference. To choose providers
-	for a request, use the provider ID with
+	for a request, use the provider ID with{" "}
 	<a href="/ai-gateway/features/routing/multi-provider-routing/">
 		multi-provider routing
 	</a>
@@ -30,6 +30,7 @@ const otherHeader = table.columns.length > 0 ? "Other pricing" : "Pricing";
 	<thead>
 		<tr>
 			<th>Provider</th>
+			<th>ID</th>
 			{table.columns.map((column) => (
 				<th>{column.label}</th>
 			))}
@@ -40,7 +41,7 @@ const otherHeader = table.columns.length > 0 ? "Other pricing" : "Pricing";
 		{table.rows.map((row) => (
 			<tr>
 				<td>
-					<span class="flex items-center gap-2">
+					<span class="flex items-center gap-2 whitespace-nowrap">
 						{row.provider.icon && (
 							<Fragment>
 								<img
@@ -66,7 +67,11 @@ const otherHeader = table.columns.length > 0 ? "Other pricing" : "Pricing";
 							<span>{row.provider.name}</span>
 						)}
 					</span>
-					<code>{row.provider.id}</code>
+				</td>
+				<td>
+					<span class="text-sm whitespace-nowrap">
+						<code>{row.provider.id}</code>
+					</span>
 				</td>
 				{table.columns.map((column) => (
 					<td>
@@ -100,4 +105,9 @@ const otherHeader = table.columns.length > 0 ? "Other pricing" : "Pricing";
 		))}
 	</tbody>
 </table>
+{table.columns.length > 0 && (
+	<p class="text-muted-foreground mt-3 text-sm">
+		Token prices are in USD per 1M tokens.
+	</p>
+)}
 {!table.hasPrices && <p>Providers have not published prices for this model.</p>}
