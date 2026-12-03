@@ -10,7 +10,7 @@ sidebar:
   order: 2
 ---
 
-import { Tabs, TabItem, Render, Steps } from "~/components";
+import { Render, Steps, TabItem, Tabs } from "~/components";
 
 Cloudflare One integrates with any identity provider that supports SAML 2.0. If your identity provider is not listed in the integration list of login methods in Cloudflare One, it can be configured using SAML 2.0 (or OpenID if OIDC based). Generic SAML can also be used if you would like to pass additional SAML headers or claims for an IdP in the integration list.
 
@@ -63,6 +63,44 @@ To download the SAML metadata file, copy-paste the metadata endpoint into a web 
 7. (Optional) Under **Optional configurations**, configure [additional SAML options](#optional-configurations).
 8. Select **Save**.
 
+</Steps>
+
+</TabItem> <TabItem label="Cloudflare CLI (cf)">
+
+Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Access: Organizations, Identity Providers, and Groups Write** permission.
+
+<Steps>
+1. Create a JSON file with the values that you obtained from your identity provider:
+
+   ```json title="saml-idp.json"
+   {
+   	"name": "Generic SAML example",
+   	"type": "saml",
+   	"config": {
+   		"sso_target_url": "https://idp.example.com/sso/saml",
+   		"issuer_url": "https://idp.example.com",
+   		"idp_public_certs": [
+   			"-----BEGIN CERTIFICATE-----\n<CERTIFICATE>\n-----END CERTIFICATE-----"
+   		],
+   		"sign_request": false,
+   		"email_attribute_name": "email",
+   		"attributes": ["employeeID", "groups"]
+   	}
+   }
+   ```
+
+   - `sso_target_url`: The **Single Sign on URL** from your identity provider.
+   - `issuer_url`: The **IdP Entity ID or Issuer URL** from your identity provider.
+   - `idp_public_certs`: The **Signing certificate** from your identity provider, in PEM format with line breaks escaped as `\n`. To [fetch certificates from IdP metadata](#discover-idp-signing-certificates) instead, replace `idp_public_certs` with `"metadata_url": "<METADATA_URL>"`.
+   - `sign_request`, `email_attribute_name`, `attributes`: (Optional) Refer to [Optional configurations](#optional-configurations).
+
+2. Add the identity provider with [`cf zero-trust identity-providers create`](/cloudflare-one/integrations/identity-providers/cli-commands/#cf-zero-trust-identity-providers-create):
+
+   ```sh
+   cf zero-trust identity-providers create --body @saml-idp.json
+   ```
+
+3. Note the `id` in the output. To enable SCIM, refer to [Synchronize users and groups](#synchronize-users-and-groups).
 </Steps>
 
 </TabItem> <TabItem label="Terraform (v5)">
@@ -196,12 +234,38 @@ SAML assertion encryption is separate from [signed AuthN requests](/cloudflare-o
 
 To turn on SAML assertion encryption:
 
+<Tabs syncKey="dashPlusAPI"> <TabItem label="Dashboard">
+
+<Steps>
 1. In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Zero Trust** > **Integrations** > **Identity providers**.
 2. Select your SAML identity provider and select **Edit**.
 3. Under **SAML encryption**, turn on the **Enable SAML encryption** toggle. Access will automatically generate an encryption certificate.
 4. Copy the displayed certificate (in PEM format) or the certificate set ID.
 5. In your identity provider, upload the Cloudflare encryption certificate and turn on assertion encryption. Refer to your IdP documentation for the exact configuration steps.
 6. Select **Save**.
+</Steps>
+
+</TabItem> <TabItem label="Cloudflare CLI (cf)">
+
+<Steps>
+1. Find the ID of your SAML identity provider:
+
+   ```sh
+   cf zero-trust identity-providers list
+   ```
+
+2. Generate the encryption certificate with [`cf zero-trust identity-providers saml-certificate create`](/cloudflare-one/integrations/identity-providers/cli-commands/#cf-zero-trust-identity-providers-saml-certificate-create):
+
+   ```sh
+   cf zero-trust identity-providers saml-certificate create <IDP_ID>
+   ```
+
+   The output includes the certificate set ID (`uid`) and the certificate in PEM format (`current_certificate.public_certificate`). If the identity provider already has an encryption certificate, the command returns the existing certificate.
+
+3. In your identity provider, upload the Cloudflare encryption certificate and turn on assertion encryption. Refer to your IdP documentation for the exact configuration steps.
+</Steps>
+
+</TabItem> </Tabs>
 
 After you turn on encryption, Access will reject any unencrypted assertions from the configured IdP. If you turn off encryption, Access will reject any encrypted assertions until encryption is turned back on.
 
@@ -228,10 +292,40 @@ Encryption certificates are valid for one year. Thirty days before a certificate
 
 To manually rotate a certificate:
 
+<Tabs syncKey="dashPlusAPI"> <TabItem label="Dashboard">
+
+<Steps>
 1. In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Zero Trust** > **Integrations** > **Identity providers**.
 2. Select your SAML identity provider and select **Edit**.
 3. Under **SAML encryption**, select **Rotate certificate**.
 4. Upload the new certificate to your identity provider.
+</Steps>
+
+</TabItem> <TabItem label="Cloudflare CLI (cf)">
+
+<Steps>
+1. Get the certificate set ID of your SAML identity provider from the `saml_certificate_set_id` field:
+
+   ```sh
+   cf zero-trust identity-providers get <IDP_ID>
+   ```
+
+2. Rotate the certificate with [`cf zero-trust access saml-encryption-certificates rotate`](/cloudflare-one/access-controls/cli-commands/#cf-zero-trust-access-saml-encryption-certificates-rotate):
+
+   ```sh
+   cf zero-trust access saml-encryption-certificates rotate <CERTIFICATE_SET_ID>
+   ```
+
+3. Get the new certificate from the `current_certificate.public_certificate` field:
+
+   ```sh
+   cf zero-trust access saml-encryption-certificates get <CERTIFICATE_SET_ID>
+   ```
+
+4. Upload the new certificate to your identity provider.
+</Steps>
+
+</TabItem> </Tabs>
 
 :::caution
 If you rotate again before updating your IdP with the current certificate, the previous certificate will be immediately invalidated. This may break authentication for users whose IdP is still encrypting assertions with the old certificate.

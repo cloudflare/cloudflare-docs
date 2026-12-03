@@ -12,6 +12,8 @@ tags:
   - Microsoft Entra ID
 ---
 
+import { Steps, TabItem, Tabs } from "~/components";
+
 With [Conditional Access](https://learn.microsoft.com/entra/identity/conditional-access/overview) in Microsoft Entra ID (formerly Azure Active Directory), administrators can enforce policies on applications and users directly in Entra ID. Conditional Access has a set of checks that are specialized to Windows and are often preferred by organizations with Windows power users.
 
 ## Before you begin
@@ -62,12 +64,49 @@ Once the base IdP integration is tested and working, grant permission for Cloudf
 
 To import your Conditional Access policies into Cloudflare Access:
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
+<Steps>
 1. In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Zero Trust** > **Access controls** > **Access settings**.
 2. In **Manage your App Launcher**, select **Manage**.
 3. Choose **Login methods**.
 4. Find your Microsoft Entra ID integration and select **Edit**.
 5. Enable **Azure AD Policy Sync**.
 6. Select **Save**.
+</Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Access: Organizations, Identity Providers, and Groups Write** permission.
+
+<Steps>
+1. Find the ID of your Microsoft Entra ID integration (`"type": "azureAD"`):
+
+   ```sh
+   cf zero-trust identity-providers list
+   ```
+
+2. Save the current configuration of the identity provider to a file:
+
+   ```sh
+   cf zero-trust identity-providers get <IDP_ID> > entra-id.json
+   ```
+
+3. In `entra-id.json`, set `config.conditional_access_enabled` to `true`. Keep all other fields from the `get` output.
+
+4. Update the identity provider with [`cf zero-trust identity-providers update`](/cloudflare-one/integrations/identity-providers/cli-commands/#cf-zero-trust-identity-providers-update):
+
+   ```sh
+   cf zero-trust identity-providers update <IDP_ID> --body @entra-id.json
+   ```
+
+   Access validates the Conditional Access configuration with Entra ID when you save. If the update returns `conditional_access_invalid_config`, check the [API permission](#add-api-permission-in-entra-id) that you added in Entra ID.
+</Steps>
+
+</TabItem>
+</Tabs>
 
 ## Create an Access application
 
