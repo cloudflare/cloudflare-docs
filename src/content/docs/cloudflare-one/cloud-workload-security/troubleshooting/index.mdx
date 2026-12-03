@@ -339,6 +339,8 @@ Confirm that the resource saves and reloads successfully. For a policy change, a
 
 The configuration in Get started uses JSON logging at `INFO`. Read records from the proxy process that handled the request. Use the timestamp and `cws.request_id`, when present, to relate records.
 
+If you run the systemd service from the `cws-proxy` package, version 0.2.0 or later, read records from `/var/log/cws-proxy/cws-proxy.log`. Refer to [Package service logs](/cloudflare-one/cloud-workload-security/configuration/#package-service-logs).
+
 For evaluated HTTP requests, inspect these events and fields:
 
 | Event or field              | What it tells you                                                                                                  |

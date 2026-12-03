@@ -119,6 +119,25 @@ logging:
 
 For log events, decision fields, and redaction guidance, refer to [Read proxy logs](/cloudflare-one/cloud-workload-security/troubleshooting/#read-proxy-logs).
 
+### Package service logs
+
+Starting in `cws-proxy` 0.2.0, the systemd service installed by the DEB and RPM packages writes its logs to files instead of the systemd journal:
+
+| File                                   | Content                                                                                      |
+| -------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `/var/log/cws-proxy/cws-proxy.log`     | Standard output. Contains the proxy's log records, including request decisions.              |
+| `/var/log/cws-proxy/cws-proxy.err.log` | Standard error. Contains startup output and errors written before structured logging starts. |
+
+The files belong to the `cws-proxy` user and group. Read them as `root` or as a member of the `cws-proxy` group:
+
+```sh
+sudo tail -f /var/log/cws-proxy/cws-proxy.log
+```
+
+The package installs a logrotate policy at `/etc/logrotate.d/cws-proxy`. It rotates non-empty log files daily on the host's logrotate schedule and keeps 14 compressed archives. To change rotation or retention, edit that file. Package upgrades preserve your changes.
+
+A proxy that you start from a terminal or another process manager writes logs to that process's standard output and standard error.
+
 ## TLS certificates and trust
 
 The `proxy.tls_interception` object requires all three settings:
