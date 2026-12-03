@@ -151,9 +151,9 @@ When recovery gives up on a turn, `onChatResponse` is called once with `status: 
 
 ## How a request ends for a tab
 
-- A request whose `onChatMessage` returns no response ends with `outcome: "skipped"`.
-- A request that a clear reaches while it waits ends with `outcome: "skipped"`.
-- A clear that reaches a streaming reply ends it with `outcome: "aborted"` and keeps nothing of the reply.
+A request whose `onChatMessage` returns no response ends with `outcome: "skipped"`.
+
+A clear ends requests as it did in 0.12: a reply that is streaming ends with `outcome: "aborted"` and nothing of it is kept, and a request that is waiting behind it ends with `outcome: "skipped"`.
 
 ## A continued reply ends its request in a user message
 
