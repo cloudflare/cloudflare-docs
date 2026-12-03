@@ -46,6 +46,19 @@ To generate a new Cloudflare root certificate for your Zero Trust organization:
 5. Select **Generate certificate**.
 
 </TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Zero Trust Write** permission.
+
+Generate the certificate with [`cf zero-trust gateway certificates create`](/cloudflare-one/traffic-controls/cli-commands/#cf-zero-trust-gateway-certificates-create):
+
+```sh
+cf zero-trust gateway certificates create --validity-period-days 1825
+```
+
+`--validity-period-days` sets the number of days before the certificate expires, from `1` to `10950`. It defaults to `1825` (five years). The output includes the `id` and the contents of the new certificate.
+
+</TabItem>
 
 <TabItem label="API">
 
@@ -79,6 +92,17 @@ To activate your root certificate:
 4. Select **Activate**.
 
 </TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Activate the certificate with [`cf zero-trust gateway certificates activate`](/cloudflare-one/traffic-controls/cli-commands/#cf-zero-trust-gateway-certificates-activate):
+
+```sh
+cf zero-trust gateway certificates activate <CERTIFICATE_ID>
+```
+
+To find the certificate ID, run `cf zero-trust gateway certificates list`.
+
+</TabItem>
 
 <TabItem label="API">
 
@@ -101,6 +125,17 @@ Once you deploy and install your certificate, you can turn it on for use in insp
 2. Select **Certificates**.
 3. Select the certificate you want to turn on.
 4. In **Basic information**, select **Confirm and turn on certificate**.
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Turn on the certificate for inspection with [`cf zero-trust gateway configurations edit`](/cloudflare-one/traffic-controls/cli-commands/#cf-zero-trust-gateway-configurations-edit):
+
+```sh
+cf zero-trust gateway configurations edit --settings-certificate-id <CERTIFICATE_ID>
+```
+
+The certificate must have a `binding_status` of `available` before you turn it on. To check, run `cf zero-trust gateway certificates get <CERTIFICATE_ID>`.
 
 </TabItem>
 

@@ -77,6 +77,12 @@ Run the following command to create a connection from the device to Cloudflare. 
 cloudflared access tcp --hostname tcp.site.com --url localhost:9210
 ```
 
+If the [Cloudflare CLI (`cf`)](/cf/) is installed on the device, you can run the equivalent [`cf access tcp`](/cloudflare-one/access-controls/cli-commands/#cf-access-tcp) command instead. It runs `cloudflared`, so `cloudflared` must still be installed:
+
+```sh
+cf access tcp --hostname tcp.site.com --url localhost:9210
+```
+
 This command can be wrapped as a desktop shortcut so that end users do not need to use the command line.
 
 Point the client application to the selected port.

@@ -14,6 +14,8 @@ tags:
   - IPv6
 ---
 
+import { Steps, TabItem, Tabs } from "~/components";
+
 :::note
 
 Only available on Zero Trust Enterprise plans.
@@ -33,6 +35,10 @@ Make sure you have:
 
 ## Create an egress policy in Cloudflare Gateway
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
+<Steps>
 1. In [Cloudflare One](https://one.dash.cloudflare.com/), go to **Traffic policies** > **Egress policies**.
 
 2. Select **Add a policy**.
@@ -55,6 +61,35 @@ Make sure you have:
    | Primary IPv4 address | IPv6 address    |
    | -------------------- | --------------- |
    | `203.0.113.0`        | `2001:db8::/32` |
+</Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Zero Trust Write** permission.
+
+Create the egress policy with [`cf zero-trust gateway rules create`](/cloudflare-one/traffic-controls/cli-commands/#cf-zero-trust-gateway-rules-create):
+
+```sh
+cf zero-trust gateway rules create \
+  --name "Microsoft 365 egress" \
+  --enabled true \
+  --action egress \
+  --filters egress \
+  --identity 'any(identity.groups.name[*] in {"Sales and Marketing" "Retail" "U.S. Sales"})' \
+  --device-posture 'any(device_posture.checks.passed[*] in {"<POSTURE_CHECK_1_ID>"}) and any(device_posture.checks.passed[*] in {"<POSTURE_CHECK_2_ID>"})' \
+  --rule-settings-egress-ipv4 203.0.113.0 \
+  --rule-settings-egress-ipv4-fallback 0.0.0.0 \
+  --rule-settings-egress-ipv6 2001:db8::/32
+```
+
+- `--identity` and `--device-posture`: The identity and device posture conditions.
+- `--rule-settings-egress-ipv4` and `--rule-settings-egress-ipv6`: The dedicated egress IPv4 address and IPv6 range.
+- `--rule-settings-egress-ipv4-fallback`: Required. The IPv4 address to use if the primary IPv4 address fails. Use another dedicated IPv4 address, or `0.0.0.0` to use Cloudflare's shared egress IPs.
+- `--enabled true`: Turns on the policy. `cf` creates policies turned off unless you pass this flag.
+
+</TabItem>
+</Tabs>
 
 ## Create a named IP range location in Microsoft Entra ID
 

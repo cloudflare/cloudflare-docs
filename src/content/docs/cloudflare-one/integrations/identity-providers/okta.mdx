@@ -9,7 +9,7 @@ tags:
 description: Integrate Okta as an identity provider for Cloudflare One.
 ---
 
-import { Render } from "~/components";
+import { Render, Steps, TabItem, Tabs } from "~/components";
 
 Okta provides cloud software that helps companies manage and secure user authentication to modern applications, and helps developers build identity controls into applications, website web services, and devices. You can integrate Okta with Cloudflare One and build rules based on user identity and group membership. Cloudflare One supports Okta integrations using either the OIDC (default) or [SAML](/cloudflare-one/integrations/identity-providers/okta-saml/) protocol.
 
@@ -90,7 +90,49 @@ To set up the Okta integration using the Okta Integration Network (OIN) App Cata
 
     ![Finding your Client credentials in Okta](~/assets/images/cloudflare-one/identity/okta/okta-3.png)
 
+<Tabs syncKey="dashPlusAPI"> <TabItem label="Dashboard">
+
 <Render file="access/okta-zt-steps" product="cloudflare-one" />
+
+</TabItem> <TabItem label="Cloudflare CLI (cf)">
+
+Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Access: Organizations, Identity Providers, and Groups Write** permission.
+
+<Steps>
+1. Create a JSON file with the values that you copied from Okta:
+
+   ```json title="okta-idp.json"
+   {
+   	"name": "Okta",
+   	"type": "okta",
+   	"config": {
+   		"client_id": "<CLIENT_ID>",
+   		"client_secret": "<CLIENT_SECRET>",
+   		"okta_account": "https://my-company.okta.com"
+   	}
+   }
+   ```
+
+   - `client_id` and `client_secret`: Your Okta client ID and client secret.
+   - `okta_account`: Your [Okta domain](https://developer.okta.com/docs/guides/find-your-domain/main/), for example `https://my-company.okta.com`.
+   - `authorization_server_id`: (Optional) The ID of your Okta [custom authorization server](https://developer.okta.com/docs/guides/customize-authz-server/main/). Required to use [custom OIDC claims](/cloudflare-one/integrations/identity-providers/generic-oidc/#custom-oidc-claims).
+   - `claims`: (Optional) A list of custom OIDC claims to add to your users' identity.
+   - `pkce_enabled`: (Optional) Set to `true` to perform [Proof Key for Code Exchange (PKCE)](https://www.oauth.com/oauth2-servers/pkce/) on all login attempts.
+
+2. Add the identity provider with [`cf zero-trust identity-providers create`](/cloudflare-one/integrations/identity-providers/cli-commands/#cf-zero-trust-identity-providers-create):
+
+   ```sh
+   cf zero-trust identity-providers create --body @okta-idp.json
+   ```
+
+3. Note the `id` in the output. To [test](/cloudflare-one/integrations/identity-providers/#test-idps-in-cloudflare-one) that your connection is working, select **Test** next to the identity provider in the dashboard.
+</Steps>
+
+:::note
+`cf` does not yet support adding the optional Okta API token for tenants with more than 100 groups. Add the API token in the dashboard.
+:::
+
+</TabItem> </Tabs>
 
 ## Synchronize users and groups
 

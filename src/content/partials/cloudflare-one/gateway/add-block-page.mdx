@@ -15,4 +15,25 @@ import { Markdown } from "~/components";
 5. (Optional) If your account-level block page setting uses a custom Gateway block page, you can turn on **Add an additional message to your custom block page when traffic matches this policy** to add a custom message to your custom block page when traffic is blocked by this policy. This option will replace the **Message** field.
 6. Select **Save policy**.
 
+To set the block behavior with the [Cloudflare CLI (`cf`)](/cf/get-started/), pass these flags to [`cf zero-trust gateway rules create`](/cloudflare-one/traffic-controls/cli-commands/#cf-zero-trust-gateway-rules-create):
+
+- `--rule-settings-block-page-target-uri`: The URL to redirect blocked users to. Add `--rule-settings-block-page-include-context true` to pass context information as query parameters.
+- `--rule-settings-block-reason`: An additional message to show on your custom block page.
+- `--rule-settings-block-page-enabled true`: Required for DNS policies to modify the block behavior. HTTP policies ignore this flag.
+
+For example, to redirect users blocked by a DNS policy:
+
+```sh
+cf zero-trust gateway rules create \
+  --name "Block example.com" \
+  --action block \
+  --filters dns \
+  --traffic 'any(dns.domains[*] == "example.com")' \
+  --rule-settings-block-page-enabled true \
+  --rule-settings-block-page-target-uri https://blocked.example.com \
+  --enabled true
+```
+
+To change an existing policy, use `cf zero-trust gateway rules update`. This command replaces the whole policy, so include all of its existing settings.
+
 Depending on your settings, Gateway will display a block page in your users' browsers or redirect them to a specified URL when they are blocked by this policy.

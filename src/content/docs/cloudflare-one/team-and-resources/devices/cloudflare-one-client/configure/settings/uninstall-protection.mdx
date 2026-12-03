@@ -130,6 +130,33 @@ The device must receive the updated profile before uninstall protection takes ef
 5. Select **Generate code**.
 6. Copy the 7-digit code and share it with the user.
 
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with at least **Zero Trust Read** permission.
+
+<Steps>
+1. Find the device ID:
+
+   ```sh
+   cf zero-trust devices list --search "<DEVICE_NAME>"
+   ```
+
+2. Generate the code with [`cf zero-trust devices override-codes create`](/cloudflare-one/team-and-resources/devices/cli-commands/#cf-zero-trust-devices-override-codes-create):
+
+   ```sh
+   cf zero-trust devices override-codes create \
+     --type uninstall_protection \
+     --scope device \
+     --device-id <DEVICE_ID> \
+     --duration-hours 4
+   ```
+
+   Set `--duration-hours` to a value from `1` to `24`.
+
+3. Copy the 7-digit `code` from the output and share it with the user.
+</Steps>
+
 </TabItem> <TabItem label="API">
 
 Send a `POST` request to the [Devices API](/api/resources/zero_trust/subresources/devices/subresources/override_codes/methods/create/). Set `scope` to `device` and set `device_id` to the device ID. Set `duration_hours` to a value from `1` to `24`. The [API token](/fundamentals/api/get-started/create-token/) needs at least `Zero Trust Read` permissions:
@@ -173,6 +200,20 @@ A device-specific uninstall code only works on the device it was generated for.
 3. In **Duration (hours)**, enter how long the token is valid, from `1` to `24` hours.
 4. Select **Generate token**.
 5. Copy the token.
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Generate the token with `cf zero-trust devices override-codes create`. Set `--scope` to `account` and do not pass `--device-id`:
+
+```sh
+cf zero-trust devices override-codes create \
+  --type uninstall_protection \
+  --scope account \
+  --duration-hours 4
+```
+
+Set `--duration-hours` to a value from `1` to `24`. The `code` field in the output contains the account-wide uninstall token.
 
 </TabItem> <TabItem label="API">
 

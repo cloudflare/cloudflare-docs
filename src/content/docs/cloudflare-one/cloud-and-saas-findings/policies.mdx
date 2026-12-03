@@ -45,6 +45,7 @@ When you create a policy with the API or Terraform, you reference other objects 
 
 <Tabs syncKey="dashPlusAPI"> <TabItem label="Dashboard">
 
+<Steps>
 1. In [Cloudflare One](https://one.dash.cloudflare.com), go to **Cloud & SaaS findings** > **Policies**.
 2. Select **Create a policy**.
 3. Under **Basic information**, enter a **Policy name**. Optionally, enter a **Description**.
@@ -56,6 +57,40 @@ When you create a policy with the API or Terraform, you reference other objects 
    - **Send webhooks** to send a notification to one or more webhook destinations.
 8. Under **Status**, turn on **Enable policy**.
 9. Select **Create policy**.
+</Steps>
+
+</TabItem> <TabItem label="Cloudflare CLI (cf)">
+
+Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **CASB Write** permission.
+
+<Steps>
+1. Find the [IDs for the policy](#find-the-ids-for-a-policy):
+
+   ```sh
+   cf zero-trust casb finding-types list --search "<FINDING_TYPE_NAME>"
+   cf zero-trust casb finding-types remediation-types list --finding-type-id <FINDING_TYPE_ID>
+   cf zero-trust casb webhooks list
+   ```
+
+2. Create the policy with [`cf zero-trust casb policies create`](/cloudflare-one/cloud-and-saas-findings/cli-commands/#cf-zero-trust-casb-policies-create):
+
+   ```sh
+   cf zero-trust casb policies create \
+     --display-name "Auto-remediate public files" \
+     --description "Remove public access and notify the SIEM" \
+     --enabled true \
+     --applies-to-all-integrations true \
+     --finding-type-id <FINDING_TYPE_ID> \
+     --actions-remediation-types '[{"remediation_type_id":"<REMEDIATION_TYPE_ID>"}]' \
+     --actions-webhook-configs '[{"webhook_config_id":"<WEBHOOK_ID>"}]'
+   ```
+
+   - `--applies-to-all-integrations`: Set to `false` and add `--integration-ids <INTEGRATION_ID_1> <INTEGRATION_ID_2>` to limit the policy to specific integrations. Required.
+   - `--actions-remediation-types`: **Run Remediation**. A policy can include at most one remediation.
+   - `--actions-webhook-configs`: **Send webhooks**.
+
+   A policy must include at least one action. To create the policy turned off, set `--enabled false`.
+</Steps>
 
 </TabItem> <TabItem label="API">
 
@@ -175,14 +210,47 @@ When a policy sends a webhook, the payload uses the same format as a webhook sen
 
 <Tabs syncKey="dashPlusAPI"> <TabItem label="Dashboard">
 
+<Steps>
 1. In [Cloudflare One](https://one.dash.cloudflare.com), go to **Cloud & SaaS findings** > **Policies**.
 2. Select the policy to update.
 3. Modify the policy's basic information, trigger, or actions.
 4. Select **Save changes**.
+</Steps>
 
 To turn a policy on or off, use the **Enable policy** toggle under **Status**. Each policy displays its status as **Enabled** or **Disabled** in the policy list. A disabled policy stops matching new finding instances until you turn it on again.
 
 To delete a policy, open the policy and select **Delete**.
+
+</TabItem> <TabItem label="Cloudflare CLI (cf)">
+
+[`cf zero-trust casb policies update`](/cloudflare-one/cloud-and-saas-findings/cli-commands/#cf-zero-trust-casb-policies-update) replaces the whole policy, so you must pass the policy's current settings along with your changes.
+
+<Steps>
+1. Get the current settings of the policy:
+
+   ```sh
+   cf zero-trust casb policies get <POLICY_ID>
+   ```
+
+2. Update the policy with the same `display_name`, `description`, `applies_to_all_integrations`, and actions. For example, to turn the policy off:
+
+   ```sh
+   cf zero-trust casb policies update <POLICY_ID> \
+     --display-name "Auto-remediate public files" \
+     --description "Remove public access and notify the SIEM" \
+     --enabled false \
+     --applies-to-all-integrations true \
+     --actions-webhook-configs '[{"webhook_config_id":"<WEBHOOK_ID>"}]'
+   ```
+
+   If you omit `--description`, the description is cleared. You cannot change a policy's finding type.
+</Steps>
+
+To delete a policy, run [`cf zero-trust casb policies delete`](/cloudflare-one/cloud-and-saas-findings/cli-commands/#cf-zero-trust-casb-policies-delete):
+
+```sh
+cf zero-trust casb policies delete <POLICY_ID>
+```
 
 </TabItem> <TabItem label="API">
 

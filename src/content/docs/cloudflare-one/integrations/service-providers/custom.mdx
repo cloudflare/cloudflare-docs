@@ -14,7 +14,7 @@ tags:
   - JSON
 ---
 
-import { Render } from "~/components";
+import { Render, Steps, TabItem, Tabs } from "~/components";
 
 Cloudflare One allows you to enforce custom device posture checks on your applications. This involves configuring a Cloudflare One Client service-to-service integration that periodically calls the external API of your choice, whether it is a third-party endpoint provider or a home built solution. When called, the API will receive device identifying information from Cloudflare and be expected to return a value between `0` to `100`. You can then set up a device posture check that determines if the returned value counts as a pass or fail; for example, you could allow access to a user only if their device has a posture value greater than `60`.
 
@@ -122,6 +122,9 @@ Next, secure the external API behind Cloudflare Access so that the Cloudflare On
 
 To create a custom service-to-service integration:
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
 <Render
 	file="posture/add-service-provider"
 	product="cloudflare-one"
@@ -132,6 +135,34 @@ To create a custom service-to-service integration:
 6. In **Rest API URL**, enter the external API endpoint that Cloudflare will query for posture information (for example, `https://api.example.com`). For more information, refer to [External API requirements](#external-api-requirements).
 7. In **Polling frequency**, choose how often Cloudflare One should query the external API for information.
 8. Select **Test and save**. The test checks if Cloudflare can authenticate to the API URL using the provided Access credentials.
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Zero Trust Write** permission.
+
+<Steps>
+1. Add the service provider with [`cf zero-trust devices posture integrations create`](/cloudflare-one/team-and-resources/devices/cli-commands/#cf-zero-trust-devices-posture-integrations-create):
+
+   ```sh
+   cf zero-trust devices posture integrations create \
+     --name "Custom posture provider" \
+     --type custom_s2s \
+     --integration-config-access-client-id "<ACCESS_CLIENT_ID>" \
+     --integration-config-access-client-secret "<ACCESS_CLIENT_SECRET>" \
+     --integration-config-api-url "https://api.example.com" \
+     --interval 1h
+   ```
+
+   - `--integration-config-access-client-id` and `--integration-config-access-client-secret`: The Access service token used to authenticate to your external API.
+   - `--integration-config-api-url`: The external API endpoint that Cloudflare will query for posture information. For more information, refer to [External API requirements](#external-api-requirements).
+   - `--interval`: The **Polling frequency**, in minutes (`m`) or hours (`h`), for example `30m` or `1h`.
+
+2. Note the `id` in the output. `create` tests the credentials before it saves the integration, and returns an error if Cloudflare cannot reach the service provider.
+</Steps>
+
+</TabItem>
+</Tabs>
 
 Next, [configure a device posture check](#4-configure-the-posture-check) to determine if a given posture score constitutes a pass or fail.
 

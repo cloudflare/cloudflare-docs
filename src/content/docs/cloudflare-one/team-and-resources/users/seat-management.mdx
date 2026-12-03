@@ -8,7 +8,7 @@ sidebar:
   order: 2
 ---
 
-import { Render } from "~/components";
+import { Render, Steps, TabItem, Tabs } from "~/components";
 
 Cloudflare One subscriptions consist of seats that active users in your account consume. Active users are added to Cloudflare One through any [authentication event](#authentication-events).
 
@@ -42,10 +42,35 @@ When you revoke a user, this action will terminate active sessions, but will not
 
 To revoke a user from your Zero Trust Organization:
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
+<Steps>
 1. In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Zero Trust** > **Team & Resources** > **Users**.
 2. Select the checkbox next to a user with an **Active** status in the **Seat usage** column.
 3. Select **Action** > **Revoke**.
 4. Select **Revoke sessions**.
+</Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Access: Organizations, Identity Providers, and Groups Write** permission.
+
+Revoke the user's sessions with [`cf zero-trust access users revoke`](/cloudflare-one/access-controls/cli-commands/#cf-zero-trust-access-users-revoke):
+
+```sh
+cf zero-trust access users revoke --email user@example.com
+```
+
+- `--email` or `--user-uid`: The user to revoke. To find a user ID, run `cf zero-trust access users list --email user@example.com`.
+- `--devices`: (Optional) Set to `true` to also revoke all devices associated with the user.
+- `--warp-session-reauth`: (Optional) Set to `true` to require the user to re-authenticate to the Cloudflare One Client for Gateway policies that enforce a client session duration.
+
+Add `-f` to skip the confirmation prompt.
+
+</TabItem>
+</Tabs>
 
 Revoked users can still log in if your policies allow them. To prevent a user from authenticating, you must remove them from your [device enrollment policies](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/deployment/device-enrollment/) or from your Identity Provider (IdP).
 
@@ -59,10 +84,29 @@ Cloudflare One can automatically remove any user who does not log in to an Acces
 
 To enable user seat expiration:
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
+<Steps>
 1. In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Zero Trust** > **Settings** > **Admin controls**.
 2. In **Remove inactive users from seats**, select **Edit**.
 3. Select an inactivity time from the dropdown menu.
 4. Select **Save**.
+</Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Set the inactivity time with [`cf zero-trust organization edit`](/cloudflare-one/access-controls/cli-commands/#cf-zero-trust-organization-edit). This requires an API token with **Access: Organizations, Identity Providers, and Groups Write** permission.
+
+```sh
+cf zero-trust organization edit --user-seat-expiration-inactive-time 730h
+```
+
+`--user-seat-expiration-inactive-time` takes a duration in hours, between `730h` (one month) and `8760h` (one year). `organization edit` only changes the settings that you pass. To check the current value, run `cf zero-trust organization get` and review `user_seat_expiration_inactive_time`.
+
+</TabItem>
+</Tabs>
 
 If a user is removed but authenticates later, they will consume a seat again.
 
