@@ -161,6 +161,8 @@ await agent.rejectExecution(executionId, "Not this release");
 
 While the action waits, the turn has ended. The reply is stored with the call waiting for approval, and Think makes no model call until a decision arrives. After `approveExecution()`, the rest of the reply is added to the same assistant message.
 
+If `getActions()` no longer returns the action when the approval is taken, `execute` does not run. The approval is consumed, and the call is answered with an error that says the action is no longer registered. Think looks the action up each time it tries the approved call: when the approval is taken, and again if a restart interrupts the call and it is tried again. An action that you withdraw while a try is already running still runs to its end.
+
 Both approval-gated and durable-pause parts carry a stable `ActionApprovalDescriptor` (`{ requestId, toolCallId, action, summary, input, permissions, risk, kind }`) so your UI has everything it needs to render the prompt.
 
 ## Authorization
