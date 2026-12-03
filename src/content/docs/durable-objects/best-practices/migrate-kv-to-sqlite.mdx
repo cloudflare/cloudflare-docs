@@ -1,0 +1,267 @@
+---
+title: Migrate from KV-backed to SQLite-backed Durable Objects
+description: Copy data from legacy KV-backed Durable Objects to a new SQLite-backed class, verify the migration, and retire the old class.
+pcx_content_type: how-to
+sidebar:
+  order: 5
+  label: Migrate from KV to SQLite
+products:
+  - durable-objects
+---
+
+import {
+	PackageManagers,
+	Steps,
+	TypeScriptExample,
+	WranglerConfig,
+} from "~/components";
+
+The storage backend of a Durable Object class cannot change after you deploy the class. To move an existing KV-backed class to SQLite storage, you create a new SQLite-backed class and copy each object's data into it.
+
+This guide shows how to copy data on first access, then sweep any remaining objects in the background. Your application stays online during the migration.
+
+## Benefits of SQLite storage
+
+SQLite-backed Durable Objects are the recommended storage backend for all new and existing applications. They offer:
+
+- Relational queries with the [SQL API](/durable-objects/api/sqlite-storage-api/)
+- [Point-in-time recovery](/durable-objects/api/sqlite-storage-api/#pitr-point-in-time-recovery-api) for the last 30 days
+- A synchronous key-value API through `ctx.storage.kv`
+- Up to 10 GB of storage per object
+
+For more information, refer to [Storage backends](/durable-objects/reference/durable-objects-migrations/#storage-backends).
+
+## Before you begin
+
+Review these considerations before you plan the migration.
+
+### Object IDs change
+
+A Durable Object ID belongs to one class. The new class cannot reuse IDs from the old class. This guide derives each new ID from the old ID:
+
+<TypeScriptExample>
+
+```ts
+const newId = env.ROOM_V2.idFromName(oldId.toString());
+```
+
+</TypeScriptExample>
+
+This mapping works for objects created with `idFromName()` and with `newUniqueId()`.
+
+### Alarms do not move automatically
+
+Each object can have one alarm. The copy procedure reads the alarm from the old object and sets it on the new object. The old alarm is then deleted so it does not run twice.
+
+### Storage limits and billing differ
+
+SQLite-backed objects have different limits and are billed on rows read, rows written, and stored data. Review [Limits](/durable-objects/platform/limits/) and [Pricing](/durable-objects/platform/pricing/) before you migrate.
+
+### `deleteAll()` is permanent
+
+Treat `deleteAll()` as irreversible on both storage backends. Do not rely on point-in-time recovery to undo it. Avoid calling `deleteAll()` in routine jobs.
+
+## Choose an approach
+
+The right approach depends on how long your objects hold data. Compare the options in this table:
+
+| Approach                                  | How it works                                                                 | Best for                                    |
+| ----------------------------------------- | ---------------------------------------------------------------------------- | ------------------------------------------- |
+| Drain                                     | Send new objects to the new class. Let old objects expire naturally.         | Short-lived data, such as sessions or rooms |
+| Copy on first use with a background sweep | Copy each object when it is next accessed. Sweep the rest in the background. | Long-lived data that must be kept           |
+
+To use the drain approach, deploy the new class and route new IDs to it. Keep the old class until its objects are no longer needed. The rest of this guide covers the copy approach.
+
+## Migrate with copy on first use
+
+This procedure uses an example KV-backed class named `Room`. The new SQLite-backed class is named `RoomV2`.
+
+<Steps>
+
+1. Add the new SQLite-backed class to your Wrangler configuration. Keep the existing class and binding.
+
+   <WranglerConfig>
+
+   ```toml
+   name = "my-worker"
+   main = "src/index.ts"
+   compatibility_date = "$today"
+
+   [[durable_objects.bindings]]
+   name = "ROOM"
+   class_name = "Room"
+
+   [[durable_objects.bindings]]
+   name = "ROOM_V2"
+   class_name = "RoomV2"
+
+   [[migrations]]
+   tag = "v1"
+   new_classes = ["Room"]
+
+   [[migrations]]
+   tag = "v2"
+   new_sqlite_classes = ["RoomV2"]
+   ```
+
+   </WranglerConfig>
+
+   Do not edit existing migration tags. Add a new tag for the new class. If your Worker uses [`exports`](/durable-objects/reference/durable-objects-migrations/) instead of `migrations`, declare `RoomV2` with `storage` set to `sqlite`.
+
+2. Add export methods to the old class. These methods return data in pages and mark the object as migrated.
+
+   <TypeScriptExample filename="src/index.ts">
+
+   ```ts
+   import { DurableObject } from "cloudflare:workers";
+
+   export class Room extends DurableObject {
+     async exportPage(startAfter?: string, limit = 100) {
+       const entries = await this.ctx.storage.list({ startAfter, limit });
+       const alarm =
+         startAfter === undefined ? await this.ctx.storage.getAlarm() : null;
+       return {
+         entries: [...entries],
+         alarm,
+         done: entries.size < limit,
+       };
+     }
+
+     async markMigrated() {
+       await this.ctx.storage.deleteAlarm();
+       await this.ctx.storage.put("__migrated_at", Date.now());
+     }
+
+     async alarm() {
+       if (await this.ctx.storage.get("__migrated_at")) return;
+       // Existing alarm logic.
+     }
+   }
+   ```
+
+   </TypeScriptExample>
+
+   Update other methods on the old class to refuse work once `__migrated_at` is set. This prevents writes to stale data.
+
+3. Add a migration method to the new class. The method copies all data from the old object exactly once.
+
+   <TypeScriptExample filename="src/index.ts">
+
+   ```ts
+   import { DurableObject } from "cloudflare:workers";
+
+   export class RoomV2 extends DurableObject<Env> {
+     async ensureMigrated(legacyId: string) {
+       await this.ctx.blockConcurrencyWhile(async () => {
+         if (await this.ctx.storage.get("__migration_done")) return;
+
+         const old = this.env.ROOM.get(this.env.ROOM.idFromString(legacyId));
+         let startAfter: string | undefined;
+         let alarm: number | null = null;
+
+         while (true) {
+           const page = await old.exportPage(startAfter);
+           if (startAfter === undefined) alarm = page.alarm;
+
+           for (let offset = 0; offset < page.entries.length; offset += 128) {
+             const batch = Object.fromEntries(page.entries.slice(offset, offset + 128));
+             await this.ctx.storage.put(batch);
+           }
+
+           if (page.done || page.entries.length === 0) break;
+           startAfter = page.entries[page.entries.length - 1][0];
+         }
+
+         if (alarm !== null) await this.ctx.storage.setAlarm(alarm);
+         await this.ctx.storage.put("__migration_done", true);
+         await old.markMigrated();
+       });
+     }
+   }
+   ```
+
+   </TypeScriptExample>
+
+4. Route every request through the new class. The Worker calls `ensureMigrated()` before it forwards the request.
+
+   <TypeScriptExample filename="src/index.ts">
+
+   ```ts
+   export default {
+     async fetch(request, env): Promise<Response> {
+       const name = new URL(request.url).searchParams.get("room") ?? "lobby";
+       const oldId = env.ROOM.idFromName(name);
+       const stub = env.ROOM_V2.get(env.ROOM_V2.idFromName(oldId.toString()));
+
+       await stub.ensureMigrated(oldId.toString());
+       return stub.fetch(request);
+     },
+   } satisfies ExportedHandler<Env>;
+   ```
+
+   </TypeScriptExample>
+
+5. Deploy the Worker with a single deployment. Do not use a gradual deployment for this change. Mixed versions could write to both classes.
+
+   <PackageManagers type="exec" pkg="wrangler" args="deploy" />
+
+6. Sweep the objects that no one accesses. Use a [Cron Trigger](/workers/configuration/cron-triggers/) or a [Workflow](/workflows/) to list objects in the old namespace and call `ensureMigrated()` for each one.
+
+   To list objects, use the [list Durable Objects API](/api/resources/durable_objects/subresources/namespaces/subresources/objects/methods/list/):
+
+   ```sh
+   curl "https://api.cloudflare.com/client/v4/accounts/$ACCOUNT_ID/workers/durable_objects/namespaces/$NAMESPACE_ID/objects" \
+     --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN"
+   ```
+
+   Process objects in small batches. Use the `cursor` value in the response to fetch the next page.
+
+</Steps>
+
+### Migrate large objects
+
+`blockConcurrencyWhile()` times out after 30 seconds. For objects with a lot of data, copy in several passes. Store the last copied key, then continue from that key on the next call. Values can be up to 128 KiB, so keep export pages small.
+
+## Verify the migration
+
+To confirm that the migration is complete, check these conditions:
+
+- The sweep finishes with no unmigrated objects.
+- Every old object has `__migrated_at` set.
+- Key counts match between old and new objects for a sample.
+- Alarms run on the new class only.
+
+## Roll back
+
+Keep the old class and its data for at least 30 days. To roll back, route requests to the old class again. Clear `__migrated_at` on objects that must accept writes again.
+
+Data written to the new class after cutover does not copy back automatically. Plan a reverse copy if you need it.
+
+## Clean up
+
+After the rollback window ends, remove the old class:
+
+<Steps>
+
+1. Remove the `ensureMigrated()` call and the old binding from your Worker.
+2. Add a migration with `deleted_classes = ["Room"]` to your Wrangler configuration.
+3. Deploy the Worker.
+
+</Steps>
+
+:::caution
+Deleting a class permanently deletes all of its stored data. Confirm that the migration is complete before you deploy this change.
+:::
+
+## Best practices for SQLite-backed objects
+
+Before you run a bulk or destructive operation, save a bookmark with `ctx.storage.getCurrentBookmark()`. To restore an object, pass the bookmark to `ctx.storage.onNextSessionRestoreBookmark()`, then call `ctx.abort()`.
+
+For more information, refer to [Point-in-time recovery API](/durable-objects/api/sqlite-storage-api/#pitr-point-in-time-recovery-api).
+
+## Related resources
+
+- [Durable Object class exports](/durable-objects/reference/durable-objects-migrations/)
+- [SQLite-backed Durable Object Storage API](/durable-objects/api/sqlite-storage-api/)
+- [Legacy KV-backed Durable Object Storage API](/durable-objects/api/legacy-kv-storage-api/)
+- [Rules of Durable Objects](/durable-objects/best-practices/rules-of-durable-objects/)
