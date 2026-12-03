@@ -15,6 +15,17 @@ import { PackageManagers, Render } from "~/components";
 
 <Render file="event-subscriptions/intro" product="queues" />
 
+## Event subscriptions and webhooks
+
+Stream also sends [webhooks](/stream/manage-video-library/using-webhooks/) for videos and [Live Webhooks](/stream/stream-live/webhooks/) for live inputs. Use event subscriptions instead of webhooks when you need control over which events go where:
+
+- **Choose exactly which events you receive.** Subscribe to any combination of 14 event types. Video webhooks send every ready and error event to a single URL.
+- **Send events to multiple destinations.** Create multiple subscriptions to route different events to different queues, for example, `video_state.ready` to a publishing pipeline and `caption.ready` to an indexing pipeline.
+- **Receive more event types.** Event subscriptions include caption, download, and video update events that webhooks do not send.
+- **Process events your way.** Consume events with a Worker or an [HTTP pull consumer](/queues/configuration/pull-consumers/), with the retries and batching that [Queues](/queues/) provides.
+
+Use webhooks if you only need video ready and error notifications at one HTTP endpoint, need to [filter live input events by input ID](/stream/stream-live/webhooks/#subscribe-to-stream-live-webhooks), or need live input error codes.
+
 ## Subscribe to Stream events
 
 To send Stream events to a queue, create a subscription with the `stream` source:
@@ -25,11 +36,9 @@ To send Stream events to a queue, create a subscription with the `stream` source
 	args="queues subscription create <QUEUE_NAME> --source stream --events video_state.ready,live_input.connected"
 />
 
+To route other events to a different queue, run the command again with that queue and event list.
+
 You can also create a subscription in the dashboard. For instructions, refer to [Manage event subscriptions](/queues/event-subscriptions/manage-event-subscriptions/).
-
-### Event subscriptions and webhooks
-
-Stream also sends [webhooks](/stream/manage-video-library/using-webhooks/) for videos and [Live Webhooks](/stream/stream-live/webhooks/) for live inputs. Webhooks deliver signed HTTP requests to one URL. Event subscriptions deliver messages to a [queue](/queues/), which you can process with a Worker or an [HTTP pull consumer](/queues/configuration/pull-consumers/), and cover more events, including caption, download, and video update events.
 
 ## Available Stream events
 
