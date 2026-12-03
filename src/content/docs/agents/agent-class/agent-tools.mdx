@@ -393,6 +393,8 @@ Once a detached child has reported at least one signal, the reconcile backbone g
 
 `useAgentToolEvents()` is a headless hook. It subscribes to the existing parent connection, deduplicates replay/live races, applies child `UIMessageChunk` bodies to message parts, and groups sibling runs by parent tool call ID. Each run state carries `progress` and `milestones`, so a background-runs tray can render a live bar, phase, and milestone chips without drilling in.
 
+If the parent agent restarts while a sub-agent streams, a client that reconnects immediately can receive the sub-agent's chunks out of order. Reconnecting again shows the run in order.
+
 <TypeScriptExample>
 
 ```tsx
