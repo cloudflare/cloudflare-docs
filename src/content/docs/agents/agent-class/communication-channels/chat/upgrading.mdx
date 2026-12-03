@@ -193,10 +193,11 @@ You can roll back to `@cloudflare/ai-chat` 0.12 and roll forward again, more tha
 - **Nothing the old version wrote is lost or run twice.** Your agent's state, its messages, its schedules and its MCP servers are there after a rollback and after the roll-forward. A schedule does not run twice. A tool approval that the old version asked for and the new version answered is not offered again, and its tool runs once.
 - **What only the new version knows waits for it.** A turn that was running at the moment of the rollback is not continued or ended by the old version, and a returning tab is told there is nothing to resume. After you roll forward, a reply that was streaming or waiting to retry is answered once. A turn that was running an agent tool (a sub-agent) ends with an error.
 
-Three limits:
+Four limits:
 
 - The new version rebuilds the table that holds compactions. The old version works with the rebuilt table.
-- After a rollback and roll-forward, a reply that was being written in an agent that nobody then calls is finished the next time that agent is used. Its scheduled tasks resume by themselves within a minute or two. On an ordinary upgrade the reply is finished right after the deploy.
+- After a rollback and roll-forward, an idle agent whose only due work is a reply that was cut finishes that reply the next time it is used. An agent with other due work finishes it by itself. On an ordinary upgrade the reply is finished right after the deploy.
 - A schedule that a sub-agent made on the new version does not run on the previous release. After you roll forward, it runs once, without a call to that sub-agent, once its parent agent has run again: a one-off that fell due runs once, and a recurring one catches up once and then runs on time. A root agent's schedules run on the previous release as usual.
+- A fiber that was started under a key on the new version runs once more on the previous release if the same key is used there during a rollback. The new version is not affected.
 
 The cost of keeping the old version's tables: an agent that upgraded reads 25 more rows at each start, until a later release removes those tables. Its first start after the upgrade carries the old rows over once.
