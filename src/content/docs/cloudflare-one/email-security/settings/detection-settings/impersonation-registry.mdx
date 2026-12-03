@@ -8,6 +8,8 @@ sidebar:
   order: 1
 ---
 
+import { Steps, TabItem, Tabs } from "~/components";
+
 The impersonation registry contains combinations of emails of users who are likely to be impersonated. If there is an email that is on the impersonation registry not listed as an alternative email address, that email will be reported as potential [business email compromise (BEC)](https://www.cloudflare.com/en-gb/learning/email-security/business-email-compromise-bec/).
 
 :::note
@@ -17,8 +19,12 @@ The impersonation registry should contain a list of users who are likely to be i
 For easier tracking, the Email security team recommends syncing and structuring VIPs in groups, and avoid doing manual inputs of users.
 :::
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
 To add a user to the impersonation registry:
 
+<Steps>
 1. Log in to [Cloudflare One](https://one.dash.cloudflare.com/).
 2. Select **Email security**.
 3. Select **Settings** > **Impersonation registry** > **View**.
@@ -34,6 +40,36 @@ To add a user to the impersonation registry:
      - **Select directory**: Select your directory.
      - **Add users or groups**: Choose the users or groups you want to register.
 6. Select **Save**.
+</Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Cloud Email Security: Write** permission.
+
+<Steps>
+1. Add the user with [`cf email-security impersonation-registry create`](/cloudflare-one/email-security/cli-commands/#cf-email-security-impersonation-registry-create):
+
+   ```sh
+   cf email-security impersonation-registry create \
+     --name "Jane Doe" \
+     --email "jane.doe@example.com" \
+     --is-email-regex false \
+     --comments "CFO"
+   ```
+
+   - `--name`: The user's **Display name**.
+   - `--email`: The user's email address, or a regular expression if `--is-email-regex` is `true`.
+   - `--is-email-regex`: Set to `true` if `--email` is a Java regular expression. Required.
+   - `--comments`: (Optional) A note about the entry.
+
+2. Note the `id` in the output. You need it to edit or remove the user.
+</Steps>
+
+`cf` adds users manually, like **Manual input** in the dashboard. To register users or groups from an integrated directory, use the dashboard.
+
+</TabItem>
+</Tabs>
 
 ### CSV uploads
 
@@ -55,19 +91,50 @@ Administrators can edit the names and emails of users who belong to the Email se
 
 :::
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
 To edit users from the Email security directory:
 
+<Steps>
 1. Select the user you want to edit.
 2. Select the three dots > **Edit**.
 3. Enter the **Display name**, **Email** and **Secondary email**.
 4. Select **Save**.
+</Steps>
 
 To edit users from other integrations:
 
+<Steps>
 1. Select the user you want to edit.
 2. Select the three dots > **Edit**.
 3. Enter the **Secondary email**.
 4. Select **Save**.
+</Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+<Steps>
+1. Find the ID of the user:
+
+   ```sh
+   cf email-security impersonation-registry list --search "<NAME_OR_EMAIL>"
+   ```
+
+2. Update the user with [`cf email-security impersonation-registry edit`](/cloudflare-one/email-security/cli-commands/#cf-email-security-impersonation-registry-edit). Pass only the options you want to change:
+
+   ```sh
+   cf email-security impersonation-registry edit <ENTRY_ID> \
+     --name "Jane Q. Doe" \
+     --email "jane.q.doe@example.com"
+   ```
+</Steps>
+
+You can only edit users that belong to the Email security directory. `cf` does not support secondary email addresses. To add a secondary email, use the dashboard.
+
+</TabItem>
+</Tabs>
 
 ## Remove users
 
@@ -85,14 +152,35 @@ To remove a user from an integrated directory:
 
 :::
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
 To remove a user from the impersonation registry:
 
+<Steps>
 1. Select the user you want to remove.
 2. Select the three dots > **Remove from registry**.
 3. Read the pop-up message, then select **Remove user**.
+</Steps>
 
 To remove multiple users at once from the impersonation registry:
 
+<Steps>
 1. Select all the users you want to remove.
 2. Select **Action** > **Remove from registry**.
 3. Read the pop-up message, then select **Remove users**.
+</Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+To remove a user, run [`cf email-security impersonation-registry delete`](/cloudflare-one/email-security/cli-commands/#cf-email-security-impersonation-registry-delete):
+
+```sh
+cf email-security impersonation-registry delete <ENTRY_ID>
+```
+
+You can only remove users that belong to the Email security directory. To find an entry ID, run `cf email-security impersonation-registry list --search "<NAME_OR_EMAIL>"`.
+
+</TabItem>
+</Tabs>

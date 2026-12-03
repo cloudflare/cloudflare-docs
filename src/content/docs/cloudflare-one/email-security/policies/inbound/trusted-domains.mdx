@@ -8,6 +8,8 @@ sidebar:
   order: 2
 ---
 
+import { Steps, TabItem, Tabs } from "~/components";
+
 Email security allows you to exempt known partner and internal domains from typical detection scanning. Adding trusted domains helps to reduce false positives on malicious, suspicious, and spoof [dispositions](/cloudflare-one/email-security/reference/dispositions-and-attributes/). Email security only checks the date when the domain is created.
 
 ## How trusted domains work
@@ -35,8 +37,12 @@ To view whether a domain is malicious or suspicious:
 
 ## Configure trusted domains
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
 To configure a trusted domain:
 
+<Steps>
 1. Log in to [Cloudflare One](https://one.dash.cloudflare.com/).
 2. Select **Email security**.
 3. Select **Policies & rules**, then go to **Inbound** > **Trusted domains**.
@@ -50,6 +56,45 @@ To configure a trusted domain:
      * **Notes**: Provide additional information about the trusted domain list.
    - **Upload trusted domain list**: You can upload a file no larger than 150 KB of multiple trusted domains. The file can only contain `Domain`, `Proximity`, `New`, `Is Regex`, and `Notes` fields. The first row must be a header row. Refer to [CSV uploads](#csv-uploads) for an example file.
 6. Select **Save**.
+</Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Cloud Email Security: Write** permission.
+
+<Steps>
+1. Add the trusted domain with [`cf email-security trusted-domains create`](/cloudflare-one/email-security/cli-commands/#cf-email-security-trusted-domains-create):
+
+   ```sh
+   cf email-security trusted-domains create \
+     --pattern "partner.example.com" \
+     --is-similarity true \
+     --is-recent false \
+     --is-regex false \
+     --comments "Partner domain"
+   ```
+
+   - `--is-similarity`: **Proximity domain**. Set to `true` to exempt a domain with similar spelling to your domains from Spoof dispositions. Required.
+   - `--is-recent`: **Recent domain**. Set to `true` to exempt a recently registered domain from Suspicious or Malicious dispositions. Required.
+   - `--is-regex`: Set to `true` if `--pattern` is a regular expression. Required.
+   - `--comments`: (Optional) **Notes**.
+
+2. Note the `id` in the output. You need it to edit or delete the trusted domain.
+</Steps>
+
+To add many trusted domains at once, as you would with a CSV upload, use [`cf email-security trusted-domains bulk-apply`](/cloudflare-one/email-security/cli-commands/#cf-email-security-trusted-domains-bulk-apply). `--posts` takes a JSON array of trusted domains with the same fields as `create`, in `snake_case`. `bulk-apply` also requires `--patches`, `--puts`, and `--deletes`, so pass an empty array for each one you do not use:
+
+```sh
+cf email-security trusted-domains bulk-apply \
+  --posts @trusted-domains.json \
+  --patches '[]' \
+  --puts '[]' \
+  --deletes '[]'
+```
+
+</TabItem>
+</Tabs>
 
 ### CSV uploads
 
@@ -65,35 +110,112 @@ testdomain.com, false, true, false, New Hire
 
 ## Export trusted domains
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
 To export all trusted domains:
 
+<Steps>
 1. On the **Trusted domains** page, select **Domain**. Selecting **Domain** will select all trusted domains.
 2. Select **Export to CSV**.
+</Steps>
 
 To export specific trusted domains:
 
+<Steps>
 1. On the **Trusted domains** page, select the trusted domains you want to export.
 2. Select **Export to CSV**.
+</Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+To list your trusted domains, run [`cf email-security trusted-domains list`](/cloudflare-one/email-security/cli-commands/#cf-email-security-trusted-domains-list):
+
+```sh
+cf email-security trusted-domains list --per-page 1000
+```
+
+To filter the list, add options such as `--search "<TERM>"`. `cf` returns trusted domains as JSON. It does not export them to CSV.
+
+</TabItem>
+</Tabs>
 
 ## Edit trusted domains
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
 To edit a trusted domain:
 
+<Steps>
 1. On the **Trusted domains** page, select the trusted domains you want to edit.
 2. Select the three dots > Edit.
 3. Edit the trusted domain.
 4. Select **Save**.
+</Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+<Steps>
+1. Find the ID of the trusted domain:
+
+   ```sh
+   cf email-security trusted-domains list --search "<PATTERN>"
+   ```
+
+2. Update the trusted domain with [`cf email-security trusted-domains edit`](/cloudflare-one/email-security/cli-commands/#cf-email-security-trusted-domains-edit). Pass only the options you want to change:
+
+   ```sh
+   cf email-security trusted-domains edit <TRUSTED_DOMAIN_ID> \
+     --is-recent true \
+     --comments "Updated notes"
+   ```
+</Steps>
+
+</TabItem>
+</Tabs>
 
 ## Delete trusted domains
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
 To delete trusted domains:
 
+<Steps>
 1. On the **Trusted domains** page, select the trusted domain you want to delete.
 2. Select the three dots > **Delete**.
 3. On the pop up message, select **Delete**.
+</Steps>
 
 To delete multiple trusted domains at once:
 
+<Steps>
 1. On the **Trusted domains** page, select the trusted domains you want to delete.
 2. Select **Action**.
 3. Select **Delete**.
+</Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+To delete a trusted domain, run [`cf email-security trusted-domains delete`](/cloudflare-one/email-security/cli-commands/#cf-email-security-trusted-domains-delete):
+
+```sh
+cf email-security trusted-domains delete <TRUSTED_DOMAIN_ID>
+```
+
+To delete multiple trusted domains at once, list their IDs in `--deletes`:
+
+```sh
+cf email-security trusted-domains bulk-apply \
+  --deletes '[{"id":"<TRUSTED_DOMAIN_ID_1>"},{"id":"<TRUSTED_DOMAIN_ID_2>"}]' \
+  --posts '[]' \
+  --patches '[]' \
+  --puts '[]'
+```
+
+</TabItem>
+</Tabs>
