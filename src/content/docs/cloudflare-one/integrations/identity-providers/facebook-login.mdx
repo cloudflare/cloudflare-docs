@@ -8,7 +8,7 @@ tags:
   - SSO
 ---
 
-import { Render } from "~/components";
+import { Render, Steps, TabItem, Tabs } from "~/components";
 
 Use these steps to set up Facebook as your identity provider.
 
@@ -19,11 +19,54 @@ Use these steps to set up Facebook as your identity provider.
 5. Fill in the necessary information and select **Next** until you reach **Overview**. Then, select **Create app**.
 6. In the **My Apps** page, go to **App settings** > **Basic**.
 7. Copy the **App ID** and **App Secret**.
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
+<Steps start={8}>
+
 8. In the [Cloudflare dashboard](https://dash.cloudflare.com), go to **Zero Trust** > **Integrations** > **Identity providers**.
 9. Under **Your identity providers**, select **Add an identity provider**.
 10. Fill in the **App ID** and **App Secret** obtained from Facebook.
 11. (Optional) Enable [Proof Key for Code Exchange (PKCE)](https://www.oauth.com/oauth2-servers/pkce/). PKCE will be performed on all login attempts.
 12. Select **Save**.
+
+</Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Access: Organizations, Identity Providers, and Groups Write** permission.
+
+<Steps>
+1. Create a JSON file with the values that you obtained from Facebook:
+
+   ```json title="facebook-idp.json"
+   {
+   	"name": "Facebook",
+   	"type": "facebook",
+   	"config": {
+   		"client_id": "<CLIENT_ID>",
+   		"client_secret": "<CLIENT_SECRET>",
+   		"pkce_enabled": false
+   	}
+   }
+   ```
+
+   - `client_id` and `client_secret`: The **App ID** and **App Secret** obtained from Facebook.
+   - `pkce_enabled`: (Optional) Set to `true` to perform [Proof Key for Code Exchange (PKCE)](https://www.oauth.com/oauth2-servers/pkce/) on all login attempts.
+
+2. Add the identity provider with [`cf zero-trust identity-providers create`](/cloudflare-one/integrations/identity-providers/cli-commands/#cf-zero-trust-identity-providers-create):
+
+   ```sh
+   cf zero-trust identity-providers create --body @facebook-idp.json
+   ```
+
+3. Note the `id` in the output. Then continue with the next step in Facebook.
+</Steps>
+
+</TabItem>
+</Tabs>
+
 13. Go back to **My Apps** in [developers.facebook.com](https://developers.facebook.com/), and select your app.
 14. Under **App customization and requirements**, select **Customize the Authenticate and request data from users with Facebook Login use case**.
 15. Select **Settings**, and ensure that **Use Strict Mode for redirect URIs** slider is set to **Yes**.

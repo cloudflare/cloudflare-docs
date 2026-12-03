@@ -8,7 +8,7 @@ tags:
   - SSO
 ---
 
-import { Render } from "~/components";
+import { Render, Steps, TabItem, Tabs } from "~/components";
 
 Yandex is a web search engine that also offers identity provider (IdP) services.
 
@@ -48,6 +48,11 @@ To set up Yandex for Cloudflare Access:
 
 11. Copy the **ID** and **Password**.
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
+<Steps start={12}>
+
 12. In Cloudflare One, go to **Integrations** > **Identity providers**.
 
 13. Under **Your identity providers**, select **Add new identity provider**.
@@ -57,6 +62,41 @@ To set up Yandex for Cloudflare Access:
 15. Paste the ID and password in the appropriate fields.
 
 16. Select **Save**.
+
+</Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Access: Organizations, Identity Providers, and Groups Write** permission.
+
+<Steps>
+1. Create a JSON file with the values that you obtained from Yandex:
+
+   ```json title="yandex-idp.json"
+   {
+   	"name": "Yandex",
+   	"type": "yandex",
+   	"config": {
+   		"client_id": "<CLIENT_ID>",
+   		"client_secret": "<CLIENT_SECRET>"
+   	}
+   }
+   ```
+
+   - `client_id` and `client_secret`: The **ID** and **Password** that you copied from Yandex.
+
+2. Add the identity provider with [`cf zero-trust identity-providers create`](/cloudflare-one/integrations/identity-providers/cli-commands/#cf-zero-trust-identity-providers-create):
+
+   ```sh
+   cf zero-trust identity-providers create --body @yandex-idp.json
+   ```
+
+3. Note the `id` in the output.
+</Steps>
+
+</TabItem>
+</Tabs>
 
 ## Example API Config
 

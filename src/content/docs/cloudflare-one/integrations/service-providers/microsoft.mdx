@@ -10,7 +10,7 @@ sidebar:
   order: 4
 ---
 
-import { Render } from "~/components";
+import { Render, Steps, TabItem, Tabs } from "~/components";
 
 <Render
 	file="posture/service-provider-intro"
@@ -64,6 +64,9 @@ To retrieve those values:
 
 ## 2. Add Intune as a service provider
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
 <Render
 	file="posture/add-service-provider"
 	product="cloudflare-one"
@@ -73,6 +76,35 @@ To retrieve those values:
 5. Enter the **Client ID**, **Client secret** and **Customer ID** as you noted down above.
 6. Select a **Polling frequency** for how often Cloudflare One should query Microsoft Graph API for information.
 7. Select **Test and save**.
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Zero Trust Write** permission.
+
+<Steps>
+1. Add the service provider with [`cf zero-trust devices posture integrations create`](/cloudflare-one/team-and-resources/devices/cli-commands/#cf-zero-trust-devices-posture-integrations-create):
+
+   ```sh
+   cf zero-trust devices posture integrations create \
+     --name "Microsoft Intune" \
+     --type intune \
+     --integration-config-client-id "<CLIENT_ID>" \
+     --integration-config-client-secret "<CLIENT_SECRET>" \
+     --integration-config-customer-id "<CUSTOMER_ID>" \
+     --interval 1h
+   ```
+
+   - `--integration-config-client-id`: The Application (client) ID.
+   - `--integration-config-client-secret`: The client secret.
+   - `--integration-config-customer-id`: The Directory (tenant) ID.
+   - `--interval`: The **Polling frequency**, in minutes (`m`) or hours (`h`), for example `30m` or `1h`.
+
+2. Note the `id` in the output. `create` tests the credentials before it saves the integration, and returns an error if Cloudflare cannot reach the service provider.
+</Steps>
+
+</TabItem>
+</Tabs>
 
 ## 3. Configure the posture check
 

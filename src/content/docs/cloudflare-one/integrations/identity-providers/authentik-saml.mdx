@@ -8,7 +8,7 @@ tags:
   - SAML
 ---
 
-import { DashButton, Render, Steps } from "~/components";
+import { DashButton, Render, Steps, TabItem, Tabs } from "~/components";
 
 Connect authentik to Cloudflare Access with Security Assertion Markup Language (SAML) 2.0.
 
@@ -65,6 +65,9 @@ The metadata tab also contains the SAML endpoint, entity ID, and signing certifi
 
 ## 3. Add authentik to Cloudflare Access
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
 <Steps>
 1. In Cloudflare Zero Trust, go to **Integrations** > **Identity providers**.
 
@@ -76,6 +79,43 @@ The metadata tab also contains the SAML endpoint, entity ID, and signing certifi
 5. For **Signing certificate**, paste the certificate downloaded from authentik.
 6. Select **Save**.
 </Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Access: Organizations, Identity Providers, and Groups Write** permission.
+
+<Steps>
+1. Create a JSON file with the values that you obtained from authentik:
+
+   ```json title="authentik-idp.json"
+   {
+   	"name": "authentik",
+   	"type": "saml",
+   	"config": {
+   		"sso_target_url": "https://<AUTHENTIK_DOMAIN>/application/saml/<APPLICATION_SLUG>/",
+   		"issuer_url": "https://<AUTHENTIK_DOMAIN>/application/saml/<APPLICATION_SLUG>/metadata/",
+   		"idp_public_certs": [
+   			"-----BEGIN CERTIFICATE-----\n<CERTIFICATE>\n-----END CERTIFICATE-----"
+   		]
+   	}
+   }
+   ```
+
+   - `sso_target_url` and `issuer_url`: The **Single Sign-On URL** and **IdP Entity ID or Issuer URL** from authentik.
+   - `idp_public_certs`: The signing certificate downloaded from authentik, in PEM format with line breaks escaped as `\n`.
+
+2. Add the identity provider with [`cf zero-trust identity-providers create`](/cloudflare-one/integrations/identity-providers/cli-commands/#cf-zero-trust-identity-providers-create):
+
+   ```sh
+   cf zero-trust identity-providers create --body @authentik-idp.json
+   ```
+
+3. Note the `id` in the output.
+</Steps>
+
+</TabItem>
+</Tabs>
 
 :::caution
 Access cannot verify SAML responses after the authentik signing certificate expires or changes. Update the certificate in Cloudflare Access before you rotate it in authentik.

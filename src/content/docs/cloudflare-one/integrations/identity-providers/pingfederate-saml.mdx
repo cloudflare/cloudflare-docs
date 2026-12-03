@@ -8,7 +8,7 @@ tags:
   - SAML
 ---
 
-import { Render } from "~/components";
+import { Render, Steps, TabItem, Tabs } from "~/components";
 
 The PingFederate offering from PingIdentity provides SSO identity management. Cloudflare Access supports PingFederate as a SAML identity provider.
 
@@ -46,6 +46,11 @@ In versions 9.0 above, you can leave both of these options enabled.
 
 This file shares several fields with Cloudflare Access so you do not have to input this data.
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
+<Steps start={11}>
+
 11. In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Zero Trust** > **Integrations** > **Identity providers**.
 
 12. Under **Your identity providers**, select **Add new identity provider**.
@@ -54,15 +59,55 @@ This file shares several fields with Cloudflare Access so you do not have to inp
 
 14. In the **IdP Entity ID** field, enter the following URL:
 
-```txt
-https://<your-team-name>.cloudflareaccess.com/cdn-cgi/access/callback
-```
+    ```txt
+    https://<your-team-name>.cloudflareaccess.com/cdn-cgi/access/callback
+    ```
 
-<Render file="find-team-name" product="cloudflare-one" />
+    <Render file="find-team-name" product="cloudflare-one" />
 
 15. Fill the other fields with values from your Ping dashboard.
 
 16. Select **Save**.
+
+</Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Access: Organizations, Identity Providers, and Groups Write** permission.
+
+<Steps>
+1. Create a JSON file with the values that you obtained from your Ping dashboard:
+
+   ```json title="pingfederate-idp.json"
+   {
+   	"name": "PingFederate",
+   	"type": "saml",
+   	"config": {
+   		"sso_target_url": "<SINGLE_SIGN_ON_URL>",
+   		"issuer_url": "https://<TEAM_NAME>.cloudflareaccess.com/cdn-cgi/access/callback",
+   		"idp_public_certs": [
+   			"-----BEGIN CERTIFICATE-----\n<CERTIFICATE>\n-----END CERTIFICATE-----"
+   		]
+   	}
+   }
+   ```
+
+   - `issuer_url`: The **IdP Entity ID**. Enter `https://<your-team-name>.cloudflareaccess.com/cdn-cgi/access/callback`.
+   - `sso_target_url`: The single sign-on URL from your Ping SAML metadata.
+   - `idp_public_certs`: The signing certificate from your Ping SAML metadata, in PEM format with line breaks escaped as `\n`.
+
+2. Add the identity provider with [`cf zero-trust identity-providers create`](/cloudflare-one/integrations/identity-providers/cli-commands/#cf-zero-trust-identity-providers-create):
+
+   ```sh
+   cf zero-trust identity-providers create --body @pingfederate-idp.json
+   ```
+
+3. Note the `id` in the output.
+</Steps>
+
+</TabItem>
+</Tabs>
 
 To test the connection, go to **Integrations** > **Identity providers** and select **Test** next to the login method.
 
