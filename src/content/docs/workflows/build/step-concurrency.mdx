@@ -18,12 +18,6 @@ Step concurrency limits how many steps that reference a concurrency key run at t
 
 You control step concurrency with concurrency keys. A concurrency key is a named limit that belongs to your account. Every step that references a key shares its limit, in every instance of every Workflow in your account. A step must get a free slot on the key before it runs. Steps over the limit wait for a slot instead of failing.
 
-:::note
-
-If step concurrency is not available for your account yet, requests to create or update a concurrency key return a `403` error with code `10800`. Workflows also ignores the `concurrency` option: steps run without a limit, and `step.do()` does not report an error.
-
-:::
-
 ## Step concurrency and concurrency limits
 
 Workflows has two ways to limit concurrency. A [concurrency limit](/workflows/build/concurrency-limits/) caps how many instances of one Workflow run at the same time. Step concurrency caps how many steps that reference a key run at the same time, across all of your Workflows:
@@ -232,7 +226,7 @@ Workflows does not track which steps reference a key in your code, so you can de
 
 ## Errors
 
-When step concurrency is available for your account, `step.do()` throws the following errors before the step runs. The table shows the start of each error message:
+`step.do()` throws the following errors before the step runs. The table shows the start of each error message:
 
 | Error message                                                                     | Cause                                                                                                                            |
 | --------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
@@ -246,7 +240,6 @@ The concurrency key API returns the following errors:
 | HTTP status | Code    | Cause                                                                     |
 | ----------- | ------- | ------------------------------------------------------------------------- |
 | `400`       | `10002` | The request is not valid. For example, `limit` is not a positive integer. |
-| `403`       | `10800` | Step concurrency is not available for your account.                       |
 | `404`       | `10700` | No key with this `id` exists in your account.                             |
 | `409`       | `10701` | A key with this `name` already exists in your account.                    |
 
