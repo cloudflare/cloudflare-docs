@@ -1,8 +1,17 @@
 ---
 import ModelCatalog from "~/components/models/ModelCatalog.astro";
-import { getResolvedModels, toModelCardData } from "~/util/models";
+import {
+	HIDE_WORKERS_AI_DUPLICATES,
+	getResolvedModels,
+	toModelCardData,
+	withoutWorkersAiDuplicates,
+} from "~/util/models";
 
-const models = (await getResolvedModels()).map(toModelCardData);
+const resolved = await getResolvedModels();
+// Filter before ModelCatalog builds its facets, so the counts match the cards.
+const models = (
+	HIDE_WORKERS_AI_DUPLICATES ? withoutWorkersAiDuplicates(resolved) : resolved
+).map(toModelCardData);
 ---
 
 <ModelCatalog models={models} />
