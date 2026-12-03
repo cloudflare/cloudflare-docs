@@ -1,0 +1,36 @@
+---
+title: Event subscriptions
+description: Subscribe to Stream video, live input, caption, and download events with Cloudflare Queues.
+pcx_content_type: reference
+sidebar:
+  order: 11
+head:
+  - tag: title
+    content: Event subscriptions
+products:
+  - stream
+---
+
+import { PackageManagers, Render } from "~/components";
+
+<Render file="event-subscriptions/intro" product="queues" />
+
+## Subscribe to Stream events
+
+To send Stream events to a queue, create a subscription with the `stream` source:
+
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="queues subscription create <QUEUE_NAME> --source stream --events video_state.ready,live_input.connected"
+/>
+
+You can also create a subscription in the dashboard. For instructions, refer to [Manage event subscriptions](/queues/event-subscriptions/manage-event-subscriptions/).
+
+### Event subscriptions and webhooks
+
+Stream also sends [webhooks](/stream/manage-video-library/using-webhooks/) for videos and [Live Webhooks](/stream/stream-live/webhooks/) for live inputs. Webhooks deliver signed HTTP requests to one URL. Event subscriptions deliver messages to a [queue](/queues/), which you can process with a Worker or an [HTTP pull consumer](/queues/configuration/pull-consumers/), and cover more events, including caption, download, and video update events.
+
+## Available Stream events
+
+<Render file="event-subscriptions/stream-events" product="queues" />
