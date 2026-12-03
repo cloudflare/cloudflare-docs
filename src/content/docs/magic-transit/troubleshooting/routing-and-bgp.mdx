@@ -50,7 +50,7 @@ During path hunting, traffic may be routed suboptimally or dropped entirely.
 When failing traffic off Cloudflare, use the same-length prefix strategy. Advertise the identical prefix from your alternate provider before withdrawing from Cloudflare. This prevents path hunting because BGP does not need to search for alternative routes.
 </Aside>
 
-Refer to [Safely withdraw a BYOIP prefix](/magic-transit/how-to/safely-withdraw-byoip-prefix/) for the recommended procedure.
+Refer to [Withdraw a prefix gracefully](/magic-transit/how-to/advertise-prefixes/#withdraw-a-prefix-gracefully) for the recommended procedure.
 
 ## Resolve common issues
 
@@ -128,7 +128,7 @@ Follow the safe prefix withdrawal procedure:
 
 Using identical prefix lengths from both Cloudflare and your ISP prevents path hunting. Networks immediately have an alternative route available.
 
-Refer to [Safely withdraw a BYOIP prefix](/magic-transit/how-to/safely-withdraw-byoip-prefix/) for detailed instructions.
+Refer to [Withdraw a prefix gracefully](/magic-transit/how-to/advertise-prefixes/#withdraw-a-prefix-gracefully) for detailed instructions.
 
 ### Unexpected traffic routing or latency
 

@@ -1666,6 +1666,7 @@
 /magic-transit/reference/magic-tunnels/ /magic-transit/reference/how-cloudflare-calculates-tunnel-health-alerts/ 301
 /magic-transit/network-health/configure-magic-tunnel-health-alerts/ /magic-transit/network-health/configure-tunnel-health-alerts/ 301
 /magic-transit/reference/how-cloudflare-calculates-magic-tunnel-health-alerts/ /magic-transit/reference/how-cloudflare-calculates-tunnel-health-alerts/ 301
+/magic-transit/how-to/safely-withdraw-byoip-prefix/ /magic-transit/how-to/advertise-prefixes/ 301
 
 # magic-wan → cloudflare-wan
 /magic-wan/tutorials/ipsec/ /cloudflare-wan/reference/gre-ipsec-tunnels/#ipsec-tunnels 301
