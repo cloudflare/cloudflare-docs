@@ -1,76 +1,67 @@
 ---
-title: Configure payload logging via API
+title: Legacy Managed Rules payload logging
 pcx_content_type: how-to
-description: Configure payload logging for managed rules and custom rules using the API.
+description: Migrate or maintain a legacy payload logging key configured on an individual managed ruleset.
 products:
   - waf
 sidebar:
-  order: 4
-  label: Configure via API
-head:
-  - tag: title
-    content: Configure payload logging via API
+  order: 3
+  label: Managed Rules (legacy)
 tags:
   - Logging
 ---
 
-import { RuleID, APIRequest } from "~/components";
+import { APIRequest, DashButton, RuleID, Steps } from "~/components";
 
-Configure an account-level or zone-level public key to capture payloads for WAF managed rules and custom rules. You can also use the [Rulesets API](/ruleset-engine/rulesets-api/) to configure a key for a specific managed ruleset.
+:::note[Migration recommended]
 
-## Configure an account-level key
+Managed ruleset payload logging is a legacy configuration. Cloudflare recommends migrating to an [account default or zone override](/waf/payload-logging/configuration/), which covers supported Managed Rules and Custom Rules matches.
 
-An account-level key applies to supported rule matches for every zone in the account that does not have a zone-level key.
+You can reuse your existing key pair. Configure the same public key at the account or zone level and continue using the corresponding private key. After you verify the new configuration, remove the ruleset-level key.
 
-Use the following operation with a base64-encoded, 32-byte X25519 public key:
+:::
 
-<APIRequest
-	path="/accounts/{account_id}/firewall/payload_logging/key"
-	method="PUT"
-	json={{
-		public_key: "Ycig/Zr/pZmklmFUN99nr+taURlYItL91g+NcHGYpB8=",
-	}}
-	roles={false}
-/>
+Ruleset-level payload logging remains supported for Managed Rules, but does not capture payloads for Custom Rules.
 
-You can [generate a public key in the command line](/waf/payload-logging/command-line/generate-key-pair/).
+To capture payloads for Custom Rules, configure an [account default or zone override](/waf/payload-logging/configuration/). These scopes also capture supported Managed Rules matches.
 
-## Configure a zone-level key
+An account or zone key takes precedence over a managed ruleset key. Adding a higher-priority key does not delete the managed ruleset key. The ruleset key becomes effective again if no account or zone key applies.
 
-A zone-level key applies to supported rule matches in the zone and takes precedence over the account-level key.
+## Migrate to an account or zone key
 
-An account-level or zone-level key also takes precedence over a key configured for a specific managed ruleset. The managed ruleset key remains stored and becomes effective again if no account-level or zone-level key applies.
+<Steps>
 
-<APIRequest
-	path="/zones/{zone_id}/firewall/payload_logging/key"
-	method="PUT"
-	json={{
-		public_key: "Ycig/Zr/pZmklmFUN99nr+taURlYItL91g+NcHGYpB8=",
-	}}
-	roles={false}
-/>
+1. In the Cloudflare dashboard, go to **Payload logging**.
 
-## Delete an account-level or zone-level key
+   <DashButton url="/?to=/:account/settings/configurations/payload-logging" />
 
-Use the corresponding `DELETE` operation to remove a key. When you delete a zone-level key, the zone inherits the account-level key, if one is configured.
+2. Locate the managed ruleset key and copy its public key.
 
-<APIRequest
-	path="/zones/{zone_id}/firewall/payload_logging/key"
-	method="DELETE"
-	roles={false}
-/>
+3. Configure an [account default or zone override](/waf/payload-logging/configuration/dashboard/) with the same public key.
 
-<APIRequest
-	path="/accounts/{account_id}/firewall/payload_logging/key"
-	method="DELETE"
-	roles={false}
-/>
+   Keep using the corresponding private key that you previously stored. Cloudflare does not store private keys.
 
-## Configure a managed ruleset key
+4. After the new configuration captures a payload, confirm that the existing private key can [decrypt the payload](/waf/payload-logging/view/).
 
-Use this legacy configuration method to apply a key only to a specific managed ruleset.
+5. On the **Payload logging** page, delete the managed ruleset key.
+
+</Steps>
+
+## Review or delete ruleset keys in the dashboard
+
+The **Payload logging** page displays existing ruleset-level keys. Select a zone to review keys on managed rulesets deployed to that zone.
+
+You can delete an existing ruleset-level key in the dashboard. You cannot create or replace a ruleset-level key there.
+
+<DashButton url="/?to=/:account/settings/configurations/payload-logging" />
+
+## Configure a key via API
+
+Use the [Rulesets API](/ruleset-engine/rulesets-api/) to configure a key for an individual managed ruleset.
 
 ### Configure and enable payload logging
+
+<Steps>
 
 1. Use the [Get a zone entry point ruleset](/api/resources/rulesets/subresources/phases/methods/get/) operation to obtain the following IDs:
    - The ID of the [entry point ruleset](/ruleset-engine/about/rulesets/#entry-point-ruleset) of the `http_request_firewall_managed` [phase](/ruleset-engine/about/phases/).
@@ -88,7 +79,9 @@ Use this legacy configuration method to apply a key only to a specific managed r
    }
    ```
 
-   Replace `<PUBLIC_KEY_VALUE>` with the public key you want to use for payload logging. You can generate a public key [in the command line](/waf/payload-logging/command-line/generate-key-pair/) or [in the Cloudflare dashboard](/waf/payload-logging/configure/).
+   Replace `<PUBLIC_KEY_VALUE>` with the public key you want to use for payload logging. You can [generate a public key in the command line](/waf/payload-logging/command-line/generate-key-pair/).
+
+</Steps>
 
 :::note[Account-level configuration]
 
@@ -102,6 +95,8 @@ To configure payload logging for a managed ruleset deployed at the account level
 #### Example
 
 This example configures payload logging for the [Cloudflare Managed Ruleset](/waf/managed-rules/reference/cloudflare-managed-ruleset/), which is already deployed for a zone with ID `$ZONE_ID`.
+
+<Steps>
 
 1. Invoke the [Get a zone entry point ruleset](/api/resources/rulesets/subresources/phases/methods/get/) operation to obtain the rules currently configured in the entry point ruleset of the `http_request_firewall_managed` phase.
 
@@ -187,16 +182,22 @@ This example configures payload logging for the [Cloudflare Managed Ruleset](/wa
 
    The response will include the complete ruleset after updating the rule.
 
+</Steps>
+
 For more information on deploying managed rulesets via API, refer to [Deploy a managed ruleset](/ruleset-engine/managed-rulesets/deploy-managed-ruleset/) in the Ruleset Engine documentation.
 
 ---
 
-### Disable payload logging for a managed ruleset
+### Delete a managed ruleset key
 
-To disable payload logging for a managed ruleset:
+To delete a payload logging key from a managed ruleset:
+
+<Steps>
 
 1. Use the [Update a zone ruleset rule](/api/resources/rulesets/methods/update/) operation to update the rule deploying the managed ruleset (a rule with `"action": "execute"`).
 2. Modify the rule definition so that there is no `matched_data` object in `action_parameters`.
+
+</Steps>
 
 For example, the following `PATCH` request updates the rule with ID `$RULE_ID` deploying the [Cloudflare Managed Ruleset](/waf/managed-rules/reference/cloudflare-managed-ruleset/) so that payload logging is disabled:
 
@@ -213,4 +214,4 @@ For example, the following `PATCH` request updates the rule with ID `$RULE_ID` d
 	roles={false}
 />
 
-For details on obtaining the entry point ruleset ID and the ID of the rule to update, refer to [Configure and enable payload logging](/waf/payload-logging/configure-api/#configure-and-enable-payload-logging).
+For details on obtaining the entry point ruleset ID and the ID of the rule to update, refer to [Configure and enable payload logging](#configure-and-enable-payload-logging).

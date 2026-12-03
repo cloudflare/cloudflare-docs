@@ -2369,6 +2369,10 @@
 /waf/reference/migration-guides/waf-managed-rules-migration/ /waf/reference/legacy/old-waf-managed-rules/upgrade/ 301
 /waf/reference/migration-guides/firewall-rules-to-custom-rules/ /waf/reference/legacy/firewall-rules-upgrade/ 301
 /waf/managed-rules/handle-false-positives/ /waf/managed-rules/troubleshooting/ 301
+/waf/managed-rules/payload-logging/configure/ /waf/payload-logging/configuration/managed-rules/ 301
+/waf/managed-rules/payload-logging/configure-api/ /waf/payload-logging/configuration/api/ 301
+/waf/payload-logging/configure/ /waf/payload-logging/configuration/managed-rules/ 301
+/waf/payload-logging/configure-api/ /waf/payload-logging/configuration/api/ 301
 /changelog/post/2024-12-18-improved-vpn-managed-list/ /waf/change-log/historical-2024/#2024-12-18 301
 /changelog/post/2024-12-10-change-order-of-list-items-in-ip-lists/ /waf/change-log/historical-2024/#2024-12-10 301
 /changelog/post/2024-11-14-security-events-pagination/ /waf/change-log/historical-2024/#2024-11-14 301

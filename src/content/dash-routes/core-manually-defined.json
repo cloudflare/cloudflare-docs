@@ -15,6 +15,11 @@
 		"parent": ["Manage account", "Configurations"]
 	},
 	{
+		"deeplink": "/?to=/:account/settings/configurations/payload-logging",
+		"name": "Payload logging",
+		"parent": ["Manage account", "Configurations"]
+	},
+	{
 		"deeplink": "/?to=/:account/tunnels",
 		"name": "Tunnels",
 		"parent": ["Networking"]
