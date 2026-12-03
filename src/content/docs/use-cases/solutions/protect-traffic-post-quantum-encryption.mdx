@@ -18,7 +18,7 @@ import { DashButton, Steps } from "~/components";
 
 Cloudflare protects traffic with post-quantum encryption today. On proxied websites and APIs, Cloudflare automatically negotiates hybrid key exchange with compatible clients when TLS 1.3 is enabled. For origins, workforce connections, and network tunnels, the protection in use depends on how you connect and what the other endpoint can negotiate.
 
-Use this guide to verify where your traffic already uses post-quantum encryption and configure the connections that still need it. For the underlying technology, see [Post-quantum cryptography](/ssl/post-quantum-cryptography/). For current coverage, see [PQC in Cloudflare products](/ssl/post-quantum-cryptography/pqc-cloudflare-products/).
+Use this guide to verify where your traffic already uses post-quantum encryption and configure the connections that still need it. For the underlying technology, refer to [Post-quantum cryptography](/ssl/post-quantum-cryptography/). For current coverage, refer to [PQC in Cloudflare products](/ssl/post-quantum-cryptography/pqc-cloudflare-products/).
 
 ## Websites and APIs
 
@@ -59,12 +59,12 @@ For an origin behind Cloudflare Tunnel, use the [connector settings](#private-ap
 </Steps>
 
 :::caution[Before disabling classical fallback]
-Before selecting **Post-quantum hybrid**, confirm that your origins and any external APIs called by your Workers support hybrid key exchange. This setting applies to all outbound TLS 1.3 connections in the zone. If a destination cannot negotiate a hybrid exchange, Cloudflare can return HTTP `525`. See [origin key exchange settings](/ssl/origin-configuration/automatic-key-exchange/#configuration-options).
+Before selecting **Post-quantum hybrid**, confirm that your origins and any external APIs called by your Workers support hybrid key exchange. This setting applies to all outbound TLS 1.3 connections in the zone. If a destination cannot negotiate a hybrid exchange, Cloudflare can return HTTP `525`. Refer to [origin key exchange settings](/ssl/origin-configuration/automatic-key-exchange/#configuration-options).
 :::
 
 ### Authenticate a direct origin connection
 
-Key exchange protects traffic confidentiality; it does not verify the certificate signature. Open **SSL/TLS** > **Origin Server**, then choose the setting for the identity you want to verify:
+Key exchange protects traffic confidentiality. It does not verify the certificate signature. Open **SSL/TLS** > **Origin Server**, then choose the setting for the identity you want to verify:
 
 <DashButton url="/?to=/:account/:zone/ssl-tls/origin" />
 
@@ -101,7 +101,7 @@ These settings apply to the connection between `cloudflared` and Cloudflare.
 
 <Steps>
 
-1. Check the transport used by the connector. Use QUIC for post-quantum key exchange; HTTP/2 does not support it.
+1. Check the transport used by the connector. Use QUIC for post-quantum key exchange. HTTP/2 does not support it.
 
 2. Decide whether to allow fallback. QUIC prefers hybrid key exchange but allows classical fallback by default. To prevent fallback, set the transport to `quic` and enable `--post-quantum` using the [Tunnel run parameters](/tunnel/reference/run-parameters/#post-quantum) for your installation.
 
@@ -121,7 +121,7 @@ Gateway opens a separate TLS connection to the destination. To check that connec
 
 ### Access for Infrastructure SSH
 
-The SSH proxy defaults to hybrid key exchange (`mlkem768x25519-sha256`) between the client and the proxy and between the proxy and the server. This protects session traffic; host keys and short-lived user certificates are separate. Refer to [SSH protection by type](/ssl/post-quantum-cryptography/pqc-cloudflare-products/#access-for-infrastructure-ssh).
+The SSH proxy defaults to hybrid key exchange (`mlkem768x25519-sha256`) between the client and the proxy and between the proxy and the server. This protects session traffic. Host keys and short-lived user certificates are separate. Refer to [SSH protection by type](/ssl/post-quantum-cryptography/pqc-cloudflare-products/#access-for-infrastructure-ssh).
 
 ## Magic Transit and Cloudflare WAN
 
