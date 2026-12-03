@@ -8,18 +8,52 @@ sidebar:
   order: 1
 ---
 
+import { Steps, TabItem, Tabs } from "~/components";
+
 With Email security, you can use different screen criteria to search through your email, reclassify and move a certain volume of messages, find similar emails, and export messages.
 
 ## Screen criteria
 
 Email security allows you to use popular, regular, and advanced screening criteria to search through your inbox. Advanced screening will give you the most in-depth investigation of your inbox.
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
 To screen through your email traffic:
 
+<Steps>
 1. Log in to [Cloudflare One](https://one.dash.cloudflare.com/).
 2. Select **Email security**.
 3. Select **Investigation**, then **Run new screen**.
 4. Choose between **Popular**, **Regular**, and **Advanced** screen methods. Refer to the explanation below to learn what each method does.
+</Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Cloud Email Security: Read** permission.
+
+To search messages, run [`cf email-security investigate list`](/cloudflare-one/email-security/cli-commands/#cf-email-security-investigate-list) with the criteria you want to match. For example, to find malicious messages from the last seven days:
+
+```sh
+cf email-security investigate list \
+  --start 2026-01-01T00:00:00Z \
+  --end 2026-01-08T00:00:00Z \
+  --final-disposition MALICIOUS
+```
+
+Replace the timestamps with an ISO 8601 date range in UTC. If you omit `--start` and `--end`, the search covers the last 30 days. Common options include:
+
+- `--query`: A keyword matched against the sender, recipient, subject, attachment names and hashes, and message ID, like a regular screen.
+- `--final-disposition`: `MALICIOUS`, `SUSPICIOUS`, `SPOOF`, `SPAM`, `BULK`, or `NONE`.
+- `--message-action`: `MOVED`, `QUARANTINE_RELEASED`, or `PREVIEW`. Use `MOVED` to find moved emails.
+- `--sender`, `--recipient`, `--domain`, `--subject`, `--message-id`, `--alert-id`, and `--delivery-status`: Advanced screen criteria.
+- `--detections-only`: Set to `true` to return only messages with a detection.
+
+Results are paginated with a cursor. To get the next page, pass the `cursor` value from the `result_info:` line on standard error to `--cursor`. Each result includes the message `id`, which you need to view, move, or release the message.
+
+</TabItem>
+</Tabs>
 
 The results will be displayed on a table. The table allows you to review and take action on the messages that match your chosen screening criteria.
 
@@ -79,8 +113,12 @@ To reset your screening criteria, select **Reset**.
 
 Moving messages allows you to move messages to a specific folder. You can move up to 1,000 messages at a time.
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
 To move messages:
 
+<Steps>
 1. In [Cloudflare One](https://one.dash.cloudflare.com/), go to **Email security**, and select **Investigation**.
 2. On the Investigation page, select all the messages you want to move.
 3. Select the **Action** dropdown, then select **Move**.
@@ -91,8 +129,54 @@ To move messages:
    - **Soft delete (user recoverable)**: Move messages to the user's Deleted Items folder. This option is for Microsoft 365 only.
    - **Hard delete (admin recoverable)**: Delete messages from a user's inbox.
 5. Select **Save**.
+</Steps>
 
 To move messages in bulk, select **Select all messages** > **Action** > **Move**.
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+:::caution
+Moving messages changes users' mailboxes. Confirm the message IDs before you run the command.
+:::
+
+<Steps>
+1. [Search for the messages](#screen-criteria) with `cf email-security investigate list` and note the `id` of each message.
+
+2. Move the messages with [`cf email-security investigate move`](/cloudflare-one/email-security/cli-commands/#cf-email-security-investigate-move):
+
+   ```sh
+   cf email-security investigate move \
+     --ids <MESSAGE_ID_1> <MESSAGE_ID_2> \
+     --destination JunkEmail
+   ```
+
+   `--destination` takes one of the following folders:
+
+   - `Inbox`: **Inbox**
+   - `JunkEmail`: **Junk email**
+   - `DeletedItems`: **Trash**
+   - `RecoverableItemsDeletions`: **Soft delete (user recoverable)**
+   - `RecoverableItemsPurges`: **Hard delete (admin recoverable)**
+</Steps>
+
+To release quarantined messages, run `cf email-security investigate release --ids <MESSAGE_ID>`.
+
+To move or release every message that matches a search, create a bulk action job with [`cf email-security bulk-actions create`](/cloudflare-one/email-security/cli-commands/#cf-email-security-bulk-actions-create). The job uses the same search criteria as `investigate list`, prefixed with `--search-params-`:
+
+```sh
+cf email-security bulk-actions create \
+  --action MOVE \
+  --destination JunkEmail \
+  --search-params-start 2026-01-01T00:00:00Z \
+  --search-params-end 2026-01-08T00:00:00Z \
+  --search-params-sender attacker@example.com
+```
+
+Check the progress of the job with `cf email-security bulk-actions get <JOB_ID>`.
+
+</TabItem>
+</Tabs>
 
 ## Find similar emails
 
@@ -108,13 +192,35 @@ To find similar detection results:
 
 With Email security, you can export messages to a CSV file.
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
 To export messages:
 
+<Steps>
 1. In [Cloudflare One](https://one.dash.cloudflare.com/), go to **Email security**, and select **Investigation**.
 2. On the Investigation page, under **Your matching messages**, select **Export to CSV**.
 3. Select **Export messages** on the pop-up message. You can export up to 500 messages from the dashboard. To export up to 1,000 matching messages, use the [API](/api/resources/email_security/subresources/investigate/methods/get/).
+</Steps>
 
 To export messages in bulk, select **Select all messages** > **Export to CSV**.
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+To export matching messages as JSON, run `cf email-security investigate list` with your search criteria and save the output to a file:
+
+```sh
+cf email-security investigate list \
+  --start 2026-01-01T00:00:00Z \
+  --end 2026-01-08T00:00:00Z \
+  --per-page 1000 > messages.json
+```
+
+Each request returns up to 1,000 messages. `cf` does not export messages to CSV.
+
+</TabItem>
+</Tabs>
 
 ## Email status
 
