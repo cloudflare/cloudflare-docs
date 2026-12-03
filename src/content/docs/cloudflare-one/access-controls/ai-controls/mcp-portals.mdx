@@ -116,7 +116,9 @@ MCP server portals were previously referred to as **Agents Gateway** in some con
 
 Add individual MCP servers to Cloudflare Access to bring them under centralized management.
 
-To add an MCP server:
+If you control the server code and want Access to provide OAuth, use the [Managed OAuth setup guide](/cloudflare-one/access-controls/ai-controls/secure-mcp-servers/#customer-managed-custom-mcp-server-recommended). That flow creates a dedicated Access application before you authenticate to the server.
+
+To add an MCP server that uses its own authentication:
 
 1. In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Zero Trust** > **Access controls** > **MCP Portals**.
 2. Go to the **MCP servers** tab.
