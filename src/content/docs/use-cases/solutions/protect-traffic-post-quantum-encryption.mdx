@@ -46,11 +46,11 @@ For an origin behind Cloudflare Tunnel, use the [connector settings](#private-ap
 
 <Steps>
 
-1. Go to **SSL/TLS** > **Overview** > **Origin connection & post-quantum encryption**.
+1. Go to **SSL/TLS** > **Overview** and select [**Automatic SSL/TLS**](/use-cases/solutions/encrypt-all-keep-site-secure/#use-automatic-ssltls). Cloudflare selects the most secure encryption mode your origin supports.
 
    <DashButton url="/?to=/:account/:zone/ssl-tls" />
 
-2. Leave **Automatic key exchange** on to prefer hybrid key exchange when the origin supports it and retain compatibility when it does not.
+2. Under **Origin connection & post-quantum encryption**, turn on **Automatic key exchange**. Cloudflare prefers post-quantum hybrid key exchange when the origin supports it and retains compatibility when it does not.
 
 3. If you use HTTP Requests Logpush, include `OriginTLSKeyExchangeGroup` and `ClientTLSKeyExchangeGroup` in the job. In your log destination, find a request that reached the origin. Look for `X25519MLKEM768` in the origin field; the client field describes the visitor connection. Refer to the [visibility walkthrough](https://blog.cloudflare.com/post-quantum-visibility/) for examples.
 
@@ -75,7 +75,7 @@ Follow the [origin authentication setup](/ssl/post-quantum-cryptography/pqc-to-o
 
 ## Zero Trust and workforce access
 
-Employees use Cloudflare to reach private applications and browse the Internet. Begin with how employees connect to Cloudflare, then review the connection to the resource they need. The goal is to protect workforce traffic, including administrative access to servers, with post-quantum encryption.
+Employees use Cloudflare to reach private applications and administer servers. Check how employees connect to Cloudflare, then configure the Tunnel connector or SSH access they use to reach the resource.
 
 ### Cloudflare One Client
 
@@ -85,7 +85,7 @@ Employees use Cloudflare to reach private applications and browse the Internet. 
 
    <DashButton url="/?to=/:account/team-resources/devices/device-profiles" zeroTrust />
 
-2. Check **Device tunnel protocol**. Keep **MASQUE** if selected; otherwise select it for supported devices. Refer to [device profile settings](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/configure/settings/#device-tunnel-protocol).
+2. If **Device tunnel protocol** is set to **WireGuard**, change it to **MASQUE**. If MASQUE is already selected, leave it on. Refer to [device profile settings](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/configure/settings/#device-tunnel-protocol).
 
 3. On a connected device, run `warp-cli settings` and confirm the active protocol is MASQUE.
 
@@ -104,18 +104,6 @@ These settings apply to the connection between `cloudflared` and Cloudflare.
 1. Check the transport used by the connector. Use QUIC for post-quantum key exchange. HTTP/2 does not support it.
 
 2. Decide whether to allow fallback. QUIC prefers hybrid key exchange but allows classical fallback by default. To prevent fallback, set the transport to `quic` and enable `--post-quantum` using the [Tunnel run parameters](/tunnel/reference/run-parameters/#post-quantum) for your installation.
-
-</Steps>
-
-### Websites inspected by Gateway
-
-Gateway opens a separate TLS connection to the destination. To check that connection:
-
-<Steps>
-
-1. Use a device whose traffic is subject to Gateway HTTPS inspection.
-
-2. Open the [post-quantum test endpoint](https://pq.cloudflareresearch.com/) in a browser. The result applies to Gateway’s outbound connection to that site, not to the device’s connection to Cloudflare. Refer to the [Gateway walkthrough](/ssl/post-quantum-cryptography/pqc-and-zero-trust/#secure-web-gateway).
 
 </Steps>
 
