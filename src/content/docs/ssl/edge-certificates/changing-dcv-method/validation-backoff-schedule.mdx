@@ -18,7 +18,7 @@ If you use [Delegated DCV](/ssl/edge-certificates/changing-dcv-method/methods/de
 
 :::tip
 
-To trigger a recheck immediately rather than waiting for the next scheduled retry, use the [Edit SSL Certificate Pack Validation Method](/api/resources/ssl/subresources/verification/methods/edit/) endpoint with the same `validation_method` you are currently using. Refer to [Trigger an immediate DCV recheck](/ssl/edge-certificates/changing-dcv-method/troubleshooting/#trigger-an-immediate-dcv-recheck).
+To request another validation attempt now rather than waiting for the next scheduled retry, use the [Edit SSL Certificate Pack Validation Method](/api/resources/ssl/subresources/verification/methods/edit/) endpoint with the same `validation_method` you are currently using. Cloudflare may queue the attempt, so validation may not finish before the API call returns. Refer to [Request another DCV attempt](/ssl/edge-certificates/changing-dcv-method/troubleshooting/#request-another-dcv-attempt).
 :::
 
 ---
