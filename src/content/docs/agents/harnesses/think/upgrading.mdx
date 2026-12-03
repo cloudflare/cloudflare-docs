@@ -342,6 +342,7 @@ if (result.status === "skipped" && result.reason === "awaiting-client") {
   - `ThinkMessengerRuntime` no longer has `handleFiberRecovery()`, `hasLiveReply()`, `initialReplySnapshot()` or `executeLiveReply()`, and `deliverMessengerReply()` takes `onStage` where it took `checkpoint`, `fiber` and `snapshotThread`.
 - `submitMessages()` stores messages whole up to 16 MiB.
 - A chat request that is delivered twice under one request ID while its reply streams is answered once. In 0.24 it was answered twice.
+- A durable pause that has waited for its approval longer than `actionPendingApprovalTtlMs` (30 days by default) is dropped when the agent starts. In 0.24 it was kept across a restart. Set the option to `false` to keep them.
 
 ## The current AI SDK 7.x releases
 
