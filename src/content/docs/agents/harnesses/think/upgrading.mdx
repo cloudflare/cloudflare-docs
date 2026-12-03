@@ -342,6 +342,8 @@ if (result.status === "skipped" && result.reason === "awaiting-client") {
   - `ThinkMessengerRuntime` no longer has `handleFiberRecovery()`, `hasLiveReply()`, `initialReplySnapshot()` or `executeLiveReply()`, and `deliverMessengerReply()` takes `onStage` where it took `checkpoint`, `fiber` and `snapshotThread`.
 - `submitMessages()` stores messages whole up to 16 MiB.
 - A chat request that is delivered twice under one request ID while its reply streams is answered once. In 0.24 it was answered twice.
+- A restart of the agent in the middle of a `ThinkWorkflow` `step.prompt()` turn no longer leaves the workflow waiting. The turn finishes after the restart, and the workflow is told. A workflow that 0.24 already left waiting this way is not repaired by the upgrade.
+- An approval or a denial that is sent while the reply that asked for it is still streaming is kept when the agent restarts before that reply is stored. In 0.24 it was lost: the call went back to waiting for approval, or sometimes ended as an error, and the tool never ran.
 - A durable pause that has waited for its approval longer than `actionPendingApprovalTtlMs` (30 days by default) is dropped when the agent starts. In 0.24 it was kept across a restart. Set the option to `false` to keep them.
 
 ## The current AI SDK 7.x releases
