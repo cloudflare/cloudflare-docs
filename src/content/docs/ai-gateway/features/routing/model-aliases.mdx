@@ -62,7 +62,7 @@ Only models and providers that support the request format and pass gateway check
 
 ## Call an alias
 
-Use the [REST API](/ai-gateway/usage/rest-api/) with `custom/<alias-name>` as the model. Include the `cf-aig-gateway-id` header to select the gateway where you created the alias.
+Use the [REST API](/ai-gateway/usage/rest-api/) with `custom/<alias-name>` as the model. Aliases work with the `/ai/run`, `/ai/v1/chat/completions`, `/ai/v1/responses`, and `/ai/v1/messages` endpoints. Include the `cf-aig-gateway-id` header to select the gateway where you created the alias.
 
 Set `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` to your account ID and API token. Replace `my-gateway` with your gateway ID and `custom/support-fast` with your alias.
 
