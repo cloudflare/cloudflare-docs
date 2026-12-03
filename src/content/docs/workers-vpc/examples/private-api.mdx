@@ -7,7 +7,13 @@ products:
   - workers-vpc
 ---
 
-import { Tabs, TabItem, WranglerConfig } from "~/components";
+import {
+	Tabs,
+	TabItem,
+	WranglerConfig,
+	CliVariant,
+	CliVariants,
+} from "~/components";
 
 This example demonstrates how to access a private REST API that is not exposed to the public internet. In this guide, we will configure a VPC Service for an internal API, create a Worker that makes requests to that API, and deploy the Worker to validate our changes.
 
@@ -21,7 +27,7 @@ This example demonstrates how to access a private REST API that is not exposed t
 
 A Cloudflare Tunnel creates a secure connection from your private network to Cloudflare. This tunnel will allow Workers to securely access your private resources.
 
-<Tabs syncKey="dashPlusCf">
+<Tabs syncKey="dashPlusAPI">
 <TabItem label="Dashboard">
 
 1. Navigate to the [Workers VPC dashboard](https://dash.cloudflare.com/?to=/:account/workers/vpc/tunnels) and select the **Tunnels** tab.
@@ -52,7 +58,7 @@ On the machine that can reach your private services, run the tunnel with the tok
 cf tunnels run --token <TUNNEL_TOKEN>
 ```
 
-`cf tunnels run` keeps the tunnel running in your terminal and downloads `cloudflared` if it is not installed. To run the tunnel as a system service instead, [install `cloudflared`](/cloudflare-one/networks/connectors/cloudflare-tunnel/downloads/) and run `sudo cloudflared service install <TUNNEL_TOKEN>`.
+`cf tunnels run` keeps the tunnel running in your terminal and offers to download `cloudflared` if it is not installed. To run the tunnel as a system service instead, [install `cloudflared`](/cloudflare-one/networks/connectors/cloudflare-tunnel/downloads/) and run `sudo cloudflared service install <TUNNEL_TOKEN>`.
 
 To confirm that the tunnel is connected, run `cf tunnels connections list --tunnel-id "$TUNNEL_ID"`. Note the tunnel ID for the next step.
 
@@ -63,8 +69,19 @@ To confirm that the tunnel is connected, run `cf tunnels connections list --tunn
 
 First, create a Workers VPC Service for your internal API:
 
-<Tabs syncKey="cfPlusWrangler">
-<TabItem label="Cloudflare CLI">
+<CliVariants>
+<CliVariant cli="wrangler">
+
+```bash
+npx wrangler vpc service create api-service \
+  --type http \
+  --tunnel-id <YOUR_TUNNEL_ID> \
+  --ipv4 10.0.1.50 \
+  --http-port 8080
+```
+
+</CliVariant>
+<CliVariant cli="cf">
 
 ```sh
 cf workers-vpc services create \
@@ -75,24 +92,23 @@ cf workers-vpc services create \
   --http-port 8080
 ```
 
-</TabItem>
-<TabItem label="Wrangler">
+</CliVariant>
+</CliVariants>
+
+You can also create a VPC Service for a service using its hostname:
+
+<CliVariants>
+<CliVariant cli="wrangler">
 
 ```bash
 npx wrangler vpc service create api-service \
   --type http \
   --tunnel-id <YOUR_TUNNEL_ID> \
-  --ipv4 10.0.1.50 \
-  --http-port 8080
+  --hostname internal-hostname.example.com
 ```
 
-</TabItem>
-</Tabs>
-
-You can also create a VPC Service for a service using its hostname:
-
-<Tabs syncKey="cfPlusWrangler">
-<TabItem label="Cloudflare CLI">
+</CliVariant>
+<CliVariant cli="cf">
 
 ```sh
 cf workers-vpc services create \
@@ -102,18 +118,8 @@ cf workers-vpc services create \
   --host-resolver-network-tunnel-id <YOUR_TUNNEL_ID>
 ```
 
-</TabItem>
-<TabItem label="Wrangler">
-
-```bash
-npx wrangler vpc service create api-service \
-  --type http \
-  --tunnel-id <YOUR_TUNNEL_ID> \
-  --hostname internal-hostname.example.com
-```
-
-</TabItem>
-</Tabs>
+</CliVariant>
+</CliVariants>
 
 Note the service ID returned for the next step. `cf` returns the service as JSON, with the ID in the `id` field.
 
@@ -149,9 +155,7 @@ export default {
 	async fetch(request, env, ctx) {
 		try {
 			// Fetch data from internal API and process it before returning
-			const response = await env.INTERNAL_API.fetch(
-				"http://10.0.1.50:8080/api/data",
-			);
+			const response = await env.INTERNAL_API.fetch("http://10.0.1.50:8080/api/data");
 
 			// Use the response of the private API to perform more logic in Workers, before returning the final response
 			return response;

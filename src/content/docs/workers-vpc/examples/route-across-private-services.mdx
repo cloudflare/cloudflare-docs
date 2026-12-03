@@ -7,7 +7,13 @@ products:
   - workers-vpc
 ---
 
-import { Tabs, TabItem, WranglerConfig } from "~/components";
+import {
+	Tabs,
+	TabItem,
+	WranglerConfig,
+	CliVariant,
+	CliVariants,
+} from "~/components";
 
 This example shows how to use Workers VPC to create a centralized gateway that routes requests based on URL paths, provides authentication and rate limiting, and load balances across internal services.
 
@@ -21,8 +27,25 @@ This example shows how to use Workers VPC to create a centralized gateway that r
 
 First, create services for your internal APIs using hostnames:
 
-<Tabs syncKey="cfPlusWrangler">
-<TabItem label="Cloudflare CLI">
+<CliVariants>
+<CliVariant cli="wrangler">
+
+```bash
+# Create user service
+npx wrangler vpc service create user-service \
+  --type http \
+  --tunnel-id <YOUR_TUNNEL_ID> \
+  --hostname user-api.internal.example.com
+
+# Create orders service
+npx wrangler vpc service create order-service \
+  --type http \
+  --tunnel-id <YOUR_TUNNEL_ID> \
+  --hostname orders-api.internal.example.com
+```
+
+</CliVariant>
+<CliVariant cli="cf">
 
 ```sh
 # Create user service
@@ -40,25 +63,8 @@ cf workers-vpc services create \
   --host-resolver-network-tunnel-id <YOUR_TUNNEL_ID>
 ```
 
-</TabItem>
-<TabItem label="Wrangler">
-
-```bash
-# Create user service
-npx wrangler vpc service create user-service \
-  --type http \
-  --tunnel-id <YOUR_TUNNEL_ID> \
-  --hostname user-api.internal.example.com
-
-# Create orders service
-npx wrangler vpc service create order-service \
-  --type http \
-  --tunnel-id <YOUR_TUNNEL_ID> \
-  --hostname orders-api.internal.example.com
-```
-
-</TabItem>
-</Tabs>
+</CliVariant>
+</CliVariants>
 
 Note the service IDs returned for the next step.
 
@@ -98,19 +104,15 @@ export default {
 		const url = new URL(request.url);
 
 		// Route to internal services
-		if (url.pathname.startsWith("/api/users")) {
-			const response = await env.USER_SERVICE.fetch(
-				"https://user-api.internal.example.com" + url.pathname,
-			);
+		if (url.pathname.startsWith('/api/users')) {
+			const response = await env.USER_SERVICE.fetch("https://user-api.internal.example.com" + url.pathname);
 			return response;
-		} else if (url.pathname.startsWith("/api/orders")) {
-			const response = await env.ORDER_SERVICE.fetch(
-				"https://orders-api.internal.example.com" + url.pathname,
-			);
+		} else if (url.pathname.startsWith('/api/orders')) {
+			const response = await env.ORDER_SERVICE.fetch("https://orders-api.internal.example.com" + url.pathname);
 			return response;
 		}
 
-		return new Response("Not Found", { status: 404 });
+		return new Response('Not Found', { status: 404 });
 	},
 };
 ```
@@ -137,3 +139,4 @@ curl https://api-gateway.workers.dev/api/orders
 - Implement [rate limiting](/durable-objects/api/)
 - Set up [monitoring and alerting](/analytics/analytics-engine/)
 - Explore [other examples](/workers-vpc/examples/)
+

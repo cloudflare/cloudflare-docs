@@ -69,7 +69,7 @@ cd workers-vpc-app
 
 A Cloudflare Tunnel creates a secure connection from your private network to Cloudflare. This tunnel will allow Workers to securely access your private resources. You can create the tunnel on a virtual machine or container in your external cloud, or even on your local desktop for the sake of this tutorial.
 
-<Tabs syncKey="dashPlusCf">
+<Tabs syncKey="dashPlusAPI">
 <TabItem label="Dashboard">
 
 <Steps>
@@ -104,7 +104,7 @@ On the machine that can reach your private services, run the tunnel with the tok
 cf tunnels run --token <TUNNEL_TOKEN>
 ```
 
-`cf tunnels run` keeps the tunnel running in your terminal and downloads `cloudflared` if it is not installed. To run the tunnel as a system service instead, [install `cloudflared`](/cloudflare-one/networks/connectors/cloudflare-tunnel/downloads/) and run `sudo cloudflared service install <TUNNEL_TOKEN>`.
+`cf tunnels run` keeps the tunnel running in your terminal and offers to download `cloudflared` if it is not installed. To run the tunnel as a system service instead, [install `cloudflared`](/cloudflare-one/networks/connectors/cloudflare-tunnel/downloads/) and run `sudo cloudflared service install <TUNNEL_TOKEN>`.
 
 To confirm that the tunnel is connected, run `cf tunnels connections list --tunnel-id "$TUNNEL_ID"`. Note the tunnel ID for the next step.
 
@@ -125,7 +125,7 @@ For comprehensive tunnel configuration, monitoring, and management, refer to the
 
 Now that your tunnel is running, create a VPC Service that Workers can use to access your internal resources:
 
-<Tabs syncKey="dashPlusCfPlusWrangler">
+<Tabs syncKey="dashPlusAPI">
 <TabItem label="Dashboard">
 
 <Steps>
