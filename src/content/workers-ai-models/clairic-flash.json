@@ -26,7 +26,7 @@
     ],
     "id": "d27e5c9c-9bbb-41b7-9ef9-6beceeeb07ef",
     "source": 1,
-    "description": "Clairic is a System One-style model that can extract, compute, estimate, and forecast values from inputs. It is strongly typed and outputs confidence scores and probabilities against its outputs. This model is in early research preview from the Cloudflare Workers AI team.",
+    "description": "Clairic-flash is Cloudflare's faster typed extraction model for structured data extraction, computation, estimation, and forecasting with confidence scores and distributions. In early research preview on Workers AI.",
     "task": {
         "id": "c329a1f9-323d-4e91-b2aa-582dd4188d34",
         "name": "Text Generation",

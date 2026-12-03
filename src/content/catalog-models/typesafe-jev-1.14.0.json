@@ -2,7 +2,7 @@
 	"model_id": "typesafe/jev-1.14.0",
 	"provider_id": "typesafe",
 	"name": "Jev 1.14",
-	"description": "Jev 1.14 is TypeSafe's structured evaluation model. It evaluates one state against typed Noul, Choice, Score, and Box questions and returns calibrated answers with probabilities and confidence. Image inputs and Box questions are beta and dreamer-ready, not recommended for production.",
+	"description": "Jev 1.14 is TypeSafe's decision model for classification, routing, and scoring via typed Noul, Choice, Score, and beta Box questions with probabilities and confidence. Image inputs and Box questions are beta and not recommended for production.",
 	"task": "Text Generation",
 	"tags": [
 		"Structured Output",

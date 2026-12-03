@@ -30,7 +30,7 @@
     ],
     "id": "543fea3d-dcff-4c3b-af79-b83f601aa1cb",
     "source": 1,
-    "description": "Clef-omni is a multimodal decision model built on a 30B-parameter mixture-of-experts (3B active) backbone. It turns a state and a schema of typed questions into decisions, reads the state as text, JSON, images, audio, or video, and returns a probability for every allowed option of every question.",
+    "description": "Clef-omni is Cloudflare's 30B MoE (3B active) multimodal decision model for classification, routing, and scoring across text, JSON, images, audio, and video, returning probabilities for every allowed option.",
     "task": {
         "id": "c329a1f9-323d-4e91-b2aa-582dd4188d34",
         "name": "Text Generation",
