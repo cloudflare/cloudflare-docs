@@ -18,7 +18,7 @@ Upgrade `agents`, `@cloudflare/ai-chat` and `@cloudflare/think` together. A new 
 
 A turn that is interrupted and recovered keeps its request ID, and its request ends once. A tab is not sent an end with `outcome: "recovering"` followed by a new request. If your client code branches on `outcome: "recovering"`, remove that branch.
 
-`saveMessages()` and `continueLastTurn()` resolve when recovery has finished the turn, with how the turn ended.
+`saveMessages()` and `continueLastTurn()` resolve when recovery has finished the turn, with how the turn ended. In 0.12 a call whose stream stalled resolved with `status: "aborted"` while recovery went on to finish the reply.
 
 A turn that was cut off before the upgrade is carried over under its request ID, with the recovery budget of a new turn.
 
