@@ -287,10 +287,10 @@ Cloudflare now restricts configured [endpoint host headers](/load-balancing/addi
 
 You will receive this error when you attempt to delete a pool that is still referenced by a load balancer. References can exist in the following locations:
 
+- **Standard load balancer fields**: the pool appears in `default_pools`, `fallback_pool`, `country_pools`, `region_pools`, or `pop_pools` on any load balancer.
 - **Geo steering region**: the pool is assigned to one or more geographic regions in the load balancer's geo steering configuration.
-- **Pool set**: the pool is a member of a [pool set](/load-balancing/understand-basics/traffic-steering/pool-sets/).
-- **Custom rule override**: the pool is referenced in a custom rule's `overrides.default_pools`, `overrides.pools`, or `overrides.fallback_pool` field. This applies to disabled rules as well as enabled ones.
-- **Random steering weights**: the pool is assigned a weight in `random_steering.pool_weights`.
+- **Pool set**: the pool is a member of a [pool set](/load-balancing/understand-basics/traffic-steering/pool-sets/), including disabled pool sets.
+- **Custom rule override**: the pool is referenced in a custom rule's `overrides.default_pools`, `overrides.pools`, `overrides.fallback_pool`, `overrides.pool_weights`, or `overrides.random_steering.pool_weights` field. This applies to disabled rules as well as enabled ones.
 
 ### Solution
 
@@ -300,14 +300,13 @@ To identify all references to a pool before attempting deletion, use the pool re
 GET /accounts/{account_id}/load_balancers/pools/{pool_id}/references
 ```
 
-This returns every load balancer and every field holding a reference to the pool, including references in disabled rules and random steering weights.
+This returns the enabled load balancers that reference the pool. Inspect each returned load balancer's configuration, including disabled rules and pool sets, to locate and remove the reference.
 
 Once you have identified the references, clear them as follows:
 
 - **Geo steering region**: remove the pool from the load balancer's geo steering configuration. If your load balancer no longer uses geo steering, you will need to [re-enable geo steering](/load-balancing/understand-basics/traffic-steering/steering-policies/geo-steering/) and then remove the pool.
-- **Pool set**: remove the pool from every pool set that references it.
-- **Custom rule override**: edit the rule (re-enable it temporarily if needed), remove the pool from the override field, and save.
-- **Random steering weights**: remove the pool from the `random_steering.pool_weights` map on the load balancer.
+- **Pool set**: remove the pool from every pool set that references it, including disabled pool sets. For each pool set entry, check and clear `overrides.pools`, `overrides.pool_weights`, and `overrides.fallback_pool`.
+- **Custom rule override**: edit the rule (re-enable it temporarily if needed), remove the pool from the override field (`overrides.default_pools`, `overrides.pools`, `overrides.fallback_pool`, `overrides.pool_weights`, or `overrides.random_steering.pool_weights`), and save.
 
 ***
 

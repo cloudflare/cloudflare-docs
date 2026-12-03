@@ -82,6 +82,6 @@ If you want to host `example.com/blog` separately from your main website, for ex
 
 :::note[Terraform: set `priority` explicitly on every rule]
 
-When using the `cloudflare_load_balancer` Terraform resource, always set the `priority` field explicitly on every rule. If `priority` is omitted, Cloudflare assigns a value at write time that is not recorded in the Terraform state file. Subsequent `terraform plan` runs will detect a difference and report perpetual drift.
+We recommend setting the `priority` field explicitly on every rule in the `cloudflare_load_balancer` resource. Explicit priorities ensure deterministic rule ordering and maintain compatibility with provider versions prior to v5.29.0, where omitting `priority` could cause perpetual `terraform plan` drift.
 
 :::
