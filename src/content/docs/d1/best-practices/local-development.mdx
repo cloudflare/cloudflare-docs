@@ -11,6 +11,7 @@ products:
 import {
 	CliVariant,
 	CliVariants,
+	PackageManagers,
 	TypeScriptExample,
 	WranglerConfig,
 } from "~/components";
@@ -19,51 +20,35 @@ D1 supports local development, running an emulated local D1 database powered by 
 
 ## Start a local development session
 
+:::note
+If you are new to D1 or Cloudflare Workers, refer to the [D1 Getting started guide](/d1/get-started/) to install the CLI and deploy your first database.
+:::
+
+Local development sessions create a standalone, local-only environment that mirrors the production environment D1 runs in so that you can test your Worker and D1 queries before deploying to production.
+
 <CliVariants>
 <CliVariant cli="wrangler">
 
-:::note
+An existing [D1 binding](/workers/wrangler/configuration/#d1-databases) of `DB` is available to your Worker when running locally.
 
-This guide assumes you are using [Wrangler v3.0](https://blog.cloudflare.com/wrangler3/) or later.
+Start a local development session:
 
-Users new to D1 and/or Cloudflare Workers should visit the [D1 tutorial](/d1/get-started/) to install `wrangler` and deploy their first database.
+```sh
+wrangler dev
+```
 
-:::
+```sh output
+------------------
+wrangler dev now uses local mode by default, powered by 🔥 Miniflare and 👷 workerd.
+To run an edge preview session for your Worker, use wrangler dev --remote
+Your worker has access to the following bindings:
+- D1 Databases:
+	- DB: test-db (c020574a-5623-407b-be0c-cd192bab9545)
+⎔ Starting local server...
 
-Local development sessions create a standalone, local-only environment that mirrors the production environment D1 runs in so that you can test your Worker and D1 _before_ you deploy to production.
-
-An existing [D1 binding](/workers/wrangler/configuration/#d1-databases) of `DB` would be available to your Worker when running locally.
-
-To start a local development session:
-
-1. Confirm you are using wrangler v3.0+.
-
-   ```sh
-   wrangler --version
-   ```
-
-   ```sh output
-   ⛅️ wrangler 3.0.0
-   ```
-
-2. Start a local development session
-
-   ```sh
-   wrangler dev
-   ```
-
-   ```sh output
-   ------------------
-   wrangler dev now uses local mode by default, powered by 🔥 Miniflare and 👷 workerd.
-   To run an edge preview session for your Worker, use wrangler dev --remote
-   Your worker has access to the following bindings:
-   - D1 Databases:
-   	- DB: test-db (c020574a-5623-407b-be0c-cd192bab9545)
-   ⎔ Starting local server...
-
-   [mf:inf] Ready on http://127.0.0.1:8787/
-   [b] open a browser, [d] open Devtools, [l] turn off local mode, [c] clear console, [x] to exit
-   ```
+[mf:inf] Ready on http://127.0.0.1:8787/
+[b] open a browser, [d] open Devtools, [l] turn off local mode, [c] clear console, [x] to exit
+```
 
 In this example, the Worker has access to local-only D1 database. The corresponding D1 binding in your [Wrangler configuration file](/workers/wrangler/configuration/) would resemble the following:
 
@@ -83,18 +68,14 @@ In this example, the Worker has access to local-only D1 database. The correspond
 
 </WranglerConfig>
 
-Note that `wrangler dev` separates local and production (remote) data. A local session does not have access to your production data by default. To access your production (remote) database, set `"remote" : true` in the D1 binding configuration. For more information, refer to [Remote bindings](/workers/local-development/#remote-bindings). Any changes you make when running against a remote database cannot be undone.
+:::caution[Remote bindings]
+`wrangler dev` separates local and production (remote) data. A local session does not have access to your production data by default. To access your production (remote) database, set `"remote": true` in the D1 binding configuration. For more information, refer to [Remote bindings](/workers/local-development/#remote-bindings). Any changes you make when running against a remote database cannot be undone.
+:::
 
 For more information on configuring a local development session, refer to [`wrangler dev`](/workers/wrangler/commands/general/#dev).
 
 </CliVariant>
 <CliVariant cli="cf">
-
-:::note
-If you are new to D1 or Cloudflare Workers, refer to the [D1 Getting started guide](/d1/get-started/) to install `cf` and deploy your first database.
-:::
-
-Local development sessions create a standalone, local-only environment so you can test your Worker and D1 queries before deploying to production.
 
 Declare your D1 binding in [`cloudflare.config.ts`](/cf/projects/cloudflare-config/) using `bindings.d1()`:
 
@@ -109,7 +90,6 @@ export default defineConfig({
 		compatibilityDate: "<COMPATIBILITY_DATE>",
 		env: {
 			DB: bindings.d1({
-				id: "<DATABASE_ID>",
 				name: "test-db",
 			}),
 		},
@@ -125,7 +105,11 @@ cf dev
 
 `cf dev` starts your project's local development server and prints its local URL (by default `http://localhost:5173/` in Vite projects).
 
-`cf dev` separates local and remote (production) data by default. To connect a local development session to your remote D1 database instead, set `dev: { remote: true }` on the binding. Because `cloudflare.config.ts` is TypeScript, you can also enable remote access conditionally using [config mode](/cf/projects/cloudflare-config/#evaluate-configuration) (for example, running `cf dev --mode staging`):
+:::caution[Remote bindings]
+`cf dev` separates local and remote (production) data by default. To connect a local development session to your remote D1 database instead, set `dev: { remote: true }` on the binding. Any changes you make when running against a remote database cannot be undone. For more information, refer to [Remote bindings](/workers/local-development/#remote-bindings).
+:::
+
+Because `cloudflare.config.ts` is TypeScript, you can also enable remote access conditionally using [config mode](/cf/projects/cloudflare-config/#evaluate-configuration) (for example, running `cf dev --mode staging`):
 
 ```ts title="cloudflare.config.ts"
 import { bindings, defineConfig } from "cf/config";
@@ -138,7 +122,6 @@ export default defineConfig(({ mode }) => ({
 		compatibilityDate: "<COMPATIBILITY_DATE>",
 		env: {
 			DB: bindings.d1({
-				id: "<DATABASE_ID>",
 				name: "test-db",
 				// Set to `true` directly, or toggle conditionally by mode:
 				dev: { remote: mode === "staging" },
@@ -148,7 +131,7 @@ export default defineConfig(({ mode }) => ({
 }));
 ```
 
-Changes made against a remote database cannot be undone. For more information, refer to [Remote bindings](/workers/local-development/#remote-bindings) and [Start development](/cf/projects/#start-development).
+For more information on configuring a local development session, refer to [Start development](/cf/projects/#start-development).
 
 ### Run local queries and migrations
 
@@ -180,13 +163,11 @@ cf d1 migrations apply <DATABASE_ID> --local
 
 :::note
 
-By default, in Wrangler v3 and above, data is persisted across each run of `wrangler dev`. If your local development and testing requires or assumes an empty database, you should start with a `DROP TABLE <tablename>` statement to delete existing tables before using `CREATE TABLE` to re-create them.
+By default, data is persisted across each run of `wrangler dev`. If your local development and testing requires or assumes an empty database, you should start with a `DROP TABLE <tablename>` statement to delete existing tables before using `CREATE TABLE` to re-create them.
 
 :::
 
 Use `wrangler dev --persist-to=/path/to/file` to persist data to a specific location. This can be useful when working in a team (allowing you to share) the same copy, when deploying via CI/CD (to ensure the same starting state), or as a way to keep data when migrating across machines.
-
-Users of wrangler `2.x` must use the `--persist` flag: previous versions of wrangler did not persist data by default.
 
 </CliVariant>
 <CliVariant cli="cf">
@@ -314,12 +295,12 @@ const { results } = await stmt.run();
 console.log(results);
 ```
 
-### Integration test harness
+### Test server
 
 <CliVariants>
 <CliVariant cli="wrangler">
 
-Use Wrangler's [Integration test harness](/workers/testing/test-harness/) (`createTestHarness()`) to run integration tests against your Worker and a local D1 database from any Node.js test runner such as Vitest.
+Use Wrangler's [test server](/workers/testing/test-server/) (`createTestHarness()`) to run integration tests against your Worker and a local D1 database from any Node.js test runner such as Vitest.
 
 Call `worker.applyD1Migrations("DB")` after starting or resetting storage to apply [D1 migrations](/d1/reference/migrations/) automatically from your configured `migrations_dir` (or `./migrations` by default), then seed test rows through `worker.getEnv()` and send requests with `server.fetch()`:
 
@@ -381,16 +362,80 @@ describe("Test D1 Worker endpoint", () => {
 
 </TypeScriptExample>
 
-For more information on configuring the harness, applying migrations, and preparing test state, refer to the [Integration test harness documentation](/workers/testing/test-harness/) and [Prepare test state](/workers/testing/test-harness/prepare-test-state/#apply-d1-migrations).
+For more information on configuring the test server, applying migrations, and preparing test state, refer to the [test server documentation](/workers/testing/test-server/) and [Prepare test state](/workers/testing/test-server/prepare-test-state/#apply-d1-migrations).
 
 </CliVariant>
 <CliVariant cli="cf">
 
-:::note
-The [Integration test harness](/workers/testing/test-harness/) (`createTestHarness()`) currently requires a Wrangler configuration and is not yet available for `cloudflare.config.ts` projects in `cf`.
-:::
+Use the [`@cloudflare/test-server`](/workers/testing/test-server/) package (`createTestServer()`) to run integration tests against your Worker and a local D1 database from any Node.js test runner such as Vitest.
 
-To test D1 programmatically in a `cf` project, use [Miniflare](#miniflare) directly or the [Vitest integration](/workers/testing/vitest-integration/).
+Install `@cloudflare/test-server` as a development dependency:
+
+<PackageManagers pkg="@cloudflare/test-server" dev />
+
+Because the test server runs your project's Build Output rather than its source files, run `cf build` before running your tests (for example, `"test": "cf build && vitest run"` in `package.json`).
+
+Call `worker.applyD1Migrations("DB")` after starting or resetting storage to apply [D1 migrations](/d1/reference/migrations/) from `./migrations` by default (pass `{ dir, pattern, table }` to customize the location or table), then seed test rows through `worker.getEnv()` and send requests with `server.fetch()`:
+
+<TypeScriptExample filename="test/index.test.ts">
+
+```ts
+import { createTestServer } from "@cloudflare/test-server";
+import {
+	afterAll,
+	afterEach,
+	beforeAll,
+	beforeEach,
+	describe,
+	expect,
+	test,
+} from "vitest";
+
+const server = createTestServer({
+	workers: [{ projectDir: "./" }],
+});
+
+const worker = server.getWorker<typeof import("../cloudflare.config.ts")>();
+
+describe("Test D1 Worker endpoint", () => {
+	beforeAll(async () => {
+		await server.listen();
+	});
+
+	beforeEach(async () => {
+		await worker.applyD1Migrations("DB");
+		const env = await worker.getEnv();
+		await env.DB.prepare(
+			"INSERT INTO users (user_id, email) VALUES (?, ?), (?, ?)",
+		)
+			.bind(1234, "foo@example.com", 6789, "bar@example.com")
+			.run();
+	});
+
+	afterEach(async () => {
+		await server.reset();
+	});
+
+	afterAll(async () => {
+		await server.close();
+	});
+
+	test("returns an array of users", async () => {
+		const resp = await server.fetch("/api/users/?limit=2");
+		expect(resp.status).toBe(200);
+		expect(await resp.json()).toEqual({
+			results: [
+				{ user_id: 1234, email: "foo@example.com" },
+				{ user_id: 6789, email: "bar@example.com" },
+			],
+		});
+	});
+});
+```
+
+</TypeScriptExample>
+
+For more information on configuring the test server, applying migrations, and preparing test state, refer to the [test server documentation](/workers/testing/test-server/) and [Prepare test state](/workers/testing/test-server/prepare-test-state/#apply-d1-migrations).
 
 </CliVariant>
 </CliVariants>
