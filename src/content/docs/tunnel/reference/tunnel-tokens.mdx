@@ -38,6 +38,15 @@ To get the token for a remotely-managed tunnel:
 4. Copy the token. You can also reveal it to view the `eyJ...` string.
 
 </TabItem>
+<TabItem label="Cloudflare CLI">
+
+```sh
+cf tunnels token get <TUNNEL_ID> | jq -r '.'
+```
+
+To find the tunnel ID, run `cf tunnels list --tun-types cfd_tunnel --is-deleted false`.
+
+</TabItem>
 <TabItem label="API">
 
 <APIRequest
@@ -82,12 +91,43 @@ If your tunnel token is compromised, rotate the token and disconnect every repli
 4. Select **Also disconnect existing replicas**, then select **Rotate token** to confirm.
 5. Copy the new token from the dialog, and reinstall the `cloudflared` service on all replicas using the new token.
 
-To do the same with the API, [rotate the token](/cloudflare-one/networks/connectors/cloudflare-tunnel/configure-tunnels/remote-tunnel-permissions/#rotate-a-token-without-service-disruption), then disconnect every replica:
+To do the same with the Cloudflare CLI or the API:
+
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Cloudflare CLI">
+
+1. Rotate the token by setting a new tunnel secret:
+
+   ```sh
+   cf tunnels edit <TUNNEL_ID> --tunnel-secret "$(openssl rand -base64 32)"
+   ```
+
+2. Disconnect every replica:
+
+   ```sh
+   cf tunnels connections cleanup <TUNNEL_ID>
+   ```
+
+   To disconnect a single replica, add `--client-id <CONNECTOR_ID>`.
+
+3. Get the new token, and reinstall the `cloudflared` service on all replicas using the new token:
+
+   ```sh
+   cf tunnels token get <TUNNEL_ID> | jq -r '.'
+   ```
+
+</TabItem>
+<TabItem label="API">
+
+[Rotate the token](/cloudflare-one/networks/connectors/cloudflare-tunnel/configure-tunnels/remote-tunnel-permissions/#rotate-a-token-without-service-disruption), then disconnect every replica:
 
 <APIRequest
 	path="/accounts/{account_id}/cfd_tunnel/{tunnel_id}/connections"
 	method="DELETE"
 />
+
+</TabItem>
+</Tabs>
 
 To disconnect replicas without rotating the token, refer to [Disconnect replicas](/cloudflare-one/networks/connectors/cloudflare-tunnel/configure-tunnels/remote-tunnel-permissions/#disconnect-replicas).
 
