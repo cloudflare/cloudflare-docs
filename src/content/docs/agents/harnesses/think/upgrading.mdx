@@ -342,6 +342,20 @@ if (result.status === "skipped" && result.reason === "awaiting-client") {
   - `ThinkMessengerRuntime` no longer has `handleFiberRecovery()`, `hasLiveReply()`, `initialReplySnapshot()` or `executeLiveReply()`, and `deliverMessengerReply()` takes `onStage` where it took `checkpoint`, `fiber` and `snapshotThread`.
 - `submitMessages()` stores messages whole up to 16 MiB.
 
+## Rolling back
+
+You can roll back to Think 0.24 and roll forward again, more than once. Roll all three packages back together. The old version starts and serves each time.
+
+- **Nothing the old version wrote is lost or offered twice.** An approval that was answered, a submission that finished, an action that ran and a schedule that was made on the new version are settled for the old version too.
+- **What only the new version knows waits for it.** A turn, a durable pause or a submission that was made on the new version is not seen by the old version. It is there again after you roll forward.
+
+Two limits:
+
+- The new version rebuilds the table that holds compactions. The old version works with the rebuilt table.
+- On an agent that was created on the new version, an action with an idempotency key that ran there can run again if the same key reaches the old version after a rollback.
+
+The cost of keeping the old version's tables: an agent that upgraded reads 36 more rows at each start, until a later release removes those tables. Its first start after the upgrade carries the old rows over once.
+
 ## What does not change
 
 Your stored conversations, submissions, scheduled tasks and action records carry over on the first start after the upgrade, at the root and in sub-agents. A reply that was streaming when you deployed continues. You do not need a Durable Object migration for the upgrade.
