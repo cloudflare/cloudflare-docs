@@ -3,7 +3,7 @@ title: Connect to a private database
 pcx_content_type: example
 ---
 
-import { Render } from "~/components";
+import { Render, Tabs, TabItem } from "~/components";
 
 This example demonstrates how to query a private PostgreSQL database from a Worker using [Workers VPC](/workers-vpc/) and [Hyperdrive](/hyperdrive/). The Worker connects to a database that is not exposed to the public Internet, with Hyperdrive providing connection pooling and query acceleration.
 
@@ -25,6 +25,22 @@ The tunnel must be able to reach your database host and port from within the pri
 
 Create a VPC Service of type `tcp` that points to your database:
 
+<Tabs syncKey="cfPlusWrangler">
+<TabItem label="Cloudflare CLI">
+
+```sh
+cf workers-vpc services create \
+  --name my-postgres-db \
+  --type tcp \
+  --tcp-port 5432 \
+  --app-protocol postgresql \
+  --host-ipv4 <YOUR_DATABASE_IP> \
+  --host-network-tunnel-id <YOUR_TUNNEL_ID>
+```
+
+</TabItem>
+<TabItem label="Wrangler">
+
 ```sh
 npx wrangler vpc service create my-postgres-db \
   --type tcp \
@@ -34,12 +50,15 @@ npx wrangler vpc service create my-postgres-db \
   --ipv4 <YOUR_DATABASE_IP>
 ```
 
+</TabItem>
+</Tabs>
+
 Replace `<YOUR_TUNNEL_ID>` with the tunnel ID from step 1 and `<YOUR_DATABASE_IP>` with the private IP address of your database (for example, `10.0.0.5`).
 
 The command returns a service ID. Save this value for the next step.
 
 :::note
-If your database uses a certificate signed by a private certificate authority (CA), or requires a client certificate, attach them to the VPC Service with `--certificate-authority` and `--client-certificate`. Refer to [Custom CA and client certificates](/workers-vpc/configuration/vpc-services/#custom-ca-and-client-certificates). For other verification options, refer to [TLS certificate verification mode](/workers-vpc/configuration/vpc-services/#tls-certificate-verification-mode).
+If your database uses a certificate signed by a private certificate authority (CA), or requires a client certificate, attach them to the VPC Service with `--tls-settings-certificate-authority` and `--tls-settings-client-certificate` in `cf`, or `--certificate-authority` and `--client-certificate` in Wrangler. Refer to [Custom CA and client certificates](/workers-vpc/configuration/vpc-services/#custom-ca-and-client-certificates). For other verification options, refer to [TLS certificate verification mode](/workers-vpc/configuration/vpc-services/#tls-certificate-verification-mode).
 :::
 
 ## 3. Create a Hyperdrive configuration
