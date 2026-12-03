@@ -133,7 +133,7 @@ A repeated tool result for the same call does nothing. An approval that arrives 
 ## Stored messages
 
 - A reply that cannot be stored reaches `onChatResponse` with `status: "error"`.
-- With `maxPersistedMessages`, a tab that still shows messages the limit removed does not bring them back when it sends its next message. Do not rely on the client to supply history that the limit trimmed.
+- With `maxPersistedMessages`, a tab that still shows messages the limit removed does not bring them back when it sends its next message. In 0.12 the removed messages were stored again and pushed newer ones out. Do not rely on the client to supply history that the limit trimmed.
 
 ## A reply that ends in reasoning is kept
 
