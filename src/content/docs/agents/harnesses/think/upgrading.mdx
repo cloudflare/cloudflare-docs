@@ -124,7 +124,7 @@ export class MyAgent extends Think<Env> {
 
 You do not have to change anything. Mark the tools that only read if you want their calls to finish after a restart.
 
-A related fix: a tool that finishes after the browser tab that started the turn has closed keeps its result. If your code read an interrupted-call error on such a call as "the tool did not run", it now gets the tool's output.
+A related fix: a tool that finishes after the browser tab that started the turn has closed keeps its result. In 0.24 the call was stored as an error although the tool had run. If your code read an interrupted-call error on such a call as "the tool did not run", it now gets the tool's output.
 
 ## Rate limits and provider outages are retried
 
