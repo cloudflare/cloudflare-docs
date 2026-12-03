@@ -16,4 +16,6 @@ On a tunnel's **Overview** tab, the **Replicas** section has two new actions:
 
 Rotating a tunnel token stops `cloudflared` from opening new connections with the old token, but replicas that are already connected stay active. If your token is compromised, select **Also disconnect existing replicas** when you rotate the token. Cloudflare rotates the token first and then disconnects every replica, so they cannot reconnect with the old token.
 
+![The Rotate Tunnel Token dialog with the Also disconnect existing replicas option](~/assets/images/changelog/cloudflare-tunnel/tunnel-rotate-token-disconnect-replicas.png)
+
 For more information, refer to [Rotate a compromised token](/cloudflare-one/networks/connectors/cloudflare-tunnel/configure-tunnels/remote-tunnel-permissions/#rotate-a-compromised-token) and [Disconnect replicas](/cloudflare-one/networks/connectors/cloudflare-tunnel/configure-tunnels/remote-tunnel-permissions/#disconnect-replicas).
