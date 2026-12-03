@@ -1,7 +1,7 @@
 ---
 pcx_content_type: reference
 title: Certificates
-description: Wrangler commands for managing mTLS and CA certificates, for use standalone or with Hyperdrive.
+description: Wrangler commands for managing mTLS and CA certificates, for use standalone, with Workers VPC, or with Hyperdrive.
 products:
   - workers
 ---
@@ -10,7 +10,7 @@ import { WranglerCommand, WranglerConfig } from "~/components";
 
 Use these commands to manage certificates for mTLS connections.
 
-The `mtls-certificate` commands manage client certificates for Worker subrequests. The `cert` commands manage both mTLS client certificates and Certificate Authority (CA) chain certificates, primarily for use with [Hyperdrive](/workers/wrangler/commands/hyperdrive/) configurations.
+The `mtls-certificate` commands manage client certificates for Worker subrequests. The `cert` commands manage both mTLS client certificates and Certificate Authority (CA) chain certificates for use with [Workers VPC Services](/workers-vpc/configuration/vpc-services/#custom-ca-and-client-certificates) (for HTTPS `fetch()` requests from Workers and TCP services) and [Hyperdrive](/workers/wrangler/commands/hyperdrive/) configurations.
 
 ---
 
@@ -97,14 +97,14 @@ Deleted certificate 99f5fef1-6cc1-46b8-bd79-44a0d5082b8d successfully
 
 Manage mTLS client certificates and Certificate Authority (CA) chain certificates used for secured connections.
 
-These certificates can be used in Hyperdrive configurations, enabling them to present the certificate when connecting to an origin database that requires client authentication (mTLS) or a custom Certificate Authority (CA).
+These certificates can be used in [Workers VPC Services](/workers-vpc/configuration/vpc-services/#custom-ca-and-client-certificates) (for HTTPS `fetch()` requests from Workers and TCP services) and [Hyperdrive](/hyperdrive/configuration/tls-ssl-certificates-for-hyperdrive/) configurations, enabling them to trust a custom Certificate Authority (CA) or present a client certificate for mutual TLS (mTLS).
 
 <WranglerCommand command="cert upload mtls-certificate" headingLevel={3} />
 
 The following is an example of using the `upload` command to upload an mTLS certificate.
 
 ```sh
-npx wrangler cert upload --cert cert.pem --key key.pem --name my-origin-cert
+npx wrangler cert upload mtls-certificate --cert cert.pem --key key.pem --name my-origin-cert
 ```
 
 ```sh output

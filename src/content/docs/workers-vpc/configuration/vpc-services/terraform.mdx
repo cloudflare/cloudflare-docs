@@ -297,7 +297,9 @@ resource "cloudflare_connectivity_directory_service" "example" {
 
   # Optional TLS settings
   # tls_settings = {
-  #   cert_verification_mode = "verify_full"  # "verify_full", "verify_ca", or "disabled"
+  #   cert_verification_mode = "verify_full"  # Required when tls_settings is set: "verify_full", "verify_ca", or "disabled"
+  #   certificate_authority  = "ca-cert-uuid" # Optional — custom CA certificate ID (cannot be combined with "disabled")
+  #   client_certificate     = "mtls-uuid"    # Optional — client certificate ID for mTLS
   # }
 
   # Read-only (computed by the API)

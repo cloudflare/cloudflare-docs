@@ -76,13 +76,13 @@ The port provided in the `fetch()` operation is ignored — the port specified i
 
 ### Supported TLS certificates
 
-When using the `https` scheme, the tunnel verifies the TLS certificate presented by your origin service. Workers VPC trusts the following certificate types:
+When connecting over TLS — using the `https` scheme on `http` services (via `fetch()` from a Worker) or TLS on `tcp` services — Workers VPC verifies the TLS certificate presented by your origin service. Workers VPC trusts the following certificate types:
 
 - **Publicly trusted certificates** — Certificates issued by well-known public certificate authorities (for example, Let's Encrypt, DigiCert).
 - **[Cloudflare Origin CA certificates](/ssl/origin-configuration/origin-ca/)** — Free certificates issued by Cloudflare that encrypt traffic between Cloudflare and your origin. Origin CA certificates are not trusted by browsers, but are trusted by Workers VPC when connecting to your private services.
 - **Certificates issued by your own CA** — Certificates signed by a private CA, such as an internal public key infrastructure (PKI) or the Amazon RDS CA. Upload the CA certificate and reference it from the VPC Service. Refer to [Custom CA and client certificates](#custom-ca-and-client-certificates).
 
-If your origin service presents a certificate that is not issued by one of these CAs, the TLS handshake will fail and `fetch()` will throw an exception.
+If your origin service presents a certificate that is not issued by one of these CAs, the TLS handshake will fail (for HTTP services, `fetch()` will throw an exception).
 
 ### TLS certificate verification mode
 
@@ -101,13 +101,15 @@ Private services often use certificates issued by a private certificate authorit
 - **Custom CA** (`certificate_authority`) — The CA certificate or chain that Workers VPC uses to verify the certificate presented by your origin.
 - **Client certificate** (`client_certificate`) — The certificate and private key that Workers VPC presents when your origin requests a client certificate.
 
-You can configure a custom CA, a client certificate, or both. For `http` services, these settings apply to connections that use the `https` scheme, not plaintext HTTP. For `tcp` services, they apply to the TLS connection to your service, including PostgreSQL databases used with [Hyperdrive](/hyperdrive/configuration/connect-to-private-database-vpc/).
+You can configure a custom CA, a client certificate, or both. For `http` services, these settings apply to HTTPS `fetch()` requests from Workers, not plaintext HTTP. For `tcp` services, they apply to the TLS connection to your service, including PostgreSQL and MySQL databases used with [Hyperdrive](/hyperdrive/configuration/connect-to-private-database-vpc/).
 
 You can configure custom CA and client certificates in the [Cloudflare dashboard](https://dash.cloudflare.com/?to=/:account/workers/vpc), with Wrangler, the [API](/api/resources/connectivity/subresources/directory/subresources/services/), or [Terraform](/workers-vpc/configuration/vpc-services/terraform/#custom-ca-and-client-certificates).
 
 ### Upload certificates
 
-Upload the CA certificate and the client certificate to your account. Each upload returns a certificate ID that you reference from the VPC Service.
+Upload the CA certificate and the client certificate to your account. Each upload returns a certificate ID that you reference from the VPC Service. Uploading or deleting account certificates requires the **Account: SSL and Certificates Edit** permission (in addition to **Connectivity Directory Admin** to create or update VPC Services).
+
+Certificates must be PEM-encoded. Client certificates require separate certificate and private key files (RSA or EC P-256 keys). For CA certificates, provide the CA certificate or chain — for example, with Amazon RDS, use the regional CA certificate bundle rather than a multi-region global bundle.
 
 <Tabs syncKey="workersVpcTls">
 <TabItem label="Dashboard">
@@ -139,6 +141,8 @@ If you do not have permission to upload certificates, the dashboard shows a link
 npx wrangler cert upload certificate-authority --ca-cert ./ca.pem --name private-ca
 npx wrangler cert upload mtls-certificate --cert ./client.pem --key ./client-key.pem --name private-client
 ```
+
+Requires Wrangler 4.164.0 or later to attach the returned IDs to a VPC Service.
 
 </TabItem>
 <TabItem label="API">
@@ -173,7 +177,7 @@ Upload the client certificate and its private key with `ca` set to `false`:
 
 ### Attach certificates to a VPC Service
 
-Reference the certificate IDs in the TLS settings of the VPC Service. When you provide a custom CA or a client certificate, you must also set the certificate verification mode explicitly.
+Reference the certificate IDs in the TLS settings of the VPC Service. When you provide a custom CA or a client certificate, you must also set the certificate verification mode explicitly. After creating or updating a VPC Service with certificates, changes can take a few seconds to propagate before connections succeed.
 
 <Tabs syncKey="workersVpcTls">
 <TabItem label="Dashboard">
@@ -223,6 +227,8 @@ The **TLS settings** section shows the verification mode and the names of the ce
 </TabItem>
 <TabItem label="Wrangler">
 
+Requires Wrangler 4.164.0 or later.
+
 ```sh
 npx wrangler vpc service create private-api \
   --type http \
@@ -232,6 +238,12 @@ npx wrangler vpc service create private-api \
   --certificate-authority <CA_CERTIFICATE_ID> \
   --client-certificate <CLIENT_CERTIFICATE_ID> \
   --cert-verification-mode verify_full
+```
+
+To inspect the active verification mode and attached certificate IDs for a service (without exposing certificate contents or private keys):
+
+```sh
+npx wrangler vpc service get <SERVICE_ID>
 ```
 
 </TabItem>
@@ -267,10 +279,11 @@ The following rules apply:
 - A custom CA cannot be combined with `disabled`, because the CA is only used to verify the origin certificate. Use `verify_full` or `verify_ca`. In the dashboard, the **Custom certificate authority** field is hidden when **Disabled** is selected.
 - A client certificate can be used without a custom CA, with any verification mode.
 - TLS settings are configured on each VPC Service. The `network` or `resolver_network` of the service host has no TLS settings of its own.
+- When calling the API, referencing a certificate ID that does not exist in your account or cannot be bound returns `400 Bad Request`. If a certificate binding is currently in transition (for example, right after being unbound from another service), the API returns `409 Conflict` — retry the request.
 
 ### Rotate or remove certificates
 
-To rotate a certificate, upload the new certificate, then update the VPC Service to reference the new certificate ID. Changes can take a few seconds to apply.
+To rotate a certificate without downtime, upload the new certificate first, update every VPC Service referencing the old certificate to the new ID, and wait a few seconds for the change to propagate before deleting the old certificate.
 
 <Tabs syncKey="workersVpcTls">
 <TabItem label="Dashboard">
@@ -322,7 +335,7 @@ Updating a VPC Service with the [API](/api/resources/connectivity/subresources/d
 </TabItem>
 </Tabs>
 
-Removing a certificate reference from a VPC Service, or deleting the VPC Service, does not delete the uploaded certificate. To delete it, use `wrangler cert delete` or the [Delete mTLS certificate endpoint](/api/resources/mtls_certificates/methods/delete/).
+Removing a certificate reference from a VPC Service, or deleting the VPC Service, does not delete the uploaded certificate. You cannot delete a certificate while any VPC Service still references it. Once no VPC Services reference the certificate, delete it with `wrangler cert delete` or the [Delete mTLS certificate endpoint](/api/resources/mtls_certificates/methods/delete/).
 
 If a certificate does not match your origin, the connection fails instead of falling back to weaker verification, and `fetch()` throws an exception that includes the reason, for example `CERTIFICATE_VERIFY_FAILED`. Refer to [Troubleshooting](/workers-vpc/reference/troubleshooting/) for TLS errors.
 

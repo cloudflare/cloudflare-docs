@@ -87,14 +87,17 @@ You can also create a TCP VPC Service from the [Workers VPC dashboard](https://d
 
 ### TLS certificate verification
 
-Unlike Hyperdrive, which does not verify the origin server certificate by default, Workers VPC defaults to `verify_full` — it verifies both the certificate chain and the hostname. If your database uses a self-signed certificate or a certificate from a private certificate authority (CA), the TLS handshake will fail unless you adjust the verification mode.
+Unlike Hyperdrive, which does not verify the origin server certificate by default, Workers VPC defaults to `verify_full` — it verifies both the certificate chain and the hostname.
 
-For databases with self-signed certificates, add `--cert-verification-mode` when creating the VPC Service:
+If your database uses a certificate signed by a private CA or a self-signed certificate, upload the CA certificate and attach it to the VPC Service (refer to [Private CA and client certificates](#private-ca-and-client-certificates) below). Without an attached custom CA, Workers VPC only trusts publicly trusted CAs and Cloudflare Origin CA.
 
-- `verify_ca` — Verifies the certificate chain but skips hostname verification. Use this when your database has a certificate signed by a CA you control but the hostname does not match the certificate.
-- `disabled` — Skips certificate verification entirely. Use this only for development or testing.
+You can also adjust `--cert-verification-mode` when creating or updating a VPC Service:
 
-For example, to create a VPC Service for a PostgreSQL database with a self-signed certificate:
+- `verify_full` (default) — Verifies the certificate chain and matches the hostname against the certificate.
+- `verify_ca` — Verifies the certificate chain against trusted CAs (including any attached `--certificate-authority`) but skips hostname verification. Use this when connecting by IP address or when the database hostname does not match the certificate SAN/CN.
+- `disabled` — Skips server certificate verification entirely. Use this only for development or testing; it cannot be combined with `--certificate-authority`.
+
+For example, to connect by IP address to a PostgreSQL database using a custom CA with `verify_ca`:
 
 ```sh
 npx wrangler vpc service create my-postgres-db \
@@ -103,10 +106,11 @@ npx wrangler vpc service create my-postgres-db \
   --app-protocol postgresql \
   --tunnel-id <YOUR_TUNNEL_ID> \
   --ipv4 <YOUR_DATABASE_IP> \
+  --certificate-authority <CA_CERTIFICATE_ID> \
   --cert-verification-mode verify_ca
 ```
 
-To change the verification mode of an existing VPC Service, use [`wrangler vpc service update`](/workers-vpc/reference/wrangler-commands/#vpc-service-update):
+To change the verification mode of an existing VPC Service, use [`wrangler vpc service update`](/workers-vpc/reference/wrangler-commands/#vpc-service-update). Remember that updates replace the full configuration, so include every TLS flag you want to keep:
 
 ```sh
 npx wrangler vpc service update <YOUR_SERVICE_ID> \
@@ -116,6 +120,7 @@ npx wrangler vpc service update <YOUR_SERVICE_ID> \
   --app-protocol postgresql \
   --tunnel-id <YOUR_TUNNEL_ID> \
   --ipv4 <YOUR_DATABASE_IP> \
+  --certificate-authority <CA_CERTIFICATE_ID> \
   --cert-verification-mode verify_ca
 ```
 

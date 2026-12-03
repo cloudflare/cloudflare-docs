@@ -26,6 +26,7 @@ A VPC Service binding routes requests to a specific pre-registered host and port
 
 - The **host** provided in `fetch()` does not control routing. It only populates the `Host` header and, when using `https`, the Server Name Indication (SNI) value.
 - The **port** provided in `fetch()` is ignored — the port specified in the VPC Service configuration is always used.
+- For `https` requests, Workers VPC applies the VPC Service's [TLS settings](/workers-vpc/configuration/vpc-services/#custom-ca-and-client-certificates), including certificate verification mode, custom CA trust, and client certificates for mutual TLS (mTLS).
 
 ### VPC Network
 
