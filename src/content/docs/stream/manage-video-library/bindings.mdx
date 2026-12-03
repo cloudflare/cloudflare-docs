@@ -7,7 +7,14 @@ sidebar:
   order: 1
 ---
 
-import { WranglerConfig, TypeScriptExample, Type, MetaInfo } from "~/components";
+import {
+	CliVariant,
+	CliVariants,
+	MetaInfo,
+	Type,
+	TypeScriptExample,
+	WranglerConfig,
+} from "~/components";
 
 A [binding](/workers/runtime-apis/bindings/) connects your [Worker](/workers/) to external resources on the Developer Platform, like [Stream](/stream/), [R2 buckets](/r2/buckets/), or [KV namespaces](/kv/concepts/kv-namespaces/).
 
@@ -23,9 +30,34 @@ For example, when you use Stream within Workers, you can:
 
 The Stream binding is enabled on a per-Worker basis.
 
+<CliVariants>
+<CliVariant cli="wrangler">
+
 To bind Stream to your Worker, add the following to the end of your Wrangler configuration file:
 
-<WranglerConfig>
+</CliVariant>
+<CliVariant cli="cf">
+
+To bind Stream to your Worker, add `bindings.stream()` to `worker.env` in [`cloudflare.config.ts`](/cf/projects/cloudflare-config/):
+
+</CliVariant>
+</CliVariants>
+
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "my-worker",
+		compatibilityDate: "$today",
+		entrypoint,
+		env: {
+			STREAM: bindings.stream(), // available in your Worker on env.STREAM
+		},
+	},
+});`}
+>
 
 ```json
 {
@@ -37,7 +69,18 @@ To bind Stream to your Worker, add the following to the end of your Wrangler con
 
 </WranglerConfig>
 
+<CliVariants>
+<CliVariant cli="wrangler">
+
 For more detailed information on configuring your Worker, refer to the [Wrangler Configuration documentation](/workers/wrangler/configuration/).
+
+</CliVariant>
+<CliVariant cli="cf">
+
+For more information on configuring your Worker, refer to the [`cloudflare.config.ts` documentation](/cf/projects/cloudflare-config/).
+
+</CliVariant>
+</CliVariants>
 
 ## Methods
 
@@ -65,7 +108,7 @@ Throws: `BadRequestError`, `QuotaReachedError`, `MaxFileSizeError`, `RateLimited
 
 Create a basic direct upload URL for client-side uploads without an API key. Returns `Promise<`[`StreamDirectUpload`](#streamdirectupload)`>` with `uploadURL` and `id`.
 
-_This method does not currently support files over 200MB._ For larger direct uploads, refer to the [API request for provisioning a TUS endpoint](http://localhost:1111/stream/uploading-videos/direct-creator-uploads/#direct-creator-uploads-with-tus-protocol)._
+_This method does not currently support files over 200MB._ For larger direct uploads, refer to the [API request for provisioning a TUS endpoint](/stream/uploading-videos/direct-creator-uploads/#direct-creator-uploads-with-tus-protocol).
 
 - `params` (required): A [`StreamDirectUploadCreateParams`](#streamdirectuploadcreateparams) object with the following properties:
   - `maxDurationSeconds` (required): Maximum duration of the uploaded video in seconds.

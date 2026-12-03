@@ -6,7 +6,7 @@ products:
   - stream
 ---
 
-import { Tabs, TabItem } from "~/components";
+import { CliVariant, CliVariants, TabItem, Tabs } from "~/components";
 
 You can set the creator field with an internal user ID at the time a tokenized upload URL is requested. When the video is uploaded, the creator property is automatically set to the internal user ID which can be used for analytics data or when searching for videos by a specific creator.
 
@@ -105,10 +105,22 @@ const video = await client.stream.copy.create({
 See the full Stream [REST API and SDK reference](/api/resources/stream/) for details on using REST API from external applications, with pre-generated SDK's for external TypeScript, Python, or Go applications.
 
 </TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+```sh
+cf stream videos copy \
+	--url "https://example.com/myvideo.mp4" \
+	--creator "<CREATOR_ID>" \
+	--thumbnail-timestamp-pct 0.529241 \
+	--allowed-origins "example.com" \
+	--require-signed-urls \
+	--watermark-uid "ea95132c15732412d22c1476fa83f27a"
+```
+
+</TabItem>
 <TabItem label="Workers Binding API">
-	<Tabs>
-	<TabItem label="index.ts">
-```ts
+
+```ts title="src/index.ts"
 export default {
 	async fetch(request, env) {
 		const video = await env.STREAM.upload("https://example.com/myvideo.mp4", {
@@ -122,27 +134,52 @@ export default {
 	},
 };
 ```
-	</TabItem>
-	<TabItem label="wrangler.jsonc">
-```json
+
+<CliVariants>
+<CliVariant cli="wrangler">
+
+```jsonc title="wrangler.jsonc"
 {
 	"$schema": "node_modules/wrangler/config-schema.json",
 	"name": "<ENTER_WORKER_NAME>",
 	"main": "src/index.ts",
 	"upload_source_maps": true,
-	"compatibility_date": "$today",
+	"compatibility_date": "<COMPATIBILITY_DATE>",
 	"observability": {
-		"enabled": true
+		"enabled": true,
 	},
 	"stream": {
-		"binding": "STREAM"
-	}
+		"binding": "STREAM",
+	},
 }
 ```
-	</TabItem>
-	</Tabs>
 
-See the full [Workers Stream binding API reference](/stream/manage-video-library/bindings/).
+</CliVariant>
+<CliVariant cli="cf">
+
+```ts title="cloudflare.config.ts"
+import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "<ENTER_WORKER_NAME>",
+		compatibilityDate: "<COMPATIBILITY_DATE>",
+		entrypoint,
+		observability: {
+			enabled: true,
+		},
+		env: {
+			STREAM: bindings.stream(),
+		},
+	},
+});
+```
+
+</CliVariant>
+</CliVariants>
+
+For more information, refer to the [Workers Stream binding API reference](/stream/manage-video-library/bindings/).
 
 </TabItem>
 </Tabs>
@@ -181,15 +218,22 @@ const liveInput = await client.stream.liveInputs.create({
 See the full Stream [REST API and SDK reference](/api/resources/stream/) for details on using REST API from external applications, with pre-generated SDK's for external TypeScript, Python, or Go applications.
 
 </TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+```sh
+cf stream live-inputs create --default-creator "1234"
+```
+
+</TabItem>
 </Tabs>
 
 If you have multiple creators who start live streams, [create a live input](/stream/get-started/#step-1-create-a-live-input) for each creator who will live stream and then set a `DefaultCreator` value per input. Setting the default creator ID for each input ensures that any recorded videos streamed from the creator's input will inherit the `DefaultCreator` value.
 
-At this time, you can only manage the default creator ID values via the API.
+At this time, you can manage the default creator ID values via the API or the [Cloudflare CLI (`cf`)](/cf/).
 
 :::note
 
-Setting default creator IDs for live inputs is only available via the API. The Stream binding does not currently support live input operations.
+Setting default creator IDs for live inputs is only available via the API or Cloudflare CLI (`cf`). The Stream binding does not currently support live input operations.
 
 :::
 
@@ -228,10 +272,16 @@ const video = await client.stream.edit({
 See the full Stream [REST API and SDK reference](/api/resources/stream/) for details on using REST API from external applications, with pre-generated SDK's for external TypeScript, Python, or Go applications.
 
 </TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+```sh
+cf stream videos edit <VIDEO_UID> --body '{"creator":"test123"}'
+```
+
+</TabItem>
 <TabItem label="Workers Binding API">
-	<Tabs>
-	<TabItem label="index.ts">
-```ts
+
+```ts title="src/index.ts"
 export default {
 	async fetch(request, env) {
 		const video = await env.STREAM.video("<VIDEO_UID>").update({
@@ -241,32 +291,59 @@ export default {
 	},
 };
 ```
-	</TabItem>
-	<TabItem label="wrangler.jsonc">
-```json
+
+<CliVariants>
+<CliVariant cli="wrangler">
+
+```jsonc title="wrangler.jsonc"
 {
 	"$schema": "node_modules/wrangler/config-schema.json",
 	"name": "<ENTER_WORKER_NAME>",
 	"main": "src/index.ts",
 	"upload_source_maps": true,
-	"compatibility_date": "$today",
+	"compatibility_date": "<COMPATIBILITY_DATE>",
 	"observability": {
-		"enabled": true
+		"enabled": true,
 	},
 	"stream": {
-		"binding": "STREAM"
-	}
+		"binding": "STREAM",
+	},
 }
 ```
-	</TabItem>
-	</Tabs>
 
-See the full [Workers Stream binding API reference](/stream/manage-video-library/bindings/).
+</CliVariant>
+<CliVariant cli="cf">
+
+```ts title="cloudflare.config.ts"
+import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "<ENTER_WORKER_NAME>",
+		compatibilityDate: "<COMPATIBILITY_DATE>",
+		entrypoint,
+		observability: {
+			enabled: true,
+		},
+		env: {
+			STREAM: bindings.stream(),
+		},
+	},
+});
+```
+
+</CliVariant>
+</CliVariants>
+
+For more information, refer to the [Workers Stream binding API reference](/stream/manage-video-library/bindings/).
 
 </TabItem>
 </Tabs>
 
 ## Direct creator upload
+
+If you set an expiry for the upload URL, use a timestamp more than two minutes in the future.
 
 <Tabs>
 <TabItem label="REST API">
@@ -277,7 +354,7 @@ See the full [Workers Stream binding API reference](/stream/manage-video-library
 curl "https://api.cloudflare.com/client/v4/accounts/{account_id}/stream/direct_upload" \
 --header "Authorization: Bearer <AUTH_TOKEN>" \
 --header "Content-Type: application/json" \
---data '{"maxDurationSeconds":300,"expiry":"2021-01-02T02:20:00Z","creator": "<CREATOR_ID>", "thumbnailTimestampPct":0.529241,"allowedOrigins":["example.com"],"requireSignedURLs":true,"watermark":{"uid":"ea95132c15732412d22c1476fa83f27a"}}'
+--data '{"maxDurationSeconds":300,"creator": "<CREATOR_ID>", "thumbnailTimestampPct":0.529241,"allowedOrigins":["example.com"],"requireSignedURLs":true,"watermark":{"uid":"ea95132c15732412d22c1476fa83f27a"}}'
 ```
 		</TabItem>
 		<TabItem label="TypeScript">
@@ -290,7 +367,6 @@ const client = new Cloudflare({
 const directUpload = await client.stream.directUpload.create({
 	account_id: '<ACCOUNT_ID>',
 	maxDurationSeconds: 300,
-	expiry: '2021-01-02T02:20:00Z',
 	creator: '<CREATOR_ID>',
 	thumbnailTimestampPct: 0.529241,
 	allowedOrigins: ['example.com'],
@@ -332,15 +408,26 @@ const directUpload = await client.stream.directUpload.create({
 See the full Stream [REST API and SDK reference](/api/resources/stream/) for details on using REST API from external applications, with pre-generated SDK's for external TypeScript, Python, or Go applications.
 
 </TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+```sh
+cf stream videos direct-upload create \
+	--max-duration-seconds 300 \
+	--creator "<CREATOR_ID>" \
+	--thumbnail-timestamp-pct 0.529241 \
+	--allowed-origins "example.com" \
+	--require-signed-urls \
+	--watermark-uid "ea95132c15732412d22c1476fa83f27a"
+```
+
+</TabItem>
 <TabItem label="Workers Binding API">
-	<Tabs>
-	<TabItem label="index.ts">
-```ts
+
+```ts title="src/index.ts"
 export default {
 	async fetch(request, env) {
 		const directUpload = await env.STREAM.createDirectUpload({
 			maxDurationSeconds: 300,
-			expiry: "2021-01-02T02:20:00Z",
 			creator: "<CREATOR_ID>",
 			thumbnailTimestampPct: 0.529241,
 			allowedOrigins: ["example.com"],
@@ -353,27 +440,52 @@ export default {
 	},
 };
 ```
-	</TabItem>
-	<TabItem label="wrangler.jsonc">
-```json
+
+<CliVariants>
+<CliVariant cli="wrangler">
+
+```jsonc title="wrangler.jsonc"
 {
 	"$schema": "node_modules/wrangler/config-schema.json",
 	"name": "<ENTER_WORKER_NAME>",
 	"main": "src/index.ts",
 	"upload_source_maps": true,
-	"compatibility_date": "$today",
+	"compatibility_date": "<COMPATIBILITY_DATE>",
 	"observability": {
-		"enabled": true
+		"enabled": true,
 	},
 	"stream": {
-		"binding": "STREAM"
-	}
+		"binding": "STREAM",
+	},
 }
 ```
-	</TabItem>
-	</Tabs>
 
-See the full [Workers Stream binding API reference](/stream/manage-video-library/bindings/).
+</CliVariant>
+<CliVariant cli="cf">
+
+```ts title="cloudflare.config.ts"
+import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "<ENTER_WORKER_NAME>",
+		compatibilityDate: "<COMPATIBILITY_DATE>",
+		entrypoint,
+		observability: {
+			enabled: true,
+		},
+		env: {
+			STREAM: bindings.stream(),
+		},
+	},
+});
+```
+
+</CliVariant>
+</CliVariants>
+
+For more information, refer to the [Workers Stream binding API reference](/stream/manage-video-library/bindings/).
 
 </TabItem>
 </Tabs>
@@ -468,11 +580,18 @@ const videos = await client.stream.list({
 See the full Stream [REST API and SDK reference](/api/resources/stream/) for details on using REST API from external applications, with pre-generated SDK's for external TypeScript, Python, or Go applications.
 
 </TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+```sh
+cf stream videos list --creator "<CREATOR_ID>"
+```
+
+</TabItem>
 </Tabs>
 
 :::note
 
-Filtering videos by creator ID is only available via the API. The Stream binding's `videos.list()` method does not currently support filtering by creator.
+Filtering videos by creator ID is only available via the API or Cloudflare CLI (`cf`). The Stream binding's `videos.list()` method does not currently support filtering by creator.
 
 :::
 
