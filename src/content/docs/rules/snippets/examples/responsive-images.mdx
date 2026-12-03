@@ -1,0 +1,137 @@
+---
+summary: Add srcset attributes to images in HTML responses so browsers download an appropriately sized version.
+tags:
+  - Response modification
+products: [snippets]
+pcx_content_type: example
+title: Responsive images
+description: Add srcset attributes to images in HTML responses so that browsers download an appropriately sized version, generated on request by Image Transformations.
+---
+
+This snippet rewrites `<img>` elements in HTML responses to add a [`srcset`](/images/optimization/make-responsive-images/) attribute. Each `srcset` entry points to a [transformation URL](/images/optimization/transformations/url/), so Cloudflare generates each size on request from your original image.
+
+- Images with a numeric `width` attribute receive `1x` and `2x` versions at that width.
+- Lazy-loaded images (`loading="lazy"`) without a `width` attribute receive a range of widths with `sizes="auto"`, so that supporting browsers pick a size based on the rendered layout.
+- Images that already have a `srcset`, are inside a `<picture>` element, are SVGs or data URIs, are preloaded with `<link rel="preload">`, or already use `/cdn-cgi/image/` are left unchanged.
+
+```js
+// Widths offered to lazy-loaded images that have no width attribute.
+const WIDTHS = [320, 640, 960, 1280, 1920];
+// Extra transformation options applied to every variant.
+const OPTIONS = "format=auto";
+// Set to true to also rewrite images hosted on other domains.
+// Those domains must be allowed in your Image Transformations settings.
+const ALLOW_CROSS_ORIGIN = false;
+
+export default {
+	async fetch(request) {
+		const response = await fetch(request);
+		const contentType = response.headers.get("Content-Type") || "";
+		if (!contentType.startsWith("text/html")) {
+			return response;
+		}
+
+		const pageUrl = new URL(request.url);
+		const preloaded = new Set();
+		let pictureDepth = 0;
+
+		function toAbsolute(value) {
+			try {
+				return new URL(value, pageUrl);
+			} catch {
+				return null;
+			}
+		}
+
+		function toSource(url) {
+			if (url.protocol !== "https:" && url.protocol !== "http:") {
+				return null;
+			}
+			if (url.pathname.startsWith("/cdn-cgi/")) {
+				return null;
+			}
+			if (url.pathname.toLowerCase().endsWith(".svg")) {
+				return null;
+			}
+			if (url.origin === pageUrl.origin) {
+				return url.pathname.slice(1) + url.search;
+			}
+			return ALLOW_CROSS_ORIGIN ? url.href : null;
+		}
+
+		function variant(source, width) {
+			return "/cdn-cgi/image/width=" + width + "," + OPTIONS + "/" + source;
+		}
+
+		return new HTMLRewriter()
+			.on('link[rel="preload"][as="image"]', {
+				element(el) {
+					const href = toAbsolute(el.getAttribute("href") || "");
+					if (href) {
+						preloaded.add(href.href);
+					}
+				},
+			})
+			.on("picture", {
+				element(el) {
+					pictureDepth++;
+					el.onEndTag(() => {
+						pictureDepth--;
+					});
+				},
+			})
+			.on("img", {
+				element(el) {
+					if (pictureDepth > 0 || el.hasAttribute("srcset")) {
+						return;
+					}
+					const url = toAbsolute(el.getAttribute("src") || "");
+					if (!url || preloaded.has(url.href)) {
+						return;
+					}
+					const source = toSource(url);
+					if (!source) {
+						return;
+					}
+
+					const widthAttr = el.getAttribute("width") || "";
+					const width = /^\d+$/.test(widthAttr) ? parseInt(widthAttr, 10) : 0;
+
+					if (width > 0) {
+						el.setAttribute(
+							"srcset",
+							variant(source, width) +
+								" 1x, " +
+								variant(source, width * 2) +
+								" 2x",
+						);
+					} else if (el.getAttribute("loading") === "lazy") {
+						el.setAttribute(
+							"srcset",
+							WIDTHS.map((w) => variant(source, w) + " " + w + "w").join(", "),
+						);
+						if (!el.hasAttribute("sizes")) {
+							el.setAttribute("sizes", "auto, 100vw");
+						}
+					}
+				},
+			})
+			.transform(response);
+	},
+};
+```
+
+## Before you begin
+
+- [Enable transformation URLs](/images/optimization/transformations/url/) on your zone.
+- To rewrite images hosted on other domains, set `ALLOW_CROSS_ORIGIN` to `true` and [allow those origins](/images/optimization/transformations/sources/).
+- Create a snippet rule that matches your HTML pages only, for example `http.request.uri.path eq "/"` or `http.request.uri.path wildcard "/blog/*"`. The snippet passes non-HTML responses through unchanged, but narrowing the rule avoids running it for every image and asset request.
+- To deploy the snippet and its rule without the dashboard, refer to [Configure Snippets via API](/rules/snippets/create-api/).
+
+## Considerations
+
+- Each width counts as a separate [unique transformation](/images/pricing/). With the default settings, every image can produce up to five transformations per month.
+- Cloudflare does not enlarge images by default. If a requested width is larger than the original image, the original size is returned. Choose widths that match the sizes of your source images to avoid generating duplicate variants.
+- `sizes="auto"` only applies to lazy-loaded images in browsers that support it. Other browsers fall back to `100vw` and pick a size based on the viewport width.
+- The snippet does not change `src`, so browsers that do not support `srcset` continue to load the original image.
+- Images added to the page by JavaScript after it loads are not rewritten.

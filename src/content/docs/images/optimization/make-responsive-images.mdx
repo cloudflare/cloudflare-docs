@@ -139,6 +139,10 @@ In the example above:
 - If the screen size is above 640px, then the image scales with the viewport and caps at 640px.
 - On a 2x display above 640px, the browser needs 1280 physical pixels to fill the 640px layout width, so it selects the 1280w entry.
 
+### Add `srcset` without changing your HTML
+
+If you cannot edit your markup, the [responsive images snippet](/rules/snippets/examples/responsive-images/) adds `srcset` attributes to images in your HTML responses as they pass through Cloudflare.
+
 ## Use `width=auto`
 
 With `srcset`, you control exactly which sizes are available, which requires updating your HTML for every image.
