@@ -34,6 +34,49 @@ Recovery does not call `hasPendingClientInteraction()` either. `chatRecovery.sta
 
 `chatRecovery.maxRecoveryWork` and `ctx.work` count ten stored stream chunks per unit. If you set `maxRecoveryWork` to a number of chunks, divide it by ten.
 
+## Rate limits and provider outages can be recovered
+
+In 0.12, a turn whose model call failed with a rate limit or a server error ended with the error. In this release, recovery retries such a turn within the `chatRecovery` budget and waits as long as the provider's `Retry-After` header asks, when the provider's error reaches the agent.
+
+By default it does not reach the agent: `toUIMessageStreamResponse()` replaces a provider error with the text `An error occurred.`, and the turn still ends with the error. To have these turns recovered, let a provider's error fail the stream:
+
+<TypeScriptExample>
+
+```ts
+import { AIChatAgent } from "@cloudflare/ai-chat";
+import { createAI } from "agents/models/ai-sdk";
+import {
+	APICallError,
+	RetryError,
+	convertToModelMessages,
+	streamText,
+} from "ai";
+
+export class ChatAgent extends AIChatAgent<Env> {
+	async onChatMessage() {
+		const ai = createAI({ binding: this.env.AI });
+		const result = streamText({
+			model: ai("@cf/zai-org/glm-4.7-flash"),
+			messages: await convertToModelMessages(this.messages),
+		});
+		return result.toUIMessageStreamResponse({
+			onError: (error) => {
+				// A provider's HTTP error fails the stream, so recovery sees it.
+				if (APICallError.isInstance(error) || RetryError.isInstance(error)) {
+					throw error;
+				}
+				// Any other error is still sent as text, and the reply goes on.
+				return error instanceof Error ? error.message : String(error);
+			},
+		});
+	}
+}
+```
+
+</TypeScriptExample>
+
+With this `onError`, the agent calls `onChatRecovery` before it retries. Return `{ continue: false }` from it to end the turn with the error.
+
 ## A message sent while a turn runs
 
 A message that arrives while a turn runs is stored when its own turn starts. The transcript reads question, reply, question, reply. Every tab still sees the waiting message at once: the message list the agent sends ends with it and names it in `queuedMessageIds`. Code that read the waiting message from `this.messages` during the running turn does not find it there until its own turn starts.
