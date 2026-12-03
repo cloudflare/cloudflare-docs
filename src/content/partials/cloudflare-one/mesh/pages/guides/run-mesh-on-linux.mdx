@@ -20,7 +20,7 @@ Cloudflare One Client version 2026.6.822.0 and later support Cloudflare Mesh on 
 
 Before you install the client, create a Mesh node and get its token.
 
-<Tabs syncKey="dashPlusCfPlusAPI"> <TabItem label="Dashboard">
+<Tabs syncKey="dashPlusAPI"> <TabItem label="Dashboard">
 
 <Steps>
 
@@ -263,7 +263,7 @@ To manage the node from any machine with the [Cloudflare CLI](/cf/):
 
 | Command                                              | Purpose                                                                                 |
 | ---------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| `cf mesh nodes list`                                 | Lists the Mesh nodes in your account. Filter with `--name` or `--status`.               |
+| `cf mesh nodes list --is-deleted false`              | Lists the Mesh nodes in your account. Filter with `--name` or `--status`.               |
 | `cf mesh nodes get <NODE_ID>`                        | Shows a node's status and details.                                                      |
 | `cf mesh nodes connections list --node-id <NODE_ID>` | Lists the node's connections, including each replica's connector ID and client version. |
 | `cf mesh nodes edit <NODE_ID> --name <NAME>`         | Renames the node.                                                                       |

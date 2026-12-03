@@ -47,7 +47,7 @@ Choose an enrollment method based on what you want to connect:
 
 Choose the dashboard wizard, the Cloudflare CLI, or API and Terraform resources.
 
-<Tabs syncKey="dashPlusCfPlusAPI">
+<Tabs syncKey="dashPlusAPI">
 <TabItem label="Dashboard">
 
 The setup wizard [configures your account for Mesh networking](#required-account-settings) and optionally guides you through creating a Mesh node. This is a one-time setup.
@@ -105,7 +105,7 @@ Before connecting a node, configure every item in [Required account settings](#r
    cf mesh nodes get "$NODE_ID"
    ```
 
-   A connected node reports a `status` of `healthy`. To list all your nodes, run `cf mesh nodes list`.
+   A connected node reports a `status` of `healthy`. To list all your nodes, run `cf mesh nodes list --is-deleted false`.
 
 </Steps>
 

@@ -40,7 +40,7 @@ flowchart LR
 
 ## Create a node with high availability
 
-<Tabs syncKey="dashPlusCfPlusAPI"> <TabItem label="Dashboard">
+<Tabs syncKey="dashPlusAPI"> <TabItem label="Dashboard">
 
 When you create a Mesh node through the dashboard, high availability is enabled by default. To create a new node:
 
@@ -53,7 +53,9 @@ When you create a Mesh node through the dashboard, high availability is enabled 
 
 </TabItem> <TabItem label="Cloudflare CLI">
 
-To create a node with high availability with the [Cloudflare CLI (`cf`)](/cf/), add `--ha true`:
+[Install the Cloudflare CLI (`cf`) and sign in](/cf/get-started/). Install `jq` before running the commands.
+
+To create a node with high availability, add `--ha true`:
 
 ```sh
 NODE_ID=$(cf mesh nodes create --name web-server --ha true | jq -r '.id')
@@ -62,7 +64,7 @@ NODE_ID=$(cf mesh nodes create --name web-server --ha true | jq -r '.id')
 Then get the node's token. Use this token to register replicas:
 
 ```sh
-cf mesh nodes token get "$NODE_ID"
+MESH_NODE_TOKEN=$(cf mesh nodes token get "$NODE_ID" | jq -r '.')
 ```
 
 </TabItem> <TabItem label="API">
@@ -87,7 +89,7 @@ The response includes a `token` field. Use this token to register replicas.
 
 To add a replica to an existing high-availability node, install the Cloudflare One Client on a new Linux host and register it using the same node token.
 
-<Tabs syncKey="dashPlusCfPlusAPI"> <TabItem label="Dashboard">
+<Tabs syncKey="dashPlusAPI"> <TabItem label="Dashboard">
 
 1. In the Cloudflare dashboard, go to **Networking** > **Mesh**.
 
@@ -108,7 +110,7 @@ To add a replica to an existing high-availability node, install the Cloudflare O
 1. Retrieve the node's token:
 
 	```sh
-	cf mesh nodes token get <NODE_ID>
+	cf mesh nodes token get <NODE_ID> | jq -r '.'
 	```
 
 	The output contains the token string.
@@ -138,7 +140,7 @@ The new replica will be in standby mode until the active replica disconnects.
 
 ## View replicas
 
-<Tabs syncKey="dashPlusCfPlusAPI"> <TabItem label="Dashboard">
+<Tabs syncKey="dashPlusAPI"> <TabItem label="Dashboard">
 
 1. In the Cloudflare dashboard, go to **Networking** > **Mesh**.
 
@@ -218,7 +220,7 @@ The response includes each replica with its `ha_status` (`active` or `passive`),
 
 In addition to automatic failover when the active replica disconnects, you can manually promote a passive replica to active.
 
-<Tabs syncKey="dashPlusCfPlusAPI"> <TabItem label="Dashboard">
+<Tabs syncKey="dashPlusAPI"> <TabItem label="Dashboard">
 
 1. In the Cloudflare dashboard, go to **Networking** > **Mesh**.
 
