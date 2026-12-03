@@ -298,7 +298,7 @@ API property name for enabling Cache Reserve: `"eligible"` (boolean).
 
 ```json title="API configuration example"
 "action_parameters": {
-  "cache": true
+  "cache": true,
   "cache_reserve": {
     "eligible": true,
     "minimum_file_size": 100000
@@ -329,9 +329,8 @@ API configuration property name: `"additional_cacheable_ports"` (array of intege
 
 ```json title="API configuration example"
 "action_parameters": {
-    "cache": true
-    "additional_cacheable_ports": [8443, 8080]
-  }
+  "cache": true,
+  "additional_cacheable_ports": [8443, 2053]
 }
 ```
 
@@ -474,7 +473,7 @@ API configuration property name: `"origin_cache_control"` (boolean).
 
 ```json title="API configuration example"
 "action_parameters": {
-  "cache": true
+  "cache": true,
   "origin_cache_control": true
 }
 ```
