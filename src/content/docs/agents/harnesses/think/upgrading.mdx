@@ -22,7 +22,7 @@ An agent that has run on 0.20.0 or later needs no preparation.
 
 ## A reply is one assistant message
 
-When a reply continues after a client tool result, an approval or the outcome of a durable pause, Think adds the rest to the same assistant message. In 0.24 the continuation was stored as a second assistant message.
+When a reply continues after a client tool result, an approval or the outcome of a durable pause, Think adds the rest to the same assistant message. In 0.24 a continuation after a client tool result or an approval was stored as a second assistant message.
 
 A UI that counts messages, or that keys rendered rows on message IDs, now gets one message per reply. Conversations stored before the upgrade keep their two messages and still render.
 
@@ -162,9 +162,9 @@ An existing `classifyChatError` keeps working. Its answer still wins over Think'
 
 ## `chat()` when a model call is tried again
 
-A `chat()` call whose model call fails before it streams anything, and is tried again inside the turn, now ends with `onDone`, and the reply is sent to the callback. A 429, or a dropped connection that your `classifyChatError` calls transient, are examples. In 0.24 such a call ended with `onInterrupted`, and the reply went only to storage and the tabs.
+A `chat()` call whose model call fails before it streams anything, and is tried again inside the turn, ends with `onDone`, and the reply is sent to the callback. A 429, or a dropped connection that your `classifyChatError` calls transient, are examples.
 
-`onInterrupted` now means what its description says: a reply that was cut off after part of it was streamed. Close the response there as before.
+`onInterrupted` means what its description says: a reply that was cut off after part of it was streamed. Close the response there as before.
 
 ## Recovery is decided in `onChatRecovery`
 
@@ -172,7 +172,7 @@ A recovered turn is the next attempt of the same turn. Three things follow:
 
 - `chatRecovery.stableTimeoutMs` has no effect. There is no wait for a stable chat before a turn continues. The option is deprecated.
 - Recovery does not call `continueLastTurn()` or `waitUntilStable()`. If you overrode either one to change what recovery does, move that code to [`onChatRecovery`](/agents/harnesses/think/recovery/).
-- A turn that makes no progress for `chatRecovery.noProgressTimeoutMs` during recovery is given up with `no_progress_timeout`, as the option's description says. In 0.24 such a turn was not given up.
+- A turn that makes no progress for `chatRecovery.noProgressTimeoutMs` during recovery is given up with `no_progress_timeout`, as the option's description says.
 - `chatRecovery.maxRecoveryWork` and `ctx.work` count one unit for every ten stored stream chunks. If you set `maxRecoveryWork` on 0.24, the same number now allows about ten times as many chunks. Divide it by ten to keep the old limit.
 
 <TypeScriptExample>
@@ -214,7 +214,7 @@ Three changes bring durable submissions in line with their documentation.
 
 - A submission accepted while another turn runs reads `pending` until its own turn starts. `running` means the model is being asked. For a submission cancelled while it waited, `onSubmissionStatus` reports `pending`, then `aborted`. If your code took `running` to mean only "accepted", check it.
 - `cancelSubmission()` reports `messagesApplied: false` for a submission that stored nothing, including when a message with the same ID was already in the conversation. If you retry on `messagesApplied: false`, the retry happens in that case too.
-- If `onChatRecovery` throws while Think recovers a submission's turn, the submission ends `error`. In 0.24 it stayed `running`, and a caller waiting on it never got an answer.
+- If `onChatRecovery` throws while Think recovers a submission's turn, the submission ends `error`.
 
 ## `this.context` is a `Context`
 
@@ -334,14 +334,14 @@ if (result.status === "skipped" && result.reason === "awaiting-client") {
 ## Smaller changes
 
 - `getScheduledTasksScope()` is removed. A sub-agent arms the tasks it declares in `getScheduledTasks()`, and its root wakes it. If you declared tasks on a sub-agent class and relied on them not running there, move them to the root.
-- `beforeToolCall` receives the step's index as `stepNumber`. It was `undefined`.
+- `beforeToolCall` receives the step's index as `stepNumber`.
 - `StepConfig`, the type `beforeStep` returns, lists every field of a step again. With AI SDK v7 it held only `model`, so returning `providerOptions`, `toolChoice`, `activeTools` or `messages` worked but did not typecheck.
 - Messengers. A reply that a restart cut off is answered again or apologized for, and replies that 0.24 left open are carried over. With `conversation: "self"`, when the platform fails the post of a reply that was recovered after a restart, the reply is still not sent again, but the thread gets the messenger's error text once. In 0.24 the thread got nothing. If you built on the messenger runtime directly, three things changed:
   - `messengerReplySnapshot`, `parseMessengerReplySnapshot`, `MessengerReplySnapshot`, `MESSENGER_REPLY_FIBER_NAME`, `DeliveryTag` and `defaultDeliveryTag` are removed.
   - `messengerReplyRecoveryMode()` takes a stage. It took a snapshot.
   - `ThinkMessengerRuntime` no longer has `handleFiberRecovery()`, `hasLiveReply()`, `initialReplySnapshot()` or `executeLiveReply()`, and `deliverMessengerReply()` takes `onStage` where it took `checkpoint`, `fiber` and `snapshotThread`.
 - `submitMessages()` stores messages whole up to 16 MiB.
-- A chat request that is delivered twice under one request ID while its reply streams is answered once. In 0.24 it was answered twice.
+- A chat request that is delivered twice under one request ID while its reply streams is answered once.
 
 ## The current AI SDK 7.x releases
 
