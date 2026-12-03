@@ -81,7 +81,7 @@ With this `onError`, the agent calls `onChatRecovery` before it retries. Return 
 
 A message that arrives while a turn runs is stored when its own turn starts. The transcript reads question, reply, question, reply. Every tab still sees the waiting message at once: the message list the agent sends ends with it and names it in `queuedMessageIds`. Code that read the waiting message from `this.messages` during the running turn does not find it there until its own turn starts.
 
-A message that is queued behind a streaming reply at the moment you deploy the upgrade from 0.12 is stored but not answered: send it again. That is what a redeploy on 0.12 does too, because its queue is in memory. From this release on, a queued message survives a redeploy.
+A message that is queued behind a streaming reply at the moment you deploy the upgrade from 0.12 is stored but not answered, so it stays in the chat with no reply: send it again if it has none. That is what a redeploy on 0.12 does too, because its queue is in memory. From this release on, a queued message survives a redeploy.
 
 The other rules for waiting work:
 
