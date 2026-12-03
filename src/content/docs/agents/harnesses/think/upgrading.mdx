@@ -350,7 +350,7 @@ You can roll back to Think 0.24 and roll forward again, more than once. Roll all
 - **Nothing the old version wrote is lost or offered twice.** An approval that the old version asked for, a submission that it accepted, a sub-agent's run that it started, and an action or a schedule that it recorded: when the new version answers, finishes or runs one of them, it is settled for the old version too. No approval is offered twice, and no approved tool runs twice.
 - **What only the new version knows waits for it.** A durable pause or a submission that was made on the new version is not seen by the old version. It is there again after you roll forward. A turn that was running at the moment of the rollback is not continued or ended by the old version, and a returning tab is told there is nothing to resume. After you roll forward, a turn that was running at the rollback is finished once: a reply that was streaming or waiting to retry, and a turn that was running an agent tool (its cut tool call is stored as an error). A turn that the old version started during the rollback and that is running an agent tool when you roll forward ends with an error; the user's message is kept.
 
-Six limits:
+Seven limits:
 
 - The new version rebuilds the table that holds compactions. The old version works with the rebuilt table.
 - On an agent that was created on the new version, an action with an idempotency key that ran there can run again if the same key reaches the old version after a rollback.
@@ -358,6 +358,7 @@ Six limits:
 - After a rollback and roll-forward, an idle agent whose only due work is a reply that was cut finishes that reply the next time it is used. An agent with other due work finishes it by itself. On an ordinary upgrade the reply is finished right after the deploy.
 - A schedule that a sub-agent made on the new version does not run on the previous release. After you roll forward, it runs once, without a call to that sub-agent, once its parent agent has run again: a one-off that fell due runs once, and a recurring one catches up once and then runs on time. A root agent's schedules run on the previous release as usual.
 - A fiber that was started under a key on the new version runs once more on the previous release if the same key is used there during a rollback. The new version is not affected.
+- A submission that the previous release accepted and the new version is running when you roll back stays with the new version. On the previous release, `inspectSubmission()` reads its status as `carried` until you roll forward, when it is answered once. `carried` is a status that the types of the previous release do not list.
 
 The cost of keeping the old version's tables: an agent that upgraded reads 36 more rows at each start, until a later release removes those tables. Its first start after the upgrade carries the old rows over once.
 
