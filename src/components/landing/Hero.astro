@@ -2,7 +2,6 @@
 import Icon from "@cloudflare/nimbus-docs/components/Icon.astro";
 import { LinkButton } from "@/components/ui/link-button";
 import CopyPromptButton from "@/components/CopyPromptButton.astro";
-import CommandBlock from "./CommandBlock.astro";
 ---
 
 <section id="hero" class="pb-12 md:pt-6 lg:pb-16">
@@ -21,17 +20,9 @@ import CommandBlock from "./CommandBlock.astro";
 
 		<LinkButton href="/cf/get-started/" variant="secondary" size="lg">
 			<Icon name="cf" class="size-4 shrink-0" aria-hidden="true" />
-			Get started with cf
+			Get started with cf CLI
 		</LinkButton>
 
 		<CopyPromptButton tooltip="Sets up your AI agent for Cloudflare" />
 	</div>
-
-	<CommandBlock
-		id="hero-cmd-install-cf"
-		command="npm install -g cf"
-		showPrompt
-		rounded
-		class="mt-5 max-w-[320px]"
-	/>
 </section>
