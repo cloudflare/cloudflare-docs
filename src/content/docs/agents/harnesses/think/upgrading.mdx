@@ -160,6 +160,12 @@ function isRateLimit(error: unknown): boolean {
 
 An existing `classifyChatError` keeps working. Its answer still wins over Think's own reading.
 
+## `chat()` when a model call is tried again
+
+A `chat()` call whose model call fails before it streams anything, and is tried again inside the turn, now ends with `onDone`, and the reply is sent to the callback. A 429, or a dropped connection that your `classifyChatError` calls transient, are examples. In 0.24 such a call ended with `onInterrupted`, and the reply went only to storage and the tabs.
+
+`onInterrupted` now means what its description says: a reply that was cut off after part of it was streamed. Close the response there as before.
+
 ## Recovery is decided in `onChatRecovery`
 
 A recovered turn is the next attempt of the same turn. Three things follow:
