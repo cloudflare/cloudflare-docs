@@ -6,7 +6,7 @@ products:
 date: 2026-09-23
 ---
 
-import { TypeScriptExample } from "~/components";
+import { TypeScriptExample, WranglerConfig } from "~/components";
 
 You can now fork a [SQLite-backed Durable Object](/durable-objects/best-practices/access-durable-objects-storage/#create-sqlite-backed-durable-object-class) into a new, independent Durable Object with its own storage, using a new snapshot and restore API. This solves a common problem for applications built on Durable Objects: getting a safe, isolated copy of an object's data without touching the original or blocking it with extra load.
 
@@ -17,7 +17,7 @@ Use this to:
 - **Export data** by querying an independent copy, so large or slow reads do not compete with live traffic on the primary object.
 - **Split a tenant into its own object**, for example to isolate a customer's data or scale it independently.
 
-To fork an object, take a snapshot on the source with [`ctx.storage.snapshot()`](/durable-objects/api/sqlite-storage-api/#snapshot), pass it to the destination over RPC, and restore it with [`ctx.onNextSessionRestore()`](/durable-objects/api/state/#onnextsessionrestore) and [`ctx.abort()`](/durable-objects/api/state/#abort):
+To fork an object, take a snapshot on the source with [`ctx.storage.snapshot()`](/durable-objects/api/sqlite-storage-api/#snapshot), pass it to the destination over RPC, and restore it there with [`ctx.storage.onNextSessionRestore()`](/durable-objects/api/sqlite-storage-api/#onnextsessionrestore) and [`ctx.abort()`](/durable-objects/api/state/#abort):
 
 <TypeScriptExample filename="src/index.ts">
 
@@ -27,12 +27,13 @@ import { DurableObject } from "cloudflare:workers";
 const RESTORE_SCHEDULED = "Snapshot restore scheduled";
 
 export class MyDurableObject extends DurableObject {
-	async snapshot(): Promise<DurableObjectSnapshot> {
+	async createSnapshot(): Promise<DurableObjectSnapshot> {
 		return this.ctx.storage.snapshot();
 	}
 
-	async copy(snapshot: DurableObjectSnapshot): Promise<void> {
-		await this.ctx.onNextSessionRestore(snapshot);
+	async restoreSnapshot(snapshot: DurableObjectSnapshot): Promise<void> {
+		// Schedule the restore, then restart so that it takes effect.
+		await this.ctx.storage.onNextSessionRestore(snapshot);
 		this.ctx.abort(RESTORE_SCHEDULED);
 	}
 }
@@ -40,8 +41,22 @@ export class MyDurableObject extends DurableObject {
 
 </TypeScriptExample>
 
-`ctx.abort()` always throws, even when the restore succeeds, because it immediately terminates the destination's current session. The aborted session's own code cannot catch that error, but the caller of the RPC method that invoked it can, so catch a specific message to tell a successful restore apart from an unrelated failure.
+`ctx.abort()` always throws, even when the restore was scheduled, because it resets the destination. The destination's own code cannot catch that error, but the caller of `restoreSnapshot()` can, so check for your specific message to tell a scheduled restore apart from an unrelated failure. Then create a new stub for the destination and send it a request. The destination starts with the copied storage.
 
-The forked object gets its own name or ID and can diverge freely from the source from that point on. Restoring replaces its entire SQLite database, scheduled alarms on it are not carried over, and snapshots follow the same 30-day retention window as [point-in-time recovery bookmarks](/durable-objects/api/sqlite-storage-api/#pitr-point-in-time-recovery-api) — restore soon after creating a snapshot.
+The forked object can diverge freely from the source from that point on. Restoring replaces its entire SQLite database, and it has no alarm set after the restore. To write values into the copy before its constructor runs, pass `kvData` to `onNextSessionRestore()`. A snapshot cannot be stored, and it stops working when the source restarts — restore a snapshot right after you take it.
+
+To use the snapshot API, add the `durable_object_snapshots` compatibility flag to your Wrangler configuration file:
+
+<WranglerConfig removeSchema>
+
+```jsonc
+{
+	"compatibility_flags": ["durable_object_snapshots"],
+}
+```
+
+</WranglerConfig>
+
+The snapshot API is not supported in local development. To generate TypeScript types for it, update to Wrangler 4.162.0 or later and run `wrangler types`.
 
 For complete examples, refer to [Snapshot and restore storage](/durable-objects/best-practices/snapshot-and-restore-durable-object-storage/).
