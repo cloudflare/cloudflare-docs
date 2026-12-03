@@ -8,7 +8,7 @@ sidebar:
   order: 5
 ---
 
-import { Tabs, TabItem } from "~/components";
+import { Steps, TabItem, Tabs } from "~/components";
 
 Set a maximum time-to-live (TTL) for DNS responses returned by Gateway. When an upstream DNS record has a TTL that exceeds the configured maximum, Gateway caps the TTL to the value you specify. Lower values ensure that DNS policy changes - such as blocking a newly identified malicious domain - take effect faster across all clients, at the cost of increased query volume from reduced caching.
 
@@ -28,12 +28,26 @@ The valid range for any maximum TTL value is **60 to 36,000 seconds** (1 minute 
 
 The account-level setting applies to all DNS locations that do not have a per-location override.
 
-<Tabs> <TabItem label="Dashboard">
+<Tabs syncKey="dashPlusAPI"> <TabItem label="Dashboard">
 
+<Steps>
 1. In [Zero Trust](https://dash.cloudflare.com/one), go to **Traffic controls** > **Traffic settings**.
 2. Under **Proxy and inspection**, find the **Configure time-to-live for DNS resolution** section.
 3. Enter a value in seconds (between 60 and 36,000).
 4. Select **Save**.
+</Steps>
+
+</TabItem> <TabItem label="Cloudflare CLI (cf)">
+
+Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Zero Trust Write** permission.
+
+Set the account-level maximum TTL, in seconds, with [`cf zero-trust gateway configurations edit`](/cloudflare-one/traffic-controls/cli-commands/#cf-zero-trust-gateway-configurations-edit):
+
+```sh
+cf zero-trust gateway configurations edit --settings-max-ttl-secs 3600
+```
+
+To check the current value, run `cf zero-trust gateway configurations get` and review `settings.max_ttl_secs`.
 
 </TabItem> <TabItem label="API">
 
@@ -63,8 +77,9 @@ Each [DNS location](/cloudflare-one/traffic-controls/resolver-endpoints/) can ov
 | **Do not set max value** (`disabled`) | Disables the maximum TTL cap for this location, even if one is configured at the account level. Upstream TTL values pass through unchanged. |
 | **Custom** (`override`) | Sets a location-specific maximum TTL that overrides the account-level value. Requires a `ttl_secs` value between 60 and 36,000. |
 
-<Tabs> <TabItem label="Dashboard">
+<Tabs syncKey="dashPlusAPI"> <TabItem label="Dashboard">
 
+<Steps>
 1. In [Zero Trust](https://dash.cloudflare.com/one), go to **Traffic controls** > **Resolver endpoints**.
 2. Select a location, or create a new one.
 3. In the **DNS Endpoints** tab, find the **Configure time-to-live for this location** section.
@@ -73,6 +88,31 @@ Each [DNS location](/cloudflare-one/traffic-controls/resolver-endpoints/) can ov
    - **Do not set max value** - disables the TTL cap for this location.
    - **Custom** - enter a TTL value in seconds.
 5. Select **Save**.
+</Steps>
+
+</TabItem> <TabItem label="Cloudflare CLI (cf)">
+
+<Steps>
+1. Get the ID and name of the location:
+
+   ```sh
+   cf zero-trust gateway locations list
+   ```
+
+2. Set the maximum TTL mode with [`cf zero-trust gateway locations update`](/cloudflare-one/traffic-controls/cli-commands/#cf-zero-trust-gateway-locations-update). For example, to override the account-level value:
+
+   ```sh
+   cf zero-trust gateway locations update <LOCATION_ID> \
+     --name "<LOCATION_NAME>" \
+     --max-ttl-mode override \
+     --max-ttl-ttl-secs 3600
+   ```
+
+   - `--max-ttl-mode`: `inherit`, `disabled`, or `override`.
+   - `--max-ttl-ttl-secs`: The custom TTL value in seconds. Required for `override`, and must be omitted for `inherit` and `disabled`.
+
+   `locations update` requires `--name`. It also resets `--max-ttl-mode` to `inherit` and `--ecs-support` and `--dns64-enabled` to `false` if you omit them, so pass their current values. Endpoint settings that you omit are kept.
+</Steps>
 
 </TabItem> <TabItem label="API">
 
