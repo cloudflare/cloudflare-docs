@@ -170,7 +170,7 @@ To end the turn at once for one of these errors, return `"fatal"` for it from [`
 
 A server tool whose call a restart cut off is not run again by default. When the turn recovers, the model is told the call was interrupted and may or may not have taken effect, and it decides what to do next. A payment or an email cannot happen twice without the model knowing.
 
-A tool that is safe to run twice, such as a read or an idempotent write, can opt back into running again after a restart. Mark it with `recovery: "rerun"`:
+A tool that is safe to run twice, such as a read or an idempotent write, can opt in to running again after a restart. Mark it with `recovery: "rerun"`:
 
 <TypeScriptExample>
 
