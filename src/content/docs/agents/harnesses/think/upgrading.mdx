@@ -79,7 +79,7 @@ socket.addEventListener("message", (event) => {
 
 </TypeScriptExample>
 
-The same holds when the upgrade itself lands in the middle of a reply. Think keeps the text already streamed and continues the reply under the same request ID.
+The same holds when the upgrade itself lands in the middle of a reply. Think keeps the text already streamed and continues the reply under the same request ID (a submission's reply: under its submission ID).
 
 `saveMessages()` and `continueLastTurn()` resolve when recovery has finished the turn, with how it ended. In 0.24 a call whose stream stalled resolved with `status: "aborted"` while recovery went on to finish the reply. Code that handled an early result with `reason: "interrupted"` by waiting for the reply itself can drop that wait.
 
@@ -370,4 +370,4 @@ The cost of keeping the old version's tables: an agent that upgraded reads 36 mo
 
 ## What does not change
 
-Your stored conversations, submissions, scheduled tasks and action records carry over on the first start after the upgrade, at the root and in sub-agents. A reply that was streaming when you deployed continues: at once for a chat turn, and within some minutes (the previous release's lease, up to about 8) when the turn was a submission. You do not need a Durable Object migration for the upgrade.
+Your stored conversations, submissions, scheduled tasks and action records carry over on the first start after the upgrade, at the root and in sub-agents. A reply that was streaming when you deployed continues: at once for a chat turn, and, when the turn was a submission, once what is left of the previous model step has passed (about 40 seconds when measured, as on a redeploy of 0.24). You do not need a Durable Object migration for the upgrade.
