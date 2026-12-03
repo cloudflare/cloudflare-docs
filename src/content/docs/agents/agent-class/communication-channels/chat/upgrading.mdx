@@ -36,7 +36,7 @@ Recovery does not call `hasPendingClientInteraction()` either. `chatRecovery.sta
 
 ## Rate limits and provider outages can be recovered
 
-In 0.12, a turn whose model call failed with a rate limit or a server error ended with the error. In this release, recovery retries such a turn within the `chatRecovery` budget and waits as long as the provider's `Retry-After` header asks, when the provider's error reaches the agent.
+In 0.12, a turn whose model call failed with a rate limit or a server error ended with the error. In this release, recovery retries such a turn within the `chatRecovery` budget and waits as long as the provider's `Retry-After` header asks, up to 60 seconds, when the provider's error reaches the agent.
 
 By default it does not reach the agent: `toUIMessageStreamResponse()` replaces a provider error with the text `An error occurred.`, and the turn still ends with the error. To have these turns recovered, let a provider's error fail the stream:
 
