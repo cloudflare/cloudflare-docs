@@ -20,6 +20,10 @@ Cloudflare protects traffic with post-quantum encryption today. On proxied websi
 
 Use this guide to verify where your traffic already uses post-quantum encryption and configure the connections that still need it. For the underlying technology, refer to [Post-quantum cryptography](/ssl/post-quantum-cryptography/). For current coverage, refer to [PQC in Cloudflare products](/ssl/post-quantum-cryptography/pqc-cloudflare-products/).
 
+:::note[Cloudflare’s post-quantum migration]
+Cloudflare began its post-quantum work in 2016 and enabled post-quantum encryption for websites and APIs in 2022. In December 2026, Cloudflare moved its target for completing the migration from 2029 to 2027, citing advances in AI-assisted cryptographic research alongside the threat from quantum computing. [Project Quantum Leap](https://blog.cloudflare.com/project-quantum-leap/) explains the accelerated timeline and the work underway to bring post-quantum authentication to certificates, tokens, and SSH.
+:::
+
 ## Websites and APIs
 
 When Cloudflare serves your website or API, the visitor connection and the connection to your origin are protected separately. Start with the traffic reaching Cloudflare, then check how Cloudflare connects to your origin. This lets you see where post-quantum encryption is already in use and where a configuration change would help.
