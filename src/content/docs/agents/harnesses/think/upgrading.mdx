@@ -370,4 +370,4 @@ The cost of keeping the old version's tables: an agent that upgraded reads 36 mo
 
 ## What does not change
 
-Your stored conversations, submissions, scheduled tasks and action records carry over on the first start after the upgrade, at the root and in sub-agents. A reply that was streaming when you deployed continues. You do not need a Durable Object migration for the upgrade.
+Your stored conversations, submissions, scheduled tasks and action records carry over on the first start after the upgrade, at the root and in sub-agents. A reply that was streaming when you deployed continues: at once for a chat turn, and within some minutes (the previous release's lease, up to about 8) when the turn was a submission. You do not need a Durable Object migration for the upgrade.
