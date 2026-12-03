@@ -341,6 +341,7 @@ if (result.status === "skipped" && result.reason === "awaiting-client") {
   - `messengerReplyRecoveryMode()` takes a stage. It took a snapshot.
   - `ThinkMessengerRuntime` no longer has `handleFiberRecovery()`, `hasLiveReply()`, `initialReplySnapshot()` or `executeLiveReply()`, and `deliverMessengerReply()` takes `onStage` where it took `checkpoint`, `fiber` and `snapshotThread`.
 - `submitMessages()` stores messages whole up to 16 MiB.
+- A chat request that is delivered twice under one request ID while its reply streams is answered once. In 0.24 it was answered twice.
 
 ## Rolling back
 
