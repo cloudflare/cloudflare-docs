@@ -85,7 +85,7 @@ The same holds when the upgrade itself lands in the middle of a reply. Think kee
 
 ## A tool call that a restart cut off is not run again
 
-If the Durable Object restarts while a server tool is running, Think no longer runs that tool a second time when the turn recovers. The model is told the call was interrupted and may or may not have taken effect, and it decides what to do next. A payment or an email cannot happen twice without the model knowing.
+If the Durable Object restarts while a server tool is running, Think does not run that tool a second time when the turn recovers. The model is told the call was interrupted and may or may not have taken effect, and it decides what to do next. A payment or an email cannot happen twice without the model knowing.
 
 A tool that is safe to repeat, such as a read or an idempotent write, can opt back in with `recovery: "rerun"`:
 
