@@ -1,29 +1,9 @@
 /**
  * Provider data for catalog models: resolves `model_providers` against the
- * provider catalog, lays out the Providers table, and finds the Workers AI
- * models that the catalog also serves under a different ID.
+ * provider catalog and lays out the Providers table.
  */
 import { modelCurrencyFormatter } from "./model-format";
-import type {
-	ModelProvider,
-	ModelView,
-	ProviderRateGroup,
-} from "./model-types";
-
-/**
- * When `true`, the `/ai/models` catalog list and `llms.txt` hide each Workers
- * AI model that has a catalog twin (refer to `findCatalogTwin`). The hidden
- * model's pages still build. Remove this flag when every Workers AI model is
- * in the catalog.
- */
-export const HIDE_CATALOG_TWINS = true;
-
-/**
- * Legacy `@cf/` names mapped to the catalog `model_id` that Workers AI serves
- * for them. Add an entry only when the heuristic in `findCatalogTwin` does not
- * match.
- */
-export const CATALOG_TWIN_OVERRIDES: Record<string, string> = {};
+import type { ModelProvider, ProviderRateGroup } from "./model-types";
 
 export interface ModelProviderEntry {
 	provider: string;
@@ -213,35 +193,4 @@ export function buildProviderTable(providers: ModelProvider[]): ProviderTable {
 			p.rateGroups.some((g) => g.rates.length > 0),
 		),
 	};
-}
-
-/**
- * Finds the catalog model that Workers AI serves for a legacy `@cf/` model.
- * The catalog does not expose the `@cf/` name, so this matches a catalog model
- * that lists the `workers-ai` provider and has the same last path segment
- * (`@cf/zai-org/glm-5.3` and `z-ai/glm-5.3`). An ambiguous match returns
- * `undefined`. `CATALOG_TWIN_OVERRIDES` wins over the heuristic.
- */
-export function findCatalogTwin<
-	T extends Pick<ModelView, "name" | "shortName" | "providers">,
->(legacyName: string, catalog: T[]): T | undefined {
-	const override = CATALOG_TWIN_OVERRIDES[legacyName];
-	if (override) return catalog.find((model) => model.name === override);
-
-	const shortName = legacyName.split("/").at(-1);
-	const matches = catalog.filter(
-		(model) =>
-			model.shortName === shortName &&
-			model.providers?.some((provider) => provider.id === "workers-ai"),
-	);
-	return matches.length === 1 ? matches[0] : undefined;
-}
-
-/** Models to show in catalog lists. Refer to `HIDE_CATALOG_TWINS`. */
-export function listedModels<T extends Pick<ModelView, "catalogTwin">>(
-	models: T[],
-): T[] {
-	return HIDE_CATALOG_TWINS
-		? models.filter((model) => !model.catalogTwin)
-		: models;
 }

@@ -443,19 +443,6 @@ const headings: MarkdownHeading[] = [
 		<Render file="workers-paid-only-note" product="workers-ai" />
 	)}
 
-	{model.catalogTwin && (
-		<Aside type="note">
-			<p>
-				This model is also in the AI model catalog as{" "}
-				<a href={`/ai/models/${model.catalogTwin.slug}/`}>
-					{model.catalogTwin.displayName}
-				</a>
-				. There, AI Gateway can send requests to other providers that serve the
-				model.
-			</p>
-		</Aside>
-	)}
-
 	<ModelFeatures model={model} />
 
 	{hasProviders && <ModelProviders providers={providers} />}

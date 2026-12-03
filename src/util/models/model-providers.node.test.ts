@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
 	buildProviderTable,
-	findCatalogTwin,
 	indexProviderInfo,
 	resolveModelProviders,
 } from "./model-providers";
@@ -153,41 +152,5 @@ describe("model providers", () => {
 		);
 		expect(table.columns).toEqual([]);
 		expect(table.hasPrices).toBe(false);
-	});
-});
-
-describe("findCatalogTwin", () => {
-	const catalogModel = (name: string, providers: string[]) => ({
-		name,
-		shortName: name.split("/").at(-1) ?? name,
-		providers: providers.map((id) => ({
-			id,
-			name: id,
-			websiteUrl: null,
-			icon: null,
-			rateGroups: [],
-		})),
-	});
-
-	it("matches a catalog model that Workers AI serves under the same short name", () => {
-		const twin = catalogModel("z-ai/glm-5.3", ["workers-ai", "subconscious"]);
-		const catalog = [twin, catalogModel("openai/glm-5.3-other", ["openai"])];
-
-		expect(findCatalogTwin("@cf/zai-org/glm-5.3", catalog)).toBe(twin);
-	});
-
-	it("does not match when Workers AI does not serve the catalog model", () => {
-		const catalog = [catalogModel("z-ai/glm-5.3", ["subconscious"])];
-
-		expect(findCatalogTwin("@cf/zai-org/glm-5.3", catalog)).toBeUndefined();
-	});
-
-	it("does not match when more than one catalog model matches", () => {
-		const catalog = [
-			catalogModel("a/glm-5.3", ["workers-ai"]),
-			catalogModel("b/glm-5.3", ["workers-ai"]),
-		];
-
-		expect(findCatalogTwin("@cf/zai-org/glm-5.3", catalog)).toBeUndefined();
 	});
 });

@@ -20,7 +20,6 @@ import type {
 import { getModelAuthor } from "./model-helpers";
 import { CAPABILITY_PROPERTIES } from "./model-properties";
 import {
-	findCatalogTwin,
 	indexProviderInfo,
 	resolveModelProviders,
 	type ProviderInfo,
@@ -226,7 +225,7 @@ export function legacyToResolved(entry: LegacyEntry): ModelView {
 
 /**
  * Catalog models, plus the legacy models whose `name` is not shadowed by a
- * catalog `model_id`. Each legacy model gets its `catalogTwin`, if any.
+ * catalog `model_id`.
  */
 async function loadModels(): Promise<{
 	catalog: ModelView[];
@@ -248,16 +247,7 @@ async function loadModels(): Promise<{
 
 	const legacy = legacyModels
 		.filter((entry) => !catalogBySlug.has(entry.data.name))
-		.map((entry) => {
-			const view = legacyToResolved(entry);
-			const twin = findCatalogTwin(view.name, catalog);
-			return twin
-				? {
-						...view,
-						catalogTwin: { slug: twin.slug, displayName: twin.displayName },
-					}
-				: view;
-		});
+		.map(legacyToResolved);
 
 	return { catalog, legacy };
 }
@@ -265,7 +255,6 @@ async function loadModels(): Promise<{
 /**
  * All models, catalog preferred over legacy. Catalog rows first, then legacy
  * rows whose `name` is not shadowed by a catalog `model_id`. Feeds `/ai/models`.
- * Use `listedModels` to hide catalog twins from lists.
  */
 export async function getResolvedModels(): Promise<ModelView[]> {
 	const { catalog, legacy } = await loadModels();

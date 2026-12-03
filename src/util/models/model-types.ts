@@ -115,11 +115,6 @@ export interface ModelView {
 	digest?: number | string;
 	/** Providers that serve the model, in routing order. Catalog-only. */
 	providers?: ModelProvider[];
-	/**
-	 * The catalog model that Workers AI also serves under this legacy `@cf/`
-	 * name. Legacy-only. Refer to `findCatalogTwin`.
-	 */
-	catalogTwin?: { slug: string; displayName: string };
 }
 
 /** Slim projection for the catalog index pages. Drops the heavy `schema` and `providers` data. */
