@@ -119,6 +119,34 @@ describe("model providers", () => {
 		expect(table.hasPrices).toBe(true);
 	});
 
+	it("uses raw pricing when the provider has no rate schema", () => {
+		const table = buildProviderTable(
+			resolveModelProviders(
+				[
+					{
+						provider: "workers-ai",
+						pricing: {
+							input_tokens: 1.4,
+							output_tokens: 4.4,
+							long_context_threshold_tokens: 200000,
+							output_image_count: 0.04,
+						},
+						rates: [],
+					},
+				],
+				new Map(),
+			),
+		);
+
+		expect(table.rows[0].tokens).toEqual({
+			input_tokens: "$1.40",
+			output_tokens: "$4.40",
+		});
+		expect(table.rows[0].other).toEqual([
+			{ label: "Output image count", price: "$0.04" },
+		]);
+	});
+
 	it("reports no prices when no provider has a rate", () => {
 		const table = buildProviderTable(
 			resolveModelProviders([{ provider: "a", rates: null }], new Map()),

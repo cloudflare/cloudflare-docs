@@ -626,7 +626,7 @@
 	{
 		"id": "recraft",
 		"name": "Recraft",
-		"aliases": [],
+		"aliases": ["recraft-ai"],
 		"website_url": "https://www.recraft.ai/",
 		"description": "Recraft provides generative design tools for creating and editing images, illustrations, vector graphics, and brand assets.",
 		"icons": {
@@ -873,7 +873,7 @@
 	{
 		"id": "zai",
 		"name": "Zai",
-		"aliases": ["zai-org"],
+		"aliases": ["zai-org", "z-ai"],
 		"website_url": "https://z.ai/",
 		"description": "Z.ai develops GLM family AI models and related conversational and agent products.",
 		"icons": {

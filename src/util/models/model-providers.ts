@@ -27,7 +27,46 @@ export const CATALOG_TWIN_OVERRIDES: Record<string, string> = {};
 
 export interface ModelProviderEntry {
 	provider: string;
+	pricing?: Record<string, unknown> | null;
 	rates?: ProviderRateGroup[] | null;
+}
+
+/** Labels for the `pricing` keys that `TOKEN_COLUMNS` shows. */
+const PRICING_KEY_LABELS: Record<string, string> = {
+	input_tokens: "Input",
+	input_cached_tokens: "Cached input",
+	input_cache_creation_tokens: "Cache write",
+	output_tokens: "Output",
+};
+
+/**
+ * Builds one untiered rate group from raw `pricing`. The API sends `rates`
+ * only when the provider has a pricing schema; Workers AI, for example, sends
+ * `pricing` with `rates: []`. Keys ending in `_tokens` are per 1M tokens.
+ * Nested tiers and `*_threshold_tokens` values are not prices, so they are
+ * skipped.
+ */
+function ratesFromPricing(
+	pricing: Record<string, unknown> | null | undefined,
+): ProviderRateGroup[] {
+	const rates = Object.entries(pricing ?? {}).flatMap(([key, value]) => {
+		if (
+			typeof value !== "number" ||
+			!Number.isFinite(value) ||
+			value < 0 ||
+			key.endsWith("_threshold_tokens")
+		) {
+			return [];
+		}
+		const label =
+			PRICING_KEY_LABELS[key] ??
+			key.charAt(0).toUpperCase() + key.slice(1).replaceAll("_", " ");
+		const unit = key.endsWith("_tokens") ? "per_1m_tokens" : null;
+		return [{ key, label, unit, value }];
+	});
+	return rates.length > 0
+		? [{ key: null, label: null, description: null, rates }]
+		: [];
 }
 
 export interface ProviderInfo {
@@ -66,9 +105,11 @@ export function resolveModelProviders(
 	const seen = new Set<string>();
 	const providers: ModelProvider[] = [];
 	for (const entry of entries ?? []) {
-		const rateGroups = (entry.rates ?? []).filter(
+		const schemaGroups = (entry.rates ?? []).filter(
 			(group) => group.rates.length > 0,
 		);
+		const rateGroups =
+			schemaGroups.length > 0 ? schemaGroups : ratesFromPricing(entry.pricing);
 		const signature = `${entry.provider}\n${JSON.stringify(rateGroups)}`;
 		if (seen.has(signature)) continue;
 		seen.add(signature);
