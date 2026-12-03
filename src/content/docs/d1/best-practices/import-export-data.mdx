@@ -24,17 +24,17 @@ Choose the method that matches your file size and workflow:
 
 | Method | Import | Export | Best for |
 | --- | --- | --- | --- |
-| **Cloudflare CLI (`cf`)** | `cf d1 query --sql @<file>` (small files or batched script) | Not yet available | Small-to-medium `.sql` files and scripted batch imports using your `cf auth login` session (no API token required). |
-| **Wrangler** | `wrangler d1 execute --remote --file` (up to 5 GiB) | `wrangler d1 export --remote` | Interactive bulk imports up to 5 GiB and full or partial SQL exports. |
-| **REST API** | [`POST /import`](/api/resources/d1/subresources/database/methods/import/) (up to 5 GiB) | [`POST /export`](/api/resources/d1/subresources/database/methods/export/) | Automated bulk imports and exports from CI pipelines or non-CLI environments. |
+| **Cloudflare CLI (`cf`)** | `cf d1 query --sql @<file>` (uses `/query`, for small `.sql` files) | Not yet available | Importing small `.sql` schema or seed files locally or in CI. |
+| **Wrangler** | `wrangler d1 execute --remote --file` (up to 5 GiB via `/import`) | `wrangler d1 export --remote` | Bulk imports up to 5 GiB and full or partial SQL exports. |
+| **REST API** | [`POST /import`](/api/resources/d1/subresources/database/methods/import/) (up to 5 GiB) | [`POST /export`](/api/resources/d1/subresources/database/methods/export/) | Programmatic bulk imports (up to 5 GiB) and exports in non-CLI environments or scripts without Wrangler. |
 
 ## Import an existing database
 
-To import an existing SQLite database into D1, you need:
+To import an existing SQLite database into D1, you must have:
 
 1. The [Cloudflare CLI (`cf`)](/cf/get-started/), [Wrangler CLI](/workers/wrangler/install-and-update/), or a Cloudflare API token for the [REST API](#import-using-the-rest-api).
-2. A target D1 database.
-3. A SQLite (version 3.0+) `.sql` file to import.
+2. A database to use as the target.
+3. An existing SQLite (version 3.0+) database file to import.
 
 :::note
 
@@ -66,7 +66,7 @@ With your `users_export.sql` file in the current working directory, pass the `--
 npx wrangler d1 execute example-db --remote --file=users_export.sql
 ```
 
-To confirm your table was imported correctly and is queryable, run a `SELECT` statement to list all tables in your D1 database:
+To confirm your table was imported correctly and is queryable, execute a `SELECT` statement to fetch all the tables from your D1 database:
 
 ```sh
 npx wrangler d1 execute example-db --remote --command "SELECT name FROM sqlite_schema WHERE type='table' ORDER BY name;"
@@ -94,140 +94,11 @@ For a small `.sql` schema or seed file in the current working directory, pass `-
 cf d1 query <DATABASE_ID> --sql @users_export.sql
 ```
 
-To import a larger file containing many statements without creating a separate API token, split the file on complete SQL statement boundaries and invoke `cf d1 query` for each batch. The following Node.js script splits a `.sql` file (such as `users_export.sql` or output from `sqlite3 .dump`) into complete statements, writes temporary batches of 250 statements, and executes each batch through `cf`:
-
-```js title="import-with-cf.mjs"
-import { execFileSync } from "node:child_process";
-import { readFileSync, unlinkSync, writeFileSync } from "node:fs";
-
-const DATABASE_ID = process.env.D1_DATABASE_ID;
-const SQL_FILE = process.argv[2] ?? "users_export.sql";
-const BATCH_SIZE = 250;
-
-function splitSqlStatements(sql) {
-	const statements = [];
-	let current = "";
-	let inSingle = false;
-	let inDouble = false;
-	let inLineComment = false;
-	let inBlockComment = false;
-	let blockDepth = 0;
-
-	for (let i = 0; i < sql.length; i++) {
-		const ch = sql[i];
-		const next = sql[i + 1];
-
-		if (inLineComment) {
-			current += ch;
-			if (ch === "\n") inLineComment = false;
-			continue;
-		}
-		if (inBlockComment) {
-			current += ch;
-			if (ch === "*" && next === "/") {
-				current += next;
-				i++;
-				inBlockComment = false;
-			}
-			continue;
-		}
-		if (inSingle) {
-			current += ch;
-			if (ch === "'" && next === "'") {
-				current += next;
-				i++;
-			} else if (ch === "'") {
-				inSingle = false;
-			}
-			continue;
-		}
-		if (inDouble) {
-			current += ch;
-			if (ch === '"' && next === '"') {
-				current += next;
-				i++;
-			} else if (ch === '"') {
-				inDouble = false;
-			}
-			continue;
-		}
-
-		if (ch === "-" && next === "-") {
-			inLineComment = true;
-			current += ch + next;
-			i++;
-			continue;
-		}
-		if (ch === "/" && next === "*") {
-			inBlockComment = true;
-			current += ch + next;
-			i++;
-			continue;
-		}
-		if (ch === "'") {
-			inSingle = true;
-			current += ch;
-			continue;
-		}
-		if (ch === '"') {
-			inDouble = true;
-			current += ch;
-			continue;
-		}
-
-		if (/[A-Za-z]/.test(ch) && (i === 0 || !/\w/.test(sql[i - 1]))) {
-			const rest = sql.slice(i);
-			if (
-				/^BEGIN\b(?!\s+(?:DEFERRED|IMMEDIATE|EXCLUSIVE|TRANSACTION)\b)/i.test(
-					rest,
-				) ||
-				/^CASE\b/i.test(rest)
-			) {
-				blockDepth++;
-			} else if (/^END\b/i.test(rest) && blockDepth > 0) {
-				blockDepth--;
-			}
-		}
-
-		current += ch;
-		if (ch === ";" && blockDepth === 0) {
-			const trimmed = current.trim();
-			if (trimmed) statements.push(trimmed);
-			current = "";
-		}
-	}
-
-	const trailing = current.trim();
-	if (trailing) statements.push(trailing);
-	return statements;
-}
-
-const statements = splitSqlStatements(readFileSync(SQL_FILE, "utf8"));
-
-for (let i = 0; i < statements.length; i += BATCH_SIZE) {
-	const batchFile = `.d1-batch-${i}.sql`;
-	writeFileSync(batchFile, statements.slice(i, i + BATCH_SIZE).join("\n"));
-	try {
-		execFileSync("cf", ["d1", "query", DATABASE_ID, "--sql", `@${batchFile}`], {
-			stdio: "inherit",
-		});
-	} finally {
-		unlinkSync(batchFile);
-	}
-}
-```
-
-Run the script against your database UUID:
-
-```sh
-D1_DATABASE_ID="<DATABASE_ID>" node import-with-cf.mjs users_export.sql
-```
-
 :::note
-`cf d1 query --sql @<file>` sends SQL through the `/query` endpoint rather than R2-staged bulk ingestion. For very large SQL files (up to 5 GiB), use `npx wrangler d1 execute --remote --file` or [Import using the REST API](#import-using-the-rest-api).
+`cf d1 query --sql @<file>` sends SQL through the `/query` endpoint rather than R2-staged bulk ingestion. For large SQL files (up to 5 GiB), use `npx wrangler d1 execute --remote --file` or [Import using the REST API](#import-using-the-rest-api).
 :::
 
-To confirm your table was imported correctly and is queryable, run a `SELECT` statement to list all tables in your D1 database:
+To confirm your table was imported correctly and is queryable, execute a `SELECT` statement to fetch all the tables from your D1 database:
 
 ```sh
 cf d1 query <DATABASE_ID> --sql "SELECT name FROM sqlite_schema WHERE type='table' ORDER BY name;"
@@ -252,7 +123,7 @@ Bulk imports via `wrangler d1 execute --file` or the REST API `/import` endpoint
 
 ### Import using the REST API
 
-Use the [D1 `/import` REST API](/api/resources/d1/subresources/database/methods/import/) when automating bulk imports up to 5 GiB from CI pipelines or scripts without Wrangler. The import runs in four steps:
+Use the [D1 `/import` REST API](/api/resources/d1/subresources/database/methods/import/) when automating bulk imports up to 5 GiB from non-CLI environments or scripts without Wrangler. The import runs in four steps:
 
 1. **Init upload**: Send the MD5 hash of your `.sql` file to the `/import` endpoint to receive a temporary R2 upload URL and filename.
 2. **Upload to R2**: `PUT` the `.sql` file to the returned upload URL and verify that the response `ETag` matches your MD5 hash.
