@@ -144,15 +144,16 @@ Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth 
 
    Use printable characters without spaces or colons. Note the `id` in the output.
 
-2. Add the initial secret with [`cf zero-trust cws basic-auth-credentials secrets create`](/cloudflare-one/cloud-workload-security/cli-commands/#cf-zero-trust-cws-basic-auth-credentials-secrets-create):
+2. Save the password to a file named `password.txt` so the value does not appear in your shell history. Then add the initial secret with [`cf zero-trust cws basic-auth-credentials secrets create`](/cloudflare-one/cloud-workload-security/cli-commands/#cf-zero-trust-cws-basic-auth-credentials-secrets-create):
 
    ```sh
    cf zero-trust cws basic-auth-credentials secrets create <CREDENTIAL_ID> \
-     --password "<PASSWORD>" \
+     --password @password.txt \
      --expires-at 2027-01-01T00:00:00Z
+   rm password.txt
    ```
 
-   - `--password`: The password, up to 72 bytes. The password is stored as a one-way hash and is never returned.
+   - `--password`: The password, up to 72 bytes, read from `password.txt`. The password is stored as a one-way hash and is never returned.
    - `--expires-at`: (Optional) **Expiration**, as an RFC 3339 timestamp.
 </Steps>
 
@@ -182,11 +183,12 @@ Use this procedure for a credential your clients already use.
 <TabItem label="Cloudflare CLI (cf)">
 
 <Steps>
-1. Add a new secret to the credential:
+1. Save the new password to `password.txt`, then add a new secret to the credential:
 
    ```sh
    cf zero-trust cws basic-auth-credentials secrets create <CREDENTIAL_ID> \
-     --password "<NEW_PASSWORD>"
+     --password @password.txt
+   rm password.txt
    ```
 
 2. Allow the deployment configuration to refresh before updating clients to use the new password. Verify requests from those clients before deleting the old secret.
