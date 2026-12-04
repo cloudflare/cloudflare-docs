@@ -75,6 +75,25 @@ console.log(await ListObjectsV2Result.text());
 // </ListBucketResult>
 ```
 
+## Encode object keys
+
+`aws4fetch` signs the URL you pass it and does not percent-encode object keys for you. When you build a URL from a key that can contain `+`, `%`, `?`, `#`, or other reserved characters, percent-encode each path segment of the key:
+
+```ts
+// Percent-encode each segment of an object key, keeping `/` as the separator.
+function encodeKey(key: string): string {
+	return key.split("/").map(encodeURIComponent).join("/");
+}
+
+const key = "reports/Q1+Q2 summary.pdf";
+const GetObjectResult = await client.fetch(
+	`${R2_URL}/my-bucket/${encodeKey(key)}`,
+);
+// Requests https://<ACCOUNT_ID>.r2.cloudflarestorage.com/my-bucket/reports/Q1%2BQ2%20summary.pdf
+```
+
+A raw `+` is the common failure: R2 reads it as a literal `+`, `aws4fetch` signs it as a space, and the request fails with `403 SignatureDoesNotMatch`.
+
 ## Generate presigned URLs
 
 You can also generate presigned links that can be used to share public read or write access to a bucket temporarily.
@@ -93,11 +112,18 @@ const client = new AwsClient({
 // Provide your Cloudflare account ID
 const R2_URL = `https://${ACCOUNT_ID}.r2.cloudflarestorage.com`;
 
+// Percent-encode each segment of the object key. For details, refer to "Encode object keys".
+function encodeKey(key: string): string {
+	return key.split("/").map(encodeURIComponent).join("/");
+}
+
+const key = "dog.png";
+
 // Use the `X-Amz-Expires` query param to determine how long the presigned link is valid.
 console.log(
 	(
 		await client.sign(
-			new Request(`${R2_URL}/my-bucket/dog.png?X-Amz-Expires=${3600}`),
+			new Request(`${R2_URL}/my-bucket/${encodeKey(key)}?X-Amz-Expires=${3600}`),
 			{
 				aws: { signQuery: true },
 			},
@@ -109,7 +135,7 @@ console.log(
 console.log(
 	(
 		await client.sign(
-			new Request(`${R2_URL}/my-bucket/dog.png?X-Amz-Expires=${3600}`, {
+			new Request(`${R2_URL}/my-bucket/${encodeKey(key)}?X-Amz-Expires=${3600}`, {
 				method: "PUT",
 				headers: {
 					"Content-Type": "image/png",
