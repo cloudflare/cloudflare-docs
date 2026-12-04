@@ -10,8 +10,6 @@ sidebar:
 description: Learn about different operations to manage your secrets in Cloudflare Secrets Store.
 ---
 
-import { CliVariant, CliVariants } from "~/components";
-
 Secrets can be API tokens, public/private keys, authorization keys, passwords, or even code variables. The only limitation is that a secret must be a string that does not exceed 65,536 bytes.
 
 Once a secret is added to the Secrets Store, it can no longer be decrypted or accessed via API or on the dashboard. Only the service associated with a given secret will be able to access it.
@@ -20,30 +18,13 @@ Once a secret is added to the Secrets Store, it can no longer be decrypted or ac
 
 Customers who create a secrets store in the open beta can have up to 100 secrets per account. Also, there can only be one store per account.
 
-<CliVariants>
-<CliVariant cli="wrangler">
-
 :::note[Production secrets]
-If you use [Wrangler](/secrets-store/cli-commands/#secrets-store-secret), there is a difference between production secrets and secrets that are only created locally (without the `--remote` flag). The limit of 100 secrets per account applies only to production secrets.
+The limit of 100 secrets per account only considers production secrets, not secrets created locally with Wrangler (without the `--remote` flag). [`cf secrets-store`](/secrets-store/cli-commands/) commands operate on your remote Cloudflare account by default, so secrets created with `cf` count toward this limit; run `cf secrets-store quota get` to check your current usage.
 :::
 
 :::caution[Local secrets are not encrypted]
-Secrets that you create locally (without the `--remote` flag) are stored unencrypted in your project's [local data directory](/workers/local-development/local-data/#where-local-data-gets-stored), which is `.wrangler/state` by default. Use test values for local development, and do not commit the local data directory to version control.
+Secrets that you create locally with Wrangler (without the `--remote` flag) are stored unencrypted in your project's [local data directory](/workers/local-development/local-data/#where-local-data-gets-stored), which is `.wrangler/state` by default. Use test values for local development, and do not commit the local data directory to version control.
 :::
-
-</CliVariant>
-<CliVariant cli="cf">
-
-:::note[Production secrets]
-[`cf secrets-store`](/secrets-store/cli-commands/) commands operate on your remote Cloudflare account by default, so secrets created with `cf` count toward the 100-secret account limit. Run `cf secrets-store quota get` to check your current usage.
-:::
-
-:::caution[Local secrets are not encrypted]
-`cf` does not yet support `--local` for Secrets Store commands. If you seed local Secrets Store values for `cf dev` using Wrangler with `--persist-to .cloudflare/state`, those values are stored unencrypted on disk. Use test values for local development, and do not commit `.cloudflare/state` to version control.
-:::
-
-</CliVariant>
-</CliVariants>
 
 ## Resources
 

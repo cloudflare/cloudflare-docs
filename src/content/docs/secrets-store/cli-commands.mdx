@@ -8,7 +8,13 @@ sidebar:
   order: 6
 ---
 
-import { CfCommand, TabItem, Tabs, WranglerCommand } from "~/components";
+import {
+	CfCommand,
+	PackageManagers,
+	TabItem,
+	Tabs,
+	WranglerCommand,
+} from "~/components";
 
 Use the Cloudflare CLI (`cf`) or Wrangler to manage account-level secrets in [Secrets Store](/secrets-store/).
 
@@ -16,7 +22,7 @@ Use the Cloudflare CLI (`cf`) or Wrangler to manage account-level secrets in [Se
 <TabItem label="Cloudflare CLI (cf)">
 
 :::note[Remote by default]
-`cf secrets-store` commands operate on your remote Cloudflare account by default (there is no `--remote` flag). `cf` does not yet support `--local` for Secrets Store commands. To seed local development secrets for `cf dev`, run `npx wrangler secrets-store secret create` with `--persist-to .cloudflare/state`.
+`cf secrets-store` commands operate on your remote Cloudflare account by default (there is no `--remote` flag). `cf` does not yet support `--local` for Secrets Store commands; use Wrangler to create local development secrets.
 :::
 
 ## `secrets-store secrets`
@@ -94,9 +100,11 @@ To interact with Secrets Store in production, append `--remote` to your command.
 
 The following example creates an account-level secret in production:
 
-```sh
-npx wrangler secrets-store secret create <STORE_ID> --name ServiceA_key-1 --scopes workers --remote
-```
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="secrets-store secret create <STORE_ID> --name ServiceA_key-1 --scopes workers --remote"
+/>
 
 ```txt output
 ✓ Enter a secret value: › ***
@@ -121,7 +129,7 @@ npx wrangler secrets-store secret create <STORE_ID> --name ServiceA_key-1 --scop
 Manage your account store with Wrangler.
 
 :::note[Store limitation]
-[Secrets Store](/secrets-store/) is in open beta and supports one store per Cloudflare account.
+[Secrets Store](/secrets-store/) is in open beta and supports one store per Cloudflare account. Your account's default store is created automatically when an administrator interacts with Secrets Store in the dashboard.
 :::
 
 <WranglerCommand command="secrets-store store create" headingLevel={3} />
