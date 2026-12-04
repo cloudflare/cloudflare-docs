@@ -1,4 +1,4 @@
-import { Aside, CopyPromptButton, Details } from "~/components";
+import { Aside, CopyPromptButton, DashButton, Details } from "~/components";
 
 <Aside type="note" title="How to catch this error before your visitors do">
 
@@ -7,10 +7,10 @@ Use HTTP request logs to see which requests are failing. Set up a monitor to ale
 <div class="not-prose my-4">
 <CopyPromptButton
   label="Copy prompt for your agent"
-  agentIds={["claude", "codex", "cursor"]}
+  agentIds={["claude", "codex", "cursor", "opencode"]}
   feedback
   size="base"
-  class="h-auto min-h-10 max-w-full whitespace-nowrap rounded-md py-2 text-left ring ring-foreground/50 hover:ring-foreground/75"
+  class="h-auto min-h-10 max-w-full whitespace-normal rounded-md py-2 text-left ring ring-foreground/50 hover:ring-foreground/75"
   prompt={`I'm investigating 522 errors on my website. Use Cloudflare CLI (cf) to help me with two things:
 
 (1) Investigate failing requests using available sampled HTTP request data. If sampling limits the investigation, explain how Log Explorer provides fuller logging for future requests.
@@ -23,17 +23,18 @@ First, follow the instructions at https://developers.cloudflare.com/agent-setup/
 
 <Details header="Show dashboard instructions">
 
-### Investigate with HTTP request logs
-
-Use Log Explorer to find failing HTTP requests and inspect their details.
-
-[Open Log Explorer](https://dash.cloudflare.com/?to=/:account/log-explorer/manage-sources) · [Learn more](/observability/logs/log-explorer/)
-
-### Set up a monitor
-
-Create a monitor to get notified when your website's 522 error rate spikes.
-
-[Create a Monitor](https://dash.cloudflare.com/?to=/:account/notifications/custom) · [Learn more](/notifications/monitors/)
+<div class="pt-4">
+<ol class="space-y-6">
+  <li>
+    <strong>Investigate failing requests</strong><br />
+    In <DashButton url="/?to=/:account/observability/logs" inline>Logs ↗</DashButton>, select sampled HTTP requests for your website and incident time range. Add a filter for <strong>Edge status code = 522</strong> to find the errors returned to visitors. See <a href="/observability/logs/">Logs guide</a>.
+  </li>
+  <li>
+    <strong>Set up a monitor</strong><br />
+    Go to <DashButton url="/?to=/:account/notifications/custom" inline>Alerts &gt; Monitors ↗</DashButton> in your Cloudflare account, then select <strong>Create Monitor &gt; Threshold</strong>. Configure a query for the percentage of your website's requests returning 522, choose the threshold and notification destination, and select <strong>Create</strong>. See <a href="/notifications/monitors/">Monitor setup guide</a>.
+  </li>
+</ol>
+</div>
 
 </Details>
 
