@@ -20,6 +20,38 @@ The storage backend of a Durable Object class cannot change after you deploy the
 
 This guide shows how to copy data on first access, then sweep any remaining objects in the background. Your application stays online during the migration.
 
+## Why start a migration
+
+Cloudflare is moving toward [SQLite as the storage backend for Durable Objects](/changelog/post/2026-07-09-restrict-new-kv-backed-namespaces/). KV-backed namespaces remain available for backward compatibility, but are not the target for new storage features and backend-specific platform improvements.
+
+Plan a migration even if your application does not need SQL queries. Staying on the legacy KV backend means missing improvements built for SQLite-backed objects.
+
+### Access platform improvements
+
+The benefits extend beyond the Storage API. Examples of improvements for SQLite-backed objects include:
+
+- **Runtime update reliability:** [Storage changes during runtime updates](/changelog/post/2026-11-19-durable-objects-runtime-update-reliability/) can reduce storage-related resets and WebSocket disconnects, especially for objects that write infrequently.
+- **Startup placement:** [Placement improvements for reactivated objects](/changelog/post/2026-11-09-durable-objects-reactivation-placement/) can reduce cold starts by starting an object on the machine that last ran it whenever possible.
+- **Storage visibility:** [Namespace-level total storage metrics](/changelog/post/2026-07-20-durable-objects-total-storage-metrics/) help you monitor storage growth and validate cleanup. This chart is available only for SQLite-backed namespaces.
+
+Deploying new Worker code does not change an existing object's storage backend. To benefit from SQLite-specific improvements, you must move its data to a SQLite-backed class.
+
+Performance and reliability benefits depend on your workload. Migration does not eliminate all resets or the need for WebSocket clients to reconnect.
+
+### Keep your key-value data model
+
+Moving to SQLite storage does not require rewriting your application around SQL tables. SQLite-backed objects support the [asynchronous key-value API](/durable-objects/api/sqlite-storage-api/#asynchronous-kv-api), including `get()`, `put()`, `delete()`, and `list()`.
+
+You can migrate the storage backend while keeping a key-value data model. Adopt the synchronous key-value API or SQL queries separately when they suit your application. Review the storage limits and billing differences before moving production data.
+
+### Plan before the migration becomes urgent
+
+Migration requires application changes, not just a configuration update. You must account for object ID mapping, data copies, alarm ownership, verification, and rollback.
+
+Starting early gives you time to inventory existing objects, test representative data, and choose a rollout that fits your workload. Do not wait until a production issue requires a SQLite-specific improvement to begin this work.
+
+For short-lived data, you may be able to route new objects to SQLite and let legacy objects expire. Long-lived data needs a copy strategy and verification. [Choose an approach](#choose-an-approach) before changing production routing.
+
 ## Benefits of SQLite storage
 
 SQLite-backed Durable Objects are the recommended storage backend for all new and existing applications. They offer:
