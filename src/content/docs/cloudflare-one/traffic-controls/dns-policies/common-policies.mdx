@@ -18,7 +18,7 @@ tags:
 
 import { Render, Tabs, TabItem, APIRequest } from "~/components";
 
-The following Cloudflare Gateway DNS policies are commonly used to secure DNS traffic. Each example includes both dashboard and API instructions that you can adapt for your organization.
+The following Cloudflare Gateway DNS policies are commonly used to secure DNS traffic. Each example includes dashboard, Cloudflare CLI (`cf`), and API instructions that you can adapt for your organization.
 
 For a baseline set of recommended policies, refer to [Secure your Internet traffic and SaaS apps](/learning-paths/secure-internet-traffic/build-dns-policies/recommended-dns-policies/).
 
@@ -33,6 +33,27 @@ This policy allows users to access official corporate domains. By deploying the 
 | Selector | Operator | Value             | Action | Precedence |
 | -------- | -------- | ----------------- | ------ | ---------- |
 | Domain   | in list  | _Allowed domains_ | Allow  | 1          |
+
+</TabItem>
+
+<TabItem label="Cloudflare CLI (cf)">
+
+Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Zero Trust Write** permission.
+
+Create the policy with [`cf zero-trust gateway rules create`](/cloudflare-one/traffic-controls/cli-commands/#cf-zero-trust-gateway-rules-create). `cf` creates policies turned off unless you pass `--enabled true`:
+
+```sh
+cf zero-trust gateway rules create \
+  --name "Allow corporate domains" \
+  --description "Allow any internal corporate domains added to a list" \
+  --precedence 0 \
+  --enabled true \
+  --action allow \
+  --filters dns \
+  --traffic 'any(dns.domains[*] in $<LIST_UUID>)'
+```
+
+To get the IDs of your lists, run `cf zero-trust gateway lists list`.
 
 </TabItem>
 
@@ -94,6 +115,20 @@ With the [Request Context Categories](/cloudflare-one/traffic-controls/dns-polic
 | Request Context Category | is       | _Present_ | Block  |
 
 </TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+```sh
+cf zero-trust gateway rules create \
+  --name "All-DNS-Bock-Category-Matches-In-Request" \
+  --description "Block all category matches in the request EDNS context" \
+  --enabled true \
+  --action block \
+  --filters dns \
+  --traffic 'dns.categories_in_request_context_matches'
+```
+
+</TabItem>
+
 <TabItem label="API">
 
 <APIRequest
@@ -149,6 +184,20 @@ You can implement policies to block websites hosted in countries categorized as 
 
 </TabItem>
 
+<TabItem label="Cloudflare CLI (cf)">
+
+```sh
+cf zero-trust gateway rules create \
+  --name "Block banned countries" \
+  --description "Block access to banned countries" \
+  --enabled true \
+  --action block \
+  --filters dns \
+  --traffic 'any(dns.dst.geo.country[*] in {"AF" "BY" "CD" "CU" "IR" "IQ" "KP" "MM" "RU" "SD" "SY" "UA" "ZW"})'
+```
+
+</TabItem>
+
 <TabItem label="API">
 
 <APIRequest
@@ -182,6 +231,20 @@ Blocking [frequently misused](https://www.spamhaus.org/statistics/tlds/) top-lev
 
 </TabItem>
 
+<TabItem label="Cloudflare CLI (cf)">
+
+```sh
+cf zero-trust gateway rules create \
+  --name "Block top-level domains" \
+  --description "Block top-level domains that are frequently used for malicious practices" \
+  --enabled true \
+  --action block \
+  --filters dns \
+  --traffic 'any(dns.domains[*] matches "[.](cn|ru)$") or any(dns.domains[*] matches "[.](rest|hair|top|live|cfd|boats|beauty|mom|skin|okinawa)$") or any(dns.domains[*] matches "[.](zip|mobi)$")'
+```
+
+</TabItem>
+
 <TabItem label="API">
 
 <APIRequest
@@ -212,6 +275,22 @@ To protect against [sophisticated phishing attacks](https://blog.cloudflare.com/
 | -------- | ------------- | ------------------------------------------- | ----- | ------ |
 | Domain   | not in list   | _Corporate Domains_                         | And   | Block  |
 | Domain   | matches regex | `.*okta.*\|.*cloudflare.*\|.*mfa.*\|.sso.*` |       |        |
+
+</TabItem>
+
+<TabItem label="Cloudflare CLI (cf)">
+
+```sh
+cf zero-trust gateway rules create \
+  --name "Block phishing attacks" \
+  --description "Block attempts to phish specific domains targeting your organization" \
+  --enabled true \
+  --action block \
+  --filters dns \
+  --traffic 'not(any(dns.domains[*] in $<LIST_UUID>)) and any(dns.domains[*] matches ".*okta.*\|.*cloudflare.*\|.*mfa.*\|.sso.*")'
+```
+
+To get the IDs of your lists, run `cf zero-trust gateway lists list`.
 
 </TabItem>
 
@@ -249,6 +328,22 @@ To safeguard user privacy, some organizations will block tracking domains such a
 
 </TabItem>
 
+<TabItem label="Cloudflare CLI (cf)">
+
+```sh
+cf zero-trust gateway rules create \
+  --name "Block online tracking" \
+  --description "Block domains used for tracking at an OS level" \
+  --enabled true \
+  --action block \
+  --filters dns \
+  --traffic 'any(dns.domains[*] in $<LIST_UUID>)'
+```
+
+To get the IDs of your lists, run `cf zero-trust gateway lists list`.
+
+</TabItem>
+
 <TabItem label="API">
 
 <APIRequest
@@ -278,6 +373,22 @@ Block specific IP addresses that are known to be malicious or pose a threat to y
 | Selector    | Operator | Value     | Action |
 | ----------- | -------- | --------- | ------ |
 | Resolved IP | in list  | _DShield_ | Block  |
+
+</TabItem>
+
+<TabItem label="Cloudflare CLI (cf)">
+
+```sh
+cf zero-trust gateway rules create \
+  --name "Block malicious IPs" \
+  --description "Block specific IP addresses that are known to be malicious or pose a threat to your organization" \
+  --enabled true \
+  --action block \
+  --filters dns \
+  --traffic 'any(dns.resolved_ips[*] in $<LIST_UUID>)'
+```
+
+To get the IDs of your lists, run `cf zero-trust gateway lists list`.
 
 </TabItem>
 
@@ -314,6 +425,20 @@ The CIPA (Children's Internet Protection Act) Filter is a collection of subcateg
 
 </TabItem>
 
+<TabItem label="Cloudflare CLI (cf)">
+
+```sh
+cf zero-trust gateway rules create \
+  --name "Turn on CIPA filter" \
+  --description "Block access to unwanted or harmful online content for children" \
+  --enabled true \
+  --action block \
+  --filters dns \
+  --traffic 'any(dns.content_category[*] in {182})'
+```
+
+</TabItem>
+
 <TabItem label="API">
 
 <APIRequest
@@ -342,6 +467,20 @@ SafeSearch is a feature of search engines that helps you filter explicit or offe
 | Selector           | Operator | Value            | Action      |
 | ------------------ | -------- | ---------------- | ----------- |
 | Content Categories | in       | _Search Engines_ | Safe Search |
+
+</TabItem>
+
+<TabItem label="Cloudflare CLI (cf)">
+
+```sh
+cf zero-trust gateway rules create \
+  --name "Hide explicit search results" \
+  --description "Force SafeSearch on search engines to filter explicit or offensive content" \
+  --enabled true \
+  --action safesearch \
+  --filters dns \
+  --traffic 'any(dns.content_category[*] in {145})'
+```
 
 </TabItem>
 
@@ -374,6 +513,21 @@ SafeSearch is a feature of search engines that helps you filter explicit or offe
 | ---------------- | -------- | ------------- | ----- | ------ |
 | Application      | in       | _Salesforce_  | And   | Block  |
 | User Group Names | in       | `Contractors` |       |        |
+
+</TabItem>
+
+<TabItem label="Cloudflare CLI (cf)">
+
+```sh
+cf zero-trust gateway rules create \
+  --name "Check user identity" \
+  --description "Filter traffic based on a user identity group name" \
+  --enabled true \
+  --action block \
+  --filters dns \
+  --traffic 'any(app.ids[*] in {606})' \
+  --identity 'any(identity.groups.name[*] in {"Contractors"})'
+```
 
 </TabItem>
 
@@ -412,6 +566,22 @@ The following example includes two policies. The first policy allows the specifi
 
 </TabItem>
 
+<TabItem label="Cloudflare CLI (cf)">
+
+```sh
+cf zero-trust gateway rules create \
+  --name "Allow social media for Marketing" \
+  --description "Allow access to social media sites for users in the Marketing group" \
+  --precedence 1 \
+  --enabled true \
+  --action allow \
+  --filters dns \
+  --traffic 'any(dns.content_category[*] in {149})' \
+  --identity 'any(identity.groups.name[*] in {"Marketing"})'
+```
+
+</TabItem>
+
 <TabItem label="API">
 
 <APIRequest
@@ -439,6 +609,21 @@ The following example includes two policies. The first policy allows the specifi
 | Selector           | Operator | Value             | Action |
 | ------------------ | -------- | ----------------- | ------ |
 | Content Categories | in       | _Social Networks_ | Block  |
+
+</TabItem>
+
+<TabItem label="Cloudflare CLI (cf)">
+
+```sh
+cf zero-trust gateway rules create \
+  --name "Block social media" \
+  --description "Block social media for all other users" \
+  --precedence 2 \
+  --enabled true \
+  --action block \
+  --filters dns \
+  --traffic 'any(dns.content_category[*] in {149})'
+```
 
 </TabItem>
 
@@ -483,6 +668,20 @@ Force users to connect with IPv4 by blocking `AAAA` (IPv6) record resolution.
 
 </TabItem>
 
+<TabItem label="Cloudflare CLI (cf)">
+
+```sh
+cf zero-trust gateway rules create \
+  --name "Force IPv4" \
+  --description "Force users to connect with IPv4 by blocking IPv6 resolution" \
+  --enabled true \
+  --action block \
+  --filters dns \
+  --traffic 'dns.query_rtype == "AAAA"'
+```
+
+</TabItem>
+
 <TabItem label="API">
 
 <APIRequest
@@ -510,6 +709,20 @@ Force users to connect with IPv6 by blocking `A` (IPv4) record resolution.
 | Selector          | Operator | Value | Action |
 | ----------------- | -------- | ----- | ------ |
 | Query Record Type | is       | _A_   | Block  |
+
+</TabItem>
+
+<TabItem label="Cloudflare CLI (cf)">
+
+```sh
+cf zero-trust gateway rules create \
+  --name "Force IPv6" \
+  --description "Force users to connect with IPv6 by blocking IPv4 resolution" \
+  --enabled true \
+  --action block \
+  --filters dns \
+  --traffic 'dns.query_rtype == "A"'
+```
 
 </TabItem>
 

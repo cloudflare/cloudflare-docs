@@ -103,6 +103,18 @@ To disable automatic HTTPS upgrades for a URL across your Zero Trust organizatio
 
 4. Select **Create policy**.
 
+   To create the policy with the [Cloudflare CLI (`cf`)](/cf/) instead, run [`cf zero-trust gateway rules create`](/cloudflare-one/traffic-controls/cli-commands/#cf-zero-trust-gateway-rules-create) with `--rule-settings-untrusted-cert-action pass_through`. With `cf`, match the domain with the _Domain_ selector:
+
+   ```sh
+   cf zero-trust gateway rules create \
+     --name "Pass through example.com" \
+     --enabled true \
+     --action allow \
+     --filters http \
+     --traffic 'any(http.request.domains[*] in {"example.com"})' \
+     --rule-settings-untrusted-cert-action pass_through
+   ```
+
 The pass through policy will bypass insecure connection upgrades for any device connected to your Zero Trust organization. For more information, refer to [Untrusted certificates](/cloudflare-one/traffic-controls/http-policies/#untrusted-certificates).
 
 </TabItem> <TabItem label="Chrome browser flag">
@@ -140,6 +152,12 @@ By default, TLS decryption can use both TLS version 1.2 and 1.3. However, some e
 <Render file="gateway/enable-tls-decryption" product="cloudflare-one" />
 
 3. Select **Enable only cipher suites and TLS versions compliant with FIPS 140-3**.
+
+To turn on FIPS compliance with the [Cloudflare CLI (`cf`)](/cf/), run:
+
+```sh
+cf zero-trust gateway configurations edit --settings-fips-tls true
+```
 
 ### Limitations
 
