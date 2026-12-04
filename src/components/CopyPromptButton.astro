@@ -33,6 +33,16 @@ const {
 	size = "lg",
 } = Astro.props;
 
+// Include the existing SVG bytes in the HTML to avoid separate icon requests.
+const agentIcons = import.meta.glob<string>(
+	"../../public/icons/agents/*/*.svg",
+	{ query: "?raw", import: "default", eager: true },
+);
+
+function iconSource(id: AgentId, theme: "light" | "dark") {
+	return `data:image/svg+xml,${encodeURIComponent(agentIcons[`../../public/icons/agents/${id}/${theme}.svg`])}`;
+}
+
 const featuredAgents = AGENTS.filter((a) =>
 	(agentIds as readonly string[]).includes(a.id),
 );
@@ -60,24 +70,24 @@ const featuredAgents = AGENTS.filter((a) =>
 			{featuredAgents.map((agent) => (
 				<>
 					<img
-						src={`/icons/agents/${agent.id}/light.svg`}
+						src={iconSource(agent.id, "light")}
 						alt=""
 						class:list={[
 							"block dark:hidden",
 							size === "lg" ? "h-5 w-5" : "h-4 w-4",
 						]}
 						loading="eager"
-						decoding="async"
+						decoding="sync"
 					/>
 					<img
-						src={`/icons/agents/${agent.id}/dark.svg`}
+						src={iconSource(agent.id, "dark")}
 						alt=""
 						class:list={[
 							"hidden dark:block",
 							size === "lg" ? "h-5 w-5" : "h-4 w-4",
 						]}
 						loading="eager"
-						decoding="async"
+						decoding="sync"
 					/>
 				</>
 			))}

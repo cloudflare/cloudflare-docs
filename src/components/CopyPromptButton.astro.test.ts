@@ -54,5 +54,12 @@ test("renders an agent CTA with a stable label and announced copy feedback", asy
 	expect(button.textContent.trim()).toBe(label);
 	expect(button.hasAttribute("data-copy-feedback")).toBe(true);
 	expect(button.querySelector('[role="status"]')).not.toBeNull();
-	expect(button.querySelectorAll('img[src$="/light.svg"]')).toHaveLength(4);
+	const icons = button.querySelectorAll("img");
+	expect(icons).toHaveLength(8);
+	for (const icon of icons) {
+		const source = icon.getAttribute("src")!;
+		expect(source).toMatch(/^data:image\/svg\+xml,/);
+		expect(decodeURIComponent(source.split(",")[1])).toContain("<svg");
+		expect(icon.getAttribute("decoding")).toBe("sync");
+	}
 });
