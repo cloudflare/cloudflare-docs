@@ -111,9 +111,9 @@ These settings apply to the connection between `cloudflared` and Cloudflare.
 
 <Steps>
 
-1. Check the transport used by the connector. Use QUIC for post-quantum key exchange. HTTP/2 does not support it.
+1. Check the `cloudflared` version and transport used by the connector. Starting in version 2026.5.0, `cloudflared` supports post-quantum key exchange over both QUIC and HTTP/2. Earlier versions only support it over QUIC.
 
-2. By default, `cloudflared` tries post-quantum key exchange first. If it cannot establish a post-quantum connection, it can fall back to classical key exchange. To require post-quantum key exchange without fallback, set the transport to `quic` and enable `--post-quantum`. Refer to the [Tunnel run parameters](/tunnel/reference/run-parameters/#post-quantum) for your installation.
+2. By default, `cloudflared` tries post-quantum key exchange first. If it cannot establish a post-quantum connection, it can fall back to classical key exchange. To require post-quantum key exchange without fallback, enable `--post-quantum`. Refer to the [Tunnel run parameters](/tunnel/reference/run-parameters/#post-quantum) for your installation.
 
 </Steps>
 
