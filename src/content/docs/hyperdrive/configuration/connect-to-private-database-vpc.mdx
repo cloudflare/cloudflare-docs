@@ -25,10 +25,10 @@ For the Tunnel and Access approach, refer to [Connect to a private database usin
 
 ## How it works
 
-When your database is isolated within a private network (such as a [virtual private cloud](https://www.cloudflare.com/learning/cloud/what-is-a-virtual-private-cloud) or an on-premises network), you must enable a secure connection from your network to Cloudflare.
+When your database is isolated within a private network (such as a [virtual private cloud](https://www.cloudflare.com/learning/cloud/what-is-a-virtual-private-cloud) or an on-premise network), you must enable a secure connection from your network to Cloudflare.
 
-- [Cloudflare Tunnel](/cloudflare-one/networks/connectors/cloudflare-tunnel/) establishes a secure outbound connection from your private network to Cloudflare.
-- A [VPC Service](/workers-vpc/configuration/vpc-services/) routes traffic from your Worker through the tunnel to your database, without requiring Cloudflare Access applications or service tokens.
+- [Cloudflare Tunnel](/cloudflare-one/networks/connectors/cloudflare-tunnel/) is used to establish a secure outbound connection from your private network to Cloudflare.
+- A [VPC Service](/workers-vpc/configuration/vpc-services/) is used to route traffic from your Worker through the tunnel to your database, without requiring Cloudflare Access applications or service tokens.
 
 A request from the Cloudflare Worker to the origin database goes through Hyperdrive, the VPC Service, and the Cloudflare Tunnel established by `cloudflared`. `cloudflared` must be running in the private network in which your database is accessible.
 
@@ -57,7 +57,7 @@ For full tunnel documentation, refer to [Cloudflare Tunnel for Workers VPC](/wor
 
 ## 2. Create a TCP VPC Service
 
-Create a VPC Service of type `tcp` that points to your database. Set `--app-protocol` to `postgresql` or `mysql` so that Hyperdrive can optimize connections.
+Create a VPC Service of type `tcp` that points to your database. Set the `--app-protocol` flag to `postgresql` or `mysql` so that Hyperdrive can optimize connections.
 
 <Tabs>
 <TabItem label="PostgreSQL">
@@ -129,17 +129,17 @@ Replace:
 - `<YOUR_TUNNEL_ID>` with the tunnel ID from step 1.
 - `<YOUR_DATABASE_IP>` with the private IP address of your database (for example, `10.0.0.5`). To use a DNS hostname instead of an IP address, pass `--host-hostname <YOUR_DATABASE_HOSTNAME>` and `--host-resolver-network-tunnel-id <YOUR_TUNNEL_ID>` instead of `--host-ipv4` and `--host-network-tunnel-id` in `cf` (or `--hostname` instead of `--ipv4` in Wrangler).
 
-The command returns a service ID. Save this value for the next step.
+The command will return a service ID. Save this value for the next step.
 
-You can also create a TCP VPC Service from the [Workers VPC dashboard](https://dash.cloudflare.com/?to=/:account/workers/vpc). For all configuration options, refer to [VPC Services](/workers-vpc/configuration/vpc-services/).
+You can also create a TCP VPC Service from the [Workers VPC dashboard](https://dash.cloudflare.com/?to=/:account/workers/vpc). Refer to [VPC Services](/workers-vpc/configuration/vpc-services/) for all configuration options.
 
 ### TLS certificate verification
 
-Unlike Hyperdrive, which does not verify the origin server certificate by default, Workers VPC defaults to `verify_full` — it verifies both the certificate chain and the hostname. If your database uses a self-signed certificate or a certificate from a private certificate authority (CA), the TLS handshake fails unless you adjust the verification mode.
+Unlike Hyperdrive, which does not verify the origin server certificate by default, Workers VPC defaults to `verify_full` — it verifies both the certificate chain and the hostname. If your database uses a self-signed certificate or a certificate from a private certificate authority (CA), the TLS handshake will fail unless you adjust the verification mode.
 
 For databases with self-signed certificates, set the certificate verification mode when creating the VPC Service:
 
-- `verify_ca` — Verifies the certificate chain but skips hostname verification. Use this when your database has a certificate signed by a CA you control, but the hostname does not match the certificate.
+- `verify_ca` — Verifies the certificate chain but skips hostname verification. Use this when your database has a certificate signed by a CA you control but the hostname does not match the certificate.
 - `disabled` — Skips certificate verification entirely. Use this only for development or testing.
 
 <CliVariants>
@@ -248,7 +248,7 @@ cf workers-vpc services create \
 </CliVariant>
 </CliVariants>
 
-Omit the client certificate flag if your database does not require client certificate authentication. For all options, including the dashboard, the API, and certificate rotation, refer to [Custom CA and client certificates](/workers-vpc/configuration/vpc-services/#custom-ca-and-client-certificates). In the dashboard, you can upload and select both certificates in the **TLS settings** of the VPC Service.
+Omit the client certificate flag if your database does not require client certificate authentication. Refer to [Custom CA and client certificates](/workers-vpc/configuration/vpc-services/#custom-ca-and-client-certificates) for all options, including the dashboard, the API, and certificate rotation. In the dashboard, you can upload and select both certificates in the **TLS settings** of the VPC Service.
 
 ## 3. Create a Hyperdrive configuration
 
@@ -325,7 +325,7 @@ Replace:
 - `<DATABASE_NAME>` with the name of your database.
 - `<DATABASE_USER>` and `<DATABASE_PASSWORD>` with your database credentials.
 
-If successful, the command outputs a Hyperdrive configuration with an `id` field. Copy this ID for the next step.
+If successful, the command will output a Hyperdrive configuration with an `id` field. Copy this ID for the next step.
 
 :::note
 You cannot combine a VPC Service ID (`--origin-service-id` in `cf`, `--service-id` in Wrangler) with host, port, connection string, or Cloudflare Access flags. To switch an existing Hyperdrive configuration to a VPC Service, run `cf hyperdrive replace <HYPERDRIVE_ID>` with `--origin-service-id` and the full origin fields (or `wrangler hyperdrive update` with `--service-id`).
@@ -378,8 +378,8 @@ If you receive a list of tables from your database when you access your deployed
 
 ## Next steps
 
-- For more information on Hyperdrive internals, refer to [How Hyperdrive works](/hyperdrive/concepts/how-hyperdrive-works/).
-- To configure query caching, refer to [Query caching](/hyperdrive/concepts/query-caching/).
-- To review TLS certificate verification and other options, refer to [VPC Services](/workers-vpc/configuration/vpc-services/).
-- To set up high availability tunnels for production workloads, refer to [Hardware requirements](/workers-vpc/configuration/tunnel/hardware-requirements/).
-- To diagnose connection errors, refer to [Troubleshoot and debug](/hyperdrive/observability/troubleshooting/).
+- Learn more about [how Hyperdrive works](/hyperdrive/concepts/how-hyperdrive-works/).
+- Configure [query caching](/hyperdrive/concepts/query-caching/) for Hyperdrive.
+- Review [VPC Service configuration options](/workers-vpc/configuration/vpc-services/) including TLS certificate verification.
+- Set up [high availability tunnels](/workers-vpc/configuration/tunnel/hardware-requirements/) for production workloads.
+- [Troubleshoot common issues](/hyperdrive/observability/troubleshooting/) when connecting a database to Hyperdrive.

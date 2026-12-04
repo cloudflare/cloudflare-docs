@@ -37,8 +37,8 @@ To connect directly to a database without using your deployed Hyperdrive configu
 
 Local connection strings work with both local and remote databases:
 
-- **Local databases**: Connect to a database instance running on your machine (for example, `postgres://user:password@localhost:5432/database`).
-- **Remote databases**: Connect directly to remote databases over TLS (for example, `postgres://user:password@remote-host.example.com:5432/database?sslmode=require` or `mysql://user:password@remote-host.example.com:3306/database?sslMode=required`). Specify the SSL/TLS mode if your database requires it.
+- **Local databases**: Connect to a database instance running on your machine (for example, `postgres://user:password@localhost:5432/database`)
+- **Remote databases**: Connect directly to remote databases over TLS (for example, `postgres://user:password@remote-host.example.com:5432/database?sslmode=require` or `mysql://user:password@remote-host.example.com:3306/database?sslMode=required`). You must specify the SSL/TLS mode if required.
 
 :::note
 
@@ -48,7 +48,7 @@ When connecting directly with a local connection string, Hyperdrive's connection
 
 ### Configure with environment variable
 
-Use an environment variable to avoid committing credentials to source control. The environment variable format is `CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_<BINDING_NAME>`, where `<BINDING_NAME>` is the binding name assigned to your Hyperdrive configuration.
+The recommended approach is to use an environment variable to avoid committing credentials to source control. The environment variable format is `CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_<BINDING_NAME>`, where `<BINDING_NAME>` is the name of the binding assigned to your Hyperdrive configuration.
 
 <CliVariants>
 <CliVariant cli="wrangler">
@@ -106,10 +106,9 @@ export default defineConfig({
 		name: "my-worker",
 		entrypoint,
 		compatibilityDate: "$today",
-		compatibilityFlags: ["nodejs_compat"],
 		env: {
 			HYPERDRIVE: bindings.hyperdrive({
-				id: "c020574a-5623-407b-be0c-cd192bab9545",
+				id: "<YOUR_HYPERDRIVE_ID>",
 				dev: {
 					connectionString:
 						"postgres://user:password@localhost:5432/databasename",
@@ -125,7 +124,7 @@ export default defineConfig({
 	"hyperdrive": [
 		{
 			"binding": "HYPERDRIVE",
-			"id": "c020574a-5623-407b-be0c-cd192bab9545",
+			"id": "<YOUR_HYPERDRIVE_ID>",
 			"localConnectionString": "postgres://user:password@localhost:5432/databasename"
 		}
 	]
@@ -141,9 +140,38 @@ If both the environment variable and the configuration file field are set, the e
 <CliVariants>
 <CliVariant cli="wrangler">
 
-Use Wrangler 4.152.0 or later. Set `"remote": true` on the Hyperdrive binding in your Wrangler configuration, then run `npx wrangler dev`:
+Use Wrangler 4.152.0 or later. Set `remote: true` on the Hyperdrive binding in your Wrangler configuration, then run `wrangler dev`:
 
-```jsonc title="wrangler.jsonc"
+</CliVariant>
+<CliVariant cli="cf">
+
+Set `dev: { remote: true }` on `bindings.hyperdrive()` in [`cloudflare.config.ts`](/cf/projects/cloudflare-config/), then run `cf dev`:
+
+</CliVariant>
+</CliVariants>
+
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "my-worker",
+		entrypoint,
+		compatibilityDate: "$today",
+		env: {
+			HYPERDRIVE: bindings.hyperdrive({
+				id: "<YOUR_HYPERDRIVE_ID>",
+				dev: {
+					remote: true,
+				},
+			}),
+		},
+	},
+});`}
+>
+
+```jsonc
 {
 	"hyperdrive": [
 		{
@@ -155,53 +183,29 @@ Use Wrangler 4.152.0 or later. Set `"remote": true` on the Hyperdrive binding in
 }
 ```
 
-</CliVariant>
-<CliVariant cli="cf">
+</WranglerConfig>
 
-Set `dev: { remote: true }` on `bindings.hyperdrive()` in [`cloudflare.config.ts`](/cf/projects/cloudflare-config/), then run `cf dev`:
-
-```ts title="cloudflare.config.ts"
-import { bindings, defineConfig } from "cf/config";
-import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
-
-export default defineConfig({
-	worker: {
-		name: "my-worker",
-		entrypoint,
-		compatibilityDate: "<COMPATIBILITY_DATE>",
-		compatibilityFlags: ["nodejs_compat"],
-		env: {
-			HYPERDRIVE: bindings.hyperdrive({
-				id: "<YOUR_HYPERDRIVE_ID>",
-				dev: {
-					remote: true,
-				},
-			}),
-		},
-	},
-});
-```
-
-</CliVariant>
-</CliVariants>
-
-With a [remote binding](/workers/local-development/#remote-bindings), your Worker runs locally, while queries use the connection pooling and caching settings from your deployed Hyperdrive configuration. Use a test configuration to avoid writing to your production database.
+With a [remote binding](/workers/local-development/#remote-bindings), your Worker runs locally, but queries use the connection pooling and caching settings from your deployed Hyperdrive configuration. Use a test configuration to avoid writing to your production database.
 
 ## Remote development
 
 <CliVariants>
 <CliVariant cli="wrangler">
 
-When you run `wrangler dev --remote`, your Worker runs in Cloudflare's network and uses your deployed Hyperdrive configuration:
+When you run `wrangler dev --remote`, your Worker runs in Cloudflare's network and uses your deployed Hyperdrive configuration. This means:
 
-- Your Worker code executes in Cloudflare's production environment, not locally.
-- Hyperdrive's connection pooling and query caching are active.
-- You connect to the database configured in your Hyperdrive configuration (created with `wrangler hyperdrive create`).
-- Changes made during the session interact with remote resources.
+- Your Worker code executes in Cloudflare's production environment, not locally
+- Hyperdrive's connection pooling and query caching are active
+- You connect to the database configured in your Hyperdrive configuration (created with `wrangler hyperdrive create`)
+- Changes made during the session interact with remote resources
+
+This mode is useful for testing how your Worker behaves with Hyperdrive's features enabled before deploying.
 
 Configure your Hyperdrive binding in `wrangler.jsonc`:
 
-```jsonc title="wrangler.jsonc"
+<WranglerConfig>
+
+```jsonc
 {
 	"hyperdrive": [
 		{
@@ -212,7 +216,9 @@ Configure your Hyperdrive binding in `wrangler.jsonc`:
 }
 ```
 
-Start a remote development session:
+</WranglerConfig>
+
+To start a remote development session:
 
 ```sh
 npx wrangler dev --remote
@@ -226,11 +232,11 @@ The `localConnectionString` field is not used with `wrangler dev --remote`. Inst
 
 :::caution
 
-Use `wrangler dev --remote` with caution. Because your Worker runs in Cloudflare's production environment, any database writes or side effects affect your production data.
+Use `wrangler dev --remote` with caution. Since your Worker runs in Cloudflare's production environment, any database writes or side effects will affect your production data.
 
 :::
 
-For more information on configuring local development sessions, refer to [`wrangler dev`](/workers/wrangler/commands/general/#dev).
+Refer to the [`wrangler dev` documentation](/workers/wrangler/commands/general/#dev) to learn more about how to configure a local development session.
 
 </CliVariant>
 <CliVariant cli="cf">
@@ -246,7 +252,6 @@ For more information, refer to [Develop, build, and deploy](/cf/projects/#start-
 
 ## Related resources
 
-- For local development with `cf`, refer to [Develop, build, and deploy](/cf/projects/#start-development).
-- For local development with Wrangler, refer to [`wrangler dev`](/workers/wrangler/commands/general/#dev).
-- For more information on Hyperdrive internals, refer to [How Hyperdrive works](/hyperdrive/concepts/how-hyperdrive-works/).
-- To configure query caching, refer to [Query caching](/hyperdrive/concepts/query-caching/).
+- Use [`cf dev`](/cf/projects/#start-development) or [`wrangler dev`](/workers/wrangler/commands/general/#dev) to run your Worker and Hyperdrive locally and debug issues before deploying.
+- Learn [how Hyperdrive works](/hyperdrive/concepts/how-hyperdrive-works/).
+- Understand how to [configure query caching in Hyperdrive](/hyperdrive/concepts/query-caching/).

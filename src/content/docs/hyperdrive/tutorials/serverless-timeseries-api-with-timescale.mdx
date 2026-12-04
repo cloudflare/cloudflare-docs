@@ -17,13 +17,12 @@ import {
 	CliVariants,
 	PackageManagers,
 	Render,
-	TypeScriptExample,
 	WranglerConfig,
 } from "~/components";
 
 In this tutorial, you will learn to build an API on Workers which will ingest and query time-series data stored in [Timescale](https://www.timescale.com/) (they make PostgreSQL faster in the cloud).
 
-You will create and deploy a Worker function that exposes API routes for ingesting data, and use [Hyperdrive](/hyperdrive/) to proxy your database connection from the edge and maintain a connection pool to prevent having to make a new database connection on every request.
+You will create and deploy a Worker function that exposes API routes for ingesting data, and use [Hyperdrive](/hyperdrive/) to proxy your database connection from the edge and maintain a connection pool to prevent us having to make a new database connection on every request.
 
 You will learn how to:
 
@@ -141,15 +140,15 @@ Timescale will manage the rest for you as you ingest and query data.
 
 ## 4. Create a database configuration
 
-To create a new Hyperdrive instance, you need:
+To create a new Hyperdrive instance you will need:
 
-- Your **SERVICEURL** connection details from [step 2](/hyperdrive/tutorials/serverless-timeseries-api-with-timescale/#2-prepare-your-timescale-service).
-- A name for your Hyperdrive configuration. For this tutorial, use `hyperdrive`.
+- Your **SERVICEURL** from [step 2](/hyperdrive/tutorials/serverless-timeseries-api-with-timescale/#2-prepare-your-timescale-service).
+- A name for your Hyperdrive service. For this tutorial, you will use **hyperdrive**.
 
 <CliVariants>
 <CliVariant cli="wrangler">
 
-Run `wrangler hyperdrive create` with the `--connection-string` argument:
+Hyperdrive uses the `create` command with the `--connection-string` argument to pass this information. Run it as follows:
 
 ```sh
 npx wrangler hyperdrive create hyperdrive --connection-string="<SERVICEURL>"
@@ -176,11 +175,11 @@ cf hyperdrive create \
 
 :::note
 
-Hyperdrive attempts to connect to your database with the provided credentials to verify they are correct before creating a configuration. If you encounter an error when attempting to connect, refer to [Troubleshoot and debug](/hyperdrive/observability/troubleshooting/).
+Hyperdrive will attempt to connect to your database with the provided credentials to verify they are correct before creating a configuration. If you encounter an error when attempting to connect, refer to Hyperdrive's [troubleshooting documentation](/hyperdrive/observability/troubleshooting/) to debug possible causes.
 
 :::
 
-This command outputs your Hyperdrive `id`. Bind your Hyperdrive configuration to your Worker in your Worker configuration file:
+This command outputs your Hyperdrive ID. You can now bind your Hyperdrive configuration to your Worker in your Worker configuration file by replacing the content with the following:
 
 <WranglerConfig
 	cfConfig={`import { bindings, defineConfig } from "cf/config";
@@ -191,7 +190,6 @@ export default defineConfig({
 		name: "timescale-api",
 		entrypoint,
 		compatibilityDate: "$today",
-		compatibilityFlags: ["nodejs_compat"],
 		env: {
 			HYPERDRIVE: bindings.hyperdrive({
 				id: "<YOUR_HYPERDRIVE_ID>",
@@ -208,7 +206,9 @@ export default defineConfig({
 	"main": "src/index.ts",
 	"upload_source_maps": true,
 	"compatibility_date": "$today",
-	"compatibility_flags": ["nodejs_compat"],
+	"compatibility_flags": [
+		"nodejs_compat"
+	],
 	"hyperdrive": [
 		{
 			"binding": "HYPERDRIVE",
@@ -224,13 +224,12 @@ Install the Postgres driver into your Worker project:
 
 <PackageManagers pkg="pg" />
 
-Replace the current code in `src/index.ts` with the following Worker code. This code:
+Now copy the below Worker code, and replace the current code in `./src/index.ts`. The code below:
 
-1. Uses Hyperdrive to connect to Timescale by passing `env.HYPERDRIVE.connectionString` directly to the driver.
-2. Creates a `POST` route that accepts an array of JSON readings to insert into Timescale in one transaction.
-3. Creates a `GET` route that takes a `limit` parameter and returns the most recent readings.
+1. Uses Hyperdrive to connect to Timescale using the connection string generated from `env.HYPERDRIVE.connectionString` directly to the driver.
+2. Creates a `POST` route which accepts an array of JSON readings to insert into Timescale in one transaction.
+3. Creates a `GET` route which takes a `limit` parameter and returns the most recent readings. This could be adapted to filter by ID or by timestamp.
 
-<TypeScriptExample filename="src/index.ts">
 ```ts
 import { Client } from "pg";
 
@@ -253,8 +252,8 @@ export default {
 			// Parse the request's JSON payload
 			const productData = await request.json();
 
-			// Write the raw query. Use jsonb_to_recordset to expand the JSON
-			// to PG INSERT format to insert all items at once, and coalesce to
+			// Write the raw query. You are using jsonb_to_recordset to expand the JSON
+			// to PG INSERT format to insert all items at once, and using coalesce to
 			// insert with the current timestamp if no ts field exists
 			const insertQuery = `
       INSERT INTO readings (ts, sensor, metadata, value)
@@ -267,9 +266,13 @@ export default {
 			]);
 
 			// Collect the raw row count inserted to return
-			return new Response(JSON.stringify(insertResult.rowCount), {
+			const resp = new Response(JSON.stringify(insertResult.rowCount), {
 				headers: { "Content-Type": "application/json" },
 			});
+
+			return resp;
+
+			// Create a route for querying within a time-frame
 		} else if (request.method === "GET" && url.pathname === "/readings") {
 			const limit = url.searchParams.get("limit");
 
@@ -280,20 +283,19 @@ export default {
 			);
 
 			// Return the result as JSON
-			return new Response(JSON.stringify(result.rows), {
+			const resp = new Response(JSON.stringify(result.rows), {
 				headers: { "Content-Type": "application/json" },
 			});
-		}
 
-		return new Response("Not found", { status: 404 });
+			return resp;
+		}
 	},
 } satisfies ExportedHandler<Env>;
 ```
-</TypeScriptExample>
 
 ## 5. Deploy your Worker
 
-Run the following command to deploy your Worker:
+Run the following command to redeploy your Worker:
 
 <PackageManagers
 	type="exec"
@@ -302,7 +304,7 @@ Run the following command to deploy your Worker:
 	cfCommand="cf deploy"
 />
 
-Your application is now live and accessible at `timescale-api.<YOUR_SUBDOMAIN>.workers.dev`. The exact URL is shown in the output of the deploy command.
+Your application is now live and accessible at `timescale-api.<YOUR_SUBDOMAIN>.workers.dev`. The exact URI will be shown in the output of the deploy command.
 
 After deploying, you can interact with your Timescale IoT readings database using your Cloudflare Worker. Connection from the edge will be faster because you are using Cloudflare Hyperdrive to connect from the edge.
 

@@ -2,47 +2,41 @@
 {}
 ---
 
-import { CliVariant, CliVariants } from "~/components";
+import { WranglerConfig } from "~/components";
 
-<CliVariants>
-<CliVariant cli="wrangler">
-
-```jsonc title="wrangler.jsonc"
-{
-	// required for database drivers to function
-	"compatibility_flags": ["nodejs_compat"],
-	"compatibility_date": "<COMPATIBILITY_DATE>",
-	"hyperdrive": [
-		{
-			"binding": "HYPERDRIVE",
-			"id": "<YOUR_HYPERDRIVE_ID>",
-		},
-	],
-}
-```
-
-</CliVariant>
-<CliVariant cli="cf">
-
-```ts title="cloudflare.config.ts"
-import { bindings, defineConfig } from "cf/config";
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
 import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
 
 export default defineConfig({
 	worker: {
 		name: "hyperdrive-example",
 		entrypoint,
-		compatibilityDate: "<COMPATIBILITY_DATE>",
-		// required for database drivers to function
-		compatibilityFlags: ["nodejs_compat"],
+		// Dates on or after 2026-08-04 enable nodejs_compat by default
+		compatibilityDate: "$today",
 		env: {
 			HYPERDRIVE: bindings.hyperdrive({
 				id: "<YOUR_HYPERDRIVE_ID>",
 			}),
 		},
 	},
-});
+});`}
+>
+
+```jsonc
+{
+	// required for database drivers to function
+	"compatibility_flags": [
+		"nodejs_compat"
+	],
+	"compatibility_date": "$today",
+	"hyperdrive": [
+		{
+			"binding": "HYPERDRIVE",
+			"id": "<YOUR_HYPERDRIVE_ID>"
+		}
+	]
+}
 ```
 
-</CliVariant>
-</CliVariants>
+</WranglerConfig>

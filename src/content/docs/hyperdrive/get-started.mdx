@@ -15,6 +15,8 @@ import {
 	Render,
 	TabItem,
 	Tabs,
+	TypeScriptExample,
+	WranglerConfig,
 } from "~/components";
 
 Hyperdrive accelerates access to your existing databases from Cloudflare Workers, making even single-region databases feel globally distributed.
@@ -33,7 +35,7 @@ This guide will instruct you through:
 
 Hyperdrive currently works with PostgreSQL, MySQL and many compatible databases. This includes CockroachDB and Materialize (which are PostgreSQL-compatible), Supabase, and PlanetScale.
 
-For more information, refer to [Supported databases and features](/hyperdrive/reference/supported-databases-and-features/).
+Learn more about the [databases that Hyperdrive supports](/hyperdrive/reference/supported-databases-and-features).
 
 :::
 
@@ -84,7 +86,7 @@ You will be directed to a web page asking you to log in to the Cloudflare dashbo
 
 :::note[New to Workers?]
 
-For more information about the Workers serverless execution model, refer to [How Workers works](/workers/reference/how-workers-works/). To set up your first Worker, refer to the [Workers Get started guide](/workers/get-started/guide/).
+Refer to [How Workers works](/workers/reference/how-workers-works/) to learn about the Workers serverless execution model works. Go to the [Workers Get started guide](/workers/get-started/guide/) to set up your first Worker.
 
 :::
 
@@ -108,10 +110,10 @@ Create a new project named `hyperdrive-tutorial` by running:
 	}}
 />
 
-This creates a new `hyperdrive-tutorial` directory that includes:
+This will create a new `hyperdrive-tutorial` directory. Your new `hyperdrive-tutorial` directory will include:
 
 - A `"Hello World"` [Worker](/workers/get-started/guide/#3-write-code) at `src/index.ts`.
-- A [`wrangler.jsonc`](/workers/wrangler/configuration/) configuration file, which configures how your `hyperdrive-tutorial` Worker connects to Hyperdrive.
+- A [`wrangler.jsonc`](/workers/wrangler/configuration/) configuration file. `wrangler.jsonc` is how your `hyperdrive-tutorial` Worker will connect to Hyperdrive.
 
 </CliVariant>
 <CliVariant cli="cf">
@@ -142,23 +144,7 @@ This creates a new `hyperdrive-tutorial` directory that includes:
 </CliVariant>
 <CliVariant cli="cf">
 
-Projects with a `compatibilityDate` of `2026-08-04` or later (including new projects created with `cf init`) enable `nodejs_compat` and `nodejs_compat_v2` by default.
-
-If your `compatibilityDate` is earlier than `2026-08-04`, add `compatibilityFlags: ["nodejs_compat"]` to `worker` in [`cloudflare.config.ts`](/cf/projects/cloudflare-config/):
-
-```ts title="cloudflare.config.ts"
-import { defineConfig } from "cf/config";
-import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
-
-export default defineConfig({
-	worker: {
-		name: "hyperdrive-tutorial",
-		entrypoint,
-		compatibilityDate: "<COMPATIBILITY_DATE>",
-		compatibilityFlags: ["nodejs_compat"],
-	},
-});
-```
+Projects with a `compatibilityDate` of `2026-08-04` or later (including new projects created with `cf init`) enable `nodejs_compat` and `nodejs_compat_v2` by default. For earlier compatibility dates, add `compatibilityFlags: ["nodejs_compat"]` to `worker` in [`cloudflare.config.ts`](/cf/projects/cloudflare-config/).
 
 </CliVariant>
 </CliVariants>
@@ -167,20 +153,21 @@ export default defineConfig({
 
 Hyperdrive works by connecting to your database, pooling database connections globally, and speeding up your database access through Cloudflare's network.
 
-It provides a secure connection string that is only accessible from your Worker, which you can pass to your existing drivers or ORM libraries without significant changes to your code.
+It will provide a secure connection string that is only accessible from your Worker which you can use to connect to your database through Hyperdrive.
+This means that you can use the Hyperdrive connection string with your existing drivers or ORM libraries without needing significant changes to your code.
 
-Change into the directory you just created for your Workers project:
+To create your first Hyperdrive database configuration, change into the directory you just created for your Workers project:
 
 ```sh
 cd hyperdrive-tutorial
 ```
 
-To create your first Hyperdrive configuration, you need:
+To create your first Hyperdrive, you will need:
 
 - The IP address (or hostname) and port of your database.
 - The database username (for example, `hyperdrive-demo`).
 - The password associated with that username.
-- The name of the database you want Hyperdrive to connect to (for example, `postgres` or `mysql`).
+- The name of the database you want Hyperdrive to connect to. For example, `postgres` or `mysql`.
 
 <Tabs>
 <TabItem label="PostgreSQL">
@@ -282,7 +269,7 @@ If successful, the command outputs the new Hyperdrive configuration including it
 
 :::note
 
-Hyperdrive attempts to connect to your database with the provided credentials to verify they are correct before creating a configuration. If you encounter an error when attempting to connect, refer to [Troubleshoot and debug](/hyperdrive/observability/troubleshooting/).
+Hyperdrive will attempt to connect to your database with the provided credentials to verify they are correct before creating a configuration. If you encounter an error when attempting to connect, refer to Hyperdrive's [troubleshooting documentation](/hyperdrive/observability/troubleshooting/) to debug possible causes.
 
 :::
 
@@ -335,9 +322,14 @@ With the driver installed, you can now create a Worker script that queries your 
 <TabItem label="PostgreSQL">
 After you have set up your database, you will run a SQL query from within your Worker.
 
-Go to your `hyperdrive-tutorial` Worker and open `src/index.ts`. Populate `src/index.ts` with the following code:
+Go to your `hyperdrive-tutorial` Worker and open the `index.ts` file.
 
-```ts title="src/index.ts"
+The `index.ts` file is where you configure your Worker's interactions with Hyperdrive.
+
+Populate your `index.ts` file with the following code:
+
+<TypeScriptExample filename="src/index.ts">
+```ts
 // pg 8.16.3 or later is recommended
 import { Client } from "pg";
 
@@ -374,20 +366,26 @@ export default {
 	},
 } satisfies ExportedHandler<Env>;
 ```
+</TypeScriptExample>
 
-Upon receiving a request, this code:
+Upon receiving a request, the code above does the following:
 
 1. Creates a new database client configured to connect to your database via Hyperdrive, using the Hyperdrive connection string.
-2. Runs `await sql.query()` to list all tables (user and system created) in the database.
+2. Initiates a query via `await sql.query()` that outputs all tables (user and system created) in the database (as an example query).
 3. Returns the response as JSON to the client. Hyperdrive automatically cleans up the client connection when the request ends, and keeps the underlying database connection open in its pool for reuse.
 
 </TabItem>
 <TabItem label="MySQL">
 After you have set up your database, you will run a SQL query from within your Worker.
 
-Go to your `hyperdrive-tutorial` Worker and open `src/index.ts`. Populate `src/index.ts` with the following code:
+Go to your `hyperdrive-tutorial` Worker and open the `index.ts` file.
 
-```ts title="src/index.ts"
+The `index.ts` file is where you configure your Worker's interactions with Hyperdrive.
+
+Populate your `index.ts` file with the following code:
+
+<TypeScriptExample filename="src/index.ts">
+```ts
 // mysql2 v3.13.0 or later is required
 import { createConnection } from "mysql2/promise";
 
@@ -408,8 +406,9 @@ export default {
 			database: env.HYPERDRIVE.database,
 			port: env.HYPERDRIVE.port,
 
-			// Required for mysql2 compatibility with Workers.
-			// Configures mysql2 to use static parsing instead of eval() parsing.
+			// The following line is needed for mysql2 compatibility with Workers
+			// mysql2 uses eval() to optimize result parsing for rows with > 100 columns
+			// Configure mysql2 to use static parsing instead of eval() parsing with disableEval
 			disableEval: true,
 		});
 
@@ -434,11 +433,12 @@ export default {
 	},
 } satisfies ExportedHandler<Env>;
 ```
+</TypeScriptExample>
 
-Upon receiving a request, this code:
+Upon receiving a request, the code above does the following:
 
-1. Creates a new database client configured to connect to your database via Hyperdrive, using the Hyperdrive connection credentials.
-2. Runs `await connection.query()` to list all tables in the database.
+1. Creates a new database client configured to connect to your database via Hyperdrive, using the Hyperdrive connection string.
+2. Initiates a query via `await connection.query` that outputs all tables (user and system created) in the database (as an example query).
 3. Returns the response as JSON to the client. Hyperdrive automatically cleans up the client connection when the request ends, and keeps the underlying database connection open in its pool for reuse.
 
 </TabItem>
@@ -453,61 +453,29 @@ You can test your Worker locally before deploying by running `wrangler dev`. Thi
 
 The `localConnectionString` field works with both local and remote databases and allows you to connect directly to your database from your Worker project running locally. You must specify the SSL/TLS mode if required (`sslmode=require` for Postgres, `sslMode=REQUIRED` for MySQL).
 
-To connect to a database during local development, configure `localConnectionString` in your `wrangler.jsonc`:
-
-```jsonc title="wrangler.jsonc"
-{
-	"hyperdrive": [
-		{
-			"binding": "HYPERDRIVE",
-			"id": "<YOUR_HYPERDRIVE_ID>",
-			"localConnectionString": "postgres://user:password@your-database-host:5432/database",
-		},
-	],
-}
-```
-
-Or set an environment variable:
-
-```sh
-export CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE="postgres://user:password@your-database-host:5432/database"
-```
-
-Then start local development:
-
-```sh
-npx wrangler dev
-```
-
-:::note
-
-When using `wrangler dev` with `localConnectionString` or `CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE`, Hyperdrive caching does not take effect locally.
-
-Alternatively, you can run `wrangler dev --remote` to test against your deployed Hyperdrive configuration with caching enabled, or set `"remote": true` on the Hyperdrive binding to run your Worker locally against your deployed Hyperdrive configuration.
-
-For more information, refer to [Local development](/hyperdrive/configuration/local-development/).
-
-:::
+To connect to a database during local development, configure `localConnectionString` in your Wrangler configuration file:
 
 </CliVariant>
 <CliVariant cli="cf">
 
 You can test your Worker locally before deploying by running `cf dev`. This runs your Worker on your machine (by default at `http://localhost:5173`) while connecting to your database.
 
-The `dev.connectionString` option on `bindings.hyperdrive()` works with both local and remote databases and connects directly to your database from your local Worker. Specify the SSL/TLS mode if required (`sslmode=require` for Postgres, `sslMode=REQUIRED` for MySQL).
+The `dev.connectionString` option on `bindings.hyperdrive()` works with both local and remote databases and connects directly to your database from your local Worker. You must specify the SSL/TLS mode if required (`sslmode=require` for Postgres, `sslMode=REQUIRED` for MySQL).
 
-Configure `dev.connectionString` in `cloudflare.config.ts`:
+To connect to a database during local development, configure `dev.connectionString` in [`cloudflare.config.ts`](/cf/projects/cloudflare-config/):
 
-```ts title="cloudflare.config.ts"
-import { bindings, defineConfig } from "cf/config";
+</CliVariant>
+</CliVariants>
+
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
 import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
 
 export default defineConfig({
 	worker: {
 		name: "hyperdrive-tutorial",
 		entrypoint,
-		compatibilityDate: "<COMPATIBILITY_DATE>",
-		compatibilityFlags: ["nodejs_compat"],
+		compatibilityDate: "$today",
 		env: {
 			HYPERDRIVE: bindings.hyperdrive({
 				id: "<YOUR_HYPERDRIVE_ID>",
@@ -518,37 +486,62 @@ export default defineConfig({
 			}),
 		},
 	},
-});
+});`}
+>
+
+```jsonc
+{
+	"hyperdrive": [
+		{
+			"binding": "HYPERDRIVE",
+			"id": "<YOUR_HYPERDRIVE_ID>",
+			"localConnectionString": "postgres://user:password@your-database-host:5432/database"
+		}
+	]
+}
 ```
 
-Or set an environment variable so you do not commit credentials to source control:
+</WranglerConfig>
+
+Or set an environment variable:
 
 ```sh
 export CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE="postgres://user:password@your-database-host:5432/database"
 ```
 
-Then start the local development server:
+Then start local development:
 
-```sh
-cf dev
-```
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="dev"
+	cfCommand="cf dev"
+/>
 
 :::note
 
-When using `cf dev` with `dev.connectionString` or `CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE`, Hyperdrive caching does not take effect locally.
+When developing locally with a local connection string or `CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE`, Hyperdrive caching does not take effect locally.
+
+<CliVariants>
+<CliVariant cli="wrangler">
+
+Alternatively, you can run `wrangler dev --remote` to test against your deployed Hyperdrive configuration with caching enabled, but this runs your entire Worker in Cloudflare's network instead of locally. You can also set `"remote": true` on the Hyperdrive binding to run your Worker locally against your deployed Hyperdrive configuration.
+
+</CliVariant>
+<CliVariant cli="cf">
 
 To test against your deployed Hyperdrive configuration with connection pooling and caching enabled while running your Worker locally, set `dev: { remote: true }` on `bindings.hyperdrive()`.
-
-For more information, refer to [Local development](/hyperdrive/configuration/local-development/).
-
-:::
 
 </CliVariant>
 </CliVariants>
 
+Learn more about [local development with Hyperdrive](/hyperdrive/configuration/local-development/).
+
+:::
+
 ## 6. Deploy your Worker
 
-Deploy your Worker to make your project accessible on the Internet:
+You can now deploy your Worker to make your project accessible on the Internet. To deploy your Worker, run:
 
 <PackageManagers
 	type="exec"
@@ -559,16 +552,16 @@ Deploy your Worker to make your project accessible on the Internet:
 
 You can now visit the URL for your newly created project to query your live database.
 
-For example, if the URL of your new Worker is `hyperdrive-tutorial.<YOUR_SUBDOMAIN>.workers.dev`, accessing `https://hyperdrive-tutorial.<YOUR_SUBDOMAIN>.workers.dev/` sends a request to your Worker that queries your database.
+For example, if the URL of your new Worker is `hyperdrive-tutorial.<YOUR_SUBDOMAIN>.workers.dev`, accessing `https://hyperdrive-tutorial.<YOUR_SUBDOMAIN>.workers.dev/` will send a request to your Worker that queries your database directly.
 
-By finishing this tutorial, you have created a Hyperdrive configuration, bound it to a Worker, and deployed your project globally.
+By finishing this tutorial, you have created a Hyperdrive configuration, a Worker to access that database and deployed your project globally.
 
 <Render file="placement-hint-partial" product="hyperdrive" />
 
 ## Next steps
 
-- For more information on Hyperdrive internals, refer to [How Hyperdrive works](/hyperdrive/concepts/how-hyperdrive-works/).
-- To configure query caching, refer to [Query caching](/hyperdrive/concepts/query-caching/).
-- To diagnose connection issues, refer to [Troubleshoot and debug](/hyperdrive/observability/troubleshooting/).
+- Learn more about [how Hyperdrive works](/hyperdrive/concepts/how-hyperdrive-works/).
+- How to [configure query caching](/hyperdrive/concepts/query-caching/).
+- [Troubleshooting common issues](/hyperdrive/observability/troubleshooting/) when connecting a database to Hyperdrive.
 
 If you have any feature requests or notice any bugs, share your feedback directly with the Cloudflare team by joining the [Cloudflare Developers community on Discord](https://discord.cloudflare.com).

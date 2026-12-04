@@ -2,45 +2,38 @@
 {}
 ---
 
-import { CliVariant, CliVariants } from "~/components";
+import { WranglerConfig } from "~/components";
 
 :::note
 
 To reduce latency, use a [Placement Hint](/workers/configuration/placement/#configure-explicit-placement-hints) to run your Worker close to your PlanetScale database. This is especially useful when a single request makes multiple queries.
 
-<CliVariants>
-<CliVariant cli="wrangler">
-
-```jsonc title="wrangler.jsonc"
-{
-	"placement": {
-		// Match to your PlanetScale region, for example "gcp:us-east4" or "aws:us-east-1"
-		"region": "gcp:us-east4",
-	},
-}
-```
-
-</CliVariant>
-<CliVariant cli="cf">
-
-```ts title="cloudflare.config.ts"
-import { defineConfig } from "cf/config";
+<WranglerConfig
+	cfConfig={`import { defineConfig } from "cf/config";
 import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
 
 export default defineConfig({
 	worker: {
 		name: "my-worker",
 		entrypoint,
-		compatibilityDate: "<COMPATIBILITY_DATE>",
+		compatibilityDate: "$today",
 		placement: {
-			// Match your PlanetScale region, for example "gcp:us-east4" or "aws:us-east-1"
+			// Match to your PlanetScale region, for example "gcp:us-east4" or "aws:us-east-1"
 			region: "gcp:us-east4",
 		},
 	},
-});
+});`}
+>
+
+```jsonc
+{
+	"placement": {
+		// Match to your PlanetScale region, for example "gcp:us-east4" or "aws:us-east-1"
+		"region": "gcp:us-east4"
+	}
+}
 ```
 
-</CliVariant>
-</CliVariants>
+</WranglerConfig>
 
 :::
