@@ -28,9 +28,7 @@ export default defineConfig({
 		compatibilityDate: "$today",
 		entrypoint,
 		env: {
-			FLAGS: bindings.flagship({
-				id: "<APP_ID>",
-			}),
+			FLAGS: bindings.flagship(),
 		},
 	},
 });`}
@@ -52,15 +50,17 @@ export default defineConfig({
 <CliVariants>
 <CliVariant cli="wrangler">
 
-Replace `<APP_ID>` with the app ID from your Flagship app. If you have not created an app yet, refer to the [Get started guide](/flagship/get-started/#create-an-app-and-a-flag). The `binding` field sets the variable name you use in your Worker code, so this configuration exposes the binding as `env.FLAGS`. Refer to [Configuration](/flagship/configuration/) for additional options such as binding to multiple apps.
+Replace `<APP_ID>` with the app ID from your Flagship app. If you have not created an app yet, refer to the [Get started guide](/flagship/get-started/#create-an-app-and-a-flag). The `binding` field sets the variable name you use in your Worker code, so this configuration exposes the binding as `env.FLAGS`.
 
 </CliVariant>
 <CliVariant cli="cf">
 
-Replace `<APP_ID>` with the app ID from your Flagship app, or omit `id` to let `cf deploy` automatically provision a new Flagship app. The key under `worker.env` sets the variable name you use in your Worker code, so this configuration exposes the binding as `env.FLAGS`. Refer to [Configuration](/flagship/configuration/) for additional options such as binding to multiple apps.
+By default, `cf deploy` automatically provisions a new Flagship app for the binding. Pass `{ id: "<APP_ID>" }` to `bindings.flagship()` to bind to an existing app instead. The key under `worker.env` sets the variable name you use in your Worker code, so this configuration exposes the binding as `env.FLAGS`.
 
 </CliVariant>
 </CliVariants>
+
+Refer to [Configuration](/flagship/configuration/) for additional options such as binding to multiple apps.
 
 The binding provides type-safe methods for evaluating feature flags. If an evaluation fails or a flag is not found, the method returns the default value you provide.
 

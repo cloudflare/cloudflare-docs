@@ -20,7 +20,7 @@ To use Flagship in a Cloudflare Worker, add a Flagship binding to your Worker co
 
 ## Add the binding
 
-Add the Flagship binding to your Worker configuration file with your binding name and app ID.
+Add the Flagship binding to your Worker configuration file.
 
 <WranglerConfig
 	cfConfig={`import { bindings, defineConfig } from "cf/config";
@@ -32,9 +32,7 @@ export default defineConfig({
 		compatibilityDate: "$today",
 		entrypoint,
 		env: {
-			FLAGS: bindings.flagship({
-				id: "<APP_ID>",
-			}),
+			FLAGS: bindings.flagship(),
 		},
 	},
 });`}
@@ -61,7 +59,7 @@ Replace `<APP_ID>` with the app ID from your Flagship app. If you have not creat
 </CliVariant>
 <CliVariant cli="cf">
 
-Replace `<APP_ID>` with the app ID from your Flagship app. If you have not created an app yet, omit `id` to let `cf deploy` automatically provision a new Flagship app for you, or create one first in the [Get started guide](/flagship/get-started/#create-an-app-and-a-flag). Pass `id` when binding to an existing app or running `cf flagship` commands against it. The key under `worker.env` sets the name you use to access Flagship in your Worker code (for example, `env.FLAGS`).
+By default, `cf deploy` automatically provisions a new Flagship app for the binding. To bind to an existing app instead (for example, one created in the [Get started guide](/flagship/get-started/#create-an-app-and-a-flag)), pass `{ id: "<APP_ID>" }` to `bindings.flagship()`. The key under `worker.env` sets the name you use to access Flagship in your Worker code (for example, `env.FLAGS`).
 
 </CliVariant>
 </CliVariants>
@@ -80,12 +78,8 @@ export default defineConfig({
 		compatibilityDate: "$today",
 		entrypoint,
 		env: {
-			FLAGS: bindings.flagship({
-				id: "<APP_ID_1>",
-			}),
-			EXPERIMENT_FLAGS: bindings.flagship({
-				id: "<APP_ID_2>",
-			}),
+			FLAGS: bindings.flagship(),
+			EXPERIMENT_FLAGS: bindings.flagship(),
 		},
 	},
 });`}
@@ -182,42 +176,59 @@ Local flag data is stored in `.cloudflare/state` next to `cloudflare.config.ts` 
 
 ### Copy flags from your remote app
 
+<CliVariants>
+<CliVariant cli="wrangler">
+
 To copy flags from your remote app into the local store:
 
-```sh
-npx wrangler flagship flags pull <APP_ID>
-```
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="flagship flags pull <APP_ID>"
+/>
+
+`pull` writes to the default local store in `.wrangler/state`. If your dev server keeps its data in a different directory (for example, `.cloudflare/state` with the Cloudflare Vite plugin 2.0), pass `--persist-to <DIRECTORY>` so that `pull` writes to the same place:
+
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="flagship flags pull <APP_ID> --persist-to .cloudflare/state"
+/>
+
+</CliVariant>
+<CliVariant cli="cf">
+
+`cf` does not have a `pull` command. Use Wrangler to copy flags from your remote app into `.cloudflare/state` (or pass the same `--persist-to` directory you use with `cf dev`):
+
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="flagship flags pull <APP_ID> --persist-to .cloudflare/state"
+/>
+
+</CliVariant>
+</CliVariants>
 
 `pull` also seeds the account tag used for [percentage rollout](/flagship/targeting/percentage-rollouts/) bucketing, so local buckets match the remote app. Flags that exist only in the local store are left untouched.
 
 Flags are not pulled automatically, so local development works offline and never overwrites flags you changed locally.
 
-`pull` writes to the default local store in `.wrangler/state`. If your dev server keeps its data in a different directory, pass `--persist-to <DIRECTORY>` so that `pull` writes to the same place. For example, `cf dev` and the Cloudflare Vite plugin 2.0 keep their data in `.cloudflare/state`:
-
-```sh
-npx wrangler flagship flags pull <APP_ID> --persist-to .cloudflare/state
-```
-
 ### Manage the local store
+
+To create or change flags without affecting the remote app, pass `--local` to supported flag commands. Flag commands default to the remote app.
 
 <CliVariants>
 <CliVariant cli="wrangler">
-
-To create or change flags without affecting the remote app, pass `--local` to the flag commands:
 
 ```sh
 npx wrangler flagship flags create <APP_ID> new-checkout --local
 npx wrangler flagship flags list <APP_ID> --local
 ```
 
-Flag commands still default to the remote app. You cannot pass `--local` and `--remote` together.
-
-You can also inspect and edit the local store in [Local Explorer](/workers/local-development/local-explorer/). Flagship apps appear in Local Explorer in Wrangler v4.148.0 and later, and in `@cloudflare/vite-plugin` v1.63.0 and later.
+You cannot pass `--local` and `--remote` together.
 
 </CliVariant>
 <CliVariant cli="cf">
-
-To create or change flags without affecting the remote app, pass `--local` to supported `cf flagship` commands:
 
 ```sh
 cf flagship apps flags create <APP_ID> \
@@ -231,10 +242,12 @@ cf flagship apps flags create <APP_ID> \
 cf flagship apps flags list --app-id <APP_ID> --local
 ```
 
-Flag commands default to the remote app. You can also inspect and edit the local store in [Local Explorer](/workers/local-development/local-explorer/).
+By default, `cf` stores [local data](/cf/projects/#local-resource-data) in `.cloudflare/state` next to `cloudflare.config.ts`. To share local flags with `wrangler dev` or the Cloudflare Vite plugin 1.x, pass `--persist-to .wrangler/state`.
 
 </CliVariant>
 </CliVariants>
+
+For the full list of commands that support `--local`, refer to [Local flag store](/flagship/reference/cli-commands/#local-flag-store). You can also inspect and edit the local store in [Local Explorer](/workers/local-development/local-explorer/) (requires Wrangler v4.148.0 or `@cloudflare/vite-plugin` v1.63.0 and later).
 
 ### Use the remote app instead
 
@@ -283,30 +296,3 @@ export default defineConfig({
 ```
 
 </WranglerConfig>
-
-### Use the cf CLI
-
-[`cf dev`](/cf/projects/#start-development) uses the local flag store, the same as `wrangler dev`.
-
-To manage local flags with `cf`, add `--local` to a supported `cf flagship` command. No dev server needs to be running, and the app does not need to be bound to a Worker.
-
-```sh
-cf flagship apps flags list --app-id <APP_ID> --local
-cf flagship apps flags get <FLAG_KEY> --app-id <APP_ID> --local
-```
-
-These commands support `--local`:
-
-- `cf flagship apps list`
-- `cf flagship apps flags list`, `get`, `create`, `update`, `patch`, `delete`, and `evaluate`
-- `cf flagship apps evaluate get`
-
-Other `cf flagship` commands — such as `cf flagship apps create`, `get`, `update`, `delete`, `cf flagship apps definitions get`, and `cf flagship apps flags changelog list` — fail with `This command has no local equivalent.` Run them without `--local` to use the remote app.
-
-By default, `cf` keeps [local data](/cf/projects/#local-resource-data) in `.cloudflare/state` next to `cloudflare.config.ts`, the same directory as the Cloudflare Vite plugin 2.0. To work on the same flags as `wrangler dev` or the Cloudflare Vite plugin 1.x, pass their data directory, `--persist-to=".wrangler/state"`:
-
-```sh
-cf flagship apps flags list --app-id <APP_ID> --local --persist-to .wrangler/state
-```
-
-`cf` cannot copy flags from your remote app. Use `npx wrangler flagship flags pull <APP_ID>` instead, with the same `--persist-to` value if you set one.

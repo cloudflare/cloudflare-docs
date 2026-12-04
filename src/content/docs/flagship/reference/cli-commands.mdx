@@ -33,28 +33,19 @@ Use `cf flagship` to manage Flagship apps and feature flags from the command lin
 
 ### Authenticate
 
+Commands that target remote Flagship apps call the Cloudflare API. Authenticate before running them:
+
 <CliVariants>
 <CliVariant cli="wrangler">
-
-Commands that target the remote app call the Cloudflare API. Authenticate Wrangler before running them:
 
 ```sh
 wrangler login
 ```
 
-For automation, set [`CLOUDFLARE_API_TOKEN`](/workers/wrangler/system-environment-variables/) to an [API token](/fundamentals/api/get-started/create-token/) with the appropriate Flagship permissions.
-
-| Permission       | Use it for                                                                                                                                          |
-| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `flagship:read`  | Listing apps, getting apps, listing flags, inspecting flags, evaluating flags, and reading changelogs.                                              |
-| `flagship:write` | Creating apps, updating apps, deleting apps, creating flags, updating flags, changing defaults, rollouts, splits, enable/disable, and deleting flags. |
-
-Most commands that modify an existing flag first read the current flag and then write back the updated definition. For those workflows, grant both `flagship:read` and `flagship:write`.
+For automation, set [`CLOUDFLARE_API_TOKEN`](/workers/wrangler/system-environment-variables/) to an [API token](/flagship/api-tokens/) with the appropriate Flagship permissions. Most commands that modify an existing flag first read the current flag and then write back the updated definition, so grant both **Flagship Read** and **Flagship Write** for those workflows.
 
 </CliVariant>
 <CliVariant cli="cf">
-
-Commands that target remote Flagship apps call the Cloudflare API. Authenticate `cf` before running them:
 
 ```sh
 cf auth login
@@ -65,16 +56,16 @@ For automation, set these variables in your environment or a `.env` file:
 - `CLOUDFLARE_API_TOKEN`: An [API token](/flagship/api-tokens/) with the appropriate Flagship permissions.
 - `CLOUDFLARE_ACCOUNT_ID`: The target account ID. You can omit this variable if your project sets `settings.accountId` in `cloudflare.config.ts`.
 
-| Permission           | Use it for                                                                                                |
-| -------------------- | --------------------------------------------------------------------------------------------------------- |
-| **Flagship Read**    | Listing apps, getting apps, listing flags, getting flags, getting flag definitions, and reading changelogs. |
-| **Flagship Write**   | Creating, updating, and deleting apps and flags.                                                          |
-| **Flagship Evaluate** | Evaluating flags with `flags evaluate` or `evaluate get`.                                                |
-
-You can also use [app-scoped API tokens](/flagship/api-tokens/#create-an-app-scoped-token) to limit access to specific Flagship apps.
-
 </CliVariant>
 </CliVariants>
+
+| Permission            | Use it for                                                                                                                    |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| **Flagship Read**     | Listing apps, getting apps, listing flags, inspecting flags, getting flag definitions, and reading changelogs.                |
+| **Flagship Write**    | Creating, updating, and deleting apps and flags (including changing defaults, rollouts, splits, and enabling/disabling flags). |
+| **Flagship Evaluate** | Evaluating flags from the CLI.                                                                                                |
+
+You can also use [app-scoped API tokens](/flagship/api-tokens/#create-an-app-scoped-token) to limit access to specific Flagship apps.
 
 ### Bind Flagship to your Worker
 
@@ -90,9 +81,7 @@ export default defineConfig({
 		compatibilityDate: "$today",
 		entrypoint,
 		env: {
-			FLAGS: bindings.flagship({
-				id: "<APP_ID>",
-			}),
+			FLAGS: bindings.flagship(),
 		},
 	},
 });`}
@@ -109,23 +98,21 @@ app_id = "<APP_ID>"
 <CliVariants>
 <CliVariant cli="wrangler">
 
-<Aside type="note">
-
-This binding is only used by your Worker's runtime code (`env.FLAGS`). `wrangler flagship` commands always take the app ID as an explicit argument and do not read it from this binding.
-
-</Aside>
+Replace `<APP_ID>` with the app ID from your Flagship app.
 
 </CliVariant>
 <CliVariant cli="cf">
 
-<Aside type="note">
-
-This binding is only used by your Worker's runtime code (`env.FLAGS`). `cf flagship` commands always take the app ID explicitly (as a positional argument or `--app-id`, depending on the command) and do not read it from this binding. You can omit `id` in `cloudflare.config.ts` to let `cf deploy` automatically provision a new Flagship app, or pass `id` to bind to an existing app.
-
-</Aside>
+By default, `cf deploy` automatically provisions a new Flagship app for the binding. Pass `{ id: "<APP_ID>" }` to `bindings.flagship()` to bind to an existing app instead.
 
 </CliVariant>
 </CliVariants>
+
+<Aside type="note">
+
+This binding is only used by your Worker's runtime code (`env.FLAGS`). CLI commands always take the app ID explicitly (as a positional argument or `--app-id`, depending on the command) and do not read it from this binding.
+
+</Aside>
 
 ## Local flag store
 
@@ -150,8 +137,6 @@ wrangler flagship flags create <APP_ID> new-checkout --local
 ```
 
 You cannot pass `--local` and `--remote` together. `--persist-to` requires `--local`.
-
-For binding configuration, including `remote: true`, and for managing the local store with the `cf` CLI, refer to [Local development](/flagship/configuration/#local-development).
 
 </CliVariant>
 <CliVariant cli="cf">
@@ -184,10 +169,10 @@ Pass `--persist-to <DIRECTORY>` with `--local` to target a different state direc
 
 `cf` does not currently have a `pull` command to copy remote flags into the local store. To copy remote flags into `.cloudflare/state`, run `npx wrangler flagship flags pull <APP_ID> --persist-to .cloudflare/state`.
 
-For binding configuration, including `dev: { remote: true }`, refer to [Local development](/flagship/configuration/#local-development).
-
 </CliVariant>
 </CliVariants>
+
+For binding configuration, including remote bindings during local development, refer to [Local development](/flagship/configuration/#local-development).
 
 ## Quick start
 
@@ -410,8 +395,6 @@ wrangler flagship flags create <APP_ID> checkout-flow \
 	--description "Controls which checkout experience is served"
 ```
 
-Flag keys and variation names can contain letters, numbers, hyphens, and underscores. Keep keys stable, because application code evaluates flags by key.
-
 </CliVariant>
 <CliVariant cli="cf">
 
@@ -456,10 +439,10 @@ cf flagship apps flags create <APP_ID> \
 	--metadata '{"owner":"checkout-team"}'
 ```
 
-Flag keys and variation names can contain letters, numbers, hyphens, and underscores. Keep keys stable, because application code evaluates flags by key.
-
 </CliVariant>
 </CliVariants>
+
+Flag keys and variation names can contain letters, numbers, hyphens, and underscores. Keep keys stable, because application code evaluates flags by key.
 
 ### Disabled flags
 
@@ -500,7 +483,7 @@ cf flagship apps flags create <APP_ID> \
 
 Targeting rules decide which variation to serve for a given evaluation context. Pass rules with `--rule` or `--rule-json`.
 
-**Rule syntax**
+### Rule syntax
 
 The compact `--rule` syntax uses semicolon-separated segments:
 
@@ -523,7 +506,7 @@ wrangler flagship flags create <APP_ID> premium-banner \
 	--rule "serve=on; when=plan equals enterprise AND country in [US,CA]; rollout=25%@user_id"
 ```
 
-**Conditions**
+### Conditions
 
 Conditions compare attributes from the evaluation context with rule values. The compact syntax supports all [Flagship operators](/flagship/targeting/operators/):
 
@@ -567,7 +550,7 @@ wrangler flagship flags create <APP_ID> beta-features \
 	--rule-json '{"serve_variation":"on","conditions":[{"logical_operator":"OR","clauses":[{"attribute":"beta","operator":"equals","value":true},{"attribute":"plan","operator":"equals","value":"enterprise"}]}]}'
 ```
 
-**Multiple rules**
+### Multiple rules
 
 Repeat `--rule` or `--rule-json` to declare multiple rules. Rules are evaluated in priority order. The first matching rule wins.
 
@@ -707,7 +690,7 @@ cf flagship apps flags get new-checkout --app-id <APP_ID>
 
 `wrangler flagship flags update` reads the current flag, applies your changes, and writes the full flag definition back to the API.
 
-**Update metadata and variations**
+### Update metadata and variations
 
 ```sh
 wrangler flagship flags update <APP_ID> new-checkout \
@@ -750,7 +733,7 @@ wrangler flagship flags update <APP_ID> new-checkout --disable
 wrangler flagship flags update <APP_ID> new-checkout --enable
 ```
 
-**Change the default variation**
+### Change the default variation
 
 ```sh
 wrangler flagship flags set <APP_ID> checkout-flow --variation v2
@@ -762,7 +745,7 @@ Use `--clear-rules` if the new default should be served to everyone.
 wrangler flagship flags set <APP_ID> checkout-flow --variation v2 --clear-rules
 ```
 
-**Replace, append, or clear all rules**
+### Replace, append, or clear all rules
 
 Use `--rule` or `--rule-json` to replace the full rule set:
 
@@ -793,7 +776,7 @@ Do not combine replacement flags (`--rule`, `--rule-json`) with append flags (`-
 
 </Aside>
 
-**List rules**
+### List rules
 
 Use `rules list` to see the priorities you can target with rule-specific commands:
 
@@ -801,7 +784,7 @@ Use `rules list` to see the priorities you can target with rule-specific command
 wrangler flagship flags rules list <APP_ID> premium-banner
 ```
 
-**Reorder rules**
+### Reorder rules
 
 Flagship evaluates rules by ascending `priority`; the first matching rule wins. Use `rules reorder` to reorder existing rules without rewriting every condition.
 
@@ -813,7 +796,7 @@ wrangler flagship flags rules reorder <APP_ID> rate-limit-tier --order 2,1
 
 If the existing priorities were `1=strict` and `2=relaxed`, this makes `relaxed` priority `1` and `strict` priority `2`.
 
-**Change one rule**
+### Change one rule
 
 Use `rules update` to edit one rule by priority while preserving the rest of the rule set.
 
@@ -865,7 +848,7 @@ wrangler flagship flags rules update <APP_ID> premium-banner \
 	--clear-rollout
 ```
 
-**Delete one rule**
+### Delete one rule
 
 Use `rules delete` to remove one rule by priority:
 
@@ -880,7 +863,7 @@ After deleting a rule, Wrangler renumbers the remaining rules so priorities stay
 
 `cf flagship` separates partial metadata updates (`patch`) from full flag replacements (`update`).
 
-**Partially update lightweight fields (`patch`)**
+### Partially update lightweight fields (`patch`)
 
 Use `cf flagship apps flags patch` (`PATCH`) to update `enabled`, `description`, `default-variation`, or `metadata` without modifying `variations` or `rules`. Omitted fields are preserved.
 
@@ -901,7 +884,7 @@ cf flagship apps flags patch new-checkout \
 	--metadata '{}'
 ```
 
-**Replace variations or targeting rules (`update`)**
+### Replace variations or targeting rules (`update`)
 
 Use `cf flagship apps flags update` (`PUT`) to change `variations` or `rules`.
 
@@ -946,12 +929,12 @@ After you change a flag, it can take up to 30 seconds for the updated value to r
 
 </Aside>
 
-<CliVariants>
-<CliVariant cli="wrangler">
-
-**Enable and disable**
+### Enable and disable
 
 After the change propagates, a disabled flag ignores targeting rules and serves its default variation.
+
+<CliVariants>
+<CliVariant cli="wrangler">
 
 ```sh
 wrangler flagship flags disable <APP_ID> new-checkout
@@ -965,7 +948,23 @@ wrangler flagship flags disable <APP_ID> new-checkout dark-mode premium-banner
 wrangler flagship flags enable <APP_ID> new-checkout dark-mode premium-banner
 ```
 
-**Roll out one variation**
+</CliVariant>
+<CliVariant cli="cf">
+
+Use `patch --enabled false` to disable a flag as a kill switch, or `--enabled true` to re-enable it:
+
+```sh
+cf flagship apps flags patch new-checkout --app-id <APP_ID> --enabled false
+cf flagship apps flags patch new-checkout --app-id <APP_ID> --enabled true
+```
+
+</CliVariant>
+</CliVariants>
+
+<CliVariants>
+<CliVariant cli="wrangler">
+
+### Roll out one variation
 
 Use `rollout` to serve one variation to a percentage of traffic.
 
@@ -980,7 +979,7 @@ Use `--from-variation` (alias `--from`) to choose the fallback variation for the
 
 `rollout` sends the percentage you provide directly to Flagship. For example, `--percentage 25 --to on` serves the `on` variation to 25% of bucketed traffic. The remaining traffic falls through to the flag's default variation.
 
-**Split traffic across variations**
+### Split traffic across variations
 
 Use `split` for A/B tests or multi-way traffic allocation. Wrangler converts weights into cumulative rollout thresholds.
 
@@ -1020,16 +1019,7 @@ wrangler flagship flags rollout <APP_ID> new-checkout --to on --percentage 100 -
 </CliVariant>
 <CliVariant cli="cf">
 
-**Turn a flag on or off (kill switch)**
-
-Use `patch --enabled false` to disable a flag. After the change propagates, the flag ignores targeting rules and serves its `default_variation`.
-
-```sh
-cf flagship apps flags patch new-checkout --app-id <APP_ID> --enabled false
-cf flagship apps flags patch new-checkout --app-id <APP_ID> --enabled true
-```
-
-**Percentage rollouts and traffic splits**
+### Percentage rollouts and traffic splits
 
 `cf flagship` does not have dedicated `rollout` or `split` shortcut commands. To configure a percentage rollout, first save the current flag definition:
 

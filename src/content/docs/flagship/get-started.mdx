@@ -66,15 +66,17 @@ export default defineConfig({
 
 </WranglerConfig>
 
+Replace `<APP_ID>` with the app ID shown in the [Cloudflare dashboard](https://dash.cloudflare.com/?to=/:account/flagship). In this example, the binding is available as `env.FLAGS` in your Worker code.
+
 <CliVariants>
 <CliVariant cli="wrangler">
 
-Replace `<APP_ID>` with the app ID shown in the [Cloudflare dashboard](https://dash.cloudflare.com/?to=/:account/flagship). The `binding` field sets the name you use to access Flagship in your Worker code. In this example, the binding is available as `env.FLAGS`.
+The `binding` field sets the variable name used on `env`.
 
 </CliVariant>
 <CliVariant cli="cf">
 
-Replace `<APP_ID>` with the app ID shown in the [Cloudflare dashboard](https://dash.cloudflare.com/?to=/:account/flagship). You can omit `id` if you want `cf deploy` to automatically provision a new Flagship app on deployment. The key under `worker.env` sets the name you use to access Flagship in your Worker code. In this example, the binding is available as `env.FLAGS`.
+The key under `worker.env` sets the variable name used on `env`. If you have not created an app yet, you can omit `id` to let `cf deploy` automatically provision a new Flagship app on deployment.
 
 </CliVariant>
 </CliVariants>
@@ -133,7 +135,7 @@ npx wrangler dev
 
 To use the [Cloudflare Vite plugin](/workers/vite-plugin/) instead, start your Vite dev server. If your dev server stores local state in `.cloudflare/state`, add `--persist-to .cloudflare/state` to the `pull` command.
 
-Without `pull`, the local store is empty, so evaluations return the default value you pass in code. For other ways to manage local flags, and to use your remote app instead, refer to [Local development](/flagship/configuration/#local-development).
+Without `pull`, the local store is empty, so evaluations return the default value you pass in code.
 
 </CliVariant>
 <CliVariant cli="cf">
@@ -154,12 +156,14 @@ cf flagship apps flags create <APP_ID> \
 cf dev
 ```
 
-`cf dev` serves your Worker locally (by default at `http://localhost:5173`).
+`cf dev` starts a local server and prints the local URL in your terminal.
 
-To copy existing flags from your remote app into `.cloudflare/state` instead, run `npx wrangler flagship flags pull <APP_ID> --persist-to .cloudflare/state` before starting `cf dev` (`cf` does not currently have a `pull` command). For other ways to manage local flags, or to evaluate against your remote app instead, refer to [Local development](/flagship/configuration/#local-development).
+To copy existing flags from your remote app into `.cloudflare/state` instead, run `npx wrangler flagship flags pull <APP_ID> --persist-to .cloudflare/state` before starting `cf dev` (`cf` does not currently have a `pull` command).
 
 </CliVariant>
 </CliVariants>
+
+For other ways to manage local flags, or to evaluate against your remote app instead, refer to [Local development](/flagship/configuration/#local-development).
 
 ## Deploy and test
 
@@ -262,7 +266,7 @@ Refer to the [SDK documentation](/flagship/sdk/) for detailed setup instructions
 
 - Manage flags from the command line with the [CLI commands reference](/flagship/reference/cli-commands/).
 - Test against a [local flag store](/flagship/configuration/#local-development) with Wrangler, the Vite plugin, or `cf dev`.
-- Configure [targeting rules](/flagship/targeting/) to serve different values based on user attributes.
+- Learn about [targeting rules](/flagship/targeting/) to serve different values based on user attributes.
 - Explore the full [binding API reference](/flagship/binding/) for all evaluation methods.
 - Read about [percentage rollouts](/flagship/targeting/percentage-rollouts/) for gradual feature releases.
 - Create an [API token](/flagship/api-tokens/) to evaluate flags from a server-side environment.
