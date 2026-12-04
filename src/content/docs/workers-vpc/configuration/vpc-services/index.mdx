@@ -299,6 +299,8 @@ The following rules apply:
 
 To rotate a certificate, upload the new certificate, then update the VPC Service to reference the new certificate ID. Changes can take a few seconds to apply.
 
+When updating a VPC Service with the Cloudflare CLI, Wrangler, or the [API](/api/resources/connectivity/subresources/directory/subresources/services/), the request replaces the service's complete configuration, including TLS settings. Include every setting the service should keep — certificate references and the verification mode that you omit are cleared, and an update without TLS settings returns the service to the default verification (`verify_full` with publicly trusted CAs and Cloudflare Origin CA).
+
 <Tabs syncKey="workersVpcTls">
 <TabItem label="Dashboard">
 
@@ -325,7 +327,7 @@ The dashboard keeps the settings you do not change. For example, replacing the c
 </TabItem>
 <TabItem label="Cloudflare CLI">
 
-Updating a VPC Service replaces its complete configuration, including TLS settings. Include every TLS setting the service should keep. Certificate references and the verification mode that you omit are cleared, and an update without TLS settings returns the service to the default verification (`verify_full` with publicly trusted CAs and Cloudflare Origin CA).
+To check the current configuration before you update it, run `cf workers-vpc services get <SERVICE_ID>`.
 
 For example, to rotate the client certificate while keeping the custom CA:
 
@@ -341,12 +343,10 @@ cf workers-vpc services update <SERVICE_ID> \
   --tls-settings-cert-verification-mode verify_full
 ```
 
-To check the current configuration before you update it, run `cf workers-vpc services get <SERVICE_ID>`.
-
 </TabItem>
 <TabItem label="Wrangler">
 
-Updating a VPC Service replaces its complete configuration, including TLS settings. Include every TLS setting the service should keep. Certificate references and the verification mode that you omit are cleared, and an update without TLS settings returns the service to the default verification (`verify_full` with publicly trusted CAs and Cloudflare Origin CA).
+To check the current configuration before you update it, run `npx wrangler vpc service get <SERVICE_ID>`.
 
 For example, to rotate the client certificate while keeping the custom CA:
 
@@ -365,7 +365,7 @@ npx wrangler vpc service update <SERVICE_ID> \
 </TabItem>
 <TabItem label="API">
 
-Updating a VPC Service with the [API](/api/resources/connectivity/subresources/directory/subresources/services/) replaces its complete configuration, including TLS settings. Send the complete `tls_settings` object, including the certificate IDs and verification mode the service should keep. Certificate references and the verification mode that you omit are cleared, and an update without `tls_settings` returns the service to the default verification (`verify_full` with publicly trusted CAs and Cloudflare Origin CA).
+Send the complete `tls_settings` object to the [API](/api/resources/connectivity/subresources/directory/subresources/services/), including the certificate IDs and verification mode the service should keep.
 
 </TabItem>
 </Tabs>

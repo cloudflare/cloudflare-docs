@@ -11,7 +11,6 @@ import {
 	CliVariant,
 	CliVariants,
 	PackageManagers,
-	TypeScriptExample,
 	WranglerConfig,
 } from "~/components";
 
@@ -74,7 +73,7 @@ Update your Worker configuration file:
 
 <WranglerConfig
 	cfConfig={`import { bindings, defineConfig } from "cf/config";
-import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+import * as entrypoint from "./src/index.js" with { type: "cf-worker" };
 
 export default defineConfig({
 	worker: {
@@ -96,7 +95,7 @@ export default defineConfig({
 {
 	"$schema": "./node_modules/wrangler/config-schema.json",
 	"name": "api-gateway",
-	"main": "src/index.ts",
+	"main": "src/index.js",
 	"upload_source_maps": true,
 	"compatibility_date": "$today",
 	"vpc_services": [
@@ -117,34 +116,28 @@ export default defineConfig({
 
 In your Workers code, use the VPC Service bindings to route requests to the appropriate services:
 
-<TypeScriptExample filename="src/index.ts">
-```ts
+```js title="index.js"
 export default {
-	async fetch(request, env, ctx): Promise<Response> {
+	async fetch(request, env, ctx) {
 		const url = new URL(request.url);
 
 		// Route to internal services
-		if (url.pathname.startsWith("/api/users")) {
-			const response = await env.USER_SERVICE.fetch(
-				"https://user-api.internal.example.com" + url.pathname,
-			);
+		if (url.pathname.startsWith('/api/users')) {
+			const response = await env.USER_SERVICE.fetch("https://user-api.internal.example.com" + url.pathname);
 			return response;
-		} else if (url.pathname.startsWith("/api/orders")) {
-			const response = await env.ORDER_SERVICE.fetch(
-				"https://orders-api.internal.example.com" + url.pathname,
-			);
+		} else if (url.pathname.startsWith('/api/orders')) {
+			const response = await env.ORDER_SERVICE.fetch("https://orders-api.internal.example.com" + url.pathname);
 			return response;
 		}
 
-		return new Response("Not Found", { status: 404 });
+		return new Response('Not Found', { status: 404 });
 	},
-} satisfies ExportedHandler<Env>;
+};
 ```
-</TypeScriptExample>
 
 ## 4. Deploy and test
 
-Deploy and test your Worker:
+Now, you can deploy and test your Worker:
 
 <PackageManagers
 	type="exec"

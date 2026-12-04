@@ -6,11 +6,7 @@ products:
   - workers-vpc
 ---
 
-import {
-	PackageManagers,
-	TypeScriptExample,
-	WranglerConfig,
-} from "~/components";
+import { PackageManagers, WranglerConfig } from "~/components";
 
 This example uses a VPC Network binding with [Cloudflare Mesh](/mesh/) (formerly WARP Connector) to connect through your account's default [virtual network](/cloudflare-one/networks/virtual-networks/). It does not require pre-registering individual hosts or specifying a Cloudflare Tunnel UUID.
 
@@ -27,7 +23,7 @@ Bind your Worker to Cloudflare Mesh using `cf1:network` in your Worker configura
 
 <WranglerConfig
 	cfConfig={`import { bindings, defineConfig } from "cf/config";
-import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+import * as entrypoint from "./src/index.js" with { type: "cf-worker" };
 
 export default defineConfig({
 	worker: {
@@ -47,7 +43,7 @@ export default defineConfig({
 {
 	"$schema": "./node_modules/wrangler/config-schema.json",
 	"name": "mesh-gateway",
-	"main": "src/index.ts",
+	"main": "src/index.js",
 	"upload_source_maps": true,
 	"compatibility_date": "$today",
 	"vpc_networks": [
@@ -67,15 +63,14 @@ This binding can reach services routed through your account's default virtual ne
 
 Use the VPC Network binding to access services by private IP address. Cloudflare Mesh currently supports IP-based routing only.
 
-<TypeScriptExample filename="src/index.ts">
-```ts
+```js title="index.js"
 // You can target a Mesh node directly by its Mesh IP or any private IP
 // on a subnet route behind the node
 const SERVICE_IP = "10.0.1.50";
 const SERVICE_PORT = 8080;
 
 export default {
-	async fetch(request, env, ctx): Promise<Response> {
+	async fetch(request, env, ctx) {
 		try {
 			const response = await env.MESH.fetch(
 				`http://${SERVICE_IP}:${SERVICE_PORT}/api/data`,
@@ -86,9 +81,8 @@ export default {
 			return new Response("Service unavailable", { status: 503 });
 		}
 	},
-} satisfies ExportedHandler<Env>;
+};
 ```
-</TypeScriptExample>
 
 Unlike [VPC Services](/workers-vpc/configuration/vpc-services/), the URL you pass to `fetch()` or the address you pass to `connect()` determines the actual destination. You can reach any IP and port accessible through your Mesh network without creating separate bindings for each service.
 
@@ -96,15 +90,14 @@ Unlike [VPC Services](/workers-vpc/configuration/vpc-services/), the URL you pas
 
 You can also use `connect()` to open raw TCP sockets to non-HTTP services through the same binding:
 
-<TypeScriptExample filename="src/index.ts">
-```ts
+```js title="index.js"
 // You can target a Mesh node directly by its Mesh IP or any private IP
 // on a subnet route behind the node
 const REDIS_IP = "10.0.1.50";
 const REDIS_PORT = 6379;
 
 export default {
-	async fetch(request, env, ctx): Promise<Response> {
+	async fetch(request, env, ctx) {
 		try {
 			const socket = await env.MESH.connect(`${REDIS_IP}:${REDIS_PORT}`);
 
@@ -118,9 +111,8 @@ export default {
 			return new Response("Service unavailable", { status: 503 });
 		}
 	},
-} satisfies ExportedHandler<Env>;
+};
 ```
-</TypeScriptExample>
 
 ## 3. Deploy and test
 

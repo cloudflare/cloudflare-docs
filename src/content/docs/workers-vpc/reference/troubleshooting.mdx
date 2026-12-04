@@ -8,7 +8,7 @@ products:
   - workers-vpc
 ---
 
-import { Render, Steps } from "~/components";
+import { Render } from "~/components";
 
 Troubleshoot and debug errors commonly associated with Workers VPC.
 
@@ -98,9 +98,7 @@ Error `10196` means the account member or API token that deploys the Worker cann
 
 To fix this error:
 
-<Steps>
 1. Assign the **Connectivity Directory Bind** or **Connectivity Directory Admin** role to the member. Binding directly to a Cloudflare Tunnel (`tunnelId` in `cloudflare.config.ts` or `tunnel_id` in Wrangler configuration) requires **Connectivity Directory Admin**.
 2. If you deploy with an API token, add the matching permission to the token.
-</Steps>
 
 API tokens inherit the permissions of the member who created them. Roles that come only from a single sign-on (SSO) group mapping may not be inherited, so assign the role to the member directly.
