@@ -66,7 +66,7 @@ The request body accepts the following fields:
 | `eyeball_id` | `string`           | Yes      | Identifier you choose for the end user or device that the token is for. Must contain 8 to 128 characters from `A-Z`, `a-z`, `0-9`, `_`, `.`, `:`, or `-`. |
 | `source_ips` | `array` of strings | No       | Up to eight IPv4 or IPv6 addresses or CIDR ranges that can use the token. Defaults to an empty list, which does not restrict the token.                   |
 
-The API rejects requests with any other fields.
+The API rejects requests with any other fields. For all parameters and responses, refer to the [API reference](/api/resources/network_quality/subresources/tokens/methods/create/).
 
 Treat the token as an opaque string. Do not parse it or depend on its format.
 

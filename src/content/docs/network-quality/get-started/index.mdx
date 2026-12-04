@@ -70,7 +70,7 @@ You need the **Network Quality Edit** permission to change this setting.
 </TabItem>
 <TabItem label="API">
 
-Send a `PUT` request to the Network Quality settings endpoint:
+Send a `PUT` request to the [Network Quality settings endpoint](/api/resources/network_quality/subresources/settings/methods/update/):
 
 ```sh
 curl --request PUT \
@@ -125,7 +125,7 @@ Your service requests an authorization token from Cloudflare when a client is ab
 2. Request a token from the Cloudflare API with your API token, using the token attributes that fit your authorization model.
 3. Return the token to the client unchanged.
 
-To request a token, send a `POST` request to the token endpoint:
+To request a token, send a `POST` request to the [token endpoint](/api/resources/network_quality/subresources/tokens/methods/create/):
 
 ```sh
 curl --request POST \
