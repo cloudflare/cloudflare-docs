@@ -48,7 +48,7 @@ Once your private DNS servers are connected to Cloudflare, configure Gateway res
 
 For each region where you have a private DNS server:
 
-1. Go to **Traffic policies** > **Resolver policies**.
+1. Go to **Traffic controls** > **Resolver policies**.
 2. Select **Add a policy**.
 3. Name your policy based on the region (for example, `US Internal DNS`).
 4. Create an expression to match internal domains and users in that region. For example, to match users in the United States:
@@ -74,7 +74,7 @@ For each region where you have a private DNS server:
 
 Create a catch-all policy for users in regions without a dedicated DNS server, or if no policies match your traffic:
 
-1. Go to **Traffic policies** > **Resolver policies**.
+1. Go to **Traffic controls** > **Resolver policies**.
 2. Select **Add a policy**.
 3. Name your policy (for example, `Internal DNS Fallback`).
 4. Create an expression to match internal domains:
@@ -91,7 +91,7 @@ Create a catch-all policy for users in regions without a dedicated DNS server, o
 
 Gateway will apply resolver policies based on [order of precedence](/cloudflare-one/traffic-controls/order-of-enforcement/#order-of-precedence). Ensure your policies are ordered from most specific to least specific:
 
-1. Go to **Traffic policies** > **Resolver policies**.
+1. Go to **Traffic controls** > **Resolver policies**.
 2. Use the drag handle to reorder policies:
    - Resolver policies with regional coverage first
    - Your fallback resolver policy last

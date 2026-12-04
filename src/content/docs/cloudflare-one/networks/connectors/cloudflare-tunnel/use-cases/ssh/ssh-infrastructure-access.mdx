@@ -154,7 +154,7 @@ To turn off SSH command logging, delete your uploaded public key:
 <Tabs>
 <TabItem label="Dashboard">
 
-1. In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Zero Trust** > **Traffic policies** > **Traffic settings** > **SSH log encryption public key**.
+1. In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Zero Trust** > **Traffic controls** > **Traffic settings** > **SSH log encryption public key**.
 2. Select **Remove**.
 3. Select **Remove key** to confirm.
 
@@ -198,6 +198,10 @@ Only available on Enterprise plans.
 Cloudflare allows you to send SSH command logs to storage destinations configured in [Logpush](/logs/logpush/), including third-party destinations. For a list of available data fields, refer to the [SSH logs dataset](/logs/logpush/logpush-job/datasets/account/ssh_logs/).
 
 To set up the Logpush job, refer to [Logpush integration](/cloudflare-one/insights/logs/logpush/).
+
+## Post-quantum encryption
+
+Cloudflare's SSH proxy defaults to post-quantum encryption across both ingress and egress SSH connections using the `mlkem768x25519-sha256` key exchange algorithm.
 
 ## Known limitations
 

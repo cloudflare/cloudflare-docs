@@ -3,6 +3,8 @@
 	"name": "Seedance 1.0 Pro",
 	"description": "ByteDance's first-generation cinematic video model. Generates 1080p video from text or images with strong prompt adherence, stable motion, and native multi-shot narrative coherence. Supports first/last-frame image-to-video and image references.",
 	"task": "Text-to-Video",
+	"author": "bytedance",
+	"modality": "text-to-video",
 	"tags": [
 		"Video Generation",
 		"Image-to-Video",
@@ -212,7 +214,8 @@
 						}
 					]
 				}
-			]
+			],
+			"byok_only": false
 		}
 	],
 	"banner": null,

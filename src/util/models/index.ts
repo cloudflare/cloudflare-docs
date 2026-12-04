@@ -9,3 +9,4 @@ export * from "./model-schema";
 export * from "./model-resolver";
 export * from "./facets";
 export * from "./model-promotions";
+export * from "./model-providers";

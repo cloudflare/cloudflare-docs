@@ -1,9 +1,10 @@
 {
 	"model_id": "google/gemini-3.8-flash-tts",
-	"provider_id": "google",
 	"name": "Gemini 3.8 Flash TTS",
 	"description": "Gemini 3.8 Flash TTS is Google's flagship text-to-speech model for expressive, natural speech generation.",
 	"task": "Text-to-Speech",
+	"author": "google",
+	"modality": "text-to-speech",
 	"tags": [],
 	"context_length": 8192,
 	"max_output_tokens": 16384,
@@ -140,6 +141,7 @@
 	"cover_image_url": null,
 	"metadata": {},
 	"request_formats": null,
+	"provider_id": "google",
 	"providers": null,
 	"provider_details": [
 		{
@@ -151,7 +153,46 @@
 			}
 		}
 	],
+	"model_providers": [
+		{
+			"provider": "google-ai-studio",
+			"pricing": {
+				"input_text_tokens": 0.5,
+				"input_cached_tokens": 0.125,
+				"output_audio_tokens": 9
+			},
+			"rates": [
+				{
+					"key": null,
+					"label": null,
+					"description": null,
+					"rates": [
+						{
+							"key": "input_cached_tokens",
+							"label": "Cached input",
+							"unit": "per_1m_tokens",
+							"value": 0.125
+						},
+						{
+							"key": "input_text_tokens",
+							"label": "Input text",
+							"unit": "per_1m_tokens",
+							"value": 0.5
+						},
+						{
+							"key": "output_audio_tokens",
+							"label": "Output audio",
+							"unit": "per_1m_tokens",
+							"value": 9
+						}
+					]
+				}
+			],
+			"byok_only": false
+		}
+	],
 	"banner": null,
+	"pinned": false,
 	"created_at": "2026-10-06 18:41:47",
 	"schema": {
 		"input": {

@@ -3,6 +3,8 @@
 	"name": "GPT-6.2 Astra",
 	"description": "OpenAI's most capable model for the hardest projects, from start to finish. GPT-6.2 Astra supports advanced reasoning, coding, and agentic workflows.",
 	"task": "Text Generation",
+	"author": "openai",
+	"modality": "text-generation",
 	"tags": [
 		"LLM",
 		"Coding",
@@ -18,9 +20,9 @@
 		"Short-context cached input (per 1M)": 0.4,
 		"Short-context cache write (per 1M)": 10,
 		"Short-context output (per 1M)": 40,
-		"Long-context input (per 1M)": 12,
-		"Long-context cached input (per 1M)": 0.6,
-		"Long-context cache write (per 1M)": 15,
+		"Long-context input (per 1M)": 16,
+		"Long-context cached input (per 1M)": 0.8,
+		"Long-context cache write (per 1M)": 20,
 		"Long-context output (per 1M)": 60
 	},
 	"examples": [
@@ -527,9 +529,9 @@
 				"short_context_input_cached_tokens": 0.4,
 				"short_context_input_cache_creation_tokens": 10,
 				"short_context_output_tokens": 40,
-				"long_context_input_tokens": 12,
-				"long_context_input_cached_tokens": 0.6,
-				"long_context_input_cache_creation_tokens": 15,
+				"long_context_input_tokens": 16,
+				"long_context_input_cached_tokens": 0.8,
+				"long_context_input_cache_creation_tokens": 20,
 				"long_context_output_tokens": 60,
 				"long_context_threshold_tokens": 272000
 			}
@@ -543,9 +545,9 @@
 				"short_context_input_cached_tokens": 0.4,
 				"short_context_input_cache_creation_tokens": 10,
 				"short_context_output_tokens": 40,
-				"long_context_input_tokens": 12,
-				"long_context_input_cached_tokens": 0.6,
-				"long_context_input_cache_creation_tokens": 15,
+				"long_context_input_tokens": 16,
+				"long_context_input_cached_tokens": 0.8,
+				"long_context_input_cache_creation_tokens": 20,
 				"long_context_output_tokens": 60,
 				"long_context_threshold_tokens": 272000
 			},
@@ -571,7 +573,7 @@
 							"key": "long_context_input_tokens",
 							"label": "Long-context input",
 							"unit": "per_1m_tokens",
-							"value": 12
+							"value": 16
 						},
 						{
 							"key": "long_context_output_tokens",
@@ -583,13 +585,13 @@
 							"key": "long_context_input_cache_creation_tokens",
 							"label": "Long-context cache write",
 							"unit": "per_1m_tokens",
-							"value": 15
+							"value": 20
 						},
 						{
 							"key": "long_context_input_cached_tokens",
 							"label": "Long-context cached input",
 							"unit": "per_1m_tokens",
-							"value": 0.6
+							"value": 0.8
 						},
 						{
 							"key": "short_context_input_cache_creation_tokens",
@@ -605,7 +607,8 @@
 						}
 					]
 				}
-			]
+			],
+			"byok_only": false
 		}
 	],
 	"banner": null,

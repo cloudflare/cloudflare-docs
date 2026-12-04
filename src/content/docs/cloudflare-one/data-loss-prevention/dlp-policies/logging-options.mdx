@@ -42,7 +42,7 @@ You can enable payload logging for any Allow or Block HTTP policy that uses the 
 <TabItem label="Dashboard">
 
 <Steps>
-1. Go to **Traffic policies** > **Firewall policies** > **HTTP**.
+1. Go to **Traffic controls** > **Firewall policies** > **HTTP**.
 2. Edit an existing Allow or Block DLP policy, or [create a new policy](/cloudflare-one/data-loss-prevention/dlp-policies/#2-create-a-dlp-policy).
 3. In the policy builder, scroll down to **Configure policy settings** and turn on **Log the payload of matched rules**.
 4. Select **Save**.
@@ -131,7 +131,7 @@ You can enable AI prompt content logging for any Allow or Block HTTP policy that
 <TabItem label="Dashboard">
 
 <Steps>
-1. Go to **Traffic policies** > **Firewall policies** > **HTTP**.
+1. Go to **Traffic controls** > **Firewall policies** > **HTTP**.
 2. Edit an existing Allow or Block DLP policy, or [create a new policy](/cloudflare-one/data-loss-prevention/dlp-policies/#2-create-a-dlp-policy).
 3. In the policy builder, scroll down to **Configure policy settings** and turn on **Capture generative AI prompt content in logs**.
 4. Select **Save**.
@@ -192,7 +192,7 @@ To set up the DLP Forensic Copy Logpush job:
 2. In Logpush, select **Create a Logpush job**.
 3. Choose a [Logpush destination](/logs/logpush/logpush-job/enable-destinations/).
 4. In **Configure logpush job**, choose the _DLP forensic copies_ dataset. Select **Create Logpush job**.
-5. Return to **Zero Trust** and go to **Traffic policies** > **Firewall policies** > **HTTP**.
+5. Return to **Zero Trust** and go to **Traffic controls** > **Firewall policies** > **HTTP**.
 6. Edit an existing Allow or Block policy, or [create a new policy](/cloudflare-one/data-loss-prevention/dlp-policies/#2-create-a-dlp-policy). Your policy does not need to include a DLP profile — any Gateway HTTP policy can send forensic copies.
 7. In the policy builder, scroll down to **Configure policy settings** and turn on **Send DLP forensic copies to storage**.
 8. Select a storage destination. Gateway will list any configured Logpush jobs or integrations that can receive HTTP requests.

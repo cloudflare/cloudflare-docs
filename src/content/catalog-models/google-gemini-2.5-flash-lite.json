@@ -1,9 +1,10 @@
 {
 	"model_id": "google/gemini-2.5-flash-lite",
-	"provider_id": "google",
 	"name": "Gemini 2.5 Flash Lite",
 	"description": "Google's lightest and most cost-efficient Gemini 2.5 model for high-throughput tasks.",
 	"task": "Text Generation",
+	"author": "google",
+	"modality": "text-generation",
 	"tags": [
 		"LLM",
 		"Fast",
@@ -346,12 +347,12 @@
 	"terms": "https://ai.google.dev/gemini-api/terms",
 	"cover_image_url": "https://pub-26f1392c1b674324be6786695bd72257.r2.dev/google/gemini-2.5-flash-lite.png",
 	"metadata": {
-		"Architecture": "Transformer (multimodal)",
-		"fedrampAvailable": "true"
+		"Architecture": "Transformer (multimodal)"
 	},
 	"request_formats": [
 		"chat-completions"
 	],
+	"provider_id": "google",
 	"providers": null,
 	"provider_details": [
 		{
@@ -363,7 +364,52 @@
 			}
 		}
 	],
+	"model_providers": [
+		{
+			"provider": "google-vertex-ai",
+			"pricing": {
+				"input_tokens": 0.1,
+				"output_tokens": 0.4,
+				"input_cached_tokens": 0.01
+			},
+			"rates": [
+				{
+					"key": null,
+					"label": null,
+					"description": null,
+					"rates": [
+						{
+							"key": "input_tokens",
+							"label": "Input",
+							"unit": "per_1m_tokens",
+							"value": 0.1
+						},
+						{
+							"key": "input_cached_tokens",
+							"label": "Cached input",
+							"unit": "per_1m_tokens",
+							"value": 0.01
+						},
+						{
+							"key": "output_tokens",
+							"label": "Output",
+							"unit": "per_1m_tokens",
+							"value": 0.4
+						}
+					]
+				}
+			],
+			"byok_only": false
+		},
+		{
+			"provider": "google-ai-studio",
+			"pricing": null,
+			"rates": null,
+			"byok_only": false
+		}
+	],
 	"banner": null,
+	"pinned": false,
 	"created_at": "2026-05-22 17:53:08",
 	"schema": {
 		"input": {
