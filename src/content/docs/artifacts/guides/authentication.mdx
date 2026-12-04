@@ -21,7 +21,7 @@ The following table compares the authentication path for each Artifacts interfac
 | Interface | Authenticate with | Permissions or scopes | Use for |
 | --- | --- | --- | --- |
 | Workers binding | Configured `artifacts` binding | Local simulation needs no Cloudflare credentials. Remote development and deployment require Cloudflare CLI (`cf`) or Wrangler authentication. | Worker code that calls `env.ARTIFACTS` |
-| Cloudflare CLI (`cf`) | `cf auth login` or `CLOUDFLARE_API_TOKEN` | **Artifacts** > **Read** for read commands and **Artifacts** > **Edit** for write commands. | Control-plane CLI operations |
+| CLI (`cf` or Wrangler) | `cf auth login`, `wrangler login`, or `CLOUDFLARE_API_TOKEN` | **Artifacts** > **Read** for read commands and **Artifacts** > **Edit** for write commands. | Control-plane CLI operations |
 | REST API | Cloudflare API token in `Authorization: Bearer ...` | **Artifacts** > **Read** for read routes and **Artifacts** > **Edit** for write routes. | Control-plane HTTP requests |
 | Git protocol | Repo-scoped Artifacts token | `read` for clone, fetch, and pull. `write` for push. | Standard Git over HTTPS |
 
@@ -64,18 +64,22 @@ namespace = "default"
 
 </WranglerConfig>
 
+At runtime, deployed Workers use the configured binding directly. Local development with a local Artifacts binding does not require Cloudflare credentials.
+
 <CliVariants>
 <CliVariant cli="wrangler">
 
-At runtime, deployed Workers use the configured binding directly. `wrangler dev` with a local Artifacts binding does not require Cloudflare credentials. To deploy or use `remote = true` during development, authenticate Wrangler. For OAuth authentication, refer to [`wrangler login`](/workers/wrangler/commands/general/#login). For CI or headless environments, refer to [Running Wrangler in CI/CD](/workers/ci-cd/). For the local Git prerequisite, refer to [Local development](/artifacts/guides/local-development/).
+To deploy or use `remote = true` during development, authenticate Wrangler. For OAuth authentication, refer to [`wrangler login`](/workers/wrangler/commands/general/#login). For CI or headless environments, refer to [Running Wrangler in CI/CD](/workers/ci-cd/).
 
 </CliVariant>
 <CliVariant cli="cf">
 
-At runtime, deployed Workers use the configured binding directly. `cf dev` with a local Artifacts binding does not require Cloudflare credentials. To deploy or use `dev: { remote: true }` during development, sign in with `cf auth login` or set `CLOUDFLARE_API_TOKEN`. For details, refer to [Sign in](/cf/get-started/#sign-in) and [Use cf in CI](/cf/ci/). For the local Git prerequisite, refer to [Local development](/artifacts/guides/local-development/).
+To deploy or use `dev: { remote: true }` during development, sign in with `cf auth login` or set `CLOUDFLARE_API_TOKEN`. For details, refer to [Sign in](/cf/get-started/#sign-in) and [Use cf in CI](/cf/ci/).
 
 </CliVariant>
 </CliVariants>
+
+For the local Git prerequisite, refer to [Local development](/artifacts/guides/local-development/).
 
 ## Authenticate the REST API
 

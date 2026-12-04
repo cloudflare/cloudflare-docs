@@ -70,9 +70,9 @@ export interface Env {
 }
 ```
 
-Wrangler generates the `Artifacts` type for consumers and binds it directly in your environment. In local development, omitting `remote` or setting `remote = false` uses the local simulator. Set `remote = true` to reach the deployed service. For the local Git prerequisite, storage boundaries, and setup instructions, refer to [Local development](/artifacts/guides/local-development/).
+Wrangler generates the `Artifacts` type for consumers and binds it directly in your environment.
 
-:::note
+:::note[When types are missing]
 
 Make sure to update to Wrangler 4.145.0 or later before generating Artifacts binding types or using Blob-returning methods with a remote binding in local development.
 
@@ -94,10 +94,22 @@ interface Env {
 }
 ```
 
-`cf` generates the `Artifacts` type and binds it in your Worker environment. In local development, omitting `dev.remote` or setting `dev: { remote: false }` uses the local simulator. Set `dev: { remote: true }` to reach the deployed service. For the local Git prerequisite, storage boundaries, and setup instructions, refer to [Local development](/artifacts/guides/local-development/).
+`cf` generates the `Artifacts` type and binds it in your Worker environment.
+
+:::note[When types are missing]
+
+Make sure `.cloudflare/types` is listed in the `include` array of your `tsconfig.json`, update `cf` to the latest version, and regenerate types:
+
+```sh
+cf workers types
+```
+
+:::
 
 </CliVariant>
 </CliVariants>
+
+In local development, omitting `remote` or setting it to `false` uses the local simulator, and setting it to `true` reaches the deployed service (`dev: { remote }` in `cloudflare.config.ts`). For the local Git prerequisite, storage boundaries, and setup instructions, refer to [Local development](/artifacts/guides/local-development/).
 
 ## Namespace methods
 

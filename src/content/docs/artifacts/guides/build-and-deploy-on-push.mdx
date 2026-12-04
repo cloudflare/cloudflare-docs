@@ -61,9 +61,6 @@ A failed runner retries according to its [step configuration](/workflows/build/s
 
 Here is an example of how to set up your Workflow to use runners and cache to install dependencies, run checks, build the project, and deploy the Worker:
 
-<CliVariants>
-<CliVariant cli="wrangler">
-
 <TypeScriptExample filename="src/index.ts">
 
 ```ts
@@ -98,7 +95,7 @@ export class CI extends CIWorkflow {
 
 		await deps.runner({
 			name: "deploy",
-			command: "bun wrangler deploy",
+			command: "cf deploy",
 			cloudflareCredentials: {
 				accountId: this.env.CLOUDFLARE_DEPLOY_ACCOUNT_ID,
 			},
@@ -108,54 +105,16 @@ export class CI extends CIWorkflow {
 ```
 
 </TypeScriptExample>
+
+<CliVariants>
+<CliVariant cli="wrangler">
+
+For Wrangler projects, replace `cf deploy` in the `deploy` runner with `wrangler deploy` (or `bun wrangler deploy`).
 
 </CliVariant>
 <CliVariant cli="cf">
 
-<TypeScriptExample filename="src/index.ts">
-
-```ts
-import { CIWorkflow } from "./src/pipeline";
-import type {
-	CiContext,
-	CiParams,
-	CiRunnerResult,
-	CloudflareArtifacts,
-} from "./src/pipeline";
-import type { WorkflowEvent, WorkflowStep } from "cloudflare:workers";
-
-export class CI extends CIWorkflow {
-	protected async pipeline(
-		_event: WorkflowEvent<CiParams<CloudflareArtifacts>>,
-		_step: WorkflowStep,
-		ci: CiContext,
-	): Promise<void> {
-		// Install once, then run independent checks from the shared snapshot.
-		const deps: CiRunnerResult = await ci.runner({
-			name: "install",
-			command: "bun install --frozen-lockfile",
-			cache: { inputs: ["package.json", "bun.lock"] },
-		});
-
-		await Promise.all([
-			deps.runner({ name: "lint", command: "bun run lint" }),
-			deps.runner({ name: "test", command: "bun run test" }),
-			deps.runner({ name: "typecheck", command: "bun run typecheck" }),
-			deps.runner({ name: "build", command: "bun run build" }),
-		]);
-
-		await deps.runner({
-			name: "deploy",
-			command: "bun cf deploy",
-			cloudflareCredentials: {
-				accountId: this.env.CLOUDFLARE_DEPLOY_ACCOUNT_ID,
-			},
-		});
-	}
-}
-```
-
-</TypeScriptExample>
+For `cloudflare.config.ts` projects, run `cf deploy` (or `npx cf deploy`) on Node.js. Do not invoke `cf` through Bun, which cannot load `cloudflare.config.ts`.
 
 </CliVariant>
 </CliVariants>
@@ -207,9 +166,7 @@ export default defineConfig({
 				worker: "<worker-name>",
 				exportName: "CiSandbox",
 			}),
-			BACKUP_BUCKET: bindings.r2({
-				name: "<backup-bucket-name>",
-			}),
+			BACKUP_BUCKET: bindings.r2(),
 		},
 		exports: {
 			CiSandbox: exports.durableObject({

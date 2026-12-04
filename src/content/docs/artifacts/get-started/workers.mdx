@@ -153,27 +153,19 @@ namespace = "default"
 
 </WranglerConfig>
 
-<CliVariants>
-<CliVariant cli="wrangler">
-
-This exposes Artifacts as `env.ARTIFACTS` inside your Worker. During local development, an omitted `remote` setting uses local storage. Set `remote = true` only if you want to use deployed Artifacts. Local and deployed repos do not synchronize. For prerequisites, persistence, and migration from implicit remote bindings, refer to [Local development](/artifacts/guides/local-development/).
+This exposes Artifacts as `env.ARTIFACTS` inside your Worker. During local development, omitting `remote` (or `dev.remote` in `cloudflare.config.ts`) uses local storage. Set `remote = true` (or `dev: { remote: true }`) only if you want to use deployed Artifacts. Local and deployed repos do not synchronize. For prerequisites, persistence, and migration from implicit remote bindings, refer to [Local development](/artifacts/guides/local-development/).
 
 If you are using TypeScript, regenerate your local binding types:
 
-<PackageManagers type="exec" pkg="wrangler" args="types" />
+<PackageManagers type="exec" pkg="wrangler" args="types" cfCommand="cf workers types" />
+
+<CliVariants>
+<CliVariant cli="wrangler">
 
 Wrangler adds an `Artifacts` type to your generated `worker-configuration.d.ts` file.
 
 </CliVariant>
 <CliVariant cli="cf">
-
-This exposes Artifacts as `env.ARTIFACTS` inside your Worker. During local development, omitting `dev.remote` uses local storage. Set `dev: { remote: true }` only if you want to use deployed Artifacts. Local and deployed repos do not synchronize. For prerequisites, persistence, and migration from implicit remote bindings, refer to [Local development](/artifacts/guides/local-development/).
-
-Regenerate your local binding types:
-
-```sh
-cf workers types
-```
 
 `cf` adds an `Artifacts` type to your generated `.cloudflare/types/index.d.ts` file. In a `cf init` project, the Cloudflare Vite plugin also updates this file during `cf dev` and `cf build`.
 
@@ -361,28 +353,11 @@ Switch back to your Worker project directory:
 cd artifacts-worker
 ```
 
-<CliVariants>
-<CliVariant cli="wrangler">
+Deploy the Worker so you can create repos without running a local dev server:
 
-Deploy the Worker so you can create repos without running `wrangler dev`:
+<PackageManagers type="exec" pkg="wrangler" args="deploy" cfCommand="cf deploy" />
 
-<PackageManagers type="exec" pkg="wrangler" args="deploy" />
-
-Wrangler prints your `workers.dev` URL. Use the same `curl` request against that URL to create additional repos from production.
-
-</CliVariant>
-<CliVariant cli="cf">
-
-Deploy the Worker so you can create repos without running `cf dev`:
-
-```sh
-cf deploy
-```
-
-`cf` prints your `workers.dev` URL. Use the same `curl` request against that URL to create additional repos from production.
-
-</CliVariant>
-</CliVariants>
+The CLI prints your `workers.dev` URL. Use the same `curl` request against that URL to create additional repos from production.
 
 ## Next steps
 
