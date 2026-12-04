@@ -1,0 +1,235 @@
+---
+title: Export SQLite database
+description: Download a SQLite-backed Durable Object's stored database as a standalone SQLite file without waking the object.
+pcx_content_type: how-to
+sidebar:
+  order: 8
+  badge: Beta
+products:
+  - durable-objects
+---
+
+Exporting a Durable Object database downloads one [SQLite-backed Durable Object's](/durable-objects/best-practices/access-durable-objects-storage/#create-sqlite-backed-durable-object-class) stored SQLite database for offline inspection or archival without waking the object or executing its application code.
+
+The export reads persisted snapshots and uploaded write-ahead log (WAL) history from cold storage rather than sending a request to the live Durable Object.
+
+:::note[Supported Durable Objects]
+
+Database export is only supported for global, [SQLite-backed Durable Objects](/durable-objects/best-practices/access-durable-objects-storage/#create-sqlite-backed-durable-object-class). Requests for key-value-backed or colo-local Durable Object namespaces return HTTP `403`.
+
+SQLite-backed Durable Objects that also use the [key-value Storage API](/durable-objects/api/sqlite-storage-api/#synchronous-kv-api) can still be exported. The exported database is a full SQLite database, including internal Durable Object tables.
+
+:::
+
+## When to use database export
+
+| Task | Recommended approach |
+| --- | --- |
+| Offline inspection of one object's persisted tables | Export the database and query the local SQLite file. |
+| Live administrative SQL queries or edits | Use [Data Studio](/durable-objects/observability/data-studio/) (sends requests to the deployed object and incurs usage). |
+| Current application decisions and mutations | Call the owning Durable Object through your Worker application interface. |
+| Search or analytics across many objects | Maintain a separate index or analytical read model instead of exporting across a fleet. Refer to [Architecture guidance](/durable-objects/best-practices/architecture-guidance/). |
+| Restoring an object to an earlier state | Use [Point-in-time recovery (PITR)](/durable-objects/api/sqlite-storage-api/#pitr-point-in-time-recovery-api). Database export does not add file import or restore. |
+
+## Prerequisites and permissions
+
+- **Permissions:** You need at least `Editor` access to the Worker that implements the Durable Object (the same requirement as [Data Studio](/durable-objects/observability/data-studio/)). Refer to [Durable Objects roles and permissions](/workers/authorization/durable-objects/).
+- **CLI version:** To use `cf durable-objects export`, install [Cloudflare CLI](/cf/) (`cf`) `1.0.0-rc.8` or later. You can also call the beta REST API endpoint directly with any HTTP client.
+
+## Export with the Cloudflare CLI
+
+`cf durable-objects export` downloads the export archive from the API, folds the write-ahead log (`main.sqlite-wal`) into `main.sqlite` using SQLite (`PRAGMA journal_mode = DELETE`), and writes a single standalone `.sqlite` file to disk.
+
+### Export by Worker, class, and name
+
+For objects addressed with [`getByName()`](/durable-objects/api/namespace/#getbyname) or [`idFromName()`](/durable-objects/api/namespace/#idfromname), pass the Worker name, Durable Object class name, and object name:
+
+```sh
+cf durable-objects export my-worker ChatRoom lobby
+```
+
+By default, this writes `lobby.sqlite` to the current directory. Open it with any SQLite client:
+
+```sh
+sqlite3 lobby.sqlite ".tables"
+```
+
+Modifying the local `.sqlite` file does not change the live Durable Object.
+
+### Export by unique ID
+
+For objects created with [`newUniqueId()`](/durable-objects/api/namespace/#newuniqueid) (or when you already have the object's 64-character hexadecimal ID), pass `--id` instead of a name:
+
+```sh
+cf durable-objects export my-worker ChatRoom --id 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+```
+
+### Export objects in a jurisdiction
+
+For named objects restricted to a [jurisdiction](/durable-objects/reference/data-location/#restrict-durable-objects-to-a-jurisdiction), pass `--jurisdiction`:
+
+```sh
+cf durable-objects export my-worker ChatRoom lobby --jurisdiction eu
+```
+
+`cf durable-objects export` accepts `--jurisdiction eu`, `--jurisdiction fedramp`, or `--jurisdiction none` (the default). `--jurisdiction` cannot be combined with `--id`, because a Durable Object ID already encodes its jurisdiction.
+
+:::note[Exporting objects in the `us` jurisdiction]
+
+`cf durable-objects export` does not currently accept `--jurisdiction us` for name-based lookup. To export an object in the `us` jurisdiction, pass its existing 64-character hex ID with `--id`, or call the [REST API](#export-with-the-rest-api) with `jurisdiction=us`.
+
+:::
+
+### Target by namespace ID and choose an output path
+
+If a Worker and class match more than one namespace, or you already have the namespace ID, pass `--namespace-id` instead of the Worker and class names. Use `--output` (`-o`) to choose the destination file path, or `--dry-run` to inspect the resolved request without downloading:
+
+```sh
+cf durable-objects export --namespace-id 0123456789abcdef0123456789abcdef lobby --output ./exports/lobby.sqlite
+```
+
+### CLI options
+
+| Option | Description |
+| --- | --- |
+| `<worker> <class>` | Worker name and Durable Object class name. Required unless `--namespace-id` is set. |
+| `<name>` | Exact, case-sensitive object name passed to `getByName()` or `idFromName()`. Required unless `--id` is set. |
+| `--id <hex>` | The object's 64-character hex ID. Mutually exclusive with `<name>` and `--jurisdiction`. |
+| `--jurisdiction <value>` | Jurisdiction for name-based lookup: `eu`, `fedramp`, or `none` (default). |
+| `--namespace-id <id>` | 32-character hex Durable Object namespace ID, replacing `<worker> <class>`. |
+| `--output`, `-o <file>` | Destination path. Defaults to `<name or id>.sqlite` in the current directory (characters outside `A-Z`, `a-z`, `0-9`, `_`, `.`, and `-` are replaced with `_`). |
+| `--dry-run` | Validate arguments and print the API request without executing. |
+
+`--local` is not supported for `cf durable-objects export`.
+
+### Structured result
+
+When the command completes, it writes the file and outputs a structured result with two fields:
+
+```json
+{
+  "file": "lobby.sqlite",
+  "incomplete": false
+}
+```
+
+If reconstruction ended early, `cf` prints a warning to `stderr` and still writes the file with `incomplete: true`. Scripts must check the `incomplete` field explicitly rather than assuming file creation or command completion means a complete export.
+
+## Export with the REST API
+
+You can call the beta export endpoint directly:
+
+```txt
+GET https://api.cloudflare.com/client/v4/accounts/{account_id}/workers/durable_objects/namespaces/{namespace_id}/export
+```
+
+### Query parameters
+
+Pass either `durable_object_id`, or both `durable_object_name` and `jurisdiction`. Unknown or repeated query parameters return HTTP `400`.
+
+| Parameter | Required | Description |
+| --- | --- | --- |
+| `durable_object_id` | Required unless `durable_object_name` is set | The Durable Object's 64-character hex ID. Works for objects in any jurisdiction. |
+| `durable_object_name` | Required unless `durable_object_id` is set | Exact, case-sensitive object name. Must be paired with `jurisdiction`. |
+| `jurisdiction` | Required with `durable_object_name` | Jurisdiction of a named object: `none`, `eu`, `us`, or `fedramp`. Pass `none` for objects without a jurisdiction. |
+
+### Example requests
+
+Export by object name and jurisdiction:
+
+```sh
+curl --fail-with-body -L \
+  -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+  "https://api.cloudflare.com/client/v4/accounts/${ACCOUNT_ID}/workers/durable_objects/namespaces/${NAMESPACE_ID}/export?durable_object_name=lobby&jurisdiction=none" \
+  -o lobby.zip
+```
+
+Export by Durable Object ID:
+
+```sh
+curl --fail-with-body -L \
+  -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+  "https://api.cloudflare.com/client/v4/accounts/${ACCOUNT_ID}/workers/durable_objects/namespaces/${NAMESPACE_ID}/export?durable_object_id=${DURABLE_OBJECT_ID}" \
+  -o object.zip
+```
+
+### Working with the ZIP archive
+
+On HTTP `200`, the API returns `Content-Type: application/zip` and `Content-Disposition: attachment; filename="<durable_object_id>.zip"`. The response streams an uncompressed ZIP64 archive containing:
+
+- `main.sqlite` — the base SQLite database snapshot.
+- `main.sqlite-wal` — committed write-ahead log (WAL) frames replayed after the snapshot.
+- `INCOMPLETE.txt` — present only if log replay stopped early after `main.sqlite` had already started streaming.
+
+:::caution[Keep `main.sqlite` and `main.sqlite-wal` together]
+
+Do not rename the downloaded `.zip` to `.sqlite` or discard `main.sqlite-wal`. Recent committed writes live in the WAL until SQLite checkpoints them into `main.sqlite`.
+
+:::
+
+To unpack the archive and fold the WAL into a single standalone SQLite file locally:
+
+```sh
+unzip lobby.zip -d ./lobby-export
+test ! -f ./lobby-export/INCOMPLETE.txt || echo "Warning: export is incomplete"
+sqlite3 ./lobby-export/main.sqlite "PRAGMA journal_mode = DELETE;"
+```
+
+After `PRAGMA journal_mode = DELETE;` succeeds, `./lobby-export/main.sqlite` is a standalone SQLite database file.
+
+### HTTP status codes
+
+| Status | Meaning |
+| --- | --- |
+| `200` | Streams the ZIP archive (`application/zip`). If an upstream failure interrupts streaming after headers are sent, the connection is reset so clients do not mistake a truncated stream for a complete archive. |
+| `400` | Missing or invalid selector (for example, `durable_object_name` without `jurisdiction`), invalid `jurisdiction`, malformed `namespace_id`, or unknown/repeated query parameter. |
+| `401` / `403` | Missing or insufficient permissions (requires `Editor` access on the implementing Worker), namespace without an owning Worker, account mismatch, or unsupported namespace type (KV-backed or colo-local Durable Object). |
+| `404` | Namespace not found, or the Durable Object has no stored data. Because any name hashes to a valid Durable Object ID, a misspelled `durable_object_name` or wrong `jurisdiction` resolves to an empty object and returns `404`. |
+| `503` | Too many concurrent Durable Object exports are in progress. Exports are rejected rather than queued; retry with backoff. |
+
+## Freshness, completeness, and limitations
+
+### Cold-storage freshness
+
+Exports reconstruct the database from snapshots and uploaded WAL log batches in cold storage. Because writes are acknowledged to callers before cold-storage upload completes:
+
+- **Recent acknowledged writes may be absent** from an export of an active Durable Object. Their absence from the exported file does not mean those writes were lost in the live object.
+- If an active Durable Object session has not yet uploaded any log batch to cold storage, the export reflects the state at the start of that session.
+- **In-memory state is excluded.** Only data persisted through Durable Object storage is included.
+- **No cross-object snapshot consistency.** Exporting multiple Durable Objects produces independent snapshots at different points in time.
+
+### What `incomplete` means
+
+If an error occurs during WAL log replay *after* `main.sqlite` has already started streaming (for example, a single uncommitted transaction whose WAL frames exceed 64 MiB, or a replay error), the exporter ends the WAL at the last readable committed transaction and adds `INCOMPLETE.txt` to the ZIP archive.
+
+- `incomplete: true` (or presence of `INCOMPLETE.txt`): Replay stopped early, so the database reflects an earlier committed state than the target cold-storage history.
+- `incomplete: false` (no `INCOMPLETE.txt`): Replay completed through the selected cold-storage history without hitting an early-error exit. **This does not guarantee that every recently acknowledged write on an active object is included.**
+
+For automated jobs, require `incomplete: false` (and verify ZIP/SQLite integrity) as a baseline check, and apply a separate application-level freshness policy where needed.
+
+### Operational limits and timeouts
+
+- **Concurrency:** Concurrent exports per storage shard are capped (currently 8). Requests beyond the cap return HTTP `503` immediately rather than queuing; implement bounded concurrency and retries with backoff.
+- **Idle timeout:** The stream fails if the client stops reading or no data is produced for 60 seconds. There is no fixed overall transfer duration limit while data continues to stream.
+- **Large single transactions:** An uncommitted transaction whose WAL frames exceed 64 MiB terminates log replay at the previous commit and marks the export incomplete.
+- **Known beta limitation:** If a Durable Object called `storage.deleteAll()` and subsequently wrote new data, log replay across the reset can currently stop early and produce an incomplete export containing the pre-reset state.
+- **No import or restore:** Exporting produces a read-only copy for offline use. To roll back a Durable Object's storage, use [Point-in-time recovery (PITR)](/durable-objects/api/sqlite-storage-api/#pitr-point-in-time-recovery-api).
+
+## Audit logging and data security
+
+Every database export is recorded with [audit logging v1](/fundamentals/account/account-security/review-audit-logs/) under the `DURABLE_OBJECT_DATA_STUDIO` source:
+
+- Each export emits two events: `Data Studio export executed` when the export begins, and `Data Studio export completed` when streaming finishes or fails (with `STATUS_SUCCESS` or `STATUS_FAIL`).
+- Both events include `query_id` to correlate start and completion events, along with `durable_object_id` (and `durable_object_name` and `jurisdiction` when targeted by name).
+
+Because the exported file contains the object's full stored database (including internal tables):
+
+- Never expose administrative API tokens or export endpoints in browser or untrusted client code.
+- Apply access controls, encryption, retention, and regional residency controls to downloaded files and archival buckets independently—exporting a jurisdictional object does not automatically apply jurisdiction restrictions to the local file or destination storage.
+
+## Related resources
+
+- [Archive Durable Object databases to R2](/durable-objects/examples/export-to-r2/)
+- [Data Studio](/durable-objects/observability/data-studio/)
+- [SQLite Storage API and PITR](/durable-objects/api/sqlite-storage-api/)
+- [Durable Objects roles and permissions](/workers/authorization/durable-objects/)
