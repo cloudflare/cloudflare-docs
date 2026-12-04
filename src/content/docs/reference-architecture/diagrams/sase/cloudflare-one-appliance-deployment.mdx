@@ -10,6 +10,13 @@ description: >-
   Learn how to deploy Cloudflare One Appliance and evaluate your various deployment options.
 ---
 
+import ApplianceFullHA from "~/components/react/appliance/ApplianceFullHA";
+import ApplianceLibo from "~/components/react/appliance/ApplianceLibo";
+import ApplianceLocations from "~/components/react/appliance/ApplianceLocations";
+import ApplianceSegmentation from "~/components/react/appliance/ApplianceSegmentation";
+import ApplianceSplitTunnel from "~/components/react/appliance/ApplianceSplitTunnel";
+import ApplianceUplinkHA from "~/components/react/appliance/ApplianceUplinkHA";
+
 ## Introduction
 
 Cloudflare helps organizations transform their networks by providing secure, high-performance connectivity for on-premises networks, virtual cloud networks and access to SaaS applications. As applications migrate to the cloud, [Cloudflare's SASE](https://www.cloudflare.com/zero-trust/) platform enables businesses to replace traditional on-premise solutions, ensuring secure access, low latency, and automated scalability across distributed environments. This approach reduces reliance on legacy hardware, simplifies IT management, and improves user experience for cloud-based services.
@@ -26,20 +33,20 @@ The first decision for a Cloudflare One Appliance deployment is its location in 
   - The transition from MPLS to Internet-based connectivity, where the MPLS router probably does not add any value in the deployment.
   - An Internet-facing CPE reaching, or already having exceeded, its end of life.
   - An Internet-facing CPE that is redundant with Cloudflare One Appliance and can be removed for simplicity's sake.
-
 - **Connector north of the CPE** (Figure 1b): This option might be preferred when the existing CPE is a firewall, and the organization wants to keep it for:
   - Additional LAN protection as a result of a defense-in-depth approach.
   - Advanced segmentation requirements, for example allowing/blocking traffic between segments based on various Layer 3 to Layer 7 rules, since Cloudflare One Appliance supports segmentation only on layers 3 and 4 of the OSI model.
-
 - **Connector south of the CPE** (Figure 1c): Reasons for installing Cloudflare One Appliance south of an existing Internet-facing CPE might be:
   - CPE cannot be replaced because it connects to a broadband service with a presentation (for example RJ-11) or protocol (for example PPPoE) that Cloudflare One Appliance does not support.
   - CPE cannot be replaced because it is part of a fiber service that only works with that specific hardware, such as an ISP-provided ONT (Optical Network Terminal).
   - CPE cannot be replaced (yet) because it is part of an active managed service.
   - CPE cannot be replaced because it is a firewall that the organization wants to keep in place for other reasons (technical or contractual).
 
-![Figure 1: Connector location options: (a) replacing CPE, (b) north of CPE , (c) south of CPE.](~/assets/images/reference-architecture/cloudflare-one-appliance-deployment/figure01.svg "Figure 1. Connector location options: (a) replacing CPE, (b) north of CPE , (c) south of CPE")
+<ApplianceLocations client:visible>
 
-_Note: Labels in this image may reflect a previous product name._
+Figure 1: Cloudflare One Appliance deployment location options — (a) replacing the existing CPE, (b) north of the existing CPE/firewall, and (c) south of the existing CPE/firewall.
+
+</ApplianceLocations>
 
 ## High availability
 
@@ -49,7 +56,11 @@ In Wide Area Network (WAN) environments, where remote offices, data centers, and
 
 Cloudflare One Appliance can use two or more WAN ports for uplinks, and therefore it can connect to multiple different ISPs for circuit resiliency. One option for a basic level of HA is to use a single Cloudflare One Appliance with two uplinks, while traffic can be load-balanced between them (Figure 2 below). This approach could be used for non-critical branches, small offices, and other similar types of locations, or as an intermediate step towards a full HA deployment.
 
-![Figure 2. Uplink high-availability deployment.](~/assets/images/reference-architecture/cloudflare-one-appliance-deployment/figure02.svg "Figure 2. Uplink high-availability deployment.")
+<ApplianceUplinkHA client:visible>
+
+Figure 2: Uplink high-availability deployment with a single Cloudflare One Appliance connected to ISP 1 and ISP 2 over two load-balanced IPsec tunnels.
+
+</ApplianceUplinkHA>
 
 ### Full HA
 
@@ -64,7 +75,11 @@ Cloudflare One Appliance supports two full HA topologies, depending on how the s
 
 #### Full HA with a single ISP per appliance
 
-![Figure 3a. Full HA with dual appliances and a single uplink per appliance.](~/assets/images/reference-architecture/cloudflare-one-appliance-deployment/figure03a.svg "Figure 3a. Full HA with dual appliances and a single uplink per appliance.")
+<ApplianceFullHA client:visible topology="single-isp">
+
+Figure 3a: Full HA with dual Cloudflare One Appliances and a single uplink per appliance (ISP 1 on Appliance 1, ISP 2 on Appliance 2, two IPsec tunnels total, active/passive failover over a shared L2 VLAN switch).
+
+</ApplianceFullHA>
 
 In this topology, each Cloudflare One Appliance connects to a different Internet circuit: for example, the primary appliance connects to ISP 1 and the secondary appliance connects to ISP 2. Each appliance has its own WAN IP address and its own default gateway, so the two circuits do not need to share a subnet or a gateway, and neither ISP needs to support multiple ports on its on-site Network Termination Unit (or its CPE, if there is one present). This makes this topology a good fit for sites where each ISP provides a single hand-off, or where cabling both appliances to both ISPs is not practical.
 
@@ -72,7 +87,11 @@ Each Cloudflare One Appliance automatically creates one IPsec tunnel over its WA
 
 #### Full HA with dual ISPs per appliance
 
-![Figure 3b. Full HA with dual appliances and dual uplinks.](~/assets/images/reference-architecture/cloudflare-one-appliance-deployment/figure03.svg "Figure 3b. Full HA with dual appliances and dual uplinks.")
+<ApplianceFullHA client:visible topology="dual-isp">
+
+Figure 3b: Full HA with dual Cloudflare One Appliances and dual uplinks per appliance (both appliances connect to ISP 1 and ISP 2 for four IPsec tunnels total, load-balanced on the active device).
+
+</ApplianceFullHA>
 
 Each Cloudflare One Appliance connects to the same two ISPs using dual uplinks, and automatically creates one IPsec tunnel per WAN port. This requires each ISP to support multiple ports on their on-site Network Termination Unit (or their CPE, if there is one present). In this HA deployment there are four tunnels in total, two per appliance, while traffic can be load-balanced between the two tunnels on the active device.
 
@@ -91,7 +110,11 @@ The main use case for this type of deployment is based on the fact that many org
 - MPLS service is still in contract, but it is planned to be replaced by Internet connectivity everywhere when the term ends
 - Self-hosted applications might require low latency with agreed SLAs, so a hybrid MPLS/Internet architecture might be required
 
-![Figure 4. Hybrid MPLS/Internet use case.](~/assets/images/reference-architecture/cloudflare-one-appliance-deployment/figure04.svg "Figure 4. Hybrid MPLS/Internet use case.")
+<ApplianceLibo client:visible>
+
+Figure 4: Hybrid MPLS and local Internet breakout (LIBO). Local devices use the MPLS CE router as their default gateway, routing private RFC1918 traffic over MPLS via BGP and forwarding Internet/SaaS traffic via a static default route to the Cloudflare One Appliance.
+
+</ApplianceLibo>
 
 This type of hybrid architecture requires the MPLS Customer Edge router (CE) or some other L3 device in the LAN to route traffic via different interfaces depending on the destination. Traffic flows in this scenario as follows:
 
@@ -105,7 +128,11 @@ All traffic towards internal locations and self-hosted applications follows the 
 
 In some deployments, customers might want to protect only specific protocols using Cloudflare security services such as our [secure web gateway](/cloudflare-one/traffic-controls/), while the rest of the traffic routes through the existing edge device (router or firewall). Figure 5 illustrates such a use case.
 
-![Figure 5. 'Split Tunneling' use case.](~/assets/images/reference-architecture/cloudflare-one-appliance-deployment/figure05.svg "Figure 5. 'Split Tunneling' use case.")
+<ApplianceSplitTunnel client:visible>
+
+Figure 5: Split tunneling with policy-based routing (PBR). The on-premises firewall sends web traffic (TCP 80/443) to Cloudflare via the Cloudflare One Appliance and routes all other traffic directly out through the firewall.
+
+</ApplianceSplitTunnel>
 
 In this example, the organization wants Cloudflare to protect all Internet web traffic (HTTP/HTTPS), while the rest of the traffic flows out via the existing firewall. The latter could be traffic towards existing VPNs, or non-web traffic exiting the site, but protected by the on-premises firewall. This method could take advantage of local device policy-based routing (PBR) capabilities, for example:
 
@@ -120,7 +147,11 @@ As long as PBR capability exists locally, and the ISP provides at least two publ
 
 Another advanced group of use cases that Cloudflare One Appliance can support is local segmentation, and protection of specific local networks. To achieve that, and depending on an organization's current architecture, line of business, security policies, and compliance requirements, Cloudflare One Appliance can be installed in any location south of the site edge device to provide more granular network security, as illustrated in figure 6 and described in the following paragraphs.
 
-![Figure 6. Segmentation-related use cases.](~/assets/images/reference-architecture/cloudflare-one-appliance-deployment/figure06.svg "Figure 6. Segmentation-related use cases.")
+<ApplianceSegmentation client:visible>
+
+Figure 6: Segmentation-related use cases. The Cloudflare One Appliance sits south of the on-premises firewall, tunneling Segment 1 (Subnets A and B) to Cloudflare and Site 2 while isolating Subnet A from Subnet B by default (intra-segment) and blocking inbound WAN traffic from Segment 2 (inter-segment).
+
+</ApplianceSegmentation>
 
 In this example, the Cloudflare One Appliance will create an IPsec tunnel to Cloudflare through the on premises firewall and local Internet connection. Subnet A and B are both connected to the Cloudflare One Appliance, but have no direct connection with each other. This will enable a couple of use cases:
 
