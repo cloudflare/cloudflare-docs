@@ -32,7 +32,7 @@ When a request arrives, AI Gateway:
 2. Evaluates every policy on the gateway against that identity and the model and provider of the request.
 3. Allows the request, blocks it with a `403`, or checks the spend limits that apply. If any applicable limit is used up, AI Gateway rejects the request with a `429`.
 
-If a gateway has no policies, AI Gateway allows all requests. After you add the first policy, AI Gateway rejects any request that does not match at least one policy.
+If a gateway has no enabled policies, AI Gateway allows all requests. After you publish the first policy, AI Gateway rejects any request that does not match at least one policy.
 
 :::caution[Your first policy turns on enforcement]
 
@@ -183,13 +183,16 @@ If a block policy references an identity field that is missing from the request,
 4. Under **Who and what does this policy target?**, select who the policy applies to in **Who**, and the models or providers it covers in **Resources**.
 5. Under **What should happen?**, select an action. For **Allow until capped**, enter an **Amount (USD)** and select a **Time window**.
 6. (Optional) Under **Under what conditions?**, select **Add condition** to add a condition, or write an expression in **Raw CEL**.
-7. Review the summary in **Preview**, then select **Create policy**.
+7. Review the summary in **Preview**, then select **Stage policy**.
+8. Select **Publish changes** to apply your staged changes.
 
 </Steps>
 
 ![Create a policy form with a monthly spend cap of 1,000 US dollars for everyone on all models and providers](~/assets/images/ai-gateway/policies-create-policy.png)
 
-The policy takes effect as soon as you create it. To change a policy, select the edit icon next to it. To remove a policy, select the delete icon.
+A staged policy does not apply to requests until you publish it. You can stage several changes and publish them together, or select **Discard all** to drop them. Published changes can take up to 15 minutes to apply everywhere.
+
+To change a policy, select the edit icon next to it, then select **Stage changes**. Turning a policy on or off is staged the same way. Publish the changes to apply them. To remove a policy, select the delete icon. Deleting a policy applies immediately, without staging.
 
 The following example blocks users in the `contractors` IdP group from all Claude Opus models:
 
@@ -198,6 +201,8 @@ The following example blocks users in the `contractors` IdP group from all Claud
 ## Test policies
 
 Use **Test policies** on the **Policies** tab to check how your policies handle a request before real traffic reaches them. Testing does not send a request to a provider or record any spend.
+
+Testing includes your staged changes, so you can check them before you publish. It always evaluates every policy on the gateway.
 
 <Steps>
 
@@ -277,9 +282,9 @@ You can create and manage policies with the Cloudflare API. All endpoints are sc
 https://api.cloudflare.com/client/v4/accounts/{account_id}/ai-gateway/gateways/{gateway_id}/policies
 ```
 
-Authenticate with an [API token](/fundamentals/api/get-started/create-token/) that has AI Gateway edit permissions.
+Authenticate with an [API token](/fundamentals/api/get-started/create-token/). Listing and reading policies and their usage needs AI Gateway read permissions. Creating, updating, and deleting policies needs AI Gateway edit permissions.
 
-The API does not stage changes. A policy applies to requests as soon as you create or update it. To check how your policies handle a request, use [Test policies](#test-policies) in the dashboard.
+The API applies changes directly. A change can take up to 15 minutes to apply everywhere. To stage and test changes before they apply, use the dashboard. Refer to [Create a policy](#create-a-policy) and [Test policies](#test-policies).
 
 For the full schema of each endpoint, refer to the [API reference](/api/resources/ai_gateway/subresources/policies/).
 
@@ -331,15 +336,22 @@ The following action objects are supported:
 // Block every request except those that match the resource (allowlist)
 { "type": "block", "except": true }
 
-// Spend cap
+// Spend cap that resets on a calendar period
 { "type": "limit", "amount": 1000, "period": "monthly", "technique": "named-interval" }
+
+// Spend cap over a rolling window, in seconds
+{ "type": "limit", "amount": 100, "window": 3600, "technique": "sliding" }
 ```
 
-For a spend cap:
+For a spend cap, `amount` is in US dollars and must be greater than zero. `technique` sets how the cap resets:
 
-- `amount` is in US dollars and must be greater than zero.
-- `period` is `hourly`, `daily`, `weekly`, or `monthly`. Refer to [Action](#action) for when each period resets.
-- `technique` must be `named-interval`.
+| `technique`      | Resets                                                            | Required field                                      |
+| ---------------- | ----------------------------------------------------------------- | --------------------------------------------------- |
+| `named-interval` | At the start of each calendar period. Refer to [Action](#action). | `period`: `hourly`, `daily`, `weekly`, or `monthly` |
+| `fixed`          | Every `window` seconds.                                           | `window`: a whole number of seconds                 |
+| `sliding`        | Continuously. The cap covers the last `window` seconds.           | `window`: a whole number of seconds                 |
+
+The dashboard creates `named-interval` caps. Use the API for `fixed` and `sliding` caps.
 
 ### List policies
 
@@ -397,7 +409,7 @@ The response is paginated. Use the `page` and `per_page` query parameters to req
 	}}
 />
 
-The policy applies to requests as soon as it is created. The response includes the generated `id`:
+The policy can take up to 15 minutes to apply everywhere. The response includes the generated `id`:
 
 ```json
 {
@@ -416,7 +428,7 @@ The policy applies to requests as soon as it is created. The response includes t
 }
 ```
 
-If the condition or actor contains a CEL syntax error, AI Gateway returns a `400` with details about the error.
+If the condition or actor contains a CEL syntax error, AI Gateway returns a `400` with details about the error. A gateway can have up to 100 policies. Creating more returns a `403`.
 
 ### Get a policy
 
@@ -444,7 +456,7 @@ Send only the fields you want to change. Each field you send replaces the stored
 	}}
 />
 
-The change applies to requests as soon as the policy is updated. The response contains the updated policy.
+The change can take up to 15 minutes to apply everywhere. The response contains the updated policy.
 
 To stop a policy from applying to requests without deleting it, set `enabled` to `false`.
 
@@ -466,6 +478,49 @@ The response contains the `id` of the deleted policy:
 	}
 }
 ```
+
+### Get policy usage
+
+To see how much spend and how many requests matched a policy, get its usage:
+
+<CURL
+	url="https://api.cloudflare.com/client/v4/accounts/{account_id}/ai-gateway/gateways/{gateway_id}/policies/{policy_id}/usage"
+	method="GET"
+	headers={{ Authorization: "Bearer $CLOUDFLARE_API_TOKEN" }}
+/>
+
+The response breaks usage down by each value of the policy actor. For an actor of `user:{cf.user.email}`, each user gets an entry:
+
+```json
+{
+	"success": true,
+	"result": {
+		"usage_by_dimension": {
+			"cf.user.email": [
+				{ "value": "alice@example.com", "cost": 12.4, "requests": 310 },
+				{ "value": "bob@example.com", "cost": 3.1, "requests": 92 }
+			]
+		},
+		"total_cost": 15.5,
+		"total_requests": 402,
+		"start": "2026-12-01T00:00:00.000Z",
+		"end": "2026-12-04T18:30:00.000Z"
+	}
+}
+```
+
+Use the optional `start` and `end` query parameters, in ISO 8601 format, to choose a time range of up to 90 days. Without them, the range is the current period of a `named-interval` cap, the last `window` seconds of a `fixed` or `sliding` cap, or the last seven days for other policies.
+
+### Errors
+
+The API returns these errors:
+
+| Status | Code   | When                                                 |
+| ------ | ------ | ---------------------------------------------------- |
+| `400`  | `7001` | A field is invalid. `errors[].path` names the field. |
+| `403`  | `7025` | The gateway already has 100 policies.                |
+| `403`  | `7026` | Policy usage is not available in this environment.   |
+| `404`  | `7002` | The gateway or the policy does not exist.            |
 
 ## Examples
 
@@ -610,7 +665,7 @@ To migrate:
 
 Policies differ from spend limits in the following ways:
 
-- **Calendar windows only.** Policies reset hourly, daily, weekly, or monthly on UTC boundaries. Refer to [Action](#action).
+- **Calendar or rolling windows.** Policies created in the dashboard reset hourly, daily, weekly, or monthly on UTC boundaries. Refer to [Action](#action). With the API, you can also cap spend over a rolling window. Refer to [Action object](#action-object).
 - **No dynamic route fallbacks.** A spend limit on a model inside a [dynamic route](/ai-gateway/features/routing/dynamic-routing/) can make the route fall back to another model. A policy rejects the whole request instead.
 
 ## Limitations
@@ -622,3 +677,4 @@ Policies differ from spend limits in the following ways:
 - **Changes take time to propagate.** A new or updated policy can take up to 15 minutes to apply everywhere.
 - **Failures allow traffic.** If AI Gateway cannot evaluate policies or read current spend, it allows the request. The exception is [IdP groups](#idp-groups): if AI Gateway cannot load a user's groups, it rejects the request with a `503`.
 - **No remaining-budget headers.** Responses do not include headers that report remaining budget.
+- **Up to 100 policies per gateway.** Creating more policies returns a `403`.
