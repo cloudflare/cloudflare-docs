@@ -417,6 +417,8 @@ for (const message of messages) {
 
 Imperative runs without a parent tool call are available as `agentTools.unboundRuns`.
 
+When a page connects, the parent sends it each run again: that it started, the chunks its child stored, and how it ended. This happens after the connection is open. For the runs that are over, one connect is sent at most 5,000 stored chunks in all, newest run first. A run whose chunks do not fit in what is left is shown with its status, summary, and output but without its streamed text and milestones. [Drill in](#drill-in-and-gate-access) to the child to see its whole conversation. A run that is still running is always sent in full.
+
 ## Drill in and gate access
 
 Agents as tools are normal sub-agents. Connect to a retained child through the parent route:
