@@ -21,15 +21,15 @@ test("renders copyable cf onboarding commands directly without a Wrangler/CF swi
 		},
 		ai: {
 			command:
-				'cf ai run @cf/meta/llama-4-scout-17b-16e-instruct --prompt "Write a haiku about lava lamps"',
+				'npx cf ai run @cf/meta/llama-4-scout-17b-16e-instruct --prompt "Write a haiku about lava lamps"',
 			ctaHref: "/workers-ai/models/",
 		},
 		storage: {
-			command: "cf d1 create --name my-database",
+			command: "npx cf d1 create --name my-database",
 			ctaHref: "/d1/get-started/",
 		},
 		media: {
-			command: "cf images create --file ./image.png",
+			command: "npx cf images create --file ./image.png",
 			ctaHref: "/images/get-started/introduction/",
 		},
 	})) {

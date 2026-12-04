@@ -44,7 +44,7 @@ const primitives = [
 		description:
 			"Run AI inference globally with one API call, build agents, and search across your data — no GPUs to manage, no capacity planning.",
 		command:
-			'cf ai run @cf/meta/llama-4-scout-17b-16e-instruct --prompt "Write a haiku about lava lamps"',
+			'npx cf ai run @cf/meta/llama-4-scout-17b-16e-instruct --prompt "Write a haiku about lava lamps"',
 		cta: { label: "Browse available models", href: "/workers-ai/models/" },
 		tags: [
 			{ label: "Workers AI", href: "/workers-ai/" },
@@ -65,7 +65,7 @@ const primitives = [
 		heading: "Make your database feel instant, everywhere",
 		description:
 			"Serverless SQL, globally distributed key-value, and global database acceleration — query directly from Workers with no connection management.",
-		command: "cf d1 create --name my-database",
+		command: "npx cf d1 create --name my-database",
 		cta: { label: "Get started with D1", href: "/d1/get-started/" },
 		tags: [
 			{ label: "R2", href: "/r2/" },
@@ -86,7 +86,7 @@ const primitives = [
 		heading: "Build media pipelines without infrastructure headaches",
 		description:
 			"Cloudflare Images helps teams build scalable, reliable media pipelines to store, optimize, and deliver images.",
-		command: "cf images create --file ./image.png",
+		command: "npx cf images create --file ./image.png",
 		cta: {
 			label: "Get started with Images",
 			href: "/images/get-started/introduction/",
@@ -145,7 +145,7 @@ const primitives = [
 						id={`${sectionId}-cmd-${p.id}`}
 						command={p.command}
 						rounded
-						class="mb-6 max-w-[840px]"
+						class="mb-6 max-w-[880px]"
 					/>
 
 					<div class="flex w-full flex-col items-start gap-4 sm:flex-row sm:items-center sm:gap-6">
