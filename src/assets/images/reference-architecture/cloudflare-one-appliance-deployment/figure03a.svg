@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1696" height="2528" viewBox="0 0 1696 2528" role="img" aria-labelledby="title description">
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="424" height="632" viewBox="0 0 1696 2528" role="img" aria-labelledby="title description">
   <title id="title">Cloudflare active/passive ISP connectivity</title>
   <desc id="description">Two ISP paths connect Cloudflare to a LAN. ISP 1 is the active path and shows bidirectional traffic. ISP 2 is the passive path below the Internet boundary.</desc>
   <defs>
