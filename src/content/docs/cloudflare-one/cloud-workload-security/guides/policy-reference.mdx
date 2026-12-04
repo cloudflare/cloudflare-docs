@@ -9,13 +9,16 @@ sidebar:
   order: 3
 ---
 
-import { DashButton, Steps } from "~/components";
+import { DashButton, Steps, TabItem, Tabs } from "~/components";
 
 Use **Policy reference** resources to share code and data between policies. You need access to manage Cloud Workload Security in your account.
 
 ## Create a Rego module
 
 Rego modules hold reusable library code under `lib.`. Write each policy's `policy.` package and `valid` rule in the policy editor.
+
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
 
 <Steps>
 1. In the Cloudflare dashboard, select your account and go to **Cloud Workload Security** > **Policy reference** > **Rego modules**.
@@ -39,6 +42,36 @@ Rego modules hold reusable library code under `lib.`. Write each policy's `polic
 4. Select **Add Rego module** to save the module.
 </Steps>
 
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Cloud Workload Security Write** permission.
+
+<Steps>
+1. Save the library code to a file:
+
+   ```txt title="bucket-rules.rego"
+   package lib.bucket_rules
+
+   private if {
+     input.http.request.body.enabled == false
+   }
+   ```
+
+2. Create the module with [`cf zero-trust cws rego-modules create`](/cloudflare-one/cloud-workload-security/cli-commands/#cf-zero-trust-cws-rego-modules-create):
+
+   ```sh
+   cf zero-trust cws rego-modules create \
+     --name "bucket-rules" \
+     --rego-source @bucket-rules.rego
+   ```
+
+   CWS derives the package path from the source.
+</Steps>
+
+</TabItem>
+</Tabs>
+
 To call the library from a policy, import it and reference its rule:
 
 ```txt title="Policy source"
@@ -59,6 +92,9 @@ The policy also requires a filter to select the intended operation. Refer to [Co
 
 Metadata stores reusable JSON values. An import path such as `metadata.bucket_rules` exposes the value as `data.metadata.bucket_rules` in Rego.
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
 <Steps>
 1. In the Cloudflare dashboard, go to **Cloud Workload Security** > **Policy reference** > **Rego metadata**.
 
@@ -77,11 +113,42 @@ Metadata stores reusable JSON values. An import path such as `metadata.bucket_ru
 4. Select **Add Rego metadata** to save the value.
 </Steps>
 
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+`cf zero-trust cws rego-metadata create` does not have an option for the JSON data, so pass the whole request in `--body`:
+
+<Steps>
+1. Create a JSON file with the name, import path, and data:
+
+   ```json title="bucket-rules-metadata.json"
+   {
+   	"name": "bucket-rules",
+   	"import_path": "metadata.bucket_rules",
+   	"data": {
+   		"require_private_buckets": true
+   	}
+   }
+   ```
+
+2. Create the metadata with [`cf zero-trust cws rego-metadata create`](/cloudflare-one/cloud-workload-security/cli-commands/#cf-zero-trust-cws-rego-metadata-create):
+
+   ```sh
+   cf zero-trust cws rego-metadata create --body @bucket-rules-metadata.json
+   ```
+</Steps>
+
+</TabItem>
+</Tabs>
+
 For this example, a policy can read `data.metadata.bucket_rules.require_private_buckets`. Update the metadata to change the shared value without editing each policy.
 
 ## Create a tenant structure
 
 Tenant structures describe an AWS or Cloudflare resource hierarchy. An optional **Package path** exposes the hierarchy to Rego, such as `data.tenant.aws.production`.
+
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
 
 <Steps>
 1. In the Cloudflare dashboard, go to **Cloud Workload Security** > **Policy reference** > **Tenant structures**.
@@ -96,6 +163,54 @@ Tenant structures describe an AWS or Cloudflare resource hierarchy. An optional 
 
 5. Select **Add tenant structure** to save the structure and nodes.
 </Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Cloud Workload Security Write** permission.
+
+<Steps>
+1. Create the tenant structure with [`cf zero-trust cws tenant-structures create`](/cloudflare-one/cloud-workload-security/cli-commands/#cf-zero-trust-cws-tenant-structures-create):
+
+   ```sh
+   cf zero-trust cws tenant-structures create \
+     --name "production" \
+     --application aws \
+     --import-path tenant.aws.production
+   ```
+
+   - `--application`: **Application**. `aws` or `cloudflare`. You cannot change it after creation.
+   - `--import-path`: (Optional) **Package path**, in the format `tenant.<APPLICATION>.<NAME>`.
+
+   Note the `id` in the output.
+
+2. Create a JSON file with the nodes. Unlike the dashboard import format, `cf` takes an array, and each node includes its `native_id`:
+
+   ```json title="nodes.json"
+   [
+   	{ "native_id": "r-example", "node_kind": "root", "name": "Example organization" },
+   	{
+   		"native_id": "123456789012",
+   		"node_kind": "account",
+   		"name": "Production account",
+   		"parent": "r-example"
+   	}
+   ]
+   ```
+
+3. Add the nodes with [`cf zero-trust cws tenant-structures nodes bulk-apply`](/cloudflare-one/cloud-workload-security/cli-commands/#cf-zero-trust-cws-tenant-structures-nodes-bulk-apply). Pass empty arrays for `--updates` and `--deletes`:
+
+   ```sh
+   cf zero-trust cws tenant-structures nodes bulk-apply \
+     --structure-id <STRUCTURE_ID> \
+     --creates @nodes.json \
+     --updates '[]' \
+     --deletes '[]'
+   ```
+</Steps>
+
+</TabItem>
+</Tabs>
 
 ### Node import format
 
