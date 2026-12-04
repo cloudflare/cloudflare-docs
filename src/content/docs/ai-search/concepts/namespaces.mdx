@@ -27,10 +27,12 @@ For a step-by-step guide to isolating search per tenant, refer to [Multitenancy]
 
 ## Requirements
 
+The namespace binding requires a compatibility date of `2026-03-27` or later.
+
 <CliVariants>
 <CliVariant cli="wrangler">
 
-The namespace binding requires the following minimum package versions for TypeScript types and local development support.
+It also requires the following minimum package versions for TypeScript types and local development support:
 
 | Package                     | Minimum version |
 | --------------------------- | --------------- |
@@ -40,7 +42,7 @@ The namespace binding requires the following minimum package versions for TypeSc
 </CliVariant>
 <CliVariant cli="cf">
 
-The namespace binding requires a `compatibilityDate` of `2026-03-27` or later. Run `cf workers types` to generate TypeScript types for your bindings. If you install `@cloudflare/workers-types` directly, use version `4.20260304.0` or later.
+Run `cf workers types` to generate TypeScript types for your bindings. If you install `@cloudflare/workers-types` directly, use version `4.20260304.0` or later.
 
 </CliVariant>
 </CliVariants>

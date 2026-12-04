@@ -307,20 +307,28 @@ Once indexed, you can restrict queries to pages in a given section, for example.
 
 ## 5. Run and deploy
 
-<CliVariants>
-<CliVariant cli="wrangler">
+Start a local development server. With remote mode enabled on both bindings, the `/content` endpoint and AI Search run against Cloudflare during local development:
 
-Start a local development server. Because `remote = true` is set on the browser binding, `wrangler dev` runs the `/content` endpoint in remote mode:
-
-```sh
-npx wrangler dev
-```
+<PackageManagers type="exec" pkg="wrangler" args="dev" cfCommand="cf dev" />
 
 Index a page by passing its URL:
+
+<CliVariants>
+<CliVariant cli="wrangler">
 
 ```sh
 curl "http://localhost:8787/?url=https://example.com/"
 ```
+
+</CliVariant>
+<CliVariant cli="cf">
+
+```sh
+curl "http://localhost:5173/?url=https://example.com/"
+```
+
+</CliVariant>
+</CliVariants>
 
 The response contains the item key and its status (`completed` once indexed):
 
@@ -329,6 +337,9 @@ The response contains the item key and its status (`completed` once indexed):
 ```
 
 Then query the indexed content through the same Worker's `/search` endpoint:
+
+<CliVariants>
+<CliVariant cli="wrangler">
 
 ```sh
 curl "http://localhost:8787/search?q=what+is+this+domain+for"
@@ -336,26 +347,6 @@ curl "http://localhost:8787/search?q=what+is+this+domain+for"
 
 </CliVariant>
 <CliVariant cli="cf">
-
-Start a local development server. Because `dev: { remote: true }` is set on the browser binding, `cf dev` runs the `/content` endpoint in remote mode:
-
-```sh
-cf dev
-```
-
-Index a page by passing its URL:
-
-```sh
-curl "http://localhost:5173/?url=https://example.com/"
-```
-
-The response contains the item key and its status (`completed` once indexed):
-
-```json
-{ "key": "example-com.html", "status": "completed" }
-```
-
-Then query the indexed content through the same Worker's `/search` endpoint:
 
 ```sh
 curl "http://localhost:5173/search?q=what+is+this+domain+for"
@@ -377,26 +368,23 @@ curl "http://localhost:5173/search?q=what+is+this+domain+for"
 }
 ```
 
-Log in with your Cloudflare account, then deploy your Worker to make it accessible on the Internet:
+Log in with your Cloudflare account:
 
-<CliVariants>
-<CliVariant cli="wrangler">
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="login"
+	cfCommand="cf auth login"
+/>
 
-```sh
-npx wrangler login
-npx wrangler deploy
-```
+Deploy your Worker to make it accessible on the Internet:
 
-</CliVariant>
-<CliVariant cli="cf">
-
-```sh
-cf auth login
-cf deploy
-```
-
-</CliVariant>
-</CliVariants>
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="deploy"
+	cfCommand="cf deploy"
+/>
 
 ## Next steps
 

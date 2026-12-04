@@ -135,40 +135,29 @@ export default {
 
 ## 4. Run and deploy
 
-<CliVariants>
-<CliVariant cli="wrangler">
+Start a local development server:
 
-Start a local development server, then query it at `http://localhost:8787/?query=your+search+terms`:
+<PackageManagers type="exec" pkg="wrangler" args="dev" cfCommand="cf dev" />
 
-```sh
-npx wrangler dev
-```
+Query the local server at the URL printed in your terminal, for example `http://localhost:8787/?query=your+search+terms` (Wrangler) or `http://localhost:5173/?query=your+search+terms` (`cf`).
 
-Log in with your Cloudflare account, then deploy your Worker to make it accessible on the Internet:
+Log in with your Cloudflare account:
 
-```sh
-npx wrangler login
-npx wrangler deploy
-```
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="login"
+	cfCommand="cf auth login"
+/>
 
-</CliVariant>
-<CliVariant cli="cf">
+Deploy your Worker to make it accessible on the Internet:
 
-Start a local development server, then query it at `http://localhost:5173/?query=your+search+terms`:
-
-```sh
-cf dev
-```
-
-Authenticate with your Cloudflare account, then deploy your Worker to make it accessible on the Internet:
-
-```sh
-cf auth login
-cf deploy
-```
-
-</CliVariant>
-</CliVariants>
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="deploy"
+	cfCommand="cf deploy"
+/>
 
 ## Next steps
 

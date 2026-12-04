@@ -62,16 +62,6 @@ Create a new project named `kb-agent` by running:
 	}}
 />
 
-Go to your application directory:
-
-```sh
-cd kb-agent
-```
-
-This tutorial uses the AI Search and Worker Loader bindings, which require Wrangler v4. If `create-cloudflare` set up your project with an earlier version, upgrade it:
-
-<PackageManagers pkg="wrangler@4" dev />
-
 </CliVariant>
 <CliVariant cli="cf">
 
@@ -81,14 +71,14 @@ Create a new Worker project named `kb-agent` using the [Cloudflare CLI (`cf`)](/
 cf init kb-agent
 ```
 
+</CliVariant>
+</CliVariants>
+
 Go to your application directory:
 
 ```sh
 cd kb-agent
 ```
-
-</CliVariant>
-</CliVariants>
 
 Install the dependencies. The `ai` and `zod` versions are pinned to the ranges the Agents SDK expects as peer dependencies:
 
@@ -115,7 +105,6 @@ export default defineConfig({
 			AI: bindings.ai(),
 			AI_SEARCH: bindings.aiSearchNamespace({
 				namespace: "default",
-				dev: { remote: true },
 			}),
 			LOADER: bindings.workerLoader(),
 			Chat: bindings.durableObject({
@@ -140,7 +129,6 @@ binding = "AI"
 [[ai_search_namespaces]]
 binding = "AI_SEARCH"
 namespace = "default"
-remote = true
 
 [[worker_loaders]]
 binding = "LOADER"
@@ -156,7 +144,7 @@ new_sqlite_classes = ["Chat"]
 
 </WranglerConfig>
 
-AI Search has no local emulator, so the binding talks to the remote service. Because of this, you exercise the agent by deploying it rather than using a local development server. `AIChatAgent` persists messages to SQLite, so `Chat` uses SQLite storage (`exports.durableObject({ storage: "sqlite" })` in `cloudflare.config.ts`, or `new_sqlite_classes` in Wrangler).
+AI Search and Workers AI run remotely rather than in a local emulator, so this tutorial exercises the agent by deploying it rather than running a local development server. `AIChatAgent` persists messages to SQLite, so `Chat` uses SQLite storage (`exports.durableObject({ storage: "sqlite" })` in `cloudflare.config.ts`, or `new_sqlite_classes` in Wrangler).
 
 ## 3. Create the AI Search connector
 

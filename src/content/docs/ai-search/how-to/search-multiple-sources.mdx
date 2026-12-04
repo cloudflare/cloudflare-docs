@@ -219,16 +219,14 @@ If one instance fails, for example because the ID does not exist, the others sti
 
 ## 4. Run it
 
-<CliVariants>
-<CliVariant cli="wrangler">
-
 Start a local development server:
 
-```sh
-npx wrangler dev
-```
+<PackageManagers type="exec" pkg="wrangler" args="dev" cfCommand="cf dev" />
 
 Send a request with a tenant header and a query. The first request takes a moment because it creates and seeds the instances:
+
+<CliVariants>
+<CliVariant cli="wrangler">
 
 ```sh
 curl "http://localhost:8787/?q=support+hours+and+my+plan" -H "x-tenant-id: acme"
@@ -236,14 +234,6 @@ curl "http://localhost:8787/?q=support+hours+and+my+plan" -H "x-tenant-id: acme"
 
 </CliVariant>
 <CliVariant cli="cf">
-
-Start a local development server:
-
-```sh
-cf dev
-```
-
-Send a request with a tenant header and a query. The first request takes a moment because it creates and seeds the instances:
 
 ```sh
 curl "http://localhost:5173/?q=support+hours+and+my+plan" -H "x-tenant-id: acme"
@@ -294,26 +284,23 @@ The response also includes the retrieved `chunks` (each tagged with its `instanc
 
 ## 6. Deploy
 
-Log in with your Cloudflare account, then deploy your Worker:
+Log in with your Cloudflare account:
 
-<CliVariants>
-<CliVariant cli="wrangler">
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="login"
+	cfCommand="cf auth login"
+/>
 
-```sh
-npx wrangler login
-npx wrangler deploy
-```
+Deploy your Worker:
 
-</CliVariant>
-<CliVariant cli="cf">
-
-```sh
-cf auth login
-cf deploy
-```
-
-</CliVariant>
-</CliVariants>
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="deploy"
+	cfCommand="cf deploy"
+/>
 
 ## Next steps
 

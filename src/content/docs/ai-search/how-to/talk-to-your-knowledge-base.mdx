@@ -44,9 +44,6 @@ You also need an AI Search instance that already contains indexed content. This 
 
 ## 1. Create the voice agent
 
-<CliVariants>
-<CliVariant cli="wrangler">
-
 Scaffold a Cloudflare Agents project with the voice starter template, which includes the Durable Object wiring and a React client:
 
 ```sh
@@ -54,21 +51,9 @@ npm create cloudflare@latest voice-knowledge-base -- --template cloudflare/agent
 cd voice-knowledge-base
 ```
 
-</CliVariant>
-<CliVariant cli="cf">
-
-Scaffold a Cloudflare Agents project with the voice starter template, which includes the Durable Object wiring and a React client. This starter template uses Wrangler by default, so pass `--no-deploy` and run [`cf migrate`](/cf/wrangler/migrate/) to convert the project to `cloudflare.config.ts`:
-
-```sh
-npm create cloudflare@latest voice-knowledge-base -- --template cloudflare/agents-starter --no-deploy
-cd voice-knowledge-base
-cf migrate
-```
-
-`cf migrate` reports that Wrangler Durable Object `migrations` require manual review. Update the generated `cloudflare.config.ts` in the next step to declare `exports.durableObject({ storage: "sqlite" })` and add the AI Search binding while keeping the starter's existing settings.
-
-</CliVariant>
-</CliVariants>
+:::note
+The `cloudflare/agents-starter` template generates a Wrangler configuration by default. If you use the Cloudflare CLI (`cf`), refer to [Migrate a Wrangler project](/cf/wrangler/migrate/) to convert the project to `cloudflare.config.ts`.
+:::
 
 Voice ships in the `agents` package. Update it to the latest version:
 
