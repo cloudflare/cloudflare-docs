@@ -504,7 +504,7 @@ curl -s -o /dev/null -w "HTTP %{http_code}\n" -X POST "$URL" \
 HTTP 202
 ```
 
-Shortly after, the consumer drains the queue and creates the instance. List instances for the Workflow (with Wrangler, add `--local` when running against `wrangler dev`; with `cf`, these commands target your deployed Worker, and during `cf dev` you can inspect local instances in [Local Explorer](/workflows/build/local-development/#local-explorer) at `/cdn-cgi/local/explorer`):
+Shortly after, the consumer drains the queue and creates the instance. With `cf`, the following commands target your deployed Worker and print JSON instead of the Wrangler output shown in this section. During `cf dev`, you can inspect local instances in [Local Explorer](/workflows/build/local-development/#local-explorer) at `/cdn-cgi/local/explorer`. List instances for the Workflow (with Wrangler, add `--local` when running against `wrangler dev`):
 
 <PackageManagers
 	type="exec"

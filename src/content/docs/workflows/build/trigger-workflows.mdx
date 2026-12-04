@@ -375,7 +375,7 @@ During `cf dev`, terminate local Workflow instances in [Local Explorer](/workflo
 
 :::note
 
-`cf workflows instances terminate` currently requires `--status terminate` alongside the command.
+Pass `--status terminate` with `cf workflows instances terminate`. The `--status` value, not the subcommand, selects the action. The command asks you to confirm before it sends the request. In a script or other non-interactive shell, add `--force` to confirm.
 
 :::
 

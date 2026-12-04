@@ -18,7 +18,7 @@ import {
 <Tabs syncKey="cli">
 <TabItem label="Cloudflare CLI (cf)">
 
-Workflows commands in the [Cloudflare CLI (`cf`)](/cf/) manage deployed Workflows and their instances from the command line. Pass an explicit instance ID (from `cf workflows instances list --workflow-name <WORKFLOW_NAME>`) to instance commands. `cf workflows instances pause`, `resume`, `terminate`, and `restart` currently also require passing `--status` (for example, `--status terminate`). To inspect or manage local Workflow instances during `cf dev`, use [Local Explorer](/workflows/build/local-development/#local-explorer).
+Workflows commands in the [Cloudflare CLI (`cf`)](/cf/) manage deployed Workflows and their instances from the command line. Pass an explicit instance ID (from `cf workflows instances list --workflow-name <WORKFLOW_NAME>`) to instance commands. For `cf workflows instances pause`, `resume`, `terminate`, and `restart`, also pass `--status` with the value that matches the subcommand (for example, `cf workflows instances pause <INSTANCE_ID> --workflow-name <WORKFLOW_NAME> --status pause`). The `--status` value, not the subcommand, selects the action. To inspect or manage local Workflow instances during `cf dev`, use [Local Explorer](/workflows/build/local-development/#local-explorer).
 
 <CfNamespace namespace="workflows" />
 
