@@ -4,7 +4,6 @@ description: Download a SQLite-backed Durable Object's stored database as a stan
 pcx_content_type: how-to
 sidebar:
   order: 8
-  badge: Beta
 products:
   - durable-objects
 ---
@@ -34,7 +33,7 @@ SQLite-backed Durable Objects that also use the [key-value Storage API](/durable
 ## Prerequisites and permissions
 
 - **Permissions:** You need at least `Editor` access to the Worker that implements the Durable Object (the same requirement as [Data Studio](/durable-objects/observability/data-studio/)). Refer to [Durable Objects roles and permissions](/workers/authorization/durable-objects/).
-- **CLI version:** To use `cf durable-objects export`, install [Cloudflare CLI](/cf/) (`cf`) `1.0.0-rc.8` or later. You can also call the beta REST API endpoint directly with any HTTP client.
+- **CLI version:** To use `cf durable-objects export`, install [Cloudflare CLI](/cf/) (`cf`) `1.0.0-rc.8` or later. You can also call the REST API endpoint directly with any HTTP client.
 
 ## Export with the Cloudflare CLI
 
@@ -72,13 +71,7 @@ For named objects restricted to a [jurisdiction](/durable-objects/reference/data
 cf durable-objects export my-worker ChatRoom lobby --jurisdiction eu
 ```
 
-`cf durable-objects export` accepts `--jurisdiction eu`, `--jurisdiction fedramp`, or `--jurisdiction none` (the default). `--jurisdiction` cannot be combined with `--id`, because a Durable Object ID already encodes its jurisdiction.
-
-:::note[Exporting objects in the `us` jurisdiction]
-
-`cf durable-objects export` does not currently accept `--jurisdiction us` for name-based lookup. To export an object in the `us` jurisdiction, pass its existing 64-character hex ID with `--id`, or call the [REST API](#export-with-the-rest-api) with `jurisdiction=us`.
-
-:::
+`cf durable-objects export` accepts `--jurisdiction eu`, `--jurisdiction us`, `--jurisdiction fedramp`, or `--jurisdiction none` (the default). `--jurisdiction` cannot be combined with `--id`, because a Durable Object ID already encodes its jurisdiction.
 
 ### Target by namespace ID and choose an output path
 
@@ -95,7 +88,7 @@ cf durable-objects export --namespace-id 0123456789abcdef0123456789abcdef lobby 
 | `<worker> <class>` | Worker name and Durable Object class name. Required unless `--namespace-id` is set. |
 | `<name>` | Exact, case-sensitive object name passed to `getByName()` or `idFromName()`. Required unless `--id` is set. |
 | `--id <hex>` | The object's 64-character hex ID. Mutually exclusive with `<name>` and `--jurisdiction`. |
-| `--jurisdiction <value>` | Jurisdiction for name-based lookup: `eu`, `fedramp`, or `none` (default). |
+| `--jurisdiction <value>` | Jurisdiction for name-based lookup: `eu`, `us`, `fedramp`, or `none` (default). |
 | `--namespace-id <id>` | 32-character hex Durable Object namespace ID, replacing `<worker> <class>`. |
 | `--output`, `-o <file>` | Destination path. Defaults to `<name or id>.sqlite` in the current directory (characters outside `A-Z`, `a-z`, `0-9`, `_`, `.`, and `-` are replaced with `_`). |
 | `--dry-run` | Validate arguments and print the API request without executing. |
@@ -117,7 +110,7 @@ If reconstruction ended early, `cf` prints a warning to `stderr` and still write
 
 ## Export with the REST API
 
-You can call the beta export endpoint directly:
+You can call the export endpoint directly:
 
 ```txt
 GET https://api.cloudflare.com/client/v4/accounts/{account_id}/workers/durable_objects/namespaces/{namespace_id}/export
@@ -212,7 +205,7 @@ For automated jobs, require `incomplete: false` (and verify ZIP/SQLite integrity
 - **Concurrency:** Concurrent exports per storage shard are capped (currently 8). Requests beyond the cap return HTTP `503` immediately rather than queuing; implement bounded concurrency and retries with backoff.
 - **Idle timeout:** The stream fails if the client stops reading or no data is produced for 60 seconds. There is no fixed overall transfer duration limit while data continues to stream.
 - **Large single transactions:** An uncommitted transaction whose WAL frames exceed 64 MiB terminates log replay at the previous commit and marks the export incomplete.
-- **Known beta limitation:** If a Durable Object called `storage.deleteAll()` and subsequently wrote new data, log replay across the reset can currently stop early and produce an incomplete export containing the pre-reset state.
+- **Known limitation:** If a Durable Object called `storage.deleteAll()` and subsequently wrote new data, log replay across the reset can currently stop early and produce an incomplete export containing the pre-reset state.
 - **No import or restore:** Exporting produces a read-only copy for offline use. To roll back a Durable Object's storage, use [Point-in-time recovery (PITR)](/durable-objects/api/sqlite-storage-api/#pitr-point-in-time-recovery-api).
 
 ## Audit logging and data security
