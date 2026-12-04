@@ -81,7 +81,7 @@ Open a terminal window and run `cf init` to create your Worker project:
 cf init rag-ai-tutorial
 ```
 
-`cf init` prompts for your package manager, creates the project in `rag-ai-tutorial`, installs dependencies, and generates types for your bindings.
+`cf init` prompts for your package manager, creates the project in `rag-ai-tutorial`, installs dependencies, and generates types for your bindings. In the following steps, add Worker code to `src/index.ts` (the TypeScript entrypoint created by `cf init`) where `src/index.js` is referenced.
 
 <Details header="What files did cf init create?">
 
@@ -107,15 +107,15 @@ cd rag-ai-tutorial
 <CliVariants>
 <CliVariant cli="wrangler">
 
-The Workers command-line interface, [Wrangler](/workers/wrangler/install-and-update/), allows you to [create](/workers/wrangler/commands/general/#init), [test](/workers/wrangler/commands/general/#dev), and [deploy](/workers/wrangler/commands/general/#deploy) your Workers projects. C3 installs Wrangler in projects by default.
+The Workers command-line interface, [Wrangler](/workers/wrangler/install-and-update/), allows you to [create](/workers/wrangler/commands/general/#init), [test](/workers/wrangler/commands/general/#dev), and [deploy](/workers/wrangler/commands/general/#deploy) your Workers projects. C3 will install Wrangler in projects by default.
 
-After you have created your first Worker, run [`wrangler dev`](/workers/wrangler/commands/general/#dev) in the project directory to start a local development server:
+After you have created your first Worker, run the [`wrangler dev`](/workers/wrangler/commands/general/#dev) command in the project directory to start a local server for developing your Worker. This will allow you to test your Worker locally during development.
 
 ```sh
 npx wrangler dev
 ```
 
-You can now go to `http://localhost:8787` to see your Worker running. Any changes you make to your code will trigger a rebuild, and reloading the page will show the up-to-date output of your Worker.
+You will now be able to go to [http://localhost:8787](http://localhost:8787) to see your Worker running. Any changes you make to your code will trigger a rebuild, and reloading the page will show you the up-to-date output of your Worker.
 
 </CliVariant>
 <CliVariant cli="cf">
@@ -135,7 +135,7 @@ Open `http://localhost:5173` in your browser to see your Worker running. Changes
 
 ## 3. Adding the AI binding
 
-To begin using Cloudflare's AI products, add the `AI` binding to your Worker configuration file as a [remote binding](/workers/local-development/#remote-bindings). This sets up a binding to Cloudflare's AI models in your code that you can use to interact with the available AI models on the platform.
+To begin using Cloudflare's AI products, add the `AI` binding to your Worker configuration file as a [remote binding](/workers/local-development/#remote-bindings). This will set up a binding to Cloudflare's AI models in your code that you can use to interact with the available AI models on the platform.
 
 <CliVariants>
 <CliVariant cli="wrangler">
@@ -189,7 +189,7 @@ export default defineConfig({
 
 </WranglerConfig>
 
-Now, find your Worker entrypoint (`src/index.ts` or `src/index.js`). Inside the `fetch` handler, you can query the `AI` binding:
+Now, find the `src/index.js` file. Inside the `fetch` handler, you can query the `AI` binding:
 
 ```js
 export default {
@@ -283,7 +283,7 @@ Create a new D1 database:
 	cfCommand="cf d1 create --name database"
 />
 
-Then, add the database details returned by the command to your Worker configuration file (replacing `<DATABASE_ID>` with the UUID from the output):
+Then, add the D1 binding to your Worker configuration file:
 
 <WranglerConfig
 	cfConfig={`import { bindings, defineConfig } from "cf/config";
@@ -297,7 +297,7 @@ export default defineConfig({
 		env: {
 			AI: bindings.ai({ dev: { remote: true } }),
 			VECTOR_INDEX: bindings.vectorize({ name: "vector-index" }),
-			DB: bindings.d1({ id: "<DATABASE_ID>", name: "database" }),
+			DB: bindings.d1({ name: "database" }),
 		},
 	},
 });`}
@@ -310,7 +310,7 @@ export default defineConfig({
 		{
 			"binding": "DB", // available in your Worker on env.DB
 			"database_name": "database",
-			"database_id": "<DATABASE_ID>" // replace this with a real database_id (UUID)
+			"database_id": "abc-def-geh" // replace this with a real database_id (UUID)
 		}
 	]
 }
@@ -318,18 +318,16 @@ export default defineConfig({
 
 </WranglerConfig>
 
-In this application, we will create a `notes` table in D1, which allows us to store notes and later retrieve them in Vectorize.
-
 <CliVariants>
 <CliVariant cli="wrangler">
 
-To create this table, run a SQL command using `wrangler d1 execute`:
+In this application, we'll create a `notes` table in D1, which will allow us to store notes and later retrieve them in Vectorize. To create this table, run a SQL command using `wrangler d1 execute`:
 
 ```sh
 npx wrangler d1 execute database --remote --command "CREATE TABLE IF NOT EXISTS notes (id INTEGER PRIMARY KEY, text TEXT NOT NULL)"
 ```
 
-Now, add a new note to your database:
+Now, we can add a new note to our database using `wrangler d1 execute`:
 
 ```sh
 npx wrangler d1 execute database --remote --command "INSERT INTO notes (text) VALUES ('The best pizza topping is pepperoni')"
@@ -338,7 +336,7 @@ npx wrangler d1 execute database --remote --command "INSERT INTO notes (text) VA
 </CliVariant>
 <CliVariant cli="cf">
 
-`cf d1 query` executes against the remote D1 database by default. Replace `<DATABASE_ID>` with the UUID returned by `cf d1 create` and create the `notes` table:
+In this application, create a `notes` table in D1 so you can store notes and later retrieve them in Vectorize. `cf d1 query` executes against the remote D1 database by default. Replace `<DATABASE_ID>` with the UUID returned by `cf d1 create`:
 
 ```sh
 cf d1 query <DATABASE_ID> --sql "CREATE TABLE IF NOT EXISTS notes (id INTEGER PRIMARY KEY, text TEXT NOT NULL)"
@@ -355,7 +353,7 @@ cf d1 query <DATABASE_ID> --sql "INSERT INTO notes (text) VALUES ('The best pizz
 
 ## 5. Creating a workflow
 
-Before we begin creating notes, we will introduce a [Cloudflare Workflow](/workflows/). This allows us to define a durable workflow that can execute all the steps of the RAG process.
+Before we begin creating notes, we will introduce a [Cloudflare Workflow](/workflows). This will allow us to define a durable workflow that can safely and robustly execute all the steps of the RAG process.
 
 To begin, declare and bind the Workflow in your Worker configuration file:
 
@@ -374,7 +372,7 @@ export default defineConfig({
 		env: {
 			AI: bindings.ai({ dev: { remote: true } }),
 			VECTOR_INDEX: bindings.vectorize({ name: "vector-index" }),
-			DB: bindings.d1({ id: "<DATABASE_ID>", name: "database" }),
+			DB: bindings.d1({ name: "database" }),
 			RAG_WORKFLOW: bindings.workflow({
 				name: "rag",
 				worker: "rag-ai-tutorial",
@@ -400,7 +398,7 @@ export default defineConfig({
 
 </WranglerConfig>
 
-In your Worker entrypoint (`src/index.ts` or `src/index.js`), add a new class called `RAGWorkflow` that extends `WorkflowEntrypoint`:
+In `src/index.js`, add a new class called `RAGWorkflow` that extends `WorkflowEntrypoint`:
 
 ```js
 import { WorkflowEntrypoint } from "cloudflare:workers";
@@ -428,7 +426,7 @@ To expand on your Workers function in order to handle multiple routes, we will a
 
 <PackageManagers pkg="hono" />
 
-Then, import `hono` into your Worker entrypoint (`src/index.ts` or `src/index.js`). You should also update the `fetch` handler to use `hono`:
+Then, import `hono` into your `src/index.js` file. You should also update the `fetch` handler to use `hono`:
 
 ```js
 import { Hono } from "hono";
@@ -591,7 +589,7 @@ To begin, install the `@anthropic-ai/sdk` package:
 
 <PackageManagers pkg="@anthropic-ai/sdk" />
 
-In your Worker entrypoint (`src/index.ts` or `src/index.js`), you can update the `GET /` route to check for the `ANTHROPIC_API_KEY` environment variable. If it is set, we can generate text using the Anthropic SDK. If it is not set, we'll fall back to the existing Workers AI code:
+In `src/index.js`, you can update the `GET /` route to check for the `ANTHROPIC_API_KEY` environment variable. If it is set, we can generate text using the Anthropic SDK. If it is not set, we'll fall back to the existing Workers AI code:
 
 ```js
 import Anthropic from '@anthropic-ai/sdk';
@@ -648,10 +646,10 @@ app.get('/', async (c) => {
 })
 ```
 
-Finally, set the `ANTHROPIC_API_KEY` secret in your Workers application:
-
 <CliVariants>
 <CliVariant cli="wrangler">
+
+Finally, you'll need to set the `ANTHROPIC_API_KEY` environment variable in your Workers application. You can do this by using `wrangler secret put`:
 
 ```sh
 npx wrangler secret put ANTHROPIC_API_KEY
@@ -660,34 +658,23 @@ npx wrangler secret put ANTHROPIC_API_KEY
 </CliVariant>
 <CliVariant cli="cf">
 
-Declare `ANTHROPIC_API_KEY: bindings.secret()` in `worker.env` in `cloudflare.config.ts`:
+Finally, add `ANTHROPIC_API_KEY: bindings.secret()` to `worker.env` in `cloudflare.config.ts`:
 
 ```ts title="cloudflare.config.ts"
 env: {
-	AI: bindings.ai({ dev: { remote: true } }),
-	VECTOR_INDEX: bindings.vectorize({ name: "vector-index" }),
-	DB: bindings.d1({ id: "<DATABASE_ID>", name: "database" }),
-	RAG_WORKFLOW: bindings.workflow({
-		name: "rag",
-		worker: "rag-ai-tutorial",
-		exportName: "RAGWorkflow",
-	}),
+	// ... existing bindings
 	ANTHROPIC_API_KEY: bindings.secret(),
 }
 ```
 
-Store `ANTHROPIC_API_KEY="<YOUR_API_KEY>"` in an uncommitted `.dev.vars` file for local development, and upload it when deploying with `cf deploy --secrets-file .dev.vars`. To update the secret on an already-deployed Worker, you can also run:
-
-```sh
-cf workers secrets update ANTHROPIC_API_KEY --worker rag-ai-tutorial --type secret_text --text "<YOUR_API_KEY>"
-```
+Store `ANTHROPIC_API_KEY="<YOUR_API_KEY>"` in an uncommitted `.dev.vars` file so `cf dev` loads it locally, and pass `--secrets-file .dev.vars` when deploying in [Step 11](#11-deploy-your-project). For more information, refer to [Local variables and secrets](/cf/projects/#local-variables-and-secrets) and [Deploy](/cf/projects/#deploy).
 
 </CliVariant>
 </CliVariants>
 
 ## 9. Deleting notes and vectors
 
-If you no longer need a note, you can delete it from the database. Any time that you delete a note, you will also need to delete the corresponding vector from Vectorize. You can implement this by building a `DELETE /notes/:id` route in your Worker entrypoint (`src/index.ts` or `src/index.js`):
+If you no longer need a note, you can delete it from the database. Any time that you delete a note, you will also need to delete the corresponding vector from Vectorize. You can implement this by building a `DELETE /notes/:id` route in your `src/index.js` file:
 
 ```js
 app.delete("/notes/:id", async (c) => {
@@ -788,14 +775,32 @@ Now, when large pieces of text are submitted to the `/notes` endpoint, they will
 
 ## 11. Deploy your project
 
+<CliVariants>
+<CliVariant cli="wrangler">
+
+If you did not deploy your Worker during [step 1](/workers/get-started/guide/#1-create-a-new-worker-project), deploy your Worker via Wrangler, to a `*.workers.dev` subdomain, or a [Custom Domain](/workers/configuration/routing/custom-domains/), if you have one configured. If you have not configured any subdomain or domain, Wrangler will prompt you during the publish process to set one up.
+
+```sh
+npx wrangler deploy
+```
+
+</CliVariant>
+<CliVariant cli="cf">
+
 Deploy your Worker to a `*.workers.dev` subdomain, or to a [Custom Domain](/workers/configuration/routing/custom-domains/) if you have one configured:
 
-<PackageManagers
-	type="exec"
-	pkg="wrangler"
-	args="deploy"
-	cfCommand="cf deploy"
-/>
+```sh
+cf deploy
+```
+
+If you added `ANTHROPIC_API_KEY` in [Step 8](#8-adding-anthropic-claude-model-optional), pass `--secrets-file .dev.vars` to upload the secret with your deployment:
+
+```sh
+cf deploy --secrets-file .dev.vars
+```
+
+</CliVariant>
+</CliVariants>
 
 Preview your Worker at `<YOUR_WORKER>.<YOUR_SUBDOMAIN>.workers.dev`.
 
@@ -812,7 +817,7 @@ A full version of this codebase is available on GitHub. It includes a frontend U
 To do more:
 
 - Explore the reference diagram for a [Retrieval Augmented Generation (RAG) Architecture](/reference-architecture/diagrams/ai/ai-rag/).
-- Review Cloudflare's [AI documentation](/workers-ai/).
+- Review Cloudflare's [AI documentation](/workers-ai).
 - Review [Tutorials](/workers/tutorials/) to build projects on Workers.
 - Explore [Examples](/workers/examples/) to experiment with copy and paste Worker code.
 - Understand how Workers works in [Reference](/workers/reference/).

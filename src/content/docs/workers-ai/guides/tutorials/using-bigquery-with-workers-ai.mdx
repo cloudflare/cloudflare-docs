@@ -52,11 +52,11 @@ export default {
 
 If the Worker project has successfully been created, you should also be able to run `npx wrangler dev` in a console to run the Worker locally:
 
-```txt output
+```sh
 [wrangler:inf] Ready on http://localhost:8787
 ```
 
-Open a browser tab at `http://localhost:8787/` to see your Worker running. Note that the port `8787` may be different in your environment.
+Open a browser tab at `http://localhost:8787/` to see your deployed Worker. Please note that the port `8787` may be a different one in your case.
 
 </CliVariant>
 <CliVariant cli="cf">
@@ -72,9 +72,9 @@ Open a browser tab at `http://localhost:5173/` to see your Worker running.
 </CliVariant>
 </CliVariants>
 
-You should see `Hello World!` in your browser:
+You should be seeing `Hello World!` in your browser:
 
-```txt output
+```sh
 Hello World!
 ```
 
@@ -109,13 +109,13 @@ Instead of storing this information in plain text in the Worker, you will use [S
 <CliVariants>
 <CliVariant cli="wrangler">
 
-Import the four values from the JSON file into Secrets, starting with the field called `client_email`, which we will call `BQ_CLIENT_EMAIL` (you can use another variable name):
+Import those three values from the JSON file into Secrets, starting with the field from the JSON key file called `client_email`, which we will now call `BQ_CLIENT_EMAIL` (you can use another variable name):
 
 ```sh
 npx wrangler secret put BQ_CLIENT_EMAIL
 ```
 
-You will be asked to enter a secret value, which is the value of the `client_email` field in the JSON key file.
+You will be asked to enter a secret value, which will be the value of the field `client_email` in the JSON key file.
 
 :::note
 
@@ -123,13 +123,13 @@ Do not include any double quotes in the secret that you store, as it will alread
 
 :::
 
-If the secret was uploaded successfully, the following message is displayed:
+If the secret was uploaded successfully, the following message will be displayed:
 
-```txt output
+```sh
 ✨ Success! Uploaded secret BQ_CLIENT_EMAIL
 ```
 
-Now import the secrets for the three remaining fields — `private_key`, `private_key_id`, and `project_id` — as `BQ_PRIVATE_KEY`, `BQ_PRIVATE_KEY_ID`, and `BQ_PROJECT_ID` respectively:
+Now import the secrets for the three remaining fields; `private_key`, `private_key_id`, and `project_id` as `BQ_PRIVATE_KEY`, `BQ_PRIVATE_KEY_ID`, and `BQ_PROJECT_ID` respectively:
 
 ```sh
 npx wrangler secret put BQ_PRIVATE_KEY
@@ -143,7 +143,35 @@ npx wrangler secret put BQ_PRIVATE_KEY_ID
 npx wrangler secret put BQ_PROJECT_ID
 ```
 
-[Secrets](/workers/configuration/secrets/) are only made available to Workers once they are deployed. To make them available during local development, [create a `.dev.vars`](/workers/configuration/secrets/#local-development-with-secrets) file to locally store these credentials and reference them as environment variables:
+At this point, you have successfully imported three fields from the JSON key file downloaded from Google Cloud Platform into Cloudflare Secrets to be used in a Worker.
+
+[Secrets](/workers/configuration/secrets/) are only made available to Workers once they are deployed. To make them available during development, [create a `.dev.vars`](/workers/configuration/secrets/#local-development-with-secrets) file to locally store these credentials and reference them as environment variables.
+
+</CliVariant>
+<CliVariant cli="cf">
+
+Declare the four secrets in `worker.env` in `cloudflare.config.ts` so `cf dev` exposes them on `env`:
+
+```ts title="cloudflare.config.ts"
+export default defineConfig({
+	worker: {
+		// ... existing worker configuration
+		env: {
+			BQ_CLIENT_EMAIL: bindings.secret(),
+			BQ_PRIVATE_KEY: bindings.secret(),
+			BQ_PRIVATE_KEY_ID: bindings.secret(),
+			BQ_PROJECT_ID: bindings.secret(),
+		},
+	},
+});
+```
+
+Create a `.dev.vars` file in the project root with the four values from your GCP JSON key file. `cf dev` loads `.dev.vars` automatically during local development, and you can pass the same file to `cf deploy --secrets-file .dev.vars` when deploying.
+
+</CliVariant>
+</CliVariants>
+
+Your `.dev.vars` file should look like the following:
 
 ```txt title=".dev.vars"
 BQ_CLIENT_EMAIL="<your_service_account_id>@<your_project_id>.iam.gserviceaccount.com"
@@ -152,9 +180,9 @@ BQ_PRIVATE_KEY_ID="<your_private_key_id>"
 BQ_PROJECT_ID="<your_project_id>"
 ```
 
-Make sure to include `.dev.vars` in your project `.gitignore` file to prevent your credentials from being uploaded to a repository when using version control.
+Make sure to include `.dev.vars` in your project `.gitignore` file to prevent your credentials being uploaded to a repository when using version control.
 
-Check the secrets are loaded correctly in `src/index.js` by logging their values to the console:
+Check the secrets are loaded correctly in `src/index.js` by logging their values into a console output, as follows:
 
 ```javascript
 export default {
@@ -168,9 +196,12 @@ export default {
 };
 ```
 
-Restart the Worker and run `npx wrangler dev`. The server lists the newly added variables:
+<CliVariants>
+<CliVariant cli="wrangler">
 
-```txt output
+Restart the Worker and run `npx wrangler dev`. You should see that the server now mentions the newly added variables:
+
+```
 Using vars defined in .dev.vars
 Your worker has access to the following bindings:
 - Vars:
@@ -181,56 +212,10 @@ Your worker has access to the following bindings:
 [wrangler:inf] Ready on http://localhost:8787
 ```
 
-If you open `http://localhost:8787` in your browser, you will see the values of the variables show up in the console where `npx wrangler dev` is running, while still seeing only `Hello World!` in the browser window.
+If you open `http://localhost:8787` in your browser, you should see the values of the variables show up in your console where the `npx wrangler dev` command is running, while still seeing only the `Hello World!` text in the browser window.
 
 </CliVariant>
 <CliVariant cli="cf">
-
-Declare the four secrets in `cloudflare.config.ts` using `bindings.secret()` so `cf dev` exposes them on `env` and generates types for them:
-
-```ts title="cloudflare.config.ts"
-import { bindings, defineConfig } from "cf/config";
-import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
-
-export default defineConfig({
-	worker: {
-		name: "bigquery-workers-ai",
-		entrypoint,
-		compatibilityDate: "<COMPATIBILITY_DATE>",
-		env: {
-			BQ_CLIENT_EMAIL: bindings.secret(),
-			BQ_PRIVATE_KEY: bindings.secret(),
-			BQ_PRIVATE_KEY_ID: bindings.secret(),
-			BQ_PROJECT_ID: bindings.secret(),
-		},
-	},
-});
-```
-
-Create a `.dev.vars` file in the project root with the four values from your GCP JSON key file. `cf dev` loads `.dev.vars` automatically for local development, and you can pass the same file to `cf deploy --secrets-file .dev.vars` when deploying:
-
-```txt title=".dev.vars"
-BQ_CLIENT_EMAIL="<your_service_account_id>@<your_project_id>.iam.gserviceaccount.com"
-BQ_PRIVATE_KEY="-----BEGIN PRIVATE KEY-----<content_of_your_private_key>-----END PRIVATE KEY-----\n"
-BQ_PRIVATE_KEY_ID="<your_private_key_id>"
-BQ_PROJECT_ID="<your_project_id>"
-```
-
-Make sure `.dev.vars` is listed in your `.gitignore` file so your credentials are not committed to version control.
-
-Check the secrets are loaded correctly in `src/index.ts` by logging their values to the console:
-
-```ts title="src/index.ts"
-export default {
-	async fetch(request, env, ctx) {
-		console.log("BQ_CLIENT_EMAIL: ", env.BQ_CLIENT_EMAIL);
-		console.log("BQ_PRIVATE_KEY: ", env.BQ_PRIVATE_KEY);
-		console.log("BQ_PRIVATE_KEY_ID: ", env.BQ_PRIVATE_KEY_ID);
-		console.log("BQ_PROJECT_ID: ", env.BQ_PROJECT_ID);
-		return new Response("Hello World!");
-	},
-} satisfies ExportedHandler<Env>;
-```
 
 Restart the local server with `cf dev` and open `http://localhost:5173/` in your browser. The secret values print in your terminal while the browser displays `Hello World!`.
 
@@ -243,31 +228,9 @@ You now have access to the GCP credentials from a Worker. Next, you will install
 
 To interact with BigQuery's REST API, you will need to generate a [JSON Web Token](https://jwt.io/introduction) to authenticate your requests using the credentials that you have loaded into Worker secrets in the previous step.
 
-For this tutorial, you will be using the [jose](https://www.npmjs.com/package/jose?activeTab=readme) library for JWT-related operations. Install it by running the following command:
+For this tutorial, you will be using the [jose](https://www.npmjs.com/package/jose?activeTab=readme) library for JWT-related operations. Install it by running the following command in a console:
 
 <PackageManagers pkg="jose" />
-
-<CliVariants>
-<CliVariant cli="wrangler">
-
-To verify that the installation succeeded, you can run `npm list`, which lists all the installed packages, to check if the `jose` dependency has been added:
-
-```txt output
-<project_name>@0.0.0
-/<path_to_your_project>/<project_name>
-├── @cloudflare/vitest-pool-workers@0.4.29
-├── jose@5.9.2
-├── vitest@1.5.0
-└── wrangler@3.75.0
-```
-
-</CliVariant>
-<CliVariant cli="cf">
-
-Check `package.json` to confirm `jose` is listed under `dependencies`.
-
-</CliVariant>
-</CliVariants>
 
 ## 4. Generate JSON web token
 
@@ -531,7 +494,7 @@ Add the `AI` binding to your Worker configuration file:
 
 <WranglerConfig
 	cfConfig={`import { bindings, defineConfig } from "cf/config";
-import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+import * as entrypoint from "./src/index.js" with { type: "cf-worker" };
 
 export default defineConfig({
 	worker: {
@@ -562,13 +525,13 @@ export default defineConfig({
 <CliVariants>
 <CliVariant cli="wrangler">
 
-Restart the Worker that is running locally, and then call your application endpoint:
+Restart the Worker that is running locally, and after doing so, go to your application endpoint:
 
 ```sh
 curl http://localhost:8787
 ```
 
-You may be asked to log in to your Cloudflare account and grant Wrangler access to your account when using Workers AI, because Workers AI runs inference on Cloudflare's network even during local development.
+It is likely that you will be asked to log in to your Cloudflare account and grant temporary access to Wrangler (the Cloudflare CLI) to use your account when using Workers AI.
 
 </CliVariant>
 <CliVariant cli="cf">
@@ -622,7 +585,7 @@ The actual values and fields will mostly depend on the query made in Step 5 that
 
 ## Final result
 
-All the code shown in the different steps is combined into the following code in your Worker entrypoint (`src/index.ts` or `src/index.js`):
+All the code shown in the different steps is combined into the following code in `src/index.js`:
 
 ```javascript
 import * as jose from "jose";
@@ -782,9 +745,9 @@ export default {
 <CliVariants>
 <CliVariant cli="wrangler">
 
-If you wish to deploy this Worker, run `npx wrangler deploy`:
+If you wish to deploy this Worker, you can do so by running `npx wrangler deploy`:
 
-```txt output
+```sh
 Total Upload: <size_of_your_worker> KiB / gzip: <compressed_size_of_your_worker> KiB
 Uploaded <name_of_your_worker> (x sec)
 Deployed <name_of_your_worker> triggers (x sec)

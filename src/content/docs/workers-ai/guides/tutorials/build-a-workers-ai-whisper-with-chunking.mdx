@@ -272,10 +272,12 @@ export default {
 
 1. **Run the Worker locally:**
 
+   Workers AI runs inference on Cloudflare's network even during local development, so you must be signed in to your Cloudflare account before testing locally.
+
    <CliVariants>
    <CliVariant cli="wrangler">
 
-   Start the local development server:
+   Start the local development server (Wrangler prompts you to log in if you are not already signed in):
 
    ```sh
    npx wrangler dev
@@ -290,7 +292,7 @@ export default {
    </CliVariant>
    <CliVariant cli="cf">
 
-   Because Workers AI runs inference on Cloudflare's network even during local development, sign in with `cf auth login` if you have not already, then start the local development server:
+   Sign in with `cf auth login` if you have not already, then start the local development server:
 
    ```sh
    cf dev
