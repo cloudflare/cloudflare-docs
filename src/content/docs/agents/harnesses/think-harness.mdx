@@ -1,7 +1,7 @@
 ---
 title: Think harness
 pcx_content_type: reference
-description: Run an AI SDK agent loop on a plain Durable Object with the experimental ThinkHarness capability. It keeps many sessions, durable submissions, tool approvals, and turns that continue after an eviction.
+description: Run Think's AI SDK agent loop on a plain Durable Object with ThinkHarness, with multiple sessions, durable submissions, approvals, and recovery.
 tags:
   - AI
 sidebar:
@@ -11,7 +11,7 @@ products:
   - agents
 ---
 
-import { Render, TypeScriptExample } from "~/components";
+import { Render, TypeScriptExample, WranglerConfig } from "~/components";
 
 <Render
 	file="experimental"
@@ -19,12 +19,15 @@ import { Render, TypeScriptExample } from "~/components";
 	params={{ name: "ThinkHarness", module: "agents/harness/think" }}
 />
 
-`ThinkHarness` from `agents/harness/think` runs an agent loop built on the AI SDK as a capability of the [Lifecycle](/agents/runtime/lifecycle/). You install it on a plain Durable Object. It has the same shape as the [Pi harness](/agents/harnesses/pi/): `harness.prompt()`, `harness.sessions` and `harness.session(id)`. The harness owns its storage, so you install only the harness:
+`ThinkHarness` (`agents/harness/think`) exposes [Think's](/agents/harnesses/think/) [AI SDK](https://ai-sdk.dev/) agent loop as a standalone [Lifecycle](/agents/runtime/lifecycle/) capability. Previously, you could only run Think's loop by extending `Think` from `@cloudflare/think`, which extends the [`Agent` class](/agents/agent-class/). Now `@cloudflare/think` runs on `ThinkHarness` underneath, and you can install `ThinkHarness` directly on a plain Durable Object with `Lifecycle.install(this).use(this.harness)`.
 
-- Each session's transcript is kept as AI SDK `UIMessage`s, in the same tables that the [`Sessions`](/agents/runtime/capabilities/sessions/) capability uses.
-- The output of a model call is kept while it streams, in the same tables that the [`Streams`](/agents/runtime/capabilities/streams/) capability uses.
-- Each operation is a run of a [`Tasks`](/agents/runtime/capabilities/tasks/) instance the harness installs with itself, apart from any `Tasks` your object has. A session's operations run one at a time, in the order they were submitted, and a run's wake brings the object back after an eviction.
+`ThinkHarness` uses the same Lifecycle mounting pattern and harness interface as the [Pi harness](/agents/harnesses/pi/): `harness.prompt()`, `harness.sessions`, and `harness.session(id)`. Where `PiHarness` hosts an external runtime (`pi-durable`) with its own storage format and scheduler, `ThinkHarness` builds directly on Agents SDK capabilities and owns that storage for you, so you install only the harness:
 
+- **Transcripts:** Each session stores its transcript as AI SDK `UIMessage`s in the tables that [`Sessions`](/agents/runtime/capabilities/sessions/) uses.
+- **Streaming output:** The harness stores model output in the tables that [`Streams`](/agents/runtime/capabilities/streams/) uses while it streams.
+- **Operations:** Each submission runs on a [`Tasks`](/agents/runtime/capabilities/tasks/) instance that the harness installs alongside itself, separate from any `Tasks` capability on your object. A session runs one operation at a time in submission order, and a run's wake job brings the object back after an eviction.
+
+To decide whether to install `ThinkHarness` directly or extend `Think`, refer to [Compared with Think](#compared-with-think).
 
 ## Create the harness
 
@@ -87,6 +90,8 @@ export default {
 
 Do not also install a `Sessions` capability that writes the harness's sessions: the harness caches what it wrote.
 
+Configure `ThinkHarness` with these options:
+
 | Option                 | What it is                                                                                                                                                                  |
 | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `model`                | Required. An AI SDK `LanguageModel`, or a function of `{ session }` that returns one.                                                                                       |
@@ -131,6 +136,8 @@ export async function summarize(harness: ThinkHarness, requestId: string) {
 
 `submit()` accepts a string, a `UIMessage` or an array of them, the shared harness input `{ parts }`, or a tool answer. A submission made while the session is busy waits its turn. Steering the running turn is not supported: `whenBusy: "steer"` throws `SteerNotSupportedError`.
 
+Each session handle exposes these methods:
+
 | Method                       | What it does                                                                                                                                                                                 |
 | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `submit(input, options)`     | Durably queue input. Returns `{ operationId, session, accepted }`.                                                                                                                           |
@@ -148,7 +155,7 @@ export async function summarize(harness: ThinkHarness, requestId: string) {
 | `inFlight()`                 | The running operation and its model call's chunks so far, including chunks an eviction left in storage.                                                                                      |
 | `watch()`                    | The shared harness interface's watch, so a Channels host can serve the session.                                                                                                              |
 
-`harness.sessions` has `create()`, `fork(from)` and `list()`. A fork copies the source session's active path.
+`harness.sessions` has `create()`, `fork(from)`, and `list()`. A fork copies the source session's active path.
 
 A session also reads and shapes its transcript:
 
@@ -160,7 +167,7 @@ A session also reads and shapes its transcript:
 
 `configureSession` receives each session's `Session` handle from `agents/sessions`, for compaction settings and for writing messages without starting a turn. Those writes still reach `subscribe()` listeners and `ThinkChat` clients: an append or update as a `message` event, a deletion or compaction as a `transcript` event.
 
-## Tools, approvals and client tools
+## Tools, approvals, and client tools
 
 The harness runs every server tool call itself. The model only sees tool definitions, so each model call ends at its tool calls. The harness then runs those calls in parallel and calls the model again with their results. All of this stays in one assistant message.
 
@@ -251,44 +258,50 @@ export class Assistant extends DurableObject<Env> {
 
 `sandboxExecutor` runs each script in a `CodemodeSandbox` Durable Object, one per agent, so a script that computes for a while holds that object and not the agent. The sandbox loads the script into a dynamic Worker, so it needs a Worker Loader binding named `LOADER`. Export the class from your Worker entry, and declare it:
 
+<WranglerConfig>
+
 ```jsonc
 {
-  "worker_loaders": [{ "binding": "LOADER" }],
-  "durable_objects": {
-    "bindings": [
-      { "name": "CODEMODE_SANDBOX", "class_name": "CodemodeSandbox" }
-    ]
-  },
-  "migrations": [{ "tag": "v2", "new_sqlite_classes": ["CodemodeSandbox"] }]
+	"worker_loaders": [{ "binding": "LOADER" }],
+	"durable_objects": {
+		"bindings": [
+			{ "name": "CODEMODE_SANDBOX", "class_name": "CodemodeSandbox" }
+		]
+	},
+	"migrations": [{ "tag": "v2", "new_sqlite_classes": ["CodemodeSandbox"] }]
 }
 ```
 
-Any `Executor` from `@cloudflare/codemode` works too, for example a `DynamicWorkerExecutor` that runs scripts from the agent's own isolate. `codemode()`, `CodemodeSandbox` and `sandboxExecutor` are experimental.
+</WranglerConfig>
+
+Any `Executor` from `@cloudflare/codemode` works too, for example a `DynamicWorkerExecutor` that runs scripts from the agent's own isolate. `codemode()`, `CodemodeSandbox`, and `sandboxExecutor` are experimental.
 
 ## Recovery
 
 Every step of a turn reads only durable state, so a restarted object continues where the last write left off.
 
 - **During a model call.** Chunks are written to a stream as they arrive. When the call ends, the harness persists the message and deletes the stream in one SQLite transaction. After an eviction, the harness rebuilds the partial message from the stream, keeps it, and calls the model again to continue the same message. Tool calls whose input never finished streaming are dropped.
-- **During a tool call.** Each server tool call is a step of its operation's run, recorded before the tool runs; the step writes the tool's result to the transcript. After an eviction, a call whose step started and has no result was cut short. A tool that carries `recovery: "rerun"` runs again. Any other tool (`"report"`, the default) has the call recorded as failed with an "interrupted" error and the model decides what to do. Use `rerun` only for tools that are safe to repeat.
-- **Budget.** `recovery.maxAttempts` (default 10) counts interruptions without progress. A finished model call or tool call resets the count. Past the budget the operation settles `unanswered` with reason `interrupted`. A provider failure that can be retried backs off before every retry, the first included: one second, doubling up to 30 seconds, each spread over the upper half of its delay (so the first retry waits between half a second and a second). The delays are not configurable. A provider's `Retry-After` is honoured up to a minute.
+- **During a tool call.** Each server tool call is a step of its operation's run, recorded before the tool runs. The step writes the tool's result to the transcript. After an eviction, a call whose step started and has no result was cut short. A tool that carries `recovery: "rerun"` runs again. Any other tool (`"report"`, the default) has the call recorded as failed with an "interrupted" error and the model decides what to do. Use `rerun` only for tools that are safe to repeat.
+- **Budget.** `recovery.maxAttempts` (default 10) counts interruptions without progress. A finished model call or tool call resets the count. Past the budget the operation settles `unanswered` with reason `interrupted`. A provider failure that can be retried backs off before every retry, the first included: one second, doubling up to 30 seconds, each spread over the upper half of its delay (so the first retry waits between half a second and a second). The delays are not configurable. A provider's `Retry-After` is honored up to a minute.
 - **Stalls.** With `recovery.stallTimeoutMs` set (default `0`, off), a model stream that sends nothing for that long is treated as interrupted. It is tried again at once, without a backoff.
 - **Memory limits.** A turn run from the alarm counts against the Lifecycle's alarm memory-limit breaker, so a turn that keeps running out of memory is backed off. When the breaker seals, the running operation is settled `unanswered` with reason `out_of_memory`, keeping any partial answer, rather than run again.
 - **Abort.** `abort()` settles the operation `unanswered` with reason `aborted` (`withdrawn` for one that had not started) and keeps its partial answer. The next queued operation starts after that answer is in the transcript.
 
 ## Hooks
 
-| Hook             | When                                                                                                                                                                                                                                                  |
-| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `beforeTurn`     | Before every model call. Return `model`, `system`, `messages`, `activeTools`, `toolChoice`, `providerOptions`, `maxOutputTokens` or `temperature`.                                                                                                    |
-| `beforeToolCall` | Before each server tool call. Return `{ action: "block", reason }`, `{ action: "substitute", output }`, or `{ action: "run", input }`.                                                                                                                |
-| `afterToolCall`  | After each server tool call, with its result.                                                                                                                                                                                                         |
-| `onStepFinish`   | After each model call's message is persisted.                                                                                                                                                                                                         |
-| `onChunk`        | For each UI chunk the model streams.                                                                                                                                                                                                                  |
-| `onTurnEnd`      | After an operation settles.                                                                                                                                                                                                                           |
-| `onError`        | Observe a model call's error.                                                                                                                                                                                                                         |
-| `classifyError`  | Return `fail`, `retry`, or `context-overflow`. Without it, a 429, a 408, a 5xx and a platform transient are `retry`, everything else `fail`. `classifyContextOverflow` matches the common providers' overflow errors and retries platform transients. |
-| `onRecovery`     | Return `continue` or `abandon` for an interrupted model call, or `{ continue, persist }`: `persist: false` drops what it streamed, unless that holds a settled tool result.                                                                           |
+Pass lifecycle callbacks in the `hooks` option:
+
+| Hook             | When                                                                                                                                                                                                                                                          |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `beforeTurn`     | Before every model call. Return `model`, `system`, `messages`, `activeTools`, `toolChoice`, `providerOptions`, `maxOutputTokens`, or `temperature`.                                                                                                           |
+| `beforeToolCall` | Before each server tool call. Return `{ action: "block", reason }`, `{ action: "substitute", output }`, or `{ action: "run", input }`.                                                                                                                        |
+| `afterToolCall`  | After each server tool call, with its result.                                                                                                                                                                                                                 |
+| `onStepFinish`   | After each model call's message is persisted.                                                                                                                                                                                                                 |
+| `onChunk`        | For each UI chunk the model streams.                                                                                                                                                                                                                          |
+| `onTurnEnd`      | After an operation settles.                                                                                                                                                                                                                                   |
+| `onError`        | Observe a model call's error.                                                                                                                                                                                                                                 |
+| `classifyError`  | Return `fail`, `retry`, or `context-overflow`. Without it, a `429`, a `408`, a `5xx`, and a platform transient are `retry`, everything else `fail`. `classifyContextOverflow` matches the common providers' overflow errors and retries platform transients. |
+| `onRecovery`     | Return `continue` or `abandon` for an interrupted model call, or `{ continue, persist }`: `persist: false` drops what it streamed, unless that holds a settled tool result.                                                                                   |
 
 `beforeTurn` runs before every model call because a turn makes several, and after an eviction the harness has no memory of what an earlier call returned. On `context-overflow` the harness compacts the session with its compaction function and calls the model again, once.
 
@@ -335,3 +348,48 @@ The tabs behave as they do with Think:
 - A tab's request is not an operation once it has ended: `session.wait(requestId)` answers `not_found`. Start the turn with `session.submit()` when you need to inspect it afterwards.
 
 In a sub-agent, `ThinkChat` serves the tabs connected to that sub-agent through its parent: their frames reach them, and their requests run on the sub-agent's own sessions.
+
+## Compared with Think
+
+[`Think`](/agents/harnesses/think/) from `@cloudflare/think` runs on `ThinkHarness`. It installs `ThinkHarness` on its Lifecycle, maps its class methods and hooks onto the harness, and layers higher-level features on top of the [`Agent` class](/agents/agent-class/). Its root session stores the conversation in the same `Sessions` and `Streams` tables.
+
+Use `ThinkHarness` directly on a plain Durable Object when you want Think's durable AI SDK turn loop without extending `Agent`, when you need multiple sessions in one object, or when you want to compose only the Lifecycle capabilities your app needs. Use `Think` (`@cloudflare/think`) when you want the batteries-included framework built on top of `ThinkHarness`: Workspace tools, server actions with a durable ledger, agent tools, messengers, context blocks, skills, scheduled tasks, Workflows integration, and `Agent` class APIs.
+
+This table maps `Think` APIs to their `ThinkHarness` equivalents:
+
+| `Think`                                                                    | `ThinkHarness`                                                    |
+| -------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| `getModel()`, `getSystemPrompt()`, `getTools()`                            | `model`, `system`, and `tools` options                            |
+| `beforeTurn`, `beforeToolCall`, `afterToolCall`, `onStepFinish`, `onChunk` | Hooks of the same names                                           |
+| `beforeStep`                                                               | `beforeTurn`, which runs before every model call                  |
+| `onChatResponse`, `onChatError`, `classifyChatError`                       | `onTurnEnd`, `onError`, and `classifyError`                       |
+| `onChatRecovery`, `chatRecovery`                                           | `onRecovery` and `recovery`                                       |
+| `submitMessages`, `waitForSubmission`, `inspectSubmission`                 | `submit`, `wait`, and `inspect`                                   |
+| `saveMessages`, `runTurn`                                                  | `prompt`                                                          |
+| `chat(message, callback)`                                                  | `session.chat(input, callback)`                                   |
+| `cancelChat`, `cancelSubmission`, `cancelAllChats`                         | `abort(operationId)` and `abort()`                                |
+| `continueLastTurn`, regeneration                                           | `continue()` and `regenerate()`                                   |
+| `clearMessages`, `getMessages`, `messages`                                 | `reset()` and `messages()`                                        |
+| `configureSession`, compaction                                             | `configureSession`                                                |
+| `useAgentChat` protocol                                                    | `ThinkChat`                                                       |
+| One conversation per Durable Object                                        | Multiple sessions per object, with `create()`, `fork()`, and `list()` |
+
+Neither `ThinkHarness` nor `Think` supports steering a running turn. Calling `submit()` with `whenBusy: "steer"` throws `SteerNotSupportedError`.
+
+`Think` adds these features on top of `ThinkHarness`, so `ThinkHarness` used directly does not include them:
+
+- **`messageConcurrency` strategies.** `Think` supports `latest`, `merge`, `drop`, and `debounce`. `ThinkHarness` queues submissions.
+- **Context blocks.** `Think` provides `configureContext()`. With `ThinkHarness`, compute dynamic prompts in `system` or `beforeTurn`.
+- **Read-time truncation and media eviction.** `Think` truncates older tool results and evicts aged media automatically.
+- **Built-in integrations.** `Think` bundles Workspace tools, `getActions()` with its ledger, agent tools, skills, sandboxed extensions (`getExtensions()`), MCP tools, messengers, channel policy, scheduled tasks, and Workflows. With `ThinkHarness`, pass any tools those integrations produce in `tools`.
+- **Submission history and config helpers.** `Think` provides `listSubmissions()`, `deleteSubmissions()`, `configure()`, and `getConfig()`. With `ThinkHarness`, use `pending()` to list open operations.
+- **Participant ownership and recovery frames.** `Think` tracks client tool ownership by participant and sends the `cf_agent_chat_recovering` frame.
+
+### Default differences from Think
+
+Two defaults differ between `Think` and `ThinkHarness` used directly:
+
+| Behavior                                     | `Think`                                                              | `ThinkHarness` used directly                                                                                                                                                                   |
+| -------------------------------------------- | -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Context-window overflow error from the model | Does nothing unless you set `contextOverflow`.                       | When `classifyError` returns `context-overflow` (`classifyContextOverflow` does), compacts the session and calls the model again once. Without a classifier, the turn ends with the error.     |
+| Older messages in a long turn                | Truncates older messages every `truncationStep` (default `8`) steps. | Sends full history.                                                                                                                                                                            |
