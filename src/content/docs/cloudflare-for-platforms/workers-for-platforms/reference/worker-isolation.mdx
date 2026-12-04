@@ -41,19 +41,18 @@ cf workers-for-platforms dispatch-namespaces create \
   --trusted-workers
 ```
 
-To convert an existing namespace from untrusted to trusted, use the Cloudflare API:
-
+To convert an existing namespace from untrusted to trusted:
 ```bash
-curl -X PUT "https://api.cloudflare.com/client/v4/accounts/$ACCOUNT_ID/workers/dispatch/namespaces/$NAMESPACE_NAME" \
-  -H "Authorization: Bearer $API_TOKEN" \
+curl -X PUT "https://api.cloudflare.com/client/v4/accounts/{account_id}/workers/dispatch/namespaces/{namespace_name}" \
+  -H "Authorization: Bearer {api_token}" \
   -H "Content-Type: application/json" \
   -d '{
-    "name": "<NAMESPACE_NAME>",
+    "name": "{namespace_name}",
     "trusted_workers": true
   }'
-```
+  ```
 
-If you turn on trusted mode for a namespace that already has deployed Workers, redeploy those Workers for the `request.cf` object to become available. Any new Workers you deploy after turning on trusted mode automatically have access to it.
+If you enable trusted mode for a namespace that already has deployed Workers, you'll need to redeploy those Workers for the `request.cf` object to become available. Any new Workers you deploy after enabling trusted mode will automatically have access to it. 
 
 ### Maintaining cache isolation in trusted mode
 If you need access to `request.cf` but want to maintain cache isolation between customers, use customer-specific [cache keys](/workers/examples/cache-using-fetch/#custom-cache-keys) or the [Cache API](/workers/examples/cache-api/) with isolated keys. 

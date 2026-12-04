@@ -35,7 +35,7 @@ For apps with public and private routes, refer to [Authentication and authorizat
 
 ### Configure the dispatch namespace binding
 
-To allow your dynamic dispatch Worker to dynamically route requests to Workers in a namespace, configure a dispatch namespace [binding](/workers/runtime-apis/bindings/). This binding lets your dynamic dispatch Worker call any user Worker within that namespace using `env.DISPATCHER.get()`.
+To allow your dynamic dispatch Worker to dynamically route requests to Workers in a namespace, you need to configure a dispatch namespace [binding](/workers/runtime-apis/bindings/). This binding enables your dynamic dispatch Worker to call any user Worker within that namespace using `env.DISPATCHER.get()`.
 
 <WranglerConfig
 	cfConfig={`import { bindings, defineConfig } from "cf/config";
@@ -68,7 +68,7 @@ export default defineConfig({
 
 </WranglerConfig>
 
-Once the binding is configured, your dynamic dispatch Worker can route requests to any Worker in the namespace using the routing patterns in this guide.
+Once the binding is configured, your dynamic dispatch Worker can route requests to any Worker in the namespace. Below are common routing patterns you can implement in your dispatcher.
 
 ### Pass data and capabilities per request
 

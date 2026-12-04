@@ -9,6 +9,7 @@ sidebar:
 products:
   - cloudflare-for-platforms
 ---
+import { PackageManagers } from "~/components";
 
 When you deploy User Workers through Workers for Platforms, you can attach [bindings](/workers/runtime-apis/bindings/) to give them access to resources like [KV namespaces](/kv/), [D1 databases](/d1/), [R2 buckets](/r2/), and more. This enables your end customers to build more powerful applications without you having to build the infrastructure components yourself.
 
@@ -35,20 +36,23 @@ This example walks through how to create a [KV namespace](/kv/) and attach it to
 
 ### 1. Create a KV namespace
 
-Create a KV namespace using the [Cloudflare CLI (`cf`)](/cf/) or the [Cloudflare API](/api/resources/kv/subresources/namespaces/methods/create/):
+Create a KV namespace using the CLI or the [Cloudflare API](/api/resources/kv/subresources/namespaces/methods/create/):
 
-```sh
-cf kv namespaces create --title "<NAMESPACE_TITLE>"
-```
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="kv namespace create <NAMESPACE_NAME>"
+	cfCommand='cf kv namespaces create --title "<NAMESPACE_TITLE>"'
+/>
 
 Copy the returned `id` value to use as `namespace_id` in the upload metadata.
 
 ### 2. Attach the KV namespace to the User Worker
 
-Use the [Upload User Worker API](/api/resources/workers_for_platforms/subresources/dispatch/subresources/namespaces/subresources/scripts/methods/update/) to attach the KV namespace binding to the Worker. You can do this when you first upload the Worker script or when you update an existing Worker.
+Use the [Upload User Worker API](/api/resources/workers_for_platforms/subresources/dispatch/subresources/namespaces/subresources/scripts/methods/update/) to attach the KV namespace binding to the Worker. You can do this when you're first uploading the Worker script or when updating an existing Worker.
 
 :::note
-When using the API to upload scripts, specify bindings in the `metadata` object of your multipart upload request. You cannot upload `cloudflare.config.ts` or a Wrangler configuration file as a module to configure bindings. For more information about multipart uploads, refer to [Multipart upload metadata](/workers/configuration/multipart-upload-metadata/).
+When using the API to upload scripts, bindings must be specified in the `metadata` object of your multipart upload request. You cannot upload `cloudflare.config.ts` or the Wrangler configuration file as a module to configure the bindings. For more details about multipart uploads, see [Multipart upload metadata](/workers/configuration/multipart-upload-metadata/).
 :::
 
 ##### Example API request
