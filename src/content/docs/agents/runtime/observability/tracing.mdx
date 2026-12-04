@@ -23,9 +23,14 @@ Enable tracing in your Wrangler configuration:
 ```toml
 [observability.traces]
 enabled = true
+
+[observability.agents]
+enabled = true
 ```
 
 </WranglerConfig>
+
+The Agents tab and the agent traces API show a Worker's agent traces only when `observability.agents.enabled` is `true`. Wrangler may warn about the key (`Unexpected fields found in observability field: "agents"`) and still deploys it.
 
 ## View agent activity
 
