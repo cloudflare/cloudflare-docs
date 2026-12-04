@@ -70,9 +70,24 @@ Repositories that use `cf` instead of Wrangler work differently. Refer to [Repos
 
 ### Worker environment variables and secrets
 
-[Worker environment variables](/workers/configuration/environment-variables/) can be defined in your Wrangler configuration file as normal:
+[Worker environment variables](/workers/configuration/environment-variables/) can be defined in your Wrangler configuration file (`vars`) or in `cloudflare.config.ts` (`bindings.text()` or `bindings.json()`):
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "my-worker",
+		entrypoint,
+		compatibilityDate: "$today",
+		env: {
+			API_HOST: bindings.text("https://example.com"),
+		},
+	},
+});`}
+>
+
 ```json
 {
   "name": "my-worker",
@@ -84,15 +99,20 @@ Repositories that use `cf` instead of Wrangler work differently. Refer to [Repos
   },
 }
 ```
+
 </WranglerConfig>
 
-[Worker secrets](/workers/configuration/secrets/) can be defined in a `.dev.vars.example` or `.env.example` file with a [dotenv](https://www.npmjs.com/package/dotenv) format:
+For `cf` repositories, Cloudflare does not read `cloudflare.config.ts` during setup, so `bindings.text()` and `bindings.json()` values are deployed as configured rather than prompted on the setup page.
+
+For Wrangler repositories, [Worker secrets](/workers/configuration/secrets/) can be defined in a `.dev.vars.example` or `.env.example` file with a [dotenv](https://www.npmjs.com/package/dotenv) format:
 
 ```ini title=".dev.vars.example"
 COOKIE_SIGNING_KEY=my-secret # comment
 ```
 
-[Secrets Store](/secrets-store/) secrets can be configured in the Wrangler configuration file as normal:
+For `cf` repositories, Cloudflare skips setup-page binding prompts. Files such as `.dev.vars.example` and `.env.example` do not prompt users for secrets during setup, though they remain useful as templates for local development with `cf dev`. Declare required secrets with `bindings.secret()` in `cloudflare.config.ts` and document any secrets users need to add after deployment (in the Cloudflare dashboard or with `cf workers secrets update`).
+
+For Wrangler repositories, [Secrets Store](/secrets-store/) secrets can be configured in the Wrangler configuration file as normal:
 
 <WranglerConfig>
 ```json
@@ -111,6 +131,8 @@ COOKIE_SIGNING_KEY=my-secret # comment
 }
 ```
 </WranglerConfig>
+
+Repositories that use `cf` do not support setup-page Secrets Store prompts because `bindings.secretsStoreSecret()` requires an account-specific `storeId`, and Cloudflare does not read or rewrite `cloudflare.config.ts` during setup.
 
 ## Repositories that use cf
 
@@ -142,7 +164,7 @@ Workers Builds deploys to the Worker that users name on the setup page, even if 
 
 If no `deploy` script is specified, Cloudflare will preconfigure `npx wrangler deploy` by default. If no `build` script is specified, Cloudflare will leave this field blank. Repositories that use `cf` get [`cf` commands](#repositories-that-use-cf) instead.
 
-**Running D1 Migrations**: If you would like to run migrations as part of your setup, you can specify this in your `package.json` by running your migrations as part of your `deploy` script. The migration command should reference the binding name rather than the database name to ensure migrations are successful when users specify a database name that is different from that of your source repository. The following is an example of how you can set up the scripts section of your `package.json`:
+**Running D1 Migrations** (Wrangler repositories): If you would like to run migrations as part of your setup, you can specify this in your `package.json` by running your migrations as part of your `deploy` script. The migration command should reference the binding name rather than the database name to ensure migrations are successful when users specify a database name that is different from that of your source repository. The following is an example of how you can set up the scripts section of your `package.json`:
 
 ```json
 {
@@ -154,7 +176,9 @@ If no `deploy` script is specified, Cloudflare will preconfigure `npx wrangler d
 }
 ```
 
-**Provide a description for bindings**: If you wish to provide additional information about bindings, such as why they are required in this template, or suggestions for how to configure a value, you can provide a description in your `package.json`. This can be particularly useful for environment variables and secrets where users might need to find a value outside of Cloudflare.
+This applies to Wrangler repositories only. Repositories that use `cf` run `npx cf build` and `npx cf deploy --prebuilt` directly instead of `package.json` `deploy` scripts; refer to [Repositories that use cf](#repositories-that-use-cf).
+
+**Provide a description for bindings** (Wrangler repositories): If you wish to provide additional information about bindings, such as why they are required in this template, or suggestions for how to configure a value, you can provide a description in your `package.json`. This can be particularly useful for environment variables and secrets where users might need to find a value outside of Cloudflare. This applies to Wrangler repositories only, because Cloudflare skips setup-page binding prompts for `cf` repositories.
 
 Inline markdown `` `code` ``, `**bold**`, `__italics__` and `[links](https://example.com)` are supported.
 
