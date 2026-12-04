@@ -8,11 +8,13 @@ products:
   - workers
 ---
 
+import { TypeScriptExample } from "~/components";
+
 ## Background
 
 All HTTP request and response headers are available through the [Headers API](https://developer.mozilla.org/en-US/docs/Web/API/Headers).
 
-When a header name possesses multiple values, those values will be concatenated as a single, comma-delimited string value. This means that `Headers.get` will always return a string or a `null` value. This applies to all header names except for `Set-Cookie`, which requires `Headers.getAll`. This is documented below in [Differences](#differences).
+When a header name has multiple values, `headers.get()` concatenates them into a single, comma-delimited string and returns a `string` or `null`. For `Set-Cookie` headers — where values can contain commas in `Expires` dates — use the standard [`headers.getSetCookie()`](#set-cookie-headers) method instead.
 
 ```js
 let headers = new Headers();
@@ -29,33 +31,66 @@ headers.append('x-foo', 'world');
 headers.get('x-foo'); //=> "hello, world"
 ```
 
+## `Set-Cookie` headers
+
+Keep each `Set-Cookie` value in a separate header field ([RFC 6265](https://www.rfc-editor.org/rfc/rfc6265)). In Workers, `headers.get("Set-Cookie")` joins the values with commas without changing the stored headers. Do not split the result on commas: `Expires` dates can contain commas.
+
+Use the standard Fetch API [`headers.getSetCookie()`](https://developer.mozilla.org/en-US/docs/Web/API/Headers/getSetCookie) method to read each `Set-Cookie` value separately. It returns a `string[]`, or `[]` when the `Headers` object contains no `Set-Cookie` values.
+
+Browsers hide `Set-Cookie` from JavaScript on network responses, so `response.headers.getSetCookie()` returns `[]` for those responses. You can still use the method on a `Headers` object you create yourself.
+
+In Workers, compatibility dates on or after `2023-03-01` turn on `headers.getSetCookie()` by default. For the flags that control this behavior, refer to [`http_headers_getsetcookie`](/workers/configuration/compatibility-flags/#headers-supports-getsetcookie).
+
+To write or forward multiple `Set-Cookie` response headers, call `headers.append("Set-Cookie", cookie)` once per cookie. Each `append()` call adds a separate `Set-Cookie` header instead of concatenating values with commas. By contrast, `headers.set("Set-Cookie", cookie)` replaces all existing `Set-Cookie` headers with a single header.
+
+The following example reads all `Set-Cookie` headers from an upstream response with `getSetCookie()`, forwards each one with `append()`, and appends an additional cookie:
+
+<TypeScriptExample>
+
+```ts
+export default {
+	async fetch(): Promise<Response> {
+		const upstream = await fetch("https://example.com");
+		const headers = new Headers();
+
+		// Forward each upstream Set-Cookie header without comma-joining.
+		const upstreamCookies: string[] = upstream.headers.getSetCookie();
+		for (const cookie of upstreamCookies) {
+			headers.append("Set-Cookie", cookie);
+		}
+
+		// Append another Set-Cookie header alongside existing ones.
+		const expires = new Date(Date.now() + 86_400_000).toUTCString();
+		headers.append(
+			"Set-Cookie",
+			`theme=dark; Expires=${expires}; Path=/; HttpOnly; Secure; SameSite=Lax`,
+		);
+
+		return new Response(upstream.body, {
+			status: upstream.status,
+			headers,
+		});
+	},
+} satisfies ExportedHandler;
+```
+
+</TypeScriptExample>
+
+`Headers` works with raw header strings and does not parse or serialize individual cookies. To read cookies sent by a client on an incoming request, inspect `request.headers.get("Cookie")` — refer to [Request cookies](/workers/runtime-apis/request/#cookies) and the [Cookie parsing](/workers/examples/extract-cookie-value/) example.
+
 ## Differences
 
 The Workers implementation of the `Headers` API differs from the web standard in several ways. These differences are intentional, and reflect the server-side nature of the Workers runtime.
 
 :::note[TypeScript users]
-Workers type definitions (from `@cloudflare/workers-types` or generated via [`wrangler types`](/workers/wrangler/commands/workers/#types)) define a `Headers` type that includes Workers-specific methods like `getAll()`. This type is not directly compatible with the standard `Headers` type from `lib.dom.d.ts`. If you are working with code that uses both Workers types and standard web types, you may need to use type assertions.
+Workers type definitions (from `@cloudflare/workers-types` or generated via [`wrangler types`](/workers/wrangler/commands/workers/#types)) define a `Headers` type that includes Workers-specific methods like `getAll()`. This type is not directly compatible with the standard `Headers` type from `lib.dom.d.ts`. If you work with both Workers types and standard web types, you may need type assertions.
 :::
 
 ### `getAll()` method
 
-Despite the fact that the `Headers.getAll` method has been made obsolete in web browsers, Workers still provides this method for use with the `Set-Cookie` header. This is because cookies often contain date strings, which include commas. This can make parsing multiple values in a `Set-Cookie` header difficult.
+Workers provides a non-standard `headers.getAll("Set-Cookie")` method that returns all `Set-Cookie` header values as a `string[]` array. Although `Headers.getAll()` has been made obsolete in web browsers, Workers retains it for backwards compatibility because `Set-Cookie` values often contain commas in `Expires` dates.
 
-Any attempts to use `Headers.getAll` with other header names will throw an error. A brief history of `Headers.getAll` is available in this [GitHub issue](https://github.com/whatwg/fetch/issues/973).
-
-### `Set-Cookie` handling
-
-Due to [RFC 6265](https://www.rfc-editor.org/rfc/rfc6265) prohibiting folding multiple `Set-Cookie` headers into a single header, the `Headers.append` method allows you to set multiple `Set-Cookie` response headers instead of appending the value onto the existing header.
-
-```js
-const headers = new Headers();
-
-headers.append("Set-Cookie", "cookie1=value_for_cookie_1; Path=/; HttpOnly;");
-headers.append("Set-Cookie", "cookie2=value_for_cookie_2; Path=/; HttpOnly;");
-
-console.log(headers.getAll("Set-Cookie"));
-// Array(2) [ cookie1=value_for_cookie_1; Path=/; HttpOnly;, cookie2=value_for_cookie_2; Path=/; HttpOnly; ]
-```
+Prefer the standard [`headers.getSetCookie()`](#set-cookie-headers) method in new code when your runtime supports it. Calling `headers.getAll()` with any header name other than `Set-Cookie` throws an error. For background on `Headers.getAll()`, refer to the [WHATWG Fetch issue](https://github.com/whatwg/fetch/issues/973).
 
 ### `USVString` return type
 
@@ -70,5 +105,7 @@ For a list of documented Cloudflare request headers, refer to [Cloudflare HTTP h
 
 ## Related resources
 
+* [Cookie parsing](/workers/examples/extract-cookie-value/) - Read and parse incoming `Cookie` headers in a Worker.
+* [Request](/workers/runtime-apis/request/) - Interface that represents an HTTP request.
 * [Logging headers to console](/workers/examples/logging-headers/) - Review how to log headers in the console.
 * [Cloudflare HTTP headers](/fundamentals/reference/http-headers/) - Contains a list of specific headers that Cloudflare adds.
