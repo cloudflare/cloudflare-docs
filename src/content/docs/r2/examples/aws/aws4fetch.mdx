@@ -132,6 +132,7 @@ console.log(
 );
 // You can also create links for operations such as PutObject to allow temporary write access to a specific key.
 // Specify Content-Type header to restrict uploads to a specific file type.
+// Set `allHeaders: true` so the Content-Type header is signed; aws4fetch skips it by default.
 console.log(
 	(
 		await client.sign(
@@ -142,7 +143,7 @@ console.log(
 				},
 			}),
 			{
-				aws: { signQuery: true },
+				aws: { signQuery: true, allHeaders: true },
 			},
 		)
 	).url.toString(),
@@ -166,7 +167,7 @@ curl -X PUT "https://<ACCOUNT_ID>.r2.cloudflarestorage.com/my-bucket/dog.png?X-A
 
 When generating presigned URLs for uploads, you can limit abuse and misuse by:
 
-1. **Restricting Content-Type**: Specify the `Content-Type` header in the request when signing. The upload will fail if the client sends a different `Content-Type` header.
+1. **Restricting Content-Type**: Specify the `Content-Type` header in the request and set `allHeaders: true` when signing, so that `aws4fetch` includes the header in the signature. The upload will fail if the client sends a different `Content-Type` header.
 
 2. **Configuring CORS**: Set up [CORS rules](/r2/buckets/cors/#add-cors-policies-from-the-dashboard) on your bucket to control which origins can upload files. Configure CORS via the [Cloudflare dashboard](https://dash.cloudflare.com/?to=/:account/r2/overview) by adding a JSON policy to your bucket settings:
 
@@ -193,7 +194,7 @@ const signedRequest = await client.sign(
 		},
 	}),
 	{
-		aws: { signQuery: true },
+		aws: { signQuery: true, allHeaders: true },
 	},
 );
 const putUrl = signedRequest.url.toString();
