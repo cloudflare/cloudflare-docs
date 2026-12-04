@@ -1,0 +1,24 @@
+---
+title: Privacy model
+description: Review the application developer responsibilities and data handling model for Cloudflare OHTTP Gateway.
+pcx_content_type: concept
+sidebar:
+  order: 1
+products:
+  - ohttp-gateway
+---
+
+Cloudflare OHTTP Gateway implements the gateway role from the [Oblivious HTTP specification](https://www.rfc-editor.org/rfc/rfc9458.html). A compliant Gateway alone does not make an application OHTTP compliant.
+
+Cloudflare rejects requests from Cloudflare-operated relays. This restriction helps preserve separation between the relay and Gateway.
+
+## Application developer responsibilities
+
+Application developers have two primary responsibilities:
+
+- Forward requests through an RFC-compliant, non-Cloudflare OHTTP relay. Sending traffic directly from clients to the Gateway exposes client-identifying network information to Cloudflare.
+- Remove identifying data from request content. This data includes names, email addresses, phone numbers, and stable user identifiers.
+
+Applications should also avoid including user data in crash reports. When possible, encrypt application data on the client with a client-controlled key.
+
+Cloudflare OHTTP Gateway follows the [Cloudflare Privacy Policy](https://www.cloudflare.com/privacypolicy/).

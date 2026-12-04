@@ -1,0 +1,57 @@
+---
+title: Cloudflare OHTTP Gateway
+description: Cloudflare OHTTP Gateway decrypts IP-blinded OHTTP requests and forwards plain HTTP requests to your application backend.
+pcx_content_type: overview
+products:
+  - ohttp-gateway
+---
+
+import { Description, Feature, Plan, RelatedProduct } from "~/components";
+
+<Description>
+
+Decrypt IP-blinded OHTTP requests for applications on Cloudflare.
+
+</Description>
+
+<Plan type="add-on" />
+
+Cloudflare OHTTP Gateway is a managed service on Cloudflare's global network. It implements the gateway role from the [Oblivious HTTP (OHTTP) standard](https://www.rfc-editor.org/rfc/rfc9458.html). It supports standard and [chunked OHTTP](https://datatracker.ietf.org/doc/draft-ietf-ohai-chunked-ohttp/) requests.
+
+The Gateway decrypts requests forwarded by a third-party relay. It then sends plain HTTP requests to your application backend. For an alternative deployment that uses a non-Cloudflare gateway, refer to [Cloudflare OHTTP Relay](/ohttp-relay/).
+
+## Availability
+
+Cloudflare OHTTP Gateway is in closed beta. It is available as a zone-level add-on for Pro, Business, and Enterprise plans. To request access, [contact Cloudflare](https://www.cloudflare.com/lp/privacy-edge/).
+
+## Pricing and limits
+
+The first 1 million Gateway requests each month are free. Additional requests cost $5 per million requests. Successful requests to your origin are also billed as standard CDN requests.
+
+Each Gateway supports up to 1,000 requests per second. Standard OHTTP request and response payloads can be up to 1 MB. Chunked OHTTP payloads can be up to 5 MB, with a maximum chunk size of 16 KB.
+
+For example, 100 million Gateway requests use 1 million free requests and 99 million paid requests. The Gateway charge is $495, excluding applicable CDN charges.
+
+## Features
+
+<Feature header="Get started" href="/ohttp-gateway/get-started/" cta="Get started">
+Set up an OHTTP Gateway for your application.
+</Feature>
+
+<Feature header="Authentication" href="/ohttp-gateway/authentication/" cta="Learn more">
+Protect your relay and Gateway from unauthorized traffic.
+</Feature>
+
+<Feature header="Privacy model" href="/ohttp-gateway/reference/privacy-model/" cta="Learn more">
+Review the privacy responsibilities for an OHTTP deployment.
+</Feature>
+
+<Feature header="Metrics" href="/ohttp-gateway/reference/metrics/" cta="Learn more">
+Monitor Gateway requests, traffic, and billable usage.
+</Feature>
+
+## Related products
+
+<RelatedProduct header="Cloudflare OHTTP Relay" href="/ohttp-relay/" product="privacy-gateway">
+Forward encrypted OHTTP requests while hiding client IP addresses from application backends.
+</RelatedProduct>

@@ -1,0 +1,58 @@
+---
+title: Get started
+description: Configure a client and third-party relay to send Oblivious HTTP requests through Cloudflare OHTTP Gateway.
+pcx_content_type: get-started
+sidebar:
+  order: 1
+products:
+  - ohttp-gateway
+---
+
+import { Steps } from "~/components";
+
+An OHTTP Gateway deployment has four components:
+
+- A client that sends and receives OHTTP messages
+- A third-party OHTTP relay
+- Cloudflare OHTTP Gateway
+- Your application backend
+
+## Prerequisites
+
+Before you begin, confirm the following requirements:
+
+- Cloudflare has granted your account closed beta access.
+- Your zone uses a Pro, Business, or Enterprise plan.
+- Your application has OHTTP client support.
+- You operate an OHTTP relay outside Cloudflare.
+
+## Set up an OHTTP Gateway
+
+<Steps>
+1. In the [Cloudflare dashboard](https://dash.cloudflare.com), select your zone and go to **OHTTP Gateway**.
+2. Select **Enable OHTTP Gateway** and complete the checkout flow.
+3. Turn on the Gateway service with the [OHTTP Gateway API](/api/resources/zones/subresources/ohttp_gateway/methods/create/).
+4. Configure your relay to forward requests to `https://example.com/.well-known/ohttp-gateway`. Replace `example.com` with your OHTTP-enabled zone.
+5. Configure your client to fetch the public key configuration from the Gateway URL. The client must encrypt requests, send them through your relay, and decrypt responses.
+6. Review the application data sent through OHTTP. Remove names, email addresses, phone numbers, and other user identifiers.
+</Steps>
+
+Cloudflare OHTTP Gateway rejects requests from Cloudflare-operated relays, including Cloudflare OHTTP Relay. Use an independently operated relay to preserve the OHTTP privacy boundary.
+
+## Verify the Gateway
+
+Send a `GET` request to the Gateway configuration endpoint:
+
+```sh
+curl --remote-name https://example.com/.well-known/ohttp-gateway
+```
+
+A successful request returns a `200` response with a binary OHTTP configuration.
+
+For client implementation resources, refer to [ohttp.info](https://ohttp.info/) and the [ohttp-ts library](https://github.com/thibmeu/ohttp-ts). You can also use [Privacy Proxy CLI](https://github.com/cloudflareresearch/pvcli) to test privacy proxy deployments.
+
+## Next steps
+
+- [Configure authentication](/ohttp-gateway/authentication/)
+- [Review the privacy model](/ohttp-gateway/reference/privacy-model/)
+- [Monitor Gateway metrics](/ohttp-gateway/reference/metrics/)

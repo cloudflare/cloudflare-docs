@@ -1,0 +1,32 @@
+---
+title: Metrics
+description: Monitor Cloudflare OHTTP Gateway requests, request and response bytes, billable usage, and detailed request events.
+pcx_content_type: reference
+sidebar:
+  order: 2
+products:
+  - ohttp-gateway
+---
+
+Cloudflare OHTTP Gateway metrics are available in the Cloudflare dashboard.
+
+## Gateway metrics
+
+To review request volume, request bytes, and response bytes, select your OHTTP-enabled zone and go to **OHTTP Gateway**.
+
+## Billable usage
+
+To review billable usage, select your account in the [Cloudflare dashboard](https://dash.cloudflare.com) and go to **Billing** > **Billable usage**.
+
+Each successful OHTTP Gateway request creates two CDN request events. Cloudflare bills CDN usage only for the inner request.
+
+## Detailed request events
+
+Use the **Observability** page in the Cloudflare dashboard to inspect detailed telemetry. Each successful Gateway request creates two events:
+
+| Event | Request details | Status code |
+| - | - | - |
+| Outer request | An encapsulated `POST` request to `/.well-known/ohttp-gateway` | The Gateway response to the relay |
+| Inner request | A decapsulated request to your origin | The origin response |
+
+The outer request returns `200` after successful decapsulation. This behavior applies even when the origin returns a `4xx` or `5xx` response. Use the inner request event to inspect the origin method, path, and status code.

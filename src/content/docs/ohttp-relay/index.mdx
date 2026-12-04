@@ -9,19 +9,19 @@ products:
   - privacy-gateway
 ---
 
-import { Description, Feature, Plan } from "~/components";
+import { Description, Feature, Plan, RelatedProduct } from "~/components";
 
 <Description>
 
-Implements the Oblivious HTTP IETF standard to improve client privacy.
+Forward encrypted OHTTP requests while hiding client IP addresses from application backends.
 
 </Description>
 
 <Plan type="enterprise" />
 
-[Cloudflare OHTTP Relay (formerly Privacy Gateway)](https://blog.cloudflare.com/building-privacy-into-internet-standards-and-how-to-make-your-app-more-private-today/) is a managed service deployed on Cloudflare’s global network that implements part of the [Oblivious HTTP (OHTTP) IETF](https://www.ietf.org/archive/id/draft-thomson-http-oblivious-01.html) standard. The goal of Cloudflare OHTTP Relay and Oblivious HTTP is to hide the client's IP address when interacting with an application backend.
+[Cloudflare OHTTP Relay (formerly Privacy Gateway)](https://blog.cloudflare.com/building-privacy-into-internet-standards-and-how-to-make-your-app-more-private-today/) is a managed service on Cloudflare's global network. It implements the relay role from the [Oblivious HTTP (OHTTP) standard](https://www.rfc-editor.org/rfc/rfc9458.html). It supports standard and [chunked OHTTP](https://datatracker.ietf.org/doc/draft-ietf-ohai-chunked-ohttp/) requests.
 
-OHTTP introduces a trusted third party between client and server, called a relay, whose purpose is to forward encrypted requests and responses between client and server. These messages are encrypted between client and server such that the relay learns nothing of the application data, beyond the length of the encrypted message and the server the client is interacting with.
+The Relay forwards encrypted requests and responses between clients and gateways. It can see client network information and the destination gateway. It cannot read the encrypted request or response content.
 
 ---
 
@@ -56,3 +56,11 @@ Cloudflare OHTTP Relay is currently in closed beta – available to select priva
 >
 	Learn about how to query Cloudflare OHTTP Relay metrics.
 </Feature>
+
+---
+
+## Related products
+
+<RelatedProduct header="Cloudflare OHTTP Gateway" href="/ohttp-gateway/" product="ohttp-gateway">
+Decrypt IP-blinded OHTTP requests and send plain HTTP requests to your application backend.
+</RelatedProduct>

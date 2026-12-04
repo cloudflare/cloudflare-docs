@@ -1,0 +1,25 @@
+---
+title: Authentication
+description: Protect an OHTTP deployment by authenticating clients to the relay and the relay to Cloudflare OHTTP Gateway.
+pcx_content_type: configuration
+sidebar:
+  order: 2
+products:
+  - ohttp-gateway
+---
+
+Authentication can protect your OHTTP deployment from unauthorized traffic. You can authenticate clients to the relay, the relay to the Gateway, or both.
+
+## Client-to-relay authentication
+
+Client-to-relay authentication prevents unauthorized clients from sending requests through your relay. Avoid stable client identifiers because they can make requests linkable.
+
+Use [Privacy Pass](/privacy-pass/) for privacy-preserving client authentication. Privacy Pass supports rate limiting and access revocation without revealing client identity. For more information, refer to [Privacy Proxy authentication](/privacy-proxy/concepts/authentication/).
+
+## Relay-to-Gateway authentication
+
+Relay-to-Gateway authentication restricts your Gateway to trusted relays. You can use [Cloudflare Access](/cloudflare-one/access-controls/) with mutual TLS (mTLS) authentication.
+
+Access mTLS requires an Enterprise or pay-as-you-go Zero Trust plan. It is not included with the OHTTP Gateway add-on.
+
+Create an Access application for the Gateway hostname. Add the relay certificate authority as a trusted [client certificate](/ssl/client-certificates/). Then add a Service Auth policy that requires a valid certificate. For configuration steps, refer to [mTLS authentication](/cloudflare-one/access-controls/service-credentials/mutual-tls-authentication/).

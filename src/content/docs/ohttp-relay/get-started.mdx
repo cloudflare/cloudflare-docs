@@ -10,7 +10,7 @@ products:
 
 A Cloudflare OHTTP Relay (formerly Privacy Gateway) implementation consists of three main parts:
 
-1. Application Gateway Server/backend configuration (operated by you).
+1. Application gateway server and backend configuration (operated by you).
 2. Client configuration (operated by you).
 3. Connection to Cloudflare OHTTP Relay (operated by Cloudflare).
 
@@ -26,19 +26,13 @@ Cloudflare OHTTP Relay is currently in closed beta. If you are interested, [cont
 
 As a Cloudflare OHTTP Relay customer, you also need to add server support for OHTTP by implementing an application gateway server. The application gateway is responsible for decrypting incoming requests, forwarding the inner requests to their destination, and encrypting the corresponding response back to the client.
 
-The [server implementation](#resources) will handle incoming requests and produce responses, and it will also advertise its public key configuration for clients to access. The public key configuration is generated securely and made available via an API. Refer to the [README](https://github.com/cloudflare/privacy-gateway-server-go#readme) for details about configuration.
+The sample [server implementation](https://github.com/cloudflare/privacy-gateway-server-go#readme) demonstrates how to process requests and advertise a public key configuration. This repository is reference code. Cloudflare does not actively maintain it or approve it for production use.
 
 Applications can also implement this functionality themselves. Details about [public key configuration](https://datatracker.ietf.org/doc/html/draft-ietf-ohai-ohttp-05#section-3), HTTP message [encryption and decryption](https://datatracker.ietf.org/doc/html/draft-ietf-ohai-ohttp-05#section-4), and [server-specific details](https://datatracker.ietf.org/doc/html/draft-ietf-ohai-ohttp-05#section-5) can be found in the OHTTP specification.
 
 ### Resources
 
-Use the following resources for help with server configuration:
-
-* **Go**:
-  * [Sample gateway server](https://github.com/cloudflare/privacy-gateway-server-go)
-  * [Gateway library](https://github.com/chris-wood/ohttp-go)
-* **Rust**: [Gateway library](https://github.com/martinthomson/ohttp/tree/main/ohttp-server)
-* **JavaScript / TypeScript**: [Gateway library](https://github.com/chris-wood/ohttp-js)
+For help with gateway server configuration, refer to [ohttp.info](https://ohttp.info/).
 
 ***
 
@@ -50,11 +44,7 @@ Additionally, app developers need to [configure the client](#resources-1) to fet
 
 ### Resources
 
-Use the following resources for help with client configuration:
-
-* **Objective C**: [Sample application](https://github.com/cloudflare/privacy-gateway-client-demo)
-* **Rust**: [Client library](https://github.com/martinthomson/ohttp/tree/main/ohttp-client)
-* **JavaScript / TypeScript**: [Client library](https://github.com/chris-wood/ohttp-js)
+For help with client configuration, refer to [ohttp.info](https://ohttp.info/) and the [ohttp-ts library](https://github.com/thibmeu/ohttp-ts).
 
 ***
 
