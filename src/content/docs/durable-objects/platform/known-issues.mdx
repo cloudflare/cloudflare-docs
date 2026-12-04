@@ -41,3 +41,7 @@ The Workers editor in the [Cloudflare dashboard](https://dash.cloudflare.com/) a
 Currently, when developing locally (using `npx wrangler dev`), Durable Object [alarm methods](/durable-objects/api/alarms) may fail after a hot reload (if you edit the code while the code is running locally).
 
 To avoid this issue, when using Durable Object alarms, close and restart your `wrangler dev` command after editing your code.
+
+## Workers for Platforms Outbound Workers
+
+[Workers for Platforms Outbound Workers](/cloudflare-for-platforms/workers-for-platforms/configuration/outbound-workers/) do not intercept outgoing requests made by Durable Objects. This applies even when the calling user Worker has an Outbound Worker configured. Refer to [Durable Objects and outbound policies](/cloudflare-for-platforms/workers-for-platforms/configuration/outbound-workers/#durable-objects-and-outbound-policies) for binding and policy guidance.
