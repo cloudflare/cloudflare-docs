@@ -117,6 +117,19 @@ export class MyAgent extends Think<Env> {
 
 </TypeScriptExample>
 
+### AIChatAgent
+
+[`AIChatAgent`](/agents/agent-class/communication-channels/chat/chat-agents/) opens the turn span for you. Each call of `onChatMessage` is an `invoke_agent` span named for your class. It opens before the call and ends when the reply's stream ends. It carries `gen_ai.agent.name`, `gen_ai.agent.id`, and `gen_ai.conversation.id` (the instance name), and the turn's `cloudflare.agents.turn.*` attributes. A stop ends the span at the stop, marked `cloudflare.agents.canceled`. A turn that is recovered after a reset has one span for each attempt.
+
+Model and tool spans come from [`wrapAISDK()`](#ai-sdk). When `onChatMessage` calls a wrapped `streamText` or `generateText`, that call's `chat` and `execute_tool` spans are children of the turn span, and its model, usage, and finish reason are written on the turn span. The wrapped call opens no `invoke_agent` span of its own.
+
+#### Grouping spans
+
+The turn's other work is grouped under spans that are not GenAI operations. Each one carries `cloudflare.agents.component` set to `ai_chat`.
+
+- `chat_interaction` covers accepting a request from a client. When the request joins waiting messages into one, `merge_queued_messages` is under it.
+- `chat_turn` covers one attempt of the turn. Under it, in order: `persist_incoming_messages`, `prepare_chat_context` (the wait for MCP connections), `repair_interrupted_tools` (only when a tool call that was left unfinished is settled), the `invoke_agent` span, and `persist_chat_result` (storing the finished reply).
+
 ### Flue
 
 [Flue v2+](https://flueframework.com/blog/flue-2/) also automatically instruments your agent and emits the [standard span structure](/agents/runtime/observability/tracing/#trace-structure). No additional tracing setup is required.
