@@ -56,7 +56,8 @@ export default {
 
 
 * <code>connect(address: SocketAddress | string, options?: optional SocketOptions)</code> : `Socket`
-  * `connect()` accepts either a URL string or [`SocketAddress`](/workers/runtime-apis/tcp-sockets/#socketaddress) to define the hostname and port number to connect to, and an optional configuration object, [`SocketOptions`](/workers/runtime-apis/tcp-sockets/#socketoptions). It returns an instance of a [`Socket`](/workers/runtime-apis/tcp-sockets/#socket).
+  * `connect()` accepts either a socket address string in `"hostname:port"` format (for example, `"db.example.com:5432"`) or a [`SocketAddress`](/workers/runtime-apis/tcp-sockets/#socketaddress) object (for example, `{ hostname: "db.example.com", port: 5432 }`), and an optional configuration object, [`SocketOptions`](/workers/runtime-apis/tcp-sockets/#socketoptions). It returns an instance of a [`Socket`](/workers/runtime-apis/tcp-sockets/#socket).
+  * Do not pass a URL string with a scheme (such as `https://db.example.com`): `connect()` requires a hostname and an explicit port without a scheme and throws a `TypeError` otherwise. Configure TLS using the [`secureTransport`](/workers/runtime-apis/tcp-sockets/#socketoptions) option rather than a URL scheme.
 
 
 ### `SocketAddress`
