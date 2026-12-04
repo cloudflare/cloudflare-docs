@@ -27,11 +27,11 @@ First, follow the instructions at https://developers.cloudflare.com/agent-setup/
 <ol class="space-y-6">
   <li>
     <strong>Investigate failing requests</strong><br />
-    In <DashButton url="/?to=/:account/observability/logs" inline>Logs ↗</DashButton>, select sampled HTTP requests for your website and incident time range, then filter by <strong>Edge status code = 522</strong>. See <a href="/observability/logs/">Logs guide</a>.
+    In <DashButton url="/?to=/:account/observability/logs" inline>Logs ↗</DashButton>, select sampled HTTP requests for your website and incident time range, then filter by <strong>Edge status code = 522</strong>. Refer to <a href="/observability/logs/">Logs guide</a>.
   </li>
   <li>
     <strong>Set up a monitor</strong><br />
-    Create a <strong>threshold monitor</strong> in <DashButton url="/?to=/:account/notifications/custom" inline>Monitors ↗</DashButton>. Use <strong>HTTP Requests → Count rows</strong>, filtered to your hostname and <strong>Edge status code = 522</strong>. Set your alert threshold and notification destination. See <a href="/notifications/monitors/">Monitor setup guide</a>.
+    Create a <strong>threshold monitor</strong> in <DashButton url="/?to=/:account/notifications/custom" inline>Monitors ↗</DashButton>. Use <strong>HTTP Requests → Count rows</strong>, filtered to your hostname and <strong>Edge status code = 522</strong>. Set your alert threshold and notification destination. Refer to <a href="/notifications/monitors/">Monitor setup guide</a>.
   </li>
 </ol>
 </div>
