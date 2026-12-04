@@ -97,7 +97,7 @@ With the Cloudflare CLI (`cf`), create the fine-tune record first and then uploa
 
 <Steps>
 
-1. Create a new fine-tune on your account. Pass the JSON payload with `--body` so the `@cf/` model identifier is not parsed as a file path:
+1. Create a new fine-tune on your account:
 
    ```sh
    cf ai finetunes create --body '{"model": "@cf/mistral/mistral-7b-instruct-v0.2-lora", "name": "test-lora", "description": "My LoRA adapter"}'

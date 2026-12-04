@@ -37,7 +37,7 @@ export default defineConfig({
 		compatibilityDate: "$today",
 		env: {
 			AI: bindings.ai({ dev: { remote: true } }),
-			KV: bindings.kv({ id: "<NAMESPACE_ID>" }),
+			KV: bindings.kv(),
 		},
 	},
 });`}
@@ -138,11 +138,14 @@ npx wrangler kv key get banana --binding KV --local
 </CliVariant>
 <CliVariant cli="cf">
 
+List your local namespaces to find the namespace ID, then read the key from local development state:
+
 ```sh
+cf kv namespaces list --local
 cf kv keys get banana --namespace-id <NAMESPACE_ID> --text --local
 ```
 
-`cf` operates on remote Cloudflare resources by default, so pass `--local` to read from your local development state and `--text` to decode the value as UTF-8 text. Replace `<NAMESPACE_ID>` with the namespace ID from your `cloudflare.config.ts` file.
+`cf` operates on remote Cloudflare resources by default, so pass `--local` to read from your local development state and `--text` to decode the value as UTF-8 text.
 
 </CliVariant>
 </CliVariants>
