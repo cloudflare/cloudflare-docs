@@ -85,11 +85,13 @@ export class MyWorkflow extends WorkflowEntrypoint<unknown, Params> {
 
 `Date.parse()` returns a number, not a `Date` object. To pass a `Date` instead, use `new Date(deadlineMs)` as the second argument to `step.sleepUntil`.
 
-Workflows saves the result of `step.do`, so a replay makes the same decision about whether to sleep without reading the clock again. Refer to [Rules of Workflows](/workflows/build/rules-of-workflows/) for more on deterministic control flow.
+Workflows saves the result of `step.do`. If the Workflow hibernates during the sleep, `run()` runs again when it wakes up. The step then returns its saved result instead of reading the clock again, so the Workflow makes the same decision about whether to sleep. Refer to [Rules of Workflows](/workflows/build/rules-of-workflows/) for more on deterministic control flow.
 
 :::caution
 
-A `step.sleepUntil` call throws if its deadline is in the past and Workflows has not checkpointed that sleep. This can happen if the deadline passes between the check and the start of the sleep. Once Workflows checkpoints the sleep, replaying the same call after the deadline does not throw this error.
+`step.sleepUntil` throws an error if its deadline is already in the past when the sleep starts. In this example, that can still happen if the deadline passes between the check and the start of the sleep. An uncaught error ends the instance in an `Errored` state. To handle the error, refer to [Catch Workflow errors](#catch-workflow-errors).
+
+After a sleep has started, the same call does not throw, even when the Workflow wakes up after the deadline.
 
 :::
 
