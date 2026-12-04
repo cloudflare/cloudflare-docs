@@ -17,7 +17,7 @@ import {
 	FileTree,
 } from "~/components";
 
-Whether you are using Wrangler or the [Cloudflare Vite plugin](https://developers.cloudflare.com/workers/vite-plugin/), your workflow for **accessing** data during local development remains the same. However, you can only [populate local resources with data](/workers/local-development/local-data/#populating-local-resources-with-data) via the Wrangler CLI.
+Whether you are using Wrangler or the [Cloudflare Vite plugin](/workers/vite-plugin/), your workflow for **accessing** data during local development remains the same. However, you can only [populate local resources with data](/workers/local-development/local-data/#populating-local-resources-with-data) via the Wrangler CLI.
 
 ### How it works
 
@@ -109,7 +109,15 @@ By default, both Wrangler and the Vite plugin store local binding data in the sa
 
 ### Clearing local storage
 
-You can delete the `.wrangler/state` folder at any time to reset your local environment, and Miniflare will recreate it the next time you run your `dev` command. You can also delete specific sub-folders within `.wrangler/state` for more targeted clean-up.
+You can delete the `.wrangler/state` folder at any time to reset your entire local environment, and Miniflare will recreate it the next time you run your `dev` command.
+
+:::caution[Deleting .wrangler/state removes all local state]
+
+Removing `.wrangler/state` wipes **all** local bindings and databases across your project (including KV namespaces, R2 buckets, D1 databases, and Durable Objects). Deleting subdirectories such as `.wrangler/state/v3/d1` removes every local database for that binding type and relies on the internal `.wrangler/state` directory layout.
+
+To reset a single local D1 database without affecting other databases or bindings, refer to [Reset a local D1 database](/d1/best-practices/local-development/#reset-a-local-d1-database). To isolate disposable local state per workflow or branch, pass [`--persist-to`](/workers/local-development/local-data/#changing-the-local-data-directory).
+
+:::
 
 ### Changing the local data directory
 
