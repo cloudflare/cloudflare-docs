@@ -750,7 +750,7 @@ Example:
 	file="send-emails-workers-intro"
 	product="email-routing"
 	params={{
-		one: "Then, assign an array to the object (send_email) with the type of email binding you need.",
+		one: "Assign an array of binding objects to the send_email key with the options you need:",
 	}}
 />
 
@@ -759,7 +759,11 @@ Example:
 - `destination_address` <Type text="string" /> <MetaInfo text="optional" />
   - The [chosen email address](/email-service/configuration/send-bindings/#binding-types) you send emails to.
 - `allowed_destination_addresses` <Type text="string[]" /> <MetaInfo text="optional" />
-  - The [allowlist of email addresses](/email-service/configuration/send-bindings/#binding-types) you send emails to.
+  - The [allowlist of destination email addresses](/email-service/configuration/send-bindings/#binding-types) you send emails to.
+- `allowed_sender_addresses` <Type text="string[]" /> <MetaInfo text="optional" />
+  - The [allowlist of sender email addresses](/email-service/configuration/send-bindings/#binding-types) your Worker can send emails from.
+- `remote` <Type text="boolean" /> <MetaInfo text="optional" />
+  - During local development, email bindings are simulated locally by default and do not send real emails. Set `remote` to `true` to send real emails through Email Service during `wrangler dev`. Refer to [Remote bindings](/email-service/observability/local-development/sending/#remote-bindings-recommended).
 
 <Render file="types-bindings" product="email-routing" />
 
