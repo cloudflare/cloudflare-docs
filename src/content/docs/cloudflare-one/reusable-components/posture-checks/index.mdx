@@ -14,6 +14,12 @@ import { Render } from "~/components";
 
 With Cloudflare Zero Trust, you can configure Zero Trust policies that rely on additional signals from the Cloudflare One Client or from third-party endpoint security providers. When device posture checks are configured, users can only connect to a protected application or network resource if they have a managed or healthy device.
 
+## Device attributes in Gateway
+
+To target devices by OS, hostname, serial number, physical-device ID, hardware, or client version, use [Gateway device attribute selectors](/cloudflare-one/traffic-controls/device-attributes/) directly. You do not need to create a posture check for those attributes. Use posture checks for health requirements such as disk encryption, running processes, and endpoint security provider results.
+
+The following setup applies to posture checks used in Access and Gateway.
+
 ## 1. Enable device posture checks
 
 Setup instructions and requirements vary depending on the device posture attribute. Refer to the links below to view the setup guide for your provider.

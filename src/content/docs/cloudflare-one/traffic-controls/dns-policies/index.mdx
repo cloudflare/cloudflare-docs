@@ -86,6 +86,11 @@ API value: `allow`
 - [User Group Names](#users)
 - [User Name](#users)
 
+<Render
+	file="gateway/selectors/device-attribute-links"
+	product="cloudflare-one"
+/>
+
 </Details>
 
 Policies with Allow actions explicitly permit DNS queries to resolve. Gateway uses a [first-match principle](/cloudflare-one/traffic-controls/order-of-enforcement/#order-of-precedence), which means that if an Allow policy matches a query at a higher precedence than a Block policy, the query will be allowed to resolve. For example, the following configuration allows DNS queries to reach domains categorized as belonging to the Education content category:
@@ -138,6 +143,11 @@ API value: `block`
 - [User Group Names](#users)
 - [User Name](#users)
 
+<Render
+	file="gateway/selectors/device-attribute-links"
+	product="cloudflare-one"
+/>
+
 </Details>
 
 Policies with Block actions prevent DNS queries from resolving for destinations you specify within the Selector and Value fields. For example, the following configuration blocks DNS queries from reaching domains categorized as belonging to the Adult Themes content category:
@@ -159,7 +169,9 @@ If the block page is turned off for a policy, Gateway will respond to blocked qu
 <Render
 	file="gateway/client-notifications"
 	product="cloudflare-one"
-	params={{ toggleName: "**Display block notification for Cloudflare One Client**" }}
+	params={{
+		toggleName: "**Display block notification for Cloudflare One Client**",
+	}}
 />
 
 ### Override
@@ -195,6 +207,11 @@ The Override action cannot be used with selectors evaluated during or after DNS 
 - [User Group IDs](#users)
 - [User Group Names](#users)
 - [User Name](#users)
+
+<Render
+	file="gateway/selectors/device-attribute-links"
+	product="cloudflare-one"
+/>
 
 </Details>
 
@@ -240,6 +257,11 @@ API value: `safesearch`
 - [User Group Names](#users)
 - [User Name](#users)
 
+<Render
+	file="gateway/selectors/device-attribute-links"
+	product="cloudflare-one"
+/>
+
 </Details>
 
 SafeSearch is a feature of search engines that helps you filter explicit or offensive content. When you enable SafeSearch, the search engine filters explicit or offensive content and returns search results that are safe for children or at work.
@@ -281,6 +303,11 @@ API value: `ytrestricted`
 - [User Group IDs](#users)
 - [User Group Names](#users)
 - [User Name](#users)
+
+<Render
+	file="gateway/selectors/device-attribute-links"
+	product="cloudflare-one"
+/>
 
 </Details>
 
@@ -328,6 +355,10 @@ Use this selector to match against the IP address of the authoritative nameserve
 />
 
 <Render file="gateway/selectors/category-options" product="cloudflare-one" />
+
+### Device attributes
+
+<Render file="gateway/selectors/device-attributes" product="cloudflare-one" />
 
 ### DNS CNAME Record
 
