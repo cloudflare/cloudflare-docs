@@ -104,6 +104,6 @@ If any service your origin or Workers connect to does not support the required k
 
 ## Origin Post-Quantum Encryption API
 
-The [Origin Post-Quantum Encryption API](/api/resources/origin_post_quantum_encryption/methods/update/) remains available. Requests to this API are no-ops and do not change a zone's post-quantum key agreement behavior. Cloudflare plans to deprecate this API, but a deprecation date has not been established.
+The [Origin Post-Quantum Encryption API](/api/resources/origin_post_quantum_encryption/methods/update/) is deprecated. A value set through this API applies only while the zone has no preferred key share selected by automatic key exchange and no compliance requirement. Cloudflare ignores the value after automatic key exchange selects a preferred key share or after you set a compliance requirement.
 
 Use **Automatic key exchange** and **Compliance requirements** to configure post-quantum key agreement behavior.
