@@ -465,7 +465,37 @@ You can declare the Workflows a Worker defines in the `exports` field of your Wr
 
 Key each entry by the name of the class that extends `WorkflowEntrypoint`. Set `type` to `"workflow"` and `name` to the name of the Workflow:
 
-<WranglerConfig>
+</CliVariant>
+<CliVariant cli="cf">
+
+In `cloudflare.config.ts`, Workflows defined by a Worker are always declared in `worker.exports` using `exports.workflow()`:
+
+- The Worker that declares the Workflow calls it directly through [`ctx.exports`](#call-a-workflow-through-ctxexports), without needing a separate `env` binding.
+- Other Workers call the Workflow through a [cross-script binding](#cross-script-calls) using `bindings.workflow({ name, worker, exportName })`.
+
+Key each entry in `worker.exports` by the name of the class that extends `WorkflowEntrypoint`, and pass the Workflow `name` to `exports.workflow()`:
+
+</CliVariant>
+</CliVariants>
+
+<WranglerConfig
+	cfConfig={`import { defineConfig, exports } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "billing-worker",
+		entrypoint,
+		compatibilityDate: "$today",
+		exports: {
+			MyWorkflow: exports.workflow({
+				name: "billing-workflow",
+				schedules: ["0 * * * *"],
+			}),
+		},
+	},
+});`}
+>
 
 ```jsonc
 {
@@ -486,6 +516,9 @@ Key each entry by the name of the class that extends `WorkflowEntrypoint`. Set `
 
 </WranglerConfig>
 
+<CliVariants>
+<CliVariant cli="wrangler">
+
 A `workflow` export accepts the same settings as a `workflows` binding: `limits`, `concurrency`, `schedules`, `default_retention`, and `jurisdiction`. When you run `wrangler deploy`, Wrangler creates or updates the Workflow with these settings. Refer to [Workflow exports](/workers/wrangler/configuration/#workflow-exports) for the full list of fields.
 
 You can declare the same Workflow as both a binding and an export. Both declarations must use the same class. They cannot set the same setting to different values.
@@ -494,32 +527,6 @@ A `workflows` binding to a Workflow in another Worker cannot use the same `name`
 
 </CliVariant>
 <CliVariant cli="cf">
-
-In `cloudflare.config.ts`, Workflows defined by a Worker are always declared in `worker.exports` using `exports.workflow()`:
-
-- The Worker that declares the Workflow calls it directly through [`ctx.exports`](#call-a-workflow-through-ctxexports), without needing a separate `env` binding.
-- Other Workers call the Workflow through a [cross-script binding](#cross-script-calls) using `bindings.workflow({ name, worker, exportName })`.
-
-Key each entry in `worker.exports` by the name of the class that extends `WorkflowEntrypoint`, and pass the Workflow `name` to `exports.workflow()`:
-
-```ts title="cloudflare.config.ts"
-import { defineConfig, exports } from "cf/config";
-import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
-
-export default defineConfig({
-	worker: {
-		name: "billing-worker",
-		entrypoint,
-		compatibilityDate: "<COMPATIBILITY_DATE>",
-		exports: {
-			MyWorkflow: exports.workflow({
-				name: "billing-workflow",
-				schedules: ["0 * * * *"],
-			}),
-		},
-	},
-});
-```
 
 `exports.workflow()` accepts `limits`, `concurrency`, `schedules`, `defaultRetention`, and `jurisdiction`. When you run `cf deploy`, `cf` creates or updates the Workflow with these settings. Refer to [Declare exports](/cf/projects/cloudflare-config/#declare-exports) for the full list of fields.
 
@@ -676,7 +683,7 @@ export default defineConfig({
 
 You can bind and trigger Workflows from [Pages Functions](/pages/functions/) by deploying a Workers project with your Workflow definition and then invoking that Worker using [service bindings](/pages/functions/bindings/#service-bindings) or a standard `fetch()` call.
 
-For examples, refer to [Call Workflows from Pages](/workflows/build/call-workflows-from-pages/).
+Visit the documentation on [calling Workflows from Pages](/workflows/build/call-workflows-from-pages/) for examples.
 
 </CliVariant>
 <CliVariant cli="cf">
@@ -692,7 +699,7 @@ If you have an existing Pages project, refer to [Migrate from Pages to Workers](
 
 You can also bind to a Workflow that is defined in a different Worker script from the script your Workflow definition is in. In Wrangler, provide the `script_name` key with the name of the script to the `[[workflows]]` binding definition. In `cloudflare.config.ts`, omit `exports` in the calling Worker and set `worker` and `exportName` on `bindings.workflow()`.
 
-For example, if your Workflow is defined in a Worker script named `billing-worker`, but you are calling it from your `web-api-worker` script, your configuration file resembles the following:
+For example, if your Workflow is defined in a Worker script named `billing-worker`, but you are calling it from your `web-api-worker` script, your configuration file would resemble the following:
 
 <WranglerConfig
 	cfConfig={`import { bindings, defineConfig } from "cf/config";

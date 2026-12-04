@@ -260,10 +260,14 @@ export default {
 
 </TypeScriptExample>
 
-The snippets in the sections below call methods on `env.MY_WORKFLOW`; when calling a Workflow exported by the same Worker via `ctx.exports`, call the same methods on `ctx.exports.MyWorkflow`.
-
 </CliVariant>
 </CliVariants>
+
+:::note
+
+The remaining examples on this page call methods on `env.MY_WORKFLOW`. When calling a Workflow declared in `exports` in the same Worker, call the same methods on `ctx.exports.MyWorkflow` instead.
+
+:::
 
 ### Inspect a Workflow's status
 

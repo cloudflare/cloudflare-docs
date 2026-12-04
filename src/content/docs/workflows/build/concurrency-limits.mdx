@@ -22,12 +22,28 @@ Use a per-Workflow concurrency limit to:
 
 ### Set a per-Workflow concurrency limit
 
-<CliVariants>
-<CliVariant cli="wrangler">
+Configure `limit` within the `concurrency` property of your Workflow definition in your configuration file, then deploy your Worker:
 
-Configure `limit` within the `concurrency` property of your Workflow definition in your Wrangler configuration, then deploy your Worker:
+<WranglerConfig
+	cfConfig={`import { defineConfig, exports } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
 
-<WranglerConfig>
+export default defineConfig({
+	worker: {
+		name: "my-worker",
+		entrypoint,
+		compatibilityDate: "$today",
+		exports: {
+			MyWorkflow: exports.workflow({
+				name: "my-workflow",
+				concurrency: {
+					limit: 10,
+				},
+			}),
+		},
+	},
+});`}
+>
 
 ```jsonc
 {
@@ -46,62 +62,34 @@ Configure `limit` within the `concurrency` property of your Workflow definition 
 
 </WranglerConfig>
 
+With this configuration, no more than 10 instances of `MyWorkflow` run at once, no matter how many you create.
+
+<CliVariants>
+<CliVariant cli="wrangler">
+
 You can also set `concurrency` on a Workflow declared in [`exports`](/workflows/build/workers-api/#declare-workflows-in-exports). For all the fields, refer to the [Wrangler configuration reference](/workers/wrangler/configuration/#workflows).
 
 Concurrency limits require Wrangler 4.127.0 or above.
 
-:::note
-
-`concurrency` cannot be combined with `script_name`. If you bind to a Workflow defined in another Worker, set `concurrency` on the Worker that defines the Workflow.
-
-Concurrency limits are not applied in local development.
-
-:::
-
 </CliVariant>
 <CliVariant cli="cf">
 
-Configure `concurrency.limit` on `exports.workflow()` in `cloudflare.config.ts`, then deploy your Worker with `cf deploy`:
-
-```ts title="cloudflare.config.ts"
-import { defineConfig, exports } from "cf/config";
-import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
-
-export default defineConfig({
-	worker: {
-		name: "my-worker",
-		entrypoint,
-		compatibilityDate: "<COMPATIBILITY_DATE>",
-		exports: {
-			MyWorkflow: exports.workflow({
-				name: "my-workflow",
-				concurrency: {
-					limit: 10,
-				},
-			}),
-		},
-	},
-});
-```
-
 For all fields on `exports.workflow()`, refer to [Declare exports](/cf/projects/cloudflare-config/#declare-exports).
-
-:::note
-
-If you bind to a Workflow defined in another Worker with `bindings.workflow()`, set `concurrency` on `exports.workflow()` in the Worker that defines the Workflow.
-
-Concurrency limits are not applied in local development.
-
-:::
 
 </CliVariant>
 </CliVariants>
 
-With this configuration, no more than 10 instances of `MyWorkflow` run at once, no matter how many you create.
-
 `limit` must be a positive integer, and cannot be higher than your account's concurrency limit. A Workflow's concurrency limit can only make it more restrictive. It does not raise your account limit.
 
 When you choose a limit, count instances that sleep or retry briefly as using a slot while they wait.
+
+:::note
+
+If you bind to a Workflow defined in another Worker, set `concurrency` on the Worker that defines the Workflow (`concurrency` cannot be combined with `script_name` in Wrangler).
+
+Concurrency limits are not applied in local development.
+
+:::
 
 ### How per-Workflow concurrency limits are applied
 

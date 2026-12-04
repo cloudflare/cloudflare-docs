@@ -195,6 +195,11 @@ export default defineConfig({
 			EVENTS: bindings.queue({
 				name: "external-events",
 			}),
+			REBUILD: bindings.workflow({
+				name: "rebuild-tenant-site",
+				worker: "external-event-trigger",
+				exportName: "RebuildTenantSite",
+			}),
 		},
 	},
 });`}
@@ -248,40 +253,39 @@ Anyone who can reach the URL of your Worker can post to it. The receiver must ve
 - The sender puts both values in one header: `Webhook-Signature: time=<unix timestamp>,sig1=<hex digest>`.
 - The receiver recomputes the digest over the exact bytes it received, compares in constant time, and rejects timestamps more than five minutes old to limit replays.
 
-If you are receiving webhooks from a third party, use their scheme and headers instead. Generate a secret and store it on the Worker:
+If you are receiving webhooks from a third party, use their scheme and headers instead.
 
 <CliVariants>
 <CliVariant cli="wrangler">
+
+Generate a secret and store it on the Worker:
 
 ```sh
 openssl rand -hex 32
 npx wrangler secret put WEBHOOK_SECRET
 ```
 
-For local development, `wrangler dev` reads secrets from a `.dev.vars` file instead. Use a separate, local-only value here. It only needs to match what your local test script sends:
-
-```txt title=".dev.vars"
-WEBHOOK_SECRET=dev-secret
-```
+For local development, `wrangler dev` reads secrets from a `.dev.vars` file instead.
 
 </CliVariant>
 <CliVariant cli="cf">
 
+Generate a secret and save it in a secrets file (for example, `.env.production`, kept out of version control) so you can upload it with `cf deploy --secrets-file` in step 6:
+
 ```sh
-SECRET=$(openssl rand -hex 32)
-cf workers secrets update WEBHOOK_SECRET --worker external-event-trigger --type secret_text --text "$SECRET"
+printf 'WEBHOOK_SECRET=%s\n' "$(openssl rand -hex 32)" > .env.production
 ```
 
-You can also upload secrets when deploying by passing `--secrets-file` to `cf deploy`.
+For local development, `cf dev` reads secrets from `.dev.vars` (or `.env` with the Cloudflare Vite plugin).
 
-For local development, `cf dev` reads secrets from `.dev.vars` (or `.env` with the Cloudflare Vite plugin). Use a separate, local-only value here. It only needs to match what your local test script sends:
+</CliVariant>
+</CliVariants>
+
+Use a separate, local-only value in `.dev.vars`. It only needs to match what your local test script sends:
 
 ```txt title=".dev.vars"
 WEBHOOK_SECRET=dev-secret
 ```
-
-</CliVariant>
-</CliVariants>
 
 Generate the `Env` type that the code in the next steps uses:
 
@@ -297,9 +301,6 @@ Share the secret with the sender through a secure channel. To rotate it without 
 ## 4. Write the webhook receiver
 
 Replace the contents of `src/index.ts`. The `fetch` handler accepts `POST /events`, verifies the signature, validates the payload, and writes it to the queue. It returns HTTP 202 only after the queue has stored the message, so a 202 response means Cloudflare will process the event.
-
-<CliVariants>
-<CliVariant cli="wrangler">
 
 <TypeScriptExample filename="src/index.ts" code={{ collapse: "88-153" }}>
 
@@ -461,172 +462,6 @@ function parseEvent(body: string): TenantCodeChanged {
 
 </TypeScriptExample>
 
-</CliVariant>
-<CliVariant cli="cf">
-
-<TypeScriptExample filename="src/index.ts" code={{ collapse: "88-153" }}>
-
-```ts
-import type { TenantCodeChanged } from "./workflow";
-export { RebuildTenantSite } from "./workflow";
-
-// Reject events whose timestamp is further than this from the clock of the Worker (replay protection).
-const MAX_CLOCK_SKEW_SECONDS = 300;
-// Queue messages are limited to 128 KB, including about 100 bytes of metadata. Leave headroom.
-// For larger events, send a reference such as an R2 object key and read the content inside the Workflow.
-const MAX_EVENT_BYTES = 120_000;
-
-export default {
-	// 1. Receive the webhook, verify it, and enqueue it.
-	async fetch(request, env): Promise<Response> {
-		const url = new URL(request.url);
-		if (request.method !== "POST" || url.pathname !== "/events") {
-			return new Response("Not found", { status: 404 });
-		}
-
-		// Verify the signature over the raw body before parsing it. Re-serialized JSON can differ byte for byte.
-		const body = await request.text();
-		if (!(await verifySignature(request, body, env.WEBHOOK_SECRET))) {
-			return new Response("Invalid signature", { status: 401 });
-		}
-
-		let event: TenantCodeChanged;
-		try {
-			event = parseEvent(body);
-		} catch (err) {
-			const message = err instanceof Error ? err.message : String(err);
-			return new Response(`Bad request: ${message}`, { status: 400 });
-		}
-
-		// Reject oversize events here. Otherwise send() throws and the sender gets an unexplained HTTP 500.
-		if (new TextEncoder().encode(body).byteLength > MAX_EVENT_BYTES) {
-			return new Response("Payload too large: send a reference instead", {
-				status: 413,
-			});
-		}
-
-		await env.EVENTS.send(event);
-		return new Response(null, { status: 202 });
-	},
-
-	// 2. Drain the queue and start one Workflow instance per event.
-	async queue(batch, env, ctx): Promise<void> {
-		const instances = batch.messages.map((message) => ({
-			// Reusing the event ID from the sender makes redelivery safe: createBatch reports IDs that
-			// already exist in `errors` instead of starting a second instance.
-			id: message.body.id,
-			params: message.body,
-		}));
-
-		try {
-			const { errors } = await ctx.exports.RebuildTenantSite.createBatch({ instances });
-			// 10405: an instance with this ID already exists. 10415: the same ID appears earlier in this batch.
-			// Both mean the event was already accepted, which is expected with at-least-once delivery.
-			const unexpected = errors.filter(
-				(error) => error.code !== 10405 && error.code !== 10415,
-			);
-			if (unexpected.length > 0) {
-				console.error({
-					event: "workflow_create_batch_errors",
-					errors: unexpected,
-				});
-			}
-			batch.ackAll();
-		} catch (err) {
-			// Covers HTTP 429 from the instance creation rate limit and transient failures.
-			// After maxRetries the batch lands in the dead-letter queue.
-			const attempts = Math.max(
-				...batch.messages.map((message) => message.attempts),
-			);
-			// Exponential backoff with jitter: about 30s, 60s, 120s, capped at five minutes.
-			const delaySeconds =
-				Math.min(300, 30 * 2 ** (attempts - 1)) +
-				Math.floor(Math.random() * 10);
-			console.error({
-				event: "workflow_create_batch_failed",
-				instanceIds: instances.map((instance) => instance.id),
-				attempts,
-				delaySeconds,
-				error: err instanceof Error ? err.message : String(err),
-			});
-			batch.retryAll({ delaySeconds });
-		}
-	},
-} satisfies ExportedHandler<Env, TenantCodeChanged>;
-
-// Signature header, same format as Cloudflare Stream webhooks:
-//   Webhook-Signature: time=<unix seconds>,sig1=<hex HMAC-SHA256 of "<time>.<body>">
-async function verifySignature(
-	request: Request,
-	body: string,
-	secret: string,
-): Promise<boolean> {
-	const header = request.headers.get("Webhook-Signature");
-	if (!header) return false;
-	const parts: Record<string, string> = {};
-	for (const part of header.split(",")) {
-		const [key, value] = part.trim().split("=", 2);
-		if (key && value) parts[key] = value;
-	}
-	const timestamp = parts["time"];
-	const signature = parts["sig1"];
-	if (!timestamp || !signature) return false;
-
-	const ageSeconds = Math.abs(Date.now() / 1000 - Number(timestamp));
-	if (!Number.isFinite(ageSeconds) || ageSeconds > MAX_CLOCK_SKEW_SECONDS)
-		return false;
-
-	const encoder = new TextEncoder();
-	const key = await crypto.subtle.importKey(
-		"raw",
-		encoder.encode(secret),
-		{ name: "HMAC", hash: "SHA-256" },
-		false,
-		["sign"],
-	);
-	const mac = await crypto.subtle.sign(
-		"HMAC",
-		key,
-		encoder.encode(`${timestamp}.${body}`),
-	);
-	const expected = [...new Uint8Array(mac)]
-		.map((b) => b.toString(16).padStart(2, "0"))
-		.join("");
-
-	// Hash both values to a fixed length before the constant-time compare so a length mismatch
-	// does not leak timing information.
-	const [a, b] = await Promise.all([
-		crypto.subtle.digest("SHA-256", encoder.encode(expected)),
-		crypto.subtle.digest("SHA-256", encoder.encode(signature)),
-	]);
-	return crypto.subtle.timingSafeEqual(a, b);
-}
-
-function parseEvent(body: string): TenantCodeChanged {
-	const parsed: unknown = JSON.parse(body);
-	if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
-		throw new Error("body must be a JSON object");
-	}
-	const data = parsed as Record<string, unknown>;
-	if (data.type !== "tenant.code.changed") {
-		throw new Error(`unsupported event type: ${String(data.type)}`);
-	}
-	for (const field of ["id", "tenantId", "source", "occurredAt"] as const) {
-		const value = data[field];
-		if (typeof value !== "string" || value.length === 0) {
-			throw new Error(`missing field: ${field}`);
-		}
-	}
-	// Every field has been checked above, so this cast is post-validation.
-	return data as unknown as TenantCodeChanged;
-}
-```
-
-</TypeScriptExample>
-
-</CliVariant>
-</CliVariants>
-
 ## 5. Write the queue consumer
 
 The `queue` handler is the second handler in the `src/index.ts` file from step 4. Queues calls it with batches of verified events, and it starts one Workflow instance per event:
@@ -641,17 +476,14 @@ The `queue` handler is the second handler in the `src/index.ts` file from step 4
 	type="exec"
 	pkg="wrangler"
 	args="deploy"
-	cfCommand="cf deploy"
+	cfCommand="cf deploy --secrets-file .env.production"
 />
 
 Give the sender the Worker URL with the `/events` path, for example `https://external-event-trigger.<YOUR_SUBDOMAIN>.workers.dev/events`, and the secret from step 3.
 
 ## 7. Send a test event and verify
 
-<CliVariants>
-<CliVariant cli="wrangler">
-
-Sign a test event with the same scheme the sender will use, and post it. Replace the URL with your deployed Worker, or use `http://127.0.0.1:8787/events` against `npx wrangler dev`.
+Sign a test event with the same scheme the sender will use, and post it. Replace the URL with your deployed Worker, or use the local URL printed by `npx wrangler dev` (`http://127.0.0.1:8787/events`) or `cf dev` (by default `http://localhost:5173/events` in Vite projects).
 
 The script below uses the local value from `.dev.vars`. When you test the deployed Worker, set `SECRET` to the value you generated in step 3.
 
@@ -672,11 +504,14 @@ curl -s -o /dev/null -w "HTTP %{http_code}\n" -X POST "$URL" \
 HTTP 202
 ```
 
-Shortly after, the consumer drains the queue and creates the instance. List instances for the Workflow (add `--local` when running against `wrangler dev`):
+Shortly after, the consumer drains the queue and creates the instance. List instances for the Workflow (with Wrangler, add `--local` when running against `wrangler dev`; with `cf`, these commands target your deployed Worker, and during `cf dev` you can inspect local instances in [Local Explorer](/workflows/build/local-development/#local-explorer) at `/cdn-cgi/local/explorer`):
 
-```sh
-npx wrangler workflows instances list rebuild-tenant-site --local
-```
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="workflows instances list rebuild-tenant-site --local"
+	cfCommand="cf workflows instances list --workflow-name rebuild-tenant-site"
+/>
 
 ```sh output
 Showing 1 instances from page 1:
@@ -689,9 +524,12 @@ Showing 1 instances from page 1:
 
 Describe the instance to see each step and its output:
 
-```sh
-npx wrangler workflows instances describe rebuild-tenant-site evt_valid_001 --local
-```
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="workflows instances describe rebuild-tenant-site evt_valid_001 --local"
+	cfCommand="cf workflows instances get evt_valid_001 --workflow-name rebuild-tenant-site"
+/>
 
 ```sh output
   Name:      deploy-1
@@ -699,44 +537,6 @@ npx wrangler workflows instances describe rebuild-tenant-site evt_valid_001 --lo
   Success:   ✅ Yes
   Output:    {"deployed":true,"artifact":"builds/acme/1791473632724.tar"}
 ```
-
-</CliVariant>
-<CliVariant cli="cf">
-
-Sign a test event with the same scheme the sender will use, and post it. Replace the URL with your deployed Worker, or use the local URL printed by `cf dev` (by default `http://localhost:5173/events` in Vite projects).
-
-The script below uses the local value from `.dev.vars`. When you test the deployed Worker, set `SECRET` to the value you generated in step 3.
-
-```sh
-SECRET="dev-secret"
-URL="http://localhost:5173/events"
-BODY='{"id":"evt_valid_001","type":"tenant.code.changed","tenantId":"acme","source":"r2://tenant-code/acme/v42/","occurredAt":"2026-10-08T17:30:00Z"}'
-TS=$(date +%s)
-SIG=$(printf '%s.%s' "$TS" "$BODY" | openssl dgst -sha256 -hmac "$SECRET" | sed 's/^.* //')
-
-curl -s -o /dev/null -w "HTTP %{http_code}\n" -X POST "$URL" \
-  -H "content-type: application/json" \
-  -H "Webhook-Signature: time=$TS,sig1=$SIG" \
-  --data "$BODY"
-```
-
-```sh output
-HTTP 202
-```
-
-Shortly after, the consumer drains the queue and creates the instance.
-
-When testing locally with `cf dev`, open [Local Explorer](/workflows/build/local-development/#local-explorer) at `http://localhost:5173/cdn-cgi/local/explorer` (or query `http://localhost:5173/cdn-cgi/local/explorer/api/workflows/rebuild-tenant-site/instances`) to view `evt_valid_001` and each step's output.
-
-Against your deployed Worker, list and inspect instances with `cf`:
-
-```sh
-cf workflows instances list --workflow-name rebuild-tenant-site
-cf workflows instances get evt_valid_001 --workflow-name rebuild-tenant-site
-```
-
-</CliVariant>
-</CliVariants>
 
 Confirm the checks work:
 
