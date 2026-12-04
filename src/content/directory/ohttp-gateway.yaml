@@ -9,5 +9,5 @@ entry:
 
 meta:
   title: Cloudflare OHTTP Gateway docs
-  description: Decrypt IP-blinded OHTTP requests for applications on Cloudflare
+  description: Decrypt IP-blinded OHTTP requests to your Cloudflare zone
   author: "@cloudflare"
