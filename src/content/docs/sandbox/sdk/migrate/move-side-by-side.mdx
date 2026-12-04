@@ -178,12 +178,14 @@ Keep the 0.12 exports, variables, and secrets that other migration pages tell yo
    </CliVariant>
    <CliVariant cli="cf">
 
-   With `cloudflare.config.ts`, access both Durable Object classes through `ctx.exports.Sandbox` and `ctx.exports.SandboxV1` (or `this.ctx.exports.Sandbox` inside `SandboxV1`).
+   With `cloudflare.config.ts`, keep both classes in `worker.exports`. The following steps access these namespaces through `ctx.exports` without adding `worker.env` bindings.
 
    </CliVariant>
    </CliVariants>
 
 5. Add methods to the 1.0 class that move one sandbox. The copy runs once for each name, and stores `moved` so that later requests skip it:
+
+   The example uses `this.env.Sandbox` for Wrangler. With `cf`, change the `namespace` assignment to `const namespace = this.ctx.exports.Sandbox;`.
 
    ```ts title="src/index.ts"
    export class SandboxV1 extends DurableObject<Env> {
@@ -204,12 +206,13 @@ Keep the 0.12 exports, variables, and secrets that other migration pages tell yo
    			return;
    		}
 
-   		const stub0x = this.env.Sandbox.getByName(name);
+   		const namespace = this.env.Sandbox;
+   		const stub0x = namespace.getByName(name);
    		const stored = await stub0x.exportStorage();
    		await this.ctx.storage.put(Object.fromEntries(stored));
 
    		if (await stub0x.isRunning()) {
-   			const legacy = getSandbox(this.env.Sandbox, name);
+   			const legacy = getSandbox(namespace, name);
    			// Stop the background processes, so no file changes during the copy.
    			await legacy.killAllProcesses();
 
@@ -253,15 +256,36 @@ Keep the 0.12 exports, variables, and secrets that other migration pages tell yo
 
    0.12 `stop()` keeps the storage of the 0.12 class, and the tunnels and DNS records in your account. 0.12 `destroy()` deletes the preview tokens, the tunnel entries, and each named tunnel with its DNS record. Processes end with the 0.12 container, so start the ones your application needs in the 1.0 container, as [Move background processes](/sandbox/sdk/migrate/background-processes/#start-processes-again-after-the-switch) describes. To start the same commands, read them from `legacy.listProcesses()` before `killAllProcesses()`.
 
-6. Send every request through the move. Add this function to your Worker, and replace each `getSandbox(env.Sandbox, name)` call with `await sandboxFor(env, name)`:
+6. Send every request through the move. Add this function to your Worker:
 
    ```ts title="src/index.ts"
-   async function sandboxFor(env: Env, name: string) {
-   	const sandbox = env.SandboxV1.getByName(name);
+   async function sandboxFor(namespace: DurableObjectNamespace<SandboxV1>, name: string) {
+   	const sandbox = namespace.getByName(name);
    	await sandbox.moveFrom0x(name);
    	return sandbox;
    }
    ```
+
+   Replace each call to `getSandbox()` for the 0.12 namespace with the call for your configuration:
+
+   <CliVariants>
+   <CliVariant cli="wrangler">
+
+   ```ts
+   const sandbox = await sandboxFor(env.SandboxV1, name);
+   ```
+
+   </CliVariant>
+   <CliVariant cli="cf">
+
+   Use `ctx`, the third argument of your Worker's `fetch()` handler:
+
+   ```ts
+   const sandbox = await sandboxFor(ctx.exports.SandboxV1, name);
+   ```
+
+   </CliVariant>
+   </CliVariants>
 
    New sandboxes start on the 1.0 class, because no 0.12 container runs for their names.
 
@@ -297,7 +321,7 @@ Send a request for a sandbox whose 0.12 container runs and has files in `/worksp
 
 1. Move the remaining sandboxes. Your Worker cannot list Durable Objects, so use the records of your application to send one request for each sandbox that has not moved.
 
-2. Remove the 0.12 code. Delete the 0.12 class, `STORAGE_0X`, the `sandbox-0x` import, and the `moving` field, `moveFrom0x()`, and `copyFrom0x()` from the 1.0 class. Call `env.SandboxV1.getByName(name)` where your code called `sandboxFor()`. Also remove the 0.12 exports, variables, and secrets that you kept, such as `ContainerProxy`, `SANDBOX_TRANSPORT`, and `R2_ACCESS_KEY_ID`.
+2. Remove the 0.12 code. Delete the 0.12 class, `STORAGE_0X`, the `sandbox-0x` import, and the `moving` field, `moveFrom0x()`, and `copyFrom0x()` from the 1.0 class. Replace `sandboxFor()` with `env.SandboxV1.getByName(name)` for Wrangler or `ctx.exports.SandboxV1.getByName(name)` for `cf`. Also remove the 0.12 exports, variables, and secrets that you kept, such as `ContainerProxy`, `SANDBOX_TRANSPORT`, and `R2_ACCESS_KEY_ID`.
 
 3. Remove the `Sandbox` container (and its binding, if using Wrangler) from your Worker configuration, and mark the `Sandbox` class as deleted:
 

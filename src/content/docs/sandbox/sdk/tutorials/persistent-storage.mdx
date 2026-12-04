@@ -23,7 +23,14 @@ import {
 	WranglerConfig,
 } from "~/components";
 
-<Render file="sdk-0x-note" product="sandbox" params={{ href: "/sandbox/files/mount-an-r2-bucket/", title: "Mount an R2 bucket" }} />
+<Render
+	file="sdk-0x-note"
+	product="sandbox"
+	params={{
+		href: "/sandbox/files/mount-an-r2-bucket/",
+		title: "Mount an R2 bucket",
+	}}
+/>
 
 Mount object storage buckets as local filesystem paths to persist data across sandbox lifecycles. This tutorial uses Cloudflare R2, but the same approach works with any S3-compatible provider.
 
@@ -36,6 +43,7 @@ This tutorial shows how to persist an external data directory mounted at `/data`
 A Worker that processes data, stores results in an R2 bucket mounted as a local directory, and demonstrates that data persists even after the sandbox is destroyed and recreated.
 
 **Key concepts you'll learn**:
+
 - Mounting R2 buckets as filesystem paths
 - Automatic data persistence across sandbox lifecycles
 - Working with mounted storage using standard file operations
@@ -45,15 +53,18 @@ A Worker that processes data, stores results in an R2 bucket mounted as a local 
 <Render file="prereqs" product="workers" />
 
 You'll also need:
+
 - [Docker](https://www.docker.com/) running locally
 - An R2 bucket (create one in the [Cloudflare dashboard](https://dash.cloudflare.com/?to=/:account/r2))
 
 ## 1. Create your project
 
+Create a project from the Wrangler-based Sandbox SDK 0.12 template:
+
 <PackageManagers
 	type="create"
 	pkg="cloudflare@latest"
-	args={"data-pipeline --template=cloudflare/sandbox-sdk/examples/minimal#v0"}
+	args="data-pipeline --template=cloudflare/sandbox-sdk/examples/minimal#v0 --no-deploy"
 />
 
 ```sh
@@ -62,7 +73,9 @@ cd data-pipeline
 
 ## 2. Configure R2 binding
 
-Add an R2 bucket binding to your Worker configuration:
+The template uses Wrangler by default. If you keep Wrangler, merge the settings in the example into `wrangler.jsonc` and keep the existing `containers` and `migrations` entries.
+
+To use `cf`, [install the Cloudflare CLI](/cf/get-started/) and run `cf migrate --bundler wrangler` from the project directory. The migration reports that Containers require manual review. Replace the generated `cloudflare.config.ts` with the example to configure the Sandbox container, the R2 binding, and the secrets for the mount.
 
 <WranglerConfig
 	cfConfig={`import { bindings, defineConfig, defineContainer, exports } from "cf/config";
@@ -70,9 +83,9 @@ import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
 
 const sandbox = defineContainer({
 	name: "data-pipeline-sandbox",
-	image: {
-		dockerfile: "./Dockerfile",
-	},
+	image: { dockerfile: "./Dockerfile" },
+	instanceType: "lite",
+	maxInstances: 1,
 });
 
 export default defineConfig({
@@ -81,6 +94,7 @@ export default defineConfig({
 		entrypoint,
 		compatibilityDate: "$today",
 		compatibilityFlags: ["nodejs_compat"],
+		observability: { enabled: true },
 		exports: {
 			Sandbox: exports.durableObject({
 				storage: "sqlite",
@@ -93,6 +107,8 @@ export default defineConfig({
 				exportName: "Sandbox",
 			}),
 			DATA_BUCKET: bindings.r2({ name: "my-data-bucket" }),
+			AWS_ACCESS_KEY_ID: bindings.secret(),
+			AWS_SECRET_ACCESS_KEY: bindings.secret(),
 		},
 	},
 	containers: [sandbox],
@@ -117,17 +133,24 @@ export default defineConfig({
 
 </WranglerConfig>
 
-Replace `my-data-bucket` with your R2 bucket name. Create the bucket first using `cf r2 buckets create --name my-data-bucket` or in the [Cloudflare dashboard](https://dash.cloudflare.com/?to=/:account/r2).
+Replace `my-data-bucket` in your configuration and in the `mountBucket()` call with the name of the R2 bucket you created.
 
 ## 3. Build the data processor
+
+The template's default image does not include Python. In `Dockerfile`, add `-python` to the existing image tag. Keep the same version number:
+
+```dockerfile
+FROM docker.io/cloudflare/sandbox:0.12.14-python
+```
 
 Replace `src/index.ts` with code that mounts R2 and processes data:
 
 <TypeScriptExample>
-```typescript
-import { getSandbox, type Sandbox } from '@cloudflare/sandbox';
 
-export { Sandbox } from '@cloudflare/sandbox';
+```typescript
+import { getSandbox, type Sandbox } from "@cloudflare/sandbox";
+
+export { Sandbox } from "@cloudflare/sandbox";
 
 interface Env {
 	Sandbox: DurableObjectNamespace<Sandbox>;
@@ -137,17 +160,19 @@ interface Env {
 export default {
 	async fetch(request: Request, env: Env): Promise<Response> {
 		const url = new URL(request.url);
-		const sandbox = getSandbox(env.Sandbox, 'data-processor');
+		const sandbox = getSandbox(env.Sandbox, "data-processor");
 
 		// Mount R2 bucket to /data directory
-		await sandbox.mountBucket('my-data-bucket', '/data', {
-			endpoint: 'https://YOUR_ACCOUNT_ID.r2.cloudflarestorage.com'
+		await sandbox.mountBucket("my-data-bucket", "/data", {
+			endpoint: "https://YOUR_ACCOUNT_ID.r2.cloudflarestorage.com",
 		});
 
-		if (url.pathname === '/process') {
+		if (url.pathname === "/process") {
 			// Process data and save to mounted R2
-			const result = await sandbox.exec('python', {
-				args: ['-c', `
+			const result = await sandbox.exec("python3", {
+				args: [
+					"-c",
+					`
 import json
 import os
 from datetime import datetime
@@ -176,38 +201,45 @@ with open('/data/results/latest.json', 'w') as f:
     json.dump(result, f, indent=2)
 
 print(json.dumps(result))
-				`]
+				`,
+				],
 			});
 
 			return Response.json({
-				message: 'Data processed and saved to R2',
-				result: JSON.parse(result.stdout)
+				message: "Data processed and saved to R2",
+				result: JSON.parse(result.stdout),
 			});
 		}
 
-		if (url.pathname === '/results') {
+		if (url.pathname === "/results") {
 			// Read results from mounted R2
-			const result = await sandbox.exec('cat', {
-				args: ['/data/results/latest.json']
+			const result = await sandbox.exec("cat", {
+				args: ["/data/results/latest.json"],
 			});
 
 			if (!result.success) {
-				return Response.json({ error: 'No results found yet' }, { status: 404 });
+				return Response.json(
+					{ error: "No results found yet" },
+					{ status: 404 },
+				);
 			}
 
 			return Response.json({
-				message: 'Results retrieved from R2',
-				data: JSON.parse(result.stdout)
+				message: "Results retrieved from R2",
+				data: JSON.parse(result.stdout),
 			});
 		}
 
-		if (url.pathname === '/destroy') {
+		if (url.pathname === "/destroy") {
 			// Destroy sandbox to demonstrate persistence
 			await sandbox.destroy();
-			return Response.json({ message: 'Sandbox destroyed. Data persists in R2!' });
+			return Response.json({
+				message: "Sandbox destroyed. Data persists in R2!",
+			});
 		}
 
-		return new Response(`
+		return new Response(
+			`
 Data Pipeline with Persistent Storage
 
 Endpoints:
@@ -219,10 +251,13 @@ Try this flow:
 1. POST /process  (processes and saves to R2)
 2. POST /destroy  (destroys sandbox)
 3. GET /results   (data still accessible from R2)
-		`, { headers: { 'Content-Type': 'text/plain' } });
-	}
+		`,
+			{ headers: { "Content-Type": "text/plain" } },
+		);
+	},
 };
 ```
+
 </TypeScriptExample>
 
 :::note[Replace YOUR_ACCOUNT_ID]
@@ -232,23 +267,24 @@ Replace `YOUR_ACCOUNT_ID` in the endpoint URL with your Cloudflare account ID. F
 ## 4. Deploy to production
 
 **Generate R2 API tokens:**
+
 1. Go to **R2** > **Overview** in the [Cloudflare dashboard](https://dash.cloudflare.com/)
 2. Select **Manage R2 API Tokens**
 3. Create a token with **Object Read & Write** permissions
 4. Copy the **Access Key ID** and **Secret Access Key**
 
-**Deploy your Worker:**
+**Deploy your Worker and set its secrets:**
+
+<CliVariants>
+<CliVariant cli="wrangler">
+
+Deploy your Worker:
 
 ```sh
 npx wrangler deploy
 ```
 
-After deployment, Wrangler outputs your Worker URL (e.g., `https://data-pipeline.yourname.workers.dev`).
-
-**Set up credentials as Worker secrets:**
-
-<CliVariants>
-<CliVariant cli="wrangler">
+Then set the R2 credentials as Worker secrets:
 
 ```sh
 npx wrangler secret put AWS_ACCESS_KEY_ID
@@ -261,26 +297,31 @@ npx wrangler secret put AWS_SECRET_ACCESS_KEY
 </CliVariant>
 <CliVariant cli="cf">
 
-```sh
-cf workers secrets update AWS_ACCESS_KEY_ID \
-	--worker data-pipeline \
-	--type secret_text \
-	--text "<R2_ACCESS_KEY_ID>"
+Save your R2 credentials in a local `.secrets.json` file. Do not commit this file:
 
-cf workers secrets update AWS_SECRET_ACCESS_KEY \
-	--worker data-pipeline \
-	--type secret_text \
-	--text "<R2_SECRET_ACCESS_KEY>"
+```json title=".secrets.json"
+{
+	"AWS_ACCESS_KEY_ID": "<R2_ACCESS_KEY_ID>",
+	"AWS_SECRET_ACCESS_KEY": "<R2_SECRET_ACCESS_KEY>"
+}
+```
+
+[Sign in to `cf`](/cf/get-started/#sign-in) if you have not already. Deploy the Worker with the secrets, then delete the local file:
+
+```sh
+cf deploy --secrets-file .secrets.json && rm .secrets.json
 ```
 
 </CliVariant>
 </CliVariants>
 
+After deployment, note your Worker URL (for example, `https://data-pipeline.yourname.workers.dev`).
+
 Worker secrets are encrypted and only accessible to your deployed Worker. The SDK automatically detects these credentials when `mountBucket()` is called.
 
 ## 5. Test the persistence flow
 
-Now test against your deployed Worker. Replace `YOUR_WORKER_URL` with your actual Worker URL:
+Now test against your deployed Worker. Replace `YOUR_WORKER_URL` with your Worker's hostname:
 
 ```sh
 # 1. Process data (saves to R2)
