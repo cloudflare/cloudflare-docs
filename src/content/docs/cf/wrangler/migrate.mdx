@@ -68,9 +68,10 @@ queue, a cron trigger, a route, and a Durable Object:
 - Commit or stash every change, including untracked files. `cf migrate` does
   not write files when `git status` reports changes anywhere in the
   repository. Files that `.gitignore` excludes do not count.
-- Install the project's dependencies. With the Wrangler bundler, the Worker's
-  package needs the latest release of Wrangler installed. `cf migrate` uses it to
-  write `wrangler.config.ts`, and `cf dev`, `cf build`, and `cf deploy` run it.
+- Install the project's dependencies. With the Wrangler bundler, `cf dev`,
+  `cf build`, and `cf deploy` run Wrangler, so the Worker's package needs the
+  latest release of Wrangler installed. `cf migrate` and `cf migrate --dry-run`
+  do not need Wrangler to be installed.
 - Do not run `cf dev`, `cf build`, or `cf deploy` in the project first. In an
   unmigrated project they
   [write their own configuration or fail](/cf/wrangler/#unmigrated-projects).
@@ -655,11 +656,16 @@ then run `cf migrate`.
 
 ### Wrangler is missing or too old
 
-With the Wrangler bundler, `cf migrate` needs a local Wrangler installation,
-even for a dry run. Without one, it reports:
+With the Wrangler bundler, `cf migrate` does not need Wrangler to be installed,
+including for a dry run. If `package.json` declares a compatible Wrangler
+version, a dry run prints its plan and writes nothing, even when `node_modules`
+does not exist. If `package.json` does not declare Wrangler, or declares an old
+version, the dry run lists `package.json` and the lockfile among the files it
+would update. A run with `--no-install` skips that update and reports a required
+item:
 
 ```txt output
-Generating wrangler.config.ts requires wrangler 4.100.0 or newer because earlier versions do not export wrangler/experimental-config. No local Wrangler installation was found. Update Wrangler and retry the migration.
+Automatic dependency installation was disabled. Install `wrangler@latest` with your package manager before using the generated configuration.
 ```
 
 After the migration, `cf dev`, `cf build`, and `cf deploy` need the latest
