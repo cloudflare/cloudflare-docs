@@ -1,6 +1,6 @@
 ---
-title: Run an AI SDK agent loop as a capability with ThinkHarness
-description: ThinkHarness is an experimental Agents SDK harness that runs an AI SDK agent loop on a plain Durable Object, with many sessions, durable submissions, tool approvals, and Code Mode.
+title: Run Think's agent loop on any Durable Object with ThinkHarness
+description: Think now runs on ThinkHarness, an experimental Lifecycle capability you can install on any Durable Object with the same interface as PiHarness.
 products:
   - agents
 date: 2026-12-04
@@ -8,17 +8,25 @@ date: 2026-12-04
 
 import { TypeScriptExample } from "~/components";
 
-`ThinkHarness` from `agents/harness/think` runs an agent loop built on the [AI SDK](https://ai-sdk.dev/) as a capability of the Agents SDK [Lifecycle](/agents/runtime/lifecycle/). You install it on a plain Durable Object with `lifecycle.use()`, the same way as the [Pi harness](/agents/harnesses/pi/), and it has the same shape: `harness.prompt()`, `harness.sessions`, and `harness.session(id)`.
+You can now run [Think's](/agents/harnesses/think/) [AI SDK](https://ai-sdk.dev/) agent loop on any Durable Object with `ThinkHarness` (`agents/harness/think`), a standalone Agents SDK [Lifecycle](/agents/runtime/lifecycle/) capability.
+
+Previously, you could only use Think's loop by extending `Think` from `@cloudflare/think`, which builds on the [`Agent` class](/agents/agent-class/). Now `@cloudflare/think` runs on `ThinkHarness` underneath, and you can install `ThinkHarness` directly on a plain Durable Object with `lifecycle.use()`.
+
+`ThinkHarness` uses the same Lifecycle mounting pattern and harness interface as the [Pi harness](/agents/harnesses/pi/): `harness.prompt()`, `harness.sessions`, and `harness.session(id)`. Where `PiHarness` hosts an external runtime (`pi-durable`) with its own storage format and scheduler, `ThinkHarness` builds directly on Agents SDK capabilities (`Sessions`, `Streams`, and `Tasks`).
 
 `ThinkHarness` is experimental. Its API may change in any release.
 
+## ThinkHarness or Think
+
+Use `ThinkHarness` directly on a plain Durable Object when you want Think's durable AI SDK agent loop without extending `Agent`, when you need multiple sessions in one object, or when you want to compose only the Lifecycle capabilities your app needs. Use [`Think`](/agents/harnesses/think/) (`@cloudflare/think`) when you want the batteries-included framework built on top of `ThinkHarness`: Workspace tools, server actions with a durable ledger, agent tools, messengers, context blocks, skills, scheduled tasks, and Workflows integration.
+
 ## What the harness stores
 
-The harness owns its storage, so you install only the harness:
+The harness builds on Agents SDK capabilities and owns that storage for you, so you install only the harness:
 
-- **Transcripts.** Each session's transcript is kept as AI SDK `UIMessage`s, in the tables that the [`Sessions`](/agents/runtime/capabilities/sessions/) capability uses.
-- **Streaming output.** The output of a model call is kept while it streams, in the tables that the [`Streams`](/agents/runtime/capabilities/streams/) capability uses.
-- **Operations.** Each submission is a run of a [`Tasks`](/agents/runtime/capabilities/tasks/) instance that the harness installs with itself. A session's operations run one at a time, in the order they were submitted.
+- **Transcripts.** Each session stores its transcript as AI SDK `UIMessage`s in the tables that [`Sessions`](/agents/runtime/capabilities/sessions/) uses.
+- **Streaming output.** The harness stores model output in the tables that [`Streams`](/agents/runtime/capabilities/streams/) uses while it streams.
+- **Operations.** Each submission runs on a [`Tasks`](/agents/runtime/capabilities/tasks/) instance that the harness installs alongside itself. A session runs one operation at a time, in the order you submit them.
 
 ## What you can do with it
 
@@ -99,4 +107,4 @@ export default {
 
 </TypeScriptExample>
 
-For the full reference, refer to [Think harness](/agents/harnesses/think-harness/).
+For the full reference and a comparison with Think, refer to [Think harness](/agents/harnesses/think-harness/).
