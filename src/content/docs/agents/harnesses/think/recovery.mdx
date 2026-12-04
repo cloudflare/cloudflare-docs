@@ -10,13 +10,13 @@ products:
 
 import { TypeScriptExample } from "~/components";
 
-Think always wraps chat turns in recoverable [fibers](/agents/agent-class/durable-execution/). If the Durable Object is evicted mid-stream, Think reconstructs any buffered chunks. It persists partial output and schedules a continuation or retry.
+Think runs every chat turn as a durable run. If the Durable Object is evicted mid-stream, Think keeps the partial reply and continues it, or retries the user message when nothing was produced yet. A continuation streams into the interrupted assistant message, so the recovered answer stays one message, and the request keeps its ID.
 
 :::note
 Durable recovery works without configuration. Most apps never need to configure it. Use this page for provider-specific recovery, a stall watchdog, or terminal behavior.
 :::
 
-WebSocket turns, sub-agent `chat()` turns, durable `submitMessages()` executions, automatic continuations, `saveMessages()`, and `continueLastTurn()` are wrapped in `runFiber`.
+WebSocket turns, sub-agent `chat()` turns, durable `submitMessages()` executions, automatic continuations, `saveMessages()`, and `continueLastTurn()` all recover this way. A recovered turn is the next attempt of the same run.
 
 ## Bounded recovery
 
@@ -30,7 +30,6 @@ Configure bounded recovery by setting `chatRecovery` to an object:
 export class MyAgent extends Think<Env> {
 	override chatRecovery = {
 		maxAttempts: 6,
-		stableTimeoutMs: 10_000,
 		terminalMessage: "The assistant was interrupted and could not recover.",
 		async onExhausted(ctx) {
 			console.warn("Chat recovery exhausted", ctx.incidentId);
@@ -99,9 +98,9 @@ export class MyAgent extends Think<Env> {
 | Field      | Type       | Description                                                       |
 | ---------- | ---------- | ----------------------------------------------------------------- |
 | `persist`  | `boolean?` | Whether to persist the partial assistant message                  |
-| `continue` | `boolean?` | Whether to auto-continue with a new turn via `continueLastTurn()` |
+| `continue` | `boolean?` | Whether to continue the reply, or retry the unanswered user message |
 
-With `persist: true`, the partial message is saved. With `continue: true`, Think calls `continueLastTurn()` after the agent reaches a stable state.
+With `persist: true`, the partial message is saved. With `continue: true`, Think continues the turn as its next attempt. Recovery does not call `continueLastTurn()` or `waitUntilStable()`, so an override of either one does not change it. Decide recovery in this hook.
 
 For pre-stream interruptions, where `ctx.streamId === ""` and `ctx.partialText === ""` but the latest persisted message is still the unanswered user message, Think retries that turn automatically unless `continue` is `false`.
 
@@ -151,19 +150,60 @@ export class MyAgent extends Think<Env> {
 | Field                    | Default           | Description                                                                                                                                                                                                                                                                                                                                                                                                     |
 | ------------------------ | ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `maxAttempts`            | `10`              | Attempt cap. Resets on forward progress, so it catches a tight no-progress alarm loop, not a healthy long turn.                                                                                                                                                                                                                                                                                                 |
-| `stableTimeoutMs`        | `10_000`          | How long an attempt waits for the isolate to reach stable state before rescheduling.                                                                                                                                                                                                                                                                                                                            |
+| `stableTimeoutMs`        | `10_000`          | Deprecated. It has no effect: a recovered turn is the next attempt of its own run and does not wait for a stable chat.                                                                                                                                                                                                                                                                                                                            |
 | `noProgressTimeoutMs`    | `300_000` (5 min) | Primary stuck-turn bound: max time without forward progress before sealing. **Resets on every progress-bearing attempt.**                                                                                                                                                                                                                                                                                       |
-| `maxRecoveryWork`        | `10,000`          | Runaway-loop guard: maximum produced content/tool units before a still-progressing turn is sealed. Set a higher value or `Infinity` for a long agentic turn.                                                                                                                                                                                                                                                    |
+| `maxRecoveryWork`        | `10,000`          | Runaway-loop guard: maximum recovery work before a still-progressing turn is sealed, counted in units of ten stored stream chunks. Set a higher value or `Infinity` for a long agentic turn.                                                                                                                                                                                                                                                    |
 | `maxInterruptedAttempts` | `5`               | How many of one turn's attempts may be interrupted before recovery gives up (`interrupted_attempts_exceeded`). An attempt is interrupted when its isolate dies before it finishes, for example in a Durable Object memory-limit reset or a deploy. The original turn counts, and progress never resets the count. Replaces `maxOomRetries`, which is still read as `maxInterruptedAttempts: maxOomRetries + 1`. |
-| `shouldKeepRecovering`   | —                 | Caller policy consulted from the second attempt onward. Return `false` to stop recovery. The hook point for a token/cost budget (`ctx.work` is a coarse segment count, not tokens).                                                                                                                                                                                                                             |
+| `shouldKeepRecovering`   | —                 | Caller policy consulted from the second attempt onward. Return `false` to stop recovery. The hook point for a token/cost budget (`ctx.work` counts stored chunks, not tokens).                                                                                                                                                                                                                             |
 | `terminalMessage`        | generic message   | Message shown to the user when recovery is given up on.                                                                                                                                                                                                                                                                                                                                                         |
 | `onExhausted`            | —                 | Called once when recovery is given up on. Inspect `ctx.reason`.                                                                                                                                                                                                                                                                                                                                                 |
 
 `ctx.reason` on the exhausted hook is one of: `no_progress_timeout` (stuck), `max_attempts_exceeded` (no-progress alarm loop), `work_budget_exceeded` (runaway), `interrupted_attempts_exceeded` (the turn's attempts kept dying, for example in memory-limit resets), `out_of_memory` (sealed by the alarm memory-limit circuit breaker), `recovery_aborted` (your `shouldKeepRecovering` returned `false`), or `stable_timeout` (extreme churn). Refer to [Stream recovery](/agents/agent-class/communication-channels/chat/chat-agents/#stream-recovery) for the full shared reference. Think and `@cloudflare/ai-chat` use the same recovery configuration.
 
+## Provider errors
+
+Think reads a provider's error itself. An HTTP 429 is a rate limit, and a 408, a 5xx or a 529 is a transient error. Both go into the same bounded recovery as an eviction: Think keeps the partial reply, waits, and continues the turn. The wait honors the provider's `Retry-After` header up to 60 seconds.
+
+To end the turn at once for one of these errors, return `"fatal"` for it from [`classifyChatError`](/agents/harnesses/think/lifecycle-hooks/#classifychaterror).
+
+## A server tool that a restart cut off
+
+A server tool whose call a restart cut off is not run again by default. When the turn recovers, the model is told the call was interrupted and may or may not have taken effect, and it decides what to do next. A payment or an email cannot happen twice without the model knowing.
+
+A tool that is safe to run twice, such as a read or an idempotent write, can opt in to running again after a restart. Mark it with `recovery: "rerun"`:
+
+<TypeScriptExample>
+
+```ts
+import { Think } from "@cloudflare/think";
+import { tool } from "ai";
+import { z } from "zod";
+
+export class MyAgent extends Think<Env> {
+	getTools() {
+		return {
+			lookup: {
+				...tool({
+					description: "Look up an order",
+					inputSchema: z.object({ id: z.string() }),
+					execute: async ({ id }) => this.env.ORDERS.get(id),
+				}),
+				recovery: "rerun",
+			},
+		};
+	}
+}
+```
+
+</TypeScriptExample>
+
+Calls the conversation moved past are repaired as described in the next section. `recovery` does not change them.
+
 ## Repairing interrupted tool calls
 
 When a turn is interrupted mid-flight, the transcript can contain a tool call with no settled result. Before the next provider call, Think repairs each such call so the model does not silently re-run it and the provider does not reject the transcript with `AI_MissingToolResultsError`. The default flips the interrupted call to an errored tool result, so the record survives and conversion still has a tool result for it.
+
+This covers a client tool call or approval request the user never answered before sending a new message, and a call the user approved that never ran. The error text says which: a client tool "may still have run", an unanswered approval "did not run". A result that arrives for a settled call is ignored, so make a client tool with side effects safe to run twice.
 
 Override `repairInterruptedToolPart` to customize the repaired shape. The common case is a client-resolved tool — for example an `ask_user` question that has no server `execute` and is normally answered by the user's next message. Converting it to a plain text part lets the model treat it as ordinary conversation rather than a tool error, and keeps the question verbatim through compaction:
 
@@ -196,21 +236,17 @@ This runs during transcript repair — before the repaired transcript is persist
 
 [Compaction](/agents/harnesses/think/sessions/#compact-long-conversations) is checked **between turns** — `compactAfter()` runs after each `appendMessage()`. But a single long, tool-heavy turn grows the prompt step by step inside one `streamText` loop and can exceed the model context window **mid-turn**, before the next pre-turn check. The provider then rejects the request (`"prompt is too long"`, `context_length_exceeded`), and the turn would otherwise die terminally.
 
-Think recovers from this with two opt-in, provider-agnostic layers, both configured through the `contextOverflow` property. Both are off by default, so existing behavior is unchanged. Both reuse your session's compaction function, so they require a `configureSession()` with `onCompaction()` configured. Both require [`classifyChatError`](/agents/harnesses/think/lifecycle-hooks/#classifychaterror) to tell Think which errors are overflows — Think ships no provider-specific matching in core.
+Think recovers from this with two opt-in, provider-agnostic layers, both configured through the `contextOverflow` property. Both are off by default, so existing behavior is unchanged. Both reuse your session's compaction function, so they require a `configureSession()` with `onCompaction()` configured. Think recognizes the common providers' context-window errors (Anthropic, OpenAI, Google, Bedrock, Mistral, Workers AI) by itself. Override [`classifyChatError`](/agents/harnesses/think/lifecycle-hooks/#classifychaterror) to classify errors it does not know. Your classification wins.
 
-**1. Reactive backstop — `contextOverflow.reactive`.** When a turn fails with an error you classify as `"context_overflow"`, Think discards the truncated partial, runs `session.compact()`, and re-runs the turn from the compacted history. The partial is not persisted: the turn restarts from scratch, so keeping the cut-off assistant message would orphan it beside the recovered answer. It is bounded by `contextOverflow.maxRetries` (default `1`); if compaction cannot shorten history or the budget is spent, the overflow surfaces terminally through `onChatError` with `classification: "context_overflow"` — it never loops or ends silently.
+**1. Reactive backstop — `contextOverflow.reactive`.** When a turn fails with a context-overflow error, Think discards the truncated partial, runs `session.compact()`, and re-runs the turn from the compacted history. The partial is not persisted: the turn restarts from scratch, so keeping the cut-off assistant message would orphan it beside the recovered answer. It is bounded by `contextOverflow.maxRetries` (default `1`); if compaction cannot shorten history or the budget is spent, the overflow surfaces terminally through `onChatError` with `classification: "context_overflow"` — it never loops or ends silently.
 
 <TypeScriptExample>
 
 ```ts
-import { Think, defaultContextOverflowClassifier } from "@cloudflare/think";
+import { Think } from "@cloudflare/think";
 
 export class MyAgent extends Think<Env> {
 	override contextOverflow = { reactive: true };
-
-	// The bundled classifier covers the common providers (Anthropic, OpenAI,
-	// Google, Bedrock, …). Assign it directly, or write your own.
-	override classifyChatError = defaultContextOverflowClassifier;
 }
 ```
 
@@ -221,7 +257,7 @@ export class MyAgent extends Think<Env> {
 <TypeScriptExample>
 
 ```ts
-import { Think, defaultContextOverflowClassifier } from "@cloudflare/think";
+import { Think } from "@cloudflare/think";
 
 export class MyAgent extends Think<Env> {
 	override contextOverflow = {
@@ -229,8 +265,6 @@ export class MyAgent extends Think<Env> {
 		// Compact mid-turn once a step approaches 90% of a 200K window.
 		proactive: { maxInputTokens: 200_000 },
 	};
-
-	override classifyChatError = defaultContextOverflowClassifier;
 }
 ```
 
