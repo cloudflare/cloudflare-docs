@@ -336,22 +336,15 @@ The following action objects are supported:
 // Block every request except those that match the resource (allowlist)
 { "type": "block", "except": true }
 
-// Spend cap that resets on a calendar period
+// Spend cap
 { "type": "limit", "amount": 1000, "period": "monthly", "technique": "named-interval" }
-
-// Spend cap over a rolling window, in seconds
-{ "type": "limit", "amount": 100, "window": 3600, "technique": "sliding" }
 ```
 
-For a spend cap, `amount` is in US dollars and must be greater than zero. `technique` sets how the cap resets:
+For a spend cap:
 
-| `technique`      | Resets                                                            | Required field                                      |
-| ---------------- | ----------------------------------------------------------------- | --------------------------------------------------- |
-| `named-interval` | At the start of each calendar period. Refer to [Action](#action). | `period`: `hourly`, `daily`, `weekly`, or `monthly` |
-| `fixed`          | Every `window` seconds.                                           | `window`: a whole number of seconds                 |
-| `sliding`        | Continuously. The cap covers the last `window` seconds.           | `window`: a whole number of seconds                 |
-
-The dashboard creates `named-interval` caps. Use the API for `fixed` and `sliding` caps.
+- `amount` is in US dollars and must be greater than zero.
+- `period` is `hourly`, `daily`, `weekly`, or `monthly`. Refer to [Action](#action) for when each period resets.
+- Set `technique` to `named-interval`.
 
 ### List policies
 
@@ -509,7 +502,7 @@ The response breaks usage down by each value of the policy actor. For an actor o
 }
 ```
 
-Use the optional `start` and `end` query parameters, in ISO 8601 format, to choose a time range of up to 90 days. Without them, the range is the current period of a `named-interval` cap, the last `window` seconds of a `fixed` or `sliding` cap, or the last seven days for other policies.
+Use the optional `start` and `end` query parameters, in ISO 8601 format, to choose a time range of up to 90 days. Without them, the range is the current period of a spend cap, or the last seven days for other policies.
 
 ### Errors
 
@@ -665,7 +658,7 @@ To migrate:
 
 Policies differ from spend limits in the following ways:
 
-- **Calendar or rolling windows.** Policies created in the dashboard reset hourly, daily, weekly, or monthly on UTC boundaries. Refer to [Action](#action). With the API, you can also cap spend over a rolling window. Refer to [Action object](#action-object).
+- **Calendar windows.** Policies reset hourly, daily, weekly, or monthly on UTC boundaries. Refer to [Action](#action).
 - **No dynamic route fallbacks.** A spend limit on a model inside a [dynamic route](/ai-gateway/features/routing/dynamic-routing/) can make the route fall back to another model. A policy rejects the whole request instead.
 
 ## Limitations
