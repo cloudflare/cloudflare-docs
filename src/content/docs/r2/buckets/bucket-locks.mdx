@@ -62,10 +62,10 @@ npx wrangler r2 bucket lock set <BUCKET_NAME> --file <FILE_PATH>
    cf auth login
    ```
 
-3. Apply a bucket lock configuration from a JSON file using [`cf r2 buckets locks update`](/r2/reference/cli-commands/#cf-r2-buckets-locks-update):
+3. Apply a bucket lock configuration from a JSON file using [`cf r2 buckets locks replace`](/r2/reference/cli-commands/#cf-r2-buckets-locks-replace):
 
    ```sh
-   cf r2 buckets locks update <BUCKET_NAME> --body @<FILE_PATH>
+   cf r2 buckets locks replace <BUCKET_NAME> --body @<FILE_PATH>
    ```
 
    If your bucket uses [jurisdictional restrictions](/r2/reference/data-location/#jurisdictional-restrictions), pass `--cf-r2-jurisdiction <JURISDICTION>` (for example, `--cf-r2-jurisdiction eu`).
@@ -175,7 +175,7 @@ To remove all bucket lock rules from a bucket, run [`cf r2 buckets locks delete`
 cf r2 buckets locks delete <BUCKET_NAME>
 ```
 
-To remove a specific rule while keeping others, omit it from your configuration file and apply the updated configuration with `cf r2 buckets locks update <BUCKET_NAME> --body @<FILE_PATH>`.
+To remove a specific rule while keeping others, omit it from your configuration file and apply the updated configuration with `cf r2 buckets locks replace <BUCKET_NAME> --body @<FILE_PATH>`.
 
 </CliVariant>
 </CliVariants>

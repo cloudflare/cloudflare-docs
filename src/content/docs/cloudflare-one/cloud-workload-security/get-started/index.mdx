@@ -241,13 +241,13 @@ Your account must have a [Zero Trust subscription](/cloudflare-one/setup/#2-crea
     First, confirm the policy permits turning off public access:
 
     ```sh
-    cf r2 buckets domains managed update cws-r2-guardrails-demo --enabled false
+    cf r2 buckets domains managed replace cws-r2-guardrails-demo --enabled false
     ```
 
     This request should succeed. Then attempt to turn on public access:
 
     ```sh
-    cf r2 buckets domains managed update cws-r2-guardrails-demo --enabled true
+    cf r2 buckets domains managed replace cws-r2-guardrails-demo --enabled true
     ```
 
     The request should fail with HTTP status `403` and a `CWS.Error` response. Check the managed-domain result again to confirm public access remains off.

@@ -75,17 +75,17 @@ For the full list of lifecycle commands, refer to [R2 CLI commands](/r2/referenc
 </CliVariant>
 <CliVariant cli="cf">
 
-Add a lifecycle rule that expires all objects after 1 day using [`cf r2 buckets lifecycle update`](/r2/reference/cli-commands/#cf-r2-buckets-lifecycle-update):
+Add a lifecycle rule that expires all objects after 1 day using [`cf r2 buckets lifecycle replace`](/r2/reference/cli-commands/#cf-r2-buckets-lifecycle-replace):
 
 ```sh
-cf r2 buckets lifecycle update <BUCKET_NAME> \
+cf r2 buckets lifecycle replace <BUCKET_NAME> \
   --rules '[{"id":"expire-all","enabled":true,"conditions":{"prefix":""},"deleteObjectsTransition":{"condition":{"type":"Age","maxAge":86400}}}]'
 ```
 
 After the bucket is empty, clear the lifecycle rules:
 
 ```sh
-cf r2 buckets lifecycle update <BUCKET_NAME> --rules '[]'
+cf r2 buckets lifecycle replace <BUCKET_NAME> --rules '[]'
 ```
 
 You can also submit a background delete job directly with [`cf r2 buckets jobs create`](/r2/reference/cli-commands/#cf-r2-buckets-jobs-create):
