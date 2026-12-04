@@ -62,7 +62,7 @@ Only `payload` is used for ingest. Send small, frequent audio chunks within the 
 
 ### Media egress packets (stream mode)
 
-Audio messages contain PCM frames with timestamps and sequence numbers. Video messages contain JPEG frames with timestamps; a video sequence number may be unset. Each frame is a separate WebSocket message.
+Audio messages contain PCM frames with sequence numbers. When a PCM frame carries the source Opus RTP timestamp, read it in 48,000 ticks per second. JPEG frame timestamps use 90,000 presentation-clock ticks per second. A video sequence number may be unset. Each frame is a separate WebSocket message.
 
 The JPEG path supports H.264, H.265, VP8, and VP9 WebRTC input. Refer to [supported SFU codecs](/realtime/sfu/platform/limits/#supported-codecs) for the broader media-track codec list.
 
