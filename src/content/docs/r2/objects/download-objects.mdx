@@ -121,7 +121,7 @@ Use [Wrangler](/workers/wrangler/install-and-update/) to download objects. Run t
 wrangler r2 object get test-bucket/image.png
 ```
 
-The file will be downloaded into the current working directory. You can also use the `--file` flag to set a new name for the object as it is downloaded, and the `--pipe` flag to pipe the download to standard output (stdout).
+The file will be downloaded into the current working directory. You can also use the `--file` flag to set a new name for the object as it is downloaded, and the `--pipe` flag to pipe the download to standard output (stdout). Wrangler v4 operates on local development storage by default; pass `--remote` to download from your remote bucket.
 
 </CliVariant>
 <CliVariant cli="cf">

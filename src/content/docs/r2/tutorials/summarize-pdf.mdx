@@ -80,12 +80,16 @@ cd pdf-summarizer
 
 ## 2. Create the front-end
 
+Using Static Assets, you can serve the front-end of your application from your Worker.
+
 <CliVariants>
 <CliVariant cli="wrangler">
 
-Using Static Assets, you can serve the front-end of your application from your Worker. To use Static Assets, add the `assets` configuration to your Wrangler file:
+To use Static Assets, you need to add the required bindings to your Wrangler file.
 
-```jsonc title="wrangler.jsonc"
+<WranglerConfig>
+
+```jsonc
 {
 	"assets": {
 		"directory": "public"
@@ -93,10 +97,12 @@ Using Static Assets, you can serve the front-end of your application from your W
 }
 ```
 
+</WranglerConfig>
+
 </CliVariant>
 <CliVariant cli="cf">
 
-Using Static Assets, you can serve the front-end of your application from your Worker. Vite-based projects created with `cf init` automatically serve files from the `public/` directory (Vite's default `publicDir`), so no extra configuration in `cloudflare.config.ts` is required.
+Vite-based projects created with `cf init` automatically serve files from the `public/` directory (Vite's default `publicDir`), so no extra configuration in `cloudflare.config.ts` is required.
 
 </CliVariant>
 </CliVariants>
@@ -290,6 +296,7 @@ export default defineConfig({
 		name: "pdf-summarizer",
 		entrypoint,
 		compatibilityDate: "$today",
+		observability: { enabled: true },
 		env: {
 			MY_BUCKET: bindings.r2({ name: "<R2_BUCKET_NAME>" }),
 		},
@@ -407,6 +414,7 @@ export default defineConfig({
 		name: "pdf-summarizer",
 		entrypoint,
 		compatibilityDate: "$today",
+		observability: { enabled: true },
 		env: {
 			MY_BUCKET: bindings.r2({ name: "<R2_BUCKET_NAME>" }),
 		},
@@ -511,6 +519,7 @@ export default defineConfig({
 		name: "pdf-summarizer",
 		entrypoint,
 		compatibilityDate: "$today",
+		observability: { enabled: true },
 		env: {
 			MY_BUCKET: bindings.r2({ name: "<R2_BUCKET_NAME>" }),
 			AI: bindings.ai(),
@@ -532,7 +541,7 @@ export default defineConfig({
 
 </WranglerConfig>
 
-Execute the following command to update your type definitions:
+Execute the following command to add the AI type definition:
 
 <CliVariants>
 <CliVariant cli="wrangler">
@@ -605,7 +614,7 @@ The queue handler now adds the summary to the R2 bucket as a text file.
 <CliVariants>
 <CliVariant cli="wrangler">
 
-Your `queue` handler is ready to handle incoming event notification messages. Enable event notifications with the [`wrangler r2 bucket notification create` command](/workers/wrangler/commands/r2/#r2-bucket-notification-create) for your bucket. The following command creates an event notification for the `object-create` event type for the `pdf` suffix:
+Your `queue` handler is ready to handle incoming event notification messages. You need to enable event notifications with the [`wrangler r2 bucket notification create` command](/workers/wrangler/commands/r2/#r2-bucket-notification-create) for your bucket. The following command creates an event notification for the `object-create` event type for the `pdf` suffix:
 
 ```sh
 npx wrangler r2 bucket notification create <R2_BUCKET_NAME> --event-type object-create --queue pdf-summarizer --suffix "pdf"
@@ -651,7 +660,7 @@ To test the application, navigate to the URL of your deployed application and up
 <CliVariants>
 <CliVariant cli="wrangler">
 
-To view the logs, you can use the [`wrangler tail`](/workers/wrangler/commands/general/#tail) command:
+To view the logs, you can use the [`wrangler tail`](/workers/wrangler/commands/general/#tail) command.
 
 ```sh
 npx wrangler tail
@@ -660,7 +669,7 @@ npx wrangler tail
 </CliVariant>
 <CliVariant cli="cf">
 
-To stream live logs in your terminal, enable [Workers Logs](/workers/observability/logs/workers-logs/) (`observability: { enabled: true }`) in `cloudflare.config.ts`, deploy your Worker, and run:
+To stream live logs in your terminal, run [`cf observability tail`](/workers/observability/logs/workers-logs/):
 
 ```sh
 cf observability tail --worker pdf-summarizer

@@ -20,11 +20,11 @@ R2 organizes the data you store, called objects, into containers, called buckets
 
 :::note[Bindings]
 
-A binding is how your Worker interacts with external resources such as [KV Namespaces](/kv/concepts/kv-namespaces/), [Durable Objects](/durable-objects/), or [R2 Buckets](/r2/buckets/). A binding is a runtime variable that the Workers runtime provides to your code. You can declare a variable name in your Worker configuration (`cloudflare.config.ts` or your Wrangler configuration file) that will be bound to these resources at runtime, and interact with them through this variable. Every binding's variable name and behavior is determined by you when deploying the Worker. For more information, refer to [Environment Variables](/workers/configuration/environment-variables/).
+A binding is how your Worker interacts with external resources such as [KV Namespaces](/kv/concepts/kv-namespaces/), [Durable Objects](/durable-objects/), or [R2 Buckets](/r2/buckets/). A binding is a runtime variable that the Workers runtime provides to your code. You can declare a variable name in your Worker configuration (`cloudflare.config.ts` or your Wrangler configuration file) that will be bound to these resources at runtime, and interact with them through this variable. Every binding's variable name and behavior is determined by you when deploying the Worker. Refer to [Environment Variables](/workers/configuration/environment-variables/) for more information.
 
 :::
 
-To bind your R2 bucket to your Worker, add the following to your Worker configuration. Replace `<YOUR_BUCKET_NAME>` with the name of your R2 bucket:
+To bind your R2 bucket to your Worker, add the following to your Worker configuration:
 
 <WranglerConfig
 	cfConfig={`import { bindings, defineConfig } from "cf/config";
@@ -36,7 +36,7 @@ export default defineConfig({
 		entrypoint,
 		compatibilityDate: "$today",
 		env: {
-			MY_BUCKET: bindings.r2({ name: "<YOUR_BUCKET_NAME>" }),
+			MY_BUCKET: bindings.r2(),
 		},
 	},
 });`}
@@ -54,6 +54,8 @@ export default defineConfig({
 ```
 
 </WranglerConfig>
+
+In `cloudflare.config.ts`, omitting `name` lets `cf deploy` automatically provision a bucket on first deploy; pass `{ name: "<YOUR_BUCKET_NAME>" }` to bind an existing bucket. In a Wrangler configuration file, update `binding` to a valid JavaScript variable identifier and `bucket_name` to the name of your R2 bucket.
 
 Within your Worker, your bucket binding is now available under the `MY_BUCKET` variable and you can begin interacting with it using the [bucket methods](#bucket-method-definitions) described below.
 

@@ -830,7 +830,7 @@ Use [Wrangler](/workers/wrangler/install-and-update/) to upload objects. Run the
 wrangler r2 object put test-bucket/image.png --file=image.png
 ```
 
-You can set the `Content-Type` (MIME type), `Content-Disposition`, `Cache-Control` and other HTTP header metadata through optional flags.
+You can set the `Content-Type` (MIME type), `Content-Disposition`, `Cache-Control` and other HTTP header metadata through optional flags. Wrangler v4 operates on local development storage by default; pass `--remote` to upload to your remote bucket.
 
 </CliVariant>
 <CliVariant cli="cf">

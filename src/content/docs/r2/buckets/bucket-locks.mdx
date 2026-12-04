@@ -11,6 +11,7 @@ import {
 	CliVariants,
 	DashButton,
 	PackageManagers,
+	Steps,
 } from "~/components";
 
 Bucket locks prevent the deletion and overwriting of objects in an R2 bucket for a specified period — or indefinitely. When enabled, bucket locks enforce retention policies on your objects, helping protect them from accidental or premature deletions.
@@ -37,6 +38,7 @@ Before getting started, you will need:
 <CliVariants>
 <CliVariant cli="wrangler">
 
+<Steps>
 1. Install [`npm`](https://docs.npmjs.com/getting-started).
 2. Install [Wrangler, the Developer Platform CLI](/workers/wrangler/install-and-update/).
 3. Log in to Wrangler with the [`wrangler login` command](/workers/wrangler/commands/general/#login).
@@ -45,6 +47,7 @@ Before getting started, you will need:
    ```sh
    npx wrangler r2 bucket lock add <BUCKET_NAME> [OPTIONS]
    ```
+</Steps>
 
 Alternatively, you can set the entire bucket lock configuration for a bucket from a JSON file using the [`r2 bucket lock set` command](/workers/wrangler/commands/r2/#r2-bucket-lock-set):
 
@@ -55,6 +58,7 @@ npx wrangler r2 bucket lock set <BUCKET_NAME> --file <FILE_PATH>
 </CliVariant>
 <CliVariant cli="cf">
 
+<Steps>
 1. [Install the Cloudflare CLI (`cf`)](/cf/get-started/).
 2. Log in to your Cloudflare account:
 
@@ -67,11 +71,12 @@ npx wrangler r2 bucket lock set <BUCKET_NAME> --file <FILE_PATH>
    ```sh
    cf r2 buckets locks update <BUCKET_NAME> --body @<FILE_PATH>
    ```
-
-   If your bucket uses [jurisdictional restrictions](/r2/reference/data-location/#jurisdictional-restrictions), pass `--cf-r2-jurisdiction <JURISDICTION>` (for example, `--cf-r2-jurisdiction eu`).
+</Steps>
 
 </CliVariant>
 </CliVariants>
+
+If your bucket uses [jurisdictional restrictions](/r2/reference/data-location/#jurisdictional-restrictions), pass `--cf-r2-jurisdiction <JURISDICTION>` (with `cf`) or `--jurisdiction <JURISDICTION>` (with Wrangler), for example `eu`.
 
 The JSON file should be in the format of the request body of the [put bucket lock configuration API](/api/resources/r2/subresources/buckets/subresources/locks/methods/update/).
 

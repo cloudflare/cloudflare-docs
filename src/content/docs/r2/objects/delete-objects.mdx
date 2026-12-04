@@ -117,6 +117,8 @@ Use [Wrangler](/workers/wrangler/install-and-update/) to delete objects. Run the
 wrangler r2 object delete test-bucket/image.png
 ```
 
+Wrangler v4 operates on local development storage by default; pass `--remote` to delete from your remote bucket.
+
 </CliVariant>
 <CliVariant cli="cf">
 
@@ -126,7 +128,7 @@ Use the [Cloudflare CLI (`cf`)](/cf/get-started/) to delete objects with [`cf r2
 cf r2 objects delete image.png --bucket-name test-bucket
 ```
 
-Pass `--force` to skip the confirmation prompt in scripts or CI, or `--local` to delete from local development storage instead of your remote bucket.
+Commands operate on your remote bucket by default; pass `--local` to delete from local development storage instead, or `--force` to skip the confirmation prompt in scripts or CI.
 
 </CliVariant>
 </CliVariants>
