@@ -53,6 +53,23 @@ To view logs for identity-based authentication events:
 	:::
 4. Select an individual timestamp to investigate the event in more detail.
 
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Access: Audit Logs Read** permission.
+
+List authentication events with `cf zero-trust access logs access-requests list`:
+
+```sh
+cf zero-trust access logs access-requests list \
+  --since 2026-01-01T00:00:00Z \
+  --until 2026-01-02T00:00:00Z \
+  --direction desc \
+  --limit 25
+```
+
+To filter the events by user, add `--email` with a full or partial email address, for example `--email @example.com`. To return only some fields, add `--fields` with a comma-separated list, for example `--fields user_email,app_domain,allowed,created_at`.
+
 </TabItem> <TabItem label="API">
 
 The [Access authentication logs](/api/resources/zero_trust/subresources/access/subresources/logs/subresources/access_requests/methods/list/) API endpoint returns authentication events for your account.
