@@ -1,0 +1,37 @@
+---
+title: Lower latency and higher throughput for K2 Consume
+description: Latency of K2 Consume requests that return records is down by up to 49%, and subscriptions catching up on a backlog consume up to 170% more batches per hour.
+products:
+  - k2
+date: 2026-12-03
+---
+
+import { Image } from "astro:assets";
+import screenshot from "~/assets/images/k2/k2-consume-latency.png";
+
+[Consume](/k2/features/consume/) requests now have lower latency. Each Consume first finds where in the stream its batch starts, then reads the records. We optimized this seek phase, so K2 starts reading records sooner, resulting in improved Consume latency.
+
+<Image
+	src={screenshot}
+	alt="p95 latency of K2 Consume requests that return records, dropping by about half after the change"
+/>
+
+Latency of Consume requests that return records:
+
+| Percentile | Before | After  | Change    |
+| ---------- | ------ | ------ | --------- |
+| Median     | 1.19 s | 0.63 s | 47% lower |
+| p90        | 2.41 s | 1.28 s | 47% lower |
+| p95        | 2.73 s | 1.39 s | 49% lower |
+| p99        | 3.43 s | 2.01 s | 41% lower |
+
+Latency of all Consume requests, including polls that return no new records:
+
+| Percentile | Before | After  | Change    |
+| ---------- | ------ | ------ | --------- |
+| p95        | 1.03 s | 0.85 s | 18% lower |
+| p99        | 2.26 s | 1.31 s | 42% lower |
+
+Subscriptions that are far behind the newest records see the largest reduction. Their median Consume latency dropped from 2.0 seconds to 0.6 seconds (71% lower), and they now consume about 170% more batches per hour, so they catch up on a backlog sooner.
+
+You do not need to change anything to get these improvements. They apply to every subscription and to the existing Consume API.
