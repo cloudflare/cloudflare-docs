@@ -362,4 +362,4 @@ Rolling back to the previous release (`agents` 0.34, `@cloudflare/ai-chat` 0.12,
 
 ## What does not change
 
-Your stored conversations, submissions, scheduled tasks and action records carry over on the first start after the upgrade, at the root and in sub-agents. A reply that was streaming when you deployed continues: at once for a chat turn, and, when the turn was a submission, after a wait of the same length as a redeploy of the previous version takes (seconds to under a minute for an ordinary reply, in our runs). You do not need a Durable Object migration for the upgrade.
+Your stored conversations, submissions, scheduled tasks and action records carry over on the first start after the upgrade. A reply that was streaming when you deployed continues: at once for a chat turn, and, when the turn was a submission, after a wait of the same length as a redeploy of the previous version takes (seconds to under a minute for an ordinary reply, in our runs). You do not need a Durable Object migration for the upgrade.
