@@ -60,6 +60,20 @@ The SDKs send structured context over HTTP using `POST`. Context containing only
 
 Use the [evaluation API `POST` endpoint](/flagship/reference/evaluation-api/#send-structured-json-context) when sending structured context without an SDK.
 
+## Evaluate public flags
+
+[Public flags](/flagship/concepts/#public-flags) are usually used in clients like web browsers and mobile apps, where you cannot keep an API token secret. Set `publicEvaluations: true` in the TypeScript SDK and leave out `authToken`:
+
+```ts
+new FlagshipClientProvider({
+	appId: "<APP_ID>",
+	accountId: "<ACCOUNT_ID>",
+	publicEvaluations: true,
+});
+```
+
+The SDK then calls the [public evaluation endpoints](/flagship/reference/evaluation-api/#evaluate-public-flags-without-a-token). Only flags marked public are returned. Evaluating a private or missing flag resolves to the default value with `FLAG_NOT_FOUND`.
+
 ## Installation
 
 For TypeScript server-side usage:

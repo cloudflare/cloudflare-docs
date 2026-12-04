@@ -15,7 +15,7 @@ The `FlagshipClientProvider` implements the OpenFeature web provider interface f
 This makes the provider suitable for client-side rendering where synchronous access to flag values is required.
 
 :::caution
-We do not recommend using the client provider in public-facing apps right now. It requires a Cloudflare API token, which would be exposed in client-side code and visible to anyone who inspects your application. We are working on a safer solution for client-side flag evaluation — in the meantime, use the [Worker binding](/flagship/binding/) or the [TypeScript server SDK](/flagship/sdk/server-provider/).
+Do not put a Cloudflare API token in client-side code, because anyone who inspects your application can see it. In public-facing apps, mark your flags as [public](/flagship/concepts/#public-flags) and set `publicEvaluations: true` so no token is needed. For private flags, use the [Worker binding](/flagship/binding/) or the [TypeScript server SDK](/flagship/sdk/server-provider/).
 :::
 
 ## prefetchFlags
@@ -69,16 +69,17 @@ if (showBanner) {
 
 ## Configuration options
 
-| Option          | Type          | Required | Description                                                                                                                          |
-| --------------- | ------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `appId`         | `string`      | Yes      | The Flagship app ID from the Cloudflare dashboard.                                                                                   |
-| `accountId`     | `string`      | Yes      | Your Cloudflare account ID.                                                                                                          |
-| `authToken`     | `string`      | Yes      | A Cloudflare [API token](/flagship/api-tokens/) with Flagship Evaluate or Flagship App Evaluate permission.                          |
-| `fetchOptions`  | `RequestInit` | No       | Custom fetch options applied to HTTP requests.                                                                                       |
-| `timeout`       | `number`      | No       | Request timeout in milliseconds. Defaults to `5000`.                                                                                 |
-| `retries`       | `number`      | No       | Retry attempts on transient errors. Defaults to `1` and is capped at `10`.                                                           |
-| `retryDelay`    | `number`      | No       | Delay between retries in milliseconds. Defaults to `1000` and is capped at `30000`.                                                  |
-| `prefetchFlags` | `string[]`    | Yes      | Flag keys to fetch on initialization and on every context change. Flags not in this list return `FLAG_NOT_FOUND` at evaluation time. |
+| Option              | Type          | Required | Description                                                                                                                                                                       |
+| ------------------- | ------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `appId`             | `string`      | Yes      | The Flagship app ID from the Cloudflare dashboard.                                                                                                                                |
+| `accountId`         | `string`      | Yes      | Your Cloudflare account ID.                                                                                                                                                       |
+| `authToken`         | `string`      | No       | A Cloudflare [API token](/flagship/api-tokens/) with Flagship Evaluate or Flagship App Evaluate permission. Required unless `publicEvaluations` is `true`; cannot be combined with `publicEvaluations`. |
+| `publicEvaluations` | `boolean`     | No       | Evaluate [public flags](/flagship/concepts/#public-flags) without an API token. Cannot be combined with `authToken`. Defaults to `false`.                                         |
+| `fetchOptions`      | `RequestInit` | No       | Custom fetch options applied to HTTP requests.                                                                                                                                    |
+| `timeout`           | `number`      | No       | Request timeout in milliseconds. Defaults to `5000`.                                                                                                                              |
+| `retries`           | `number`      | No       | Retry attempts on transient errors. Defaults to `1` and is capped at `10`.                                                                                                        |
+| `retryDelay`        | `number`      | No       | Delay between retries in milliseconds. Defaults to `1000` and is capped at `30000`.                                                                                               |
+| `prefetchFlags`     | `string[]`    | Yes      | Flag keys to fetch on initialization and on every context change. Flags not in this list return `FLAG_NOT_FOUND` at evaluation time.                                              |
 
 ## Evaluation context
 

@@ -49,3 +49,41 @@ The `POST` response contains the same fields as `GET`:
 ```
 
 Invalid context returns a `400` response. Refer to [Limits](/flagship/reference/limits/) and [evaluation error codes](/flagship/reference/evaluation-reasons/#error-codes) for details.
+
+## Evaluate public flags without a token
+
+[Public flags](/flagship/concepts/#public-flags) can be evaluated without an API token, so you can call them directly from a browser or mobile app. Use the `public` endpoints and leave out the `Authorization` header.
+
+```sh
+curl "https://api.cloudflare.com/client/v4/accounts/<ACCOUNT_ID>/flagship/apps/<APP_ID>/public/evaluate?flagKey=new-checkout&targetingKey=user-42"
+```
+
+The response is the same as the authenticated endpoint. To send structured context, use `POST`:
+
+```sh
+curl "https://api.cloudflare.com/client/v4/accounts/<ACCOUNT_ID>/flagship/apps/<APP_ID>/public/evaluate" \
+  --header "Content-Type: application/json" \
+  --data '{
+    "flagKey": "new-checkout",
+    "context": {
+      "targetingKey": "user-42",
+      "profile": { "plan": "enterprise" }
+    }
+  }'
+```
+
+If you use [OFREP](https://openfeature.dev/specification/appendix-c/), the public endpoints are:
+
+| Endpoint                                                                                       | What it does              |
+| ---------------------------------------------------------------------------------------------- | ------------------------- |
+| `POST /accounts/{account_id}/flagship/apps/{app_id}/public/ofrep/v1/evaluate/flags/{flag_key}` | Evaluate one public flag  |
+| `POST /accounts/{account_id}/flagship/apps/{app_id}/public/ofrep/v1/evaluate/flags`            | Evaluate all public flags |
+
+A few things to know:
+
+- Public endpoints only evaluate public flags. If the flag is private or does not exist, you get a `401` response.
+- The regular `/evaluate` and OFREP endpoints always require an API token, even for public flags.
+- Requests from browsers on any origin are allowed.
+- The [TypeScript SDK](/flagship/sdk/#evaluate-public-flags) calls these endpoints for you when you set `publicEvaluations: true`.
+
+For the full request and response details, refer to the [public evaluate API reference](/api/resources/flagship/subresources/apps/subresources/public/methods/evaluate/).
