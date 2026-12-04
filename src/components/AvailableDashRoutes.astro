@@ -23,7 +23,10 @@ import ZeroTrustRoutes from "~/content/dash-routes/zero-trust.json";
 			<li>
 				<strong>{route.name}</strong>
 				<br />
-				<Code lang="mdx" code={`<DashButton url="${route.deeplink}" />`} />
+				<Code
+					lang="mdx"
+					code={`<DashButton url="${route.deeplink}" zeroTrust />`}
+				/>
 			</li>
 		))}
 	</ul>
