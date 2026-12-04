@@ -178,7 +178,7 @@ export default defineConfig({
 		compatibilityDate: "$today",
 		env: {
 			LOADER: bindings.workerLoader(),
-			MY_KV: bindings.kv({ id: "<KV_NAMESPACE_ID>" }),
+			MY_KV: bindings.kv(),
 		},
 	},
 });`}
@@ -204,8 +204,6 @@ export default defineConfig({
 ```
 
 </WranglerConfig>
-
-In `cloudflare.config.ts`, `id` is optional when you let `cf deploy` provision a new KV namespace automatically. Set `id` to target an existing namespace or run `cf kv` commands against it.
 
 Then in your loader Worker, export a class that uses the KV binding and defines the methods Dynamic Workers can call:
 

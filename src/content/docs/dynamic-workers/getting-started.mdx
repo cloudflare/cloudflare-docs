@@ -9,8 +9,6 @@ products:
 ---
 
 import {
-	CliVariant,
-	CliVariants,
 	PackageManagers,
 	TypeScriptExample,
 	WranglerConfig,
@@ -150,24 +148,14 @@ const worker = env.LOADER.get("hello-v1", async () => {
 
 Test your loader Worker locally and deploy it to Cloudflare.
 
-<CliVariants>
-<CliVariant cli="wrangler">
+Start a local development server:
 
-Start a local development server. Wrangler serves your Worker at `http://localhost:8787` by default:
-
-<PackageManagers type="exec" pkg="wrangler" args="dev" />
-
-</CliVariant>
-<CliVariant cli="cf">
-
-Start a local development server. In Vite projects, `cf dev` serves your Worker at `http://localhost:5173` by default:
-
-```sh
-cf dev
-```
-
-</CliVariant>
-</CliVariants>
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="dev"
+	cfCommand="cf dev"
+/>
 
 Deploy your Worker to Cloudflare:
 

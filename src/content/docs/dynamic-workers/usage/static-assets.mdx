@@ -82,7 +82,7 @@ export default defineConfig({
 		compatibilityDate: "$today",
 		env: {
 			LOADER: bindings.workerLoader(),
-			KV_ASSETS: bindings.kv({ id: "<KV_NAMESPACE_ID>" }),
+			KV_ASSETS: bindings.kv(),
 		},
 	},
 });`}
@@ -101,8 +101,6 @@ export default defineConfig({
 ```
 
 </WranglerConfig>
-
-In `cloudflare.config.ts`, `id` is optional when you let `cf deploy` provision a new KV namespace automatically. Set `id` to target an existing namespace or run `cf kv` commands against it.
 
 ## Define the asset binding
 
