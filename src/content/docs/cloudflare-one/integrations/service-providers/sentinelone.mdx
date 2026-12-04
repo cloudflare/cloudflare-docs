@@ -71,18 +71,19 @@ To retrieve those values:
 Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Zero Trust Write** permission.
 
 <Steps>
-1. Add the service provider with [`cf zero-trust devices posture integrations create`](/cloudflare-one/team-and-resources/devices/cli-commands/#cf-zero-trust-devices-posture-integrations-create):
+1. Save the SentinelOne **API Token** to a file named `api-token.txt` so the value does not appear in your shell history. Then add the service provider with [`cf zero-trust devices posture integrations create`](/cloudflare-one/team-and-resources/devices/cli-commands/#cf-zero-trust-devices-posture-integrations-create):
 
    ```sh
    cf zero-trust devices posture integrations create \
      --name "SentinelOne" \
      --type sentinelone_s2s \
-     --integration-config-client-secret "<API_TOKEN>" \
+     --integration-config-client-secret @api-token.txt \
      --integration-config-api-url "https://<S1-DOMAIN>.sentinelone.net" \
      --interval 1h
+   rm api-token.txt
    ```
 
-   - `--integration-config-client-secret`: Your SentinelOne **API Token**.
+   - `--integration-config-client-secret`: Your SentinelOne **API Token**, read from `api-token.txt`.
    - `--integration-config-api-url`: Your SentinelOne **Rest API URL**.
    - `--interval`: The **Polling frequency**, in minutes (`m`) or hours (`h`), for example `30m` or `1h`.
 

@@ -83,20 +83,21 @@ To retrieve those values:
 Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Zero Trust Write** permission.
 
 <Steps>
-1. Add the service provider with [`cf zero-trust devices posture integrations create`](/cloudflare-one/team-and-resources/devices/cli-commands/#cf-zero-trust-devices-posture-integrations-create):
+1. Save the client secret to a file named `client-secret.txt` so the value does not appear in your shell history. Then add the service provider with [`cf zero-trust devices posture integrations create`](/cloudflare-one/team-and-resources/devices/cli-commands/#cf-zero-trust-devices-posture-integrations-create):
 
    ```sh
    cf zero-trust devices posture integrations create \
      --name "Microsoft Intune" \
      --type intune \
      --integration-config-client-id "<CLIENT_ID>" \
-     --integration-config-client-secret "<CLIENT_SECRET>" \
+     --integration-config-client-secret @client-secret.txt \
      --integration-config-customer-id "<CUSTOMER_ID>" \
      --interval 1h
+   rm client-secret.txt
    ```
 
    - `--integration-config-client-id`: The Application (client) ID.
-   - `--integration-config-client-secret`: The client secret.
+   - `--integration-config-client-secret`: The client secret, read from `client-secret.txt`.
    - `--integration-config-customer-id`: The Directory (tenant) ID.
    - `--interval`: The **Polling frequency**, in minutes (`m`) or hours (`h`), for example `30m` or `1h`.
 
