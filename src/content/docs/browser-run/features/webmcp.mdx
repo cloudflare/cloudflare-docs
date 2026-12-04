@@ -33,22 +33,19 @@ Lab sessions are experimental and should not be used for production workloads.
 <CliVariants>
 <CliVariant cli="wrangler">
 
-Use `wrangler browser` to acquire a lab browser session:
+Use the new `wrangler browser` command to acquire a lab browser session:
 
 ```sh
-# make sure you have the latest version of wrangler
-npm i -g wrangler@latest
-
-# create a lab browser session with 5 minute keep-alive (in seconds)
+# create a lab browser session with 5 minute keep-alive
 wrangler browser create --lab --keep-alive 300
 ```
 
-This opens a live view of your browser session.
+It will open a live view of your browser session.
 
 </CliVariant>
 <CliVariant cli="cf">
 
-Use `cf browser-run devtools browser create` to acquire a lab browser session (in `cf`, `--keep-alive` takes milliseconds; `300000` is five minutes):
+Use `cf browser-run devtools browser create` to acquire a lab browser session with a 5-minute keep-alive (`--keep-alive` is in milliseconds):
 
 ```sh
 cf browser-run devtools browser create --lab --keep-alive 300000 --targets
@@ -159,7 +156,7 @@ Once the agent has started a session, list active sessions to get the session ID
 wrangler browser list
 ```
 
-Then, use the session ID from the response to open the browser's live view:
+Then, use the session ID from the previous response to open the browser's live view:
 
 ```sh
 wrangler browser view $SESSION_ID

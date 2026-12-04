@@ -4,11 +4,12 @@ import {
 	PackageManagers,
 	Render,
 	TypeScriptExample,
+	WranglerConfig,
 } from "~/components";
 
 #### 1. Create a Worker project
 
-[Cloudflare Workers](/workers/) provides a serverless execution environment that allows you to create new applications or augment existing ones without configuring or maintaining infrastructure. Your Worker interacts with a headless browser to perform actions such as taking screenshots.
+[Cloudflare Workers](/workers/) provides a serverless execution environment that allows you to create new applications or augment existing ones without configuring or maintaining infrastructure. Your Worker application is a container to interact with a headless browser to do actions, such as taking screenshots.
 
 Create a new Worker project named `browser-worker`:
 
@@ -37,18 +38,18 @@ Create a new Worker project named `browser-worker`:
 cf init browser-worker
 ```
 
+</CliVariant>
+</CliVariants>
+
 Change into the project directory:
 
 ```sh
 cd browser-worker
 ```
 
-</CliVariant>
-</CliVariants>
-
 #### 2. Install Puppeteer
 
-In your `browser-worker` directory, install Cloudflare's [fork of Puppeteer](/browser-run/puppeteer/):
+In your `browser-worker` directory, install Cloudflare’s [fork of Puppeteer](/browser-run/puppeteer/):
 
 <PackageManagers pkg="@cloudflare/puppeteer" dev />
 
@@ -56,87 +57,72 @@ In your `browser-worker` directory, install Cloudflare's [fork of Puppeteer](/br
 
 Browser Run can be used with other developer products. You might need a [relational database](/d1/), an [R2 bucket](/r2/) to archive your crawled pages and assets, a [Durable Object](/durable-objects/) to keep your browser instance alive and share it with multiple requests, or [Queues](/queues/) to handle your jobs asynchronously.
 
-This example uses a [KV namespace](/kv/concepts/kv-namespaces/) to cache screenshots.
+For the purpose of this example, we will use a [KV store](/kv/concepts/kv-namespaces/) to cache your screenshots.
 
 <CliVariants>
 <CliVariant cli="wrangler">
 
-Create two namespaces, one for production and one for development:
+Create a KV namespace:
 
-```sh
-npx wrangler kv namespace create BROWSER_KV_DEMO
-npx wrangler kv namespace create BROWSER_KV_DEMO --preview
-```
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="kv namespace create BROWSER_KV_DEMO"
+/>
 
-Take note of both namespace IDs for the next step.
+Take note of the namespace ID for the next step.
 
 </CliVariant>
 <CliVariant cli="cf">
 
-Create a KV namespace:
-
-```sh
-cf kv namespaces create --title BROWSER_KV_DEMO
-```
-
-Take note of the namespace `id` returned by the command for the next step. During local development with `cf dev`, KV uses local storage automatically so you do not need a separate preview namespace. You can also omit `id` in `bindings.kv()` to let `cf deploy` provision a namespace automatically.
+With `cf`, you do not need to create a KV namespace manually. Declare `bindings.kv()` without an `id` in the next step, and `cf deploy` provisions the namespace automatically (while `cf dev` uses local KV storage).
 
 </CliVariant>
 </CliVariants>
 
 #### 4. Configure your Worker
 
-Add a [browser binding](/browser-run/reference/configuration/#bindings), the KV namespace binding, and the [Node.js compatibility flag](/workers/configuration/compatibility-flags/#nodejs-compatibility-flag) to your Worker configuration file. Your browser binding name is set by you; this guide uses `MYBROWSER`.
+Configure your `browser-worker` project by adding a [browser binding](/browser-run/reference/configuration/#bindings), a KV namespace binding, and the [Node.js compatibility flag](/workers/configuration/compatibility-flags/#nodejs-compatibility-flag). Bindings allow your Workers to interact with resources on the Cloudflare developer platform. Your browser binding name is set by you; this guide uses `MYBROWSER`. Browser bindings allow for communication between a Worker and a headless browser which allows you to do actions such as taking a screenshot, generating a PDF, and more.
 
-<CliVariants>
-<CliVariant cli="wrangler">
-
-```jsonc title="wrangler.jsonc"
-{
-	"$schema": "./node_modules/wrangler/config-schema.json",
-	"name": "browser-worker",
-	"main": "src/index.ts",
-	"upload_source_maps": true,
-	"compatibility_date": "<COMPATIBILITY_DATE>",
-	"compatibility_flags": ["nodejs_compat"],
-	"browser": {
-		"binding": "MYBROWSER"
-	},
-	"kv_namespaces": [
-		{
-			"binding": "BROWSER_KV_DEMO",
-			"id": "<YOUR_KV_NAMESPACE_ID>",
-			"preview_id": "<YOUR_PREVIEW_KV_NAMESPACE_ID>"
-		}
-	]
-}
-```
-
-</CliVariant>
-<CliVariant cli="cf">
-
-```ts title="cloudflare.config.ts"
-import { bindings, defineConfig } from "cf/config";
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
 import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
 
 export default defineConfig({
 	worker: {
 		name: "browser-worker",
 		entrypoint,
-		compatibilityDate: "<COMPATIBILITY_DATE>",
+		compatibilityDate: "$today",
 		compatibilityFlags: ["nodejs_compat"],
 		env: {
 			MYBROWSER: bindings.browser(),
-			BROWSER_KV_DEMO: bindings.kv({
-				id: "<YOUR_KV_NAMESPACE_ID>",
-			}),
+			BROWSER_KV_DEMO: bindings.kv(),
 		},
 	},
-});
+});`}
+>
+
+```jsonc
+{
+	"$schema": "./node_modules/wrangler/config-schema.json",
+	"name": "browser-worker",
+	"main": "src/index.ts",
+	"upload_source_maps": true,
+	"compatibility_date": "$today",
+	"compatibility_flags": ["nodejs_compat"],
+	"browser": {
+		"binding": "MYBROWSER",
+	},
+	"kv_namespaces": [
+		{
+			"binding": "BROWSER_KV_DEMO",
+			"id": "<YOUR_KV_NAMESPACE_ID>",
+		},
+	],
+}
 ```
 
-</CliVariant>
-</CliVariants>
+</WranglerConfig>
 
 #### 5. Code
 
@@ -184,31 +170,30 @@ export default {
 
 </TypeScriptExample>
 
-This Worker launches a browser using Puppeteer, opens a new page, navigates to the URL in the `url` parameter, takes a screenshot of the page, stores the screenshot in KV, closes the browser, and returns the image.
+This Worker instantiates a browser using Puppeteer, opens a new page, navigates to the location of the 'url' parameter, takes a screenshot of the page, stores the screenshot in KV, closes the browser, and responds with the JPEG image of the screenshot.
 
-When deployed, the Worker stores screenshots in your production KV namespace. During local development, it stores screenshots in your local development KV storage.
+If your Worker is running in production, it will store the screenshot in your production KV namespace. During local development, it stores screenshots in local KV storage.
 
-If the same `url` is requested again before the TTL expires, the Worker returns the cached screenshot from KV.
+If the same `url` is requested again, it will use the cached version in KV instead, unless it expired.
 
 #### 6. Test
 
 Test your Worker locally:
 
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="dev"
+	cfCommand="cf dev"
+/>
+
 <CliVariants>
 <CliVariant cli="wrangler">
-
-```sh
-npx wrangler dev
-```
 
 To test taking your first screenshot, open `http://localhost:8787/?url=https://example.com`.
 
 </CliVariant>
 <CliVariant cli="cf">
-
-```sh
-cf dev
-```
 
 To test taking your first screenshot, open `http://localhost:5173/?url=https://example.com`.
 

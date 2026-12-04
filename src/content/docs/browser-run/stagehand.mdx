@@ -83,7 +83,7 @@ export default defineConfig({
 		},
 		env: {
 			BROWSER: bindings.browser(),
-			AI: bindings.ai(),
+			AI: bindings.ai({ dev: { remote: true } }),
 		},
 	},
 });`}
@@ -289,16 +289,10 @@ In this example, you will configure Stagehand to use [OpenAI](https://openai.com
 </CliVariant>
 <CliVariant cli="cf">
 
-Declare `OPENAI_API_KEY: bindings.secret()` under `worker.env` in `cloudflare.config.ts`, add `OPENAI_API_KEY=<YOUR_API_KEY>` to an uncommitted `.env` file, and upload it during deployment:
+Declare `OPENAI_API_KEY: bindings.secret()` under `worker.env` in `cloudflare.config.ts`, add `OPENAI_API_KEY=<YOUR_API_KEY>` to an uncommitted `.env` file, and upload it during deployment with [`cf deploy --secrets-file`](/cf/projects/#deploy):
 
 ```sh
 cf deploy --secrets-file .env
-```
-
-To update the secret on an already-deployed Worker:
-
-```sh
-cf workers secrets update OPENAI_API_KEY --worker stagehand-example --type secret_text --text "<YOUR_API_KEY>"
 ```
 
 </CliVariant>

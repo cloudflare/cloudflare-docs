@@ -65,14 +65,14 @@ When prompted, choose a **Hello World** Worker using **TypeScript**.
 cf init brand-kit
 ```
 
+</CliVariant>
+</CliVariants>
+
 Change into the project directory:
 
 ```sh
 cd brand-kit
 ```
-
-</CliVariant>
-</CliVariants>
 
 ## 2. Install Puppeteer
 
@@ -82,16 +82,24 @@ In your `brand-kit` directory, install Cloudflare's fork of Puppeteer:
 
 ## 3. Create a KV namespace
 
-Extracting a brand kit drives a full browser session, so you want to cache the result and avoid re-running the browser for repeat lookups of the same URL. Create a [KV](/kv/) namespace for the cache:
+Extracting a brand kit drives a full browser session, so you want to cache the result and avoid re-running the browser for repeat lookups of the same URL.
 
-<PackageManagers
-	type="exec"
-	pkg="wrangler"
-	args="kv namespace create CACHE"
-	cfCommand="cf kv namespaces create --title CACHE"
-/>
+<CliVariants>
+<CliVariant cli="wrangler">
 
-Copy the namespace `id` from the command output to add to your Worker configuration in the next step. In `cloudflare.config.ts`, `id` is optional if you let `cf deploy` provision a namespace automatically.
+Create a [KV](/kv/) namespace for the cache:
+
+<PackageManagers type="exec" pkg="wrangler" args="kv namespace create CACHE" />
+
+Copy the namespace `id` from the command output. You will add it to your Wrangler configuration in the next step.
+
+</CliVariant>
+<CliVariant cli="cf">
+
+With `cf`, you do not need to create a [KV](/kv/) namespace manually. Declare `bindings.kv()` without an `id` in the next step, and `cf deploy` provisions the namespace automatically (while `cf dev` uses local KV storage).
+
+</CliVariant>
+</CliVariants>
 
 ## 4. Configure Browser Run
 
@@ -111,7 +119,7 @@ export default defineConfig({
 			// Browser Run binding — driven by Puppeteer.
 			BROWSER: bindings.browser(),
 			// KV cache for extracted brand kits.
-			CACHE: bindings.kv({ id: "<YOUR_KV_NAMESPACE_ID>" }),
+			CACHE: bindings.kv(),
 		},
 	},
 });`}
@@ -422,50 +430,41 @@ The Worker checks KV first. On a cache miss, it launches a browser, loads the pa
 
 ## 7. Test the extractor
 
-<CliVariants>
-<CliVariant cli="wrangler">
-
 <Steps>
 
-1. Start your Worker in remote mode so Browser Run runs against managed headless Chrome:
+1. Start your Worker locally:
 
-   ```sh
-   npx wrangler dev --remote
-   ```
+   <PackageManagers
+   	type="exec"
+   	pkg="wrangler"
+   	args="dev"
+   	cfCommand="cf dev"
+   />
+
+   Local development runs Puppeteer against Chrome on your machine. To test against Cloudflare's managed Browser Run service instead, set `dev: { remote: true }` on `bindings.browser()` in `cloudflare.config.ts`, or set `"remote": true` on the browser binding in Wrangler configuration.
 
 2. In another terminal, request a brand kit:
+
+   <CliVariants>
+   <CliVariant cli="wrangler">
 
    ```bash
    curl "http://localhost:8787/?url=https://www.cloudflare.com/"
    ```
 
-   The response is a JSON object with the extracted `name`, `description`, `logoUrl`, `colorScheme`, `colors`, and `fonts`. Request the same URL again and `cached` will be `true`.
-
-</Steps>
-
-</CliVariant>
-<CliVariant cli="cf">
-
-<Steps>
-
-1. Start the local development server (set `dev: { remote: true }` on `bindings.browser()` in `cloudflare.config.ts` if you want Browser Run to connect to managed headless Chrome on Cloudflare's network instead of local Chrome):
-
-   ```sh
-   cf dev
-   ```
-
-2. In another terminal, request a brand kit:
+   </CliVariant>
+   <CliVariant cli="cf">
 
    ```bash
    curl "http://localhost:5173/?url=https://www.cloudflare.com/"
    ```
 
+   </CliVariant>
+   </CliVariants>
+
    The response is a JSON object with the extracted `name`, `description`, `logoUrl`, `colorScheme`, `colors`, and `fonts`. Request the same URL again and `cached` will be `true`.
 
 </Steps>
-
-</CliVariant>
-</CliVariants>
 
 ## 8. Deploy
 

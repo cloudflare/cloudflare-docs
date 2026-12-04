@@ -4,6 +4,7 @@ import {
 	PackageManagers,
 	Render,
 	TypeScriptExample,
+	WranglerConfig,
 } from "~/components";
 
 #### 1. Create a Worker project
@@ -35,55 +36,46 @@ Create a new Worker project named `browser-quick-action`:
 cf init browser-quick-action
 ```
 
+</CliVariant>
+</CliVariants>
+
 Change into the project directory:
 
 ```sh
 cd browser-quick-action
 ```
 
-</CliVariant>
-</CliVariants>
-
 #### 2. Configure the browser binding
 
 Add a [browser binding](/browser-run/reference/configuration/#bindings) to your Worker configuration file:
 
-<CliVariants>
-<CliVariant cli="wrangler">
-
-```jsonc title="wrangler.jsonc"
-{
-	"name": "browser-quick-action",
-	"main": "src/index.ts",
-	"upload_source_maps": true,
-	"compatibility_date": "<COMPATIBILITY_DATE>",
-	"browser": {
-		"binding": "BROWSER"
-	}
-}
-```
-
-</CliVariant>
-<CliVariant cli="cf">
-
-```ts title="cloudflare.config.ts"
-import { bindings, defineConfig } from "cf/config";
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
 import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
 
 export default defineConfig({
 	worker: {
 		name: "browser-quick-action",
 		entrypoint,
-		compatibilityDate: "<COMPATIBILITY_DATE>",
+		compatibilityDate: "$today",
 		env: {
 			BROWSER: bindings.browser(),
 		},
 	},
-});
+});`}
+>
+
+```toml
+name = "browser-quick-action"
+main = "src/index.ts"
+upload_source_maps = true
+compatibility_date = "$today"
+
+[browser]
+binding = "BROWSER"
 ```
 
-</CliVariant>
-</CliVariants>
+</WranglerConfig>
 
 :::caution
 

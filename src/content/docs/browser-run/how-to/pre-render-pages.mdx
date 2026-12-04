@@ -179,54 +179,41 @@ The `waitUntil: "networkidle2"` option waits until the page has no more than two
 
 ## 3. Test pre-rendering
 
-<CliVariants>
-<CliVariant cli="wrangler">
-
 <Steps>
 
 1. Start your Worker locally:
 
-   ```sh
-   npx wrangler dev
-   ```
-
-   Wrangler runs the `.quickAction()` call against a Chrome instance on your machine.
-
-2. In another terminal, request a rendered page:
-
-   ```bash
-   curl "http://localhost:8787/?url=https://example.com/"
-   ```
-
-   The response should contain the rendered HTML for the target page.
-
-</Steps>
-
-</CliVariant>
-<CliVariant cli="cf">
-
-<Steps>
-
-1. Start your Worker locally:
-
-   ```sh
-   cf dev
-   ```
+   <PackageManagers
+   	type="exec"
+   	pkg="wrangler"
+   	args="dev"
+   	cfCommand="cf dev"
+   />
 
    Local development runs the `.quickAction()` call against a Chrome instance on your machine.
 
 2. In another terminal, request a rendered page:
 
+   <CliVariants>
+   <CliVariant cli="wrangler">
+
+   ```bash
+   curl "http://localhost:8787/?url=https://example.com/"
+   ```
+
+   </CliVariant>
+   <CliVariant cli="cf">
+
    ```bash
    curl "http://localhost:5173/?url=https://example.com/"
    ```
 
+   </CliVariant>
+   </CliVariants>
+
    The response should contain the rendered HTML for the target page.
 
 </Steps>
-
-</CliVariant>
-</CliVariants>
 
 ## 4. Deploy
 
