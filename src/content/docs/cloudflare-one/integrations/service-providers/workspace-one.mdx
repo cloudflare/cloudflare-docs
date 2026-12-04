@@ -75,20 +75,21 @@ To retrieve those values:
 Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Zero Trust Write** permission.
 
 <Steps>
-1. Add the service provider with [`cf zero-trust devices posture integrations create`](/cloudflare-one/team-and-resources/devices/cli-commands/#cf-zero-trust-devices-posture-integrations-create):
+1. Save the Workspace ONE **Client Secret** to a file named `client-secret.txt` so the value does not appear in your shell history. Then add the service provider with [`cf zero-trust devices posture integrations create`](/cloudflare-one/team-and-resources/devices/cli-commands/#cf-zero-trust-devices-posture-integrations-create):
 
    ```sh
    cf zero-trust devices posture integrations create \
      --name "Workspace ONE" \
      --type workspace_one \
      --integration-config-client-id "<CLIENT_ID>" \
-     --integration-config-client-secret "<CLIENT_SECRET>" \
+     --integration-config-client-secret @client-secret.txt \
      --integration-config-auth-url "<REGION_SPECIFIC_TOKEN_URL>" \
      --integration-config-api-url "<REST_API_URL>" \
      --interval 1h
+   rm client-secret.txt
    ```
 
-   - `--integration-config-client-id` and `--integration-config-client-secret`: The **Client ID** and **Client Secret** you noted down above.
+   - `--integration-config-client-id` and `--integration-config-client-secret`: The **Client ID** and **Client Secret** that you copied from Workspace ONE. Pass the secret as `@client-secret.txt`.
    - `--integration-config-auth-url`: The **Region-specific token URL**.
    - `--integration-config-api-url`: The **REST API URL**.
    - `--interval`: The **Polling frequency**, in minutes (`m`) or hours (`h`), for example `30m` or `1h`.
