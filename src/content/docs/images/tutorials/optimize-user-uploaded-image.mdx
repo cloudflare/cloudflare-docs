@@ -72,7 +72,7 @@ export default defineConfig({
 		entrypoint,
 		env: {
 			IMAGES: bindings.images(),
-			R2: bindings.r2({ name: "<BUCKET>" }),
+			R2: bindings.r2(),
 			ASSETS: bindings.assets(),
 		},
 	},
@@ -109,7 +109,7 @@ Replace `./<DIRECTORY>` with the name of the project's directory where the overl
 </CliVariant>
 <CliVariant cli="cf">
 
-Replace `<BUCKET>` with the name of the R2 bucket where you will upload the images after they are transformed (or omit `name` to let `cf deploy` provision a new bucket automatically). In your Worker code, you can refer to this bucket using `env.R2` and to static assets using `env.ASSETS`.
+`cf deploy` automatically provisions an R2 bucket for `bindings.r2()`. In your Worker code, you can refer to this bucket using `env.R2` and to static assets using `env.ASSETS`.
 
 </CliVariant>
 </CliVariants>

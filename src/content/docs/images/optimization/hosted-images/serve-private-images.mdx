@@ -40,18 +40,22 @@ The Worker accepts a regular Images URL and returns a signed URL that expires af
 
 :::note
 
+Never hardcode your signing key in source code.
+
 <CliVariants>
 <CliVariant cli="wrangler">
 
-Never hardcode your signing key in source code. Store it as a secret using [`npx wrangler secret put`](/workers/wrangler/commands/general/#secret) and access it via the `env` parameter. For more information, refer to [Secrets](/workers/configuration/secrets/).
+Store it as a secret using [`npx wrangler secret put`](/workers/wrangler/commands/general/#secret) and access it via the `env` parameter.
 
 </CliVariant>
 <CliVariant cli="cf">
 
-Never hardcode your signing key in source code. Declare `IMAGES_SIGNING_KEY: bindings.secret()` in [`cloudflare.config.ts`](/cf/projects/cloudflare-config/), provide its value with `cf deploy --secrets-file <PATH>` on initial deployment (or update it on an existing Worker with `cf workers secrets update IMAGES_SIGNING_KEY --worker <WORKER_NAME> --type secret_text --text "<VALUE>"`), and access it via the `env` parameter. For more information, refer to [Secrets](/workers/configuration/secrets/).
+Declare `IMAGES_SIGNING_KEY: bindings.secret()` in [`cloudflare.config.ts`](/cf/projects/cloudflare-config/), upload it from an uncommitted `.env` or JSON file with `cf deploy --secrets-file <PATH>`, and access it via the `env` parameter.
 
 </CliVariant>
 </CliVariants>
+
+For more information, refer to [Secrets](/workers/configuration/secrets/).
 
 :::
 
