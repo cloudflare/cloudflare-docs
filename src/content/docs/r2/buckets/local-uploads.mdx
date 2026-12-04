@@ -80,7 +80,7 @@ Run the following command:
 	type="exec"
 	pkg="wrangler"
 	args="r2 bucket local-uploads enable <BUCKET_NAME>"
-	cfCommand="cf r2 buckets local-uploads update <BUCKET_NAME> --enabled true"
+	cfCommand="cf r2 buckets local-uploads replace <BUCKET_NAME> --enabled true"
 />
 
 </TabItem> </Tabs>
@@ -107,7 +107,7 @@ Run the following command:
 	type="exec"
 	pkg="wrangler"
 	args="r2 bucket local-uploads disable <BUCKET_NAME>"
-	cfCommand="cf r2 buckets local-uploads update <BUCKET_NAME> --enabled false"
+	cfCommand="cf r2 buckets local-uploads replace <BUCKET_NAME> --enabled false"
 />
 
 </TabItem> </Tabs>
