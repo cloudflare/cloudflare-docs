@@ -129,6 +129,55 @@ Keep transactions as short as possible. Perform only the essential queries withi
 
 Refer to [Limits](/hyperdrive/platform/limits/) to understand how many connections are available for your Hyperdrive configuration based on your Workers plan.
 
+### Client disconnects and open transactions
+
+A transaction holds its connection until it completes, even if the client that started it disconnects. Hyperdrive does not roll back or commit an open transaction when the client disconnects.
+
+When the client disconnects, Workers cancels the request's work unless you pass it to [`ctx.waitUntil()`](/workers/runtime-apis/context/#waituntil). Cancellation does not end an open transaction by itself.
+
+The transaction can remain open on its pooled connection and keep its row locks until your code ends it or the database ends it. Other queries that conflict with those locks wait until the transaction ends.
+
+To end the transaction when the client disconnects, listen for the `abort` event on [`request.signal`](/workers/runtime-apis/request/#properties). The signal aborts on disconnect for compatibility dates of `2026-11-17` or later; for earlier dates, add the [`enable_request_signal`](/workers/configuration/compatibility-flags/#enable-requestsignal-for-incoming-requests) compatibility flag.
+
+When the event fires, send `ROLLBACK` for the open transaction and pass the rollback to `ctx.waitUntil()` so it can finish after the request is canceled. When the rollback reaches your database, Hyperdrive returns the connection to the pool, and blocked queries resume.
+
+The example below ends the transaction when the client disconnects. If your driver or framework accepts an `AbortSignal`, pass `request.signal` to it to cancel the in-flight query.
+
+<TypeScriptExample filename="index.ts">
+```ts
+import { Client } from "pg";
+
+export default {
+	async fetch(request, env, ctx): Promise<Response> {
+		const client = new Client({
+			connectionString: env.HYPERDRIVE.connectionString,
+		});
+		await client.connect();
+
+		// End the open transaction if the client disconnects.
+		request.signal.addEventListener(
+			"abort",
+			() => {
+				ctx.waitUntil(client.query("ROLLBACK").catch(() => {}));
+			},
+			{ once: true },
+		);
+
+		try {
+			await client.query("BEGIN");
+			// Perform the transaction's queries.
+			await client.query("COMMIT");
+		} catch (error) {
+			await client.query("ROLLBACK");
+			throw error;
+		}
+
+		return new Response("OK");
+	},
+} satisfies ExportedHandler<Env>;
+```
+</TypeScriptExample>
+
 ## Related resources
 
 - [How Hyperdrive works](/hyperdrive/concepts/how-hyperdrive-works/)
