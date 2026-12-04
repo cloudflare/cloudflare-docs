@@ -16,17 +16,14 @@ Use [Cloudflare CLI (`cf`)](/cf/) `cf email-security` commands to manage allow p
 `cf email-security` commands operate on remote Cloudflare resources only (`--local` is not supported).
 
 - Your account must have Email security onboarded. Otherwise, commands return a `404 Not Found` error.
-- `create` commands require every boolean option that the dashboard shows as a toggle, such as `--is-regex`. Pass `true` or `false` explicitly.
 - `edit` commands update only the options you pass. `update` commands replace the whole entry, so pass every required value.
-- `--expires-at` takes an RFC 3339 timestamp in the future, for example `2027-12-31T23:59:59Z`. In `cf` 1.0.0-rc.7, `--expires-at null` sends the string `"null"` instead of clearing the expiration. To clear an expiration, pass `--body '{"expires_at": null}'`.
-- Use `bulk-apply` to create, update, or delete many entries in one request, for example to replace a CSV upload in the dashboard. `bulk-apply` requires `--posts`, `--patches`, `--puts`, and `--deletes`. Pass `'[]'` for operations you do not need. Pass `-f` (`--force`) to `bulk-apply` and `delete` commands to skip the confirmation prompt in scripts, CI, or coding agents.
-- List commands return JSON. `cf` does not export entries to CSV.
+- Use `bulk-apply` to create, update, or delete many entries in one request, for example to replace a CSV upload in the dashboard. Pass `-f` (`--force`) to `bulk-apply` and `delete` commands to skip the confirmation prompt in scripts, CI, or coding agents.
 
 :::
 
 ## `email-security allow-policies`
 
-Create and manage [allow policies](/cloudflare-one/email-security/policies/inbound/allow-policies/) that exempt messages from detections. Use `--is-trusted-sender`, `--is-exempt-recipient`, or `--is-acceptable-sender` to choose the action.
+Create and manage [allow policies](/cloudflare-one/email-security/policies/inbound/allow-policies/) that exempt messages from detections.
 
 <CfNamespace namespace="email-security allow-policies" headingLevel={3} />
 
@@ -80,7 +77,7 @@ List and configure the [domains](/cloudflare-one/email-security/setup/manage-dom
 
 ## `email-security bulk-actions`
 
-Move or release every message that matches a search in one background job, and track or cancel the job. `--search-params-detections-only` defaults to `true`, so jobs only match messages with a detection unless you pass `--search-params-detections-only false`. Run `cf email-security investigate list` with the same search options first to review which messages match.
+Move or release every message that matches a search in one background job, and track or cancel the job. Run `cf email-security investigate list` with the same search options first to review which messages match.
 
 <CfNamespace namespace="email-security bulk-actions" headingLevel={3} />
 

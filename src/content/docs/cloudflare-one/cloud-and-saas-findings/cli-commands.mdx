@@ -15,9 +15,7 @@ Use [Cloudflare CLI (`cf`)](/cf/) `cf zero-trust casb` commands to manage Cloud 
 :::note
 `cf zero-trust casb` commands operate on remote Cloudflare resources only (`--local` is not supported).
 
-- Options that take a list of objects, such as `--actions-webhook-configs` and `--headers`, accept inline JSON or `@path/to/file.json`. String options such as `--expression` also accept `@path/to/file`.
 - `finding-types update`, `policies update`, and `webhooks update` replace the whole object. Pass every value you want to keep. Omitted optional values, such as a policy `--description`, are cleared.
-- Some commands take an ID as an option instead of a positional argument, for example `findings instances list --finding-id <FINDING_ID>`, `finding-types remediation-types list --finding-type-id <FINDING_TYPE_ID>`, and `applications auth-methods list --application-id <APPLICATION_ID>`.
 - List commands write pagination metadata to standard error as a `result_info:` line. For details, refer to [Paginate results](/cf/get-started/resources/#paginate-results).
 - Pass `-f` (`--force`) to `delete` commands to skip the confirmation prompt in scripts, CI, or coding agents.
 
@@ -31,7 +29,7 @@ List the SaaS applications and cloud environments that CASB can integrate with. 
 
 ## `zero-trust casb integrations`
 
-Create and manage [Cloud and SaaS integrations](/cloudflare-one/integrations/cloud-and-saas/). Integrations that use OAuth require you to authorize access in the dashboard. `integrations pause` stops all scans for an integration, and `integrations resume` restarts them.
+Create and manage [Cloud and SaaS integrations](/cloudflare-one/integrations/cloud-and-saas/). Integrations that use OAuth require you to authorize access in the dashboard.
 
 <CfNamespace namespace="zero-trust casb integrations" headingLevel={3} />
 
@@ -49,7 +47,7 @@ List and export [content findings](/cloudflare-one/cloud-and-saas-findings/manag
 
 ## `zero-trust casb finding-types`
 
-List standard and custom finding types, and create, validate, update, and delete [custom finding types](/cloudflare-one/cloud-and-saas-findings/custom-finding-types/). `finding-types validate` takes the same options as `finding-types create` and returns `valid` and a list of `errors` without creating the finding type.
+List standard and custom finding types, and create, validate, update, and delete [custom finding types](/cloudflare-one/cloud-and-saas-findings/custom-finding-types/).
 
 <CfNamespace namespace="zero-trust casb finding-types" headingLevel={3} />
 

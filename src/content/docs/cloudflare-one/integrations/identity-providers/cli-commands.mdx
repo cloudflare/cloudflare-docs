@@ -25,7 +25,7 @@ Use [Cloudflare CLI (`cf`)](/cf/) `cf zero-trust identity-providers` commands to
 
 ## `zero-trust identity-providers`
 
-Add, inspect, update, and delete the [identity providers](/cloudflare-one/integrations/identity-providers/) that users can sign in with. To list only IdPs with SCIM turned on, pass `--scim-enabled true` to `list`.
+Add, inspect, update, and delete the [identity providers](/cloudflare-one/integrations/identity-providers/) that users can sign in with.
 
 <CfCommand command="zero-trust identity-providers list" headingLevel={3} />
 
@@ -51,6 +51,6 @@ Create and manage [IdP federation](/cloudflare-one/integrations/identity-provide
 
 ## `zero-trust identity-providers saml-certificate`
 
-Create the certificate that a SAML IdP uses to [encrypt SAML assertions](/cloudflare-one/integrations/identity-providers/generic-saml/#encrypt-saml-assertions). If the IdP already has a certificate, the command returns the existing certificate set. To rotate the certificate, use [`cf zero-trust access saml-encryption-certificates rotate`](/cloudflare-one/access-controls/cli-commands/#cf-zero-trust-access-saml-encryption-certificates-rotate).
+Create the certificate that a SAML IdP uses to [encrypt SAML assertions](/cloudflare-one/integrations/identity-providers/generic-saml/#encrypt-saml-assertions). To rotate the certificate, use [`cf zero-trust access saml-encryption-certificates rotate`](/cloudflare-one/access-controls/cli-commands/#cf-zero-trust-access-saml-encryption-certificates-rotate).
 
 <CfNamespace namespace="zero-trust identity-providers saml-certificate" headingLevel={3} />

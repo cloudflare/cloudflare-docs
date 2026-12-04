@@ -17,15 +17,15 @@ Use [Cloudflare CLI (`cf`)](/cf/) `cf zero-trust devices` commands to manage enr
 
 - `cf` does not yet support [device profiles](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/configure/device-profiles/), [Split Tunnels](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/configure/route-traffic/split-tunnels/), [Local Domain Fallback](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/configure/route-traffic/local-domains/), or revoking and unrevoking device registrations. Use the dashboard or the API for these tasks.
 - `posture rules update` and `networks update` replace the whole object. Pass the current `--name`, `--type`, `--match`, and all `--input-*` or `--network-config-*` values along with your changes. Values that you omit are removed.
-- `settings update`, `ip-profiles update`, `deployment-groups update`, and `posture integrations update` only change the values that you pass. `--version-config` and `--policy-ids` on `deployment-groups update` replace the whole array.
-- `devices list` and `registrations list` return one page of results. Pagination metadata, including the `cursor` for the next page, is written to standard error as a `result_info:` line. For details, refer to [Paginate results](/cf/get-started/resources/#paginate-results). `registrations list` only returns active registrations unless you pass `--status all` or `--status revoked`.
+- `settings update`, `ip-profiles update`, `deployment-groups update`, and `posture integrations update` only change the values that you pass.
+- `devices list` and `registrations list` return one page of results. Pagination metadata, including the `cursor` for the next page, is written to standard error as a `result_info:` line. For details, refer to [Paginate results](/cf/get-started/resources/#paginate-results).
 - Pass `-f` (`--force`) to `delete` and `bulk-delete` commands to skip the confirmation prompt in scripts, CI, or coding agents.
 
 :::
 
 ## `zero-trust devices`
 
-List, inspect, tag, and delete the physical devices enrolled in your Zero Trust organization. To include the [device profile](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/configure/device-profiles/) of each device's last active registration, pass `--include last_seen_registration.policy` to `devices list`. Deleting a device also deletes all of its [device registrations](/cloudflare-one/team-and-resources/devices/device-registration/).
+List, inspect, tag, and delete the physical devices enrolled in your Zero Trust organization. Deleting a device also deletes all of its [device registrations](/cloudflare-one/team-and-resources/devices/device-registration/).
 
 <CfCommand command="zero-trust devices list" headingLevel={3} />
 
@@ -79,7 +79,7 @@ Create and manage [deployment groups](/cloudflare-one/team-and-resources/devices
 
 ## `zero-trust devices client-versions`
 
-List the Cloudflare One Client versions and target environments that you can assign in a deployment group. `client-versions list` requires `--target-environment` (`windows` or `macos`) and `--release-track` (`ga` or `beta`).
+List the Cloudflare One Client versions and target environments that you can assign in a deployment group.
 
 <CfNamespace namespace="zero-trust devices client-versions" headingLevel={3} />
 
@@ -91,7 +91,7 @@ Generate device-specific and account-wide [uninstall codes](/cloudflare-one/team
 
 ## `zero-trust devices settings`
 
-Review and change [global device client settings](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/configure/settings/#global-device-client-settings), such as the Gateway proxy, root certificate installation, unique device IPs, the admin override code timeout, and [External Emergency Disconnect](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/configure/settings/emergency-disconnect/#set-up-external-emergency-disconnect). These settings apply to every device in your account. Run `settings get` to review the current values before you change them.
+Review and change [global device client settings](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/configure/settings/#global-device-client-settings), such as the Gateway proxy, root certificate installation, unique device IPs, the admin override code timeout, and [External Emergency Disconnect](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/configure/settings/emergency-disconnect/#set-up-external-emergency-disconnect).
 
 <CfNamespace namespace="zero-trust devices settings" headingLevel={3} />
 

@@ -21,14 +21,13 @@ Use [Cloudflare CLI (`cf`)](/cf/) `cf zero-trust gateway` commands to create and
 - `lists update` replaces all list items when you pass `--items`. To add or remove individual items, use `lists edit` with `--append` and `--remove`.
 - `proxy-endpoints create` only exposes `--kind` as a flag. Pass the endpoint name and source IPs with `--body`.
 - `configurations update` and `logging update` replace the whole configuration. To change individual settings, use `configurations edit`, which replaces only the settings groups that you pass, such as `block_page` or `browser_isolation`. Pass every value in a group that you want to keep, and run `configurations get` or `logging get` first to review the current values.
-- If a flag value starts with `--`, pass it with an equals sign, for example `--settings-block-page-footer-text="--footer--"`.
 - Pass `-f` (`--force`) to `delete` commands to skip the confirmation prompt in scripts, CI, or coding agents.
 
 :::
 
 ## `zero-trust gateway rules`
 
-Create and manage Gateway [DNS](/cloudflare-one/traffic-controls/dns-policies/), [network](/cloudflare-one/traffic-controls/network-policies/), [HTTP](/cloudflare-one/traffic-controls/http-policies/), [egress](/cloudflare-one/traffic-controls/egress-policies/), and [resolver](/cloudflare-one/traffic-controls/resolver-policies/) policies. Set the policy type with `--filters` (`dns`, `l4`, `http`, `egress`, or `dns_resolver`) and write the conditions as [wirefilter expressions](/cloudflare-one/traffic-controls/expression-syntax/) in `--traffic`, `--identity`, and `--device-posture`. To find policies, use `rules list` with `--search` or `--filter`, for example `--filter filters:dns`.
+Create and manage Gateway [DNS](/cloudflare-one/traffic-controls/dns-policies/), [network](/cloudflare-one/traffic-controls/network-policies/), [HTTP](/cloudflare-one/traffic-controls/http-policies/), [egress](/cloudflare-one/traffic-controls/egress-policies/), and [resolver](/cloudflare-one/traffic-controls/resolver-policies/) policies. Set the policy type with `--filters` (`dns`, `l4`, `http`, `egress`, or `dns_resolver`) and write the conditions as [wirefilter expressions](/cloudflare-one/traffic-controls/expression-syntax/) in `--traffic`, `--identity`, and `--device-posture`.
 
 <CfNamespace namespace="zero-trust gateway rules" headingLevel={3} />
 
@@ -40,7 +39,7 @@ Create and manage [lists](/cloudflare-one/reusable-components/lists/) of domains
 
 ## `zero-trust gateway locations`
 
-Create and manage [DNS locations](/cloudflare-one/traffic-controls/resolver-endpoints/) for networks and devices that send DNS queries to Gateway. `locations update` requires `--name`, and resets `--ecs-support` and `--dns64-enabled` to `false` and `--max-ttl-mode` to `inherit` if you omit them. Endpoint settings that you omit are kept.
+Create and manage [DNS locations](/cloudflare-one/traffic-controls/resolver-endpoints/) for networks and devices that send DNS queries to Gateway. `locations update` resets `--ecs-support` and `--dns64-enabled` to `false` and `--max-ttl-mode` to `inherit` if you omit them. Endpoint settings that you omit are kept.
 
 <CfNamespace namespace="zero-trust gateway locations" headingLevel={3} />
 
@@ -58,7 +57,7 @@ Create and manage [proxy endpoints](/cloudflare-one/traffic-controls/proxy-endpo
 
 ## `zero-trust gateway pacfiles`
 
-Create and manage [PAC files](/cloudflare-one/traffic-controls/proxy-endpoints/#create-a-pac-file) hosted by Cloudflare. `--contents` accepts the PAC file contents as a string or as `@path/to/file.pac`. `pacfiles update` requires `--contents`.
+Create and manage [PAC files](/cloudflare-one/traffic-controls/proxy-endpoints/#create-a-pac-file) hosted by Cloudflare.
 
 <CfNamespace namespace="zero-trust gateway pacfiles" headingLevel={3} />
 
@@ -70,7 +69,7 @@ Generate and manage [Cloudflare-managed root certificates](/cloudflare-one/team-
 
 ## `zero-trust gateway configurations`
 
-Get and change account-level Gateway settings, such as [TLS decryption](/cloudflare-one/traffic-controls/http-policies/tls-decryption/), the [block page](/cloudflare-one/reusable-components/custom-pages/gateway-block-page/), [anti-virus scanning](/cloudflare-one/traffic-controls/http-policies/antivirus-scanning/), [Browser Isolation](/cloudflare-one/remote-browser-isolation/setup/), and [protocol detection](/cloudflare-one/traffic-controls/network-policies/protocol-detection/). These settings apply to your whole account. Use `--dry-run` to review the request before you apply it.
+Get and change account-level Gateway settings, such as [TLS decryption](/cloudflare-one/traffic-controls/http-policies/tls-decryption/), the [block page](/cloudflare-one/reusable-components/custom-pages/gateway-block-page/), [anti-virus scanning](/cloudflare-one/traffic-controls/http-policies/antivirus-scanning/), [Browser Isolation](/cloudflare-one/remote-browser-isolation/setup/), and [protocol detection](/cloudflare-one/traffic-controls/network-policies/protocol-detection/).
 
 <CfNamespace namespace="zero-trust gateway configurations" headingLevel={3} />
 

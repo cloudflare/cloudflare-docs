@@ -10,19 +10,14 @@ products:
 
 import { CfNamespace } from "~/components";
 
-Use [Cloudflare CLI (`cf`)](/cf/) `cf zero-trust access` commands to manage Access applications, policies, rule groups, service tokens, infrastructure targets, custom pages, and other Access resources from the command line. To get started, install `cf` and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Access: Apps and Policies Read** permission (or **Access: Apps and Policies Write** to make changes). Service tokens require **Access: Service Tokens Write**, and infrastructure targets require **Zero Trust Write**.
-
-You can also use `cf access` commands on a user device to reach Access-protected applications from a terminal. For details, refer to [`access`](#access).
+Use [Cloudflare CLI (`cf`)](/cf/) `cf zero-trust access` commands to manage Access applications, policies, rule groups, service tokens, infrastructure targets, custom pages, and other Access resources from the command line. To get started, install `cf` and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Access: Apps and Policies Read** permission (or **Access: Apps and Policies Write** to make changes).
 
 :::note
 `cf zero-trust access` commands operate on remote Cloudflare resources only (`--local` is not supported).
 
-- `applications create` and `applications update` only accept `--body`. Pass the application as JSON, either inline or from a file with `--body @app.json`. Options that take JSON, such as `--include` on `policies create`, also accept `@path/to/file.json`.
+- `applications create` and `applications update` only accept `--body`. Pass the application as JSON, either inline or from a file with `--body @app.json`.
 - `update` commands replace the whole resource. Pass the current values of any fields that you want to keep. For example, `applications update` requires `type` and `destinations`, and `policies update` clears a policy's `session_duration` if you omit `--session-duration`. Use the matching `get` command to read the current values first.
-- Hostnames in a public `destinations` entry of a self-hosted application must belong to a zone in your account.
-- Infrastructure applications do not support reusable policies. Define their policies inline in the `policies` array of the application.
 - Pass `-f` (`--force`) to `delete`, `revoke`, and `revoke-tokens` commands to skip the confirmation prompt in scripts, CI, or coding agents.
-- Pass PEM certificates from a file, for example `--certificate @ca.pem`. A value that starts with `-----BEGIN` is parsed as an option name.
 
 :::
 
@@ -46,7 +41,7 @@ Create and manage [rule groups](/cloudflare-one/access-controls/policies/groups/
 
 ## `zero-trust access service-tokens`
 
-Create, refresh, and rotate [service tokens](/cloudflare-one/access-controls/service-credentials/service-tokens/). The client secret is only shown in the output of `create` and `rotate`. `service-tokens update` clears the token name if you omit `--name`.
+Create, refresh, and rotate [service tokens](/cloudflare-one/access-controls/service-credentials/service-tokens/). The client secret is only shown in the output of `create` and `rotate`.
 
 <CfNamespace namespace="zero-trust access service-tokens" headingLevel={3} />
 
@@ -118,12 +113,12 @@ List the authenticator models that you can allow for [independent MFA](/cloudfla
 
 ## `zero-trust organization`
 
-Get and update account-wide Access settings for your Zero Trust organization, such as the [global session duration](/cloudflare-one/access-controls/access-settings/session-management/#global-session-duration), [login page design](/cloudflare-one/reusable-components/custom-pages/access-login-page/), and default [block pages](/cloudflare-one/reusable-components/custom-pages/access-block-page/). `organization edit` sends only the settings you pass (`PATCH`), while `organization update` sends a full replacement (`PUT`). To change individual settings, use `organization edit`. These settings apply to your whole account.
+Get and update account-wide Access settings for your Zero Trust organization, such as the [global session duration](/cloudflare-one/access-controls/access-settings/session-management/#global-session-duration), [login page design](/cloudflare-one/reusable-components/custom-pages/access-login-page/), and default [block pages](/cloudflare-one/reusable-components/custom-pages/access-block-page/). To change individual settings, use `organization edit`.
 
 <CfNamespace namespace="zero-trust organization" headingLevel={3} />
 
 ## `access`
 
-Reach Access-protected applications from a user device. These commands run [`cloudflared`](/cloudflare-one/networks/connectors/cloudflare-tunnel/downloads/), which must be installed on the device, and behave the same as the matching `cloudflared access` commands. For example, `cf access login` is equivalent to `cloudflared access login`. For usage, refer to [Client-side cloudflared](/cloudflare-one/access-controls/applications/non-http/cloudflared-authentication/) and [Connect through Access using a CLI](/cloudflare-one/tutorials/cli/).
+Reach Access-protected applications from a user device. These commands wrap `cloudflared access` and require [`cloudflared`](/cloudflare-one/networks/connectors/cloudflare-tunnel/downloads/) on the device. For usage, refer to [Client-side cloudflared](/cloudflare-one/access-controls/applications/non-http/cloudflared-authentication/) and [Connect through Access using a CLI](/cloudflare-one/tutorials/cli/).
 
 <CfNamespace namespace="access" headingLevel={3} />
