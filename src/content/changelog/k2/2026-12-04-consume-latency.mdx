@@ -9,7 +9,9 @@ date: 2026-12-04
 import { Image } from "astro:assets";
 import screenshot from "~/assets/images/k2/k2-consume-latency.png";
 
-[Consume](/k2/features/consume/) requests now have lower latency. Each Consume first finds where in the stream its batch starts, then reads the records. We optimized this seek phase, so K2 starts reading records sooner, resulting in improved Consume latency.
+[Consume](/k2/features/consume/) requests that return records now have 41% to 49% lower latency across percentiles, with median latency down from 1.19 seconds to 0.63 seconds. Subscriptions catching up on a backlog see 71% lower median latency and consume about 170% more batches per hour.
+
+Each Consume first finds where in the stream its batch starts, then reads the records. We optimized this seek phase, so K2 starts reading records sooner.
 
 <Image
 	src={screenshot}
@@ -32,6 +34,6 @@ The following table shows the latency of all Consume requests, including polls t
 | p95        | 1.03 s | 0.85 s | 18% lower |
 | p99        | 2.26 s | 1.31 s | 42% lower |
 
-Subscriptions that are far behind the newest records see the largest reduction. Their median Consume latency dropped from 2.0 seconds to 0.6 seconds (71% lower), and they now consume about 170% more batches per hour, so they catch up on a backlog sooner.
+Subscriptions that are far behind the newest records see the largest reduction. Their median Consume latency dropped from 2.0 seconds to 0.6 seconds, so they catch up on a backlog sooner.
 
 You do not need to change anything to get these improvements. They apply to every subscription and to the existing Consume API.
