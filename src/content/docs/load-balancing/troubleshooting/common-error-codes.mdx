@@ -287,8 +287,8 @@ Cloudflare now restricts configured [endpoint host headers](/load-balancing/addi
 
 You will receive this error when you attempt to delete a pool that is still referenced by a load balancer. References can exist in the following locations:
 
-- **Standard load balancer fields**: the pool appears in `default_pools`, `fallback_pool`, `country_pools`, `region_pools`, or `pop_pools` on any load balancer.
-- **Geo steering region**: the pool is assigned to one or more geographic regions in the load balancer's geo steering configuration.
+- **Standard load balancer fields**: the pool appears in `default_pools` or `fallback_pool` on any load balancer.
+- **Geo steering**: the pool is assigned to a geographic region (`country_pools`, `region_pools`, or `pop_pools`) in the load balancer's [geo steering](/load-balancing/understand-basics/traffic-steering/steering-policies/geo-steering/) configuration.
 - **Pool set**: the pool is a member of a [pool set](/load-balancing/understand-basics/traffic-steering/pool-sets/), including disabled pool sets.
 - **Custom rule override**: the pool is referenced in a custom rule's `overrides.default_pools`, `overrides.pools`, `overrides.fallback_pool`, `overrides.pool_weights`, or `overrides.random_steering.pool_weights` field. This applies to disabled rules as well as enabled ones.
 
