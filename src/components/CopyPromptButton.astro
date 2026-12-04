@@ -8,6 +8,9 @@ import type {
 
 interface Props {
 	prompt?: string;
+	label?: string;
+	/** Keep the label stable and show copy feedback above the button. */
+	feedback?: boolean;
 	/** Agent ids shown in the icon row. */
 	agentIds?: readonly AgentId[];
 	class?: string;
@@ -21,6 +24,8 @@ interface Props {
 
 const {
 	prompt = AGENT_SETUP_PROMPT,
+	label = "Copy prompt",
+	feedback = false,
 	agentIds = ["claude", "cursor", "codex", "opencode"] as const,
 	class: className = "",
 	tooltip,
@@ -40,8 +45,14 @@ const featuredAgents = AGENTS.filter((a) =>
 	type="button"
 	data-prompt={prompt}
 	data-tooltip={tooltip}
+	data-copy-feedback={feedback || undefined}
 >
-	<span class="inline-flex items-center gap-2.5 text-base font-medium">
+	<span
+		class:list={[
+			"inline-flex items-center gap-2.5 font-medium",
+			size === "lg" ? "text-base" : "text-sm",
+		]}
+	>
 		<span
 			class="relative flex h-5 shrink-0 items-center justify-start gap-[3px]"
 			aria-hidden="true"
@@ -51,25 +62,38 @@ const featuredAgents = AGENTS.filter((a) =>
 					<img
 						src={`/icons/agents/${agent.id}/light.svg`}
 						alt=""
-						class="block h-5 w-5 dark:hidden"
+						class:list={[
+							"block dark:hidden",
+							size === "lg" ? "h-5 w-5" : "h-4 w-4",
+						]}
 						loading="lazy"
 						decoding="async"
 					/>
 					<img
 						src={`/icons/agents/${agent.id}/dark.svg`}
 						alt=""
-						class="hidden h-5 w-5 dark:block"
+						class:list={[
+							"hidden dark:block",
+							size === "lg" ? "h-5 w-5" : "h-4 w-4",
+						]}
 						loading="lazy"
 						decoding="async"
 					/>
 				</>
 			))}
 		</span>
-		<span class="group-data-[copied=true]/copy:hidden">Copy prompt</span>
-		<span class="hidden group-data-[copied=true]/copy:inline">
-			Prompt copied!
-		</span>
+		{feedback ? (
+			<span>{label}</span>
+		) : (
+			<>
+				<span class="group-data-[copied=true]/copy:hidden">{label}</span>
+				<span class="hidden group-data-[copied=true]/copy:inline">
+					Prompt copied!
+				</span>
+			</>
+		)}
 	</span>
+	{feedback && <span class="sr-only" role="status" data-copy-prompt-status />}
 </Button>
 
 <script>

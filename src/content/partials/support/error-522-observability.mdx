@@ -1,0 +1,40 @@
+import { Aside, CopyPromptButton, Details } from "~/components";
+
+<Aside type="note" title="How to catch this error before your visitors do">
+
+Use HTTP request logs to see which requests are failing. Set up a monitor to alert you when the 522 error rate spikes.
+
+<div class="not-prose my-4">
+<CopyPromptButton
+  label="Copy prompt for your agent"
+  agentIds={["claude", "codex", "cursor"]}
+  feedback
+  size="base"
+  class="h-auto min-h-10 max-w-full whitespace-nowrap rounded-md py-2 text-left ring ring-foreground/50 hover:ring-foreground/75"
+  prompt={`I'm investigating 522 errors on my website. Use Cloudflare CLI (cf) to help me with two things:
+
+(1) Investigate failing requests using available sampled HTTP request data. If sampling limits the investigation, explain how Log Explorer provides fuller logging for future requests.
+
+(2) Prepare a SQL-based monitor for my website's 522 error rate. Distinguish visitor requests from Worker subrequests when calculating the rate.
+
+First, follow the instructions at https://developers.cloudflare.com/agent-setup/prompt.md. Then ask for my website and incident time range, and confirm the monitor settings and notification destination before creating it.`}
+/>
+</div>
+
+<Details header="Show dashboard instructions">
+
+### Investigate with HTTP request logs
+
+Use Log Explorer to find failing HTTP requests and inspect their details.
+
+[Open Log Explorer](https://dash.cloudflare.com/?to=/:account/log-explorer/manage-sources) · [Learn more](/observability/logs/log-explorer/)
+
+### Set up a monitor
+
+Create a monitor to get notified when your website's 522 error rate spikes.
+
+[Create a Monitor](https://dash.cloudflare.com/?to=/:account/notifications/custom) · [Learn more](/notifications/monitors/)
+
+</Details>
+
+</Aside>

@@ -40,3 +40,19 @@ test("preserves multiline prompts and safely escapes attribute contents", async 
 	);
 	expect(root.querySelector("button script")).toBeNull();
 });
+
+test("renders an agent CTA with a stable label and announced copy feedback", async () => {
+	const container = await AstroContainer.create();
+	const label = "Set up a Monitor with your agent";
+	const root = parse(
+		await container.renderToString(CopyPromptButton, {
+			props: { label, feedback: true, prompt: "Set up a 522 Monitor." },
+		}),
+	);
+	const button = root.querySelector("button")!;
+
+	expect(button.textContent.trim()).toBe(label);
+	expect(button.hasAttribute("data-copy-feedback")).toBe(true);
+	expect(button.querySelector('[role="status"]')).not.toBeNull();
+	expect(button.querySelectorAll('img[src$="/light.svg"]')).toHaveLength(4);
+});
