@@ -12,7 +12,14 @@ products:
 reviewed: 2026-09-24
 ---
 
-import { CliVariant, CliVariants, CURL, Details, Steps } from "~/components";
+import {
+	CliVariant,
+	CliVariants,
+	CURL,
+	Details,
+	PackageManagers,
+	Steps,
+} from "~/components";
 
 The [OpenAI Agents API](https://developers.openai.com/api/docs/guides/agents-api/overview) runs the Codex agent loop at OpenAI. With a self-hosted environment, Codex runs commands and edits files in your Cloudflare account instead. The Cloudflare template runs the Codex executor of each session in its own Linux sandbox: a [Container](/containers/) that one Durable Object starts for that session.
 
@@ -109,18 +116,21 @@ export OPENAI_AGENT_ID="agent_..."
 
    Run this command in the `templates/openai-agents-api` directory:
 
-   ```bash
-   npx wrangler secret put OPENAI_WEBHOOK_SECRET
-   ```
+   <PackageManagers
+   	type="exec"
+   	pkg="wrangler"
+   	args="secret put OPENAI_WEBHOOK_SECRET"
+   />
 
    </CliVariant>
    <CliVariant cli="cf">
 
-   ```bash
+   Put `{"type": "secret_text", "text": "<OPENAI_WEBHOOK_SECRET>"}` in an uncommitted JSON file and pass it with `--body @<FILE>`:
+
+   ```sh
    cf workers secrets update OPENAI_WEBHOOK_SECRET \
    	--worker <WORKER_NAME> \
-   	--type secret_text \
-   	--text "<OPENAI_WEBHOOK_SECRET>"
+   	--body @<SECRET_FILE>.json
    ```
 
    </CliVariant>

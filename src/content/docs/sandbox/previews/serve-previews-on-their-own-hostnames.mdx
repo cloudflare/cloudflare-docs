@@ -127,43 +127,6 @@ In `https://ada.example-previews.com/app/`, a wildcard DNS record and the route 
 
 4. In the `fetch()` handler of your Worker, send each preview hostname to the Durable Object with the same name:
 
-   <CliVariants>
-   <CliVariant cli="wrangler">
-
-   <TypeScriptExample filename="src/index.ts">
-
-   ```ts
-   export default {
-   	async fetch(request: Request, env: Env): Promise<Response> {
-   		const url = new URL(request.url);
-   		const suffix = `.${env.PREVIEW_DOMAIN}`;
-
-   		// A preview hostname reaches only the sandbox with the same name.
-   		if (url.hostname.endsWith(suffix)) {
-   			const name = url.hostname.slice(0, -suffix.length);
-
-   			// Accept only sandbox names that are valid DNS labels
-   			if (!/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(name)) {
-   				return new Response("Not found", { status: 404 });
-   			}
-
-   			// Forward with the `http:` scheme, because `getTcpPort().fetch()`
-   			// does not accept `https:` URLs
-   			url.protocol = "http:";
-   			return env.MY_CONTAINER.getByName(name).fetch(new Request(url, request));
-   		}
-
-   		// Other hostnames manage previews.
-   		return new Response("Not found", { status: 404 });
-   	},
-   } satisfies ExportedHandler<Env>;
-   ```
-
-   </TypeScriptExample>
-
-   </CliVariant>
-   <CliVariant cli="cf">
-
    <TypeScriptExample filename="src/index.ts">
 
    ```ts
@@ -200,9 +163,6 @@ In `https://ada.example-previews.com/app/`, a wildcard DNS record and the route 
    ```
 
    </TypeScriptExample>
-
-   </CliVariant>
-   </CliVariants>
 
    The server receives the full path and the preview hostname in the `Host` header.
 

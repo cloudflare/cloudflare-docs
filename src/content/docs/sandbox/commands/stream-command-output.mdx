@@ -12,13 +12,7 @@ products:
 reviewed: 2026-09-24
 ---
 
-import {
-	CliVariant,
-	CliVariants,
-	PackageManagers,
-	Steps,
-	TypeScriptExample,
-} from "~/components";
+import { PackageManagers, Steps, TypeScriptExample } from "~/components";
 
 Show the output of a command in a browser while the command runs. The Durable Object sends standard output and standard error as [server-sent events](https://html.spec.whatwg.org/multipage/server-sent-events.html), reports the exit code, and signals the command to stop when the client disconnects.
 
@@ -125,38 +119,6 @@ Show the output of a command in a browser while the command runs. The Durable Ob
 
 2. Add a route to your Worker that streams a command your application chooses:
 
-   <CliVariants>
-   <CliVariant cli="wrangler">
-
-   <TypeScriptExample filename="src/index.ts">
-
-   ```ts
-   const build = [
-   	"sh",
-   	"-c",
-   	'for i in 1 2 3; do echo "step $i"; sleep 1; done; echo "warning: almost done" >&2; exit 3',
-   ];
-
-   export default {
-   	async fetch(request: Request, env: Env): Promise<Response> {
-   		const url = new URL(request.url);
-   		const match = /^\/sandboxes\/([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)\/build$/.exec(url.pathname);
-
-   		if (!match || request.method !== "GET") {
-   			return new Response("Not found", { status: 404 });
-   		}
-
-   		const sandbox = env.MY_CONTAINER.getByName(match[1]);
-   		return sandbox.stream(build);
-   	},
-   } satisfies ExportedHandler<Env>;
-   ```
-
-   </TypeScriptExample>
-
-   </CliVariant>
-   <CliVariant cli="cf">
-
    <TypeScriptExample filename="src/index.ts">
 
    ```ts
@@ -186,9 +148,6 @@ Show the output of a command in a browser while the command runs. The Durable Ob
    ```
 
    </TypeScriptExample>
-
-   </CliVariant>
-   </CliVariants>
 
    The example command writes a line each second, writes a warning to standard error, and exits with code `3`. Replace it with your build or test command. The Worker chooses the command instead of reading one from the request. For more information, refer to [Sandbox security](/sandbox/concepts/security/).
 

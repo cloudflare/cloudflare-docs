@@ -225,23 +225,15 @@ If you also use `.env`, update the matching value there before your next `wrangl
 </CliVariant>
 <CliVariant cli="cf">
 
-After deployment, use `cf workers secrets update` to add a secret or replace its value on the deployed Worker:
+After deployment, use `cf workers secrets bulk-edit` to add or replace secrets on the deployed Worker in a single version. Put `GEMINI_ENVIRONMENT_KEY` and `CLOUDFLARE_DISPATCH_SECRET` in an uncommitted JSON file mapping each secret name to `{"type": "secret_text", "text": "<VALUE>"}`, and pass it with `--secrets @<FILE>`:
 
 ```sh
-cf workers secrets update GEMINI_ENVIRONMENT_KEY \
+cf workers secrets bulk-edit \
 	--worker gemini-api-self-hosted-cloudflare \
-	--type secret_text \
-	--text "<GEMINI_ENVIRONMENT_KEY>"
+	--secrets @<SECRETS_FILE>.json
 ```
 
-```sh
-cf workers secrets update CLOUDFLARE_DISPATCH_SECRET \
-	--worker gemini-api-self-hosted-cloudflare \
-	--type secret_text \
-	--text "<CLOUDFLARE_DISPATCH_SECRET>"
-```
-
-Each command creates a new Worker version and deploys it immediately. Replace `gemini-api-self-hosted-cloudflare` if your deployed Worker uses a different name. Keep the dispatch secret in your calling application in sync with the Worker secret. For more information, refer to [Secrets](/workers/configuration/secrets/).
+This creates a new Worker version and deploys it immediately. Replace `gemini-api-self-hosted-cloudflare` if your deployed Worker uses a different name. Keep the dispatch secret in your calling application in sync with the Worker secret. For more information, refer to [Secrets](/workers/configuration/secrets/).
 
 </CliVariant>
 </CliVariants>

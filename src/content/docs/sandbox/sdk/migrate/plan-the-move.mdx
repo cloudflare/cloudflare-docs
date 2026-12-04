@@ -83,28 +83,9 @@ The switch happens when the deploy that moves your class to `scheduling_policy: 
 
 4. Save the files that users need. Once a 0.12 container stops, its files are gone, and the short time after the deploy when 1.0 code still reaches it is no way to copy them. Before you deploy, save the files with 0.12 `createBackup()`. After the switch, restore them as [Move backups](/sandbox/sdk/migrate/backups/#convert-backups-that-012-created) describes.
 
-5. Rehearse on the staging Worker first. With sandboxes running there and a client connected, follow steps 6 and 7 using your staging configuration. Check that requests from your application work after the switch.
+5. Rehearse on the staging Worker first. With sandboxes running there and a client connected, follow step 6 using your staging configuration. Check that requests from your application work after the switch.
 
-6. Prepare the 1.0 deploy:
-
-   <CliVariants>
-   <CliVariant cli="wrangler">
-
-   If your Wrangler configuration declares the sandbox class in `exports`, skip the upload and run `wrangler deploy` in the next step. Otherwise, upload the 1.0 version:
-
-   <PackageManagers type="exec" pkg="wrangler" args="versions upload" />
-
-   The upload builds the 1.0 image and creates the new container application. The version that serves traffic does not change. Note the version ID printed by the command.
-
-   </CliVariant>
-   <CliVariant cli="cf">
-
-   No separate version upload is needed. `cf workers versions create` does not apply the new container application from `cloudflare.config.ts`. Use `cf deploy` in the next step.
-
-   </CliVariant>
-   </CliVariants>
-
-7. Deploy when no long-running commands are active.
+6. Deploy when no long-running commands are active.
 
    :::caution
    You cannot undo this deploy. After it, rolling back to a 0.12 version either fails or deploys 0.12 code that cannot start containers. If something breaks, fix it and deploy again.
@@ -113,22 +94,24 @@ The switch happens when the deploy that moves your class to `scheduling_policy: 
    <CliVariants>
    <CliVariant cli="wrangler">
 
-   If you uploaded a version in step 6, replace `<VERSION_ID>` with the ID from the upload:
-
-   <PackageManagers type="exec" pkg="wrangler" args="versions deploy <VERSION_ID>@100% -y" />
-
-   If your Wrangler configuration declares the sandbox class in `exports`, use this command instead:
+   If your Wrangler configuration declares the sandbox class in `exports`, deploy directly:
 
    <PackageManagers type="exec" pkg="wrangler" args="deploy" />
+
+   Otherwise, upload the 1.0 version first so Wrangler builds the 1.0 image and creates the new container application without changing traffic, then deploy that version at 100% (replacing `<VERSION_ID>` with the ID printed by the upload):
+
+   <PackageManagers type="exec" pkg="wrangler" args="versions upload" />
+
+   <PackageManagers type="exec" pkg="wrangler" args="versions deploy <VERSION_ID>@100% -y" />
 
    </CliVariant>
    <CliVariant cli="cf">
 
+   Deploy the Worker and create the new container application:
+
    ```sh
    cf deploy
    ```
-
-   This deploys the Worker and applies the new container application. If `cf` reports that the Container application settings were not fully applied, rerun the same command to finish the deployment.
 
    </CliVariant>
    </CliVariants>

@@ -14,6 +14,7 @@ head:
 import {
 	CliVariant,
 	CliVariants,
+	PackageManagers,
 	TypeScriptExample,
 	WranglerConfig,
 	Render,
@@ -117,26 +118,21 @@ When you include an `endpoint`, set credentials as Worker secrets and the SDK au
 <CliVariants>
 <CliVariant cli="wrangler">
 
-```sh
-npx wrangler secret put R2_ACCESS_KEY_ID
-npx wrangler secret put R2_SECRET_ACCESS_KEY
-```
+<PackageManagers type="exec" pkg="wrangler" args="secret put R2_ACCESS_KEY_ID" />
+
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="secret put R2_SECRET_ACCESS_KEY"
+/>
 
 </CliVariant>
 <CliVariant cli="cf">
 
-Declare `R2_ACCESS_KEY_ID: bindings.secret()` and `R2_SECRET_ACCESS_KEY: bindings.secret()` under `worker.env` in `cloudflare.config.ts`, then deploy with a secrets file:
-
-```json title=".secrets.json"
-{
-	"R2_ACCESS_KEY_ID": "<R2_ACCESS_KEY_ID>",
-	"R2_SECRET_ACCESS_KEY": "<R2_SECRET_ACCESS_KEY>"
-}
-```
+Declare `R2_ACCESS_KEY_ID: bindings.secret()` and `R2_SECRET_ACCESS_KEY: bindings.secret()` under `worker.env` in `cloudflare.config.ts`, put both values in an uncommitted JSON or `.env` file, and upload them when deploying with [`cf deploy --secrets-file`](/cf/projects/#deploy):
 
 ```sh
-cf deploy --secrets-file .secrets.json
-rm .secrets.json
+cf deploy --secrets-file <SECRETS_FILE>
 ```
 
 </CliVariant>
@@ -430,22 +426,28 @@ bucket_name = "my-r2-bucket"
 <CliVariants>
 <CliVariant cli="wrangler">
 
-```sh
-npx wrangler secret put R2_ACCESS_KEY_ID
-npx wrangler secret put R2_SECRET_ACCESS_KEY
-```
+<PackageManagers type="exec" pkg="wrangler" args="secret put R2_ACCESS_KEY_ID" />
+
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="secret put R2_SECRET_ACCESS_KEY"
+/>
 
 or
 
-```sh
-npx wrangler secret put AWS_ACCESS_KEY_ID
-npx wrangler secret put AWS_SECRET_ACCESS_KEY
-```
+<PackageManagers type="exec" pkg="wrangler" args="secret put AWS_ACCESS_KEY_ID" />
+
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="secret put AWS_SECRET_ACCESS_KEY"
+/>
 
 </CliVariant>
 <CliVariant cli="cf">
 
-Declare `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY` (or `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`) with `bindings.secret()` in `cloudflare.config.ts`, then deploy with `--secrets-file .secrets.json`.
+Declare `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY` (or `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`) with `bindings.secret()` in `cloudflare.config.ts`, then deploy with [`cf deploy --secrets-file <SECRETS_FILE>`](/cf/projects/#deploy).
 
 </CliVariant>
 </CliVariants>

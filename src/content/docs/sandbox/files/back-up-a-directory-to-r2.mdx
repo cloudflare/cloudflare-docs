@@ -272,52 +272,6 @@ The `DirectoryBackup` class from `@cloudflare/sandbox` saves one directory as on
 
 9. Replace the default export of your Worker with routes that write a note, back up the project, and restore a backup:
 
-   <CliVariants>
-   <CliVariant cli="wrangler">
-
-   <TypeScriptExample filename="src/index.ts">
-
-   ```ts
-   export default {
-   	async fetch(request: Request, env: Env): Promise<Response> {
-   		const url = new URL(request.url);
-   		const match =
-   			/^\/sandboxes\/([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)\/(notes|backups)(?:\/([0-9a-f-]{36})\/restore)?$/.exec(
-   				url.pathname,
-   			);
-
-   		if (!match) {
-   			return new Response("Not found", { status: 404 });
-   		}
-
-   		const [, name, resource, id] = match;
-   		const sandbox = env.MY_CONTAINER.getByName(name);
-
-   		if (resource === "notes" && !id) {
-   			const line = request.method === "POST" ? await request.text() : undefined;
-   			return new Response(await sandbox.note(line));
-   		}
-
-   		if (resource === "backups" && request.method === "POST") {
-   			if (!id) {
-   				return Response.json(await sandbox.backup(), { status: 201 });
-   			}
-
-   			return (await sandbox.restore(id))
-   				? new Response(null, { status: 204 })
-   				: new Response("Backup not found", { status: 404 });
-   		}
-
-   		return new Response("Method not allowed", { status: 405 });
-   	},
-   } satisfies ExportedHandler<Env>;
-   ```
-
-   </TypeScriptExample>
-
-   </CliVariant>
-   <CliVariant cli="cf">
-
    <TypeScriptExample filename="src/index.ts">
 
    ```ts
@@ -361,9 +315,6 @@ The `DirectoryBackup` class from `@cloudflare/sandbox` saves one directory as on
    ```
 
    </TypeScriptExample>
-
-   </CliVariant>
-   </CliVariants>
 
    A backup holds every file in the directory, including credentials written in the sandbox. Authenticate callers first, so other people cannot back up or restore the files of another sandbox. For more information, refer to [Sandbox security](/sandbox/concepts/security/#code-can-read-what-you-put-in-its-sandbox).
 

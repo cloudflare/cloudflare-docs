@@ -190,63 +190,6 @@ Each user gets a registry, a Durable Object that records the sandboxes of that u
 
 4. Add routes to your Worker that name each sandbox `<OWNER>/<SESSION>`, record the session before running a command, list the sessions with their state, and remove a session after stopping its container:
 
-   <CliVariants>
-   <CliVariant cli="wrangler">
-
-   <TypeScriptExample filename="src/index.ts">
-
-   ```ts
-   export default {
-   	async fetch(request: Request, env: Env): Promise<Response> {
-   		const url = new URL(request.url);
-   		const [, users, owner, sandboxes, session] = url.pathname.split("/");
-
-   		if (users !== "users" || !owner || sandboxes !== "sandboxes") {
-   			return new Response("Not found", { status: 404 });
-   		}
-
-   		const directory = env.SANDBOX_DIRECTORY.getByName(owner);
-
-   		if (request.method === "GET" && !session) {
-   			const sessions = await directory.list();
-   			// Call the Durable Object of every session in parallel
-   			const list = await Promise.all(
-   				sessions.map(async (name) => ({
-   					session: name,
-   					running: await env.MY_CONTAINER.getByName(`${owner}/${name}`).isRunning(),
-   				})),
-   			);
-   			return Response.json(list);
-   		}
-
-   		if (!session) {
-   			return new Response("Not found", { status: 404 });
-   		}
-
-   		const sandbox = env.MY_CONTAINER.getByName(`${owner}/${session}`);
-
-   		if (request.method === "POST") {
-   			const { argv } = (await request.json()) as { argv: string[] };
-   			await directory.add(session);
-   			return Response.json(await sandbox.exec(argv));
-   		}
-
-   		if (request.method === "DELETE") {
-   			await sandbox.destroy();
-   			await directory.remove(session);
-   			return new Response(null, { status: 204 });
-   		}
-
-   		return new Response("Not found", { status: 404 });
-   	},
-   };
-   ```
-
-   </TypeScriptExample>
-
-   </CliVariant>
-   <CliVariant cli="cf">
-
    <TypeScriptExample filename="src/index.ts">
 
    ```ts
@@ -304,9 +247,6 @@ Each user gets a registry, a Durable Object that records the sandboxes of that u
 
    </TypeScriptExample>
 
-   </CliVariant>
-   </CliVariants>
-
    A sandbox whose container stopped stays in the list with `running: false` until the Worker removes its session.
 
    Authenticate callers first, and derive the owner from their identity rather than from the URL. Otherwise anyone can list, use, or stop another user's sandboxes. For more information, refer to [Sandbox security](/sandbox/concepts/security/#the-sandbox-name-decides-what-a-request-reaches).
@@ -355,34 +295,36 @@ Each user gets a registry, a Durable Object that records the sandboxes of that u
 
 ## List sandboxes across the account
 
-The registry lists only the sandboxes that your Worker recorded. The Containers API lists every sandbox that a Container application started, including sandboxes that failed or that the registry missed. For each sandbox, the list of instances returns the name passed to `getByName()` and the state:
+The registry lists only the sandboxes that your Worker recorded. The Containers API lists every sandbox that a Container application started, including sandboxes that failed or that the registry missed. For each sandbox, the list of instances returns the name passed to `getByName()` and the state.
 
-<CliVariants>
-<CliVariant cli="wrangler">
+First, find the Container application ID:
 
-```sh
-curl "https://api.cloudflare.com/client/v4/accounts/<ACCOUNT_ID>/containers/applications/<APPLICATION_ID>/instances?name_prefix=ada/" \
-	--header "Authorization: Bearer <API_TOKEN>"
-```
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="containers list"
+	cfCommand="cf containers applications list"
+/>
 
-- The application ID appears in `wrangler containers list`. The application is named after the Worker and the Durable Object class, such as `sandbox-linux-mycontainer`.
-- The [API token](/fundamentals/api/get-started/create-token/) needs the **Containers Read** permission, which covers every Container application in the account. Use it for administration and cleanup, not in routes that users call.
-- `name_prefix` filters by the start of the name, and `state=active` returns only sandboxes that are starting, running, or stopping. Stopped sandboxes stay in the list.
-- A new sandbox can take a few seconds to appear, and sandboxes that run under `wrangler dev` do not appear.
+Then list its instances:
 
-</CliVariant>
-<CliVariant cli="cf">
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="containers instances <APPLICATION_ID>"
+	cfCommand="cf containers applications instances list --application-id <APPLICATION_ID>"
+/>
 
-```sh
-cf containers applications instances list --application-id <APPLICATION_ID> --name-prefix "ada/"
-```
+- The application is named after the Worker and the Durable Object class (or the `name` you configured in `defineContainer()`), such as `sandbox-linux-mycontainer`.
+- Stopped sandboxes stay in the list. With `cf`, pass `--name-prefix "ada/"` to filter by the start of the name and `--state active` to return only sandboxes that are starting, running, or stopping.
+- To filter by prefix or state from a script or when using Wrangler, query the Containers REST API with an [API token](/fundamentals/api/get-started/create-token/) that has the **Containers Read** permission (for administration and cleanup, not in routes that users call):
 
-- Find `<APPLICATION_ID>` with `cf containers applications list`. The application matches the `name` you configured in `defineContainer()`, such as `sandbox-linux-mycontainer`.
-- `--name-prefix` filters by the start of the name, and `--state active` returns only sandboxes that are starting, running, or stopping. Stopped sandboxes stay in the list.
-- A new sandbox can take a few seconds to appear, and sandboxes that run under `cf dev` do not appear.
+  ```sh
+  curl "https://api.cloudflare.com/client/v4/accounts/<ACCOUNT_ID>/containers/applications/<APPLICATION_ID>/instances?name_prefix=ada/&state=active" \
+  	--header "Authorization: Bearer <API_TOKEN>"
+  ```
 
-</CliVariant>
-</CliVariants>
+- A new sandbox can take a few seconds to appear, and sandboxes that run locally under `wrangler dev` or `cf dev` do not appear.
 
 ## Related resources
 

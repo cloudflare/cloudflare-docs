@@ -13,8 +13,6 @@ reviewed: 2026-09-24
 ---
 
 import {
-	CliVariant,
-	CliVariants,
 	PackageManagers,
 	Render,
 	Steps,
@@ -192,32 +190,6 @@ Run Python code in a sandbox and return its output. The image sets the Python ve
 
 5. Add a route to your Worker that runs the request body as Python code:
 
-   <CliVariants>
-   <CliVariant cli="wrangler">
-
-   <TypeScriptExample filename="src/index.ts">
-
-   ```ts
-   export default {
-   	async fetch(request: Request, env: Env): Promise<Response> {
-   		const url = new URL(request.url);
-   		const match = /^\/sandboxes\/([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)\/python$/.exec(url.pathname);
-
-   		if (!match || request.method !== "POST") {
-   			return new Response("Not found", { status: 404 });
-   		}
-
-   		const sandbox = env.MY_CONTAINER.getByName(match[1]);
-   		return Response.json(await sandbox.runPython(await request.text()));
-   	},
-   } satisfies ExportedHandler<Env>;
-   ```
-
-   </TypeScriptExample>
-
-   </CliVariant>
-   <CliVariant cli="cf">
-
    <TypeScriptExample filename="src/index.ts">
 
    ```ts
@@ -241,9 +213,6 @@ Run Python code in a sandbox and return its output. The image sets the Python ve
    ```
 
    </TypeScriptExample>
-
-   </CliVariant>
-   </CliVariants>
 
    The code can read every file in its sandbox, so give each user their own sandbox name, and authenticate callers first. For more information, refer to [Sandbox security](/sandbox/concepts/security/#the-sandbox-name-decides-what-a-request-reaches).
 
@@ -303,23 +272,6 @@ To return an image, such as a `matplotlib` chart, have the code save it in `/wor
 
 2. In the `fetch()` handler of your Worker, after the line that parses `url`, add a route that returns the chart:
 
-   <CliVariants>
-   <CliVariant cli="wrangler">
-
-   ```ts title="src/index.ts"
-   const chart = /^\/sandboxes\/([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)\/chart\.png$/.exec(url.pathname);
-
-   if (chart) {
-   	const png = await env.MY_CONTAINER.getByName(chart[1]).readFile("chart.png");
-   	return png
-   		? new Response(png, { headers: { "Content-Type": "image/png" } })
-   		: new Response("Not found", { status: 404 });
-   }
-   ```
-
-   </CliVariant>
-   <CliVariant cli="cf">
-
    ```ts title="src/index.ts"
    const chart = /^\/sandboxes\/([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)\/chart\.png$/.exec(url.pathname);
 
@@ -330,9 +282,6 @@ To return an image, such as a `matplotlib` chart, have the code save it in `/wor
    		: new Response("Not found", { status: 404 });
    }
    ```
-
-   </CliVariant>
-   </CliVariants>
 
 3. Run code that saves a chart, then open `/sandboxes/ada/chart.png` in your browser:
 

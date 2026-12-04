@@ -103,9 +103,7 @@ async function handleAIRequest(input: string, env: Env): Promise<string> {
 
 ## 3. Check your configuration
 
-The template's `wrangler.jsonc` already configures Workers AI, Containers, and Durable Objects. This excerpt shows the relevant settings:
-
-To use `cf` instead, [install the Cloudflare CLI](/cf/get-started/) and run `cf migrate --bundler wrangler` from the project directory. The migration reports that Containers require manual review. Replace the generated `cloudflare.config.ts` with the example to configure the Sandbox container and keep the bindings the template code uses.
+The template's `wrangler.jsonc` already configures Workers AI, Containers, and Durable Objects. If you use `cf`, replace `wrangler.jsonc` with `cloudflare.config.ts`:
 
 <WranglerConfig
 	cfConfig={`import { bindings, defineConfig, defineContainer, exports } from "cf/config";
@@ -142,36 +140,34 @@ export default defineConfig({
 	containers: [sandbox],
 });`}
 >
-
 ```json
 {
-	"name": "sandbox-code-interpreter-example",
-	"main": "src/index.ts",
-	"upload_source_maps": true,
-	"compatibility_date": "$today",
-	"ai": {
-		"binding": "AI"
-	},
-	"containers": [
-		{
-			"class_name": "Sandbox",
-			"image": "./Dockerfile",
-			"name": "sandbox",
-			"max_instances": 1,
-			"instance_type": "basic"
-		}
-	],
-	"durable_objects": {
-		"bindings": [
-			{
-				"class_name": "Sandbox",
-				"name": "Sandbox"
-			}
-		]
-	}
+  "name": "sandbox-code-interpreter-example",
+  "main": "src/index.ts",
+  "upload_source_maps": true,
+  "compatibility_date": "$today",
+  "ai": {
+    "binding": "AI"
+  },
+  "containers": [
+    {
+      "class_name": "Sandbox",
+      "image": "./Dockerfile",
+      "name": "sandbox",
+      "max_instances": 1,
+      "instance_type": "basic"
+    }
+  ],
+  "durable_objects": {
+    "bindings": [
+      {
+        "class_name": "Sandbox",
+        "name": "Sandbox"
+      }
+    ]
+  }
 }
 ```
-
 </WranglerConfig>
 
 **Configuration highlights:**

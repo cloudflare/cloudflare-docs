@@ -108,7 +108,7 @@ RUN apt-get update && apt-get install -y \
 Update your Worker configuration to reference your Dockerfile:
 
 <WranglerConfig
-	cfConfig={`import { defineConfig, defineContainer, exports } from "cf/config";
+	cfConfig={`import { bindings, defineConfig, defineContainer, exports } from "cf/config";
 import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
 
 const sandbox = defineContainer({
@@ -124,6 +124,12 @@ export default defineConfig({
 		entrypoint,
 		compatibilityDate: "$today",
 		compatibilityFlags: ["nodejs_compat"],
+		env: {
+			Sandbox: bindings.durableObject({
+				worker: "my-sandbox-worker",
+				exportName: "Sandbox",
+			}),
+		},
 		exports: {
 			Sandbox: exports.durableObject({
 				storage: "sqlite",

@@ -13,8 +13,6 @@ reviewed: 2026-09-24
 ---
 
 import {
-	CliVariant,
-	CliVariants,
 	PackageManagers,
 	Render,
 	Steps,
@@ -184,36 +182,6 @@ Run the tests of a repository in a fresh sandbox. In this example, the Durable O
 
 4. Add a route to your Worker that runs the tests in a new sandbox:
 
-   <CliVariants>
-   <CliVariant cli="wrangler">
-
-   <TypeScriptExample filename="src/index.ts">
-
-   ```ts
-   export default {
-   	async fetch(request: Request, env: Env): Promise<Response> {
-   		if (request.method !== "POST") {
-   			return new Response("Not found", { status: 404 });
-   		}
-
-   		const sandbox = env.MY_CONTAINER.getByName(crypto.randomUUID());
-   		const result = await sandbox.runTests(
-   			"https://github.com/cloudflare/workers-oauth-provider.git",
-   			"v0.0.6",
-   		);
-
-   		return Response.json(result, {
-   			status: result.exitCode === 0 ? 200 : 500,
-   		});
-   	},
-   } satisfies ExportedHandler<Env>;
-   ```
-
-   </TypeScriptExample>
-
-   </CliVariant>
-   <CliVariant cli="cf">
-
    <TypeScriptExample filename="src/index.ts">
 
    ```ts
@@ -241,9 +209,6 @@ Run the tests of a repository in a fresh sandbox. In this example, the Durable O
    ```
 
    </TypeScriptExample>
-
-   </CliVariant>
-   </CliVariants>
 
    A random sandbox name gives each run a new instance, so one run cannot see files from another.
 

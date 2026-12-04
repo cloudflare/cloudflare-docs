@@ -139,12 +139,17 @@ The `S3Mount` class from `@cloudflare/sandbox` mounts one prefix of a bucket as 
    </CliVariant>
    </CliVariants>
 
-4. <CliVariants>
+4. Generate types, then provide the Access Key ID and Secret Access Key from your R2 API token as secrets:
+
+   <PackageManagers
+   	type="exec"
+   	pkg="wrangler"
+   	args="types"
+   	cfCommand="cf workers types"
+   />
+
+   <CliVariants>
    <CliVariant cli="wrangler">
-
-   Generate types, then add the Access Key ID and Secret Access Key from the R2 API token as secrets:
-
-   <PackageManagers type="exec" pkg="wrangler" args="types" />
 
    <PackageManagers type="exec" pkg="wrangler" args="secret put S3_ACCESS_KEY_ID" />
 
@@ -153,18 +158,7 @@ The `S3Mount` class from `@cloudflare/sandbox` mounts one prefix of a bucket as 
    </CliVariant>
    <CliVariant cli="cf">
 
-   Generate types, then create an uncommitted `.secrets.json` file with the Access Key ID and Secret Access Key from your R2 API token to upload during deployment:
-
-   ```sh
-   cf workers types
-   ```
-
-   ```json title=".secrets.json"
-   {
-   	"S3_ACCESS_KEY_ID": "<R2_ACCESS_KEY_ID>",
-   	"S3_SECRET_ACCESS_KEY": "<R2_SECRET_ACCESS_KEY>"
-   }
-   ```
+   Put `S3_ACCESS_KEY_ID` and `S3_SECRET_ACCESS_KEY` in an uncommitted JSON or `.env` file so you can upload them with [`cf deploy --secrets-file`](/cf/projects/#deploy) in Step 10.
 
    </CliVariant>
    </CliVariants>
@@ -297,43 +291,6 @@ The `S3Mount` class from `@cloudflare/sandbox` mounts one prefix of a bucket as 
 
 9. Add routes to your Worker that run a job and finish it:
 
-   <CliVariants>
-   <CliVariant cli="wrangler">
-
-   <TypeScriptExample filename="src/index.ts">
-
-   ```ts
-   export default {
-   	async fetch(request: Request, env: Env): Promise<Response> {
-   		const url = new URL(request.url);
-   		const match = /^\/jobs\/([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)(\/digest)?$/.exec(url.pathname);
-
-   		if (!match) {
-   			return new Response("Not found", { status: 404 });
-   		}
-
-   		const [, job, digest] = match;
-   		const sandbox = env.MY_CONTAINER.getByName(job);
-
-   		if (digest && request.method === "POST") {
-   			return Response.json(await sandbox.digest(job));
-   		}
-
-   		if (!digest && request.method === "DELETE") {
-   			await sandbox.finish();
-   			return new Response(null, { status: 204 });
-   		}
-
-   		return new Response("Method not allowed", { status: 405 });
-   	},
-   } satisfies ExportedHandler<Env>;
-   ```
-
-   </TypeScriptExample>
-
-   </CliVariant>
-   <CliVariant cli="cf">
-
    <TypeScriptExample filename="src/index.ts">
 
    ```ts
@@ -369,30 +326,16 @@ The `S3Mount` class from `@cloudflare/sandbox` mounts one prefix of a bucket as 
 
    </TypeScriptExample>
 
-   </CliVariant>
-   </CliVariants>
-
    Authenticate callers first, so other people cannot run jobs or read their results. For more information, refer to [Sandbox security](/sandbox/concepts/security/#code-can-read-what-you-put-in-its-sandbox).
 
-10. <CliVariants>
-    <CliVariant cli="wrangler">
+10. Deploy your Worker:
 
-    Deploy your Worker:
-
-    <PackageManagers type="exec" pkg="wrangler" args="deploy" />
-
-    </CliVariant>
-    <CliVariant cli="cf">
-
-    Deploy your Worker with the secrets file, then delete `.secrets.json`:
-
-    ```sh
-    cf deploy --secrets-file .secrets.json
-    rm .secrets.json
-    ```
-
-    </CliVariant>
-    </CliVariants>
+    <PackageManagers
+    	type="exec"
+    	pkg="wrangler"
+    	args="deploy"
+    	cfCommand="cf deploy --secrets-file <SECRETS_FILE>"
+    />
 
 11. Upload an input file for the job named `ada`, run the job, and read the result from R2. Replace the example hostname with the `workers.dev` URL printed by the deploy command:
 

@@ -326,47 +326,28 @@ Open the PR on GitHub. The bot should post a review comment within a few seconds
 
 Deploy your Worker:
 
-```sh
-npx wrangler deploy
-```
+<PackageManagers type="exec" pkg="wrangler" args="deploy" />
 
-Then set your production secrets:
+Then set your production secrets (`GITHUB_TOKEN` with `repo` permissions, `ANTHROPIC_API_KEY`, and the same `WEBHOOK_SECRET` from `.dev.vars`):
 
 <CliVariants>
 <CliVariant cli="wrangler">
 
-```sh
-# GitHub token (needs repo permissions)
-npx wrangler secret put GITHUB_TOKEN
+<PackageManagers type="exec" pkg="wrangler" args="secret put GITHUB_TOKEN" />
 
-# Anthropic API key
-npx wrangler secret put ANTHROPIC_API_KEY
+<PackageManagers type="exec" pkg="wrangler" args="secret put ANTHROPIC_API_KEY" />
 
-# Webhook secret (use the same value from .dev.vars)
-npx wrangler secret put WEBHOOK_SECRET
-```
+<PackageManagers type="exec" pkg="wrangler" args="secret put WEBHOOK_SECRET" />
 
 </CliVariant>
 <CliVariant cli="cf">
 
+Put `GITHUB_TOKEN`, `ANTHROPIC_API_KEY`, and `WEBHOOK_SECRET` in an uncommitted JSON file mapping each secret name to `{"type": "secret_text", "text": "<VALUE>"}`, then upload them in a single version with `--secrets @<FILE>`:
+
 ```sh
-# GitHub token (needs repo permissions)
-cf workers secrets update GITHUB_TOKEN \
+cf workers secrets bulk-edit \
 	--worker code-review-bot \
-	--type secret_text \
-	--text "<GITHUB_TOKEN>"
-
-# Anthropic API key
-cf workers secrets update ANTHROPIC_API_KEY \
-	--worker code-review-bot \
-	--type secret_text \
-	--text "<ANTHROPIC_API_KEY>"
-
-# Webhook secret (use the same value from .dev.vars)
-cf workers secrets update WEBHOOK_SECRET \
-	--worker code-review-bot \
-	--type secret_text \
-	--text "<WEBHOOK_SECRET>"
+	--secrets @<SECRETS_FILE>.json
 ```
 
 </CliVariant>

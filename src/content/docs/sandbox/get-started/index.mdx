@@ -131,55 +131,6 @@ You will POST `uname -a` to a Worker and read stdout that contains `Linux`.
 
 4. Replace `src/index.ts`. The Worker reads `argv` from the JSON body and runs it in Linux:
 
-   <CliVariants>
-   <CliVariant cli="wrangler">
-
-   <TypeScriptExample filename="src/index.ts">
-
-   ```ts
-   import { DurableObject } from "cloudflare:workers";
-
-   export class MyContainer extends DurableObject<Env> {
-   	async exec(argv: string[]) {
-   		const container = this.ctx.container;
-   		if (!container) {
-   			throw new Error("No container is configured");
-   		}
-
-   		if (!container.running) {
-   			container.start({
-   				// Debian Trixie with Node.js 24
-   				image: "cloudflare/debian-trixie",
-   				// Keep the instance running so it can accept commands
-   				entrypoint: ["sleep", "infinity"],
-   				// Block commands in the sandbox from reaching the Internet
-   				enableInternet: false,
-   			});
-   		}
-
-   		const process = await container.exec(argv);
-   		const output = await process.output();
-   		return {
-   			stdout: new TextDecoder().decode(output.stdout),
-   			exitCode: output.exitCode,
-   		};
-   	}
-   }
-
-   export default {
-   	async fetch(request: Request, env: Env): Promise<Response> {
-   		const { argv } = (await request.json()) as { argv: string[] };
-   		const sandbox = env.MY_CONTAINER.getByName("sandbox");
-   		return Response.json(await sandbox.exec(argv));
-   	},
-   };
-   ```
-
-   </TypeScriptExample>
-
-   </CliVariant>
-   <CliVariant cli="cf">
-
    <TypeScriptExample filename="src/index.ts">
 
    ```ts
@@ -227,27 +178,14 @@ You will POST `uname -a` to a Worker and read stdout that contains `Linux`.
 
    </TypeScriptExample>
 
-   </CliVariant>
-   </CliVariants>
+5. Generate types for your Worker and its `MyContainer` export:
 
-5. <CliVariants>
-   <CliVariant cli="wrangler">
-
-   Generate types for the binding. Wrangler reads the `MyContainer` class from `src/index.ts` to type `env.MY_CONTAINER`:
-
-   <PackageManagers type="exec" pkg="wrangler" args="types" />
-
-   </CliVariant>
-   <CliVariant cli="cf">
-
-   Generate types for your Worker and its `MyContainer` export:
-
-   ```sh
-   cf workers types
-   ```
-
-   </CliVariant>
-   </CliVariants>
+   <PackageManagers
+   	type="exec"
+   	pkg="wrangler"
+   	args="types"
+   	cfCommand="cf workers types"
+   />
 
 6. <CliVariants>
    <CliVariant cli="wrangler">

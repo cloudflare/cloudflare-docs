@@ -15,13 +15,7 @@ products:
 reviewed: 2026-09-24
 ---
 
-import {
-	CliVariant,
-	CliVariants,
-	PackageManagers,
-	Steps,
-	TypeScriptExample,
-} from "~/components";
+import { PackageManagers, Steps, TypeScriptExample } from "~/components";
 
 A Durable Object saves the filesystem of a sandbox as a Container snapshot, stores the snapshot ID, and starts the next instance from the snapshot. In this example, the sandbox keeps a notes file in `/workspace`.
 
@@ -144,48 +138,6 @@ Container snapshots are in public beta. Features and behavior may change.
 
 4. Add routes to your Worker that write a note, save the sandbox, and read the notes:
 
-   <CliVariants>
-   <CliVariant cli="wrangler">
-
-   <TypeScriptExample filename="src/index.ts">
-
-   ```ts
-   export default {
-   	async fetch(request: Request, env: Env): Promise<Response> {
-   		const url = new URL(request.url);
-   		const match = /^\/sandboxes\/([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)\/(notes|snapshot)$/.exec(
-   			url.pathname,
-   		);
-
-   		if (!match) {
-   			return new Response("Not found", { status: 404 });
-   		}
-
-   		const [, name, action] = match;
-   		const sandbox = env.MY_CONTAINER.getByName(name);
-
-   		if (action === "snapshot" && request.method === "POST") {
-   			return Response.json(await sandbox.save());
-   		}
-
-   		if (action === "notes" && request.method === "POST") {
-   			return new Response(await sandbox.note(await request.text()));
-   		}
-
-   		if (action === "notes") {
-   			return new Response(await sandbox.note());
-   		}
-
-   		return new Response("Method not allowed", { status: 405 });
-   	},
-   } satisfies ExportedHandler<Env>;
-   ```
-
-   </TypeScriptExample>
-
-   </CliVariant>
-   <CliVariant cli="cf">
-
    <TypeScriptExample filename="src/index.ts">
 
    ```ts
@@ -225,9 +177,6 @@ Container snapshots are in public beta. Features and behavior may change.
    ```
 
    </TypeScriptExample>
-
-   </CliVariant>
-   </CliVariants>
 
    Snapshots can contain credentials or other sensitive files written in the sandbox. Authenticate callers first, so other people cannot read or restore the files of another sandbox. For more information, refer to [Sandbox security](/sandbox/concepts/security/#the-sandbox-name-decides-what-a-request-reaches).
 
@@ -288,25 +237,6 @@ A snapshot ID restores in any Durable Object of the same class. To copy the file
 
 2. Add a route to your Worker that copies one sandbox to another:
 
-   <CliVariants>
-   <CliVariant cli="wrangler">
-
-   ```ts title="src/index.ts"
-   if (action === "copy" && request.method === "POST") {
-   	const from = url.searchParams.get("from") ?? "";
-   	const snapshotId = await env.MY_CONTAINER.getByName(from).snapshotId();
-
-   	if (!snapshotId || !(await sandbox.useSnapshot(snapshotId))) {
-   		return new Response("Cannot copy", { status: 409 });
-   	}
-
-   	return new Response(null, { status: 204 });
-   }
-   ```
-
-   </CliVariant>
-   <CliVariant cli="cf">
-
    ```ts title="src/index.ts"
    if (action === "copy" && request.method === "POST") {
    	const from = url.searchParams.get("from") ?? "";
@@ -319,9 +249,6 @@ A snapshot ID restores in any Durable Object of the same class. To copy the file
    	return new Response(null, { status: 204 });
    }
    ```
-
-   </CliVariant>
-   </CliVariants>
 
    Add `copy` to the actions in the route pattern. A copy receives every file in the snapshot, so copy only between sandboxes that belong to the same user.
 

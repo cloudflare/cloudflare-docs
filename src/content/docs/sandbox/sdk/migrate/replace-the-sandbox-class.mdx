@@ -10,13 +10,7 @@ products:
   - durable-objects
 ---
 
-import {
-	CliVariant,
-	CliVariants,
-	PackageManagers,
-	Steps,
-	WranglerConfig,
-} from "~/components";
+import { PackageManagers, Steps, WranglerConfig } from "~/components";
 
 Replace the 0.12 `Sandbox` class with a Durable Object class that you write. In 0.12, your Worker calls package methods through `getSandbox()`. In 1.0, your class starts the container through `this.ctx.container`, and your Worker calls the methods that your class defines.
 
@@ -311,24 +305,6 @@ The steps keep your class name, which moves every sandbox in place. To move sand
    }
    ```
 
-   <CliVariants>
-   <CliVariant cli="wrangler">
-
-   ```ts title="src/index.ts (1.0)"
-   export default {
-   	async fetch(request: Request, env: Env): Promise<Response> {
-   		const id = new URL(request.url).pathname.slice(1);
-   		// Replaces normalizeId: true.
-   		const sandbox = env.MY_SANDBOX.getByName(id.toLowerCase());
-
-   		return Response.json(await sandbox.test());
-   	},
-   } satisfies ExportedHandler<Env>;
-   ```
-
-   </CliVariant>
-   <CliVariant cli="cf">
-
    ```ts title="src/index.ts (1.0)"
    export default {
    	async fetch(
@@ -344,9 +320,6 @@ The steps keep your class name, which moves every sandbox in place. To move sand
    	},
    } satisfies ExportedHandler<Env>;
    ```
-
-   </CliVariant>
-   </CliVariants>
 
    Move the methods that your 0.12 subclass defines into the 1.0 class. Your Worker calls them on the stub as it did in 0.12. Inside those methods, replace `this.exec()` and other package calls with calls on `this.container`. For each kind of call, refer to [Change command calls](/sandbox/sdk/migrate/commands/) and the feature pages in [Migrate from Sandbox SDK 0.x](/sandbox/sdk/migrate/).
 

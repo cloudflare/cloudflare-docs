@@ -14,8 +14,6 @@ reviewed: 2026-09-24
 ---
 
 import {
-	CliVariant,
-	CliVariants,
 	PackageManagers,
 	Render,
 	Steps,
@@ -324,41 +322,6 @@ Expose a live shell in a Linux sandbox on a web page. The page runs [xterm.js](h
 
 5. Add routes to your Worker that serve the page and pass the WebSocket to the sandbox:
 
-   <CliVariants>
-   <CliVariant cli="wrangler">
-
-   <TypeScriptExample filename="src/index.ts">
-
-   ```ts
-   const page = `[... HTML from step 4 ...]`;
-
-   export default {
-   	async fetch(request: Request, env: Env): Promise<Response> {
-   		const url = new URL(request.url);
-   		const match = /^\/sandboxes\/([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)\/(terminal)?$/.exec(url.pathname);
-
-   		if (!match) {
-   			return new Response("Not found", { status: 404 });
-   		}
-
-   		const sandbox = env.MY_CONTAINER.getByName(match[1]);
-
-   		if (match[2]) {
-   			return sandbox.fetch(request);
-   		}
-
-   		return new Response(page, {
-   			headers: { "Content-Type": "text/html; charset=utf-8" },
-   		});
-   	},
-   } satisfies ExportedHandler<Env>;
-   ```
-
-   </TypeScriptExample>
-
-   </CliVariant>
-   <CliVariant cli="cf">
-
    <TypeScriptExample filename="src/index.ts">
 
    ```ts
@@ -391,9 +354,6 @@ Expose a live shell in a Linux sandbox on a web page. The page runs [xterm.js](h
    ```
 
    </TypeScriptExample>
-
-   </CliVariant>
-   </CliVariants>
 
    Anyone who opens the page gets a `root` shell in the sandbox named in the URL. Authenticate callers first, and derive the sandbox name from the caller's identity. For more information, refer to [Sandbox security](/sandbox/concepts/security/#the-sandbox-name-decides-what-a-request-reaches).
 

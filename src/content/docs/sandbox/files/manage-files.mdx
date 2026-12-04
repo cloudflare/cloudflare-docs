@@ -14,8 +14,6 @@ reviewed: 2026-09-24
 ---
 
 import {
-	CliVariant,
-	CliVariants,
 	PackageManagers,
 	Render,
 	Steps,
@@ -196,32 +194,6 @@ The `Files` class from `@cloudflare/sandbox` reads and writes files in a running
 
 6. To send uploads to `compress()`, add a default export to `src/index.ts`:
 
-   <CliVariants>
-   <CliVariant cli="wrangler">
-
-   <TypeScriptExample filename="src/index.ts">
-
-   ```ts
-   export default {
-   	async fetch(request: Request, env: Env): Promise<Response> {
-   		const url = new URL(request.url);
-   		const match = /^\/sandboxes\/([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)\/compress$/.exec(url.pathname);
-
-   		if (!match || request.method !== "POST" || !request.body) {
-   			return new Response("Not found", { status: 404 });
-   		}
-
-   		const sandbox = env.MY_CONTAINER.getByName(match[1]);
-   		return sandbox.compress(request.body);
-   	},
-   } satisfies ExportedHandler<Env>;
-   ```
-
-   </TypeScriptExample>
-
-   </CliVariant>
-   <CliVariant cli="cf">
-
    <TypeScriptExample filename="src/index.ts">
 
    ```ts
@@ -245,9 +217,6 @@ The `Files` class from `@cloudflare/sandbox` reads and writes files in a running
    ```
 
    </TypeScriptExample>
-
-   </CliVariant>
-   </CliVariants>
 
    :::caution
    This route reads the sandbox name from the URL, so any caller can reach any sandbox. In production, derive the name from the authenticated caller. For more information, refer to [Sandbox security](/sandbox/concepts/security/#the-sandbox-name-decides-what-a-request-reaches).

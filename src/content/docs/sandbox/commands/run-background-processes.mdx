@@ -12,13 +12,7 @@ products:
 reviewed: 2026-09-24
 ---
 
-import {
-	CliVariant,
-	CliVariants,
-	PackageManagers,
-	Steps,
-	TypeScriptExample,
-} from "~/components";
+import { PackageManagers, Steps, TypeScriptExample } from "~/components";
 
 Start a process that keeps running after the request ends, such as a build, a test suite, or an agent task. The process object that `exec()` returns belongs to the request that started it, so later requests manage the process through files in the sandbox. The process writes its process ID, output, and exit code to those files.
 
@@ -282,66 +276,6 @@ For a process that runs until the container stops, such as a development server 
 
 7. Add routes to your Worker that call these methods:
 
-   <CliVariants>
-   <CliVariant cli="wrangler">
-
-   <TypeScriptExample filename="src/index.ts">
-
-   ```ts
-   const command = [
-   	"sh",
-   	"-c",
-   	"echo ready; for i in $(seq 1 300); do echo tick $i; sleep 1; done",
-   ];
-
-   export default {
-   	async fetch(request: Request, env: Env): Promise<Response> {
-   		const url = new URL(request.url);
-   		const match = /^\/processes\/([a-z0-9-]{1,63})(\/logs)?$/.exec(
-   			url.pathname,
-   		);
-
-   		if (!match) {
-   			return new Response("Not found", { status: 404 });
-   		}
-
-   		const [, id, logs] = match;
-   		const sandbox = env.MY_CONTAINER.getByName("sandbox");
-
-   		if (logs) {
-   			const stream =
-   				url.searchParams.get("stream") === "stderr" ? "stderr" : "stdout";
-   			const output = await sandbox.logs(id, stream);
-   			return output === undefined
-   				? new Response("Not found", { status: 404 })
-   				: new Response(output);
-   		}
-
-   		if (request.method === "POST") {
-   			return (await sandbox.startProcess(id, command))
-   				? new Response(null, { status: 201 })
-   				: new Response("The process ID is in use", { status: 409 });
-   		}
-
-   		if (request.method === "DELETE") {
-   			return (await sandbox.stop(id))
-   				? new Response(null, { status: 202 })
-   				: new Response("The process is not running", { status: 409 });
-   		}
-
-   		const status = await sandbox.status(id);
-   		return status
-   			? Response.json(status)
-   			: new Response("Not found", { status: 404 });
-   	},
-   } satisfies ExportedHandler<Env>;
-   ```
-
-   </TypeScriptExample>
-
-   </CliVariant>
-   <CliVariant cli="cf">
-
    <TypeScriptExample filename="src/index.ts">
 
    ```ts
@@ -399,9 +333,6 @@ For a process that runs until the container stops, such as a development server 
    ```
 
    </TypeScriptExample>
-
-   </CliVariant>
-   </CliVariants>
 
    This example command prints `ready`, then prints a line each second for five minutes. Replace it with your own command. The route accepts only process IDs that are safe in a path, because each ID becomes a directory name.
 

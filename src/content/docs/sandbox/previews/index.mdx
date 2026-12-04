@@ -15,13 +15,7 @@ products:
 reviewed: 2026-09-24
 ---
 
-import {
-	CliVariant,
-	CliVariants,
-	PackageManagers,
-	Steps,
-	TypeScriptExample,
-} from "~/components";
+import { PackageManagers, Steps, TypeScriptExample } from "~/components";
 
 Use a browser to open a web server that runs in a sandbox. The server has no public port, so your Worker forwards requests to it. In this example, the Worker forwards each request under `/previews/<NAME>/` to the sandbox named `<NAME>`.
 
@@ -152,49 +146,6 @@ Use a browser to open a web server that runs in a sandbox. The server has no pub
 
 4. Route preview paths from your Worker to your Durable Object:
 
-   <CliVariants>
-   <CliVariant cli="wrangler">
-
-   <TypeScriptExample filename="src/index.ts">
-
-   ```ts
-   function forward(
-   	sandbox: DurableObjectStub<MyContainer>,
-   	request: Request,
-   	path: string | undefined,
-   ): Promise<Response> | Response {
-   	const url = new URL(request.url);
-
-   	if (!path) {
-   		url.pathname += "/";
-   		return Response.redirect(url.toString(), 308);
-   	}
-
-   	// Prefix the host, so that a path such as //example.com/ stays a path.
-   	const target = new URL(`http://container${path}${url.search}`);
-   	return sandbox.fetch(new Request(target, request));
-   }
-
-   export default {
-   	async fetch(request: Request, env: Env): Promise<Response> {
-   		const url = new URL(request.url);
-   		const preview = /^\/previews\/([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)(\/.*)?$/.exec(url.pathname);
-
-   		if (!preview) {
-   			return new Response("Not found", { status: 404 });
-   		}
-
-   		const sandbox = env.MY_CONTAINER.getByName(preview[1]);
-   		return forward(sandbox, request, preview[2]);
-   	},
-   } satisfies ExportedHandler<Env>;
-   ```
-
-   </TypeScriptExample>
-
-   </CliVariant>
-   <CliVariant cli="cf">
-
    <TypeScriptExample filename="src/index.ts">
 
    ```ts
@@ -235,9 +186,6 @@ Use a browser to open a web server that runs in a sandbox. The server has no pub
    ```
 
    </TypeScriptExample>
-
-   </CliVariant>
-   </CliVariants>
 
    The server receives each path without the `/previews/<NAME>` prefix. Links that start with `/` leave the preview, so use relative links or [serve each preview on its own hostname](/sandbox/previews/serve-previews-on-their-own-hostnames/).
 
@@ -399,34 +347,6 @@ Give someone access to one preview for a limited time. In this example, the Dura
 
 2. In the `fetch()` handler of your Worker, add routes that create a link and serve shared previews, before the `404` response:
 
-   <CliVariants>
-   <CliVariant cli="wrangler">
-
-   ```ts title="src/index.ts"
-   const share = /^\/shares\/([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)$/.exec(url.pathname);
-
-   if (share && request.method === "POST") {
-   	const sandbox = env.MY_CONTAINER.getByName(share[1]);
-   	const token = await sandbox.share(60 * 60 * 1000);
-   	return Response.json({ url: `${url.origin}/shared/${share[1]}/${token}/` });
-   }
-
-   const shared = /^\/shared\/([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)\/([^/]+)(\/.*)?$/.exec(url.pathname);
-
-   if (shared) {
-   	const sandbox = env.MY_CONTAINER.getByName(shared[1]);
-
-   	if (!(await sandbox.isShared(shared[2]))) {
-   		return new Response("Not found", { status: 404 });
-   	}
-
-   	return forward(sandbox, request, shared[3]);
-   }
-   ```
-
-   </CliVariant>
-   <CliVariant cli="cf">
-
    ```ts title="src/index.ts"
    const share = /^\/shares\/([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)$/.exec(url.pathname);
 
@@ -448,9 +368,6 @@ Give someone access to one preview for a limited time. In this example, the Dura
    	return forward(sandbox, request, shared[3]);
    }
    ```
-
-   </CliVariant>
-   </CliVariants>
 
    Authenticate the `POST` request, so that only the owner of a preview can create links to it. Code in a preview runs on this hostname and can send requests to this route with the visitor's cookies. To prevent that, serve the route from another hostname, or authenticate it with a credential that pages in the browser cannot send, such as a secret that your application backend adds.
 

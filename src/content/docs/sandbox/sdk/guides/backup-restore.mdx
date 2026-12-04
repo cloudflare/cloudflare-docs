@@ -14,6 +14,7 @@ head:
 import {
 	CliVariant,
 	CliVariants,
+	PackageManagers,
 	Steps,
 	TypeScriptExample,
 	WranglerConfig,
@@ -34,22 +35,12 @@ For why production restore uses an overlay, refer to [Directory backups](/sandbo
 
 1. Create an R2 bucket:
 
-   <CliVariants>
-   <CliVariant cli="wrangler">
-
-   ```sh
-   npx wrangler r2 bucket create my-backup-bucket
-   ```
-
-   </CliVariant>
-   <CliVariant cli="cf">
-
-   ```sh
-   cf r2 buckets create --name my-backup-bucket
-   ```
-
-   </CliVariant>
-   </CliVariants>
+   <PackageManagers
+   	type="exec"
+   	pkg="wrangler"
+   	args="r2 bucket create my-backup-bucket"
+   	cfCommand="cf r2 buckets create --name my-backup-bucket"
+   />
 
 2. Add the `BACKUP_BUCKET` R2 binding and presigned URL settings to your Worker configuration:
 
@@ -143,26 +134,21 @@ For why production restore uses an overlay, refer to [Directory backups](/sandbo
    <CliVariants>
    <CliVariant cli="wrangler">
 
-   ```sh
-   npx wrangler secret put R2_ACCESS_KEY_ID
-   npx wrangler secret put R2_SECRET_ACCESS_KEY
-   ```
+   <PackageManagers type="exec" pkg="wrangler" args="secret put R2_ACCESS_KEY_ID" />
+
+   <PackageManagers
+   	type="exec"
+   	pkg="wrangler"
+   	args="secret put R2_SECRET_ACCESS_KEY"
+   />
 
    </CliVariant>
    <CliVariant cli="cf">
 
-   Create an uncommitted `.secrets.json` file with your R2 API token credentials and upload them when deploying:
-
-   ```json title=".secrets.json"
-   {
-   	"R2_ACCESS_KEY_ID": "<R2_ACCESS_KEY_ID>",
-   	"R2_SECRET_ACCESS_KEY": "<R2_SECRET_ACCESS_KEY>"
-   }
-   ```
+   Put `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY` in an uncommitted JSON or `.env` file and upload them when deploying with [`cf deploy --secrets-file`](/cf/projects/#deploy):
 
    ```sh
-   cf deploy --secrets-file .secrets.json
-   rm .secrets.json
+   cf deploy --secrets-file <SECRETS_FILE>
    ```
 
    </CliVariant>

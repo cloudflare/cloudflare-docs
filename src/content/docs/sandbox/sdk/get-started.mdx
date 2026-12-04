@@ -139,9 +139,12 @@ You should see JSON responses with the command output and file contents.
 
 Deploy your Worker and container:
 
-```sh
-npx wrangler deploy
-```
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="deploy"
+	cfCommand="cf deploy"
+/>
 
 This will:
 
@@ -155,22 +158,12 @@ After the first deployment, wait several minutes before you expect sandbox reque
 
 Check deployment status:
 
-<CliVariants>
-<CliVariant cli="wrangler">
-
-```sh
-npx wrangler containers list
-```
-
-</CliVariant>
-<CliVariant cli="cf">
-
-```sh
-cf containers applications list
-```
-
-</CliVariant>
-</CliVariants>
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="containers list"
+	cfCommand="cf containers applications list"
+/>
 
 ## 5. Test your deployment
 
@@ -188,7 +181,7 @@ Your sandbox is now deployed and can execute code in isolated containers.
 Your Worker configuration connects the container image, Durable Object class, and storage together:
 
 <WranglerConfig
-	cfConfig={`import { defineConfig, defineContainer, exports } from "cf/config";
+	cfConfig={`import { bindings, defineConfig, defineContainer, exports } from "cf/config";
 import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
 
 const sandbox = defineContainer({
@@ -206,6 +199,12 @@ export default defineConfig({
 		entrypoint,
 		compatibilityDate: "$today",
 		compatibilityFlags: ["nodejs_compat"],
+		env: {
+			Sandbox: bindings.durableObject({
+				worker: "my-sandbox",
+				exportName: "Sandbox",
+			}),
+		},
 		exports: {
 			Sandbox: exports.durableObject({
 				storage: "sqlite",
@@ -257,7 +256,8 @@ export default defineConfig({
 <CliVariant cli="cf">
 
 - **`defineContainer()`** - Defines the container image, instance type, and `maxInstances` limit for your sandbox environment. Increase `maxInstances` if you expect to run multiple sandbox instances.
-- **`exports.durableObject()`** - Registers the `Sandbox` Durable Object class with SQLite storage and attaches the container application. Access it in your Worker via `ctx.exports.Sandbox` (or add a `bindings.durableObject()` entry under `worker.env` if you use `proxyToSandbox(request, env)`).
+- **`exports.durableObject()`** - Registers the `Sandbox` Durable Object class with SQLite storage and attaches the container application.
+- **`bindings.durableObject()`** - Binds `env.Sandbox` in your Worker so `getSandbox(env.Sandbox, ...)` and `proxyToSandbox(request, env)` can access the Durable Object namespace.
 
 </CliVariant>
 </CliVariants>

@@ -11,7 +11,13 @@ head:
     content: "Environment variables (Sandbox SDK 0.x)"
 ---
 
-import { CliVariant, CliVariants, WranglerConfig, Render } from "~/components";
+import {
+	CliVariant,
+	CliVariants,
+	PackageManagers,
+	WranglerConfig,
+	Render,
+} from "~/components";
 
 <Render file="sdk-0x-note" product="sandbox" params={{ href: "/sandbox/", title: "Sandboxes" }} />
 
@@ -238,26 +244,17 @@ Securely pass secrets from your Worker to the sandbox. First, configure the secr
 <CliVariants>
 <CliVariant cli="wrangler">
 
-```bash
-wrangler secret put OPENAI_API_KEY
-wrangler secret put DATABASE_URL
-```
+<PackageManagers type="exec" pkg="wrangler" args="secret put OPENAI_API_KEY" />
+
+<PackageManagers type="exec" pkg="wrangler" args="secret put DATABASE_URL" />
 
 </CliVariant>
 <CliVariant cli="cf">
 
-Declare `OPENAI_API_KEY: bindings.secret()` and `DATABASE_URL: bindings.secret()` under `worker.env` in `cloudflare.config.ts`, then deploy with a secrets file:
-
-```json title=".secrets.json"
-{
-	"OPENAI_API_KEY": "<OPENAI_API_KEY>",
-	"DATABASE_URL": "<DATABASE_URL>"
-}
-```
+Declare `OPENAI_API_KEY: bindings.secret()` and `DATABASE_URL: bindings.secret()` under `worker.env` in `cloudflare.config.ts`, put both values in an uncommitted JSON or `.env` file, and upload them when deploying with [`cf deploy --secrets-file`](/cf/projects/#deploy):
 
 ```sh
-cf deploy --secrets-file .secrets.json
-rm .secrets.json
+cf deploy --secrets-file <SECRETS_FILE>
 ```
 
 </CliVariant>
@@ -350,29 +347,21 @@ When mounting S3-compatible object storage, the SDK uses **s3fs-fuse** under the
 <CliVariants>
 <CliVariant cli="wrangler">
 
-```bash
-wrangler secret put AWS_ACCESS_KEY_ID
-# Paste your R2 Access Key ID
+<PackageManagers type="exec" pkg="wrangler" args="secret put AWS_ACCESS_KEY_ID" />
 
-wrangler secret put AWS_SECRET_ACCESS_KEY
-# Paste your R2 Secret Access Key
-```
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="secret put AWS_SECRET_ACCESS_KEY"
+/>
 
 </CliVariant>
 <CliVariant cli="cf">
 
-Declare `AWS_ACCESS_KEY_ID: bindings.secret()` and `AWS_SECRET_ACCESS_KEY: bindings.secret()` under `worker.env` in `cloudflare.config.ts`, then deploy with a secrets file:
-
-```json title=".secrets.json"
-{
-	"AWS_ACCESS_KEY_ID": "<R2_ACCESS_KEY_ID>",
-	"AWS_SECRET_ACCESS_KEY": "<R2_SECRET_ACCESS_KEY>"
-}
-```
+Declare `AWS_ACCESS_KEY_ID: bindings.secret()` and `AWS_SECRET_ACCESS_KEY: bindings.secret()` under `worker.env` in `cloudflare.config.ts`, put your R2 API token credentials in an uncommitted JSON or `.env` file, and upload them when deploying with [`cf deploy --secrets-file`](/cf/projects/#deploy):
 
 ```sh
-cf deploy --secrets-file .secrets.json
-rm .secrets.json
+cf deploy --secrets-file <SECRETS_FILE>
 ```
 
 </CliVariant>

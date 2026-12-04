@@ -12,13 +12,7 @@ products:
 reviewed: 2026-09-24
 ---
 
-import {
-	CliVariant,
-	CliVariants,
-	PackageManagers,
-	Steps,
-	TypeScriptExample,
-} from "~/components";
+import { PackageManagers, Steps, TypeScriptExample } from "~/components";
 
 The runtime does not wake a Durable Object when its container stops. Your Durable Object watches the container while the Durable Object is in memory, and checks for a missed stop on every command and alarm. In this example, the Durable Object also stops idle sandboxes itself, so the record shows why each one stopped.
 
@@ -212,36 +206,6 @@ The runtime does not wake a Durable Object when its container stops. Your Durabl
 
 6. Add routes to your Worker. `GET` returns the record, `DELETE` stops the sandbox, and `POST` runs a command:
 
-   <CliVariants>
-   <CliVariant cli="wrangler">
-
-   <TypeScriptExample filename="src/index.ts">
-
-   ```ts
-   export default {
-   	async fetch(request: Request, env: Env): Promise<Response> {
-   		const sandbox = env.MY_CONTAINER.getByName("sandbox");
-
-   		if (request.method === "GET") {
-   			return Response.json(await sandbox.status());
-   		}
-
-   		if (request.method === "DELETE") {
-   			await sandbox.stop();
-   			return new Response(null, { status: 204 });
-   		}
-
-   		const { argv } = (await request.json()) as { argv: string[] };
-   		return Response.json(await sandbox.exec(argv));
-   	},
-   };
-   ```
-
-   </TypeScriptExample>
-
-   </CliVariant>
-   <CliVariant cli="cf">
-
    <TypeScriptExample filename="src/index.ts">
 
    ```ts
@@ -269,9 +233,6 @@ The runtime does not wake a Durable Object when its container stops. Your Durabl
    ```
 
    </TypeScriptExample>
-
-   </CliVariant>
-   </CliVariants>
 
    Authenticate callers first, so other people cannot use or stop the sandbox. For more information, refer to [Sandbox security](/sandbox/concepts/security/).
 
