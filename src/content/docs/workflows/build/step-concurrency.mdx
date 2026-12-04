@@ -40,7 +40,7 @@ The following rules apply to every concurrency key:
 - **A step keeps its slot for every attempt.** A step gets its slot before its first attempt. It keeps the slot between [retries](/workflows/build/sleeping-and-retrying/#retry-steps), and releases it when the step succeeds or fails for the last time.
 - **Completed steps do not take a slot again.** When an instance replays, a step that already completed returns its saved result without waiting for a slot.
 - **Rollback handlers do not take a slot.** [Rollback handlers](/workflows/build/sleeping-and-retrying/#register-rollback-handlers) run without the concurrency keys of their step.
-- **Keys are checked when a step runs.** You can create a key, change its limit, or delete it without redeploying your Workflows. Changes to a key can take a few seconds to apply.
+- **Keys are checked when a step runs.** You can create a key, change its limit, or delete it without redeploying your Workflows. Changes to a key can take up to about 10 seconds to apply.
 - **Keys fail open.** If a key does not exist, or Workflows cannot check the key when the step runs, the step runs without that key's limit instead of failing.
 
 Concurrency keys limit how many steps run at once. They do not limit the rate of requests per second. A step that sends many requests in a loop holds one slot for the whole loop.
@@ -164,7 +164,7 @@ When a step needs a key that is at its limit, the step waits until a slot frees 
 
 - **The step has not started.** Waiting does not use any of its retry attempts, and its `timeout` does not start until it gets its slots. The step does not appear in the steps of the instance details until it starts.
 - **Other steps keep running.** Steps of the same instance that do not wait for a key, such as other steps in a `Promise.all()`, continue to run.
-- **The instance can give up its instance slot.** During a short wait, or while other steps of the instance are running, the [instance status](/workflows/build/workers-api/#instancestatus) stays `running`, and the instance counts towards your [concurrency limits](/workflows/build/concurrency-limits/). If the instance has nothing else to run for longer, its status changes to `queued`, and it stops counting towards them.
+- **The instance can give up its instance slot.** While other steps of the instance are running, and for about 5 minutes after the instance has nothing else to run, the [instance status](/workflows/build/workers-api/#instancestatus) stays `running`, and the instance counts towards your [concurrency limits](/workflows/build/concurrency-limits/). If the wait lasts longer, its status changes to `queued`, and it stops counting towards them. With a low per-Workflow concurrency limit, a waiting instance can keep other instances of the Workflow `queued` for those 5 minutes.
 - **Slots are handed out automatically.** When a slot frees up, Workflows gives it to a waiting step. A `queued` instance resumes once your account and the Workflow are also below their concurrency limits.
 - **Waiting steps are served in order, on a best-effort basis.** Workflows tries to give a free slot to the step that has waited the longest, but a step that started waiting later can get a slot first.
 
@@ -206,7 +206,7 @@ To change how many steps can hold a key at the same time, update its `limit`:
 	json={{ limit: 25 }}
 />
 
-The new limit applies to every step that references the key, including steps that are already waiting for it. Lowering the limit does not interrupt steps that already hold a slot. New steps wait until the number of steps that hold the key drops below the new limit.
+The new limit applies to every step that references the key, including steps that are already waiting for it. Lowering the limit does not interrupt steps that already hold a slot. New steps wait until the number of steps that hold the key drops below the new limit. You cannot change the `name` of a key.
 
 ### Delete a key
 
@@ -226,7 +226,7 @@ Workflows does not track which steps reference a key in your code, so you can de
 
 ## Errors
 
-`step.do()` throws the following errors before the step runs. The table shows the start of each error message:
+`step.do()` throws the following errors before the step runs. Each error message includes the text in the table:
 
 | Error message                                                                     | Cause                                                                                                                            |
 | --------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
