@@ -30,7 +30,7 @@ First, follow the instructions at https://developers.cloudflare.com/agent-setup/
     In <DashButton url="/?to=/:account/observability/logs" inline>Logs ↗</DashButton>, select sampled HTTP requests for your website and incident time range, then filter by <strong>Edge status code = 522</strong>. Refer to <a href="/observability/logs/">Logs guide</a>.
   </li>
   <li>
-    <strong>Set up a monitor</strong><br />
+    <strong>Monitor 522 error spikes</strong><br />
     In <DashButton url="/?to=/:account/notifications/custom" inline>Monitors ↗</DashButton>, create a new <strong>threshold monitor</strong>. Use <strong>HTTP Requests → Count rows</strong>, filtered to your hostname and <strong>Edge status code = 522</strong>. Set your alert threshold and notification destination. Refer to <a href="/notifications/monitors/">Monitor setup guide</a>.
   </li>
 </ol>
