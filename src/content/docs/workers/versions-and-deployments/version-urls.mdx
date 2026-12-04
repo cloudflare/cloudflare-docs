@@ -8,7 +8,7 @@ products:
   - workers
 ---
 
-import { DashButton, WranglerConfig } from "~/components";
+import { DashButton, Render, WranglerConfig } from "~/components";
 
 Version URLs, previously called preview URLs, let you access an uploaded version of your Worker before deploying it to production. A Version URL uses that Worker version's existing configuration and resources instead of creating a separate environment.
 
@@ -91,6 +91,10 @@ When enabled, Version URLs are publicly available. To require visitors to sign i
 Access can protect Version URLs for one Worker or every Worker in an account. You can also protect both production and version deployments.
 
 To use details about the signed-in user in your Worker, read the [user identity](/cloudflare-one/access-controls/applications/http-apps/authorization-cookie/application-token/#user-identity) from the validated JSON Web Token (JWT) or the `/cdn-cgi/access/get-identity` endpoint.
+
+<Render file="alternate-worker-urls-access-warning" product="workers" />
+
+To protect or disable these URLs, refer to [Prevent Access bypasses on alternate Worker URLs](/workers/configuration/cloudflare-access/#prevent-access-bypasses-on-alternate-worker-urls).
 
 ## Enable or disable Version URLs
 

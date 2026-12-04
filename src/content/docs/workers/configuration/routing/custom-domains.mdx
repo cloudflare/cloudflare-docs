@@ -6,7 +6,7 @@ products:
   - workers
 ---
 
-import { WranglerConfig, DashButton, Steps } from "~/components";
+import { WranglerConfig, DashButton, Render, Steps } from "~/components";
 
 ## Background
 
@@ -59,6 +59,10 @@ After you have added the domain or subdomain, Cloudflare will create a new DNS r
 To require visitors to sign in before they can access a Custom Domain, use [Cloudflare Access](/workers/configuration/cloudflare-access/#protect-a-specific-hostname-custom-domain-or-path).
 
 You can protect a Custom Domain with hostname-based Access, or protect the Worker itself across its routes, Custom Domains, `workers.dev` hostname, and previews. For more information, refer to [Cloudflare Access](/workers/configuration/cloudflare-access/).
+
+<Render file="alternate-worker-urls-access-warning" product="workers" />
+
+To protect or disable these URLs, refer to [Prevent Access bypasses on alternate Worker URLs](/workers/configuration/cloudflare-access/#prevent-access-bypasses-on-alternate-worker-urls).
 
 ### Set up a Custom Domain in your Wrangler configuration file
 
