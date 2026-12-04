@@ -228,6 +228,16 @@ Go to your `hyperdrive-tutorial` Worker and open the `index.ts` file.
 
 The `index.ts` file is where you configure your Worker's interactions with Hyperdrive.
 
+:::caution[Do not override TLS settings]
+
+When your deployed Worker connects through Hyperdrive, pass the generated Hyperdrive connection string to your database driver without changing its TLS settings.
+
+The connection from your Worker to Hyperdrive does not support TLS.
+
+Hyperdrive creates a separate connection to your origin database. That connection uses TLS by default.
+
+:::
+
 Populate your `index.ts` file with the following code:
 
 ```typescript
