@@ -294,6 +294,8 @@ This setup ensures users will be blocked from accessing offensive sites using DN
 
 ## Selectors
 
+Examples use [canonical selector names](/cloudflare-one/traffic-controls/canonical-selectors/). Existing expressions using the corresponding legacy names remain supported. No migration is required.
+
 Gateway matches DNS queries against the following selectors, or criteria.
 
 Each selector is evaluated during a specific phase of the DNS resolution process:
@@ -379,7 +381,7 @@ Use this selector to filter DNS responses by their `TXT` records.
 <Render
 	file="gateway/selectors/domain-dns"
 	product="cloudflare-one"
-	params={{ APIendpoint: "dns.domains" }}
+	params={{ APIendpoint: "domains" }}
 />
 
 ### Host
@@ -387,7 +389,7 @@ Use this selector to filter DNS responses by their `TXT` records.
 <Render
 	file="gateway/selectors/host-dns"
 	product="cloudflare-one"
-	params={{ APIendpoint: "dns.fqdn" }}
+	params={{ APIendpoint: "host" }}
 />
 
 ### Indicator Feeds
@@ -474,7 +476,7 @@ Use this selector to apply policies to the source internal IP address of a DNS q
 
 | UI name            | API example                        | Evaluation phase      |
 | ------------------ | ---------------------------------- | --------------------- |
-| Source Internal IP | `dns.src_internal_ip == 10.10.0.1` | Before DNS resolution |
+| Source Internal IP | `ip.src_internal == 10.10.0.1` | Before DNS resolution |
 
 ### Users
 

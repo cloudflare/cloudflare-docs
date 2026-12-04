@@ -145,6 +145,8 @@ The `egress` object uses the same schema as [egress policies](/cloudflare-one/tr
 
 ## Selectors
 
+Examples use [canonical selector names](/cloudflare-one/traffic-controls/canonical-selectors/). Existing expressions using the corresponding legacy names remain supported. No migration is required.
+
 ### Content Categories
 
 <Render
@@ -165,7 +167,7 @@ The `egress` object uses the same schema as [egress policies](/cloudflare-one/tr
 <Render
 	file="gateway/selectors/domain-dns"
 	product="cloudflare-one"
-	params={{ APIendpoint: "dns.domains" }}
+	params={{ APIendpoint: "domains" }}
 />
 
 ### Host
@@ -173,7 +175,7 @@ The `egress` object uses the same schema as [egress policies](/cloudflare-one/tr
 <Render
 	file="gateway/selectors/host-dns"
 	product="cloudflare-one"
-	params={{ APIendpoint: "dns.fqdn" }}
+	params={{ APIendpoint: "host" }}
 />
 
 ### Location
