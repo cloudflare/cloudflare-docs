@@ -2,7 +2,7 @@ import { Aside, CopyPromptButton, DashButton, Details } from "~/components";
 
 <Aside type="note" title="How to catch this error before your visitors do">
 
-Use HTTP request logs to see which requests are failing. Set up a monitor to alert you when the 522 error rate spikes.
+Use HTTP request logs to see which requests are failing. Set up a monitor to alert you when 522 errors spike.
 
 <div class="not-prose my-4">
 <CopyPromptButton
@@ -27,11 +27,11 @@ First, follow the instructions at https://developers.cloudflare.com/agent-setup/
 <ol class="space-y-6">
   <li>
     <strong>Investigate failing requests</strong><br />
-    In <DashButton url="/?to=/:account/observability/logs" inline>Logs ↗</DashButton>, select sampled HTTP requests for your website and incident time range. Add a filter for <strong>Edge status code = 522</strong> to find the errors returned to visitors. See <a href="/observability/logs/">Logs guide</a>.
+    In <DashButton url="/?to=/:account/observability/logs" inline>Logs ↗</DashButton>, select sampled HTTP requests for your website and incident time range, then filter by <strong>Edge status code = 522</strong>. See <a href="/observability/logs/">Logs guide</a>.
   </li>
   <li>
     <strong>Set up a monitor</strong><br />
-    Go to <DashButton url="/?to=/:account/notifications/custom" inline>Alerts &gt; Monitors ↗</DashButton> in your Cloudflare account, then select <strong>Create Monitor &gt; Threshold</strong>. Configure a query for the percentage of your website's requests returning 522, choose the threshold and notification destination, and select <strong>Create</strong>. See <a href="/notifications/monitors/">Monitor setup guide</a>.
+    Create a <strong>threshold monitor</strong> in <DashButton url="/?to=/:account/notifications/custom" inline>Monitors ↗</DashButton>. Use <strong>HTTP Requests → Count rows</strong>, filtered to your hostname and <strong>Edge status code = 522</strong>. Set your alert threshold and notification destination. See <a href="/notifications/monitors/">Monitor setup guide</a>.
   </li>
 </ol>
 </div>
