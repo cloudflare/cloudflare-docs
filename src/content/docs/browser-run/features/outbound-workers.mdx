@@ -10,7 +10,7 @@ products:
 
 import { TypeScriptExample, WranglerConfig } from "~/components";
 
-Use `outboundByHost` to send browser requests for selected hostnames through another Worker. The outbound Worker can reach a private service, add authentication, or transform the response before it reaches the browser.
+Use `outboundByHost` to send browser requests for selected hostnames through a Worker. This can be another Worker, or a [`WorkerEntrypoint`](#handle-requests-in-the-same-worker) in the Worker that starts the session. The outbound Worker can reach a private service, add authentication, or transform the response before it reaches the browser.
 
 This feature is useful when the browser should request a hostname that has no public DNS record. Browser Run matches the hostname and sends the request to the Worker Fetcher instead of requiring public DNS resolution.
 
@@ -162,11 +162,122 @@ Outbound Worker routing supports HTTP requests only. Use an `http://` URL for th
 
 Outbound routing lasts until the browser session closes. It also applies when a later Worker invocation reconnects with `connectSession()`. Routed requests go to the currently deployed version of the outbound Worker.
 
+## Handle requests in the same Worker
+
+The outbound handler does not have to be a separate Worker. Define a `WorkerEntrypoint` class in the Worker that starts the browser session, and pass it from [`ctx.exports`](/workers/runtime-apis/context/#exports). You do not need a service binding or a second deployment.
+
+`ctx.exports` requires a [compatibility date](/workers/configuration/compatibility-dates/) of `2025-11-17` or later, or the `enable_ctx_exports` compatibility flag. Run `wrangler types` to generate types for `ctx.exports`.
+
+<WranglerConfig>
+
+```toml
+name = "browser-runner"
+main = "src/index.ts"
+compatibility_date = "$today"
+compatibility_flags = ["nodejs_compat"]
+
+[browser]
+binding = "BROWSER"
+```
+
+</WranglerConfig>
+
+Call the export as a function to get a `Fetcher`. Pass an options object, even when it is empty. An uncalled `ctx.exports.PrivateApp` cannot be sent to Browser Run, and `ctx.exports.PrivateApp()` with no argument throws.
+
+The following example serves `http://app.internal` from a `PrivateApp` entrypoint. It reuses `sendCdpCommand()` from the [previous example](#route-requests-by-hostname):
+
+<TypeScriptExample filename="src/index.ts">
+
+```ts
+import { WorkerEntrypoint } from "cloudflare:workers";
+
+export class PrivateApp extends WorkerEntrypoint<Env> {
+	fetch(request: Request): Response {
+		const { pathname } = new URL(request.url);
+		return new Response(
+			`<!doctype html><title>Private app</title><h1>Served from ${pathname}</h1>`,
+			{ headers: { "content-type": "text/html; charset=utf-8" } },
+		);
+	}
+}
+
+export default {
+	async fetch(_request, env, ctx): Promise<Response> {
+		const connection = await env.BROWSER.launch({
+			outboundByHost: {
+				"app.internal": ctx.exports.PrivateApp({}),
+			},
+		});
+		const response = await connection.webSocket.fetch(
+			"https://browser-binding.invalid",
+			{ headers: { Upgrade: "websocket" } },
+		);
+		if (!response.webSocket) {
+			throw new Error("Browser Run did not return a WebSocket");
+		}
+
+		const socket = response.webSocket;
+		socket.accept();
+
+		try {
+			await sendCdpCommand(socket, "Page.navigate", {
+				url: "http://app.internal/dashboard",
+			});
+			return new Response("Navigation served by PrivateApp");
+		} finally {
+			socket.close();
+			await env.BROWSER.closeSession(connection.sessionId);
+		}
+	},
+} satisfies ExportedHandler<Env>;
+```
+
+</TypeScriptExample>
+
+The entrypoint has the same `env` as the rest of the Worker, so it can read KV, R2, D1, secrets, and other bindings. The browser never sees those bindings. It only sees the responses that your entrypoint returns.
+
+## Serve assets from a binding
+
+An entrypoint can also serve files that have no public URL. The following entrypoint serves objects from an R2 bucket at `http://assets.internal`, for example fonts or images for a page that you render to PDF:
+
+<TypeScriptExample filename="src/index.ts">
+
+```ts
+import { WorkerEntrypoint } from "cloudflare:workers";
+
+export class Assets extends WorkerEntrypoint<Env> {
+	async fetch(request: Request): Promise<Response> {
+		const key = new URL(request.url).pathname.slice(1);
+		const object = await this.env.ASSETS_BUCKET.get(key);
+		if (object === null) {
+			return new Response("Not Found", { status: 404 });
+		}
+
+		const headers = new Headers();
+		object.writeHttpMetadata(headers);
+		headers.set("etag", object.httpEtag);
+		return new Response(object.body, { headers });
+	}
+}
+
+// In your fetch handler:
+const connection = await env.BROWSER.launch({
+	outboundByHost: {
+		"assets.internal": ctx.exports.Assets({}),
+	},
+});
+```
+
+</TypeScriptExample>
+
+Add an [R2 binding](/r2/api/workers/workers-api-usage/) named `ASSETS_BUCKET` to your Wrangler configuration. Reference the assets as `http://assets.internal/<key>` in the HTML that the browser loads.
+
 ## Constraints
 
 - Use `outboundByHost` with Browser Run binding methods only. It is not supported by REST endpoints or legacy HTTP-only bindings.
 - You cannot add or change outbound routes after `acquire()` or `launch()`. To use different routes, start a new session.
 - Outbound routing applies to the hostnames in the map. Requests to other hostnames use the browser's normal network path.
+- Any script that runs in the browser can request a routed hostname, including scripts on third-party pages that the session opens. Return only what the page should see.
 - Session [guardrails](/browser-run/features/guardrails/) do not check hostnames in `outboundByHost`, and they do not limit the requests that your outbound Worker makes with `fetch()`.
 
 ## Next steps
