@@ -115,7 +115,7 @@ Here is a minimal package.json:
 }
 ```
 
-Create `D1_REST_API_TOKEN` as a [secret](/workers/configuration/secrets/) with permission to export the target D1 database.
+Create `D1_REST_API_TOKEN` as a [secret](/workers/configuration/secrets/) with the **D1 Edit** permission. A token with only **D1 Read** cannot export a database. Refer to [D1 export API token permissions](/d1/best-practices/import-export-data/#api-token-permissions).
 
 Here is a [Wrangler configuration file](/workers/wrangler/configuration/):
 
