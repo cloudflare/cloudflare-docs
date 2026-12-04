@@ -74,11 +74,9 @@ class Default(WorkerEntrypoint):
 ### Properties
 
 - `controller.cron` string
-  - The value of the [Cron Trigger](/workers/configuration/cron-triggers/) that started the `ScheduledEvent`.
-- `controller.type` string
-  - The type of controller. This will always return `"scheduled"`.
+  - The value of the [Cron Trigger](/workers/configuration/cron-triggers/) that started the scheduled invocation.
 - `controller.scheduledTime` number
-  - The time the `ScheduledEvent` was scheduled to be executed in milliseconds since January 1, 1970, UTC. It can be parsed as <code>new Date(controller.scheduledTime)</code>.
+  - The time the scheduled invocation was scheduled to run in milliseconds since January 1, 1970, UTC. Parse this value with `new Date(controller.scheduledTime)`.
 - `env` object
   - An object containing the bindings associated with your Worker using ES modules format, such as KV namespaces and Durable Objects.
 - `ctx` object
@@ -158,22 +156,18 @@ The value of `controller.cron` is the exact cron expression string from your con
 
 ### Methods
 
-When a Workers script is invoked by a [Cron Trigger](/workers/configuration/cron-triggers/), the Workers runtime starts a `ScheduledEvent` which will be handled by the `scheduled` function in your Workers Module class. The `ctx` argument represents the context your function runs in, and contains the following methods to control what happens next:
+When a [Cron Trigger](/workers/configuration/cron-triggers/) invokes your Worker, the Workers runtime passes a `ScheduledController` (`controller`) and an `ExecutionContext` (`ctx`) to your `scheduled()` handler. Both objects provide methods to control execution:
 
-- <code>ctx.waitUntil(promise)</code> : void - Use this method to
-  register asynchronous tasks (for example, logging, analytics to third-party
-  services, streaming and caching) that should settle before the invocation
-  completes. The first `ctx.waitUntil` to fail will be observed and recorded as
-  the status in the [Cron Trigger](/workers/configuration/cron-triggers/) Past
-  Events table. Otherwise, it will be reported as a success.
+- <code>controller.noRetry()</code> : void
+  - Clears the retry flag for the current invocation. It does not change the invocation outcome or affect future scheduled invocations.
+- <code>ctx.waitUntil(promise)</code> : void
+  - Registers asynchronous work that the runtime waits for before completing the invocation. A rejection from the `scheduled()` handler or a promise passed to `ctx.waitUntil()` can cause the invocation to fail. The **Past Events** table for your [Cron Trigger](/workers/configuration/cron-triggers/) shows the overall invocation status.
 
 :::note
 
 The runtime waits for the promise returned by the `scheduled()` handler to
 resolve (up to the 15-minute duration limit). You do not need to use
 `waitUntil()` for the runtime to wait for a single asynchronous task.
-`waitUntil()` is most useful when you need to run multiple concurrent tasks, or
-when you want the outcome of a specific promise to be recorded as the Cron
-Trigger invocation status.
+Use `waitUntil()` to track background work that the handler does not await.
 
 :::
