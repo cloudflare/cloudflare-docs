@@ -1,6 +1,6 @@
 ---
-title: Get started
-description: Configure a client and third-party relay to send Oblivious HTTP requests through Cloudflare OHTTP Gateway.
+title: Get Started
+description: Set up Cloudflare OHTTP Gateway for your application.
 pcx_content_type: get-started
 sidebar:
   order: 1
@@ -8,51 +8,55 @@ products:
   - ohttp-gateway
 ---
 
-import { Steps } from "~/components";
+A Cloudflare OHTTP Gateway implementation consists of four main parts:
 
-An OHTTP Gateway deployment has four components:
+1. A client, configured to send and receive OHTTP
+2. An OHTTP relay, operated by a non-Cloudflare entity
+3. The Cloudflare OHTTP Gateway
+4. Your app backend
 
-- A client that sends and receives OHTTP messages
-- A third-party OHTTP relay
-- Cloudflare OHTTP Gateway
-- Your application backend
+## Step 0 - Make sure your zone is eligible
 
-## Prerequisites
+OHTTP Gateway is a [zone-level product](/fundamentals/concepts/accounts-and-zones/). Today, OHTTP Gateway is available only on paid zones. If you don’t yet have a Pro, Business, or Enterprise Contract CDN plan for the zone on which you’d like to use OHTTP Gateway, upgrade your zone subscription in [Dash](http://dash.cloudflare.com%20).
 
-Before you begin, confirm the following requirements:
+## Step 1 - Turn on an OHTTP Gateway on your zone
 
-- Cloudflare has granted your account closed beta access.
-- Your zone uses a Pro, Business, or Enterprise plan.
-- Your application has OHTTP client support.
-- You operate an OHTTP relay outside Cloudflare.
+First, add the OHTTP Gateway subscription to your plan. In Dash, navigate to the zone on which you’d like to use OHTTP Gateway. Find the OHTTP Gateway page, and click “Enable OHTTP Gateway.” Complete the checkout flow to add the OHTTP Gateway subscription.
 
-## Set up an OHTTP Gateway
+Second, enable the OHTTP Gateway with an “Enable OHTTP Gateway" API call: [https://developers.cloudflare.com/api/resources/zones/subresources/ohttp_gateway/methods/create/](/api/resources/zones/subresources/ohttp_gateway/methods/create/)
 
-<Steps>
-1. In the [Cloudflare dashboard](https://dash.cloudflare.com), select your zone and go to **OHTTP Gateway**.
-2. Select **Enable OHTTP Gateway** and complete the checkout flow.
-3. Turn on the Gateway service with the [OHTTP Gateway API](/api/resources/zones/subresources/ohttp_gateway/methods/create/).
-4. Configure your relay to forward requests to `https://example.com/.well-known/ohttp-gateway`. Replace `example.com` with your OHTTP-enabled zone.
-5. Configure your client to fetch the public key configuration from the Gateway URL. The client must encrypt requests, send them through your relay, and decrypt responses.
-6. Review the application data sent through OHTTP. Remove names, email addresses, phone numbers, and other user identifiers.
-</Steps>
+After these two steps, your gateway will be exposed at [https://your-zone.com/.well-known/ohttp-gateway](https://your-zone.com/.well-known/ohttp-gateway).
 
-Cloudflare OHTTP Gateway rejects requests from Cloudflare-operated relays, including Cloudflare OHTTP Relay. Use an independently operated relay to preserve the OHTTP privacy boundary.
+You can check that it’s live by checking that a GET to the gateway returns a binary OHTTP config, i.e.
 
-## Verify the Gateway
+curl -i [https://your-zone.com/.well-known/ohttp-gateway](https://your-zone.com/.well-known/ohttp-gateway)
 
-Send a `GET` request to the Gateway configuration endpoint:
+should return a 200 with a “Binary output can mess up your terminal” warning.
 
-```sh
-curl --remote-name https://example.com/.well-known/ohttp-gateway
-```
+## Step 2 - Configure your relay
 
-A successful request returns a `200` response with a binary OHTTP configuration.
+Configure your OHTTP relay to forward requests from clients onto your gateway. Your gateway URL will be [https://your-zone.com/.well-known/ohttp-gateway](https://your-zone.com/.well-known/ohttp-gateway).
 
-For client implementation resources, refer to [ohttp.info](https://ohttp.info/) and the [ohttp-ts library](https://github.com/thibmeu/ohttp-ts). You can also use [Privacy Proxy CLI](https://github.com/cloudflareresearch/pvcli) to test privacy proxy deployments.
+Note that the Cloudflare OHTTP Gateway will only accept requests forwarded from a non-Cloudflare relay, and will reject requests from a Cloudflare-run relay, like our managed OHTTP Relay or a relay run on Workers. This helps protect your OHTTP implementation’s separation of trust.
 
-## Next steps
+## Step 3 - Configure your client
 
-- [Configure authentication](/ohttp-gateway/authentication/)
-- [Review the privacy model](/ohttp-gateway/reference/privacy-model/)
-- [Monitor Gateway metrics](/ohttp-gateway/reference/metrics/)
+As a Cloudflare OHTTP Gateway customer, you need to set up client-side support for OHTTP. Clients are responsible for:
+
+1. Encrypting requests using the OHTTP Gateway’s public key configuration from [https://gateway.oblivious-http.cloudflare.com/.well-known/ohttp-gateway](https://gateway.oblivious-http.cloudflare.com/.well-known/ohttp-gateway)
+2. Sending encrypted requests to the OHTTP relay you set up in Step 2
+3. Decrypting corresponding responses
+
+### Resources
+
+Check out [https://ohttp.info/](https://ohttp.info/) and [github.com/thibmeu/ohttp-ts](http://github.com/thibmeu/ohttp-ts) for help with client configuration.
+
+## Step 6 - Review your application
+
+After you have configured your client, relay, and OHTTP Gateway, review your application to make sure you are only sending intended data to Cloudflare and the application backend. In particular, application data should not contain anything unique to an end-user, as this would invalidate the privacy benefits that OHTTP provides.
+
+- Applications should scrub identifying user data from requests sent with OHTTP. This includes, for example, names, email addresses, phone numbers, etc.
+- Applications should encourage users to disable crash reporting when using OHTTP. Crash reports can contain sensitive user information and data, including email addresses.
+- Where possible, application data should be encrypted on the client device with a key known only to the client. For example, iOS generally has good support for [client-side encryption (and key synchronization via the KeyChain) ↗︎](https://developer.apple.com/documentation/security/certificate_key_and_trust_services/keys). Android likely has similar features available.
+
+Check out [https://github.com/cloudflareresearch/pvcli](https://github.com/cloudflareresearch/pvcli) for our open-source, [curl-like debugger](https://blog.cloudflare.com/open-sourcing-our-privacy-proxy-cli/) for privacy proxies.

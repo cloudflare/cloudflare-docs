@@ -1,75 +1,73 @@
 ---
-title: Cloudflare Oblivious HTTP
-description: Cloudflare Oblivious HTTP services help applications separate client network information from request content.
+title: Cloudflare Oblivious HTTP Suite
+description: Implements the Oblivious HTTP IETF standard to improve client privacy. Supports both regular and chunked OHTTP.
 pcx_content_type: overview
 products:
   - ohttp
 ---
 
-import { Description, RelatedProduct } from "~/components";
+## Overview
 
-<Description>
+Implements the [Oblivious HTTP IETF standard](https://www.rfc-editor.org/rfc/rfc9458.html) to improve client privacy. Supports both regular and [chunked OHTTP](https://datatracker.ietf.org/doc/draft-ietf-ohai-chunked-ohttp/).
 
-Build privacy-preserving applications with Cloudflare OHTTP Relay or Cloudflare OHTTP Gateway.
+Oblivious HTTP is an [IETF standard](https://www.rfc-editor.org/rfc/rfc9458.html) that hides a client’s IP address when interacting with an application backend. OHTTP requests are encrypted using Hybrid Public Key Encryption (HPKE) at the client, then travel through two independently-operated hops: a relay and a gateway. An OHTTP relay blindly forwards encrypted requests in order to hide client identifiers from app servers. An OHTTP gateway decapsulates encrypted requests and encapsulates responses such that app servers can handle OHTTP requests as if they were plain HTTP.
 
-</Description>
+OHTTP has a “double-blind” privacy model: the relay sees only client identifiers, and the gateway and app server see only request contents. No party sees both. To preserve this privacy boundary, the relay and gateway must be independently operated.
 
-[Oblivious HTTP (OHTTP)](https://www.rfc-editor.org/rfc/rfc9458.html) hides a client IP address from an application backend. A client encrypts each request with Hybrid Public Key Encryption (HPKE). The request then travels through an independently operated relay and gateway.
+Cloudflare offers two options for developers looking to build OHTTP into their applications: Cloudflare OHTTP Relay (formerly Privacy Gateway) and Cloudflare OHTTP Gateway. Note that you must choose either the OHTTP Relay _or_ the OHTTP Gateway for a given request flow, never both: our Gateway will reject requests forwarded from a Cloudflare-operated Relay.
 
-The relay forwards the encrypted request without reading its contents. The gateway decrypts the request and sends plain HTTP to the application backend. OHTTP supports both standard requests and [chunked OHTTP](https://datatracker.ietf.org/doc/draft-ietf-ohai-chunked-ohttp/).
+## Availability
+
+The Cloudflare OHTTP Relay is currently enterprise-only.<br/>
+The Cloudflare OHTTP Gateway is in closed-beta.
 
 ## Privacy model
 
-OHTTP uses a double-blind privacy model. The relay sees the client IP address and gateway destination but not the request content. The gateway and application backend see the request content but not the client IP address.
+OHTTP is designed to provide a “double-blind” privacy model:
 
-| Information | Relay | Gateway and application backend |
-| - | - | - |
+| Information | Relay | Gateway & app servers |
+| :-- | :-- | :-- |
 | Client IP address | Yes | No |
-| Gateway destination | Yes | Yes |
+| Destination server | Yes | Yes |
 | Request content | Encrypted | Yes |
 
-The relay and gateway must be independently operated. No service operator should see both the client IP address and request content.
+The Relay sees who the user is but not request contents. The Gateway sees request contents but not who is making the request.
 
-OHTTP does not remove identifying data from the request content. Applications must remove names, email addresses, phone numbers, and stable user identifiers.
+## Choosing the Relay v.s. Gateway
 
-## Choose a Cloudflare service
+You have two options for an OHTTP setup.
 
-Use only one Cloudflare-operated service in an OHTTP request flow. Cloudflare OHTTP Gateway rejects requests from a Cloudflare-operated relay. This restriction preserves the separation between the relay and gateway.
+### Third-party relay + Cloudflare OHTTP Gateway
 
-```mermaid
-flowchart LR
-    client[Client] --> relay[Third-party relay]
-    relay --> cfgw[Cloudflare OHTTP Gateway]
-    cfgw --> app[Application backend]
-```
+_Diagram_
 
-Choose Cloudflare OHTTP Gateway when your application backend uses Cloudflare. The Gateway also supports requests from third-party clients and relays.
+### Cloudflare OHTTP Relay + third-party gateway and application backend
 
-```mermaid
-flowchart LR
-    client[Client] --> cfrelay[Cloudflare OHTTP Relay]
-    cfrelay --> gateway[Third-party gateway]
-    gateway --> app[Application backend]
-```
+_Diagram_
 
-Choose Cloudflare OHTTP Relay when you operate a gateway or use a third-party gateway.
+The right choice will depend on your privacy requirements and architecture. Here are a few things to consider.
 
-## OHTTP services
+**Are your app servers on Cloudflare – for example, behind our CDN or built on Workers?** If so, you should use our Gateway to preserve OHTTP’s privacy boundary.
 
-<RelatedProduct header="Cloudflare OHTTP Gateway" href="/ohttp-gateway/" product="ohttp-gateway">
-Decrypt IP-blinded OHTTP requests and send plain HTTP requests to your application backend.
-</RelatedProduct>
+**Are you receiving OHTTP from a third-party client and relay?** If so, the Gateway is likely the better choice.
 
-<RelatedProduct header="Cloudflare OHTTP Relay" href="/ohttp-relay/" product="privacy-gateway">
-Forward encrypted OHTTP requests while hiding client IP addresses from application backends.
-</RelatedProduct>
+**Do you want to use a third party gateway?** If so, the Relay is likely the better choice.
 
-## Related products
+## Cloudflare OHTTP Gateway
 
-<RelatedProduct header="Privacy Proxy" href="/privacy-proxy/" product="privacy-proxy">
-Protect user privacy with a MASQUE-based forward proxy that preserves geolocation accuracy.
-</RelatedProduct>
+Enable a turnkey OHTTP Gateway for your application.<br/>
+[Get started](/ohttp-gateway/get-started/)
 
-<RelatedProduct header="WARP Client" href="/warp-client/" product="warp-client">
-Connect devices to Cloudflare with a privacy-preserving client application.
-</RelatedProduct>
+## Cloudflare OHTTP Relay
+
+Send OHTTP requests through an IP-blinding relay.<br/>
+[Get started](/ohttp-relay/get-started/)
+
+## Related Products
+
+[Privacy Proxy](/privacy-proxy/)<br/>
+A MASQUE-based forward proxy that protects user privacy while preserving geolocation accuracy.<br/>
+[Get started](/privacy-proxy/)
+
+[WARP Client](/warp-client/)<br/>
+Cloudflare’s consumer VPN application that uses a similar privacy-preserving forward proxy.

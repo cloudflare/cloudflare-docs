@@ -1,13 +1,13 @@
 id: 3wLWeV
-name: Cloudflare Oblivious HTTP
+name: Cloudflare Oblivious HTTP Suite
 
 entry:
-  title: Cloudflare Oblivious HTTP
+  title: Cloudflare Oblivious HTTP Suite
   url: /ohttp/
   group: Developer platform
   additional_groups: [Privacy]
 
 meta:
-  title: Cloudflare Oblivious HTTP docs
+  title: Cloudflare Oblivious HTTP Suite docs
   description: Build privacy-preserving applications with Cloudflare OHTTP Relay or Cloudflare OHTTP Gateway
   author: "@cloudflare"

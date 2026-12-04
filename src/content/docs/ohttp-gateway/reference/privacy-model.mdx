@@ -1,6 +1,6 @@
 ---
-title: Privacy model
-description: Review the application developer responsibilities and data handling model for Cloudflare OHTTP Gateway.
+title: Privacy Model
+description: Review the privacy model for Cloudflare OHTTP Gateway.
 pcx_content_type: concept
 sidebar:
   order: 1
@@ -8,17 +8,11 @@ products:
   - ohttp-gateway
 ---
 
-Cloudflare OHTTP Gateway implements the gateway role from the [Oblivious HTTP specification](https://www.rfc-editor.org/rfc/rfc9458.html). A compliant Gateway alone does not make an application OHTTP compliant.
+The OHTTP Gateway implements the gateway piece of the Oblivious HTTP specification ([RFC 9458](https://www.rfc-editor.org/rfc/rfc9458.html)). Note that on its own, an RFC-compliant Gateway does _not_ guarantee an RFC-compliant Oblivious HTTP application. We help prevent accidental collusion between relay and gateway by rejecting any requests from a Cloudflare relay.
 
-Cloudflare rejects requests from Cloudflare-operated relays. This restriction helps preserve separation between the relay and Gateway.
+The application developer is responsible for:
 
-## Application developer responsibilities
+- **Forwarding requests to the gateway through an RFC-compliant OHTTP relay** such that Cloudflare does not receive requests directly from clients or see client-identifying headers. Sending traffic directly to the OHTTP Gateway breaks the privacy model of OHTTP. Traffic inspection can reveal whether clients are sending OHTTP requests directly to the OHTTP Gateway, identified with a /.well-known/ohttp-gateway path.
+- **Ensuring that no user-identifying information is sent in the contents of requests.** This includes information such as names, email addresses, and phone numbers.
 
-Application developers have two primary responsibilities:
-
-- Forward requests through an RFC-compliant, non-Cloudflare OHTTP relay. Sending traffic directly from clients to the Gateway exposes client-identifying network information to Cloudflare.
-- Remove identifying data from request content. This data includes names, email addresses, phone numbers, and stable user identifiers.
-
-Applications should also avoid including user data in crash reports. When possible, encrypt application data on the client with a client-controlled key.
-
-Cloudflare OHTTP Gateway follows the [Cloudflare Privacy Policy](https://www.cloudflare.com/privacypolicy/).
+Cloudflare OHTTP Gateway follows [Cloudflare’s privacy policy](https://www.cloudflare.com/privacypolicy/).

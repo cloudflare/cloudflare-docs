@@ -1,6 +1,6 @@
 ---
-title: Metrics
-description: Monitor Cloudflare OHTTP Gateway requests, request and response bytes, billable usage, and detailed request events.
+title: Cloudflare OHTTP Gateway Metrics
+description: Monitor Cloudflare OHTTP Gateway metrics in Dash.
 pcx_content_type: reference
 sidebar:
   order: 2
@@ -8,25 +8,22 @@ products:
   - ohttp-gateway
 ---
 
-Cloudflare OHTTP Gateway metrics are available in the Cloudflare dashboard.
+Cloudflare OHTTP Gateway metrics can be viewed in Dash.
 
-## Gateway metrics
+### High-Level Metrics
 
-To review request volume, request bytes, and response bytes, select your OHTTP-enabled zone and go to **OHTTP Gateway**.
+You can find high-level metrics (number of requests, request bytes, and response bytes) in the Cloudflare OHTTP Gateway homepage in Dash > your OHTTP-enabled zone.
 
-## Billable usage
+### Billable Usage
 
-To review billable usage, select your account in the [Cloudflare dashboard](https://dash.cloudflare.com) and go to **Billing** > **Billable usage**.
+You can find billable usage at [dash.cloudflare.com/\{account_id\}/billing/billable-usage](http://dash.cloudflare.com/{account_id}/billing/billable-usage). Note that while two CDN events are logged for each OHTTP Gateway request (see below), you will be billed on CDN usage only for the inner request.
 
-Each successful OHTTP Gateway request creates two CDN request events. Cloudflare bills CDN usage only for the inner request.
+### Detailed Telemetry
 
-## Detailed request events
+For more detailed telemetry, see the Observability page in Dash.
 
-Use the **Observability** page in the Cloudflare dashboard to inspect detailed telemetry. Each successful Gateway request creates two events:
+Note that each successful OHTTP Gateway request emits two unique events in logs, representing the “outer” (encapsulated) request to your Gateway and the “inner” (decapsulated) request to your origin. :
 
-| Event | Request details | Status code |
-| - | - | - |
-| Outer request | An encapsulated `POST` request to `/.well-known/ohttp-gateway` | The Gateway response to the relay |
-| Inner request | A decapsulated request to your origin | The origin response |
-
-The outer request returns `200` after successful decapsulation. This behavior applies even when the origin returns a `4xx` or `5xx` response. Use the inner request event to inspect the origin method, path, and status code.
+1. The “outer” request to your Gateway will be a POST to the /.well-known/ohttp-gateway path on your zone. The edge status code represents the status code returned by your Gateway to the relay.
+   1. Note that [per the RFC](https://www.rfc-editor.org/rfc/rfc9458.html), any successfully-decapsulated request will result in a 200 outer response – even if the origin returns a 4xx or 5xx.
+2. The “inner” request to your Gateway will look like a regular HTTP request to your origin, with method, path, and status code logged as normal.
