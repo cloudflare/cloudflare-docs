@@ -220,7 +220,9 @@ export type WorkflowStepConfig = {
 - Set `retries.delay` to a fixed duration, or pass a `WorkflowDelayFunction` to calculate the next retry delay from the current step context and thrown error.
 - Set `concurrency` to the name of a [concurrency key](/workflows/build/step-concurrency/), or to an array of key names, to limit how many steps that reference the key run at the same time across your account.
 
-{/* TODO: no published types include `concurrency` in `WorkflowStepConfig` yet, so TypeScript examples that set it do not compile. Before release, state here the `@cloudflare/workers-types` and Wrangler versions that add it, or tell TypeScript users how to work around the missing type. */}
+{/* TODO: when `@cloudflare/workers-types` and `wrangler types` include `concurrency` in `WorkflowStepConfig`, state those versions here and remove the TypeScript note from the Step concurrency page. */}
+
+The published Workers types do not include `concurrency` yet. Until they do, [cast the step config](/workflows/build/step-concurrency/#reference-a-key-from-a-step) to `WorkflowStepConfig` in TypeScript.
 
 Refer to the [documentation on sleeping and retrying](/workflows/build/sleeping-and-retrying/) to learn more about how Workflows are retried. Refer to [Step concurrency](/workflows/build/step-concurrency/) to learn how to create and reference concurrency keys.
 

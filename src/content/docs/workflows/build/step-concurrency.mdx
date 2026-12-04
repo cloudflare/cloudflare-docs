@@ -124,6 +124,26 @@ export class OrderWorkflow extends WorkflowEntrypoint<Env, Params> {
 
 </TypeScriptExample>
 
+:::note[TypeScript types]
+
+{/* TODO: remove this note when `@cloudflare/workers-types` and `wrangler types` include `concurrency` in `WorkflowStepConfig`. */}
+
+The published Workers types do not include `concurrency` in `WorkflowStepConfig` yet, so TypeScript reports `No overload matches this call` for a step config that sets it. Until they do, cast the step config to `WorkflowStepConfig`:
+
+```ts
+import type { WorkflowStepConfig } from "cloudflare:workers";
+
+const charge = await step.do(
+	"charge card",
+	{ concurrency: "payments-api" } as WorkflowStepConfig,
+	async () => {
+		return await chargeCard(order);
+	},
+);
+```
+
+:::
+
 `concurrency` works with the other step options, such as `retries` and `timeout`, and with [rollback options](/workflows/build/workers-api/#rollback-options).
 
 :::caution
