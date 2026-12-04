@@ -271,8 +271,9 @@ Return one complete configuration for each mode. Programmatic configuration
 does not merge environment blocks the way Wrangler environments do. A mode
 deploys a separate Worker only when it returns a different `name`.
 
-Build Output records the mode it was built with. When you deploy an existing
-build, pass the same mode.
+Build Output records the mode it was built with. Deploying with `--prebuilt`
+reuses the recorded mode automatically; if you pass `--mode`, it must match the
+recorded mode.
 
 ## Deploy a prebuilt build
 
