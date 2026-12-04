@@ -1,0 +1,21 @@
+---
+{}
+---
+
+Use device attributes to target devices directly, without creating a posture check. These selectors match information reported by enrolled Cloudflare One Clients.
+
+The **Device attributes** group includes the following selectors:
+
+| UI name               | API example                                           |
+| --------------------- | ----------------------------------------------------- |
+| Device OS             | `device.os.type == "windows"`                         |
+| Device Name           | `device.name == "kiosk-01"`                           |
+| Device Serial Number  | `device.serial_number in {"ABC123" "DEF456"}`         |
+| Device ID             | `device.id == "6d48997c-a1ec-4b16-b42e-d43ab4d071d1"` |
+| Device Manufacturer   | `device.manufacturer == "Acme"`                       |
+| Device Model          | `device.model == "Model One"`                         |
+| Device Client Version | `device.client_version >= "2026.1.0"`                 |
+
+To match an OS version, select one **Device OS** and select **Add version**. For supported operators, OS-specific version fields, and matching behavior, refer to [Device attributes](/cloudflare-one/traffic-controls/device-attributes/).
+
+When using the API or Terraform, put device attribute expressions in `identity`.

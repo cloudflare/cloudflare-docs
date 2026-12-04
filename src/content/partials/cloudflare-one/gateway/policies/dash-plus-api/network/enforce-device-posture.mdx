@@ -4,7 +4,7 @@
 
 import { Tabs, TabItem, Render, APIRequest } from "~/components";
 
-In the following example, you can use a list of [device serial numbers](/cloudflare-one/reusable-components/posture-checks/client-checks/corp-device/) to ensure users can only access an application if they connect with the Cloudflare One Client from a company device:
+Use the [Device Serial Number selector](/cloudflare-one/traffic-controls/device-attributes/) with a reusable serial number list. This example blocks access to an application when the serial number is outside the list, including when no serial number is available:
 
 <Tabs syncKey="dashPlusAPI">
 <TabItem label="Dashboard">
@@ -29,12 +29,11 @@ In the following example, you can use a list of [device serial numbers](/cloudfl
 		action: "block",
 		filters: ["l4"],
 		traffic: 'any(net.sni.domains[*] == "internalapp.com")',
-		device_posture:
-			'not(any(device_posture.checks.passed[*] in {"<DEVICE_SERIAL_NUMBERS_LIST_UUID>"}))',
+		identity: 'not(device.serial_number in $<DEVICE_SERIAL_NUMBERS_LIST_UUID>)',
 	}}
 />
 
-To get the UUIDs of your device posture checks, use the [List device posture rules](/api/resources/zero_trust/subresources/devices/subresources/posture/methods/list/) endpoint.
+To get the list UUID, use the [List Gateway lists](/api/resources/zero_trust/subresources/gateway/subresources/lists/methods/list/) endpoint.
 
 </TabItem>
 <TabItem label="Terraform">
@@ -49,7 +48,7 @@ resource "cloudflare_zero_trust_gateway_policy" "all_net_applicationaccess_allow
   action      = "block"
   filters     = ["l4"]
   traffic     = "any(net.sni.domains[*] == \"internalapp.com\")"
-	posture			=	"not(any(device_posture.checks.passed[*] in {\"${"$"}${cloudflare_zero_trust_list.allowed_devices_sn_list.id}\"}))"
+  identity    = format("not(device.serial_number in $%s)", cloudflare_zero_trust_list.allowed_devices_sn_list.id)
 }
 ```
 

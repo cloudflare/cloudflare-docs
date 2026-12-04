@@ -85,6 +85,11 @@ API value: `allow`
 
 - [Passed Device Posture Checks](#device-posture)
 
+<Render
+	file="gateway/selectors/device-attribute-links"
+	product="cloudflare-one"
+/>
+
 </Details>
 
 Policies with Allow actions allow network traffic to reach certain IPs or ports. In a default-block configuration, Allow policies define the exceptions — traffic that does not match an Allow policy will be blocked by a lower-priority catch-all Block policy. For example, the following configuration allows specific users to reach a given IP address:
@@ -139,6 +144,11 @@ API value: `block`
 
 - [Passed Device Posture Checks](#device-posture)
 
+<Render
+	file="gateway/selectors/device-attribute-links"
+	product="cloudflare-one"
+/>
+
 </Details>
 
 Policies with Block actions block network traffic from reaching certain IPs or ports. For example, the following configuration blocks all traffic directed to port 443:
@@ -152,7 +162,9 @@ Policies with Block actions block network traffic from reaching certain IPs or p
 <Render
 	file="gateway/client-notifications"
 	product="cloudflare-one"
-	params={{ toggleName: "**Display block notification for Cloudflare One Client**" }}
+	params={{
+		toggleName: "**Display block notification for Cloudflare One Client**",
+	}}
 />
 
 ### Network Override
@@ -189,6 +201,11 @@ API value: `l4_override`
 **Device Posture**
 
 - [Passed Device Posture Checks](#device-posture)
+
+<Render
+	file="gateway/selectors/device-attribute-links"
+	product="cloudflare-one"
+/>
 
 </Details>
 
@@ -284,6 +301,10 @@ The inferred network protocol based on Cloudflare's [protocol detection](/cloudf
 | ----------------- | --------------------------------- |
 | Detected Protocol | `net.protocol.detection == "ssh"` |
 
+### Device attributes
+
+<Render file="gateway/selectors/device-attributes" product="cloudflare-one" />
+
 ### Device Posture
 
 <Render file="gateway/selectors/device-posture" product="cloudflare-one" />
@@ -372,7 +393,7 @@ The method used to on-ramp traffic to Cloudflare. Use this selector to apply pol
 
 | UI name        | API example                          |
 | -------------- | ------------------------------------ |
-| Traffic Source  | `net.onramp.type == "device_client"` |
+| Traffic Source | `net.onramp.type == "device_client"` |
 
 Available values: `device_client` (Device client), `mesh` (Mesh), `cloudflare_wan` (Cloudflare WAN), `clientless_rdp` (Clientless RDP), `proxy_endpoint` (Proxy endpoint), `agentless_biso` (Clientless Browser Isolation), `mcp_portal` (MCP portal).
 

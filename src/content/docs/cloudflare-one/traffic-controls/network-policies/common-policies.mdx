@@ -89,14 +89,25 @@ In the following API examples, `filters: ["l4"]` indicates that this is a networ
 
 </TabItem> </Tabs>
 
-## Enforce device posture
+## Target company devices
 
-Require devices to have certain software installed or other configuration attributes. For instructions on enabling a device posture check, refer to the [device posture section](/cloudflare-one/reusable-components/posture-checks/). For example, you can use a list of [device serial numbers](/cloudflare-one/reusable-components/posture-checks/client-checks/corp-device/) to ensure users can only access an application if they connect with the Cloudflare One Client from a company device:
+Use [device attributes](/cloudflare-one/traffic-controls/device-attributes/) to target an OS, hostname, physical-device ID, or serial number directly. For example, block access to an application when the device serial number is outside your company list:
 
 <Render
 	file="gateway/policies/dash-plus-api/network/enforce-device-posture"
 	product="cloudflare-one"
 />
+
+## Enforce device posture
+
+Use [device posture checks](/cloudflare-one/reusable-components/posture-checks/) to require disk encryption, a running process, or an endpoint security provider result. For example, block access to an application unless the device passes a disk encryption check:
+
+| Selector                     | Operator | Value             | Logic | Action |
+| ---------------------------- | -------- | ----------------- | ----- | ------ |
+| SNI Domain                   | is       | `internalapp.com` | And   | Block  |
+| Passed Device Posture Checks | not in   | _Disk encryption_ |       |        |
+
+You can combine posture checks with device attribute conditions in the same policy.
 
 ## Enforce session duration
 

@@ -101,13 +101,14 @@ To find a list's UUID, go to **My Team** > **Lists** in Zero Trust and select th
 
 Each Gateway policy type has its own set of available fields. The following table shows the field prefixes used by each policy type:
 
-| Policy type    | Field prefix      | Example fields                                                  |
-| -------------- | ----------------- | --------------------------------------------------------------- |
-| DNS            | `dns.`            | `dns.fqdn`, `dns.content_category`, `dns.src_ip`                |
-| HTTP           | `http.`           | `http.request.host`, `http.request.uri`, `http.request.domains` |
-| Network        | `net.`            | `net.dst.ip`, `net.dst.port`, `net.src.ip`                      |
-| Identity       | `identity.`       | `identity.email`, `identity.groups`, `identity.name`            |
-| Device posture | `device_posture.` | `device_posture.checks.passed`                                  |
+| Policy type       | Field prefix      | Example fields                                                  |
+| ----------------- | ----------------- | --------------------------------------------------------------- |
+| DNS               | `dns.`            | `dns.fqdn`, `dns.content_category`, `dns.src_ip`                |
+| HTTP              | `http.`           | `http.request.host`, `http.request.uri`, `http.request.domains` |
+| Network           | `net.`            | `net.dst.ip`, `net.dst.port`, `net.src.ip`                      |
+| Identity          | `identity.`       | `identity.email`, `identity.groups`, `identity.name`            |
+| Device attributes | `device.`         | `device.os.type`, `device.name`, `device.serial_number`         |
+| Device posture    | `device_posture.` | `device_posture.checks.passed`                                  |
 
 For a complete list of available fields for each policy type, refer to the selectors documentation linked at the top of this page.
 
@@ -142,6 +143,16 @@ net.dst.ip in {10.0.0.0/8}
 ```txt
 http.request.host == "internal.example.com" and identity.email matches ".*@company.com"
 ```
+
+### Target devices by operating system
+
+Use [device attribute selectors](/cloudflare-one/traffic-controls/device-attributes/) without creating a posture check:
+
+```txt
+device.os.type == "windows" and device.os.windows.version >= "10.0.26100"
+```
+
+When using the API or Terraform, put this expression in `identity`. Keep traffic conditions in `traffic` and posture checks in `device_posture`.
 
 ## Gateway versus Ruleset Engine
 
