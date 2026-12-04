@@ -9,7 +9,7 @@ date: 2026-12-11
 
 import { APIRequest, TypeScriptExample } from "~/components";
 
-You can now limit how many [Workflows](/workflows/) steps run at the same time with [concurrency keys](/workflows/build/step-concurrency/). A concurrency key is a named limit that belongs to your account. Every step that references the key shares its limit, in every instance of every Workflow in your account.
+You can now limit how many [Workflows](/workflows/) steps run at the same time with [concurrency keys](/workflows/build/concurrency-limits/#step-concurrency). A concurrency key is a named limit that belongs to your account. Every step that references the key shares its limit, in every instance of every Workflow in your account.
 
 Use concurrency keys to protect a resource that can only handle so many requests at once:
 
@@ -48,6 +48,6 @@ const charge = await step.do(
 
 With this configuration, no more than 10 `charge card` steps run at the same time across your account. Workflows checks keys when a step runs, so you can create a key, change its limit, or delete it without redeploying.
 
-Concurrency keys limit steps, not instances. To cap how many instances of a single Workflow run at once, set a [per-Workflow concurrency limit](/workflows/build/concurrency-limits/) instead.
+Concurrency keys limit steps, not instances. To cap how many instances of a single Workflow run at once, set a [per-Workflow concurrency limit](/workflows/build/concurrency-limits/#per-workflow-concurrency-limits) instead.
 
-For more information, refer to [Step concurrency](/workflows/build/step-concurrency/).
+For more information, refer to [Step concurrency](/workflows/build/concurrency-limits/#step-concurrency).
