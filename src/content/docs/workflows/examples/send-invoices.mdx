@@ -264,13 +264,14 @@ export default {
 
 </TypeScriptExample>
 
-Here is a minimal `package.json`:
+Here is a minimal `package.json`. `cf dev`, `cf build`, and `cf deploy` use a Cloudflare build tool that is installed in your project. This example uses Wrangler. For more information, refer to [How `cf` runs your project](/cf/projects/#how-cf-runs-your-project).
 
 ```json
 {
 	"type": "module",
 	"devDependencies": {
-		"cf": "latest"
+		"cf": "latest",
+		"wrangler": "latest"
 	},
 	"dependencies": {
 		"mimetext": "^3.0.24"
