@@ -96,7 +96,8 @@ Think automatically instruments your agent and emits the [standard span structur
 
 Beside the `invoke_agent`, `chat`, and `execute_tool` spans, Think groups its own work under spans that are not GenAI operations. Each one carries `cloudflare.agents.component` set to `think`.
 
-- **A turn.** A `prepare_agent` span, with the turn's `cloudflare.agents.turn.*` attributes, covers building the turn before its `invoke_agent` span opens. When the turn called tools, the `invoke_agent` span carries `cloudflare.agents.tool.count`. It also carries the token details that the model reported, summed over the turn's model calls (`gen_ai.usage.cache_creation.input_tokens`, `gen_ai.usage.cache_read.input_tokens`, and `gen_ai.usage.reasoning.output_tokens`). When a turn is stopped, its span ends at the stop.
+- **A turn.** A `prepare_agent` span, with the turn's `cloudflare.agents.turn.*` attributes, covers building the turn before its `invoke_agent` span opens. When the turn called tools, the `invoke_agent` span carries `cloudflare.agents.tool.count`. It also carries the token details that the model reported, summed over the turn's model calls (`gen_ai.usage.cache_creation.input_tokens`, `gen_ai.usage.cache_read.input_tokens`, and `gen_ai.usage.reasoning.output_tokens`). When a turn is stopped, its span ends at the stop. In an agent that is not a sub-agent, the stopped turn's spans reach an exporter with their names only, as on the previous release.
+- **A chat request.** As for `AIChatAgent`, a request from a client is accepted inside `chat_interaction`, and each attempt of its turn runs inside `chat_turn`, with `persist_incoming_messages` and `persist_chat_result` under it around the stores of the request's messages and of the reply.
 - **A submission.** `submitMessages()` accepts inside `chat_submission`, with `accept_chat_submission` under it. The submission's run is a `chat_submission` span with `execute_chat_submission` under it.
 - **A start.** `think_start` covers Think's start. Under it, in order: `initialize_think_session`, `hydrate_think_session`, `initialize_think_chat`, the Agent's own `agent_start` (which has no `think` component attribute), `recover_think_durable_work`, and `reconcile_think_schedules`.
 
@@ -120,6 +121,8 @@ export class MyAgent extends Think<Env> {
 ### AIChatAgent
 
 [`AIChatAgent`](/agents/agent-class/communication-channels/chat/chat-agents/) opens the turn span for you. Each call of `onChatMessage` is an `invoke_agent` span named for your class. It opens before the call and ends when the reply's stream ends. It carries `gen_ai.agent.name`, `gen_ai.agent.id`, and `gen_ai.conversation.id` (the instance name), and the turn's `cloudflare.agents.turn.*` attributes. A stop ends the span at the stop, marked `cloudflare.agents.canceled`. A turn that is recovered after a reset has one span for each attempt.
+
+In an agent that is not a sub-agent, the spans of a turn that is stopped, or that another message arrives during, reach an exporter with their names only, as on the previous release.
 
 Model and tool spans come from [`wrapAISDK()`](#ai-sdk). When `onChatMessage` calls a wrapped `streamText` or `generateText`, that call's `chat` and `execute_tool` spans are children of the turn span, and its model, usage, and finish reason are written on the turn span. The wrapped call opens no `invoke_agent` span of its own.
 
