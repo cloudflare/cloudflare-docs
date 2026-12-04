@@ -49,7 +49,7 @@ export default defineConfig({
 		name: "browser-rendering",
 		entrypoint,
 		compatibilityDate: "$today",
-		compatibilityFlags: ["nodejs_compat_v2"],
+		compatibilityFlags: ["nodejs_compat"],
 		workersDev: true,
 		env: {
 			MYBROWSER: bindings.browser(),
@@ -67,7 +67,7 @@ export default defineConfig({
 	"compatibility_date": "$today",
 	"upload_source_maps": true,
 	"workers_dev": true,
-	"compatibility_flags": ["nodejs_compat_v2"],
+	"compatibility_flags": ["nodejs_compat"],
 	"browser": {
 		"binding": "MYBROWSER",
 	},
@@ -107,13 +107,27 @@ To test a Worker locally, run `cf dev`. Local development runs Puppeteer, Playwr
 
 [Workers AI](/workers-ai/) is not available locally, so the `json` Quick Action returns placeholder data shaped like `response_format.json_schema`. The [Kitesurf](/browser-run/kitesurf/) browser is not available locally either. To get real `json` results or use Kitesurf during local development, connect the browser binding to Cloudflare's managed Browser Run service:
 
-<CliVariants>
-<CliVariant cli="wrangler">
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
 
-Set `"remote": true` in your browser binding configuration:
+export default defineConfig({
+	worker: {
+		name: "browser-rendering",
+		entrypoint,
+		compatibilityDate: "$today",
+		env: {
+			MYBROWSER: bindings.browser({ dev: { remote: true } }),
+		},
+	},
+});`}
+>
 
 ```jsonc
 {
+	"name": "browser-rendering",
+	"main": "src/index.ts",
+	"compatibility_date": "$today",
 	"browser": {
 		"binding": "MYBROWSER",
 		"remote": true
@@ -121,29 +135,7 @@ Set `"remote": true` in your browser binding configuration:
 }
 ```
 
-</CliVariant>
-<CliVariant cli="cf">
-
-Set `dev: { remote: true }` on `bindings.browser()` in `cloudflare.config.ts`:
-
-```ts title="cloudflare.config.ts"
-import { bindings, defineConfig } from "cf/config";
-import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
-
-export default defineConfig({
-	worker: {
-		name: "browser-rendering",
-		entrypoint,
-		compatibilityDate: "<COMPATIBILITY_DATE>",
-		env: {
-			MYBROWSER: bindings.browser({ dev: { remote: true } }),
-		},
-	},
-});
-```
-
-</CliVariant>
-</CliVariants>
+</WranglerConfig>
 
 For details, refer to [Test Quick Actions locally](/browser-run/quick-actions/#test-quick-actions-locally).
 

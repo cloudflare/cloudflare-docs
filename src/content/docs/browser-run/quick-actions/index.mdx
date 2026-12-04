@@ -8,13 +8,7 @@ products:
   - browser-run
 ---
 
-import {
-	CliVariant,
-	CliVariants,
-	DashButton,
-	DirectoryListing,
-	WranglerConfig,
-} from "~/components";
+import { DashButton, DirectoryListing, WranglerConfig } from "~/components";
 
 Quick Actions provide simple interfaces for common browser tasks like capturing screenshots, extracting HTML content, generating PDFs, and more. You can use Quick Actions in three ways:
 
@@ -86,13 +80,27 @@ During local development (`cf dev` or `npx wrangler dev`), `.quickAction()` uses
 
 To get real `json` results or use Kitesurf during local development, connect the browser binding to Cloudflare's managed Browser Run service:
 
-<CliVariants>
-<CliVariant cli="wrangler">
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
 
-Set `"remote": true` in your browser binding configuration:
+export default defineConfig({
+	worker: {
+		name: "my-worker",
+		entrypoint,
+		compatibilityDate: "$today",
+		env: {
+			BROWSER: bindings.browser({ dev: { remote: true } }),
+		},
+	},
+});`}
+>
 
 ```jsonc
 {
+	"name": "my-worker",
+	"main": "src/index.ts",
+	"compatibility_date": "$today",
 	"browser": {
 		"binding": "BROWSER",
 		"remote": true
@@ -100,29 +108,7 @@ Set `"remote": true` in your browser binding configuration:
 }
 ```
 
-</CliVariant>
-<CliVariant cli="cf">
-
-Set `dev: { remote: true }` on `bindings.browser()` in `cloudflare.config.ts`:
-
-```ts title="cloudflare.config.ts"
-import { bindings, defineConfig } from "cf/config";
-import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
-
-export default defineConfig({
-	worker: {
-		name: "my-worker",
-		entrypoint,
-		compatibilityDate: "<COMPATIBILITY_DATE>",
-		env: {
-			BROWSER: bindings.browser({ dev: { remote: true } }),
-		},
-	},
-});
-```
-
-</CliVariant>
-</CliVariants>
+</WranglerConfig>
 
 :::note[Note]
 

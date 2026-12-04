@@ -209,16 +209,22 @@ export default {
 
 Playwright supports [storage state](https://playwright.dev/docs/api/class-browsercontext#browsercontext-storage-state) to obtain and persist cookies and other storage data. In this example, you will use storage state to persist cookies and other storage data in [Workers KV](/kv).
 
+<CliVariants>
+<CliVariant cli="wrangler">
+
 First, ensure you have a KV namespace. You can create a new one with:
 
-<PackageManagers
-	type="exec"
-	pkg="wrangler"
-	args="kv namespace create KV"
-	cfCommand="cf kv namespaces create --title KV"
-/>
+<PackageManagers type="exec" pkg="wrangler" args="kv namespace create KV" />
 
-Then, add the KV namespace to your Worker configuration file (in `cloudflare.config.ts`, `id` is optional if you let `cf deploy` provision a namespace automatically):
+Then, add the KV namespace to your Wrangler configuration file:
+
+</CliVariant>
+<CliVariant cli="cf">
+
+Add the KV binding to `cloudflare.config.ts`. `cf deploy` provisions a KV namespace automatically when `id` is omitted, and `cf dev` uses local KV storage:
+
+</CliVariant>
+</CliVariants>
 
 <WranglerConfig
 	cfConfig={`import { bindings, defineConfig } from "cf/config";
@@ -232,7 +238,7 @@ export default defineConfig({
 		compatibilityDate: "$today",
 		env: {
 			MYBROWSER: bindings.browser(),
-			KV: bindings.kv({ id: "<YOUR_KV_NAMESPACE_ID>" }),
+			KV: bindings.kv(),
 		},
 	},
 });`}

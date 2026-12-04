@@ -51,14 +51,14 @@ The following example shows you how to generate a PDF using [Puppeteer](/browser
    cf init browser-worker
    ```
 
+   </CliVariant>
+   </CliVariants>
+
    Change into the project directory:
 
    ```sh
    cd browser-worker
    ```
-
-   </CliVariant>
-   </CliVariants>
 
 2. Install `@cloudflare/puppeteer`, which allows you to control the Browser Run instance:
 
@@ -340,21 +340,15 @@ export default {
 
 Run the Worker locally to test it:
 
+<PackageManagers type="exec" pkg="wrangler" args="dev" cfCommand="cf dev" />
+
 <CliVariants>
 <CliVariant cli="wrangler">
-
-```sh
-npx wrangler dev
-```
 
 With your script running, pass a `?name` parameter to the local URL (such as `http://localhost:8787/?name=Harley`) to see the generated PDF:
 
 </CliVariant>
 <CliVariant cli="cf">
-
-```sh
-cf dev
-```
 
 With your script running, pass a `?name` parameter to the local URL (such as `http://localhost:5173/?name=Harley`) to see the generated PDF:
 
