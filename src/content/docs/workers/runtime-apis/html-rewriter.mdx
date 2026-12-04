@@ -7,7 +7,7 @@ products:
   - workers
 ---
 
-import { Render, Type, MetaInfo } from "~/components";
+import { Render, Type, MetaInfo, TypeScriptExample } from "~/components";
 
 ## Background
 
@@ -96,26 +96,43 @@ class DocumentHandler {
 
 #### Async Handlers
 
-All functions defined on both element and document handlers can return either `void` or a `Promise<void>`. Making your handler function `async` allows you to access external resources such as an API via fetch, Workers KV, Durable Objects, or the cache.
+All functions defined on both element and document handlers can return either `void` or a `Promise<void>`. Making your handler function `async` allows you to access external resources such as an API via `fetch()`, Workers KV, Durable Objects, or the cache.
 
-```js
+`HTMLRewriter` does not resolve relative subrequest URLs against the page being transformed. Pass an absolute URL (or construct one with `new URL(path, origin)`) to `fetch()` or `new Request()`. Passing a relative path such as `"/user"` throws a `TypeError`.
+
+<TypeScriptExample>
+
+```ts
 class UserElementHandler {
-	async element(element) {
-		let response = await fetch(new Request("/user"));
+	private userApiOrigin: string;
 
-		// fill in user info using response
+	constructor(userApiOrigin: string) {
+		this.userApiOrigin = userApiOrigin;
+	}
+
+	async element(element: Element) {
+		const response = await fetch(new URL("/user", this.userApiOrigin));
+		if (!response.ok) return;
+
+		const user = await response.json<{ name: string }>();
+		element.setInnerContent(user.name);
 	}
 }
 
-async function handleRequest(req) {
-	const res = await fetch(req);
+export default {
+	async fetch(request: Request): Promise<Response> {
+		const response = await fetch(request);
+		const userApiOrigin = "https://api.example.com";
 
-	// run the user element handler via HTMLRewriter on a div with ID `user_info`
-	return new HTMLRewriter()
-		.on("div#user_info", new UserElementHandler())
-		.transform(res);
-}
+		// Run the user element handler via HTMLRewriter on a div with ID `user_info`
+		return new HTMLRewriter()
+			.on("div#user_info", new UserElementHandler(userApiOrigin))
+			.transform(response);
+	},
+} satisfies ExportedHandler;
 ```
+
+</TypeScriptExample>
 
 ### Element
 
