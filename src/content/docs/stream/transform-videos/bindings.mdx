@@ -42,17 +42,15 @@ The binding for Media Transformations is currently in public open beta. During t
 
 The Media binding is enabled on a per-Worker basis.
 
+[Bindings](/workers/runtime-apis/bindings/) can be configured in the Cloudflare dashboard for your Worker, in your Wrangler configuration file, or in [`cloudflare.config.ts`](/cf/projects/cloudflare-config/).
+
 <CliVariants>
 <CliVariant cli="wrangler">
-
-[Bindings](/workers/runtime-apis/bindings/) can be configured in the Cloudflare dashboard for your Worker or in the Wrangler configuration file in your project directory.
 
 To bind Media Transformations to your Worker, add the following to the end of your Wrangler configuration file:
 
 </CliVariant>
 <CliVariant cli="cf">
-
-[Bindings](/workers/runtime-apis/bindings/) can be configured in the Cloudflare dashboard for your Worker or in [`cloudflare.config.ts`](/cf/projects/cloudflare-config/) in your project directory.
 
 To bind Media Transformations to your Worker, add `bindings.media()` to `worker.env` in `cloudflare.config.ts`:
 
@@ -343,17 +341,15 @@ Refer to Stream's [Pricing](/stream/pricing/) information for costs. Transformat
 
 ## Local development
 
+The Media Transformations API is available _in remote mode_ for local development through [Wrangler](/workers/wrangler/install-and-update/) or the [Cloudflare CLI (`cf`)](/cf/). Transformations operations will be performed using a remote resource and are subject to usage charges beyond the included free tier.
+
 <CliVariants>
 <CliVariant cli="wrangler">
-
-The Media Transformations API is available _in remote mode_ for local development through [Wrangler](/workers/wrangler/install-and-update/), the command-line interface for Workers. Transformation operations are performed using a remote resource and are subject to usage charges beyond the included free tier.
 
 To make remote usage explicit and suppress the Wrangler warning, set `remote: true` on the binding:
 
 </CliVariant>
 <CliVariant cli="cf">
-
-The Media Transformations API is available _in remote mode_ for local development through the [Cloudflare CLI (`cf`)](/cf/). Transformation operations are performed using a remote resource and are subject to usage charges beyond the included free tier.
 
 To use the binding with `cf dev`, set `dev: { remote: true }` on the binding in `cloudflare.config.ts`:
 
@@ -393,7 +389,7 @@ Then run:
 <CliVariants>
 <CliVariant cli="wrangler">
 
-The Media Transformations binding uses a remote resource if you omit `remote`. Setting `remote: false` does not provide a usable binding because there is no local simulation.
+The Media Transformations binding uses a remote resource even if you omit `remote`. Wrangler rejects `remote: false` because the binding has no local simulation.
 
 </CliVariant>
 <CliVariant cli="cf">

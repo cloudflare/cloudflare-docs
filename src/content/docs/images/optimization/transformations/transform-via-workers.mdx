@@ -10,7 +10,7 @@ products:
   - workers
 ---
 
-import { CliVariant, CliVariants, Render } from "~/components";
+import { Render } from "~/components";
 
 Workers lets you optimize images with a custom URL scheme.
 
@@ -90,18 +90,7 @@ The script preview of the Worker editor ignores `fetch()` options, and will alwa
 
 ## Local development
 
-<CliVariants>
-<CliVariant cli="wrangler">
-
-When running `wrangler dev`, `cf.image` transformations are applied locally using a low fidelity mock.
-
-</CliVariant>
-<CliVariant cli="cf">
-
-When running `cf dev`, `cf.image` transformations are applied locally using a low fidelity mock.
-
-</CliVariant>
-</CliVariants>
+When running `wrangler dev` or `cf dev`, `cf.image` transformations are applied locally using a low fidelity mock.
 
 A subset of options are supported, including resize, rotate, format, and background colour. Unsupported options are ignored.
 

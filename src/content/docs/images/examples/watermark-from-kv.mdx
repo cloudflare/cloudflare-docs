@@ -14,10 +14,10 @@ products:
 
 import { TypeScriptExample, WranglerConfig } from "~/components";
 
-Bind the R2 bucket that contains the source image, the KV namespace that contains the watermark, and Images. Enable [Workers Cache](/workers/cache/) to serve repeat requests without rerunning the Worker or transforming the image again.
+Enable [Workers Cache](/workers/cache/) so repeat requests for the same watermarked image are served from cache without re-running the Worker or re-transforming the image:
 
 <WranglerConfig
-	cfConfig={`import { bindings, defineConfig } from "cf/config";
+	cfConfig={`import { defineConfig } from "cf/config";
 import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
 
 export default defineConfig({
@@ -25,11 +25,6 @@ export default defineConfig({
 		name: "my-worker",
 		compatibilityDate: "$today",
 		entrypoint,
-		env: {
-			BUCKET: bindings.r2({ name: "<R2_BUCKET_NAME>" }),
-			NAMESPACE: bindings.kv({ id: "<KV_NAMESPACE_ID>" }),
-			IMAGES: bindings.images(),
-		},
 		cache: {
 			enabled: true,
 		},
@@ -42,15 +37,10 @@ export default defineConfig({
 	"cache": {
 		"enabled": true,
 	},
-	"r2_buckets": [{ "binding": "BUCKET", "bucket_name": "<R2_BUCKET_NAME>" }],
-	"kv_namespaces": [{ "binding": "NAMESPACE", "id": "<KV_NAMESPACE_ID>" }],
-	"images": { "binding": "IMAGES" },
 }
 ```
 
 </WranglerConfig>
-
-Replace `<R2_BUCKET_NAME>` and `<KV_NAMESPACE_ID>` with your resource values. Store the source image as `my-source-image` in R2 and the watermark as `my-watermark` in KV, or change those keys in the handler.
 
 Then set `Cache-Control` headers on your response to control the cache lifetime:
 

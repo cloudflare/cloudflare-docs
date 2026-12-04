@@ -9,11 +9,10 @@ products:
 ---
 
 import {
-	CliVariant,
-	CliVariants,
 	LinkButton,
 	TabItem,
 	Tabs,
+	WranglerConfig,
 } from "~/components";
 
 If you have videos stored in a cloud storage bucket (R2, S3, GCS) or hosted by a service that exposes a download link, you can pass its URL. Stream will fetch the file on your behalf.
@@ -83,49 +82,31 @@ export default {
 } satisfies ExportedHandler<{ STREAM: StreamBinding }>;
 ```
 
-<CliVariants>
-<CliVariant cli="wrangler">
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
 
-```jsonc title="wrangler.jsonc"
-{
-	"$schema": "node_modules/wrangler/config-schema.json",
-	"name": "<ENTER_WORKER_NAME>",
-	"main": "src/index.ts",
-	"upload_source_maps": true,
-	"compatibility_date": "<COMPATIBILITY_DATE>",
-	"observability": {
-		"enabled": true,
+export default defineConfig({
+	worker: {
+		name: "my-worker",
+		compatibilityDate: "$today",
+		entrypoint,
+		env: {
+			STREAM: bindings.stream(),
+		},
 	},
+});`}
+>
+
+```jsonc
+{
 	"stream": {
 		"binding": "STREAM",
 	},
 }
 ```
 
-</CliVariant>
-<CliVariant cli="cf">
-
-```ts title="cloudflare.config.ts"
-import { bindings, defineConfig } from "cf/config";
-import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
-
-export default defineConfig({
-	worker: {
-		name: "<ENTER_WORKER_NAME>",
-		compatibilityDate: "<COMPATIBILITY_DATE>",
-		entrypoint,
-		observability: {
-			enabled: true,
-		},
-		env: {
-			STREAM: bindings.stream(),
-		},
-	},
-});
-```
-
-</CliVariant>
-</CliVariants>
+</WranglerConfig>
 
 For more information, refer to the [Workers Stream binding API reference](/stream/manage-video-library/bindings/).
 
