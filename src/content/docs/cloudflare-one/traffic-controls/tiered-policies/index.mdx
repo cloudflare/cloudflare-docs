@@ -19,6 +19,10 @@ There are two approaches for setting up tiered policies, depending on your deplo
 - **[Cloudflare Organizations](/cloudflare-one/traffic-controls/tiered-policies/organizations/)** — Share DNS, network, HTTP, and resolver policies across accounts in a Cloudflare Organization using the dashboard.
 - **[Tenant API](/cloudflare-one/traffic-controls/tiered-policies/tenant-api/)** — Manage DNS policies across parent and child accounts for Managed Service Provider (MSP) deployments.
 
+## Traffic profiles
+
+[Traffic profiles](/cloudflare-one/traffic-controls/traffic-profiles/) are account-scoped. Gateway policies that reference profiles cannot be shared across accounts. To share a policy with equivalent conditions, replace profile references with their current expressions and review the policy before sharing.
+
 ## Organizations vs. Tenant API
 
 | Feature                    | [Cloudflare Organizations](/cloudflare-one/traffic-controls/tiered-policies/organizations/) | [Tenant API](/cloudflare-one/traffic-controls/tiered-policies/tenant-api/) |

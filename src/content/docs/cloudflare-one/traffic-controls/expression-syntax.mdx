@@ -97,6 +97,18 @@ any(http.request.domains[*] in $<LIST_UUID>)
 
 To find a list's UUID, go to **My Team** > **Lists** in Zero Trust and select the list. The UUID appears in the browser URL.
 
+## Profile references
+
+Reference a [traffic profile](/cloudflare-one/traffic-controls/traffic-profiles/) with `expand("<PROFILE_ID>")`:
+
+```txt
+expand("<PROFILE_ID>") and net.dst.port == 443
+```
+
+Use the reference in the profile's section: `traffic`, `identity`, or `device_posture`. The referenced profile remains linked to the policy. Updating the profile updates its conditions in every referencing policy.
+
+Profiles contain selector conditions from one section. They do not contain actions, action settings, or schedules, and cannot reference other profiles.
+
 ## Common field patterns
 
 Each Gateway policy type has its own set of available fields. The following table shows the field prefixes used by each policy type:
