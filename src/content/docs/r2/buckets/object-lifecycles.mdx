@@ -81,17 +81,17 @@ npx wrangler r2 bucket lifecycle set <BUCKET_NAME> --file <FILE_PATH>
    cf auth login
    ```
 
-3. Apply a lifecycle configuration from a JSON file using [`cf r2 buckets lifecycle update`](/r2/reference/cli-commands/#cf-r2-buckets-lifecycle-update):
+3. Apply a lifecycle configuration from a JSON file using [`cf r2 buckets lifecycle replace`](/r2/reference/cli-commands/#cf-r2-buckets-lifecycle-replace):
 
    ```sh
-   cf r2 buckets lifecycle update <BUCKET_NAME> --body @<FILE_PATH>
+   cf r2 buckets lifecycle replace <BUCKET_NAME> --body @<FILE_PATH>
    ```
 </Steps>
 
 </CliVariant>
 </CliVariants>
 
-The JSON file should be in the format of the request body of the [put object lifecycle configuration API](/api/resources/r2/subresources/buckets/subresources/lifecycle/methods/update/). Applying a configuration from a JSON file (`cf r2 buckets lifecycle update` or `wrangler r2 bucket lifecycle set --file`) replaces the bucket's full lifecycle configuration, so include any existing rules you want to keep.
+The JSON file should be in the format of the request body of the [put object lifecycle configuration API](/api/resources/r2/subresources/buckets/subresources/lifecycle/methods/update/). Applying a configuration from a JSON file (`cf r2 buckets lifecycle replace` or `wrangler r2 bucket lifecycle set --file`) replaces the bucket's full lifecycle configuration, so include any existing rules you want to keep.
 
 ### S3 API
 
@@ -250,16 +250,16 @@ npx wrangler r2 bucket lifecycle remove <BUCKET_NAME> --id <RULE_ID>
 </CliVariant>
 <CliVariant cli="cf">
 
-To remove a specific lifecycle rule, omit it from your updated lifecycle JSON file and apply the remaining rules with [`cf r2 buckets lifecycle update`](/r2/reference/cli-commands/#cf-r2-buckets-lifecycle-update):
+To remove a specific lifecycle rule, omit it from your updated lifecycle JSON file and apply the remaining rules with [`cf r2 buckets lifecycle replace`](/r2/reference/cli-commands/#cf-r2-buckets-lifecycle-replace):
 
 ```sh
-cf r2 buckets lifecycle update <BUCKET_NAME> --body @<FILE_PATH>
+cf r2 buckets lifecycle replace <BUCKET_NAME> --body @<FILE_PATH>
 ```
 
 To remove all lifecycle rules from your bucket, pass an empty rules array:
 
 ```sh
-cf r2 buckets lifecycle update <BUCKET_NAME> --rules '[]'
+cf r2 buckets lifecycle replace <BUCKET_NAME> --rules '[]'
 ```
 
 </CliVariant>

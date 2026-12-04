@@ -625,10 +625,10 @@ Replace `<R2_BUCKET_NAME>` with the name of your R2 bucket.
 </CliVariant>
 <CliVariant cli="cf">
 
-Your `queue` handler is ready to handle incoming event notification messages. Enable event notifications with [`cf r2 buckets event-notifications update`](/r2/reference/cli-commands/#cf-r2-buckets-event-notifications-update) using the `<QUEUE_ID>` from [step 4](#4-create-a-queue). The following command creates an event notification for object creation events with the `pdf` suffix:
+Your `queue` handler is ready to handle incoming event notification messages. Enable event notifications with [`cf r2 buckets event-notifications create`](/r2/reference/cli-commands/#cf-r2-buckets-event-notifications-create) using the `<QUEUE_ID>` from [step 4](#4-create-a-queue). The following command creates an event notification for object creation events with the `pdf` suffix:
 
 ```sh
-cf r2 buckets event-notifications update <QUEUE_ID> \
+cf r2 buckets event-notifications create <QUEUE_ID> \
   --bucket-name <R2_BUCKET_NAME> \
   --rules '[{"actions":["PutObject","CopyObject","CompleteMultipartUpload"],"suffix":"pdf"}]'
 ```

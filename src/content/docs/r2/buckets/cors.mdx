@@ -118,7 +118,7 @@ You can configure CORS rules using the [Cloudflare CLI (`cf`) or Wrangler](/r2/r
    	type="exec"
    	pkg="wrangler"
    	args="r2 bucket cors set <BUCKET_NAME> --file cors.json"
-   	cfCommand="cf r2 buckets cors update <BUCKET_NAME> --body @cors.json"
+   	cfCommand="cf r2 buckets cors replace <BUCKET_NAME> --body @cors.json"
    />
 
 3. Verify the CORS policy was applied:
