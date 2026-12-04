@@ -79,7 +79,7 @@ enabled = true
 enabled = true
 ```
 
-Set `observability.agents.enabled` as well: the Agents tab and the agent traces API show a Worker's agent traces only when it is `true`. Wrangler may warn about the key (`Unexpected fields found in observability field: "agents"`) and still deploys it.
+Set `observability.agents.enabled` as well: the Agents tab and the agent traces API list a Worker's agent traces only when it is `true`. Wrangler may warn about the key (`Unexpected fields found in observability field: "agents"`) and still deploys it.
 
 Add or preserve `head_sampling_rate` when required. Do not change log sampling.
 

@@ -30,7 +30,7 @@ enabled = true
 
 </WranglerConfig>
 
-Agent tracing is opt-in for each Worker. The Agents tab and the agent traces API show a Worker's agent traces only when `observability.agents.enabled` is `true`. Wrangler may warn about the key (`Unexpected fields found in observability field: "agents"`) and still deploys it.
+The Agents tab and the agent traces API list a Worker's agent traces only when the Worker opts in with `observability.agents.enabled`. Wrangler may warn about the key (`Unexpected fields found in observability field: "agents"`) and still deploys it.
 
 ## View agent activity
 
