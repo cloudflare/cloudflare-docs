@@ -15,7 +15,6 @@ import {
 	FileTree,
 	PackageManagers,
 	Render,
-	Steps,
 	TypeScriptExample,
 	WranglerConfig,
 } from "~/components";
@@ -30,7 +29,7 @@ If this is your first time using Vectorize or a vector database, start with the 
 
 :::
 
-This guide walks you through:
+This guide will instruct you through:
 
 - Creating a Vectorize index.
 - Connecting a [Cloudflare Worker](/workers/) to your index.
@@ -39,28 +38,22 @@ This guide walks you through:
 
 ## Prerequisites
 
+To continue:
+
+- Sign up for a [Cloudflare account](https://dash.cloudflare.com/sign-up/workers-and-pages) if you have not already.
+- Install [`Node.js`](https://nodejs.org/en/).
+
+  <Render file="nodejs-version-manager" product="workers" />
+
 <CliVariants>
 <CliVariant cli="wrangler">
 
-To continue:
-
-- Sign up for a [Cloudflare account](https://dash.cloudflare.com/sign-up/workers-and-pages) if you have not already.
 - Install [`npm`](https://docs.npmjs.com/getting-started).
-- Install [`Node.js`](https://nodejs.org/en/).
 
-  <Render file="nodejs-version-manager" product="workers" />
-
-  For supported Node.js versions, refer to the [Wrangler system requirements](/workers/wrangler/install-and-update/#install-wrangler).
+For supported Node.js versions, refer to the [Wrangler system requirements](/workers/wrangler/install-and-update/#install-wrangler).
 
 </CliVariant>
 <CliVariant cli="cf">
-
-To continue:
-
-- Sign up for a [Cloudflare account](https://dash.cloudflare.com/sign-up/workers-and-pages) if you have not already.
-- Install [`Node.js`](https://nodejs.org/en/).
-
-  <Render file="nodejs-version-manager" product="workers" />
 
 - [Install the Cloudflare CLI (`cf`)](/cf/get-started/) and check the [requirements](/cf/get-started/#requirements).
 
@@ -69,12 +62,12 @@ To continue:
 
 ## 1. Create a Worker
 
-You will create a new project that contains a Worker script, which acts as the client application for your Vectorize index.
+You will create a new project that will contain a Worker script, which will act as the client application for your Vectorize index.
+
+Open your terminal and create a new project named `embeddings-tutorial` by running the following command:
 
 <CliVariants>
 <CliVariant cli="wrangler">
-
-Open your terminal and create a new project named `embeddings-tutorial` by running:
 
 <PackageManagers
 	type="create"
@@ -91,23 +84,21 @@ Open your terminal and create a new project named `embeddings-tutorial` by runni
 	}}
 />
 
-This creates a new `embeddings-tutorial` directory. Your new `embeddings-tutorial` directory includes:
+This will create a new `embeddings-tutorial` directory. Your new `embeddings-tutorial` directory will include:
 
 - A `"Hello World"` [Worker](/workers/get-started/guide/#3-write-code) at `src/index.ts`.
-- A [`wrangler.jsonc`](/workers/wrangler/configuration/) configuration file. `wrangler.jsonc` is how your `embeddings-tutorial` Worker accesses your index.
+- A [`wrangler.jsonc`](/workers/wrangler/configuration/) configuration file. `wrangler.jsonc` is how your `embeddings-tutorial` Worker will access your index.
 
 :::note
 
-If you are familiar with Cloudflare Workers, or initializing projects in a Continuous Integration (CI) environment, initialize a new project non-interactively by setting `CI=true` as an [environment variable](/workers/configuration/environment-variables/) when running `create cloudflare@latest`.
+If you are familiar with Cloudflare Workers, or initializing projects in a Continuous Integration (CI) environment, initialize a new project non-interactively by setting `CI=true` as an [environmental variable](/workers/configuration/environment-variables/) when running `create cloudflare@latest`.
 
-For example: `CI=true npm create cloudflare@latest embeddings-tutorial --type=simple --git --ts --deploy=false` creates a basic "Hello World" project ready to build on.
+For example: `CI=true npm create cloudflare@latest embeddings-tutorial --type=simple --git --ts --deploy=false` will create a basic "Hello World" project ready to build on.
 
 :::
 
 </CliVariant>
 <CliVariant cli="cf">
-
-Open your terminal and create a new project named `embeddings-tutorial` by running:
 
 ```sh
 cf init embeddings-tutorial
@@ -141,7 +132,7 @@ Your new `embeddings-tutorial` directory includes:
 
 ## 2. Create an index
 
-A vector database is distinct from a traditional SQL or NoSQL database. A vector database stores vector embeddings, which are representations of data, rather than the original data itself.
+A vector database is distinct from a traditional SQL or NoSQL database. A vector database is designed to store vector embeddings, which are representations of data, but not the original data itself.
 
 To create your first Vectorize index, change into the directory you just created for your Workers project:
 
@@ -151,20 +142,16 @@ cd embeddings-tutorial
 
 When creating an index, provide a name for the index. A good index name is:
 
-- A combination of lowercase and/or numeric ASCII characters, shorter than 32 characters, starts with a letter, and uses dashes (`-`) instead of spaces.
-- Descriptive of the use-case and environment. For example, `"production-doc-search"` or `"dev-recommendation-engine"`.
+- A combination of lowercase and/or numeric ASCII characters, shorter than 32 characters, starts with a letter, and uses dashes (-) instead of spaces.
+- Descriptive of the use-case and environment. For example, "production-doc-search" or "dev-recommendation-engine".
 - Only used for describing the index, and is not directly referenced in code.
 
-In addition, define both the `dimensions` of the vectors you will store in the index and the distance `metric` used to determine similar vectors. **This configuration cannot be changed later**, as a vector database is configured for a fixed vector configuration.
+In addition, define both the `dimensions` of the vectors you will store in the index, as well as the distance `metric` used to determine similar vectors when creating the index. **This configuration cannot be changed later**, as a vector database is configured for a fixed vector configuration.
 
 Set `dimensions` to `768`, because the Workers AI model used in this tutorial outputs vectors with 768 dimensions.
 
 <CliVariants>
 <CliVariant cli="wrangler">
-
-<Render file="vectorize-legacy" product="vectorize" />
-
-<Render file="vectorize-wrangler-version" product="vectorize" />
 
 Run the following `wrangler vectorize` command:
 
@@ -180,7 +167,7 @@ binding = "VECTORIZE" # available in your Worker on env.VECTORIZE
 index_name = "embeddings-index"
 ```
 
-This creates a new vector database and outputs the [binding](/workers/runtime-apis/bindings/) configuration needed in the next step.
+This will create a new vector database, and output the [binding](/workers/runtime-apis/bindings/) configuration needed in the next step.
 
 </CliVariant>
 <CliVariant cli="cf">
@@ -204,7 +191,7 @@ This creates a new remote Vectorize index named `embeddings-index` in your Cloud
 
 ## 3. Bind your Worker to your index
 
-You must create a binding for your Worker to connect to your Vectorize index. [Bindings](/workers/runtime-apis/bindings/) allow your Workers to access resources, such as Vectorize or R2, from Cloudflare Workers. You create bindings by updating your Worker configuration file.
+You must create a binding for your Worker to connect to your Vectorize index. [Bindings](/workers/runtime-apis/bindings/) allow your Workers to access resources, like Vectorize or R2, from Cloudflare Workers. You create bindings by updating your Worker configuration file.
 
 To bind your index to your Worker, update your Worker configuration file:
 
@@ -229,9 +216,9 @@ export default defineConfig({
 	"vectorize": [
 		{
 			"binding": "VECTORIZE", // available in your Worker on env.VECTORIZE
-			"index_name": "embeddings-index",
-		},
-	],
+			"index_name": "embeddings-index"
+		}
+	]
 }
 ```
 
@@ -239,13 +226,13 @@ export default defineConfig({
 
 Specifically:
 
-- The binding name you set is used to reference this database in your Worker. In this tutorial, name your binding `VECTORIZE`.
-- The binding must be [a valid JavaScript variable name](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Grammar_and_types#variables). For example, `MY_INDEX` or `PROD_SEARCH_INDEX` are valid binding names.
-- Your binding is available in your Worker at `env.<BINDING_NAME>`, and the Vectorize [client API](/vectorize/reference/client-api/) is exposed on this binding for use within your Workers application.
+- The value (string) you set for `<BINDING_NAME>` will be used to reference this database in your Worker. In this tutorial, name your binding `VECTORIZE`.
+- The binding must be [a valid JavaScript variable name](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Grammar_and_types#variables). For example, `MY_INDEX` or `PROD_SEARCH_INDEX` would both be valid names for the binding.
+- Your binding is available in your Worker at `env.<BINDING_NAME>` and the Vectorize [client API](/vectorize/reference/client-api/) is exposed on this binding for use within your Workers application.
 
 ## 4. Set up Workers AI
 
-Before you deploy your embedding example, add the [Workers AI](/workers-ai/) binding so your Worker can call the built-in [text embedding model](/workers-ai/models/?tasks=Text+Embeddings).
+Before you deploy your embedding example, ensure your Worker uses your model catalog, including the [text embedding model](/workers-ai/models/?tasks=Text+Embeddings) built-in.
 
 From within the `embeddings-tutorial` directory, open your Worker configuration file in your editor and add the `AI` binding:
 
@@ -271,12 +258,12 @@ export default defineConfig({
 	"vectorize": [
 		{
 			"binding": "VECTORIZE",
-			"index_name": "embeddings-index",
-		},
+			"index_name": "embeddings-index"
+		}
 	],
 	"ai": {
-		"binding": "AI", // available in your Worker on env.AI
-	},
+		"binding": "AI" // available in your Worker on env.AI
+	}
 }
 ```
 
@@ -292,7 +279,9 @@ With Workers AI ready, you can write code in your Worker.
 
 ## 5. Write code in your Worker
 
-Open the `src/index.ts` file in your `embeddings-tutorial` Worker project. Clear its contents and paste the following code:
+To write code in your Worker, go to your `embeddings-tutorial` Worker and open the `src/index.ts` file. The `index.ts` file is where you configure your Worker's interactions with your Vectorize index.
+
+Clear the content of `index.ts`. Paste the following code snippet into your `index.ts` file. On the `env` parameter, replace `<BINDING_NAME>` with `VECTORIZE`:
 
 <TypeScriptExample filename="src/index.ts">
 ```ts
@@ -374,40 +363,25 @@ export default {
 
 ## 6. Deploy your Worker
 
-<CliVariants>
-<CliVariant cli="wrangler">
+Before deploying your Worker globally, log in with your Cloudflare account by running:
 
-Before deploying your Worker globally, log in to your Cloudflare account by running:
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="login"
+	cfCommand="cf auth login"
+/>
 
-```sh
-npx wrangler login
-```
+You will be directed to a web page asking you to log in to the Cloudflare dashboard. After you have logged in, you will be asked to grant the CLI access to your Cloudflare account. Scroll down and select **Allow** to continue.
 
-You will be directed to a web page asking you to log in to the Cloudflare dashboard. After you have logged in, you will be asked if Wrangler can make changes to your Cloudflare account. Select **Allow** to continue.
+From here, deploy your Worker to make your project accessible on the Internet. To deploy your Worker, run:
 
-Deploy your Worker to make your project accessible on the Internet:
-
-```sh
-npx wrangler deploy
-```
-
-</CliVariant>
-<CliVariant cli="cf">
-
-If you have not already signed in with `cf`, sign in to your Cloudflare account:
-
-```sh
-cf auth login
-```
-
-Deploy your Worker to make your project accessible on the Internet:
-
-```sh
-cf deploy
-```
-
-</CliVariant>
-</CliVariants>
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="deploy"
+	cfCommand="cf deploy"
+/>
 
 Preview your Worker at `https://embeddings-tutorial.<YOUR_SUBDOMAIN>.workers.dev`.
 
@@ -415,16 +389,12 @@ Preview your Worker at `https://embeddings-tutorial.<YOUR_SUBDOMAIN>.workers.dev
 
 You can now visit the URL for your newly created project to insert vectors and then query them.
 
-With the URL for your deployed Worker (for example, `https://embeddings-tutorial.<YOUR_SUBDOMAIN>.workers.dev/`), open your browser and complete these steps:
-
-<Steps>
+With the URL for your deployed Worker (for example,`https://embeddings-tutorial.<YOUR_SUBDOMAIN>.workers.dev/`), open your browser and:
 
 1. Insert your vectors first by visiting `/insert`.
-2. Query your index by visiting the index route (`/`).
+2. Query your index by visiting the index route - `/`.
 
-</Steps>
-
-This returns the following JSON:
+This should return the following JSON:
 
 ```json
 {
@@ -446,10 +416,10 @@ Extend this example by:
 - Accepting a custom query parameter passed in the URL, for example via `URL.searchParams`.
 - Creating a new index with a different [distance metric](/vectorize/best-practices/create-indexes/#distance-metrics) and observing how your scores change in response to your inputs.
 
-By finishing this tutorial, you have created a Vectorize index, used Workers AI to generate vector embeddings, and deployed your project globally.
+By finishing this tutorial, you have successfully created a Vectorize index, used Workers AI to generate vector embeddings, and deployed your project globally.
 
 ## Next steps
 
 - Build a [generative AI chatbot](/workers-ai/guides/tutorials/build-a-retrieval-augmented-generation-ai/) using Workers AI and Vectorize.
-- For more information on vector databases, refer to [Vector databases](/vectorize/reference/what-is-a-vector-database/).
-- Refer to [Vectorize API](/vectorize/reference/client-api/) for examples of using the Vectorize API from Cloudflare Workers.
+- Learn more about [how vector databases work](/vectorize/reference/what-is-a-vector-database/).
+- Read [examples](/vectorize/reference/client-api/) on how to use the Vectorize API from Cloudflare Workers.

@@ -8,7 +8,13 @@ products:
   - vectorize
 ---
 
-import { CliVariant, CliVariants, Render, WranglerConfig } from "~/components";
+import {
+	CliVariant,
+	CliVariants,
+	PackageManagers,
+	Render,
+	WranglerConfig,
+} from "~/components";
 
 This page covers the Vectorize API available within [Cloudflare Workers](/workers/), including usage examples.
 
@@ -138,7 +144,7 @@ The `client.vectorize.indexes.list_vectors()` method is not yet available in the
 
 :::
 
-List all vector identifiers in an index using paginated requests, returning up to 1,000 vector identifiers per page.
+List all vector identifiers in an index using paginated requests, returning up to 1000 vector identifiers per page.
 
 <CliVariants>
 <CliVariant cli="wrangler">
@@ -175,109 +181,45 @@ For detailed guidance on pagination behavior and best practices, refer to [List 
 
 Enable metadata filtering on the specified property. Limited to 10 properties.
 
-<CliVariants>
-<CliVariant cli="wrangler">
-
-<Render file="vectorize-wrangler-version" product="vectorize" />
-
-Run the following `wrangler vectorize` command:
-
-```sh
-npx wrangler vectorize create-metadata-index <INDEX_NAME> --property-name='some-prop' --type='string'
-```
-
-</CliVariant>
-<CliVariant cli="cf">
-
-Run the following `cf vectorize` command:
-
-```sh
-cf vectorize metadata-indexes create <INDEX_NAME> --property-name some-prop --index-type string
-```
-
-</CliVariant>
-</CliVariants>
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="vectorize create-metadata-index <INDEX_NAME> --property-name='some-prop' --type='string'"
+	cfCommand="cf vectorize metadata-indexes create <INDEX_NAME> --property-name some-prop --index-type string"
+/>
 
 ### Delete Metadata Index
 
 Allow Vectorize to delete the specified metadata index.
 
-<CliVariants>
-<CliVariant cli="wrangler">
-
-<Render file="vectorize-wrangler-version" product="vectorize" />
-
-Run the following `wrangler vectorize` command:
-
-```sh
-npx wrangler vectorize delete-metadata-index <INDEX_NAME> --property-name='some-prop'
-```
-
-</CliVariant>
-<CliVariant cli="cf">
-
-Run the following `cf vectorize` command:
-
-```sh
-cf vectorize metadata-indexes delete <INDEX_NAME> --property-name some-prop
-```
-
-</CliVariant>
-</CliVariants>
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="vectorize delete-metadata-index <INDEX_NAME> --property-name='some-prop'"
+	cfCommand="cf vectorize metadata-indexes delete <INDEX_NAME> --property-name some-prop"
+/>
 
 ### List Metadata Indexes
 
 List metadata properties on which metadata filtering is enabled.
 
-<CliVariants>
-<CliVariant cli="wrangler">
-
-<Render file="vectorize-wrangler-version" product="vectorize" />
-
-Run the following `wrangler vectorize` command:
-
-```sh
-npx wrangler vectorize list-metadata-index <INDEX_NAME>
-```
-
-</CliVariant>
-<CliVariant cli="cf">
-
-Run the following `cf vectorize` command:
-
-```sh
-cf vectorize metadata-indexes list --index-name <INDEX_NAME>
-```
-
-</CliVariant>
-</CliVariants>
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="vectorize list-metadata-index <INDEX_NAME>"
+	cfCommand="cf vectorize metadata-indexes list --index-name <INDEX_NAME>"
+/>
 
 ### Get Index Info
 
 Get additional details about the index.
 
-<CliVariants>
-<CliVariant cli="wrangler">
-
-<Render file="vectorize-wrangler-version" product="vectorize" />
-
-Run the following `wrangler vectorize` command:
-
-```sh
-npx wrangler vectorize info <INDEX_NAME>
-```
-
-</CliVariant>
-<CliVariant cli="cf">
-
-Run the following `cf vectorize` command:
-
-```sh
-cf vectorize info <INDEX_NAME>
-```
-
-</CliVariant>
-</CliVariants>
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="vectorize info <INDEX_NAME>"
+	cfCommand="cf vectorize info <INDEX_NAME>"
+/>
 
 ## Vectors
 
@@ -306,7 +248,7 @@ let vectorExample = {
 
 Bindings are defined in [`cloudflare.config.ts`](/cf/projects/cloudflare-config/), your [Wrangler configuration file](/workers/wrangler/configuration/), or the Cloudflare dashboard for your project.
 
-Vectorize indexes are bound by name. To bind an index named `production-doc-search`, add the following configuration:
+Vectorize indexes are bound by name. A binding for an index named `production-doc-search` would resemble the below:
 
 <WranglerConfig
 	cfConfig={`import { bindings, defineConfig } from "cf/config";
@@ -355,7 +297,7 @@ For more information, refer to [Declare bindings](/cf/projects/cloudflare-config
 </CliVariant>
 <CliVariant cli="cf">
 
-If you use TypeScript, run `cf workers types` whenever you modify `cloudflare.config.ts`. This generates types for the `env` object based on your bindings and Workers runtime types in `.cloudflare/types/index.d.ts`. In projects using the Cloudflare Vite plugin, `cf dev` and `cf build` update these types automatically. For more information, refer to [Generate types](/cf/projects/#generate-types).
+If you use TypeScript, run `cf workers types` whenever you modify `cloudflare.config.ts` to regenerate types for your bindings. For more information, refer to [Generate types](/cf/projects/#generate-types).
 
 </CliVariant>
 </CliVariants>

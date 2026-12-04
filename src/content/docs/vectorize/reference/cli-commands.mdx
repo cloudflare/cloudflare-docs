@@ -10,14 +10,14 @@ products:
 
 import { CfNamespace, TabItem, Tabs, WranglerNamespace } from "~/components";
 
-<Tabs syncKey="cli">
-<TabItem label="Cloudflare CLI (cf)">
-
 :::note
 
-`cf vectorize` commands operate against remote Vectorize indexes in your Cloudflare account. Vectorize does not support `--local` simulations. For a full walkthrough, refer to [Introduction to Vectorize](/vectorize/get-started/intro/).
+Vectorize CLI commands operate against remote Vectorize indexes in your Cloudflare account. Vectorize does not support `--local` simulations. For a full walkthrough, refer to [Introduction to Vectorize](/vectorize/get-started/intro/).
 
 :::
+
+<Tabs syncKey="cli">
+<TabItem label="Cloudflare CLI (cf)">
 
 <CfNamespace namespace="vectorize" />
 

@@ -8,7 +8,7 @@ products:
   - vectorize
 ---
 
-import { CliVariant, CliVariants, Render } from "~/components";
+import { CliVariant, CliVariants } from "~/components";
 
 Indexes are the "atom" of Vectorize. Vectors are inserted into an index and enable you to query the index for similar vectors for a given input vector.
 
@@ -28,10 +28,6 @@ The configuration of an index cannot be changed after creation.
 
 <CliVariants>
 <CliVariant cli="wrangler">
-
-<Render file="vectorize-wrangler-version" product="vectorize" />
-
-<Render file="vectorize-legacy" product="vectorize" />
 
 To create an index with `wrangler`:
 
