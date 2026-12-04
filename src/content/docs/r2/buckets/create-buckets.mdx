@@ -12,28 +12,11 @@ import { CliVariant, CliVariants } from "~/components";
 
 You can create a bucket from the Cloudflare dashboard, the [Cloudflare CLI (`cf`)](/cf/), or Wrangler.
 
-<CliVariants>
-<CliVariant cli="wrangler">
-
 :::note
 
-Wrangler is [a command-line tool](/workers/wrangler/install-and-update/) for building with Cloudflare's developer products, including R2.
-
-The R2 support in Wrangler allows you to manage buckets and perform basic operations against objects in your buckets. For more advanced use cases, including bulk uploads or mirroring files from legacy object storage providers, we recommend [rclone](/r2/examples/rclone/) or an [S3-compatible](/r2/api/s3/) tool of your choice.
+The [Cloudflare CLI (`cf`)](/cf/get-started/) and [Wrangler](/workers/wrangler/install-and-update/) manage R2 buckets and perform basic object operations. For bulk uploads, directory syncing, or mirroring files from other object storage providers, use [rclone](/r2/examples/rclone/) or another [S3-compatible](/r2/api/s3/) tool.
 
 :::
-
-</CliVariant>
-<CliVariant cli="cf">
-
-:::note
-
-The [Cloudflare CLI (`cf`)](/cf/get-started/) manages R2 buckets and performs single-object operations. For bulk uploads or syncing directories, use [rclone](/r2/examples/rclone/) or another [S3-compatible](/r2/api/s3/) tool.
-
-:::
-
-</CliVariant>
-</CliVariants>
 
 ## Bucket-level operations
 

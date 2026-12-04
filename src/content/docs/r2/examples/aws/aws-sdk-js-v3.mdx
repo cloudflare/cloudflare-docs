@@ -7,7 +7,7 @@ products:
   - r2
 ---
 
-import { CliVariant, CliVariants, Render } from "~/components";
+import { CliVariant, CliVariants, Render, WranglerConfig } from "~/components";
 
 <Render file="keys" product="r2" />
 <br />
@@ -20,13 +20,17 @@ The AWS SDK for JavaScript v3 works in [Workers](/workers/) with the [`nodejs_co
 <CliVariants>
 <CliVariant cli="wrangler">
 
-```toml title="wrangler.toml"
-compatibility_date = "<COMPATIBILITY_DATE>"
+<WranglerConfig>
+
+```toml
+compatibility_date = "$today"
 compatibility_flags = ["nodejs_compat"]
 
 [alias]
 "@aws-sdk/xml-builder" = "@aws-sdk/xml-builder/dist-cjs/index.js"
 ```
+
+</WranglerConfig>
 
 </CliVariant>
 <CliVariant cli="cf">

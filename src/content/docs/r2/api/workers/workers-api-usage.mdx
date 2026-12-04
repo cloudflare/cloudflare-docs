@@ -28,7 +28,7 @@ import {
 <CliVariants>
 <CliVariant cli="wrangler">
 
-C3 (`create-cloudflare-cli`) is a command-line tool designed to help you set up and deploy Workers applications to Cloudflare.
+C3 (`create-cloudflare-cli`) is a command-line tool designed to help you set up and deploy Workers & Pages applications to Cloudflare as fast as possible.
 
 To get started, open a terminal window and run:
 
@@ -63,25 +63,42 @@ cd r2-worker
 
 ## 2. Create your bucket
 
+<CliVariants>
+<CliVariant cli="wrangler">
+
 Create your bucket by running:
 
-<PackageManagers
-	type="exec"
-	pkg="wrangler"
-	args="r2 bucket create <YOUR_BUCKET_NAME>"
-	cfCommand="cf r2 buckets create --name <YOUR_BUCKET_NAME>"
-/>
+```sh
+npx wrangler r2 bucket create <YOUR_BUCKET_NAME>
+```
 
 To check that your bucket was created, run:
 
-<PackageManagers
-	type="exec"
-	pkg="wrangler"
-	args="r2 bucket list"
-	cfCommand="cf r2 buckets list"
-/>
+```sh
+npx wrangler r2 bucket list
+```
 
 After running the `list` command, you will see all bucket names, including the one you have just created.
+
+</CliVariant>
+<CliVariant cli="cf">
+
+`cf deploy` automatically provisions R2 buckets declared with `bindings.r2()` in `cloudflare.config.ts`, so you can continue directly to [step 3](#3-bind-your-bucket-to-a-worker).
+
+If you want to create a bucket with a specific name ahead of time, run:
+
+```sh
+cf r2 buckets create --name <YOUR_BUCKET_NAME>
+```
+
+To verify that your bucket was created, run:
+
+```sh
+cf r2 buckets list
+```
+
+</CliVariant>
+</CliVariants>
 
 ## 3. Bind your bucket to a Worker
 
@@ -89,11 +106,11 @@ You will need to bind your bucket to a Worker.
 
 :::note[Bindings]
 
-A binding is how your Worker interacts with external resources such as [KV Namespaces](/kv/concepts/kv-namespaces/), [Durable Objects](/durable-objects/), or [R2 Buckets](/r2/buckets/). A binding is a runtime variable that the Workers runtime provides to your code. You can declare a variable name in your Worker configuration (`cloudflare.config.ts` or your Wrangler configuration file) that will be bound to these resources at runtime, and interact with them through this variable. Every binding's variable name and behavior is determined by you when deploying the Worker. For more information, refer to [Environment Variables](/workers/configuration/environment-variables/).
+A binding is how your Worker interacts with external resources such as [KV Namespaces](/kv/concepts/kv-namespaces/), [Durable Objects](/durable-objects/), or [R2 Buckets](/r2/buckets/). A binding is a runtime variable that the Workers runtime provides to your code. You can declare a variable name in your Worker configuration (`cloudflare.config.ts` or your Wrangler configuration file) that will be bound to these resources at runtime, and interact with them through this variable. Every binding's variable name and behavior is determined by you when deploying the Worker. Refer to the [Environment Variables](/workers/configuration/environment-variables/) documentation for more information.
 
 :::
 
-To bind your R2 bucket to your Worker, add the following to your Worker configuration. Replace `<YOUR_BUCKET_NAME>` with the bucket name you created in [step 2](#2-create-your-bucket):
+To bind your R2 bucket to your Worker, add the following to your Worker configuration:
 
 <WranglerConfig
 	cfConfig={`import { bindings, defineConfig } from "cf/config";
@@ -105,7 +122,7 @@ export default defineConfig({
 		entrypoint,
 		compatibilityDate: "$today",
 		env: {
-			MY_BUCKET: bindings.r2({ name: "<YOUR_BUCKET_NAME>" }),
+			MY_BUCKET: bindings.r2(),
 		},
 	},
 });`}
@@ -124,36 +141,21 @@ export default defineConfig({
 
 </WranglerConfig>
 
-For more detailed information on configuring your Worker (for example, if you are using [jurisdictions](/r2/reference/data-location/#jurisdictional-restrictions)), refer to the [Cloudflare CLI configuration reference](/cf/projects/cloudflare-config/) or [Wrangler Configuration](/workers/wrangler/configuration/).
+In `cloudflare.config.ts`, omitting `name` lets `cf deploy` automatically provision a bucket on first deploy; pass `{ name: "<YOUR_BUCKET_NAME>" }` if you created a named bucket in [step 2](#2-create-your-bucket). In a Wrangler configuration file, update `binding` to a valid JavaScript variable identifier and `bucket_name` to the `<YOUR_BUCKET_NAME>` you created in [step 2](#2-create-your-bucket).
+
+For more detailed information on configuring your Worker (for example, if you are using [jurisdictions](/r2/reference/data-location/#jurisdictional-restrictions)), refer to the [Cloudflare CLI configuration reference](/cf/projects/cloudflare-config/) or the [Wrangler Configuration documentation](/workers/wrangler/configuration/).
 
 ## 4. Access your R2 bucket from your Worker
 
 Within your Worker code, your bucket is now available under the `MY_BUCKET` variable and you can begin interacting with it.
 
-<CliVariants>
-<CliVariant cli="wrangler">
-
 :::caution[Local development mode]
 
-By default `wrangler dev` runs in local development mode. In this mode, all operations performed by your local Worker will operate against local storage on your machine.
+By default, `cf dev` and `wrangler dev` run in local development mode. In this mode, all operations performed by your local Worker operate against local storage on your machine.
 
-If you want the R2 operations that are performed during development to be performed against a real R2 bucket, you can set `"remote": true` in the R2 binding configuration. For more information, refer to [remote bindings](/workers/local-development/#remote-bindings).
-
-:::
-
-</CliVariant>
-<CliVariant cli="cf">
-
-:::caution[Local development mode]
-
-By default `cf dev` runs in local development mode. In this mode, all operations performed by your local Worker operate against local storage on your machine.
-
-If you want R2 operations during development to target a real R2 bucket, set `dev: { remote: true }` on `bindings.r2()` in `cloudflare.config.ts`. For more information, refer to [remote bindings](/workers/local-development/#remote-bindings).
+If you want R2 operations during development to target a real R2 bucket, set `dev: { remote: true }` on `bindings.r2()` in `cloudflare.config.ts` or `"remote": true` in your Wrangler configuration file. For more information, refer to [remote bindings](/workers/local-development/#remote-bindings).
 
 :::
-
-</CliVariant>
-</CliVariants>
 
 An R2 bucket is able to READ, LIST, WRITE, and DELETE objects. You can see an example of all operations below using the Module Worker syntax. Add the following snippet into your project's entrypoint file (`src/index.ts` or `src/index.js`):
 
@@ -502,7 +504,7 @@ export default defineConfig({
 		entrypoint,
 		compatibilityDate: "<COMPATIBILITY_DATE>",
 		env: {
-			MY_BUCKET: bindings.r2({ name: "<YOUR_BUCKET_NAME>" }),
+			MY_BUCKET: bindings.r2(),
 			AUTH_KEY_SECRET: bindings.secret(),
 		},
 	},
@@ -538,7 +540,7 @@ With your Worker and bucket set up, deploy to Cloudflare's global network:
 cf deploy --secrets-file .secrets.json
 ```
 
-To update the secret later without redeploying your code, run `cf workers secrets update AUTH_KEY_SECRET --worker r2-worker --type secret_text --text "<NEW_SECRET_VALUE>"`, or deploy a new version with `--secrets-file`.
+For more information on uploading secrets during deployment, refer to [Deploy](/cf/projects/#deploy) and [Local variables and secrets](/cf/projects/#local-variables-and-secrets).
 
 </CliVariant>
 </CliVariants>

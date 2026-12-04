@@ -135,7 +135,7 @@ cd consumer-worker
 
 ## 5. Configure your Worker
 
-In your Worker configuration, add a queue consumer and an R2 bucket binding. The queue consumer registers your Worker as a consumer of your future event notifications, and the R2 bucket binding allows your Worker to access your log sink bucket.
+In your Worker configuration, add a queue consumer and an R2 bucket binding. The queues consumer bindings will register your Worker as a consumer of your future event notifications and the R2 bucket bindings will allow your Worker to access your R2 bucket.
 
 <WranglerConfig
 	cfConfig={`import { bindings, defineConfig, triggers } from "cf/config";
@@ -240,7 +240,7 @@ Deploy your consumer Worker:
 <CliVariants>
 <CliVariant cli="wrangler">
 
-Now that you have your consumer Worker ready to handle incoming event notification messages, enable event notifications with the [`wrangler r2 bucket notification create` command](/workers/wrangler/commands/r2/#r2-bucket-notification-create) for `example-upload-bucket`:
+Now that you have your consumer Worker ready to handle incoming event notification messages, you need to enable event notifications with the [`wrangler r2 bucket notification create` command](/workers/wrangler/commands/r2/#r2-bucket-notification-create) for `example-upload-bucket`:
 
 ```sh
 npx wrangler r2 bucket notification create example-upload-bucket --event-type object-create --queue example-event-notification-queue

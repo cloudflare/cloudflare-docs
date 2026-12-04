@@ -11,6 +11,7 @@ import {
 	CliVariants,
 	DashButton,
 	PackageManagers,
+	Steps,
 } from "~/components";
 
 Object lifecycles determine the retention period of objects uploaded to your bucket and allow you to specify when objects should transition from Standard storage to Infrequent Access storage.
@@ -52,6 +53,7 @@ When you create an object lifecycle rule, you can specify which prefix you would
 <CliVariants>
 <CliVariant cli="wrangler">
 
+<Steps>
 1. Install [`npm`](https://docs.npmjs.com/getting-started).
 2. Install [Wrangler, the Developer Platform CLI](/workers/wrangler/install-and-update/).
 3. Log in to Wrangler with the [`wrangler login` command](/workers/wrangler/commands/general/#login).
@@ -60,6 +62,7 @@ When you create an object lifecycle rule, you can specify which prefix you would
    ```sh
    npx wrangler r2 bucket lifecycle add <BUCKET_NAME> [OPTIONS]
    ```
+</Steps>
 
 Alternatively you can set the entire lifecycle configuration for a bucket from a JSON file using the [`r2 bucket lifecycle set` command](/workers/wrangler/commands/r2/#r2-bucket-lifecycle-set):
 
@@ -70,6 +73,7 @@ npx wrangler r2 bucket lifecycle set <BUCKET_NAME> --file <FILE_PATH>
 </CliVariant>
 <CliVariant cli="cf">
 
+<Steps>
 1. [Install the Cloudflare CLI (`cf`)](/cf/get-started/).
 2. Log in to your Cloudflare account:
 
@@ -82,13 +86,12 @@ npx wrangler r2 bucket lifecycle set <BUCKET_NAME> --file <FILE_PATH>
    ```sh
    cf r2 buckets lifecycle update <BUCKET_NAME> --body @<FILE_PATH>
    ```
-
-   `cf r2 buckets lifecycle update` replaces the bucket's full lifecycle configuration. Include any existing rules you want to keep in the JSON file.
+</Steps>
 
 </CliVariant>
 </CliVariants>
 
-The JSON file should be in the format of the request body of the [put object lifecycle configuration API](/api/resources/r2/subresources/buckets/subresources/lifecycle/methods/update/).
+The JSON file should be in the format of the request body of the [put object lifecycle configuration API](/api/resources/r2/subresources/buckets/subresources/lifecycle/methods/update/). Applying a configuration from a JSON file (`cf r2 buckets lifecycle update` or `wrangler r2 bucket lifecycle set --file`) replaces the bucket's full lifecycle configuration, so include any existing rules you want to keep.
 
 ### S3 API
 
