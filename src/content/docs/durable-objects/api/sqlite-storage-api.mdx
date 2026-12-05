@@ -325,6 +325,95 @@ ctx.storage.onNextSessionRestoreBookmark(bookmark)
 
 </Tabs>
 
+## Snapshot API
+
+For [SQLite-backed Durable Objects](/durable-objects/best-practices/access-durable-objects-storage/#create-sqlite-backed-durable-object-class), the snapshot API captures the storage of a Durable Object as a snapshot, and restores a snapshot into the same or another Durable Object. Use it to fork a Durable Object into an independent copy. Like the [PITR API](#pitr-point-in-time-recovery-api), these methods apply to the entire SQLite database contents, including both stored SQL data and stored key-value data.
+
+To use the snapshot API, add the `durable_object_snapshots` [compatibility flag](/workers/configuration/compatibility-flags/) to your Wrangler configuration file. The snapshot API is not supported in local development. For configuration steps and complete examples, refer to [Snapshot and restore storage](/durable-objects/best-practices/snapshot-and-restore-durable-object-storage/).
+
+Snapshots and restores apply to the whole Durable Object, including the storage of its [facets](/dynamic-workers/usage/durable-object-facets/). Only the root Durable Object can call these methods. A facet cannot.
+
+### `snapshot`
+
+<code>ctx.storage.snapshot(options?: <Type text="DurableObjectSnapshotOptions" />)</code>: <Type text="Promise<DurableObjectSnapshot>" />
+
+- Returns a snapshot of the storage of this Durable Object. Taking a snapshot does not copy data. The data is copied when a Durable Object restores the snapshot with [`onNextSessionRestore`](#onnextsessionrestore).
+
+A `DurableObjectSnapshot` has no properties or methods. You can pass it as an argument or a return value of an [RPC method](/durable-objects/best-practices/create-durable-object-stubs-and-send-requests/#invoke-rpc-methods). You cannot write a snapshot to storage or clone it.
+
+A snapshot stops working when the Durable Object that took it restarts. Restore a snapshot right after you take it.
+
+<TypeScriptExample>
+
+```ts
+import { DurableObject } from "cloudflare:workers";
+
+export class MyDurableObject extends DurableObject {
+	async createSnapshot(): Promise<DurableObjectSnapshot> {
+		return this.ctx.storage.snapshot();
+	}
+}
+```
+
+</TypeScriptExample>
+
+#### Parameters
+
+- `options`: <Type text="DurableObjectSnapshotOptions" /> <MetaInfo text="Optional" />
+  - `bookmark`: <Type text="string" /> <MetaInfo text="Optional" />
+    - A [bookmark](#pitr-point-in-time-recovery-api) from this Durable Object, from the last 30 days. The snapshot captures the storage as it was at the bookmark. If you do not pass a bookmark, the snapshot captures the current storage.
+
+#### Returns
+
+A `Promise` that resolves to a `DurableObjectSnapshot`.
+
+### `onNextSessionRestore`
+
+<code>ctx.storage.onNextSessionRestore(target: <Type text="DurableObjectSnapshot | string" />, options?: <Type text="DurableObjectRestoreOptions" />)</code>: <Type text="Promise<string>" />
+
+- Configures the Durable Object so that the next time it restarts, it replaces its storage with the contents of `target`. After calling this, call [`ctx.abort()`](/durable-objects/api/state/#abort) to restart the Durable Object, then send it a request to complete the restore.
+
+The restore replaces the entire SQLite database, along with the storage of all facets of the Durable Object. Until the restart, the Durable Object keeps reading and writing its previous storage.
+
+A Durable Object can have only one scheduled restore. `onNextSessionRestore` throws an error if a restore is already scheduled. After a restore from a snapshot, the Durable Object has no alarm set.
+
+:::caution[Complete the restore right away]
+
+The data is copied the next time the Durable Object starts. Cloudflare keeps the history that the copy needs for 30 days. If the Durable Object has not completed the restore by then, the restore fails and the Durable Object can no longer start.
+
+:::
+
+<TypeScriptExample>
+
+```ts
+import { DurableObject } from "cloudflare:workers";
+
+export class MyDurableObject extends DurableObject {
+	async restoreSnapshot(snapshot: DurableObjectSnapshot): Promise<void> {
+		// Schedule the restore, then restart so that it takes effect.
+		await this.ctx.storage.onNextSessionRestore(snapshot);
+		this.ctx.abort("Snapshot restore scheduled");
+	}
+}
+```
+
+</TypeScriptExample>
+
+#### Parameters
+
+- `target`: <Type text="DurableObjectSnapshot | string" />
+  - A snapshot from [`snapshot`](#snapshot), taken by this Durable Object or by another SQLite-backed Durable Object.
+  - Alternatively, a [bookmark](#pitr-point-in-time-recovery-api) from this Durable Object. With a bookmark, this method restores the Durable Object to its own earlier state, like [`onNextSessionRestoreBookmark`](#onnextsessionrestorebookmark).
+- `options`: <Type text="DurableObjectRestoreOptions" /> <MetaInfo text="Optional" />
+  - `kvData`: <Type text="Record<string, any>" /> <MetaInfo text="Optional" />
+    - Key-value entries to write to the restored storage before the constructor of the Durable Object runs. Each entry replaces the restored value for the same key. You can read the entries with the [key-value API](#synchronous-kv-api).
+    - `kvData` can contain at most 20 keys. The keys and their serialized values can total at most 3,072 bytes.
+    - `kvData` is only supported when `target` is a snapshot.
+
+#### Returns
+
+A `Promise` that resolves to a bookmark. The bookmark represents the point in time immediately before the restore takes place. After the restore completes, you can undo it by passing this bookmark to `onNextSessionRestore` and restarting the Durable Object again.
+
 ## Synchronous KV API
 
 <Render file="api-sync-kv" product="durable-objects" />
