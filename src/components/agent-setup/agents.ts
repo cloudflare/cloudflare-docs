@@ -385,4 +385,37 @@ export const AGENTS: AgentData[] = [
 			website: "https://factory.ai",
 		},
 	},
+	{
+		name: "Antigravity CLI",
+		vendor: "Google",
+		slug: "antigravity-cli",
+		icon: "antigravity",
+		description:
+			"Terminal-based coding agent from Google for interactive and headless workflows, with built-in plugins, MCP support, and multi-agent orchestration.",
+		capabilities: {
+			ide: false,
+			terminal: true,
+			standalone: true,
+			cloud: false,
+			extension: false,
+			open_source: false,
+		},
+		features: [
+			"Interactive TUI and headless CLI mode",
+			"Built-in plugin and MCP server management",
+			"Multi-agent orchestration and swarms",
+			"Skills, rules, and lifecycle hooks",
+		],
+		pricing_model: "hybrid",
+		model_flexibility: "multi_provider",
+		context_approach: "project_memory",
+		links: {
+			skills: "https://github.com/cloudflare/skills",
+			mcp_server: "https://github.com/cloudflare/mcp",
+			mcp_server_domain: "https://github.com/cloudflare/mcp-server-cloudflare",
+			cli: "https://antigravity.google/docs/cli/reference",
+			docs: "https://antigravity.google/docs/cli/using",
+			website: "https://antigravity.google/product/antigravity-cli",
+		},
+	},
 ];

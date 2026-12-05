@@ -1,0 +1,149 @@
+---
+title: Antigravity CLI + Cloudflare
+description: "Terminal-based coding agent from Google for interactive and headless workflows, with built-in plugins, MCP support, and multi-agent orchestration."
+template: splash
+pcx_content_type: how-to
+products:
+  - agent-setup
+---
+
+import { Steps } from "~/components";
+import AgentHeader from "~/components/agent-setup/AgentHeader.astro";
+import PlatformAccess from "~/components/agent-setup/PlatformAccessSection.astro";
+import ExamplePromptsList from "~/components/agent-setup/ExamplePromptsList.astro";
+import RandomPrompt from "~/components/agent-setup/RandomPrompt.astro";
+import TipsList from "~/components/agent-setup/TipsList.astro";
+import FAQList from "~/components/agent-setup/FAQList.astro";
+import FAQItem from "~/components/agent-setup/FAQItem.astro";
+import TroubleshootingList from "~/components/agent-setup/TroubleshootingList.astro";
+import TroubleshootingItem from "~/components/agent-setup/TroubleshootingItem.astro";
+import BuildAgentsCallout from "~/components/agent-setup/BuildAgentsCallout.astro";
+import OtherAgents from "~/components/agent-setup/OtherAgents.astro";
+
+<AgentHeader slug="antigravity-cli" />
+
+## Quick start
+
+<Steps>
+	1. **Install Antigravity CLI**
+
+		Install the Antigravity CLI (`agy`) on macOS or Linux. For Windows (PowerShell or CMD), refer to the [Antigravity quickstart guide](https://antigravity.google/docs/getting-started).
+
+		```bash
+		curl -fsSL https://antigravity.google/cli/install.sh | bash
+		```
+
+	2. **Install the Cloudflare plugin**
+
+		Sign in by running `agy` once if you have not already, then install the official Cloudflare plugin from the Antigravity partner marketplace. This installs Cloudflare Skills and registers the Cloudflare API MCP server in one step.
+
+		```bash
+		agy plugin install cloudflare@antigravity-plugins-partners
+		```
+
+	3. **Launch Antigravity CLI in your project**
+
+		Start `agy` from the root of your project, where `wrangler.jsonc` or `cloudflare.config.ts` lives (if either exists). Inside the CLI, run `/mcp`, select the Cloudflare server, and choose **Authenticate** to complete OAuth sign-in in your browser.
+
+		```bash
+		agy
+		```
+
+	4. **Try a prompt**
+
+		For example:
+
+		<RandomPrompt />
+</Steps>
+
+## Cloudflare platform access
+
+<PlatformAccess />
+
+## Example prompts
+
+<ExamplePromptsList />
+
+## Tips
+
+<TipsList>
+
+- The Cloudflare plugin bundles platform Skills (including `wrangler`) with the Cloudflare API MCP server, so `agy` knows when to run `npx wrangler deploy`, apply D1 migrations, or call the API directly.
+- The Cloudflare API MCP server uses Code Mode — `agy` writes JavaScript against a typed API to reach any of 2,500+ endpoints in ~1,000 tokens.
+- Run `/mcp` inside `agy` to inspect server connection status, authenticate via OAuth, or restart a server. Run `agy mcp list` from your shell to verify configured servers.
+- Antigravity CLI automatically converts installed skills into slash commands (for example, `/skills` lists loaded skills and `/skills reload` refreshes them from disk).
+- Switch reasoning models mid-session with `/model` or configure headless automation in CI/CD with `agy -p`. For more information, refer to the [Antigravity CLI headless mode guide](https://antigravity.google/docs/cli/headless).
+- For more information on installing additional MCP servers, or when to use Code Mode versus traditional MCP servers, refer to the [Cloudflare MCP server repository](https://github.com/cloudflare/mcp-server-cloudflare).
+
+</TipsList>
+
+## FAQ
+
+<FAQList>
+	<FAQItem question="Should I use Skills, the MCP server, a CLI, or all of them?">
+		All three — and the Cloudflare plugin configures Skills and the MCP server
+		together. Skills give `agy` persistent Cloudflare knowledge (when to use
+		Durable Objects vs KV, how to structure a Workers project). The Cloudflare
+		API MCP server handles platform operations (DNS, WAF, R2 buckets, Zero
+		Trust). Wrangler handles local dev and Workers-specific commands. For tasks
+		across the whole Cloudflare API, `agy` can also use the
+		[Cloudflare CLI](/cf/), `cf`.
+	</FAQItem>
+	<FAQItem question="Can Antigravity CLI use the Cloudflare CLI?">
+		Yes. The [Cloudflare CLI](/cf/), `cf`, is in beta and covers the whole
+		Cloudflare API and prints JSON output. Install it with `npm install -g cf`,
+		sign in with `cf auth login`, and tell `agy` to prefer it in `AGENTS.md` or
+		`~/.gemini/AGENTS.md`. Refer to [Use cf with AI agents](/cf/agents/).
+	</FAQItem>
+	<FAQItem question="How do I give Antigravity CLI access to my Cloudflare account?">
+		The Cloudflare MCP server uses OAuth. Inside `agy`, run `/mcp`, select the
+		Cloudflare server marked `[Auth Needed]`, press Enter, and choose
+		**Authenticate** to complete the browser authorization flow.
+	</FAQItem>
+	<FAQItem question="Can Antigravity CLI deploy to existing Workers projects?">
+		Yes. Run `agy` from your existing project directory where `wrangler.jsonc`
+		or `cloudflare.config.ts` is located, and it will understand your project
+		configuration and deploy accordingly.
+	</FAQItem>
+	<FAQItem question="Can I configure Cloudflare Skills and MCP manually without the plugin?">
+		Yes. If you run `agy` with a Gemini API key instead of a signed-in account,
+		or prefer manual setup, install skills with
+		`npx -y skills add cloudflare/skills --skill '*' --yes --global` and
+		register the Cloudflare MCP server with
+		`agy mcp add cloudflare https://mcp.cloudflare.com/mcp`.
+	</FAQItem>
+</FAQList>
+
+## Troubleshooting
+
+<TroubleshootingList>
+	<TroubleshootingItem issue="MCP server connection fails or times out">
+		Run `agy mcp list` from your shell to verify the Cloudflare server is
+		registered, or open `/mcp` inside `agy` to inspect connection status and
+		restart it. If you configured the server manually, remove and re-add it:
+		`agy mcp remove cloudflare` then
+		`agy mcp add cloudflare https://mcp.cloudflare.com/mcp`.
+	</TroubleshootingItem>
+	<TroubleshootingItem issue="Antigravity CLI cannot authenticate with Cloudflare">
+		Open `/mcp` inside `agy`, select the Cloudflare server, and choose
+		**Authenticate** (or **Sign Out** and **Authenticate** again) to complete
+		the OAuth flow in your browser. In remote SSH sessions, copy the printed
+		authorization URL into a local browser and paste the authorization code back
+		into the terminal.
+	</TroubleshootingItem>
+	<TroubleshootingItem issue="Getting outdated information about Cloudflare products">
+		Enable the <a href="https://github.com/cloudflare/mcp-server-cloudflare" target="_blank" rel="noopener noreferrer">Cloudflare docs MCP server</a> so the agent can fetch
+		current documentation at runtime. If you prefer not to use the MCP server, point
+		the agent directly at <a href="/llms.txt">developers.cloudflare.com/llms.txt</a> for
+		a directory of every product, or <code>developers.cloudflare.com/&lt;product&gt;/llms.txt</code>
+		for a product-specific index.
+	</TroubleshootingItem>
+</TroubleshootingList>
+
+## Build agents on Cloudflare
+
+<BuildAgentsCallout />
+
+## Other agents
+
+<OtherAgents currentSlug="antigravity-cli" />
