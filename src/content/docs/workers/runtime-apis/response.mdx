@@ -125,22 +125,32 @@ Valid options for the `options` object include:
 
 ### Set the `Content-Length` header
 
-The `Content-Length` header will be automatically set by the runtime based on whatever the data source for the `Response` is. Any value manually set by user code in the `Headers` will be ignored. To have a `Content-Length` header with a specific value specified, the `body` of the `Response` must be either a `FixedLengthStream` or a fixed-length value just as a string or `TypedArray`.
+When Workers sends a response body of known length, it sets `Content-Length` to the number of bytes it sends. This overrides a manually set length on the wire without changing the `Response` object's `headers`. A response to a `HEAD` request can preserve a manually set `Content-Length`.
 
-A `FixedLengthStream` is an identity `TransformStream` that permits only a fixed number of bytes to be written to it.
+Pass a string, a `TypedArray`, or another fixed-length value to provide the body length. To stream a known number of bytes, pass the `readable` side of a `FixedLengthStream` as the body. If Workers compresses the body, the transmitted length can be unknown even when the uncompressed length is known.
+
+A `FixedLengthStream` accepts exactly the number of bytes specified when you create it. Write to `writable`, then call `writer.close()` after the writes finish. Return the `Response` without waiting for the producer to finish, or backpressure can stall the stream:
 
 ```js
-  const { writable, readable } = new FixedLengthStream(11);
+export default {
+	async fetch(request, env, ctx) {
+		const { writable, readable } = new FixedLengthStream(11);
 
-  const enc = new TextEncoder();
-  const writer = writable.getWriter();
-  writer.write(enc.encode("hello world"));
-  writer.end();
+		const enc = new TextEncoder();
+		const writer = writable.getWriter();
+		ctx.waitUntil(
+			(async () => {
+				await writer.write(enc.encode("hello world"));
+				await writer.close();
+			})(),
+		);
 
-  return new Response(readable);
+		return new Response(readable);
+	},
+};
 ```
 
-Using any other type of `ReadableStream` as the body of a response will result in chunked encoding being used.
+Over HTTP/1.1, Workers uses chunked transfer encoding for response bodies of unknown length.
 
 ***
 
