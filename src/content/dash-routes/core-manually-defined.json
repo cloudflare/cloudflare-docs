@@ -1,5 +1,10 @@
 [
 	{
+		"deeplink": "/?to=/:account/notifications/custom",
+		"name": "Monitors",
+		"parent": ["Alerts"]
+	},
+	{
 		"deeplink": "/account-recovery",
 		"name": "Recovery center",
 		"parent": []
