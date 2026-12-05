@@ -88,9 +88,9 @@ Workers that handle incoming emails count toward the standard Workers CPU and me
 
 Where outbound emails sent with the `send_email` binding appear in analytics depends on your domain configuration.
 
-Emails sent from an onboarded [sending domain](/email-service/configuration/domains/) — including sends to [verified destination addresses](/email-service/configuration/destination-addresses/) — appear in the Email Sending [Activity log](/email-service/observability/logs/) and [Email Sending analytics](/email-service/observability/metrics-analytics/) with a `delivered` status. They do not appear in Email Routing analytics. To isolate sends to verified destination addresses in the [GraphQL Analytics API](/analytics/graphql-api/), filter the Email Sending datasets on `isVerifiedRecipient`.
+Emails sent from an onboarded [sending domain](/email-service/configuration/domains/) — including sends to [verified destination addresses](/email-service/configuration/destination-addresses/) — appear in the Email Sending [Activity log](/email-service/observability/logs/) and [Email Sending analytics](/email-service/observability/metrics-analytics/), reporting their actual delivery outcome (for example, `delivered` when accepted by the recipient server, or the corresponding failure or rejection status if delivery fails). They do not appear in Email Routing analytics. To isolate sends to verified destination addresses in the [GraphQL Analytics API](/analytics/graphql-api/), filter the Email Sending datasets on `isVerifiedRecipient`.
 
-A domain with only Email Routing configured sends only to verified destination addresses. Those messages appear in Email Routing analytics with a `delivered` status.
+A domain with only Email Routing configured sends only to verified destination addresses. Those messages appear in Email Routing analytics and report their actual delivery outcome (for example, `delivered` when accepted by the recipient server, or the corresponding failure or rejection status if delivery fails).
 
 ## Compliance
 
