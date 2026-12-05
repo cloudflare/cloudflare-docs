@@ -8,12 +8,18 @@ sidebar:
   order: 13
 ---
 
+import { Steps, TabItem, Tabs } from "~/components";
+
 Submitting messages allows you to choose the disposition of your messages if the disposition is incorrect. This helps improve Email security's detection accuracy and ensures proper handling of email threats.
 
 ## Submit messages for review
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
 To submit a message for review:
 
+<Steps>
 1. In [Cloudflare One](https://one.dash.cloudflare.com/), go to **Email security** and select **Investigation**.
 2. On the **Investigation** page, under **Your matching messages**, select the message you want to reclassify.
 3. Select the three dots, then select **Submit for review**.
@@ -24,10 +30,46 @@ To submit a message for review:
    - **Bulk**: Traffic associated with [Graymail](https://en.wikipedia.org/wiki/Graymail_%28email%29), that falls in between the definitions of `SPAM` and `SUSPICIOUS`. For example, a marketing email that intentionally obscures its unsubscribe link.
    - **Clean**: Traffic not associated with any phishing campaigns.
 5. Select **Save**.
+</Steps>
 
 To submit messages in bulk, select **Select all messages** > **Action** > **Request submissions**.
 
 To release messages in bulk, select **Select all messages** > **Action** > **Release**.
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Cloud Email Security: Write** permission.
+
+<Steps>
+1. [Search for the message](/cloudflare-one/email-security/investigation/search-email/#screen-criteria) with `cf email-security investigate list` and note its `alert_id`.
+
+2. Create a JSON file that lists the messages to reclassify and the new disposition for each:
+
+   ```json title="submissions.json"
+   [
+   	{
+   		"alert_id": "<ALERT_ID>",
+   		"expected_disposition": "SPAM"
+   	}
+   ]
+   ```
+
+   Set `expected_disposition` to the **New disposition**: `MALICIOUS`, `SUSPICIOUS`, `SPOOF`, `SPAM`, `BULK`, or `NONE` for **Clean**.
+
+3. Submit the messages with [`cf email-security submissions create`](/cloudflare-one/email-security/cli-commands/#cf-email-security-submissions-create):
+
+   ```sh
+   cf email-security submissions create \
+     --type reclassification \
+     --messages @submissions.json
+   ```
+</Steps>
+
+To release quarantined messages, run `cf email-security investigate release --ids <MESSAGE_ID_1> <MESSAGE_ID_2>`.
+
+</TabItem>
+</Tabs>
 
 ## Upload EML files
 
@@ -43,13 +85,32 @@ On the **Investigation** page:
 
 ## View submissions
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
 Once you have submitted your messages, you can access those on **Submissions**.
 
 To view submissions:
 
+<Steps>
 1. Log in to [Cloudflare One](https://one.dash.cloudflare.com/).
 2. Select **Email security** > **Submissions**.
 3. Choose from the following submission types:
    - [**Team submissions**](/cloudflare-one/email-security/submissions/team-submissions/): View emails your security team submitted for submissions.
    - [**User submissions**](/cloudflare-one/email-security/submissions/user-submissions/): View emails your users submitted for submissions.
    - [**Invalid submissions**](/cloudflare-one/email-security/submissions/invalid-submissions/): View submissions that could not be processed.
+</Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+To list your submissions, run [`cf email-security submissions list`](/cloudflare-one/email-security/cli-commands/#cf-email-security-submissions-list):
+
+```sh
+cf email-security submissions list
+```
+
+To list only team or user submissions, add `--type TEAM` or `--type USER`. `cf` does not list invalid submissions. To view invalid submissions, use the dashboard.
+
+</TabItem>
+</Tabs>
