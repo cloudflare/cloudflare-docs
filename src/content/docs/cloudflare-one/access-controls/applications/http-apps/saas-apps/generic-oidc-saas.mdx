@@ -10,7 +10,7 @@ sidebar:
   order: 1
 ---
 
-import { Render } from "~/components";
+import { Render, Steps, TabItem, Tabs } from "~/components";
 
 This page provides generic instructions for setting up a SaaS application in Cloudflare Access using the OpenID Connect (OIDC) authentication protocol.
 
@@ -27,6 +27,10 @@ Some SaaS applications provide the Redirect URL after you [configure the SSO pro
 
 ## 2. Add your application to Access
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
+<Steps>
 1. In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Zero Trust** > **Access controls** > **Applications**.
 2. Select **Create new application**.
 3. Select **SaaS application**.
@@ -55,6 +59,49 @@ Some SaaS applications provide the Redirect URL after you [configure the SSO pro
     - <Render file="access/access-block-page" product="cloudflare-one" />
 
 14. Select **Create**.
+</Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Access: Apps and Policies Write** permission.
+
+<Steps>
+1. Create a JSON file that describes the application:
+
+   ```json title="oidc-app.json"
+   {
+   	"name": "Example OIDC app",
+   	"type": "saas",
+   	"saas_app": {
+   		"auth_type": "oidc",
+   		"redirect_uris": ["https://app.example.com/oauth/callback"],
+   		"grant_types": ["authorization_code"],
+   		"scopes": ["openid", "email", "profile", "groups"]
+   	},
+   	"policies": [{ "id": "<POLICY_ID>", "precedence": 1 }],
+   	"allowed_idps": ["<IDP_ID>"],
+   	"app_launcher_visible": true
+   }
+   ```
+
+   - `redirect_uris`: The **Redirect URLs** obtained from the SaaS application.
+   - `scopes`: The user attributes that Access sends in the ID token. For more information, refer to [OIDC claims](#oidc-claims).
+   - `grant_types`: To enable [Proof Key for Code Exchange (PKCE)](https://www.oauth.com/oauth2-servers/pkce/), use `["authorization_code_with_pkce"]`. To issue [refresh tokens](#advanced-settings), add `refresh_tokens`.
+   - `policies`: The [reusable Access policies](/cloudflare-one/access-controls/policies/policy-management/) to apply. To find policy IDs, run `cf zero-trust access policies list`.
+   - `allowed_idps`: (Optional) The identity providers that users can log in with. To find their IDs, run `cf zero-trust identity-providers list`.
+
+2. Create the application with [`cf zero-trust access applications create`](/cloudflare-one/access-controls/cli-commands/#cf-zero-trust-access-applications-create):
+
+   ```sh
+   cf zero-trust access applications create --body @oidc-app.json
+   ```
+
+3. Copy the `client_id` and `client_secret` from the `saas_app` object in the output. The client secret is only shown when you create the application. Build the other values that your SaaS application needs from your team name and the client ID, as listed in the **Dashboard** tab. For example, the issuer is `https://<your-team-name>.cloudflareaccess.com/cdn-cgi/access/sso/oidc/<client-id>`.
+</Steps>
+
+</TabItem>
+</Tabs>
 
 ## 3. Configure SSO in your SaaS application
 

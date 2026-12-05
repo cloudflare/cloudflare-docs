@@ -11,7 +11,7 @@ sidebar:
   label: Add a self-hosted private application
 ---
 
-import { Render, GlossaryTooltip, } from "~/components";
+import { GlossaryTooltip, Render, Steps, TabItem, Tabs } from "~/components";
 
 You can configure a self-hosted Access application to manage access to specific IPs or hostnames on your private network.
 
@@ -28,6 +28,10 @@ This feature replaces the legacy [private network app type](/cloudflare-one/acce
 
 ## Add your application to Access
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
+<Steps>
 1. In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Zero Trust** > **Access controls** > **Applications**.
 
 2. Select **Create new application**.
@@ -88,6 +92,65 @@ This feature replaces the legacy [private network app type](/cloudflare-one/acce
 
 
 11. Select **Create**.
+
+</Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Access: Apps and Policies Write** permission.
+
+<Steps>
+1. Find the ID of the [reusable Access policy](/cloudflare-one/access-controls/policies/policy-management/#create-a-policy) that you want to apply to the application:
+
+   ```sh
+   cf zero-trust access policies list
+   ```
+
+2. Create a JSON file that describes the application. The following example protects a private hostname on port `443` and a private IP on port `22`:
+
+   ```json title="private-app.json"
+   {
+   	"name": "Internal wiki",
+   	"type": "self_hosted",
+   	"destinations": [
+   		{
+   			"type": "private",
+   			"hostname": "wiki.internal.local",
+   			"port_range": "443"
+   		},
+   		{
+   			"type": "private",
+   			"cidr": "10.0.0.1/32",
+   			"port_range": "22",
+   			"l4_protocol": "tcp"
+   		}
+   	],
+   	"policies": [{ "id": "<POLICY_ID>", "precedence": 1 }],
+   	"allow_authenticate_via_warp": true,
+   	"session_duration": "24h"
+   }
+   ```
+
+   Each entry in `destinations` corresponds to a **Add private IP** or **Add private hostname** entry in the dashboard:
+
+   - `hostname`: The private hostname of the application. You can use [wildcards](/cloudflare-one/access-controls/policies/app-paths/).
+   - `cidr`: The private IP or CIDR range of the application. Use `/32` for a single IPv4 address.
+   - `port_range`: A single port or a port range, for example `22` or `8000-8099`. If you omit this field, the destination matches all ports.
+   - `l4_protocol`: (Optional) `tcp` or `udp`. If you omit this field, the destination matches both.
+   - `vnet_id`: (Optional) The [virtual network](/cloudflare-one/networks/connectors/cloudflare-tunnel/private-net/cloudflared/tunnel-virtual-networks/) of the destination.
+
+   The `allow_authenticate_via_warp` field corresponds to **Authenticate with Cloudflare One Client**. To limit identity providers, add `allowed_idps` and `auto_redirect_to_identity` as described in [Publish a self-hosted application](/cloudflare-one/access-controls/applications/http-apps/self-hosted-public-app/#1-add-your-application-to-access).
+
+3. Create the application with [`cf zero-trust access applications create`](/cloudflare-one/access-controls/cli-commands/#cf-zero-trust-access-applications-create):
+
+   ```sh
+   cf zero-trust access applications create --body @private-app.json
+   ```
+</Steps>
+
+</TabItem>
+</Tabs>
 
 Users can now connect to your private application after authenticating with Cloudflare Access.
 
