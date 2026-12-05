@@ -322,6 +322,16 @@ To create an MCP server portal:
 
 Users can now [connect to the portal](#connect-to-a-portal) at `https://<subdomain>.<domain>/mcp` using an MCP client.
 
+### Dashboard DNS behavior
+
+When you create a portal or change its hostname in the dashboard, Cloudflare checks the DNS records at the new hostname. An existing `A`, `AAAA`, or `NS` record, or a `CNAME` that points outside the portal gateway, prevents you from saving the new hostname. Choose a different hostname if an existing service uses the one you selected.
+
+For a non-wildcard hostname, the dashboard creates a proxied `CNAME` if one does not already exist. It reuses an existing `CNAME` that points to `gateway.agents.cloudflare.com` or one of its subdomains.
+
+When you delete the portal or change its hostname, the dashboard can remove the `CNAME` at the old hostname if it points to the portal gateway. This includes records the dashboard reused. It does not remove records that point to unrelated destinations.
+
+If you create a portal using the [API](#manage-portals-via-api) or [Terraform](#configure-via-terraform), manage its DNS record separately.
+
 ### Customize login settings
 
 Cloudflare Access automatically creates an Access application for each MCP server portal. You can customize the portal login experience by updating Access application settings:
