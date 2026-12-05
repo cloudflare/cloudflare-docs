@@ -30,10 +30,11 @@ Browser Run executes the submitted function in an isolated Worker connected to t
 
 To compare custom scripts with Quick Actions and other Browser Sessions methods, such as CDP, refer to [Get started](/browser-run/get-started/).
 
-You can call both script endpoints in two ways:
+You can call both script endpoints in three ways:
 
 - **REST API**: [create a custom API Token](/fundamentals/api/get-started/create-token/) with `Browser Run - Edit` permission.
 - **Workers binding**: call `env.BROWSER.script()` from a [Cloudflare Worker](/workers/). No API token is needed. Refer to [Use the browser binding](#use-the-browser-binding).
+- **Cloudflare CLI (`cf`)**: run custom scripts from your terminal with [`cf browser-run script`](/browser-run/reference/cli-commands/#browser-run-script).
 
 :::note
 The response of both `/script` and `/script/<sessionId>` includes the `X-Browser-Ms-Used` header, which reports the cumulative browser time since the session began. Refer to [Pricing](/browser-run/pricing/).
@@ -225,9 +226,23 @@ In the Python SDK, the body `timeout` field is named `api_timeout`.
 
 ## Use the browser binding
 
-From a [Worker](/workers/), configure a [browser binding](/browser-run/reference/wrangler/#bindings) and call `script()` directly. No API token is needed when using the binding.
+From a [Worker](/workers/), configure a [browser binding](/browser-run/reference/configuration/#bindings) and call `script()` directly. No API token is needed when using the binding.
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "browser-script-example",
+		entrypoint,
+		compatibilityDate: "$today",
+		env: {
+			BROWSER: bindings.browser(),
+		},
+	},
+});`}
+>
 
 ```toml
 name = "browser-script-example"
@@ -288,7 +303,7 @@ export default {
 To run a script on [Kitesurf](/browser-run/kitesurf/), pass `browser: "kitesurf"`. The same restrictions as [`?browser=kitesurf`](#run-a-script-on-kitesurf) apply, and an unsupported option returns a `400` response.
 
 :::caution
-`script()` is not supported in local development mode. When developing locally with `wrangler dev`, use `npx wrangler dev --remote` or set `"remote": true` in your browser binding configuration.
+`script()` is not supported in local development mode. When developing locally with `cf dev`, set `dev: { remote: true }` on `bindings.browser()` in `cloudflare.config.ts`. When developing with `wrangler dev`, run `npx wrangler dev --remote` or set `"remote": true` in your browser binding configuration.
 :::
 
 ## Try scripts in the dashboard
