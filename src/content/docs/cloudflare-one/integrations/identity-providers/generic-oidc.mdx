@@ -10,7 +10,7 @@ sidebar:
   order: 2
 ---
 
-import { Tabs, TabItem, Render, APIRequest } from "~/components";
+import { APIRequest, Render, Steps, TabItem, Tabs } from "~/components";
 
 Cloudflare Access has a generic OpenID Connect (OIDC) connector to help you integrate IdPs not already set in Access.
 
@@ -35,6 +35,8 @@ Cloudflare Access has a generic OpenID Connect (OIDC) connector to help you inte
 
 <Tabs syncKey="dashPlusAPI"> <TabItem label="Dashboard">
 
+<Steps>
+
 1. In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Zero Trust** > **Integrations** > **Identity providers**.
 
 2. Under **Your identity providers**, select **Add new identity provider**.
@@ -50,6 +52,48 @@ Cloudflare Access has a generic OpenID Connect (OIDC) connector to help you inte
 7. (Optional) Under **Optional configurations**, enter [custom OIDC claims](#custom-oidc-claims) that you wish to add to users' identity. This information will be available in the [user identity endpoint](/cloudflare-one/access-controls/applications/http-apps/authorization-cookie/application-token/#user-identity).
 
 8. Select **Save**.
+
+</Steps>
+
+</TabItem> <TabItem label="Cloudflare CLI (cf)">
+
+Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Access: Organizations, Identity Providers, and Groups Write** permission.
+
+<Steps>
+1. Create a JSON file with the values that you obtained from your identity provider:
+
+   ```json title="oidc-idp.json"
+   {
+   	"name": "Generic OIDC example",
+   	"type": "oidc",
+   	"config": {
+   		"client_id": "<CLIENT_ID>",
+   		"client_secret": "<CLIENT_SECRET>",
+   		"auth_url": "https://idp.example.com/oauth2/authorize",
+   		"token_url": "https://idp.example.com/oauth2/token",
+   		"certs_url": "https://idp.example.com/oauth2/keys",
+   		"pkce_enabled": false,
+   		"email_claim_name": "email",
+   		"claims": ["employeeID", "groups"],
+   		"scopes": ["openid", "email", "profile"]
+   	}
+   }
+   ```
+
+   - `auth_url`, `token_url`, and `certs_url`: The `authorization_endpoint`, `token_endpoint`, and `jwks_uri` URLs from your IdP's OIDC discovery endpoint.
+   - `pkce_enabled`: Set to `true` to perform [Proof Key for Code Exchange (PKCE)](https://www.oauth.com/oauth2-servers/pkce/) on all login attempts, if your IdP supports it.
+   - `claims`: (Optional) [Custom OIDC claims](#custom-oidc-claims) to add to users' identity.
+   - `email_claim_name`: (Optional) The [email claim](#email-claim) that Access uses to identify users.
+   - `scopes`: (Optional) Additional OAuth scopes to request from your IdP.
+
+2. Add the identity provider with [`cf zero-trust identity-providers create`](/cloudflare-one/integrations/identity-providers/cli-commands/#cf-zero-trust-identity-providers-create):
+
+   ```sh
+   cf zero-trust identity-providers create --body @oidc-idp.json
+   ```
+
+3. Note the `id` in the output. To enable SCIM, refer to [Synchronize users and groups](#synchronize-users-and-groups).
+</Steps>
 
 </TabItem> <TabItem label="API">
 
@@ -148,6 +192,10 @@ All OIDC IdP integrations support the use of custom OIDC claims. Once configured
 
 To add a custom OIDC claim to an IdP integration:
 
+<Tabs syncKey="dashPlusAPI"> <TabItem label="Dashboard">
+
+<Steps>
+
 1.  In your identity provider, ensure that the custom claim is included in your OIDC ID token.
 2.  In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Zero Trust** > **Integrations** > **Identity providers**.
 3.  Under **Your identity providers**, find your identity provider and select **Edit**.
@@ -160,6 +208,36 @@ To add a custom OIDC claim to an IdP integration:
         		"oid": "54eb1ed2-7150-44e6-bbe4-ead24c132fd4"
         	},
         ```
+
+</Steps>
+
+</TabItem> <TabItem label="Cloudflare CLI (cf)">
+
+<Steps>
+1. In your identity provider, ensure that the custom claim is included in your OIDC ID token.
+
+2. Save the current configuration of the identity provider to a file:
+
+   ```sh
+   cf zero-trust identity-providers get <IDP_ID> > idp.json
+   ```
+
+   To find the IdP ID, run `cf zero-trust identity-providers list`.
+
+3. In `idp.json`, add the name of your custom claim to the `config.claims` array, for example `"claims": ["oid"]`.
+
+4. Update the identity provider with [`cf zero-trust identity-providers update`](/cloudflare-one/integrations/identity-providers/cli-commands/#cf-zero-trust-identity-providers-update):
+
+   ```sh
+   cf zero-trust identity-providers update <IDP_ID> --body @idp.json
+   ```
+
+   `update` replaces the whole identity provider, so keep all other fields from the `get` output. You do not need to add the `client_secret`. Access keeps the stored value.
+
+5. To verify that the custom claim appears in `oidc_fields`, select **Test** next to the identity provider in the dashboard. `cf` does not support testing identity providers.
+</Steps>
+
+</TabItem> </Tabs>
 
 You can now build an Access policy for the custom claim using the **OIDC Claim** or **IdP OIDC Claim** selector. You can also use custom OIDC claims as [identity-based selectors in Gateway policies](/cloudflare-one/traffic-controls/identity-selectors/#oidc-claims). The custom claim will be passed to origins behind Access in a [JWT](/cloudflare-one/access-controls/applications/http-apps/authorization-cookie/application-token/#custom-saml-attributes-and-oidc-claims).
 

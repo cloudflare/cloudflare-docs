@@ -9,7 +9,7 @@ tags:
   - SCIM
 ---
 
-import { Render } from "~/components";
+import { Render, Steps, TabItem, Tabs } from "~/components";
 
 [JumpCloud](https://jumpcloud.com/#platform) provides SSO identity management. Cloudflare Access integrates with JumpCloud as a SAML identity provider.
 
@@ -58,6 +58,11 @@ The following steps are specific to setting up JumpCloud with Cloudflare Access.
 
 ### 2. Add JumpCloud to Cloudflare One
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
+<Steps>
+
 1. In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Zero Trust** > **Integrations** > **Identity providers**.
 
 2. Under **Your identity providers**, select **Add new identity provider**.
@@ -71,6 +76,47 @@ The following steps are specific to setting up JumpCloud with Cloudflare Access.
 6. (Optional) Under **Optional configurations**, configure [additional SAML options](#optional-configurations).
 
 7. Select **Save**.
+
+</Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Access: Organizations, Identity Providers, and Groups Write** permission.
+
+<Steps>
+1. Create a JSON file with the values that you obtained from your JumpCloud XML metadata file:
+
+   ```json title="jumpcloud-idp.json"
+   {
+   	"name": "JumpCloud",
+   	"type": "saml",
+   	"config": {
+   		"sso_target_url": "https://sso.jumpcloud.com/saml2/<SSO_URL_SUFFIX>",
+   		"issuer_url": "<IDP_ENTITY_ID>",
+   		"idp_public_certs": [
+   			"-----BEGIN CERTIFICATE-----\n<CERTIFICATE>\n-----END CERTIFICATE-----"
+   		]
+   	}
+   }
+   ```
+
+   - `sso_target_url`: The single sign-on URL (`SingleSignOnService` location) from the metadata file.
+   - `issuer_url`: The `entityID` from the metadata file.
+   - `idp_public_certs`: The signing certificate (`X509Certificate`) from the metadata file, in PEM format with line breaks escaped as `\n`.
+   - (Optional) To configure [additional SAML options](/cloudflare-one/integrations/identity-providers/generic-saml/#optional-configurations), add fields such as `sign_request`, `email_attribute_name`, `attributes`, and `header_attributes` to `config`.
+
+2. Add the identity provider with [`cf zero-trust identity-providers create`](/cloudflare-one/integrations/identity-providers/cli-commands/#cf-zero-trust-identity-providers-create):
+
+   ```sh
+   cf zero-trust identity-providers create --body @jumpcloud-idp.json
+   ```
+
+3. Note the `id` in the output. To enable SCIM, refer to [Synchronize users and groups](#synchronize-users-and-groups).
+</Steps>
+
+</TabItem>
+</Tabs>
 
 You can now [test your connection](/cloudflare-one/integrations/identity-providers/#test-idps-in-cloudflare-one) and create [Access policies](/cloudflare-one/access-controls/policies/) based on the configured login method and SAML attributes.
 

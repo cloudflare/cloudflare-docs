@@ -8,7 +8,7 @@ tags:
   - SAML
 ---
 
-import { Render } from "~/components";
+import { Render, Steps, TabItem, Tabs } from "~/components";
 
 Keycloak is an open source identity and access management solution built by JBoss.
 
@@ -63,6 +63,11 @@ To set up Keycloak (SAML) as your identity provider:
 
     Next, you will need to integrate with Cloudflare Access.
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
+<Steps start={11}>
+
 11. In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Zero Trust** > **Integrations** > **Identity providers**.
 
 12. Under **Your identity providers**, select **Add new identity provider**.
@@ -78,5 +83,45 @@ To set up Keycloak (SAML) as your identity provider:
     | Signing certificate         | Use the X509 certificate from the Keycloak realm keys              |
 
 14. Select **Save**.
+
+</Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Access: Organizations, Identity Providers, and Groups Write** permission.
+
+<Steps>
+1. Create a JSON file with the values that you obtained from Keycloak:
+
+   ```json title="keycloak-idp.json"
+   {
+   	"name": "Keycloak",
+   	"type": "saml",
+   	"config": {
+   		"sso_target_url": "https://<KEYCLOAK_DOMAIN>/realms/<REALM_NAME>/protocol/saml",
+   		"issuer_url": "https://<TEAM_NAME>.cloudflareaccess.com/cdn-cgi/access/callback",
+   		"idp_public_certs": [
+   			"-----BEGIN CERTIFICATE-----\n<CERTIFICATE>\n-----END CERTIFICATE-----"
+   		]
+   	}
+   }
+   ```
+
+   - `sso_target_url`: The **Single Sign-On URL** of your Keycloak realm.
+   - `issuer_url`: The **IdP Entity ID or Issuer URL**.
+   - `idp_public_certs`: The X509 certificate from the Keycloak realm keys, in PEM format with line breaks escaped as `\n`.
+
+2. Add the identity provider with [`cf zero-trust identity-providers create`](/cloudflare-one/integrations/identity-providers/cli-commands/#cf-zero-trust-identity-providers-create):
+
+   ```sh
+   cf zero-trust identity-providers create --body @keycloak-idp.json
+   ```
+
+3. Note the `id` in the output.
+</Steps>
+
+</TabItem>
+</Tabs>
 
 To test that your connection is working, go to **Integrations** > **Identity providers** and select **Test** next to the login method you want to test.
