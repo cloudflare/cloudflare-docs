@@ -1,0 +1,208 @@
+---
+title: Upgrade from AI Chat 0.12
+pcx_content_type: how-to
+description: What changes for an AIChatAgent when you upgrade from @cloudflare/ai-chat 0.12, and the code to change.
+sidebar:
+  order: 5
+products:
+  - agents
+---
+
+import { TypeScriptExample } from "~/components";
+
+This release moves `AIChatAgent` onto the same engine for turns and recovery that Think uses. Your subclass, its hooks and its stored conversations carry over. A few behaviors changed, and this page lists each one with what to change in your code.
+
+Upgrade `agents`, `@cloudflare/ai-chat` and `@cloudflare/think` together. A new version of one does not work with an older version of another.
+
+## Recovery is another attempt of the same turn
+
+A turn that is interrupted and recovered keeps its request ID, and its request ends once. A tab is not sent an end with `outcome: "recovering"` followed by a new request. If your client code branches on `outcome: "recovering"`, remove that branch.
+
+`saveMessages()` and `continueLastTurn()` resolve when recovery has finished the turn, with how the turn ended. In 0.12 a call whose stream stalled resolved with `status: "aborted"` while recovery went on to finish the reply.
+
+A turn that was cut off before the upgrade is carried over under its request ID, with the recovery budget of a new turn.
+
+## Recovery does not call `continueLastTurn()` or `waitUntilStable()`
+
+Recovery continues the turn itself. An override of `continueLastTurn()` or `waitUntilStable()` does not see a recovery and cannot change one. Move that code to [`onChatRecovery`](/agents/agent-class/communication-channels/chat/chat-agents/#onchatrecovery).
+
+`AIChatAgent` logs a warning once when it finds a `continueLastTurn()` override. Calls that your own code makes to `continueLastTurn()` still go through the override.
+
+Recovery does not call `hasPendingClientInteraction()` either. `chatRecovery.stableTimeoutMs` has no effect, and you can remove it.
+
+## Recovery work units
+
+`chatRecovery.maxRecoveryWork` and `ctx.work` count ten stored stream chunks per unit. If you set `maxRecoveryWork` to a number of chunks, divide it by ten.
+
+## Rate limits and provider outages can be recovered
+
+In 0.12, a turn whose model call failed with a rate limit or a server error ended with the error. In this release, recovery retries such a turn within the `chatRecovery` budget and waits as long as the provider's `Retry-After` header asks, up to 60 seconds, when the provider's error reaches the agent.
+
+By default it does not reach the agent: `toUIMessageStreamResponse()` replaces a provider error with the text `An error occurred.`, and the turn still ends with the error. A provider's error that is thrown out of `onChatMessage` is not retried either: it ends the turn, as in 0.12. To have these turns recovered, let a provider's error fail the stream:
+
+<TypeScriptExample>
+
+```ts
+import { AIChatAgent } from "@cloudflare/ai-chat";
+import { createAI } from "agents/models/ai-sdk";
+import {
+	APICallError,
+	RetryError,
+	convertToModelMessages,
+	streamText,
+} from "ai";
+
+export class ChatAgent extends AIChatAgent<Env> {
+	async onChatMessage() {
+		const ai = createAI({ binding: this.env.AI });
+		const result = streamText({
+			model: ai("@cf/zai-org/glm-4.7-flash"),
+			messages: await convertToModelMessages(this.messages),
+		});
+		return result.toUIMessageStreamResponse({
+			onError: (error) => {
+				// A provider's HTTP error fails the stream, so recovery sees it.
+				if (APICallError.isInstance(error) || RetryError.isInstance(error)) {
+					throw error;
+				}
+				// Any other error is still sent as text, and the reply goes on.
+				return error instanceof Error ? error.message : String(error);
+			},
+		});
+	}
+}
+```
+
+</TypeScriptExample>
+
+With this `onError`, the agent calls `onChatRecovery` before it retries. Return `{ continue: false }` from it to end the turn with the error.
+
+## A message sent while a turn runs
+
+A message that arrives while a turn runs is stored when its own turn starts. The transcript reads question, reply, question, reply. Every tab still sees the waiting message at once: the message list the agent sends ends with it and names it in `queuedMessageIds`. Code that read the waiting message from `this.messages` during the running turn does not find it there until its own turn starts.
+
+A message that is queued behind a streaming reply at the moment you deploy the upgrade from 0.12 is stored but not answered, so it stays in the chat with no reply: send it again if it has none. That is what a redeploy on 0.12 does too, because its queue is in memory. From this release on, a queued message survives a redeploy.
+
+The other rules for waiting work:
+
+- Waiting messages are dropped only by a clear. A message that was cancelled or superseded stays so across a restart.
+- A stop also drops the auto-continuations that wait behind the stopped reply.
+- An `aborted` result carries `reason: "stopped"` or `reason: "interrupted"`.
+- A tab that asks to resume right after it answered a client tool is told to wait for the continuation.
+
+## A turn stores its own messages
+
+A turn writes its messages itself. An override of `persistMessages()` does not see those writes. To change what is stored, use [`sanitizeMessageForPersistence()`](/agents/agent-class/communication-channels/chat/chat-agents/#sanitizemessageforpersistence). To act after a reply is stored, use [`onChatResponse`](/agents/agent-class/communication-channels/chat/chat-agents/#onchatresponse).
+
+<TypeScriptExample>
+
+```ts
+import { AIChatAgent } from "@cloudflare/ai-chat";
+import type { ChatResponseResult } from "@cloudflare/ai-chat";
+import type { UIMessage } from "ai";
+
+export class ChatAgent extends AIChatAgent<Env> {
+	// Change what is stored for each message of a turn.
+	protected sanitizeMessageForPersistence(message: UIMessage): UIMessage {
+		return {
+			...message,
+			parts: message.parts.filter((part) => part.type !== "reasoning"),
+		};
+	}
+
+	// Act once the reply is stored.
+	protected async onChatResponse(result: ChatResponseResult) {
+		console.log("Reply stored", result.requestId, result.status);
+	}
+}
+```
+
+</TypeScriptExample>
+
+## Tool calls left pending
+
+Before each turn, tool calls and approvals that an earlier reply left pending are failed, and the agent publishes `chat:transcript:repaired`. This fixes a conversation that could not go on:
+
+- A reply waits on a client tool, and the user sends a new message without answering. The call is stored as `output-error` with the text "The conversation moved on before this tool call was answered", and the new message is answered. In 0.12 the call stayed `input-available`, and the new message's turn ended in an error with no reply.
+- A reply waits on an approval, and the user sends a new message. The call is stored as `output-error` with the text "The conversation moved on before this tool call was approved", and the model is sent the call with that result. In 0.12 the call stayed `approval-requested` and was left out of the model request.
+
+A UI that shows a pending tool call should handle the call turning into `output-error` when the user moves on.
+
+While a reply waits on a client tool or an approval, `continueLastTurn()` returns `{ status: "skipped", reason: "awaiting-client" }`.
+
+An approval or a denial that is sent while the reply that asked for it is still streaming is kept when the agent restarts before that reply is stored. In 0.12 it was lost: the call went back to waiting for approval, and the tool never ran.
+
+A repeated tool result for the same call does nothing. An approval that arrives before the call's input is complete keeps the final input.
+
+## Stored messages
+
+- A reply that cannot be stored reaches `onChatResponse` with `status: "error"`.
+- With `maxPersistedMessages`, a tab that still shows messages the limit removed does not bring them back when it sends its next message. In 0.12 the removed messages were stored again and pushed newer ones out. Do not rely on the client to supply history that the limit trimmed.
+
+## A reply that ends in reasoning is kept
+
+A reply that finished with reasoning alone stays in the transcript. If your `onChatMessage` sends `this.messages` to Anthropic, leave a reply's trailing reasoning out of the request yourself.
+
+## A continuation's chunks reach each tab once
+
+After a tool result or an approval, the chunks of the continuation reach each tab once, live. The tab that answered is not also sent a replay of them. A client of your own that waited for that replay should read the live chunks.
+
+## A turn that recovery gives up on reports its end
+
+When recovery gives up on a turn, `onChatResponse` is called once with `status: "error"` and the terminal message, after `onExhausted`. Code that reacts to every ended turn in `onChatResponse` now also runs for these turns.
+
+`onError` is called once per turn for a failure in `onChatMessage`.
+
+## How a request ends for a tab
+
+A request whose `onChatMessage` returns no response ends with `outcome: "skipped"`.
+
+A clear ends requests as it did in 0.12: a reply that is streaming ends with `outcome: "aborted"` and nothing of it is kept, and a request that is waiting behind it ends with `outcome: "skipped"`.
+
+## A continued reply ends its request in a user message
+
+While `onChatMessage` runs to continue a reply that was cut off mid-stream, `this.messages` ends in one user message, with the ID `cf_continue_checkpoint`, that asks the model to carry on. This stops OpenAI and Workers AI models from starting the reply again. The message is never stored and never sent to a tab.
+
+If your `onChatMessage` builds its request from something other than `this.messages`, end a continuation's request in a user message yourself.
+
+## A recovered reply that waits on a client
+
+A recovered reply that waits on a client tool or an approval ends its recovery at once, with the event `chat:recovery:skipped` and the reason `awaiting_client_interaction`. The answer from the client then starts an ordinary continuation.
+
+## Agent tools
+
+An `AIChatAgent` that runs as an agent tool runs as its chat turn, which is one durable run. A reset of the child resumes the run, and a cancel ends it at once. Runs that were in flight across the upgrade carry on.
+
+Progress and milestone frames from a sub-agent's `reportProgress` reach the parent's clients live, with the default delivery and with `eventDelivery: "terminal"`. A detached run that makes no progress ends `interrupted`.
+
+## A WebSocket client of your own
+
+`useAgentChat` handles what follows. Read this section only if you wrote your own client for the chat protocol.
+
+- A tab that reconnects learns how a request ended by naming the request in `requestIds` of its resume request. A tab that names several is sent the end of each one that ended. A tab that names none is told of the newest end only when it was an error.
+- A client that reconnects after a reply ended in an error is sent the stored messages, which hold the partial reply, and then the error. The chunks of the reply are not replayed.
+- When a recovered reply waits on a client tool or an approval, tabs are sent `cf_agent_chat_recovering` off before `cf_agent_message_updated`.
+- When `onChatRecovery` declines to recover a stalled stream, tabs are sent `cf_agent_chat_recovering` on and then off.
+
+## `agents/chat` exports less
+
+`agents/chat` is the entry that `@cloudflare/ai-chat` and `@cloudflare/think` build on. It no longer exports the internals that their earlier versions used. Code that imports one of those names from `agents/chat` fails at bundle time with a missing export.
+
+Remove the import, or use the hook or option on `AIChatAgent` or Think that does the same job. The [upgrade notes in the Agents SDK repository](https://github.com/cloudflare/agents/blob/main/docs/agents/chat-agents.md#upgrading-from-cloudflareai-chat-012) list the removed names.
+
+## The current AI SDK 7.x releases
+
+`AIChatAgent` and the React hooks pass their test suites on `ai` 7.0.188 and `@ai-sdk/react` 4.0.193, the newest releases when this was measured.
+
+## What the upgrade costs
+
+An agent's first start after the upgrade carries the previous release's rows over once.
+
+An agent that holds many finished agent-tool runs takes longer at that first start, once. In our runs an `AIChatAgent` with 200 finished runs answered its first request after the upgrade in under 2 seconds; with 50,000 small runs, in 3 to 9 seconds; with 50,000 runs that each kept about 4 KiB of output (237 MB stored in all), in 10 to 20 seconds. Every run was carried. That start also takes longer when runs were still running at the upgrade: an agent upgraded while 150 runs were running answered its first request in 11 to 12 seconds.
+
+Afterwards the agent's storage is what an agent created on this release has, except that three of the previous release's tables stay, empty: `cf_agents_runs`, `cf_agents_fibers` and `cf_agents_facet_runs`. In a sub-agent, more of the previous release's tables stay.
+
+## Rolling back
+
+Rolling back to the previous release (`agents` 0.34, `@cloudflare/ai-chat` 0.12, `@cloudflare/think` 0.24) after this one has run is not supported.
+
