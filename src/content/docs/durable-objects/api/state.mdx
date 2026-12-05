@@ -299,7 +299,9 @@ If no parameter or a parameter of `0` is provided and a timeout has been previou
 
 ### `abort`
 
-Calling `abort` immediately resets a Durable Object. The runtime logs a JavaScript `Error` with the message passed to `abort`. Application code cannot catch this error.
+Calling `abort` immediately resets a Durable Object. The runtime logs a JavaScript `Error` with the message passed to `abort`. Code running in the Durable Object cannot catch this error.
+
+Callers with requests in progress, including the caller of the method that invoked `abort`, receive an `Error` with the same message and can catch it. After the error, the stub that received it is broken. To send more requests, [create a new stub](/durable-objects/best-practices/error-handling/).
 
 By default, an alarm interrupted by `abort` retries after the Durable Object resets. A Durable Object can run an alarm concurrently with another request, and that request can call `abort` while the alarm is still running.
 
