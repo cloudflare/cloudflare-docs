@@ -1,0 +1,30 @@
+---
+title: Wrangler uploads source maps by default only when observability is enabled
+description: Source maps are uploaded by default for Workers that enable Workers Observability
+products:
+  - workers
+  - cf
+date: 2026-12-01
+---
+
+import { WranglerConfig } from "~/components";
+
+From Wrangler 4.171.0, [`wrangler deploy`](/workers/wrangler/commands/general/#deploy), [`wrangler versions upload`](/workers/wrangler/commands/general/#versions-upload), and [`wrangler preview`](/workers/wrangler/commands/workers/#preview) upload [source maps](/workers/observability/source-maps/) by default only when your Worker enables [`observability`](/workers/wrangler/configuration/#observability), including only logs, traces, or [Workers Issues](/workers/observability/issues/). Wrangler 4.150.0 to 4.170.0 uploaded them by default for every Worker.
+
+With the [Cloudflare Vite plugin](/workers/vite-plugin/) 1.71.0 or later, Worker builds generate source maps by default only when the Worker enables `observability`, so [`cf deploy`](/cf/) uploads them in the same cases.
+
+Workers that enable observability still get stack traces with original file names and line numbers without any other configuration.
+
+To upload source maps for a Worker that does not enable observability, for example to read remapped stack traces in [real-time logs](/workers/observability/logs/real-time-logs/) or [Tail Workers](/workers/observability/logs/tail-workers/), set `upload_source_maps` to `true`:
+
+<WranglerConfig>
+
+```jsonc
+{
+	"upload_source_maps": true
+}
+```
+
+</WranglerConfig>
+
+With `cf` or the Cloudflare Vite plugin, set `build.sourcemap` to `true` for your Worker's Vite environment instead. Refer to [Frameworks and custom builds](/workers/observability/source-maps/#frameworks-and-custom-builds).
