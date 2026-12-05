@@ -6,7 +6,12 @@ products:
   - cloudflare-for-platforms
 ---
 
-import { WranglerConfig } from "~/components";
+import {
+	CliVariant,
+	CliVariants,
+	PackageManagers,
+	WranglerConfig,
+} from "~/components";
 
 Workers for Platforms lets you deploy front-end applications at scale. By hosting static assets on Cloudflare's global network, you can deliver faster load times worldwide and eliminate the need for external infrastructure. You can also combine these static assets with dynamic logic in Cloudflare Workers, providing a full-stack experience for your customers.
 
@@ -226,13 +231,27 @@ Once this PUT request succeeds, the files are served on the User Worker. Request
 
 ---
 
-## Deploying static assets with Wrangler
+## Deploying static assets with the CLI
 
-If you prefer a CLI-based approach and your platform setup allows direct publishing, you can use Wrangler to deploy both your Worker code and static assets. Wrangler bundles and uploads static assets (from a specified directory) along with your Worker script, so you can manage everything in one place.
+If you prefer a CLI-based approach and your platform setup allows direct publishing, you can use the [Cloudflare CLI (`cf`)](/cf/) or Wrangler to deploy both your Worker code and static assets. Both CLIs bundle and upload static assets along with your Worker script, so you can manage everything in one place.
 
-Create or update your [Wrangler configuration file](/workers/wrangler/configuration/) to specify where Wrangler should look for static files:
+Create or update your Worker configuration file ([`cloudflare.config.ts`](/cf/projects/cloudflare-config/) or your [Wrangler configuration file](/workers/wrangler/configuration/)) to configure static assets:
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "my-static-site",
+		entrypoint,
+		compatibilityDate: "$today",
+		env: {
+			ASSETS: bindings.assets(),
+		},
+	},
+});`}
+>
 
 ```jsonc
 {
@@ -250,12 +269,12 @@ Create or update your [Wrangler configuration file](/workers/wrangler/configurat
 
 </WranglerConfig>
 
-- `directory`: The local folder containing your static files (for example, `./public`).
-- `binding`: The binding name used to reference these assets within your Worker code.
+- `directory` (Wrangler): The local folder containing your static files (for example, `./public`). `cloudflare.config.ts` does not have an `assets.directory` field. In Vite projects (including projects created with `cf init`), static assets come from Vite's client build, which includes the `public/` directory by default.
+- `binding` (Wrangler) / `env.ASSETS` (`cloudflare.config.ts`): The binding name used to reference these assets within your Worker code.
 
 ### 1. Organize your files
 
-Place your static files (HTML, CSS, images, etc.) in the specified directory (in this example, `./public`). Wrangler will detect and bundle these files when you publish your Worker.
+Place your static files (HTML, CSS, images, etc.) in the specified directory (in this example, `./public`). The CLI will detect and bundle these files when you publish your Worker.
 
 If you need to reference these files in your Worker script to serve them dynamically, you can use the `ASSETS` binding like this:
 
@@ -269,10 +288,37 @@ export default {
 
 ### 2. Deploy the User Worker with the static assets
 
+<CliVariants>
+<CliVariant cli="wrangler">
+
 Run Wrangler to publish both your Worker code and the static assets:
 
-```bash
-npx wrangler deploy --name <USER_WORKER_NAME> --dispatch-namespace <NAMESPACE_NAME>
-```
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="deploy --name <USER_WORKER_NAME> --dispatch-namespace <NAMESPACE_NAME>"
+/>
 
 Wrangler will automatically detect your static files, bundle them, and upload them to Cloudflare along with your Worker code.
+
+</CliVariant>
+<CliVariant cli="cf">
+
+Run `cf deploy` with `--dispatch-namespace` to build and upload both your Worker code and static assets:
+
+```sh
+cf deploy --dispatch-namespace <NAMESPACE_NAME>
+```
+
+`cf deploy` names the user Worker after `worker.name` in `cloudflare.config.ts`.
+
+For an assets-only static site with no Worker entrypoint (where `cloudflare.config.ts` omits `entrypoint`, or no `cloudflare.config.ts` exists), pass the built directory directly:
+
+```sh
+cf deploy ./public --dispatch-namespace <NAMESPACE_NAME>
+```
+
+When `cloudflare.config.ts` is omitted, `cf` names the user Worker after `name` in `package.json`, or after the project directory. If `cloudflare.config.ts` configures `entrypoint`, omit the directory argument so `cf` builds both the Worker and its static assets. For more information, refer to [Deploy a static assets directory](/cf/projects/#deploy-a-static-assets-directory).
+
+</CliVariant>
+</CliVariants>
