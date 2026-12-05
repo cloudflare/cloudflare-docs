@@ -341,7 +341,7 @@ These methods are all accessed via [`crypto.subtle`](https://developer.mozilla.o
 
 
 
-* <code>deriveBits(algorithm, baseKey, length)</code> : Promise\<ArrayBuffer>
+* <code>deriveBits(algorithm, baseKey, length?)</code> : Promise\<ArrayBuffer>
 
   * Returns a Promise that fulfills with a newly generated buffer of pseudo-random bits derived from the base key and specific algorithm given as parameters. It returns a Promise which will be fulfilled with an `ArrayBuffer` containing the derived bits. This method is very similar to `deriveKey()`, except that `deriveKey()` returns a `CryptoKey` object rather than an `ArrayBuffer`. Essentially, `deriveKey()` is composed of `deriveBits()` followed by `importKey()`.
 
@@ -357,9 +357,9 @@ These methods are all accessed via [`crypto.subtle`](https://developer.mozilla.o
 
 * <code>baseKey</code>CryptoKey
 
-* <code>length</code>int
+* <code>length?</code> number | null
 
-  * Length of the bit string to derive.
+  * Number of bits to derive. Whether `length` is optional depends on the algorithm. For `ECDH` and `X25519`, omit `length` or pass `null` to derive the full shared secret. For `HKDF` and `PBKDF2`, provide an explicit bit length. `HKDF` and `PBKDF2` reject if you omit `length` or pass `null`.
 
 
 
