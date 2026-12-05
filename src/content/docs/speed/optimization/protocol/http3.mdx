@@ -51,3 +51,9 @@ To enable **HTTP/3** in the dashboard:
 To enable **HTTP/3** with the API, send a [`PATCH`](/api/resources/zones/subresources/settings/methods/edit/) request with `http3` as the setting name in the URI path, and the `value` parameter set to `"on"`.
 
 </TabItem> </Tabs>
+
+:::note
+
+The zone-level **HTTP/3** setting does not apply to [R2 public bucket endpoints](/r2/buckets/public-buckets/#http3-support): custom domains connected directly to R2 buckets and `r2.dev` public development URLs.
+
+:::

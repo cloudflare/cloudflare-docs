@@ -147,3 +147,16 @@ To disable public access for your bucket:
 2. On the bucket page, select **Settings**.
 3. Under **Public Development URL**, select **Disable**.
 4. In **Disallow Public Access?**, type `disallow` to confirm and select **Disallow**.
+
+## HTTP/3 support
+
+Custom domains connected directly to R2 buckets and `r2.dev` public development URLs do not support [HTTP/3](/speed/optimization/protocol/http3/).
+
+R2 uses its own connection settings at the Cloudflare edge. Turning on HTTP/3 for your zone does not override those settings. Other eligible hostnames in your zone can still use HTTP/3.
+
+- **Custom domains:** Cloudflare turns on HTTP/2 by default when you connect a custom domain to a bucket. If HTTP/2 is off, the domain uses HTTP/1.1.
+- **Public development URLs (`r2.dev`):** These URLs use HTTP/1.1 only.
+
+Cloudflare does not advertise HTTP/3 in `Alt-Svc` response headers for these endpoints. Cloudflare also omits `h3` from the DNS `HTTPS` records it generates for R2 custom domains.
+
+Clients that require HTTP/3 (for example, `curl --http3-only`) fail during the QUIC handshake without receiving an HTTP response.
