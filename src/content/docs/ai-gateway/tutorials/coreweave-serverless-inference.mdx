@@ -1,0 +1,44 @@
+---
+pcx_content_type: tutorial
+difficulty: Beginner
+tags:
+  - AI
+title: Connect CoreWeave Serverless Inference to AI Gateway
+description: Register CoreWeave as an account-specific custom provider and send a chat completion through AI Gateway with the OpenAI Python SDK.
+products:
+  - ai-gateway
+---
+
+You can route requests to [CoreWeave Serverless Inference](https://docs.coreweave.com/products/inference/serverless/api-reference) through AI Gateway by registering a [custom provider](/ai-gateway/configuration/custom-providers/) in your Cloudflare account. You need an [authenticated gateway](/ai-gateway/configuration/authentication/) and a CoreWeave Forge API key with inference credits.
+
+## Register the custom provider
+
+In the Cloudflare dashboard, [create a custom provider](/ai-gateway/configuration/custom-providers/#create-a-custom-provider) named `CoreWeave` with the slug `coreweave` and the base URL `https://api.inference.wandb.ai`. Enable the provider. The gateway appends the request path to this host, so the SDK example below includes `/v1` in the request path.
+
+## Send a chat completion
+
+Install the `openai` Python package. Set `CLOUDFLARE_ACCOUNT_ID` and `GATEWAY_ID` to your account and gateway IDs, `CF_AIG_TOKEN` to your gateway token, and `COREWEAVE_INFERENCE_API_KEY` to your Forge API key.
+
+```python title="Send a request through your gateway"
+import os
+
+from openai import OpenAI
+
+account_id = os.environ["CLOUDFLARE_ACCOUNT_ID"]
+gateway_id = os.environ["GATEWAY_ID"]
+client = OpenAI(
+    api_key=os.environ["COREWEAVE_INFERENCE_API_KEY"],
+    base_url=f"https://gateway.ai.cloudflare.com/v1/{account_id}/{gateway_id}/custom-coreweave/v1",
+    default_headers={
+        "cf-aig-authorization": f"Bearer {os.environ['CF_AIG_TOKEN']}",
+    },
+)
+
+response = client.chat.completions.create(
+    model="meta-llama/Llama-3.1-8B-Instruct",
+    messages=[{"role": "user", "content": "Hello!"}],
+)
+print(response.choices[0].message.content)
+```
+
+The custom provider slug selects the upstream in the gateway URL. The `model` field takes the original [CoreWeave model ID](https://docs.coreweave.com/products/inference/serverless/models). To inspect the request, open your gateway's [logs](/ai-gateway/observability/logging/).
