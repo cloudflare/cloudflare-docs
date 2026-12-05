@@ -133,7 +133,7 @@ Refer to [Post-quantum cryptography](/ssl/post-quantum-cryptography/) to learn m
 
 ## FIPS compliance
 
-By default, TLS decryption can use both TLS version 1.2 and 1.3. However, some environments such as FedRAMP may require cipher suites and TLS versions compliant with FIPS 140-3. FIPS compliance supports both TLS version 1.2 and 1.3, and restricts Gateway to FIPS-compliant [cipher suites](#cipher-suites) and [key agreements](#key-agreements). [Post-quantum key agreement](#post-quantum-support) remains available over TLS 1.3 when FIPS compliance is turned on.
+By default, TLS decryption can use both TLS version 1.2 and 1.3. However, some environments such as FedRAMP may require cipher suites and TLS versions compliant with FIPS 140-3. FIPS compliance supports both TLS version 1.2 and 1.3, and restricts Gateway to [FIPS-compliant cipher suites](#cipher-suites). [Post-quantum key agreement](#post-quantum-support) remains available over TLS 1.3 when FIPS compliance is turned on.
 
 ### Enable FIPS compliance
 
@@ -196,19 +196,3 @@ The following table lists the default cipher suites Gateway uses for TLS decrypt
 | AES256-SHA                    | TLS_RSA_WITH_AES_256_CBC_SHA            | ❌             |
 
 For more information on cipher suites, refer to [Cipher suites](/ssl/edge-certificates/additional-options/cipher-suites/).
-
-## Key agreements
-
-A key agreement, also called a key exchange, is the algorithm a client and server use to establish a shared secret during the TLS handshake. In TLS 1.3, [post-quantum](#post-quantum-support) protection comes from the key agreement rather than the cipher suite.
-
-The following table lists the key agreements Gateway uses for TLS decryption.
-
-| Key agreement  | Post-quantum | FIPS-compliant |
-| -------------- | ------------ | -------------- |
-| X25519MLKEM768 | ✅           | ✅             |
-| X25519         | ❌           | ❌             |
-| P-256          | ❌           | ✅             |
-| P-384          | ❌           | ✅             |
-| P-521          | ❌           | ✅             |
-
-For more information on post-quantum key agreements, refer to [Hybrid key agreement](/ssl/post-quantum-cryptography/#hybrid-key-agreement).
