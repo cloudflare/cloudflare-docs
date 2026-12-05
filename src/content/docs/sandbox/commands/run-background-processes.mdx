@@ -286,7 +286,11 @@ For a process that runs until the container stops, such as a development server 
    ];
 
    export default {
-   	async fetch(request: Request, env: Env): Promise<Response> {
+   	async fetch(
+   		request: Request,
+   		_env: Env,
+   		ctx: ExecutionContext,
+   	): Promise<Response> {
    		const url = new URL(request.url);
    		const match = /^\/processes\/([a-z0-9-]{1,63})(\/logs)?$/.exec(
    			url.pathname,
@@ -297,7 +301,7 @@ For a process that runs until the container stops, such as a development server 
    		}
 
    		const [, id, logs] = match;
-   		const sandbox = env.MY_CONTAINER.getByName("sandbox");
+   		const sandbox = ctx.exports.MyContainer.getByName("sandbox");
 
    		if (logs) {
    			const stream =
@@ -334,9 +338,14 @@ For a process that runs until the container stops, such as a development server 
 
 8. Deploy your Worker:
 
-   <PackageManagers type="exec" pkg="wrangler" args="deploy" />
+   <PackageManagers
+   	type="exec"
+   	pkg="wrangler"
+   	args="deploy"
+   	cfCommand="cf deploy"
+   />
 
-9. Start a process named `ticker`, then check it. Replace the example hostname with the `workers.dev` URL that Wrangler prints:
+9. Start a process named `ticker`, then check it. Replace the example hostname with the `workers.dev` URL printed by the deploy command:
 
    ```sh
    curl https://<YOUR_WORKER>.<YOUR_SUBDOMAIN>.workers.dev/processes/ticker --request POST

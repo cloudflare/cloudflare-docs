@@ -11,7 +11,7 @@ head:
     content: "Configure preview URLs on a custom domain (Sandbox SDK 0.x)"
 ---
 
-import { WranglerConfig, Render } from "~/components";
+import { PackageManagers, WranglerConfig, Render } from "~/components";
 
 <Render file="sdk-0x-note" product="sandbox" params={{ href: "/sandbox/previews/serve-previews-on-their-own-hostnames/", title: "Serve previews on their own hostnames" }} />
 
@@ -41,7 +41,7 @@ You have three options:
 
 - Active Cloudflare zone with a domain
 - Worker that uses `exposePort()`
-- [Wrangler CLI](/workers/wrangler/install-and-update/) installed
+- [Cloudflare CLI (`cf`)](/cf/) or [Wrangler CLI](/workers/wrangler/install-and-update/) installed
 - Sandbox app already [deployable](/sandbox/sdk/guides/deploy/) (Worker + image)
 
 ## Setup
@@ -59,9 +59,26 @@ This routes all subdomains through Cloudflare's proxy. The IP address `192.0.2.0
 
 ### Configure Worker routes
 
-Add a wildcard route to your Wrangler configuration:
+Add a wildcard route to your Worker configuration:
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { defineConfig, triggers } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "my-sandbox-app",
+		entrypoint,
+		compatibilityDate: "$today",
+		triggers: [
+			triggers.fetch({
+				pattern: "*.yourdomain.com/*",
+				zone: "yourdomain.com",
+			}),
+		],
+	},
+});`}
+>
 ```jsonc
 {
 	"$schema": "./node_modules/wrangler/config-schema.json",
@@ -85,9 +102,12 @@ Replace `yourdomain.com` with your actual domain. This routes all subdomain requ
 
 Redeploy the Worker so the route configuration takes effect:
 
-```sh
-npx wrangler deploy
-```
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="deploy"
+	cfCommand="cf deploy"
+/>
 
 If this deploy also changes your sandbox image or package, follow [Deploy a Sandbox application](/sandbox/sdk/guides/deploy/) for rollout and package/image pairing. For route-only changes you can still use a normal deploy. Use `--containers-rollout=none` only when you intentionally skip container image and instance updates.
 
