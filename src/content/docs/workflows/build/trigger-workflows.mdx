@@ -114,7 +114,17 @@ This also applies to a Workflow with a [concurrency limit](/workflows/build/conc
 
 Use the latest Wrangler release when configuring Workflow schedules. If your local Wrangler schema does not recognize `schedules` yet, update Wrangler before deploying.
 
-The following example shows how you can manage Workflows from within a Worker, including:
+#### Update, remove, and inspect schedules
+
+The `schedules` list is part of the Workflow's configuration, and each update replaces the complete list. A `PUT` request to the [Create/modify Workflow](/api/resources/workflows/methods/update/) API, or a Worker script update, that omits `schedules` or sets `"schedules": []` removes all existing schedules. To keep a schedule, include it in every update.
+
+To see which schedules are configured, use [Get Workflow details](/api/resources/workflows/methods/get/). Each entry in `schedules` has a `cron` expression and the time of the `next_instance`. A missing or empty `schedules` field means no schedules are configured. You can also view, add, and remove schedules on the **Settings** page for your Workflow in the Cloudflare dashboard.
+
+Workflow schedules are separate from Worker [Cron Triggers](/workers/configuration/cron-triggers/) (`triggers.crons`).
+
+### Create and get instances from a Worker
+
+This example shows how you can manage Workflows from within a Worker, including:
 
 - Retrieving the status of an existing Workflow instance by its ID
 - Creating (triggering) a new Workflow instance
@@ -419,6 +429,14 @@ export class ParentWorkflow extends WorkflowEntrypoint<Env, Params> {
 </TypeScriptExample>
 
 If the child Workflow fails to start, the step will fail and be retried according to your retry configuration. Once the child instance is successfully created, it runs independently from the parent.
+
+### Deployments and versions
+
+- **Workflow ID**: A Workflow's ID persists across all deployments of your Worker.
+- **Code that new instances run**: New instances of a Workflow always run the currently deployed Worker code. After you deploy a Worker version to 100% of traffic, every new instance runs that version.
+- **Version of a running instance**: To check which Worker version an instance runs, add a [version metadata binding](/workers/runtime-apis/bindings/version-metadata/) to your Worker and log `this.env.CF_VERSION_METADATA.id` from your Workflow.
+
+For more information on how versions and deployments work, refer to [Versions and deployments](/workers/versions-and-deployments/).
 
 ## REST API (HTTP)
 
