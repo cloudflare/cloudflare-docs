@@ -1,0 +1,102 @@
+---
+title: Run an AI SDK agent loop as a capability with ThinkHarness
+description: ThinkHarness is an experimental Agents SDK harness that runs an AI SDK agent loop on a plain Durable Object, with many sessions, durable submissions, tool approvals, and Code Mode.
+products:
+  - agents
+date: 2026-12-04
+---
+
+import { TypeScriptExample } from "~/components";
+
+`ThinkHarness` from `agents/harness/think` runs an agent loop built on the [AI SDK](https://ai-sdk.dev/) as a capability of the Agents SDK [Lifecycle](/agents/runtime/lifecycle/). You install it on a plain Durable Object with `lifecycle.use()`, the same way as the [Pi harness](/agents/harnesses/pi/), and it has the same shape: `harness.prompt()`, `harness.sessions`, and `harness.session(id)`.
+
+`ThinkHarness` is experimental. Its API may change in any release.
+
+## What the harness stores
+
+The harness owns its storage, so you install only the harness:
+
+- **Transcripts.** Each session's transcript is kept as AI SDK `UIMessage`s, in the tables that the [`Sessions`](/agents/runtime/capabilities/sessions/) capability uses.
+- **Streaming output.** The output of a model call is kept while it streams, in the tables that the [`Streams`](/agents/runtime/capabilities/streams/) capability uses.
+- **Operations.** Each submission is a run of a [`Tasks`](/agents/runtime/capabilities/tasks/) instance that the harness installs with itself. A session's operations run one at a time, in the order they were submitted.
+
+## What you can do with it
+
+- **Many sessions in one object.** `harness.sessions` has `create()`, `fork(from)`, and `list()`. A fork copies the source session's active path.
+- **Submit now, read the answer later.** `session.submit()` stores the input before the model runs and returns a receipt. The same `operationId` twice returns the same receipt. `session.wait()` resolves when the operation settles, and `session.prompt()` does both.
+- **Approvals and client tools.** A tool call that needs approval, or that a client runs, settles the operation. Submitting the answer continues the turn.
+- **Code Mode.** `codemode()` from `agents/harness/think/extensions` gives the model one `code` tool. The model writes a script, and your other server tools become functions that the script calls, each with its tool hooks and approvals.
+- **Hooks.** `beforeTurn`, `beforeToolCall`, `afterToolCall`, `onStepFinish`, `onChunk`, `onTurnEnd`, `onError`, `classifyError`, and `onRecovery`.
+- **Chat clients.** `ThinkChat` serves one session to the `useAgentChat` React hook over [`WebSockets`](/agents/runtime/capabilities/websockets/).
+
+## Example
+
+This Durable Object answers a prompt over HTTP and serves the same session to `useAgentChat`:
+
+<TypeScriptExample filename="src/index.ts">
+
+```ts
+import { DurableObject } from "cloudflare:workers";
+import { tool } from "ai";
+import { z } from "zod";
+import { routeAgentRequest } from "agents";
+import { ThinkChat, ThinkHarness } from "agents/harness/think";
+import { Lifecycle } from "agents/lifecycle";
+import { createAI } from "agents/models/ai-sdk";
+import { WebSockets } from "agents/websockets";
+
+export class Assistant extends DurableObject<Env> {
+	readonly ai = createAI({ binding: this.env.AI });
+
+	readonly harness = new ThinkHarness({
+		model: this.ai("@cf/deepseek-ai/deepseek-v4.1-flash-1017"),
+		system: "You are a helpful assistant.",
+		tools: {
+			weather: {
+				...tool({
+					description: "Get the weather for a city",
+					inputSchema: z.object({ city: z.string() }),
+					execute: async ({ city }) => `Sunny in ${city}`,
+				}),
+				// Safe to run again if an eviction cuts a call short.
+				recovery: "rerun",
+			},
+		},
+	});
+
+	// Serves the root session to useAgentChat over WebSockets.
+	readonly webSockets = new WebSockets();
+	readonly chat = new ThinkChat({
+		harness: this.harness,
+		webSockets: this.webSockets,
+	});
+
+	readonly lifecycle = Lifecycle.install(this)
+		.use(this.harness)
+		.use(this.webSockets)
+		.use(this.chat);
+
+	async onRequest(request: Request): Promise<Response> {
+		const { prompt } = await request.json<{ prompt: string }>();
+		const result = await this.harness.prompt(prompt);
+		return Response.json(
+			result.status === "done"
+				? { text: result.text }
+				: { reason: result.reason },
+		);
+	}
+}
+
+export default {
+	async fetch(request: Request, env: Env): Promise<Response> {
+		return (
+			(await routeAgentRequest(request, env)) ??
+			new Response("Not found", { status: 404 })
+		);
+	},
+} satisfies ExportedHandler<Env>;
+```
+
+</TypeScriptExample>
+
+For the full reference, refer to [Think harness](/agents/harnesses/think-harness/).
