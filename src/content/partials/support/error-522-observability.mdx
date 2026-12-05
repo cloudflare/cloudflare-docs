@@ -10,8 +10,8 @@ Use HTTP request logs to see which requests are failing, and set up a monitor to
   copiedLabel="Now paste into your agent"
   agentIds={["claude", "codex", "cursor", "opencode"]}
   feedback
-  size="base"
-  class="h-auto min-h-10 max-w-full whitespace-normal rounded-md px-10 py-2 text-left ring ring-foreground/50 hover:ring-foreground/75"
+  size="lg"
+  class="h-auto min-h-10 max-w-full whitespace-normal px-10 py-2 text-left [&>span:first-child]:flex-row-reverse"
   prompt={`I'm investigating 522 errors on my website. Use Cloudflare CLI (cf) to help me with two things:
 
 (1) Investigate failing requests using available sampled HTTP request data. If sampling limits the investigation, explain how Log Explorer provides fuller logging for future requests.
