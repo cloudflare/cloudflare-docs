@@ -377,11 +377,14 @@ These methods are all accessed via [`crypto.subtle`](https://developer.mozilla.o
 
 
 
-* <code>format</code>string
+* <code>format</code> string
 
-  * Describes [the format of the key to be imported](https://developer.mozilla.org/en-US/docs/Web/API/SubtleCrypto/importKey#Syntax).
+  * Describes [the format of the key to import](https://developer.mozilla.org/en-US/docs/Web/API/SubtleCrypto/importKey#Syntax): `"jwk"` for a JSON Web Key, or a binary format such as `"raw"`, `"pkcs8"`, or `"spki"`. Supported formats depend on the algorithm and key type.
+  * The [`webcrypto_modern_algorithms` compatibility flag](/workers/configuration/compatibility-flags/#web-crypto-modern-algorithms) also enables `"raw-public"`, `"raw-seed"`, and `"raw-secret"` for supported keys.
 
-* <code>keyData</code>ArrayBuffer
+* <code>keyData</code> BufferSource | JsonWebKey
+
+  * Pass a `JsonWebKey` object directly for `"jwk"`, without encoding it into bytes. For supported binary formats, pass a `BufferSource` (`ArrayBuffer`, `TypedArray`, or `DataView`).
 
 * <code>algorithm</code>object
 
@@ -399,9 +402,9 @@ These methods are all accessed via [`crypto.subtle`](https://developer.mozilla.o
 
 
 
-* <code>exportKey(formatstring, keyCryptoKey)</code> : Promise\<ArrayBuffer>
+* <code>exportKey(format, key)</code> : `Promise<ArrayBuffer | JsonWebKey>`
 
-  * Transform a `CryptoKey` into a portable format, if the `CryptoKey` is `extractable`.
+  * Exports an extractable `CryptoKey` in a portable format. When the key supports JWK export, exporting with `"jwk"` resolves to a `JsonWebKey` object. Exporting to a supported binary format resolves to an `ArrayBuffer`.
 
 
 
@@ -409,9 +412,10 @@ These methods are all accessed via [`crypto.subtle`](https://developer.mozilla.o
 
 
 
-* <code>format</code>string
+* <code>format</code> string
 
-  * Describes the [format in which the key will be exported](https://developer.mozilla.org/en-US/docs/Web/API/SubtleCrypto/exportKey#Syntax).
+  * Describes the [output format of the exported key](https://developer.mozilla.org/en-US/docs/Web/API/SubtleCrypto/exportKey#Syntax): `"jwk"` for a JSON Web Key, or a binary format such as `"raw"`, `"pkcs8"`, or `"spki"`. Supported formats depend on the algorithm and key type.
+  * The [`webcrypto_modern_algorithms` compatibility flag](/workers/configuration/compatibility-flags/#web-crypto-modern-algorithms) also enables `"raw-public"`, `"raw-seed"`, and `"raw-secret"` for supported keys.
 
 * <code>key</code>CryptoKey
 
