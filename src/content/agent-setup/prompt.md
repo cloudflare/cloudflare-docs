@@ -33,6 +33,16 @@ droid plugin install cloudflare@skills
 
 Then instruct the user to restart `droid` (or start a new session) to activate the new plugin.
 
+### Antigravity CLI
+
+Run this command to install both Cloudflare skills and the Cloudflare MCP server in one step. Do not use `npx skills` or `agy mcp add` — the plugin command below handles everything.
+
+```
+agy plugin install cloudflare@antigravity-plugins-partners
+```
+
+Then instruct the user to restart `agy` (or start a new session) and run `/mcp` to authenticate with Cloudflare.
+
 ---
 
 ## Install for other agents
@@ -105,7 +115,7 @@ Install it globally:
 npm install -g cf
 ```
 
-Add this line to the user-level instructions file for your agent, such as `~/.claude/CLAUDE.md` for Claude Code, `~/.codex/AGENTS.md` for Codex, `~/.pi/agent/AGENTS.md` for Pi, or `~/.config/opencode/AGENTS.md` for OpenCode:
+Add this line to the user-level instructions file for your agent, such as `~/.claude/CLAUDE.md` for Claude Code, `~/.codex/AGENTS.md` for Codex, `~/.pi/agent/AGENTS.md` for Pi, `~/.config/opencode/AGENTS.md` for OpenCode, or `~/.gemini/AGENTS.md` for Antigravity CLI:
 
 ```
 When interacting with Cloudflare, use the cf CLI unless the project has a Wrangler configuration file.
@@ -169,6 +179,7 @@ For MCP setup guides and troubleshooting, refer to each agent's official documen
 - GitHub Copilot (VS Code): `https://code.visualstudio.com/docs/copilot/customization/mcp-servers`
 - Vibe: `https://docs.mistral.ai/vibe/code/cli/mcp-servers`
 - Droid: `https://docs.factory.ai/cli/configuration/mcp`
+- Antigravity CLI: `https://antigravity.google/docs/mcp`
 - Skills: `https://github.com/cloudflare/skills`
 - Cloudflare API MCP server (Code Mode): `https://github.com/cloudflare/mcp`
 - Other Cloudflare MCP servers: `https://github.com/cloudflare/mcp-server-cloudflare`
