@@ -9,7 +9,9 @@ import type {
 interface Props {
 	prompt?: string;
 	label?: string;
-	/** Keep the label stable and show copy feedback above the button. */
+	/** Optional next-action label shown after a successful copy. */
+	copiedLabel?: string;
+	/** Show copy feedback above the button; copiedLabel replaces the success tooltip. */
 	feedback?: boolean;
 	/** Agent ids shown in the icon row. */
 	agentIds?: readonly AgentId[];
@@ -25,6 +27,7 @@ interface Props {
 const {
 	prompt = AGENT_SETUP_PROMPT,
 	label = "Copy prompt",
+	copiedLabel,
 	feedback = false,
 	agentIds = ["claude", "cursor", "codex", "opencode"] as const,
 	class: className = "",
@@ -49,13 +52,14 @@ const featuredAgents = AGENTS.filter((a) =>
 ---
 
 <Button
-	class:list={["copy-prompt-btn group/copy cursor-copy", className]}
+	class:list={["copy-prompt-btn group/copy cursor-pointer", className]}
 	variant={variant}
 	size={size}
 	type="button"
 	data-prompt={prompt}
 	data-tooltip={tooltip}
 	data-copy-feedback={feedback || undefined}
+	data-copied-label={copiedLabel}
 >
 	<span
 		class:list={[
@@ -72,6 +76,7 @@ const featuredAgents = AGENTS.filter((a) =>
 					<img
 						src={iconSource(agent.id, "light")}
 						alt=""
+						draggable="false"
 						class:list={[
 							"block dark:hidden",
 							size === "lg" ? "h-5 w-5" : "h-4 w-4",
@@ -82,6 +87,7 @@ const featuredAgents = AGENTS.filter((a) =>
 					<img
 						src={iconSource(agent.id, "dark")}
 						alt=""
+						draggable="false"
 						class:list={[
 							"hidden dark:block",
 							size === "lg" ? "h-5 w-5" : "h-4 w-4",
@@ -92,15 +98,29 @@ const featuredAgents = AGENTS.filter((a) =>
 				</>
 			))}
 		</span>
-		{feedback ? (
+		{feedback && !copiedLabel ? (
 			<span>{label}</span>
 		) : (
-			<>
-				<span class="group-data-[copied=true]/copy:hidden">{label}</span>
-				<span class="hidden group-data-[copied=true]/copy:inline">
-					Prompt copied!
+			<span class:list={{ grid: !!copiedLabel }}>
+				<span
+					class={
+						copiedLabel
+							? "col-start-1 row-start-1 group-data-[copied=true]/copy:invisible"
+							: "group-data-[copied=true]/copy:hidden"
+					}
+				>
+					{label}
 				</span>
-			</>
+				<span
+					class={
+						copiedLabel
+							? "invisible col-start-1 row-start-1 group-data-[copied=true]/copy:visible"
+							: "hidden group-data-[copied=true]/copy:inline"
+					}
+				>
+					{copiedLabel ?? "Prompt copied!"}
+				</span>
+			</span>
 		)}
 	</span>
 	{feedback && <span class="sr-only" role="status" data-copy-prompt-status />}

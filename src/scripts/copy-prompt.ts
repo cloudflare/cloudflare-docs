@@ -26,13 +26,18 @@ export function bindCopyPromptButtons() {
 			const status = button.querySelector<HTMLElement>(
 				"[data-copy-prompt-status]",
 			);
+			const inlineConfirmation = !!button.dataset.copiedLabel;
 			let copying = false;
 			let resetTimer: ReturnType<typeof setTimeout> | undefined;
 
 			const showFeedback = (message: string) => {
 				if (resetTimer) clearTimeout(resetTimer);
 				feedback?.setContent(message);
-				feedback?.show();
+				if (inlineConfirmation && button.dataset.copied === "true") {
+					feedback?.hide();
+				} else {
+					feedback?.show();
+				}
 				if (status) status.textContent = message;
 				resetTimer = setTimeout(
 					() => {
@@ -40,7 +45,7 @@ export function bindCopyPromptButtons() {
 						feedback?.hide();
 						if (status) status.textContent = "";
 					},
-					feedback ? 2000 : 1500,
+					feedback && !inlineConfirmation ? 2000 : 1500,
 				);
 			};
 

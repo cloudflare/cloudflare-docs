@@ -2,15 +2,16 @@ import { Aside, CopyPromptButton, DashButton, Details } from "~/components";
 
 <Aside type="note" title="How to catch this error before your visitors do">
 
-Use HTTP request logs to see which requests are failing. Set up a monitor to alert you when 522 errors spike.
+Use HTTP request logs to see which requests are failing, and set up a monitor to get notified when 522 errors spike.
 
 <div class="not-prose my-4">
 <CopyPromptButton
   label="Copy prompt for your agent"
+  copiedLabel="Now paste into your agent"
   agentIds={["claude", "codex", "cursor", "opencode"]}
   feedback
   size="base"
-  class="h-auto min-h-10 max-w-full whitespace-normal rounded-md py-2 text-left ring ring-foreground/50 hover:ring-foreground/75"
+  class="h-auto min-h-10 max-w-full whitespace-normal rounded-md px-10 py-2 text-left ring ring-foreground/50 hover:ring-foreground/75"
   prompt={`I'm investigating 522 errors on my website. Use Cloudflare CLI (cf) to help me with two things:
 
 (1) Investigate failing requests using available sampled HTTP request data. If sampling limits the investigation, explain how Log Explorer provides fuller logging for future requests.
@@ -21,7 +22,7 @@ First, follow the instructions at https://developers.cloudflare.com/agent-setup/
 />
 </div>
 
-<Details header="Show dashboard instructions">
+<Details header="Show dashboard instructions" plain>
 
 <div class="pt-4">
 <ol class="space-y-6">

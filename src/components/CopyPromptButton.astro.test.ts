@@ -63,3 +63,27 @@ test("renders an agent CTA with a stable label and announced copy feedback", asy
 		expect(icon.getAttribute("decoding")).toBe("sync");
 	}
 });
+
+test("renders an optional next-action label without changing default copy labels", async () => {
+	const container = await AstroContainer.create();
+	const root = parse(
+		await container.renderToString(CopyPromptButton, {
+			props: {
+				label: "Copy prompt for your agent",
+				copiedLabel: "Paste into your agent",
+				feedback: true,
+			},
+		}),
+	);
+	const button = root.querySelector("button")!;
+	expect(button.getAttribute("data-copied-label")).toBe(
+		"Paste into your agent",
+	);
+	expect(button.querySelector(".grid")?.textContent).toContain(
+		"Copy prompt for your agent",
+	);
+	expect(button.querySelector(".grid")?.textContent).toContain(
+		"Paste into your agent",
+	);
+	expect(button.querySelector('[role="status"]')).not.toBeNull();
+});
