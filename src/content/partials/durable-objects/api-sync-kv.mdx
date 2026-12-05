@@ -24,10 +24,9 @@ import {Type, MetaInfo} from "~/components";
 ### `list`
 
 - <code>ctx.storage.kv.list(options <Type text="Object" /> <MetaInfo text="optional" />)</code>: <Type text="Iterable<string, any>" />
-  - Returns all keys and values associated with the current Durable Object in ascending sorted order based on the keys' UTF-8 encodings.
-  - The type of each returned value in the [`Iterable`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Iteration_protocols#the_iterable_protocol) will be whatever was previously written for the corresponding key.
-
-  - Be aware of how much data may be stored in your Durable Object before calling this version of `list` without options because all the data will be loaded into the Durable Object's memory, potentially hitting its [limit](/durable-objects/platform/limits/). If that is a concern, pass options to `list` as documented below.
+  - Returns a cursor-backed [`Iterable`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Iteration_protocols#the_iterable_protocol) over keys and values associated with the current Durable Object in ascending sorted order based on the UTF-8 encoding of each key.
+  - Iterates incrementally, advancing the underlying SQLite cursor and deserializing one `[key, value]` pair per iteration step. The type of each returned value matches the value previously written for the corresponding key.
+  - Calling `ctx.storage.kv.list()` without options does not load all stored data into memory at once. However, materializing the full iterator into memory (for example, with `Array.from()` or `new Map()`) — or calling the asynchronous [`ctx.storage.list()`](#do-kv-async-list) without options — loads all matching entries into memory and can exceed the Durable Object [memory limit](/durable-objects/platform/limits/). To bound the returned entries, pass filtering options such as `prefix`, `start`, `end`, or `limit`.
 
 #### Supported options
 
