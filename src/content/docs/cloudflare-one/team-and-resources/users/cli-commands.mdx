@@ -1,0 +1,63 @@
+---
+pcx_content_type: reference
+title: User CLI commands
+description: Review user risk scores, manage risk behaviors and risk score integrations, and remove user authenticators from the command line using the Cloudflare CLI (cf).
+sidebar:
+  order: 10
+products:
+  - cloudflare-one
+---
+
+import { CfCommand, CfNamespace } from "~/components";
+
+Use [Cloudflare CLI (`cf`)](/cf/) `cf zero-trust risk-scoring` and `cf zero-trust users` commands to review [user risk scores](/cloudflare-one/team-and-resources/users/risk-score/), configure risk behaviors, send risk scores to Okta, and remove a user's passkeys or MFA authenticators from the command line. To get started, install `cf` and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Zero Trust Read** permission (or **Zero Trust Write** to make changes). Commands that return user risk scores, such as `risk-scoring get` and `risk-scoring summary get`, require **Zero Trust: PII Read**.
+
+To list users, review their sessions and last seen identity, or revoke their sessions, use [`cf zero-trust access users`](/cloudflare-one/access-controls/cli-commands/#zero-trust-access-users).
+
+:::note
+`cf zero-trust risk-scoring` and `cf zero-trust users` commands operate on remote Cloudflare resources only (`--local` is not supported).
+
+- Risk behaviors are account-wide settings. `behaviours update` and `behaviours single update` change how Cloudflare One scores every user in your account.
+- To change only a behavior's risk level with `behaviours single update`, pass its current `enabled` value.
+- `cf` does not yet support removing users from seats. Use the dashboard or the API.
+- Pass `-f` (`--force`) to `reset` and `delete` commands to skip the confirmation prompt in scripts, CI, or coding agents.
+
+:::
+
+## `zero-trust risk-scoring`
+
+Get a user's [risk score](/cloudflare-one/team-and-resources/users/risk-score/#user-risk-scoring) and the risk events behind it, or [reset a user's risk score](/cloudflare-one/team-and-resources/users/risk-score/#clear-a-users-risk-score).
+
+<CfCommand command="zero-trust risk-scoring get" headingLevel={3} />
+
+<CfCommand command="zero-trust risk-scoring reset" headingLevel={3} />
+
+## `zero-trust risk-scoring summary`
+
+List the users with a risk score, with their highest risk level and number of risk events.
+
+<CfNamespace namespace="zero-trust risk-scoring summary" headingLevel={3} />
+
+## `zero-trust risk-scoring event-clusters`
+
+List a user's risk events grouped by day and behavior.
+
+<CfNamespace namespace="zero-trust risk-scoring event-clusters" headingLevel={3} />
+
+## `zero-trust risk-scoring behaviours`
+
+Turn [risk behaviors](/cloudflare-one/team-and-resources/users/risk-score/#manage-risk-behaviors) on or off and change their risk levels. Behavior IDs, such as `imp_travel` or `high_dlp`, are the keys of the `behaviors` object in the output of `behaviours get`.
+
+<CfNamespace namespace="zero-trust risk-scoring behaviours" headingLevel={3} />
+
+## `zero-trust risk-scoring integrations`
+
+Create and manage integrations that [send risk scores to Okta](/cloudflare-one/team-and-resources/users/risk-score/#send-risk-score-to-okta).
+
+<CfNamespace namespace="zero-trust risk-scoring integrations" headingLevel={3} />
+
+## `zero-trust users`
+
+Remove a user's registered [passkeys](/cloudflare-one/integrations/identity-providers/passkeys/#remove-a-users-passkey) and [independent MFA](/cloudflare-one/access-controls/access-settings/independent-mfa/) authenticators. These commands require **Access: Users Write**. To find authenticator IDs, run `cf zero-trust access users last-seen-identity get <USER_ID>` and review the `passkeys` and `mfa_authenticators` arrays.
+
+<CfNamespace namespace="zero-trust users" headingLevel={3} />
