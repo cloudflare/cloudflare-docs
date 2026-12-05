@@ -58,7 +58,7 @@ const featuredAgents = AGENTS.filter((a) =>
 	type="button"
 	data-prompt={prompt}
 	data-tooltip={tooltip}
-	data-copy-feedback={feedback || undefined}
+	data-copy-feedback={feedback ? "true" : undefined}
 	data-copied-label={copiedLabel}
 >
 	<span

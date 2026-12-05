@@ -52,7 +52,7 @@ test("renders an agent CTA with a stable label and announced copy feedback", asy
 	const button = root.querySelector("button")!;
 
 	expect(button.textContent.trim()).toBe(label);
-	expect(button.hasAttribute("data-copy-feedback")).toBe(true);
+	expect(button.getAttribute("data-copy-feedback")).toBe("true");
 	expect(button.querySelector('[role="status"]')).not.toBeNull();
 	const icons = button.querySelectorAll("img");
 	expect(icons).toHaveLength(8);
