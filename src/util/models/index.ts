@@ -10,3 +10,4 @@ export * from "./model-resolver";
 export * from "./facets";
 export * from "./model-promotions";
 export * from "./model-providers";
+export * from "./model-duplicates";
