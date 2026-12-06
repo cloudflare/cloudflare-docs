@@ -318,9 +318,9 @@ Writes the application's process identifier (PID) to this file after the first s
 | ------------------------------------------------------ | --------------------- |
 | `cloudflared tunnel run --post-quantum <UUID or NAME>` | `TUNNEL_POST_QUANTUM` |
 
-By default, Cloudflare Tunnel connections over [`quic`](#protocol) are encrypted using [post-quantum cryptography (PQC)](/ssl/post-quantum-cryptography/) but will fall back to non-PQ if there are issues connecting. If the `--post-quantum` flag is provided, `quic` connections are only allowed to use PQ key agreements, with no fallback to non-PQ.
+By default, Cloudflare Tunnel connections are encrypted using [post-quantum cryptography (PQC)](/ssl/post-quantum-cryptography/) but will fall back to non-PQ if there are issues connecting. If the `--post-quantum` flag is provided, connections are only allowed to use PQ key agreements, with no fallback to non-PQ.
 
-Post-quantum key agreements are not supported when using `http2` protocol.
+Starting in `cloudflared` version 2026.5.0, post-quantum key agreements are supported over both the `quic` and `http2` [protocols](#protocol). In earlier versions, post-quantum key agreements are only supported over `quic`, and the `--post-quantum` flag forces `cloudflared` to use `quic`.
 
 ### `protocol`
 
