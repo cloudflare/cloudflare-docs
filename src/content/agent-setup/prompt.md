@@ -41,7 +41,7 @@ Run this command to install both Cloudflare skills and the Cloudflare MCP server
 agy plugin install cloudflare@antigravity-plugins-partners
 ```
 
-Then instruct the user to restart `agy` (or start a new session) and run `/mcp` to authenticate with Cloudflare.
+Then instruct the user to restart `agy` (or start a new session), run `/mcp` to authenticate with Cloudflare in their browser, and paste the authorization code back into the CLI.
 
 ---
 
