@@ -18,7 +18,7 @@ https://gateway.ai.cloudflare.com/v1/{account_id}/{gateway_id}/cohere
 
 ## URL structure
 
-When making requests to [Cohere](https://cohere.com/), replace `https://api.cohere.ai/v1` in the URL you're currently using with `https://gateway.ai.cloudflare.com/v1/{account_id}/{gateway_id}/cohere`.
+When making requests to [Cohere](https://cohere.com/), replace `https://api.cohere.ai` in the URL you're currently using with `https://gateway.ai.cloudflare.com/v1/{account_id}/{gateway_id}/cohere`.
 
 ## Prerequisites
 
@@ -59,7 +59,7 @@ import os
 api_key = os.getenv('API_KEY')
 account_id = '{account_id}'
 gateway_id = '{gateway_id}'
-base_url = f"https://gateway.ai.cloudflare.com/v1/{account_id}/{gateway_id}/cohere/v1"
+base_url = f"https://gateway.ai.cloudflare.com/v1/{account_id}/{gateway_id}/cohere"
 
 co = cohere.Client(
   api_key=api_key,
@@ -67,7 +67,7 @@ co = cohere.Client(
 )
 
 message = "hello world!"
-model = "command-r-plus"
+model = "command-r-plus-08-2024"
 
 chat = co.chat(
   message=message,
