@@ -112,7 +112,7 @@ Create a [POST request](/api/resources/addressing/subresources/prefixes/subresou
 :::caution[Warning: ISP route refresh delays may impact traffic]
 Announcing or withdrawing a prefix means Cloudflare will begin or stop advertising routes, impacting traffic flow to or from that IP range. Changes propagate across Cloudflare's global network almost instantly, typically taking effect within minutes. However, Cloudflare has no control over how quickly ISPs refresh their routes.
 
-Refer to [Safely withdraw a BYOIP prefix](#safely-withdraw-a-byoip-prefix) for more information on how to prevent blackholing during prefix withdrawals.
+Refer to [Withdraw a prefix gracefully](#withdraw-a-prefix-gracefully) for more information on how to prevent blackholing during prefix withdrawals.
 :::
 
 ### Delete an IP prefix
@@ -163,9 +163,13 @@ Cloudflare's internal network enforces local preference for traffic delivery to 
 For example, if you have a CDN zone with a Magic Transit-protected origin that is part of a Cloudflare-advertised `/22` prefix, and you later advertise a more specific `/24` prefix route directly from your network, Cloudflare's servers will continue to route proxied CDN traffic to your Magic Transit network. The traffic will follow configured routes to your tunnel(s). This behavior is specific to Cloudflare services. Traffic from other sources will converge to the direct route as expected by BGP.
 :::
 
-## Safely withdraw a BYOIP prefix
+## Withdraw a prefix gracefully
+
+Graceful Withdrawal keeps traffic flowing after Cloudflare stops advertising your prefix. Some networks keep sending traffic to Cloudflare until their BGP tables converge. Cloudflare keeps the route in its network and delivers this residual traffic to your origin. Cloudflare manages the drain window. You do not configure a timer.
 
 <Render file="magic-transit/safely-withdraw-byoip-prefix" product="networking-services" />
+
+If you use `auto_advertise_withdraw`, refer to [Use the No Advertise community](#use-the-no-advertise-community) to keep the route available for delivery.
 
 ## BGP control to Magic Transit Virtual Network routing table
 
@@ -193,6 +197,24 @@ The Addressing API BGP prefix and the Magic Transit Virtual Network routing tabl
 
 :::note
 When you withdraw a prefix using BGP, you must ensure you withdraw all matching BGP learned prefixes from the Magic Transit Virtual Network routing table. Otherwise, your prefix will not be withdrawn from Cloudflare's global network.
+:::
+
+### Use the No Advertise community
+
+{/* TODO: Replace the placeholder value below with the allocated No Advertise community value before publishing. */}
+
+If you use `auto_advertise_withdraw`, withdrawing the BGP route also removes the route that Cloudflare uses to deliver residual traffic. To withdraw the prefix from the edge and keep the route for delivery, tag the route with the No Advertise community.
+
+1. Keep the BGP route in the Magic Transit Virtual Network routing table.
+2. Add the No Advertise community (`13335:60NNN`) to the route on all BGP sessions.
+3. Cloudflare withdraws the prefix from the edge and keeps the route for delivery.
+
+To announce the prefix again, remove the community from all matching routes.
+
+Cloudflare announces the prefix when at least one exactly matching BGP route does not carry the community. Cloudflare withdraws the prefix when every matching route carries the community or no longer exists. Static routes do not count. Each BGP prefix is evaluated separately. Cloudflare applies the same change cooldown as the Addressing API.
+
+:::note
+The No Advertise community applies only when `auto_advertise_withdraw` is enabled and the prefix has no bindings for other Cloudflare services.
 :::
 
 ### Use communities to set AS prepends on an anycast prefix
