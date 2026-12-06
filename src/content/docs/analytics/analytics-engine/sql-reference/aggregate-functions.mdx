@@ -187,8 +187,10 @@ Example:
 
 ```sql
 -- find the oldest value of <blob1>
-SELECT first_value(blob1) FROM my_dataset ORDER BY timestamp ASC
+SELECT argMin(blob1, timestamp) FROM my_dataset
 ```
+
+`first_value` does not guarantee row order, and you cannot use `ORDER BY timestamp` in an aggregate query unless `timestamp` is selected or grouped. To get a value based on time, use [`argMin`](#argmin) instead.
 
 ## last_value <Badge text="New" variant="tip" size="small" />
 
@@ -203,9 +205,11 @@ last_value(column_name)
 Example:
 
 ```sql
--- find the oldest value of <blob1>
-SELECT last_value(blob1) FROM my_dataset ORDER BY timestamp DESC
+-- find the most recent value of <blob1>
+SELECT argMax(blob1, timestamp) FROM my_dataset
 ```
+
+`last_value` does not guarantee row order, and you cannot use `ORDER BY timestamp` in an aggregate query unless `timestamp` is selected or grouped. To get the most recent value, use [`argMax`](#argmax) instead.
 
 ## topK <Badge text="New" variant="tip" size="small" />
 
