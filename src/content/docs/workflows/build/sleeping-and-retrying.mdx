@@ -192,6 +192,7 @@ export class OrderWorkflow extends WorkflowEntrypoint<Env> {
 			},
 			{
 				rollback: async ({ output }) => {
+					if (output === undefined) return;
 					const { reservationId } = output as { reservationId: string };
 					await releaseInventory(reservationId);
 				},
@@ -218,9 +219,9 @@ Rollback handlers receive:
 
 You can use `rollbackConfig` to control retry behavior for the rollback handler. Throw a `NonRetryableError` from the rollback handler to stop retrying it immediately.
 
-Workflows runs rollback handlers one at a time. If a handler throws a `NonRetryableError` or runs out of retries, Workflows stops the current rollback run. When rollback ends with a handler failure, the instance reports `failed` in `rollback.outcome`.
+Workflows runs rollback handlers one at a time. If a handler throws a `NonRetryableError` or runs out of retries, Workflows stops the current rollback run. When rollback ends with a handler failure, a deployed instance reports `failed` in `rollback.outcome`. Local `wrangler dev` instances omit the `rollback` field from `status()`.
 
-A step still in progress when the Workflow fails is eligible for rollback if it registered a handler. For example, an uncaught rejection from `Promise.all()` can fail the Workflow while another step is still in progress. If Workflows reaches that step's handler and the step has no saved result, the handler receives `output` set to `undefined`.
+A step still in progress when the Workflow fails is eligible for rollback if it registered a handler. For example, an uncaught rejection from `Promise.all()` can fail the Workflow while another step is still in progress. If Workflows reaches that step's handler and the step has no saved result, the handler receives `output` set to `undefined`. If an external operation can succeed before the step saves its result, use a stable operation ID so the handler can find and undo the external change.
 
 ## Catch Workflow errors
 
