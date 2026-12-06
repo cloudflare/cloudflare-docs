@@ -8,11 +8,12 @@ products:
 ---
 
 import {
-	Tabs,
-	TabItem,
-	WranglerConfig,
 	CliVariant,
 	CliVariants,
+	PackageManagers,
+	TabItem,
+	Tabs,
+	WranglerConfig,
 } from "~/components";
 
 This example demonstrates how to access a private S3 bucket that is not exposed to the public internet. In this guide, we will configure a Workers VPC Service for an internal S3-compatible storage service, create a Worker that makes requests to that bucket, and deploy the Worker to validate our changes.
@@ -164,9 +165,25 @@ curl -i https://your-bucket-name.s3.us-west-2.amazonaws.com/test-file.txt
 
 ## 4. Configure your Worker
 
-Update your Wrangler configuration file:
+Update your Worker configuration file:
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.js" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "private-s3-gateway",
+		entrypoint,
+		compatibilityDate: "$today",
+		env: {
+			S3_STORAGE: bindings.vpcService({
+				id: "<YOUR_SERVICE_ID>",
+			}),
+		},
+	},
+});`}
+>
 ```jsonc
 {
 	"$schema": "./node_modules/wrangler/config-schema.json",
@@ -210,9 +227,12 @@ This guide demonstrates how you could access private object storage from your Wo
 
 Now, you can deploy and test your Worker that you have created:
 
-```bash
-npx wrangler deploy
-```
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="deploy"
+	cfCommand="cf deploy"
+/>
 
 ```bash
 # Test GET request

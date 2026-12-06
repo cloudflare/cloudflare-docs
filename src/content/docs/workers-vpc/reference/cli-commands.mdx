@@ -1,0 +1,40 @@
+---
+pcx_content_type: reference
+title: CLI commands
+description: Cloudflare CLI (cf) and Wrangler commands for creating and managing Workers VPC services.
+sidebar:
+  order: 1
+products:
+  - workers-vpc
+---
+
+import {
+	CfNamespace,
+	TabItem,
+	Tabs,
+	WranglerNamespace,
+} from "~/components";
+
+Create, inspect, update, and delete Workers VPC services from the command line using the [Cloudflare CLI (`cf`)](/cf/) or [Wrangler](/workers/wrangler/).
+
+Both CLIs interact with the same Workers VPC API:
+
+- All Workers VPC commands call the remote Cloudflare API and do not run against a local simulation.
+- Updating a service sends a `PUT` request that replaces the entire service configuration. Inspect the current configuration with `get` first (`cf workers-vpc services get <SERVICE_ID>` or `wrangler vpc service get <SERVICE_ID>`) and include every field and TLS setting you want to keep.
+
+<Tabs syncKey="cli">
+<TabItem label="Cloudflare CLI (cf)">
+
+The following [`cf`](/cf/) commands manage Workers VPC services. When creating or updating a service, pass `--host-network-tunnel-id` with `--host-ipv4` or `--host-ipv6`, and pass `--host-resolver-network-tunnel-id` with `--host-hostname`.
+
+<CfNamespace namespace="workers-vpc" />
+
+</TabItem>
+<TabItem label="Wrangler">
+
+The following [Wrangler](/workers/wrangler/) commands manage Workers VPC services.
+
+<WranglerNamespace namespace="vpc" />
+
+</TabItem>
+</Tabs>
