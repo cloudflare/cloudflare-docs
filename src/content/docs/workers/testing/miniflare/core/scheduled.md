@@ -35,11 +35,12 @@ $ curl "http://localhost:8787/cdn-cgi/local/scheduled?cron=*+*+*+*+*"
 
 ## Dispatching Events
 
-When using the API, the `getWorker` function can be used to dispatch
-`scheduled` events to your Worker. This can be used for testing responses. It
-takes optional `scheduledTime` and `cron` parameters, which default to the
-current time and the empty string respectively. It will return a promise which
-resolves to an array containing data returned by all waited promises:
+When using the API, call `mf.getWorker()` and `worker.scheduled()` to dispatch
+`scheduled` events to your Worker. `worker.scheduled()` accepts optional
+`scheduledTime` and `cron` options, which default to the current time and an
+empty string. It returns a promise that resolves to a `{ outcome, noRetry }`
+object with the execution outcome and whether the handler called
+`controller.noRetry()`:
 
 ```js
 import { Miniflare } from "miniflare";
