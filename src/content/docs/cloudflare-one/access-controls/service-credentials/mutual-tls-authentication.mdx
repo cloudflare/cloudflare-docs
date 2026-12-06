@@ -10,7 +10,14 @@ sidebar:
   order: 3
 ---
 
-import { AvailableNotifications, Render, Example } from "~/components";
+import {
+	AvailableNotifications,
+	Example,
+	Render,
+	Steps,
+	TabItem,
+	Tabs,
+} from "~/components";
 
 :::note[Availability]
 Access mTLS is available with Enterprise and pay-as-you-go Zero Trust plans. It is not included in the Free plan. Free customers can use [service tokens](/cloudflare-one/access-controls/service-credentials/service-tokens/) to authenticate automated systems.
@@ -43,6 +50,10 @@ The mTLS certificate is used only to verify the client certificate. It does not 
 
 ### Add mTLS to your Access application
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
+<Steps>
 1. In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Zero Trust** > **Access controls** > **Service credentials** > **Mutual TLS**.
 2. Select **Add mTLS Certificate**.
 3. Enter any name for the root CA.
@@ -84,6 +95,54 @@ The mTLS certificate is used only to verify the client certificate. It does not 
 11. Select the application you would like to enforce mTLS on and select **Edit**. The application must be included in the **Associated hostnames** list from Step 5.
 12. In the **Policies** tab, add your mTLS policy.
 13. Save the application.
+</Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Access: Mutual TLS Certificates Edit** and **Access: Apps and Policies Write** permissions.
+
+<Steps>
+1. Save your root CA, or the entire CA chain if client certificates are signed by an intermediate certificate, to a file such as `ca-chain.pem`. Do not include any SSL/TLS server certificates.
+
+2. Upload the certificate with [`cf zero-trust access mtls-certificates create`](/cloudflare-one/access-controls/cli-commands/#cf-zero-trust-access-mtls-certificates-create):
+
+   ```sh
+   cf zero-trust access mtls-certificates create \
+     --name "Example root CA" \
+     --certificate @ca-chain.pem \
+     --associated-hostnames app.example.com
+   ```
+
+   - `--certificate`: The certificate content. Pass the file with `@`. A value that starts with `-----BEGIN` is parsed as an option name.
+   - `--associated-hostnames`: The fully-qualified domain names (FQDN) of the applications that will use this certificate. Each hostname must belong to a domain in your Cloudflare account. To add more than one hostname, repeat the option.
+
+3. Create an Access policy that uses the **Valid Certificate** (`certificate`) or **Common Name** (`common_name`) selector. If this is for a client who does not need to log in through an IdP, set `--decision` to `non_identity` (**Service Auth**):
+
+   ```sh
+   cf zero-trust access policies create \
+     --name "mTLS clients" \
+     --decision non_identity \
+     --include '[{"common_name":{"common_name":"John Doe"}}]'
+   ```
+
+   To allow any client certificate that can authenticate with the root CA, use `--include '[{"certificate":{}}]'`.
+
+4. Save the configuration of the application that you want to enforce mTLS on. The application hostname must be in the certificate's associated hostnames:
+
+   ```sh
+   cf zero-trust access applications get <APP_ID> > app.json
+   ```
+
+5. In `app.json`, add `{"id": "<POLICY_ID>"}` to the `policies` array, then update the application:
+
+   ```sh
+   cf zero-trust access applications update <APP_ID> --body @app.json
+   ```
+</Steps>
+
+</TabItem>
+</Tabs>
 
 You can now authenticate to the application using a client certificate. For instructions on how to present a client certificate, refer to [Test mTLS](#test-mtls).
 
