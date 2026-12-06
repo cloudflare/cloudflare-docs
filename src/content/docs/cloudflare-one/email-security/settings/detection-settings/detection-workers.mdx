@@ -1,0 +1,181 @@
+---
+title: Detection Workers
+pcx_content_type: concept
+description: Run your own Cloudflare Worker on inbound messages to add custom detections or actions to Email security.
+products:
+  - cloudflare-one
+  - workers
+sidebar:
+  order: 6
+  badge:
+    text: Beta
+    variant: caution
+---
+
+import { GlossaryTooltip } from "~/components";
+
+Email Detection Workers let you add your own detection logic to Email security. You write a [Cloudflare Worker](/workers/) on your own Cloudflare account, and Email security calls it for each inbound message it processes. The Worker inspects the message and returns a verdict. Email security then applies that verdict with the same process it uses for its own detections, including dispositions, enforcement, alerting, search, and dashboards.
+
+If the Worker is slow, fails, or returns an invalid response, Email security processes the message as if the Worker did not exist.
+
+:::note
+Detection Workers are in beta. To request access, contact your account team.
+:::
+
+## Why use Detection Workers
+
+[Allow policies](/cloudflare-one/email-security/policies/inbound/allow-policies/), [blocked senders](/cloudflare-one/email-security/policies/inbound/blocked-senders/), and [blocked content](/cloudflare-one/email-security/policies/inbound/blocked-content/) match static patterns, such as a sender address, a domain, an IP address, or a regular expression. These patterns are defined ahead of time and cannot use information from outside the message.
+
+With a Detection Worker, you can:
+
+- Check messages against your own data, such as a threat intelligence platform, a <GlossaryTooltip term="SIEM">SIEM</GlossaryTooltip>, an HR system, or a vendor list.
+- Apply logic across multiple fields. For example, flag a message that has an external reply-to address and is sent to a VIP recipient.
+- Run your own models over the body text or attachments.
+- Make decisions that depend on changing state, such as a contract that has expired or an employee's first week at the company.
+
+## How it works
+
+### What the Worker receives
+
+For each message, the Worker receives the following message details:
+
+- Envelope information: senders, recipients, and client IP address
+- Sender
+- Subject
+- Links
+- Attachment metadata: file name, size, and SHA-256 hash
+- Authentication results: [SPF](https://www.cloudflare.com/learning/dns/dns-records/dns-spf-record/), [DKIM](https://www.cloudflare.com/learning/dns/dns-records/dns-dkim-record/), [DMARC](https://www.cloudflare.com/learning/dns/dns-records/dns-dmarc-record/), and ARC
+
+The Worker does not receive the results of Email security detections. A Worker cannot repeat or base its decisions on Email security verdicts.
+
+The Worker can also request the following message content when it needs it:
+
+- The raw message
+- The body text
+- The HTML body
+- All headers
+- The contents of any attachment
+
+A Worker that only reads message details, and does not request message content, adds very little processing time.
+
+### What the Worker returns
+
+The Worker returns one of the following verdicts:
+
+- **Findings**: Zero or more findings, one for each rule that matched. Each finding includes:
+  - A rule name that you define.
+  - A [disposition](/cloudflare-one/email-security/reference/dispositions-and-attributes/): `malicious`, `spam`, or `bulk`.
+  - A reason.
+  - An optional shadow flag. Shadow findings can be searched and counted, but do not affect the message. Use shadow findings to test a new rule on production traffic before you enforce it.
+- **Action**: One of the following actions:
+  - `quarantine`: Email security does not deliver the message. The message is stored and can be released through the existing quarantine release flow.
+  - `allowlist`: Email security delivers the message as clean and suppresses the detections for that message.
+
+A Worker cannot return findings and an `allowlist` action in the same verdict.
+
+### How Email security applies the verdict
+
+Each finding becomes a detection that you can search for. Findings appear in the message details like any built-in detection, with your rule name attached.
+
+Findings follow your existing settings for each disposition, such as [auto-moves](/cloudflare-one/email-security/settings/detection-settings/auto-moves/) and [text add-ons](/cloudflare-one/email-security/settings/detection-settings/configure-text-add-ons/). A finding can only raise the disposition of a message. It cannot lower it.
+
+Email security records an audit entry for each action, including the Worker that returned it and the reason. You can search for these entries.
+
+### Performance and limits
+
+The Worker runs on your Cloudflare account and uses your bindings, secrets, and subrequests. If you do not configure a Detection Worker, the feature does not add any processing time.
+
+When Detection Workers run, they run in parallel. Any delay they add comes from your Worker code. Each Worker has a deadline of 30 seconds by default. If you need a longer deadline, for example for a Worker that calls a large language model (LLM), contact your account team.
+
+## Manage Detection Workers
+
+You can register up to five Detection Workers for each account.
+
+### Add a Detection Worker
+
+To register a Worker as a Detection Worker:
+
+1. Log in to [Cloudflare One](https://one.dash.cloudflare.com/).
+2. Select **Email security**.
+3. Select **Settings** > **Detection Workers** > **View**.
+4. Select **Add detection worker**.
+5. In **Worker name**, select the Worker you want to use. You can search by Worker name or tag. If no Workers exist on your account, select **Go to Workers & Pages** to create one.
+6. (Optional) Turn off **Enabled** if you want to register the Worker without running it on messages yet.
+7. (Optional) In **Notes**, enter a description of the Worker.
+8. Select **Save**.
+
+The Worker appears in the **Detection Workers** table with its status, notes, and creation and modification dates.
+
+### Edit a Detection Worker
+
+To change the Worker, turn it on or off, or update its notes:
+
+1. In **Settings** > **Detection Workers**, locate the Worker you want to edit.
+2. Select the three dots > **Edit**.
+3. Update **Worker name**, **Enabled**, or **Notes**. If you select a different Worker, Email security updates the Worker it calls when you save.
+4. Select **Save**.
+
+### Delete a Detection Worker
+
+Deleting a Detection Worker removes it from Email security. The Worker itself is not deleted from your account.
+
+To delete a Detection Worker:
+
+1. In **Settings** > **Detection Workers**, locate the Worker you want to delete.
+2. Select the three dots > **Delete**.
+3. Select **Delete** to confirm.
+
+## Use cases
+
+### Run your own machine learning classifier
+
+Send the body text and attachment contents to your own model, and return a finding for each rule that matches.
+
+### Analyze attachments after delivery
+
+When the message is scanned, the Worker saves each attachment and the message ID to your own storage. This takes milliseconds and stays well within the Worker deadline. You can then run slower analysis, such as sandbox detonation, on your own systems with no deadline.
+
+If you find malware later, use the [Email security API](/cloudflare-one/email-security/email-security-api-docs/) to move the affected messages out of your users' mailboxes.
+
+To track which messages you captured, the Worker can also return a shadow finding, such as `attachment queued for sandbox`. Shadow findings can be searched and counted, but do not affect the message.
+
+### Review messages manually
+
+Quarantine messages that need human review, such as:
+
+- A wire confirmation above a set amount.
+- An invoice from a vendor that has not sent mail before.
+- A message that an LLM flags for review.
+
+You can build your own review dashboard on top of quarantined messages. Reviewers can see which messages were held and why, then approve or reject them. Approved messages are released through the existing quarantine release flow.
+
+## Safeguards
+
+### Fail open
+
+If a Worker throws an error, times out, or returns an invalid verdict, Email security ignores the Worker and processes the message as if the Worker did not exist.
+
+### Audited allowlist actions
+
+The `allowlist` action is the only action that can reduce protection for a message. Each `allowlist` action creates an audit entry that names the Worker and its reason, and you can search for these entries. A Worker cannot flag a message and allowlist it in the same verdict.
+
+### Runs on your account
+
+The Worker runs on your Cloudflare account, with your own bindings and secrets. It runs outside of Email security.
+
+### Monitoring and control
+
+Each Worker has a dashboard that shows the following:
+
+- Verdicts returned
+- Enforced and shadow findings
+- Error rate
+- Latency
+- Quarantined messages
+
+You can turn each Worker on or off. Refer to [Edit a Detection Worker](#edit-a-detection-worker).
+
+## Limitations
+
+- Detection Workers only run on inbound messages. They do not run on forwarded submissions, [retro scans](/cloudflare-one/email-security/retro-scan/), or message copies.
+- Detection Workers are not available in FedRAMP High environments.
