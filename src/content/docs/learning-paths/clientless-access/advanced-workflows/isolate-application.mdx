@@ -10,7 +10,7 @@ products:
   - cloudflare-one
 ---
 
-import { Render, TabItem, Tabs } from "~/components";
+import { APIRequest, Render, TabItem, Tabs } from "~/components";
 
 :::note
 
@@ -149,14 +149,14 @@ curl https://api.cloudflare.com/client/v4/accounts/$ACCOUNT_ID/access/apps/$APP_
 
 ### Disable file downloads in isolated browser
 
-Prevents users on unmanaged devices from downloading any files from your private application.
+Prevents users on unmanaged devices from downloading any files from your private application. Use [Device Serial Number](/cloudflare-one/traffic-controls/device-attributes/) with a reusable serial number list. Clientless sessions without device context have no serial number and match the **not in list** condition.
 
 <Tabs syncKey="dashPlusAPI"> <TabItem label="Dashboard">
 
-| Selector                     | Operator | Value                      | Logic | Action  |
-| ---------------------------- | -------- | -------------------------- | ----- | ------- |
-| Host                         | in       | `internal.site.com`        | And   | Isolate |
-| Passed Device Posture Checks | not in   | `Corporate serial numbers` |       |         |
+| Selector             | Operator    | Value                      | Logic | Action  |
+| -------------------- | ----------- | -------------------------- | ----- | ------- |
+| Host                 | in          | `internal.site.com`        | And   | Isolate |
+| Device Serial Number | not in list | `Corporate serial numbers` |       |         |
 
 | Policy settings        | Status  |
 | ---------------------- | ------- |
@@ -166,61 +166,29 @@ Prevents users on unmanaged devices from downloading any files from your private
 
 <TabItem label="API">
 
-```bash
-curl https://api.cloudflare.com/client/v4/accounts/$ACCOUNT_ID/gateway/rules \
---header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
---header "Content-Type: application/json" \
---data '{
-  "name": "Disable file downloads in isolated browser",
-  "conditions": [
-    {
-      "type": "traffic",
-      "expression": {
-        "in": {
-          "lhs": "http.request.host",
-          "rhs": [
-            "internal.site.com"
-          ]
-        }
-      }
-    },
-    {
-      "type": "device_posture",
-      "expression": {
-        "any": {
-          "in": {
-            "lhs": {
-              "splat": "device_posture.checks.passed"
-            },
-            "rhs": [
-              "<SERIAL_NUMBER_LIST_UUID>"
-            ]
-          }
-        }
-      }
-    }
-  ],
-  "action": "isolate",
-  "precedence": 14002,
-  "enabled": true,
-  "description": "",
-  "rule_settings": {
-    "block_page_enabled": false,
-    "block_reason": "",
-    "biso_admin_controls": {
-      "dcp": false,
-      "dcr": false,
-      "dd": true,
-      "dk": false,
-      "dp": false,
-      "du": false
-    }
-  },
-  "filters": [
-    "http"
-  ]
-}'
-```
+<APIRequest
+	path="/accounts/{account_id}/gateway/rules"
+	method="POST"
+	json={{
+		name: "Disable file downloads in isolated browser",
+		action: "isolate",
+		precedence: 14002,
+		enabled: true,
+		filters: ["http"],
+		traffic: 'http.request.host == "internal.site.com"',
+		identity: 'not(device.serial_number in $<SERIAL_NUMBER_LIST_UUID>)',
+		rule_settings: {
+			biso_admin_controls: {
+				dcp: false,
+				dcr: false,
+				dd: true,
+				dk: false,
+				dp: false,
+				du: false,
+			},
+		},
+	}}
+/>
 
 To create a list of serial numbers, refer to [Create Zero Trust list](/api/resources/zero_trust/subresources/gateway/subresources/lists/methods/create/).
 
@@ -236,85 +204,33 @@ Requires Data Loss Prevention add-on.
 Block users on unmanaged devices from downloading files that contain credit card numbers. This logic requires two policies:
 
 - **Policy 1: [Disable file downloads in isolated browser](/learning-paths/clientless-access/advanced-workflows/isolate-application/#disable-file-downloads-in-isolated-browser)**
-
 - **Policy 2: Block credit card numbers**
 
 <Tabs syncKey="dashPlusAPI"> <TabItem label="Dashboard">
 
-| Selector                                                                   | Operator | Value                      | Logic | Action |
-| -------------------------------------------------------------------------- | -------- | -------------------------- | ----- | ------ |
-| Host                                                                       | in       | `internal.site.com`        | And   | Block  |
-| [DLP Profile](/cloudflare-one/data-loss-prevention/dlp-profiles/) | in       | _Financial Information_    | And   |        |
-| Passed Device Posture Checks                                               | not in   | _Corporate serial numbers_ |       |        |
+| Selector                                                          | Operator    | Value                      | Logic | Action |
+| ----------------------------------------------------------------- | ----------- | -------------------------- | ----- | ------ |
+| Host                                                              | in          | `internal.site.com`        | And   | Block  |
+| [DLP Profile](/cloudflare-one/data-loss-prevention/dlp-profiles/) | in          | _Financial Information_    | And   |        |
+| Device Serial Number                                              | not in list | _Corporate serial numbers_ |       |        |
 
 </TabItem>
 
 <TabItem label="API">
 
-```bash
-curl https://api.cloudflare.com/client/v4/accounts/$ACCOUNT_ID/gateway/rules \
---header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
---header "Content-Type: application/json" \
---data '{
-  "name": "Block credit card numbers",
-  "conditions": [
-    {
-      "type": "traffic",
-      "expression": {
-        "and": [
-          {
-            "in": {
-              "lhs": "http.request.host",
-              "rhs": [
-                "internal.site.com"
-              ]
-            }
-          },
-          {
-            "any": {
-              "in": {
-                "lhs": {
-                  "splat": "dlp.profiles"
-                },
-                "rhs": [
-                  "<DLP_PROFILE_UUID>"
-                ]
-              }
-            }
-          }
-        ]
-      }
-    },
-    {
-      "type": "device_posture",
-      "expression": {
-        "any": {
-          "in": {
-            "lhs": {
-              "splat": "device_posture.checks.passed"
-            },
-            "rhs": [
-              "<SERIAL_NUMBER_LIST_UUID>"
-            ]
-          }
-        }
-      }
-    }
-  ],
-  "action": "block",
-  "precedence": 14003,
-  "enabled": true,
-  "description": "",
-  "rule_settings": {
-    "block_page_enabled": false,
-    "block_reason": "",
-    "biso_admin_controls": null
-  },
-  "filters": [
-    "http"
-  ]
-}'
-```
+<APIRequest
+	path="/accounts/{account_id}/gateway/rules"
+	method="POST"
+	json={{
+		name: "Block credit card numbers",
+		action: "block",
+		precedence: 14003,
+		enabled: true,
+		filters: ["http"],
+		traffic: 'http.request.host == "internal.site.com" and any(dlp.profiles[*] in {"<DLP_PROFILE_UUID>"})',
+		identity: 'not(device.serial_number in $<SERIAL_NUMBER_LIST_UUID>)',
+	}}
+/>
 
 To configure a DLP profile, refer to [Update predefined profile](/api/resources/zero_trust/subresources/dlp/subresources/profiles/subresources/predefined/methods/update/) or [Create custom profile](/api/resources/zero_trust/subresources/dlp/subresources/profiles/subresources/custom/methods/create/).
 

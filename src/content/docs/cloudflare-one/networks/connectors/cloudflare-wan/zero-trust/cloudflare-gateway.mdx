@@ -27,17 +27,13 @@ You can use the [Cloudflare One Client](/cloudflare-one/networks/connectors/clou
 
 If you cannot or do not want to install the certificate, you can create [Do Not Inspect](/cloudflare-one/traffic-controls/http-policies/#do-not-inspect) policies to exempt incompatible Cloudflare WAN traffic from inspection or to disable TLS decryption entirely.
 
-Because Gateway cannot discern Cloudflare WAN traffic, you must use [Cloudflare One Client checks](/cloudflare-one/reusable-components/posture-checks/client-checks/) or the IP addresses associated with Cloudflare WAN to match traffic with Gateway policies.
+Use the [Traffic Source selector](/cloudflare-one/traffic-controls/http-policies/#traffic-source) to match Cloudflare WAN traffic directly. You do not need OS posture checks to distinguish WAN traffic from Cloudflare One Client traffic:
 
-For example, if your organization onboards devices to Cloudflare WAN using the Cloudflare One Client, you can exempt devices not running the Cloudflare One Client using [OS version checks](/cloudflare-one/reusable-components/posture-checks/client-checks/os-version/):
+| Selector       | Operator | Value            | Action         |
+| -------------- | -------- | ---------------- | -------------- |
+| Traffic Source | is       | _Cloudflare WAN_ | Do Not Inspect |
 
-| Selector                     | Operator | Value                | Logic | Action         |
-| ---------------------------- | -------- | -------------------- | ----- | -------------- |
-| Passed Device Posture Checks | not in   | Windows (OS version) | Or    | Do Not Inspect |
-| Passed Device Posture Checks | not in   | macOS (OS version)   | Or    | Do Not Inspect |
-| Passed Device Posture Checks | not in   | Linux (OS version)   | Or    | Do Not Inspect |
-| Passed Device Posture Checks | not in   | iOS (OS version)     | Or    | Do Not Inspect |
-| Passed Device Posture Checks | not in   | Android (OS version) |       | Do Not Inspect |
+For traffic from enrolled Cloudflare One Clients, use [device attribute selectors](/cloudflare-one/traffic-controls/device-attributes/) to target a specific OS, hostname, serial number, or physical-device ID. Device attributes require client device context and do not identify individual devices behind a WAN tunnel.
 
 If your organization onboards users to Cloudflare WAN using an [on-ramp other than the Cloudflare One Client](/cloudflare-one/networks/connectors/cloudflare-wan/on-ramps/), you can exempt devices from inspection using the IP addresses for your IPsec tunnels:
 
@@ -127,6 +123,7 @@ If you are still testing Gateway and Cloudflare is not your default route, confi
 Confirm there is an entry for the test in [HTTP Gateway Activity Logs](/cloudflare-one/insights/logs/dashboard-logs/gateway-logs/#http-logs).
 
 Verify the following details:
+
 - **Destination IP**: Should be the public IP address of `ifconfig.me`.
 - **Source IP**: Should be the private (WAN) address of the host with the browser.
 - **Outbound connection**: Should be sourced from a Cloudflare WAN IP address, not any public IP address that Cloudflare might be advertising on your behalf.
