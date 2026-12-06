@@ -48,7 +48,11 @@ You only need to do this once. Wrangler has already created your Wrangler config
 
 :::note[Generate types without the main module]
 
-If your project already has a `cf-typegen` script, update it to pass `--include-main-module=false` so the SvelteKit build output (`.svelte-kit/cloudflare/_worker.js`) is not pulled into application type checking:
+Add `--include-main-module=false` to your type-generation command to keep the SvelteKit build output (`.svelte-kit/cloudflare/_worker.js`) out of application type checking. Keep the output path your project already checks.
+
+If `sv add` configured your project, run `wrangler types --include-main-module=false`. This writes `worker-configuration.d.ts` at the project root, where `wrangler types --check` expects it.
+
+If your project uses the `cf-typegen` script from `create-cloudflare`, keep its existing output path:
 
 ```json
 {
