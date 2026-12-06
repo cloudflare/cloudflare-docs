@@ -1,7 +1,7 @@
 ---
 pcx_content_type: reference
 title: CASB CLI commands
-description: Manage CASB integrations, findings, custom finding types, policies, webhooks, and remediations from the command line using the Cloudflare CLI (cf).
+description: Manage CASB with the Cloudflare CLI (cf).
 sidebar:
   order: 6
 products:
@@ -10,7 +10,7 @@ products:
 
 import { CfNamespace } from "~/components";
 
-Use [Cloudflare CLI (`cf`)](/cf/) `cf zero-trust casb` commands to manage Cloud and SaaS integrations, review and act on findings, create custom finding types, and configure CASB policies, webhooks, and remediations from the command line. To get started, install `cf` and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **CASB Read** permission (or **CASB Write** to make changes).
+Use the [Cloudflare CLI (`cf`)](/cf/) to manage CASB integrations, findings, and policies. To get started, install `cf` and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **CASB Read** permission (or **CASB Write** to make changes).
 
 :::note
 `cf zero-trust casb` commands operate on remote Cloudflare resources only (`--local` is not supported).

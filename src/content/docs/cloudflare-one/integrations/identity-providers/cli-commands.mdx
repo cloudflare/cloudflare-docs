@@ -1,7 +1,7 @@
 ---
 pcx_content_type: reference
 title: Identity provider CLI commands
-description: Manage identity provider integrations, SCIM resources, IdP federation grants, and SAML encryption certificates from the command line using the Cloudflare CLI (cf).
+description: Manage identity providers with the Cloudflare CLI (cf).
 sidebar:
   order: 101
 products:
@@ -10,7 +10,7 @@ products:
 
 import { CfCommand, CfNamespace } from "~/components";
 
-Use [Cloudflare CLI (`cf`)](/cf/) `cf zero-trust identity-providers` commands to add and configure identity providers (IdPs), review and clean up SCIM-provisioned users and groups, share an IdP across accounts with IdP federation, and create SAML encryption certificates from the command line. To get started, install `cf` and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Access: Organizations, Identity Providers, and Groups Read** permission (or **Access: Organizations, Identity Providers, and Groups Write** to make changes).
+Use the [Cloudflare CLI (`cf`)](/cf/) to manage identity providers (IdPs). To get started, install `cf` and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Access: Organizations, Identity Providers, and Groups Read** permission (or **Access: Organizations, Identity Providers, and Groups Write** to make changes).
 
 :::note
 `cf zero-trust identity-providers` commands operate on remote Cloudflare resources only (`--local` is not supported).

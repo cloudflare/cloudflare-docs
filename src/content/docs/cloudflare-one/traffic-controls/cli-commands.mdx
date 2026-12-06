@@ -1,7 +1,7 @@
 ---
 pcx_content_type: reference
 title: Gateway CLI commands
-description: Manage Gateway traffic policies, lists, DNS locations, proxy endpoints, certificates, and settings from the command line using the Cloudflare CLI (cf).
+description: Manage Gateway policies, resources, and settings with the Cloudflare CLI (cf).
 sidebar:
   order: 17
 products:
@@ -10,7 +10,7 @@ products:
 
 import { CfCommand, CfNamespace } from "~/components";
 
-Use [Cloudflare CLI (`cf`)](/cf/) `cf zero-trust gateway` commands to create and manage Gateway DNS, network, HTTP, egress, and resolver policies, lists, DNS locations, proxy endpoints, PAC files, and certificates, and to review your Gateway settings from the command line. To get started, install `cf` and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Zero Trust Read** permission (or **Zero Trust Write** to make changes).
+Use the [Cloudflare CLI (`cf`)](/cf/) to manage Gateway policies, resources, and settings. To get started, install `cf` and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Zero Trust Read** permission (or **Zero Trust Write** to make changes).
 
 :::note
 `cf zero-trust gateway` commands operate on remote Cloudflare resources only (`--local` is not supported).

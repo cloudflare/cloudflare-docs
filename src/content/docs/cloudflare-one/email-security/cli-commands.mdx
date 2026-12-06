@@ -1,7 +1,7 @@
 ---
 pcx_content_type: reference
 title: Email security CLI commands
-description: Manage Email security policies, settings, investigations, and submissions from the command line using the Cloudflare CLI (cf).
+description: Manage Email security with the Cloudflare CLI (cf).
 sidebar:
   order: 18
 products:
@@ -10,7 +10,7 @@ products:
 
 import { CfNamespace } from "~/components";
 
-Use [Cloudflare CLI (`cf`)](/cf/) `cf email-security` commands to manage allow policies, blocked senders, trusted domains, and other Email security settings, investigate and act on messages, and submit messages for reclassification from the command line. To get started, install `cf` and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Cloud Email Security: Read** permission (or **Cloud Email Security: Write** to make changes).
+Use the [Cloudflare CLI (`cf`)](/cf/) to manage Email security policies, settings, and messages. To get started, install `cf` and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Cloud Email Security: Read** permission (or **Cloud Email Security: Write** to make changes).
 
 :::note
 `cf email-security` commands operate on remote Cloudflare resources only (`--local` is not supported).

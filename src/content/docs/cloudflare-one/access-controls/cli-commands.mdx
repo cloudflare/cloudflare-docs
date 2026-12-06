@@ -1,7 +1,7 @@
 ---
 pcx_content_type: reference
 title: Access CLI commands
-description: Manage Access applications, policies, rule groups, service tokens, infrastructure targets, and other Access resources from the command line using the Cloudflare CLI (cf).
+description: Manage Access with the Cloudflare CLI (cf).
 sidebar:
   order: 12
 products:
@@ -10,7 +10,7 @@ products:
 
 import { CfNamespace } from "~/components";
 
-Use [Cloudflare CLI (`cf`)](/cf/) `cf zero-trust access` commands to manage Access applications, policies, rule groups, service tokens, infrastructure targets, custom pages, and other Access resources from the command line. To get started, install `cf` and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Access: Apps and Policies Read** permission (or **Access: Apps and Policies Write** to make changes).
+Use the [Cloudflare CLI (`cf`)](/cf/) to manage Access resources. To get started, install `cf` and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Access: Apps and Policies Read** permission (or **Access: Apps and Policies Write** to make changes).
 
 :::note
 `cf zero-trust access` commands operate on remote Cloudflare resources only (`--local` is not supported).

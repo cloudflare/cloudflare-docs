@@ -1,7 +1,7 @@
 ---
 pcx_content_type: reference
 title: User CLI commands
-description: Review user risk scores, manage risk behaviors and risk score integrations, and remove user authenticators from the command line using the Cloudflare CLI (cf).
+description: Manage user risk scores and user authenticators with the Cloudflare CLI (cf).
 sidebar:
   order: 10
 products:
@@ -10,7 +10,7 @@ products:
 
 import { CfCommand, CfNamespace } from "~/components";
 
-Use [Cloudflare CLI (`cf`)](/cf/) `cf zero-trust risk-scoring` and `cf zero-trust users` commands to review [user risk scores](/cloudflare-one/team-and-resources/users/risk-score/), configure risk behaviors, send risk scores to Okta, and remove a user's passkeys or MFA authenticators from the command line. To get started, install `cf` and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Zero Trust Read** permission (or **Zero Trust Write** to make changes). Commands that return user risk scores, such as `risk-scoring get` and `risk-scoring summary get`, require **Zero Trust: PII Read**.
+Use the [Cloudflare CLI (`cf`)](/cf/) to manage user [risk scores](/cloudflare-one/team-and-resources/users/risk-score/) and user authenticators. To get started, install `cf` and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Zero Trust Read** permission (or **Zero Trust Write** to make changes). Commands that return user risk scores, such as `risk-scoring get` and `risk-scoring summary get`, require **Zero Trust: PII Read**.
 
 To list users, review their sessions and last seen identity, or revoke their sessions, use [`cf zero-trust access users`](/cloudflare-one/access-controls/cli-commands/#zero-trust-access-users).
 

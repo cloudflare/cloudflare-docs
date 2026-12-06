@@ -1,7 +1,7 @@
 ---
 pcx_content_type: reference
 title: Device CLI commands
-description: Manage devices, device registrations, posture checks, managed networks, device IP profiles, client version assignments, and global device settings from the command line using the Cloudflare CLI (cf).
+description: Manage devices, device posture, and device settings with the Cloudflare CLI (cf).
 sidebar:
   order: 10
 products:
@@ -10,7 +10,7 @@ products:
 
 import { CfCommand, CfNamespace } from "~/components";
 
-Use [Cloudflare CLI (`cf`)](/cf/) `cf zero-trust devices` commands to manage enrolled devices and device registrations, create device posture checks and service provider integrations, configure managed networks, device IP profiles, and client version assignments, and review global device client settings from the command line. To get started, install `cf` and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Zero Trust Read** permission (or **Zero Trust Write** to make changes).
+Use the [Cloudflare CLI (`cf`)](/cf/) to manage devices, device posture, and device settings. To get started, install `cf` and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Zero Trust Read** permission (or **Zero Trust Write** to make changes).
 
 :::note
 `cf zero-trust devices` commands operate on remote Cloudflare resources only (`--local` is not supported).

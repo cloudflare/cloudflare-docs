@@ -1,7 +1,7 @@
 ---
 pcx_content_type: reference
 title: Cloud workload security CLI commands
-description: Manage Cloud Workload Security workloads, policies, deployments, and policy reference resources from the command line using the Cloudflare CLI (cf).
+description: Manage Cloud Workload Security resources with the Cloudflare CLI (cf).
 sidebar:
   order: 7.5
 products:
@@ -10,7 +10,7 @@ products:
 
 import { CfNamespace } from "~/components";
 
-Use [Cloudflare CLI (`cf`)](/cf/) `cf zero-trust cws` commands to manage Cloud Workload Security (CWS) workloads, policies, policy sets, deployments, domain ACLs, Basic Auth credentials, and policy reference resources from the command line. To get started, install `cf` and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Cloud Workload Security Read** permission (or **Cloud Workload Security Write** to make changes).
+Use the [Cloudflare CLI (`cf`)](/cf/) to manage Cloud Workload Security (CWS) resources. To get started, install `cf` and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Cloud Workload Security Read** permission (or **Cloud Workload Security Write** to make changes).
 
 :::note
 `cf zero-trust cws` commands operate on remote Cloudflare resources only (`--local` is not supported).
