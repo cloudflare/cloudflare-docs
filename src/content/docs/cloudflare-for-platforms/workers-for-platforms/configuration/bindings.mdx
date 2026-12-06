@@ -31,6 +31,10 @@ Each User Worker can only access the bindings that are explicitly attached to it
 
 ![Resource Isolation Model](~/assets/images/reference-architecture/programmable-platforms/programmable-platforms-5.svg "Resource Isolation Model")
 
+## Outbound traffic controls
+
+Outbound Workers do not intercept outgoing requests made by Durable Objects. Attaching a Durable Object namespace binding can therefore give user-provided code an outbound path outside your Outbound Worker policy. Refer to [Durable Objects and outbound policies](/cloudflare-for-platforms/workers-for-platforms/configuration/outbound-workers/#durable-objects-and-outbound-policies).
+
 ## Adding a KV Namespace to a User Worker
 This example walks through how to create a [KV namespace](/kv/) and attach it to a User Worker. The same process can be used to attach to other [bindings](/workers/runtime-apis/bindings/).
 

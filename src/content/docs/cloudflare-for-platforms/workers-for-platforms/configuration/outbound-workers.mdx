@@ -10,6 +10,12 @@ import { WranglerConfig } from "~/components";
 
 Outbound Workers sit between your customer's Workers and the public Internet. They give you visibility into outgoing requests that user Workers make with the global `fetch()`. Requests made through bindings are not intercepted. Refer to [Requests that Outbound Workers do not intercept](#requests-that-outbound-workers-do-not-intercept).
 
+:::caution[Outbound policy scope]
+
+Outbound Workers do not intercept requests made by Durable Objects. If your outbound policy must cover user-provided Durable Object code, an Outbound Worker alone is insufficient. Refer to [Durable Objects and outbound policies](#durable-objects-and-outbound-policies).
+
+:::
+
 ![Outbound Workers diagram information](~/assets/images/cloudflare-for-platforms/outbound-worker-diagram.png)
 
 ## General Use Cases
@@ -148,3 +154,11 @@ Outbound Workers only intercept requests made with the global `fetch()` of a use
 - From [Durable Objects](/durable-objects/).
 
 An Outbound Worker does not control all outbound traffic from user Workers on its own. To restrict where user Workers can send traffic, also control which bindings you attach to user Workers when you upload them.
+
+### Durable Objects and outbound policies
+
+Invoking a Durable Object from a user Worker does not extend the Outbound Worker policy to the object. Outgoing `fetch()` requests made by that object are not logged or filtered by the configured Outbound Worker.
+
+If every outgoing request from user-provided code must pass through an Outbound Worker, do not attach Durable Object namespace bindings to those user Workers. Also review other bindings and capabilities exposed by your platform.
+
+If your platform exposes a Durable Object implemented in trusted code, enforce its required outbound restrictions in code that users cannot modify. This is separate from Outbound Worker interception.
