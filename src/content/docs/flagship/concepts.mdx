@@ -36,6 +36,14 @@ Flag keys must be unique within an app. Keys can contain letters, numbers, hyphe
 
 When a flag is disabled, it always returns the default variant regardless of any targeting rules. Choose a default variant that is safe for your application if Flagship cannot evaluate the flag.
 
+## Public flags
+
+A public flag can be evaluated without an API token. This makes it safe to use in clients you do not control, such as web browsers and mobile apps, where a token would be visible to anyone.
+
+To make a flag public, turn on **Public** in the flag's settings page. Flags are private by default, and private flags cannot be evaluated without a token.
+
+Anyone who knows your account ID, app ID and flag key can evaluate a public flag. Do not make a flag public if its variants contain anything sensitive. Refer to [Evaluate public flags](/flagship/reference/evaluation-api/#evaluate-public-flags-without-a-token) to learn how to call them.
+
 ## Variants
 
 Variants are the possible values a flag can return. Each flag must have at least one variant, and one variant is designated as the default.

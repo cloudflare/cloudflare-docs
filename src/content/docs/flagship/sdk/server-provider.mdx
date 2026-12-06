@@ -83,22 +83,23 @@ const showNewCheckout = await client.getBooleanValue("new-checkout", false, {
 
 ## Configuration options
 
-| Option            | Type          | Required | Description                                                                                                                                    |
-| ----------------- | ------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `binding`         | `Flagship`    | No       | The Flagship binding from `env.FLAGS`. Use this inside a Worker for best performance. The binding handles authentication automatically.        |
-| `appId`           | `string`      | No       | The Flagship app ID from the Cloudflare dashboard. Required when not using a binding.                                                          |
-| `accountId`       | `string`      | No       | Your Cloudflare account ID. Required when using `appId`.                                                                                       |
-| `authToken`       | `string`      | No       | A Cloudflare [API token](/flagship/api-tokens/) with Flagship Evaluate or Flagship App Evaluate permission. Required when not using a binding. |
-| `fetchOptions`    | `RequestInit` | No       | Custom fetch options applied to HTTP requests.                                                                                                 |
-| `timeout`         | `number`      | No       | Request timeout in milliseconds. Defaults to `5000`.                                                                                           |
-| `retries`         | `number`      | No       | Retry attempts on transient errors. Defaults to `1` and is capped at `10`.                                                                     |
-| `retryDelay`      | `number`      | No       | Delay between retries in milliseconds. Defaults to `1000` and is capped at `30000`.                                                            |
-| `cacheTtl`        | `number`      | No       | Cache TTL in milliseconds. Enables response caching when greater than `0`.                                                                     |
-| `cacheMaxSize`    | `number`      | No       | Maximum cached entries. Defaults to `1000` when `cacheTtl` is set.                                                                             |
-| `localEvaluation` | `boolean`     | No       | Downloads flag definitions and evaluates flags in-process. Requires `accountId` and either `appId` or `endpoint`. Defaults to `false`.         |
-| `refreshInterval` | `number`      | No       | Minimum time between local evaluation refreshes in milliseconds. Defaults to `30000`.                                                          |
+| Option              | Type          | Required | Description                                                                                                                                                             |
+| ------------------- | ------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `binding`           | `Flagship`    | No       | The Flagship binding from `env.FLAGS`. Use this inside a Worker for best performance. The binding handles authentication automatically.                                 |
+| `appId`             | `string`      | No       | The Flagship app ID from the Cloudflare dashboard. Required when not using a binding.                                                                                   |
+| `accountId`         | `string`      | No       | Your Cloudflare account ID. Required when using `appId`.                                                                                                                |
+| `authToken`         | `string`      | No       | A Cloudflare [API token](/flagship/api-tokens/) with Flagship Evaluate or Flagship App Evaluate permission. Required when not using a binding or `publicEvaluations`.   |
+| `publicEvaluations` | `boolean`     | No       | Evaluate [public flags](/flagship/concepts/#public-flags) without an API token. Cannot be combined with `authToken`, `binding`, or `localEvaluation`. Defaults to `false`. |
+| `fetchOptions`      | `RequestInit` | No       | Custom fetch options applied to HTTP requests.                                                                                                                          |
+| `timeout`           | `number`      | No       | Request timeout in milliseconds. Defaults to `5000`.                                                                                                                    |
+| `retries`           | `number`      | No       | Retry attempts on transient errors. Defaults to `1` and is capped at `10`.                                                                                              |
+| `retryDelay`        | `number`      | No       | Delay between retries in milliseconds. Defaults to `1000` and is capped at `30000`.                                                                                     |
+| `cacheTtl`          | `number`      | No       | Cache TTL in milliseconds. Enables response caching when greater than `0`.                                                                                              |
+| `cacheMaxSize`      | `number`      | No       | Maximum cached entries. Defaults to `1000` when `cacheTtl` is set.                                                                                                      |
+| `localEvaluation`   | `boolean`     | No       | Downloads flag definitions and evaluates flags in-process. Requires `accountId` and either `appId` or `endpoint`. Defaults to `false`.                                  |
+| `refreshInterval`   | `number`      | No       | Minimum time between local evaluation refreshes in milliseconds. Defaults to `30000`.                                                                                   |
 
-Provide either `binding` or `appId`, `accountId`, and `authToken`.
+Provide either `binding`, or `appId` and `accountId` with either `authToken` or `publicEvaluations: true`. `publicEvaluations` cannot be combined with `authToken`, `binding`, or `localEvaluation`.
 
 ## Local evaluation
 
