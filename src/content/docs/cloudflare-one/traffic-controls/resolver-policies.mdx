@@ -145,6 +145,8 @@ The `egress` object uses the same schema as [egress policies](/cloudflare-one/tr
 
 ## Selectors
 
+Through the Gateway API, you can reference a compatible [traffic profile](/cloudflare-one/traffic-controls/traffic-profiles/#use-profiles-through-the-api) to reuse conditions in the matching expression section. Check the profile's `compatible_filters` before referencing it.
+
 ### Content Categories
 
 <Render
