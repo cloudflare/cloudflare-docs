@@ -1,9 +1,10 @@
 {
 	"model_id": "krea/krea-3",
-	"provider_id": "krea",
 	"name": "Krea 3",
 	"description": "Krea 3 is Krea's image generation and editing model, in beta. It edits one or more reference images from a text instruction, or generates an image from the prompt alone. References are passed as HTTP(S) URLs in image_urls (up to 8). Outputs go up to 2K, with optional thinking_mode, aspect_ratio, seed and regional_edit controls.",
 	"task": "Image-to-Image",
+	"author": "krea",
+	"modality": "image-to-image",
 	"tags": [
 		"Image Editing",
 		"Image to Image",
@@ -183,7 +184,7 @@
 	"default_example": null,
 	"code_snippets": [],
 	"supports_async": false,
-	"zdr": false,
+	"zdr": true,
 	"zdr_comment": null,
 	"external_info": "https://www.krea.ai/docs/api-reference/krea/krea-3-beta",
 	"terms": "https://www.krea.ai/terms",
@@ -191,10 +192,11 @@
 	"metadata": {
 		"Max Resolution": "2K",
 		"Reference Images": "Up to 8 (HTTP(S) URLs via image_urls)",
-		"Thinking Mode": "fast or high",
-		"Status": "Beta"
+		"Status": "Beta",
+		"Thinking Mode": "fast or high"
 	},
 	"request_formats": null,
+	"provider_id": "krea",
 	"providers": null,
 	"provider_details": [
 		{
@@ -207,7 +209,53 @@
 			}
 		}
 	],
+	"model_providers": [
+		{
+			"provider": "krea",
+			"pricing": {
+				"output_size_1k": 0.03,
+				"output_image_count": 0.03,
+				"output_size_2k": 0.06,
+				"input_image_count": 0.07
+			},
+			"rates": [
+				{
+					"key": null,
+					"label": null,
+					"description": null,
+					"rates": [
+						{
+							"key": "output_image_count",
+							"label": "Per image",
+							"unit": null,
+							"value": 0.03
+						},
+						{
+							"key": "input_image_count",
+							"label": "Per input image",
+							"unit": null,
+							"value": 0.07
+						},
+						{
+							"key": "output_size_1k",
+							"label": "Per 1K image",
+							"unit": null,
+							"value": 0.03
+						},
+						{
+							"key": "output_size_2k",
+							"label": "Per 2K image",
+							"unit": null,
+							"value": 0.06
+						}
+					]
+				}
+			],
+			"byok_only": false
+		}
+	],
 	"banner": null,
+	"pinned": false,
 	"created_at": "2026-10-16 11:55:20",
 	"schema": {
 		"input": {
@@ -233,7 +281,8 @@
 					"type": "string",
 					"enum": [
 						"fast",
-						"high"
+						"high",
+						"ultra"
 					]
 				},
 				"resolution": {

@@ -1,9 +1,10 @@
 {
 	"model_id": "black-forest-labs/flux-3-video",
-	"provider_id": "black-forest-labs",
 	"name": "FLUX 3 Video",
 	"description": "FLUX 3 Video is Black Forest Labs' video generation model. It generates video from a text prompt (t2v), animates one or more reference images (i2v), or continues an existing clip (v2v), with synchronized audio, up to fhd resolution, and 5-20 second durations.",
 	"task": "Text-to-Video",
+	"author": "black-forest-labs",
+	"modality": "text-to-video",
 	"tags": [
 		"Video Generation",
 		"Image to Video",
@@ -13,10 +14,10 @@
 	"max_output_tokens": null,
 	"schema_version": "1.0.0",
 	"pricing": {
-		"hd": 0.17,
-		"fhd": 0.29,
-		"v2v_hd": 0.41,
-		"v2v_fhd": 0.53,
+		"hd": 0.15,
+		"fhd": 0.24,
+		"v2v_hd": 0.21,
+		"v2v_fhd": 0.27,
 		"hd_draft": 0.06,
 		"v2v_hd_draft": 0.12
 	},
@@ -72,21 +73,82 @@
 		"Modes": "Text-to-video, image-to-video, video continuation"
 	},
 	"request_formats": null,
+	"provider_id": "black-forest-labs",
 	"providers": null,
 	"provider_details": [
 		{
 			"id": "black-forest-labs",
 			"pricing": {
-				"hd": 0.17,
-				"fhd": 0.29,
-				"v2v_hd": 0.41,
-				"v2v_fhd": 0.53,
+				"hd": 0.15,
+				"fhd": 0.24,
+				"v2v_hd": 0.21,
+				"v2v_fhd": 0.27,
 				"hd_draft": 0.06,
 				"v2v_hd_draft": 0.12
 			}
 		}
 	],
+	"model_providers": [
+		{
+			"provider": "black-forest-labs",
+			"pricing": {
+				"hd": 0.15,
+				"fhd": 0.24,
+				"v2v_hd": 0.21,
+				"v2v_fhd": 0.27,
+				"hd_draft": 0.06,
+				"v2v_hd_draft": 0.12
+			},
+			"rates": [
+				{
+					"key": null,
+					"label": null,
+					"description": null,
+					"rates": [
+						{
+							"key": "hd",
+							"label": "HD (per video)",
+							"unit": null,
+							"value": 0.15
+						},
+						{
+							"key": "fhd",
+							"label": "Full HD (per video)",
+							"unit": null,
+							"value": 0.24
+						},
+						{
+							"key": "v2v_hd",
+							"label": "Video-to-video HD (per video)",
+							"unit": null,
+							"value": 0.21
+						},
+						{
+							"key": "v2v_fhd",
+							"label": "Video-to-video Full HD (per video)",
+							"unit": null,
+							"value": 0.27
+						},
+						{
+							"key": "hd_draft",
+							"label": "HD draft (per video)",
+							"unit": null,
+							"value": 0.06
+						},
+						{
+							"key": "v2v_hd_draft",
+							"label": "Video-to-video HD draft (per video)",
+							"unit": null,
+							"value": 0.12
+						}
+					]
+				}
+			],
+			"byok_only": false
+		}
+	],
 	"banner": null,
+	"pinned": false,
 	"created_at": "2026-08-04 19:40:03",
 	"schema": {
 		"input": {

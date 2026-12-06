@@ -1,10 +1,11 @@
 import { defineCollection, reference } from "astro:content";
 import { z } from "astro/zod";
-import { glob } from "astro/loaders";
+import { file, glob } from "astro/loaders";
 import {
 	docsCollection,
 	partialsCollection,
 } from "@cloudflare/nimbus-docs/content";
+import { duplicateUpdateAnchors } from "~/util/changelog-updates";
 import { warpReleasesSchema } from "~/schemas/warp-releases";
 import { compatibilityFlagsSchema } from "~/schemas/compatibility-flags";
 import { fieldsSchema } from "~/schemas/fields";
@@ -157,6 +158,9 @@ export const collections = {
 					link: z.string().optional(),
 					scheduled: z.boolean().optional(),
 					scheduled_date: z.string().optional(),
+					// Shows a Deprecated badge after the entry title (and a " (Deprecated)"
+					// RSS title suffix). Not rendered for `individual_page` entries.
+					deprecated: z.boolean().optional(),
 				}),
 			),
 		}),
@@ -186,6 +190,26 @@ export const collections = {
 			products: z.array(reference("directory")).default([]),
 			// Hidden entries are excluded from /changelog/ and the RSS feeds.
 			hidden: z.boolean().default(false),
+			// Material changes made after publishing (for example, rules added to
+			// a WAF release). Each entry is listed on the post and emitted as its
+			// own RSS item with a distinct GUID, so feed subscribers are notified.
+			// The GUID comes from the date, so dates must differ to the minute.
+			updates: z
+				.array(
+					z.object({
+						date: z.coerce.date(),
+						summary: z.string().min(1),
+					}),
+				)
+				.superRefine((updates, ctx) => {
+					for (const anchor of duplicateUpdateAnchors(updates)) {
+						ctx.addIssue({
+							code: "custom",
+							message: `More than one update has the same date and time (${anchor}). Give each update a distinct time, for example \`2026-10-21T12:34:00Z\`, so each one reaches RSS subscribers.`,
+						});
+					}
+				})
+				.default([]),
 		}),
 	}),
 	// CF product directory — product metadata + group membership. Id is the
@@ -442,9 +466,58 @@ export const collections = {
 			schema_version: z.string().nullable(),
 			private: z.boolean().optional(),
 
+			// Providers that serve the model, in routing order. `provider` is
+			// the ID that `cf-aig-allowed-providers` accepts.
+			model_providers: z
+				.array(
+					z.looseObject({
+						provider: z.string(),
+						pricing: z.record(z.string(), z.unknown()).nullable().optional(),
+						rates: z
+							.array(
+								z.object({
+									key: z.string().nullable(),
+									label: z.string().nullable(),
+									description: z.string().nullable(),
+									rates: z.array(
+										z.object({
+											key: z.string(),
+											label: z.string(),
+											unit: z.string().nullable(),
+											value: z.number(),
+										}),
+									),
+								}),
+							)
+							.nullable()
+							.optional(),
+					}),
+				)
+				.nullable()
+				.optional(),
+
 			// Timestamps
 			created_at: z.string().optional(),
 			updated_at: z.string().optional(),
+		}),
+	}),
+	// Provider catalog (`/ai/catalog/providers`): display names and icons for
+	// the provider IDs in `model_providers`. Written by
+	// `bin/fetch-catalog-models.ts`.
+	"catalog-providers": defineCollection({
+		loader: file("src/content/catalog-providers/providers.json"),
+		schema: z.looseObject({
+			id: z.string(),
+			name: z.string(),
+			aliases: z.array(z.string()).default([]),
+			website_url: z.string().nullable().optional(),
+			icons: z
+				.looseObject({
+					brand: z.string().nullable().optional(),
+					brand_dark: z.string().nullable().optional(),
+				})
+				.nullable()
+				.optional(),
 		}),
 	}),
 };

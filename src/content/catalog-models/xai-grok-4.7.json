@@ -1,9 +1,10 @@
 {
 	"model_id": "xai/grok-4.7",
-	"provider_id": "xai",
 	"name": "Grok 4.7",
 	"description": "xAI's Grok 4.7, a frontier reasoning model for coding, agentic tasks, and knowledge work. Accepts text and image inputs, and supports function calling, structured outputs, and configurable reasoning effort (low, medium, high, xhigh).",
 	"task": "Text Generation",
+	"author": "xai",
+	"modality": "text-generation",
 	"tags": [
 		"LLM",
 		"Reasoning",
@@ -20,8 +21,8 @@
 		"Cached input <200k (per 1M)": 0.5,
 		"Output <200k (per 1M)": 6,
 		"Input >=200k (per 1M)": 4,
-		"Cached input >=200k (per 1M)": 1,
-		"Output >=200k (per 1M)": 12
+		"Output >=200k (per 1M)": 12,
+		"Cached input >=200k (per 1M)": 1
 	},
 	"examples": [
 		{
@@ -396,6 +397,7 @@
 	"request_formats": [
 		"chat-completions"
 	],
+	"provider_id": "xai",
 	"providers": null,
 	"provider_details": [
 		{
@@ -405,12 +407,72 @@
 				"under_200k_per_1m_input_cached_tokens": 0.5,
 				"under_200k_per_1m_output_tokens": 6,
 				"over_200k_per_1m_input_tokens": 4,
-				"over_200k_per_1m_input_cached_tokens": 1,
-				"over_200k_per_1m_output_tokens": 12
+				"over_200k_per_1m_output_tokens": 12,
+				"over_200k_per_1m_input_cached_tokens": 1
 			}
 		}
 	],
+	"model_providers": [
+		{
+			"provider": "xai",
+			"pricing": {
+				"under_200k_per_1m_input_tokens": 2,
+				"under_200k_per_1m_input_cached_tokens": 0.5,
+				"under_200k_per_1m_output_tokens": 6,
+				"over_200k_per_1m_input_tokens": 4,
+				"over_200k_per_1m_output_tokens": 12,
+				"over_200k_per_1m_input_cached_tokens": 1
+			},
+			"rates": [
+				{
+					"key": null,
+					"label": null,
+					"description": null,
+					"rates": [
+						{
+							"key": "under_200k_per_1m_input_tokens",
+							"label": "under_200k_per_1m_input_tokens",
+							"unit": "per_1m_tokens",
+							"value": 2
+						},
+						{
+							"key": "under_200k_per_1m_input_cached_tokens",
+							"label": "under_200k_per_1m_input_cached_tokens",
+							"unit": "per_1m_tokens",
+							"value": 0.5
+						},
+						{
+							"key": "under_200k_per_1m_output_tokens",
+							"label": "under_200k_per_1m_output_tokens",
+							"unit": "per_1m_tokens",
+							"value": 6
+						},
+						{
+							"key": "over_200k_per_1m_input_tokens",
+							"label": "over_200k_per_1m_input_tokens",
+							"unit": "per_1m_tokens",
+							"value": 4
+						},
+						{
+							"key": "over_200k_per_1m_input_cached_tokens",
+							"label": "over_200k_per_1m_input_cached_tokens",
+							"unit": "per_1m_tokens",
+							"value": 1
+						},
+						{
+							"key": "over_200k_per_1m_output_tokens",
+							"label": "over_200k_per_1m_output_tokens",
+							"unit": "per_1m_tokens",
+							"value": 12
+						}
+					]
+				}
+			],
+			"byok_only": false
+		}
+	],
 	"banner": null,
+	"pinned": false,
 	"created_at": "2026-09-22 17:41:44",
 	"schema": {
 		"input": {

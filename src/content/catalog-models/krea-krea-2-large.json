@@ -1,9 +1,10 @@
 {
 	"model_id": "krea/krea-2-large",
-	"provider_id": "krea",
 	"name": "Krea 2 Large",
 	"description": "More than 2x the size of Medium, with softer post-training. Outputs are rawer, more textured, and more flexible \u2014 at its best, Large produces results Medium can't match. Strongest on photorealism, raw looks (motion blur, grain, low dynamic range), and expressive and artistic styles.",
 	"task": "Text-to-Image",
+	"author": "krea",
+	"modality": "text-to-image",
 	"tags": [
 		"Image Generation",
 		"Text to Image",
@@ -14,7 +15,6 @@
 	"max_output_tokens": null,
 	"schema_version": "1.0.0",
 	"pricing": {
-		"Default (per second)": 0.06,
 		"Per image": 0.06
 	},
 	"examples": [
@@ -55,7 +55,7 @@
 	"default_example": null,
 	"code_snippets": [],
 	"supports_async": false,
-	"zdr": false,
+	"zdr": true,
 	"zdr_comment": null,
 	"external_info": "https://docs.krea.ai/api-reference/krea/krea-2-large",
 	"terms": "https://www.krea.ai/terms",
@@ -64,12 +64,13 @@
 		"Max Resolution": "1K",
 		"Max Style References": "10",
 		"Moodboards": "Yes",
-		"Style Transfer": "Yes",
 		"Price (text-to-image)": "$0.060",
+		"Price (with moodboards)": "$0.070",
 		"Price (with style references)": "$0.065",
-		"Price (with moodboards)": "$0.070"
+		"Style Transfer": "Yes"
 	},
 	"request_formats": null,
+	"provider_id": "krea",
 	"providers": null,
 	"provider_details": [
 		{
@@ -79,7 +80,32 @@
 			}
 		}
 	],
+	"model_providers": [
+		{
+			"provider": "krea",
+			"pricing": {
+				"output_image_count": 0.06
+			},
+			"rates": [
+				{
+					"key": null,
+					"label": null,
+					"description": null,
+					"rates": [
+						{
+							"key": "output_image_count",
+							"label": "Per image",
+							"unit": null,
+							"value": 0.06
+						}
+					]
+				}
+			],
+			"byok_only": false
+		}
+	],
 	"banner": null,
+	"pinned": false,
 	"created_at": "2026-06-17 14:18:34",
 	"schema": {
 		"input": {

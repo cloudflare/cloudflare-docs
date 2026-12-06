@@ -1,9 +1,10 @@
 {
 	"model_id": "xai/grok-4.6",
-	"provider_id": "xai",
 	"name": "Grok 4.6",
 	"description": "xAI's Grok 4.6, a flagship reasoning model for coding, agentic tasks, and visual work. Accepts text and image inputs, and supports function calling and structured outputs.",
 	"task": "Text Generation",
+	"author": "xai",
+	"modality": "text-generation",
 	"tags": [
 		"LLM",
 		"Reasoning",
@@ -396,6 +397,7 @@
 	"request_formats": [
 		"chat-completions"
 	],
+	"provider_id": "xai",
 	"providers": null,
 	"provider_details": [
 		{
@@ -410,7 +412,67 @@
 			}
 		}
 	],
+	"model_providers": [
+		{
+			"provider": "xai",
+			"pricing": {
+				"under_200k_per_1m_input_tokens": 2,
+				"under_200k_per_1m_input_cached_tokens": 0.5,
+				"under_200k_per_1m_output_tokens": 6,
+				"over_200k_per_1m_input_tokens": 4,
+				"over_200k_per_1m_input_cached_tokens": 1,
+				"over_200k_per_1m_output_tokens": 12
+			},
+			"rates": [
+				{
+					"key": null,
+					"label": null,
+					"description": null,
+					"rates": [
+						{
+							"key": "under_200k_per_1m_input_tokens",
+							"label": "Input <200k",
+							"unit": "per_1m_tokens",
+							"value": 2
+						},
+						{
+							"key": "under_200k_per_1m_input_cached_tokens",
+							"label": "Cached input <200k",
+							"unit": "per_1m_tokens",
+							"value": 0.5
+						},
+						{
+							"key": "under_200k_per_1m_output_tokens",
+							"label": "Output <200k",
+							"unit": "per_1m_tokens",
+							"value": 6
+						},
+						{
+							"key": "over_200k_per_1m_input_tokens",
+							"label": "Input >=200k",
+							"unit": "per_1m_tokens",
+							"value": 4
+						},
+						{
+							"key": "over_200k_per_1m_input_cached_tokens",
+							"label": "Cached input >=200k",
+							"unit": "per_1m_tokens",
+							"value": 1
+						},
+						{
+							"key": "over_200k_per_1m_output_tokens",
+							"label": "Output >=200k",
+							"unit": "per_1m_tokens",
+							"value": 12
+						}
+					]
+				}
+			],
+			"byok_only": false
+		}
+	],
 	"banner": null,
+	"pinned": false,
 	"created_at": "2026-08-12 17:59:07",
 	"schema": {
 		"input": {

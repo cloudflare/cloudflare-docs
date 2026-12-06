@@ -3,7 +3,7 @@ title: Manage suppressions
 description: Manage Email Sending suppression entries for your whole account or for one sending domain.
 pcx_content_type: how-to
 sidebar:
-  order: 6
+  order: 7
 products:
   - email-service
 ---
@@ -95,7 +95,7 @@ Bulk imports accept the same optional `scope` on each item. The API removes dupl
 
 ### List suppressions by scope
 
-The list returns `sending_domain` entries first, then `account` entries. Entries are sorted newest first within each scope. To list one scope only, use these query parameters:
+Entries are sorted newest first within each scope. When you list without a scope filter, the order between `sending_domain` and `account` entries is not fixed. To list one scope only, pass `scope_type` and optionally `scope_value`:
 
 | Parameter     | Description                                               |
 | ------------- | --------------------------------------------------------- |

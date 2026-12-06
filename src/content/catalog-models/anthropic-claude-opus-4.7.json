@@ -1,9 +1,10 @@
 {
 	"model_id": "anthropic/claude-opus-4.7",
-	"provider_id": "anthropic",
 	"name": "Claude Opus 4.7",
 	"description": "Claude Opus 4.7 is Anthropic's most capable generally available model, with a step-change improvement in agentic coding over Claude Opus 4.6. It uses adaptive thinking to calibrate reasoning per task and supports a one million token context window at standard pricing.",
 	"task": "Text Generation",
+	"author": "anthropic",
+	"modality": "text-generation",
 	"tags": [
 		"LLM",
 		"Coding",
@@ -768,6 +769,7 @@
 	"request_formats": [
 		"anthropic-messages"
 	],
+	"provider_id": "anthropic",
 	"providers": null,
 	"provider_details": [
 		{
@@ -778,9 +780,107 @@
 				"input_cached_tokens": 0.5,
 				"input_cache_creation_tokens": 6.25
 			}
+		},
+		{
+			"id": "google-vertex-ai",
+			"pricing": {
+				"input_tokens": 5,
+				"output_tokens": 25,
+				"input_cached_tokens": 0.5,
+				"input_cache_creation_tokens": 6.25
+			}
+		}
+	],
+	"model_providers": [
+		{
+			"provider": "anthropic",
+			"pricing": {
+				"input_tokens": 5,
+				"output_tokens": 25,
+				"input_cached_tokens": 0.5,
+				"input_cache_creation_tokens": 6.25
+			},
+			"rates": [
+				{
+					"key": null,
+					"label": null,
+					"description": null,
+					"rates": [
+						{
+							"key": "input_tokens",
+							"label": "Input",
+							"unit": "per_1m_tokens",
+							"value": 5
+						},
+						{
+							"key": "input_cache_creation_tokens",
+							"label": "Cache write",
+							"unit": "per_1m_tokens",
+							"value": 6.25
+						},
+						{
+							"key": "input_cached_tokens",
+							"label": "Cached input",
+							"unit": "per_1m_tokens",
+							"value": 0.5
+						},
+						{
+							"key": "output_tokens",
+							"label": "Output",
+							"unit": "per_1m_tokens",
+							"value": 25
+						}
+					]
+				}
+			],
+			"byok_only": false
+		},
+		{
+			"provider": "google-vertex-ai",
+			"pricing": {
+				"input_tokens": 5,
+				"output_tokens": 25,
+				"input_cached_tokens": 0.5,
+				"input_cache_creation_tokens": 6.25
+			},
+			"rates": [
+				{
+					"key": null,
+					"label": null,
+					"description": null,
+					"rates": [
+						{
+							"key": "input_tokens",
+							"label": "Input",
+							"unit": "per_1m_tokens",
+							"value": 5
+						},
+						{
+							"key": "input_cache_creation_tokens",
+							"label": "Cache write",
+							"unit": "per_1m_tokens",
+							"value": 6.25
+						},
+						{
+							"key": "input_cached_tokens",
+							"label": "Cached input",
+							"unit": "per_1m_tokens",
+							"value": 0.5
+						},
+						{
+							"key": "output_tokens",
+							"label": "Output",
+							"unit": "per_1m_tokens",
+							"value": 25
+						}
+					]
+				}
+			],
+			"byok_only": false
 		}
 	],
 	"banner": null,
+	"pinned": false,
 	"created_at": "2026-05-22 17:52:55",
 	"schema": {
 		"input": {
@@ -796,7 +896,8 @@
 								"type": "string",
 								"enum": [
 									"user",
-									"assistant"
+									"assistant",
+									"system"
 								]
 							},
 							"content": {
@@ -858,7 +959,51 @@
 					"exclusiveMinimum": 0
 				},
 				"system": {
-					"type": "string"
+					"anyOf": [
+						{
+							"type": "string"
+						},
+						{
+							"type": "array",
+							"items": {
+								"type": "object",
+								"properties": {
+									"type": {
+										"type": "string",
+										"const": "text"
+									},
+									"text": {
+										"type": "string"
+									},
+									"cache_control": {
+										"type": "object",
+										"properties": {
+											"type": {
+												"type": "string",
+												"const": "ephemeral"
+											},
+											"ttl": {
+												"type": "string",
+												"enum": [
+													"5m",
+													"1h"
+												]
+											}
+										},
+										"required": [
+											"type"
+										],
+										"additionalProperties": false
+									}
+								},
+								"required": [
+									"type",
+									"text"
+								],
+								"additionalProperties": {}
+							}
+						}
+					]
 				},
 				"stream": {
 					"type": "boolean"
@@ -927,13 +1072,31 @@
 						},
 						"output_tokens": {
 							"type": "number"
+						},
+						"cache_creation_input_tokens": {
+							"type": [
+								"number",
+								"null"
+							]
+						},
+						"cache_read_input_tokens": {
+							"type": [
+								"number",
+								"null"
+							]
+						},
+						"speed": {
+							"type": [
+								"string",
+								"null"
+							]
 						}
 					},
 					"required": [
 						"input_tokens",
 						"output_tokens"
 					],
-					"additionalProperties": false
+					"additionalProperties": {}
 				}
 			},
 			"required": [

@@ -1,9 +1,10 @@
 {
 	"model_id": "typesafe/jev-1.14.0",
-	"provider_id": "typesafe",
 	"name": "Jev 1.14",
-	"description": "Jev 1.14 is TypeSafe's structured evaluation model. It evaluates one state against typed Noul, Choice, Score, and Box questions and returns calibrated answers with probabilities and confidence. Image inputs and Box questions are beta and dreamer-ready, not recommended for production.",
+	"description": "Jev (1.14) is TypeSafe's decision model for structured evaluation. Classify inputs and score decisions using typed questions, probabilities, and confidence.",
 	"task": "Text Generation",
+	"author": "typesafe",
+	"modality": "text-generation",
 	"tags": [
 		"Structured Output",
 		"Classification",
@@ -17,7 +18,6 @@
 	"schema_version": "1.0.0",
 	"pricing": {
 		"Input tokens (per 1M)": 0.042,
-		"Cached input tokens (per 1M)": 0,
 		"Output tokens (per 1M)": 0
 	},
 	"examples": [
@@ -299,7 +299,7 @@
 	"default_example": null,
 	"code_snippets": [],
 	"supports_async": false,
-	"zdr": false,
+	"zdr": true,
 	"zdr_comment": null,
 	"external_info": "https://docs.typesafe.ai/models.md",
 	"terms": "https://docs.typesafe.ai/legal.md",
@@ -311,18 +311,50 @@
 		"Provider model": "jev-1.14.0"
 	},
 	"request_formats": null,
+	"provider_id": "typesafe",
 	"providers": null,
 	"provider_details": [
 		{
 			"id": "typesafe",
 			"pricing": {
 				"input_tokens": 0.042,
-				"input_cached_tokens": 0,
 				"output_tokens": 0
 			}
 		}
 	],
+	"model_providers": [
+		{
+			"provider": "typesafe",
+			"pricing": {
+				"input_tokens": 0.042,
+				"output_tokens": 0
+			},
+			"rates": [
+				{
+					"key": null,
+					"label": null,
+					"description": null,
+					"rates": [
+						{
+							"key": "input_tokens",
+							"label": "Input",
+							"unit": "per_1m_tokens",
+							"value": 0.042
+						},
+						{
+							"key": "output_tokens",
+							"label": "Output",
+							"unit": "per_1m_tokens",
+							"value": 0
+						}
+					]
+				}
+			],
+			"byok_only": false
+		}
+	],
 	"banner": null,
+	"pinned": false,
 	"created_at": "2026-10-16 16:45:16",
 	"schema": {
 		"input": {

@@ -72,7 +72,9 @@ To retrieve the one-time code for a user:
 5. Copy the 7-digit **Override code** shown in the side panel.
 6. Share this code with the user for them to enter on their device.
 
-The user will have an unlimited amount of time to activate their code.
+The user must enter the override code before the **Timeout** elapses, counted from the start of the hour in which the code was retrieved. The override then lasts for the **Timeout**, minus one hour for each new hour that has started since the code was retrieved.
+
+For example, with a 3-hour **Timeout**, a code retrieved at 9:15 AM can be entered until 12:00 PM. If entered at 9:15 AM, the override lasts until 12:15 PM; at 10:02 AM, until 12:02 PM; at 11:50 AM, until 12:50 PM.
 
 #### Enter the override code
 
@@ -207,6 +209,15 @@ To set up the local signal file, refer to [Emergency Disconnect](/cloudflare-one
 
 ## Device profile settings
 
+The device profile form has **Settings** and **Advanced** tabs. Configure routing and user controls in **Settings**. Select **Advanced** for the following settings:
+
+- [Directly route Microsoft 365 traffic](#directly-route-microsoft-365-traffic)
+- [Allow users to enable local network exclusion](#allow-users-to-enable-local-network-exclusion)
+- [DNS search suffixes](#dns-search-suffixes)
+- [Client interface IP DNS registration](#client-interface-ip-dns-registration)
+- [SCCM VPN boundary support](#sccm-vpn-boundary-support)
+- [NetBIOS over TCPIP](#netbios-over-tcpip)
+
 ### Captive portal detection
 
 <Render file="warp/all-systems-modes-plans" product="cloudflare-one" />
@@ -279,6 +290,29 @@ On MDM deployments, you must also include the `auto_connect` parameter with at l
 <Render file="warp/all-systems-modes-plans" product="cloudflare-one" />
 
 When `Enabled`, users can log out from your Zero Trust organization by selecting **Logout from Zero Trust** in the Cloudflare One Client UI. The **Logout from Zero Trust** button is only available for devices that were [enrolled manually](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/deployment/manual-deployment/). Devices that enrolled using an <GlossaryTooltip term="MDM file">MDM file</GlossaryTooltip> are always prevented from leaving your Zero Trust organization.
+
+On Windows, [Device Management Protection](#device-management-protection) prevents users from logging out, even when this setting is `Enabled`.
+
+### Device Management Protection <Badge text="Beta" variant="caution" size="small" />
+
+<Details header="Feature availability">
+
+| [Client modes](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/configure/modes/) | [Zero Trust plans](https://www.cloudflare.com/teams-pricing/) |
+| ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| All modes                                                                                         | All plans                                                     |
+
+| System   | Availability | Minimum client version |
+| -------- | ------------ | ---------------------- |
+| Windows  | ✅           | 2026.9.0.0             |
+| macOS    | ❌           |                        |
+| Linux    | ❌           |                        |
+| iOS      | ❌           |                        |
+| Android  | ❌           |                        |
+| ChromeOS | ❌           |                        |
+
+</Details>
+
+When `Enabled`, protects the Cloudflare One Client against unauthorized modification or uninstallation. Users must provide an administrator-generated code to uninstall, upgrade, or downgrade the client. Users also cannot log out of your Zero Trust organization. For more information, refer to [Uninstall protection](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/configure/settings/uninstall-protection/).
 
 ### Allow updates
 
@@ -457,6 +491,12 @@ To turn on local network access in the Cloudflare One Client:
 When `Enabled`, the operating system will register the Cloudflare One Client's [local interface IP](#assign-a-unique-ip-address-to-each-device) (CGNAT IP or `172.16.0.2`) with your on-premise DNS server when the DNS server is reachable.
 
 If you use on-premise DNS infrastructure (such as Active Directory), we recommend turning this setting on for remote [device profiles](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/configure/device-profiles/) and turning it off for [managed network](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/configure/managed-networks/) device profiles. In this configuration, remote devices will register their client interface IP, while on-premise devices will only register their local DHCP address. This allows the on-premise DNS server to resolve device hostnames no matter where the device is located.
+
+:::caution[Warning]
+
+Note that this feature will be no-op on Windows builds older than 19044 (specifically, Windows 10 19H2 LTSC and WS2019 are affected).
+
+:::
 
 ### SCCM VPN boundary support
 

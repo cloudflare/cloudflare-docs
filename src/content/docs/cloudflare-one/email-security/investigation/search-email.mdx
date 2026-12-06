@@ -218,14 +218,7 @@ To open and investigate a link in an external tool:
 You may encounter a `400 Bad Request` error after turning Clientless Web Isolation on.
 :::
 
-If you encounter this error:
-
-1. In [Cloudflare One](https://one.dash.cloudflare.com), go to **Settings** > **Resources**.
-2. Select **Generate certificate**.
-3. Choose the **Expiration** (5 years is recommended), then select **Generate certificate**. Your certificate is now generated, and the dashboard will display its Deployment Status as INACTIVE.
-4. Select the three dots, and then select **Activate** to activate your certificate.
-5. Select the three dots, and then select **Mark as in-use**.
-6. Your certificate deployment status should display AVAILABLE IN-USE.
+To resolve this error, [generate a Cloudflare root certificate](/cloudflare-one/team-and-resources/devices/user-side-certificates/#generate-a-cloudflare-root-certificate), then [activate and turn it on for inspection](/cloudflare-one/team-and-resources/devices/user-side-certificates/#activate-a-root-certificate). The certificate status should be **Available and In-Use**.
 
 ### Action log
 

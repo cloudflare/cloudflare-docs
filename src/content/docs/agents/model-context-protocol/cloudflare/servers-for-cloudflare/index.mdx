@@ -20,17 +20,19 @@ Connect to each server's Streamable HTTP endpoint at `/mcp`. The servers support
 
 The [Cloudflare API MCP server](https://github.com/cloudflare/mcp) at `https://mcp.cloudflare.com/mcp` is the only MCP server you need to work with Cloudflare. It provides access to the entire [Cloudflare API](/api/) — over 2,500 endpoints across DNS, Workers, R2, Zero Trust, and every other product — and to the Cloudflare developer documentation.
 
-The server provides the `search()` and `execute()` tools to find and call API endpoints, and the `docs()` tool to search Cloudflare developer documentation.
+In default Code Mode, use `search` and `execute` to discover and call API endpoints, `docs` to search Cloudflare developer documentation, and `whoami` to identify the connected user or account.
 
-It uses [the search-and-execute Code Mode pattern](/agents/model-context-protocol/codemode/#search-and-execute), a technique where the model writes JavaScript against a typed representation of the OpenAPI spec and the Cloudflare API client, rather than loading individual tool definitions for each endpoint. The generated code runs inside an isolated [Dynamic Worker](/dynamic-workers/) sandbox.
+To report a bug, feature request, or workaround to Cloudflare, use the [`submit_feedback` tool](/cf/agent-feedback/#send-with-the-cloudflare-api-mcp-server).
+
+It uses [the search-and-execute Code Mode pattern](/agents/model-context-protocol/guides/build-codemode-mcp-server/#publish-a-large-api-with-search-and-execute), a technique where the model writes JavaScript against a typed representation of the OpenAPI spec and the Cloudflare API client, rather than loading individual tool definitions for each endpoint. The generated code runs inside an isolated [Dynamic Worker](/dynamic-workers/) sandbox.
 
 This approach uses approximately 1,000 tokens regardless of how many API endpoints exist. An equivalent MCP server that exposed every endpoint as a native tool would consume over 1 million tokens — more than the entire context window of most foundation models.
 
-| Approach                          | Tools | Token cost |
-| --------------------------------- | ----- | ---------- |
-| Native MCP (full schemas)         | 2,594 | ~1,170,000 |
-| Native MCP (required params only) | 2,594 | ~244,000   |
-| Code Mode                         | 2     | ~1,000     |
+| Approach                          | API tools | Token cost |
+| --------------------------------- | --------- | ---------- |
+| Native MCP (full schemas)         | 2,594     | ~1,170,000 |
+| Native MCP (required params only) | 2,594     | ~244,000   |
+| Code Mode                         | 2         | ~1,000     |
 
 ### Connect to the Cloudflare API MCP server
 
@@ -87,6 +89,41 @@ Clone the [cloudflare/skills](https://github.com/cloudflare/skills) repository a
 | OpenCode     | `~/.config/opencode/skills/` | [OpenCode skills](https://opencode.ai/docs/skills/)                                                  |
 | OpenAI Codex | `~/.codex/skills/`           | [OpenAI Codex skills](https://developers.openai.com/codex/skills/)                                   |
 | Pi           | `~/.pi/agent/skills/`        | [Pi coding agent skills](https://github.com/badlogic/pi-mono/tree/main/packages/coding-agent#skills) |
+
+### Available tools
+
+`search` and `execute` are separate MCP tools, not methods on a shared `cloudflare` object. Each takes a JSON object with a `code` string containing a JavaScript async arrow function (for example, `async () => ...`). For multi-account sessions, `execute` also accepts an optional `account_id` argument that binds `accountId` inside the sandbox.
+
+The default Code Mode connection (`https://mcp.cloudflare.com/mcp`) provides the following tools:
+
+| Tool      | Purpose                                                                                   | Example arguments                                                                                |
+| --------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `search`  | Discovers endpoints and schemas in the local OpenAPI `spec`. Makes no API calls.          | `{"code":"async () => spec.paths['/accounts'].get.summary"}`                                     |
+| `execute` | Calls the Cloudflare API through `cloudflare.request()` using the connection credentials. | `{"code":"async () => (await cloudflare.request({ method: 'GET', path: '/accounts' })).result"}` |
+| `docs`    | Searches Cloudflare developer documentation.                                              | `{"query":"List Cloudflare accounts"}`                                                           |
+| `whoami`  | Returns an opaque profile `id` and, if available, a display `email` or `name`.            | `{}`                                                                                             |
+
+If your MCP client runs its own Code Mode layer and needs a tool for each API operation instead of `search` and `execute`, connect to `https://mcp.cloudflare.com/mcp?codemode=false`. Both `docs` and `whoami` stay available in that mode. When enabled on the server, `submit_feedback` is also available in both modes to send feedback about Cloudflare products or the MCP server.
+
+### Troubleshooting
+
+#### `cloudflare is not defined` in `search`
+
+**Cause:** `search` runs JavaScript against the local OpenAPI `spec` in a sandbox without network access. It does not expose `cloudflare`.
+
+**Fix:** Use `search` to look up paths and schemas in `spec.paths`, then call the endpoint with `cloudflare.request()` inside `execute`. Do not reconnect or add permissions to resolve this error.
+
+#### Cloudflare API HTTP `401` (`code 1000`) from token verification
+
+**Cause:** `GET /user/tokens/verify` ([Verify user token](/api/resources/user/subresources/tokens/methods/verify/)) and `GET /accounts/{account_id}/tokens/verify` ([Verify account token](/api/resources/accounts/subresources/tokens/methods/verify/)) verify Cloudflare API tokens, not OAuth grants. With OAuth, calling either endpoint always returns HTTP `401` (`code 1000`) even when the MCP connection works. Calling the wrong verification endpoint for a user or account API token — or passing a mismatched `account_id` — returns the same error. The tool error may suggest reconnecting or checking token expiry even when your connection is healthy.
+
+**Fix:** Do not reconnect for this error. Check identity and access based on how you connected. The MCP server attaches your credentials to API calls, so you do not need to paste tokens into chat.
+
+- **Connected identity (OAuth or API token):** Call `whoami` to get the connected profile. It returns `user:<USER_ID>` (and `email`, if available) for OAuth and user API tokens, or `account:<ACCOUNT_ID>` (and `name`, if available) for account API tokens. Do not pass this profile `id` in API paths — use `GET /accounts` in `execute` for raw account IDs, or the pre-bound `accountId` variable for single-account sessions. Neither `whoami` nor token verification lists your effective permissions.
+- **OAuth access:** Skip token verification. OAuth connections start with baseline `user:read` and `account:read` scopes, so `GET /accounts` lists visible account IDs but does not confirm access to other operations. Call the read endpoint you need in `execute` to check access to that operation.
+- **API tokens:** Match the verification endpoint to the token type shown by `whoami`: in `execute`, call `GET /user/tokens/verify` for a user token (`user:`) or `GET /accounts/{account_id}/tokens/verify` for an account token (`account:`).
+
+If the MCP server can identify a missing OAuth scope and the call is safe to retry, it can return an `insufficient_scope` challenge. If your client supports [scope challenge handling](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization#scope-challenge-handling), approve the prompt to grant that scope. If no prompt appears, check the tool error or HTTP `403` (`insufficient_scope`) response for the required scope, then reconnect and grant that scope (or choose a broader access preset on the consent screen). If the operation does not support OAuth, use an API token with the required permission.
 
 ## Product-specific MCP servers
 

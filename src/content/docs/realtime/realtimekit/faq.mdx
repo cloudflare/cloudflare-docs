@@ -65,7 +65,7 @@ If you need a new token after the previous token expires, use the [Refresh Parti
 
 <Details header="How long is an auth token valid?">
 
-An auth token is a JSON Web Token (JWT) that is valid for 100 days. It contains `meetingId` and `participantId` fields that tie the token to a specific participant in a specific meeting. The token does not grant access to other meetings. If you need a new token after the previous token expires, use the [Refresh Participant Token](/api/resources/realtime_kit/subresources/meetings/methods/refresh_participant_token/) endpoint. For more information, refer to [Participant tokens](/realtime/realtimekit/concepts/participant/#participant-tokens).
+By default, an auth token is a JSON Web Token (JWT) that is valid for 100 days from when it is issued. To set a shorter validity window, refer to [Token validity and refresh](/realtime/realtimekit/concepts/participant/#token-validity-and-refresh). The token contains `meetingId` and `participantId` fields that tie it to a specific participant in a specific meeting. The token does not grant access to other meetings. If you need a new token after the previous token expires, use the [Refresh Participant Token](/api/resources/realtime_kit/subresources/meetings/methods/refresh_participant_token/) endpoint. For more information, refer to [Participant tokens](/realtime/realtimekit/concepts/participant/#participant-tokens).
 
 </Details>
 
@@ -77,23 +77,19 @@ Yes. You can call the [Refresh Participant Token](/api/resources/realtime_kit/su
 
 <Details header="Can the auth token lifespan be configured?">
 
-No. The auth token APIs do not support custom start or expiration dates. Tokens created through the [Add Participant](/api/resources/realtime_kit/subresources/meetings/methods/add_participant/) or [Refresh Participant Token](/api/resources/realtime_kit/subresources/meetings/methods/refresh_participant_token/) flow become valid when issued and expire 100 days later.
-
-If you need scheduled access, implement time-based access controls in your own system. RealtimeKit SDKs do not manage scheduling or duration logic.
+Yes. When you call the [Add Participant](/api/resources/realtime_kit/subresources/meetings/methods/add_participant/) or [Refresh Participant Token](/api/resources/realtime_kit/subresources/meetings/methods/refresh_participant_token/) endpoint, you can pass `not_before` and `expires_on` timestamps to set when the token becomes valid and when it expires. The validity window cannot be longer than 100 days. For more information, refer to [Token validity and refresh](/realtime/realtimekit/concepts/participant/#token-validity-and-refresh).
 
 </Details>
 
 <Details header="Does generating a new auth token invalidate the previous token?">
 
-No. Generating a new token, including through the refresh flow, does not invalidate an existing token. Each token remains valid and expires independently at its own expiration time.
+No. Generating a new token, including through the refresh flow, does not invalidate an existing token. Each token remains valid and expires independently at its own expiration time. To invalidate a specific token, [revoke it](/realtime/realtimekit/concepts/participant/#revoke-tokens).
 
 </Details>
 
 <Details header="Does deleting a participant revoke all previously issued tokens?">
 
-Yes. The [Delete Participant](/api/resources/realtime_kit/subresources/meetings/methods/delete_meeting_participant/) endpoint immediately revokes all tokens issued to that participant for the meeting.
-
-Before deleting the participant, use the [Kick Participants](/api/resources/realtime_kit/subresources/active-session/methods/kick_participants/) endpoint to safely remove the participant from any active session. Then, delete the participant to revoke their tokens.
+Yes. The [Delete Participant](/api/resources/realtime_kit/subresources/meetings/methods/delete_meeting_participant/) endpoint immediately revokes all tokens issued to that participant for the meeting. It also removes the participant from the active session of the meeting, if one exists.
 
 </Details>
 
@@ -102,6 +98,20 @@ Before deleting the participant, use the [Kick Participants](/api/resources/real
 The participant cannot join the meeting. The RealtimeKit UI and Core SDK report that the token is invalid.
 
 Because RealtimeKit rejects the participant before they enter the meeting stage, they are not billed.
+
+</Details>
+
+<Details header="What happens to a participant already in a meeting when their auth token expires?">
+
+The participant stays connected. RealtimeKit does not disconnect a participant when their token's `expires_on` time passes. The participant remains in the meeting until they leave or are removed.
+
+To remove a participant from an active session, [revoke their token](/realtime/realtimekit/concepts/participant/#revoke-tokens) or [delete the participant](/api/resources/realtime_kit/subresources/meetings/methods/delete_meeting_participant/).
+
+</Details>
+
+<Details header="Does the SDK check the auth token again when it reconnects?">
+
+Yes. Any socket reconnect, such as after a network drop, reuses the same token. If the token has expired, RealtimeKit rejects the connection with a `401` error.
 
 </Details>
 
@@ -130,13 +140,13 @@ A common approach is:
 - If the checks pass, your backend [adds the participant](/api/resources/realtime_kit/subresources/meetings/methods/add_participant/) to the meeting,
   returns the participant auth token to the frontend and the frontend passes that token to the RealtimeKit SDK so the user can join.
 
+To limit when a participant can join, set `not_before` and `expires_on` on their [auth token](/realtime/realtimekit/concepts/participant/#token-validity-and-refresh) to match the schedule.
+
 </Details>
 
 <Details header="How do I prevent participants from joining a meeting after a specific date or time?">
 
-At the required time, first call the [Kick All Participants](/api/resources/realtime_kit/subresources/active-session/methods/kick_all_participants/) endpoint if the meeting has an active session. This removes all participants and properly ends the session.
-
-Then, call the [Update Meeting](/api/resources/realtime_kit/subresources/meetings/methods/update_meeting_by_id/) endpoint to set the meeting status to `INACTIVE`. This prevents participants from joining the meeting and prevents new sessions from starting.
+At the required time, call the [Update Meeting](/api/resources/realtime_kit/subresources/meetings/methods/update_meeting_by_id/) endpoint to set the meeting status to `INACTIVE`. This removes all participants from the active session, if one exists, and prevents participants from joining the meeting or starting new sessions.
 
 ```bash
 curl https://api.cloudflare.com/client/v4/accounts/{ACCOUNT_ID}/realtime/kit/{APP_ID}/meetings/{MEETING_ID} \
@@ -145,6 +155,8 @@ curl https://api.cloudflare.com/client/v4/accounts/{ACCOUNT_ID}/realtime/kit/{AP
 --header "Content-Type: application/json" \
 --data '{ "status": "INACTIVE" }'
 ```
+
+To control access for individual participants, set `expires_on` on their auth tokens instead. For more information, refer to [Token validity and refresh](/realtime/realtimekit/concepts/participant/#token-validity-and-refresh).
 
 </Details>
 
@@ -228,6 +240,16 @@ Higher video frame rates increase bandwidth usage and may impact the video feed 
 
 </Details>
 
+<Details header="Can I change an end user's camera feed quality in the middle of a meeting, without turning the camera off and on?">
+
+Yes.
+
+In the Web Core SDK, call `meeting.self.updateVideoConstraints()` with the new width, height, and frame rate. The SDK applies the new values. The camera stays on.
+
+For a code example, refer to [Update Media Constraints](/realtime/realtimekit/humans/core/local-participant/#update-media-constraints).
+
+</Details>
+
 ### Microphone
 
 <Details header="Why is my microphone not auto-selected when plugged in?">
@@ -252,11 +274,101 @@ Higher screen share frame rates increase bandwidth usage and may impact the vide
 
 </Details>
 
+<Details header="Can I change the screen share quality while an end user is already sharing their screen?">
+
+Yes.
+
+In the Web Core SDK, call `meeting.self.updateScreenshareConstraints()` with the new width, height, and frame rate. The SDK applies the new values. The screen share does not stop.
+
+For a code example, refer to [Update Media Constraints](/realtime/realtimekit/humans/core/local-participant/#update-media-constraints).
+
+</Details>
+
 <Details header="What do I need to do to enable screen sharing with the iOS SDK?">
 
 The iOS platform requires the use of a [Broadcast Upload Extension](https://developer.apple.com/documentation/replaykit/rpbroadcastsamplehandler) that you will need to include in your apps.
 
 You can find more detailed steps for it on its [dedicated page](/realtime/realtimekit/humans/core/ios-screen-sharing/).
+
+</Details>
+
+### Codecs
+
+<Details header="Which audio and video codecs does RealtimeKit support?">
+
+The Web SDK can send video in these codecs: VP8, VP9, H.264, H.265, and AV1. It can send audio in these codecs: Opus, G.711 A-law (PCMA), and G.711 μ-law (PCMU).
+
+Not all browsers and devices support all of these codecs. You can use a codec only if every user in the meeting has a browser and a device that support it.
+
+For the complete list, and to decide which codec to use, refer to [Codec support](/realtime/realtimekit/best-practices/codec-support/).
+
+</Details>
+
+<Details header="Which codecs does RealtimeKit use by default?">
+
+By default, all RealtimeKit SDKs on web and mobile use VP8 for video and Opus for audio. Almost every browser and device supports these two codecs.
+
+Newer codecs need less data for the same quality, but many devices do not support them. For more information, refer to [Codec support](/realtime/realtimekit/best-practices/codec-support/).
+
+</Details>
+
+<Details header="How can I switch to a different codec, such as VP9 or AV1?">
+
+In the Web SDK, pass `mediaProducerConfiguration` in the `defaults` option when you initialize the SDK. Before you do this, check that the browser supports the codec. If the browser cannot send the codec that you choose, initialization fails.
+
+Change the codec only if you are sure that every browser and device in your meetings supports the new codec. For example, your app has minimum browser and device requirements, or you know your users' devices in advance. Every participant and the recorder must support the codec. If a participant does not support the codec, that participant does not receive the video. If you are not sure, use the default codecs.
+
+For more information, refer to [Choose a codec](/realtime/realtimekit/best-practices/codec-support/#choose-a-codec).
+
+</Details>
+
+### Picture in Picture
+
+<Details header="Does RealtimeKit support Picture-in-Picture?">
+
+Yes, in the Web SDKs. The Web Core SDK can show the participants, the screen shares, and the livestream of a meeting in a Picture-in-Picture window. This is a small window that always stays in front of other windows.
+
+Picture-in-Picture works in Chromium-based browsers, such as Google Chrome and Microsoft Edge. It does not work in Firefox or Safari. RealtimeKit plans to add support for Firefox and Safari in a future release. The mobile SDKs do not support Picture-in-Picture. To check whether a browser supports Picture-in-Picture, call `meeting.participants.pip.isSupported()`.
+
+To start Picture-in-Picture, refer to [Picture-in-Picture](/realtime/realtimekit/humans/core/picture-in-picture/).
+
+</Details>
+
+<Details header="Why is my Picture-in-Picture window empty?">
+
+The window is empty because it has no videos to show. The SDK does not find the videos on your page automatically. Your app must tell the SDK which video elements to show.
+
+To fix this, register your video elements with `registerVideoElement()` and `registerScreenshareVideoElement()`. You can also add the video elements with `meeting.participants.pip.addSource()`. If you use the UI Kit, the meeting component, the participant tile component, and the screen share view component do this automatically.
+
+For more information, refer to [Choose what Picture-in-Picture shows](/realtime/realtimekit/humans/core/picture-in-picture/#choose-what-picture-in-picture-shows).
+
+</Details>
+
+<Details header="Why does the Picture-in-Picture window not open when I call enable()?">
+
+There are three common reasons:
+
+- The browser does not support Picture-in-Picture. Check `meeting.participants.pip.isSupported()`.
+- Your app did not call `meeting.participants.pip.init()` before `enable()`.
+- Your app did not call `enable()` after a user action, such as a click. A browser opens a Picture-in-Picture window only after a user action.
+
+For more information, refer to [Start Picture-in-Picture](/realtime/realtimekit/humans/core/picture-in-picture/#start-picture-in-picture).
+
+</Details>
+
+<Details header="Can I add my own buttons or other elements to the Picture-in-Picture window?">
+
+No. RealtimeKit uses the video Picture-in-Picture feature of the browser. This feature shows one video only. It cannot show HTML content. The window has only the controls that the browser provides, such as microphone, camera, and hang up.
+
+You can choose which participants and screen shares the window shows. You can also show icons for a pin, a raised hand, and a reaction. For more information, refer to [How Picture-in-Picture works](/realtime/realtimekit/humans/core/picture-in-picture/#how-picture-in-picture-works).
+
+</Details>
+
+<Details header="Why does the Picture-in-Picture video look blurry when I make the window bigger?">
+
+The Picture-in-Picture video has a fixed resolution. If the window is larger than this resolution, the browser stretches the video, and the video is not clear.
+
+To fix this, pass a higher resolution to `meeting.participants.pip.init()`. A higher resolution needs more processing power. For more information, refer to [Choose a resolution](/realtime/realtimekit/humans/core/picture-in-picture/#choose-a-resolution).
 
 </Details>
 

@@ -1,9 +1,10 @@
 {
 	"model_id": "elevenlabs/music-v2",
-	"provider_id": "elevenlabs",
 	"name": "ElevenLabs Music v2",
 	"description": "ElevenLabs Music v2 composes songs and instrumental tracks from a prompt or detailed composition plan.",
 	"task": "Music Generation",
+	"author": "elevenlabs",
+	"modality": "music-generation",
 	"tags": [
 		"Music",
 		"Audio Generation",
@@ -14,8 +15,7 @@
 	"max_output_tokens": null,
 	"schema_version": "1.0.0",
 	"pricing": {
-		"output_audio_seconds": 0.0025,
-		"Default (per second)": 0.0025
+		"output_audio_seconds": 0.0025
 	},
 	"examples": [
 		{
@@ -67,6 +67,7 @@
 		"Output Formats": "MP3, PCM, Opus, u-law, A-law"
 	},
 	"request_formats": null,
+	"provider_id": "elevenlabs",
 	"providers": null,
 	"provider_details": [
 		{
@@ -76,7 +77,32 @@
 			}
 		}
 	],
+	"model_providers": [
+		{
+			"provider": "elevenlabs",
+			"pricing": {
+				"output_audio_seconds": 0.0025
+			},
+			"rates": [
+				{
+					"key": null,
+					"label": null,
+					"description": null,
+					"rates": [
+						{
+							"key": "output_audio_seconds",
+							"label": "Per audio second",
+							"unit": null,
+							"value": 0.0025
+						}
+					]
+				}
+			],
+			"byok_only": false
+		}
+	],
 	"banner": null,
+	"pinned": false,
 	"created_at": "2026-07-24 20:04:42",
 	"schema": {
 		"input": {
@@ -258,6 +284,7 @@
 					"type": "boolean"
 				},
 				"store_for_inpainting": {
+					"description": "Cannot be enabled when zero data retention is active.",
 					"type": "boolean"
 				},
 				"sign_with_c2pa": {

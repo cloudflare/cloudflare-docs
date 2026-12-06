@@ -7,7 +7,13 @@ products:
   - workers-vpc
 ---
 
-import { Tabs, TabItem, WranglerConfig } from "~/components";
+import {
+	Tabs,
+	TabItem,
+	WranglerConfig,
+	CliVariant,
+	CliVariants,
+} from "~/components";
 
 This example shows how to use Workers VPC to create a centralized gateway that routes requests based on URL paths, provides authentication and rate limiting, and load balances across internal services.
 
@@ -20,6 +26,9 @@ This example shows how to use Workers VPC to create a centralized gateway that r
 ## 1. Create the VPC Services
 
 First, create services for your internal APIs using hostnames:
+
+<CliVariants>
+<CliVariant cli="wrangler">
 
 ```bash
 # Create user service
@@ -34,6 +43,28 @@ npx wrangler vpc service create order-service \
   --tunnel-id <YOUR_TUNNEL_ID> \
   --hostname orders-api.internal.example.com
 ```
+
+</CliVariant>
+<CliVariant cli="cf">
+
+```sh
+# Create user service
+cf workers-vpc services create \
+  --name user-service \
+  --type http \
+  --host-hostname user-api.internal.example.com \
+  --host-resolver-network-tunnel-id <YOUR_TUNNEL_ID>
+
+# Create orders service
+cf workers-vpc services create \
+  --name order-service \
+  --type http \
+  --host-hostname orders-api.internal.example.com \
+  --host-resolver-network-tunnel-id <YOUR_TUNNEL_ID>
+```
+
+</CliVariant>
+</CliVariants>
 
 Note the service IDs returned for the next step.
 

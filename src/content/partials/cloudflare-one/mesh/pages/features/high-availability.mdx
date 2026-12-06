@@ -14,6 +14,8 @@ High availability provides resilience for CIDR route prefixes advertised by a Me
 
 This means HA is useful for nodes that have routes configured — nodes acting as subnet gateways for private networks behind them. If a node is only used for direct Mesh IP connectivity (no routes), HA has limited benefit because the node's Mesh IP is tied to the individual replica.
 
+High availability does not spread traffic across replicas, because only one replica is active at a time. To distribute traffic across several servers, health-check each server, or fail over between sites (for example, from a Cloudflare WAN site to a Mesh site), use a [private load balancer](/cloudflare-one/networks/load-balancing/). Within a virtual network, a CIDR can be assigned to only one tunnel or Mesh node, so endpoints behind different nodes need different IP addresses or different [virtual networks](/cloudflare-one/networks/virtual-networks/).
+
 ## How it works
 
 When you create a Mesh node with high availability enabled, Cloudflare generates a single token for that node. You install the Cloudflare One Client on multiple Linux hosts using this token. Each host registers as a replica of the same node.
@@ -48,6 +50,22 @@ When you create a Mesh node through the dashboard, high availability is enabled 
 2. Select **Add participant** > **Add node**.
 3. Follow the setup wizard. The node is created with HA enabled automatically.
 4. Select an installation method and follow the displayed instructions.
+
+</TabItem> <TabItem label="Cloudflare CLI">
+
+[Install the Cloudflare CLI (`cf`) and sign in](/cf/get-started/). Install `jq` before running the commands.
+
+To create a node with high availability, add `--ha true`:
+
+```sh
+NODE_ID=$(cf mesh nodes create --name web-server --ha true | jq -r '.id')
+```
+
+Then get the node's token. Use this token to register replicas:
+
+```sh
+MESH_NODE_TOKEN=$(cf mesh nodes token get "$NODE_ID" | jq -r '.')
+```
 
 </TabItem> <TabItem label="API">
 
@@ -87,6 +105,20 @@ To add a replica to an existing high-availability node, install the Cloudflare O
 	<Render file="mesh/install-node" product="cloudflare-one" />
 
   </Details>
+</TabItem> <TabItem label="Cloudflare CLI">
+
+1. Retrieve the node's token:
+
+	```sh
+	cf mesh nodes token get <NODE_ID> | jq -r '.'
+	```
+
+	The output contains the token string.
+
+2. Install the client and register on a new Linux host:
+
+	<Render file="mesh/install-node" product="cloudflare-one" />
+
 </TabItem> <TabItem label="API">
 
 1. Retrieve the node's token:
@@ -122,6 +154,22 @@ The new replica will be in standby mode until the active replica disconnects.
    - Origin IP
    - Platform, version, and device name
    - Connected since timestamp
+
+</TabItem> <TabItem label="Cloudflare CLI">
+
+To view all replicas and their HA status, run:
+
+```sh
+cf mesh nodes connections list --node-id <NODE_ID>
+```
+
+The output lists each replica with its `ha_status` (`active` or `passive`), connection details, and the Cloudflare data center it is connected to.
+
+To get the details of a single replica, pass its `id` as the connector ID:
+
+```sh
+cf mesh nodes connectors get <CONNECTOR_ID> --node-id <NODE_ID>
+```
 
 </TabItem> <TabItem label="API">
 
@@ -184,6 +232,16 @@ In addition to automatic failover when the active replica disconnects, you can m
 5. In the confirmation dialog, select **Promote to active** to confirm.
 
 Traffic reroutes to the promoted replica immediately. The previous active replica switches to passive standby.
+
+</TabItem> <TabItem label="Cloudflare CLI">
+
+To manually trigger failover, pass the connector ID of the replica you want to promote:
+
+```sh
+cf mesh nodes failover <NODE_ID> --connector-id <CONNECTOR_ID>
+```
+
+Get the connector ID from `cf mesh nodes connections list --node-id <NODE_ID>`. Use the `id` field of the replica you want to promote. To skip the confirmation prompt, add `--force`.
 
 </TabItem> <TabItem label="API">
 

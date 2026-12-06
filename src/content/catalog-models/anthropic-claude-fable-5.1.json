@@ -1,9 +1,10 @@
 {
 	"model_id": "anthropic/claude-fable-5.1",
-	"provider_id": "anthropic",
 	"name": "Claude Fable 5.1",
 	"description": "Claude Fable 5.1 is Anthropic's next model in the Fable family, with improvements in agentic coding, long-running agentic workflows, knowledge work, front-end and visual code generation, and finance and analysis tasks. It supports adaptive thinking and a 1M token context window.",
 	"task": "Text Generation",
+	"author": "anthropic",
+	"modality": "text-generation",
 	"tags": [
 		"LLM",
 		"Coding",
@@ -16,9 +17,9 @@
 	"schema_version": "1.0.0",
 	"pricing": {
 		"Input tokens (per 1M)": 10,
-		"Output tokens (per 1M)": 50,
 		"Cached input tokens (per 1M)": 0.25,
-		"Cache creation tokens (per 1M)": 12.5
+		"Cache creation tokens (per 1M)": 12.5,
+		"Output tokens (per 1M)": 50
 	},
 	"examples": [
 		{
@@ -360,19 +361,66 @@
 	"request_formats": [
 		"anthropic-messages"
 	],
+	"provider_id": "anthropic",
 	"providers": null,
 	"provider_details": [
 		{
 			"id": "anthropic",
 			"pricing": {
 				"input_tokens": 10,
-				"output_tokens": 50,
 				"input_cached_tokens": 0.25,
-				"input_cache_creation_tokens": 12.5
+				"input_cache_creation_tokens": 12.5,
+				"output_tokens": 50
 			}
 		}
 	],
+	"model_providers": [
+		{
+			"provider": "anthropic",
+			"pricing": {
+				"input_tokens": 10,
+				"input_cached_tokens": 0.25,
+				"input_cache_creation_tokens": 12.5,
+				"output_tokens": 50
+			},
+			"rates": [
+				{
+					"key": null,
+					"label": null,
+					"description": null,
+					"rates": [
+						{
+							"key": "input_tokens",
+							"label": "Input",
+							"unit": "per_1m_tokens",
+							"value": 10
+						},
+						{
+							"key": "input_cache_creation_tokens",
+							"label": "Cache write",
+							"unit": "per_1m_tokens",
+							"value": 12.5
+						},
+						{
+							"key": "input_cached_tokens",
+							"label": "Cached input",
+							"unit": "per_1m_tokens",
+							"value": 0.25
+						},
+						{
+							"key": "output_tokens",
+							"label": "Output",
+							"unit": "per_1m_tokens",
+							"value": 50
+						}
+					]
+				}
+			],
+			"byok_only": false
+		}
+	],
 	"banner": null,
+	"pinned": false,
 	"created_at": "2026-09-01 22:15:20",
 	"schema": {
 		"input": {
@@ -388,7 +436,8 @@
 								"type": "string",
 								"enum": [
 									"user",
-									"assistant"
+									"assistant",
+									"system"
 								]
 							},
 							"content": {
@@ -450,7 +499,51 @@
 					"exclusiveMinimum": 0
 				},
 				"system": {
-					"type": "string"
+					"anyOf": [
+						{
+							"type": "string"
+						},
+						{
+							"type": "array",
+							"items": {
+								"type": "object",
+								"properties": {
+									"type": {
+										"type": "string",
+										"const": "text"
+									},
+									"text": {
+										"type": "string"
+									},
+									"cache_control": {
+										"type": "object",
+										"properties": {
+											"type": {
+												"type": "string",
+												"const": "ephemeral"
+											},
+											"ttl": {
+												"type": "string",
+												"enum": [
+													"5m",
+													"1h"
+												]
+											}
+										},
+										"required": [
+											"type"
+										],
+										"additionalProperties": false
+									}
+								},
+								"required": [
+									"type",
+									"text"
+								],
+								"additionalProperties": {}
+							}
+						}
+					]
 				},
 				"stream": {
 					"type": "boolean"
@@ -519,13 +612,31 @@
 						},
 						"output_tokens": {
 							"type": "number"
+						},
+						"cache_creation_input_tokens": {
+							"type": [
+								"number",
+								"null"
+							]
+						},
+						"cache_read_input_tokens": {
+							"type": [
+								"number",
+								"null"
+							]
+						},
+						"speed": {
+							"type": [
+								"string",
+								"null"
+							]
 						}
 					},
 					"required": [
 						"input_tokens",
 						"output_tokens"
 					],
-					"additionalProperties": false
+					"additionalProperties": {}
 				}
 			},
 			"required": [

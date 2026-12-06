@@ -1,9 +1,10 @@
 {
 	"model_id": "thinkingmachines/inkling-256k",
-	"provider_id": "thinkingmachines",
 	"name": "Inkling 256K",
 	"description": "The 256K-context variant of Inkling, Thinking Machines' open-weights hybrid reasoning MoE model. Same hybrid reasoning, tool-use, and streaming support as the base model, with an extended context window for longer conversations and documents. Currently intended for low-traffic testing and internal use rather than high-throughput production deployments.",
 	"task": "Text Generation",
+	"author": "thinkingmachines",
+	"modality": "text-generation",
 	"tags": [
 		"LLM",
 		"Reasoning",
@@ -184,6 +185,7 @@
 	"request_formats": [
 		"anthropic-messages"
 	],
+	"provider_id": "thinkingmachines",
 	"providers": null,
 	"provider_details": [
 		{
@@ -196,7 +198,53 @@
 			}
 		}
 	],
+	"model_providers": [
+		{
+			"provider": "thinkingmachines",
+			"pricing": {
+				"input_tokens": 3.74,
+				"output_tokens": 9.36,
+				"input_cached_tokens": 0.748,
+				"input_cache_creation_tokens": 3.74
+			},
+			"rates": [
+				{
+					"key": null,
+					"label": null,
+					"description": null,
+					"rates": [
+						{
+							"key": "input_tokens",
+							"label": "Input",
+							"unit": "per_1m_tokens",
+							"value": 3.74
+						},
+						{
+							"key": "input_cache_creation_tokens",
+							"label": "Cache write",
+							"unit": "per_1m_tokens",
+							"value": 3.74
+						},
+						{
+							"key": "input_cached_tokens",
+							"label": "Cached input",
+							"unit": "per_1m_tokens",
+							"value": 0.748
+						},
+						{
+							"key": "output_tokens",
+							"label": "Output",
+							"unit": "per_1m_tokens",
+							"value": 9.36
+						}
+					]
+				}
+			],
+			"byok_only": false
+		}
+	],
 	"banner": null,
+	"pinned": false,
 	"created_at": "2026-07-21 22:12:27",
 	"schema": {
 		"input": {
@@ -212,7 +260,8 @@
 								"type": "string",
 								"enum": [
 									"user",
-									"assistant"
+									"assistant",
+									"system"
 								]
 							},
 							"content": {
@@ -274,7 +323,51 @@
 					"exclusiveMinimum": 0
 				},
 				"system": {
-					"type": "string"
+					"anyOf": [
+						{
+							"type": "string"
+						},
+						{
+							"type": "array",
+							"items": {
+								"type": "object",
+								"properties": {
+									"type": {
+										"type": "string",
+										"const": "text"
+									},
+									"text": {
+										"type": "string"
+									},
+									"cache_control": {
+										"type": "object",
+										"properties": {
+											"type": {
+												"type": "string",
+												"const": "ephemeral"
+											},
+											"ttl": {
+												"type": "string",
+												"enum": [
+													"5m",
+													"1h"
+												]
+											}
+										},
+										"required": [
+											"type"
+										],
+										"additionalProperties": false
+									}
+								},
+								"required": [
+									"type",
+									"text"
+								],
+								"additionalProperties": {}
+							}
+						}
+					]
 				},
 				"temperature": {
 					"type": "number",

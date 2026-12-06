@@ -1,9 +1,10 @@
 {
 	"model_id": "openai/gpt-6-luna",
-	"provider_id": "openai",
 	"name": "GPT-6 Luna",
 	"description": "GPT-6 Luna is OpenAI's most efficient GPT-6 model, built for focused, high-volume tasks.",
 	"task": "Text Generation",
+	"author": "openai",
+	"modality": "text-generation",
 	"tags": [
 		"LLM",
 		"Coding",
@@ -223,7 +224,7 @@
 	"default_example": null,
 	"code_snippets": [],
 	"supports_async": false,
-	"zdr": false,
+	"zdr": true,
 	"zdr_comment": null,
 	"external_info": "https://developers.openai.com/api/docs/models/gpt-6-luna",
 	"terms": "https://openai.com/policies/",
@@ -238,6 +239,7 @@
 		"responses",
 		"chat-completions"
 	],
+	"provider_id": "openai",
 	"providers": null,
 	"provider_details": [
 		{
@@ -255,7 +257,82 @@
 			}
 		}
 	],
+	"model_providers": [
+		{
+			"provider": "openai",
+			"pricing": {
+				"long_context_threshold_tokens": 272000,
+				"short_context_input_tokens": 0.1,
+				"short_context_input_cached_tokens": 0.01,
+				"short_context_input_cache_creation_tokens": 0.125,
+				"short_context_output_tokens": 0.5,
+				"long_context_input_tokens": 0.2,
+				"long_context_input_cached_tokens": 0.02,
+				"long_context_input_cache_creation_tokens": 0.25,
+				"long_context_output_tokens": 0.75
+			},
+			"rates": [
+				{
+					"key": null,
+					"label": null,
+					"description": null,
+					"rates": [
+						{
+							"key": "short_context_input_tokens",
+							"label": "short_context_input_tokens",
+							"unit": "per_1m_tokens",
+							"value": 0.1
+						},
+						{
+							"key": "short_context_output_tokens",
+							"label": "short_context_output_tokens",
+							"unit": "per_1m_tokens",
+							"value": 0.5
+						},
+						{
+							"key": "long_context_input_tokens",
+							"label": "long_context_input_tokens",
+							"unit": "per_1m_tokens",
+							"value": 0.2
+						},
+						{
+							"key": "long_context_output_tokens",
+							"label": "long_context_output_tokens",
+							"unit": "per_1m_tokens",
+							"value": 0.75
+						},
+						{
+							"key": "long_context_input_cache_creation_tokens",
+							"label": "long_context_input_cache_creation_tokens",
+							"unit": "per_1m_tokens",
+							"value": 0.25
+						},
+						{
+							"key": "long_context_input_cached_tokens",
+							"label": "long_context_input_cached_tokens",
+							"unit": "per_1m_tokens",
+							"value": 0.02
+						},
+						{
+							"key": "short_context_input_cache_creation_tokens",
+							"label": "short_context_input_cache_creation_tokens",
+							"unit": "per_1m_tokens",
+							"value": 0.125
+						},
+						{
+							"key": "short_context_input_cached_tokens",
+							"label": "short_context_input_cached_tokens",
+							"unit": "per_1m_tokens",
+							"value": 0.01
+						}
+					]
+				}
+			],
+			"byok_only": false
+		}
+	],
 	"banner": null,
+	"pinned": false,
 	"created_at": "2026-09-23 21:02:44",
 	"schema": {
 		"input": {

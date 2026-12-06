@@ -135,7 +135,7 @@ Top-level keys apply to the Worker as a whole (and therefore all environments). 
   - Configures npm package dependency instrumentation when deploying or uploading a Worker version. Defaults to enabled.
   - `enabled` <Type text="boolean" /> — Whether Wrangler should collect and send npm package dependency metadata (package names and versions). Defaults to `true`.
 - `site` <Type text="object" /> <MetaInfo text="optional deprecated" />
-  - See the [Workers Sites](#workers-sites) section below for more information. Cloudflare Pages and Workers Assets is preferred over this approach.
+  - Refer to the [Workers Sites](#workers-sites) section below for more information. Use [Workers Static Assets](/workers/static-assets/) instead.
   - This is not supported by the [Cloudflare Vite plugin](/workers/vite-plugin/).
 
 ## Inheritable keys
@@ -173,13 +173,13 @@ The `main` key is optional for assets-only Workers.
 - `triggers` <Type text="object" /> <MetaInfo text="optional" />
   - Cron definitions to trigger a Worker's `scheduled` function. Refer to [triggers](#triggers).
 - `rules` <Type text="Rule" /> <MetaInfo text="optional" />
-  - An ordered list of rules that define which modules to import, and what type to import them as. You will need to specify rules to use `Text`, `Data` and `CompiledWasm` modules, or when you wish to have a `.js` file be treated as an `ESModule` instead of `CommonJS`.
+  - An ordered list of rules that define which modules to import, and what type to import them as. Wrangler appends built-in default rules for `Text` (`**/*.txt`, `**/*.html`, `**/*.sql`), `Data` (`**/*.bin`), and `CompiledWasm` (`**/*.wasm`, `**/*.wasm?module`), so standard text, binary, and Wasm imports do not require custom rules. Add `rules` for non-default file extensions (such as `**/*.md`) or to override how a module is treated (for example, treating a `.js` file as an `ESModule` instead of `CommonJS`). Refer to [Bundling](#bundling).
   - Not applicable if you're using the [Cloudflare Vite plugin](/workers/vite-plugin/).
 - `build` <Type text="Build" /> <MetaInfo text="optional" />
   - Configures a custom build step to be run by Wrangler when building your Worker. Refer to [Custom builds](#custom-builds).
   - Not applicable if you're using the [Cloudflare Vite plugin](/workers/vite-plugin/).
 - `no_bundle` <Type text="boolean" /> <MetaInfo text="optional" />
-  - Skip internal build steps and directly deploy your Worker script. You must have a plain JavaScript Worker with no dependencies.
+  - Skip Wrangler's internal bundling and transpilation steps and deploy your Worker script directly. Your entry point must be ready to run in the Workers runtime without Wrangler transpiling TypeScript or bundling npm dependencies. Relative imports can still target supported modules uploaded alongside the entry point (matched by `rules`, with `find_additional_modules` defaulting to `true`). Refer to [Unbundled Workers](#unbundled-workers).
   - Not applicable if you're using the [Cloudflare Vite plugin](/workers/vite-plugin/).
 - `find_additional_modules` <Type text="boolean" /> <MetaInfo text="optional" />
   - If true then Wrangler will traverse the file tree below `base_dir`.
@@ -258,6 +258,9 @@ Non-inheritable keys are configurable at the top-level, but cannot be inherited 
   - `required` <Type text="string[]" /> <MetaInfo text="optional" /> — A list of secret names that must be set to deploy your Worker.
 - `secrets_store_secrets` <Type text="object" /> <MetaInfo text="optional" />
   - A list of Secrets Store bindings that your worker should be bound to. Refer to [Secrets Store](/secrets-store/).
+
+- `flagship` <Type text="object" /> <MetaInfo text="optional" />
+  - A list of Flagship apps that your Worker should be bound to. Refer to [Flagship](#flagship).
 
 ## Types of routes
 
@@ -768,6 +771,36 @@ Example:
 
 <Render file="envvar-example" product="workers" />
 
+### Flagship
+
+[Flagship](/flagship/) is Cloudflare's feature flag service. Bind a Flagship app to evaluate flags from your Worker.
+
+- `binding` <Type text="string" /> <MetaInfo text="required" />
+  - The binding name used to refer to the Flagship app. The binding must be [a valid JavaScript variable name](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Grammar_and_types#variables).
+
+- `app_id` <Type text="string" /> <MetaInfo text="optional" />
+  - The ID of the Flagship app.
+
+- `remote` <Type text="boolean" /> <MetaInfo text="optional" />
+  - During local development, Flagship bindings use a [local flag store](/flagship/configuration/#local-development) by default. Set `remote` to `true` to evaluate against the remote app instead.
+
+Example:
+
+<WranglerConfig>
+
+```jsonc
+{
+	"flagship": [
+		{
+			"binding": "FLAGS",
+			"app_id": "<APP_ID>",
+		},
+	],
+}
+```
+
+</WranglerConfig>
+
 ### Hyperdrive
 
 [Hyperdrive](/hyperdrive/) bindings allow you to interact with and query any Postgres database from within a Worker.
@@ -995,10 +1028,21 @@ To bind R2 buckets to your Worker, assign an array of the below object to the `r
 
 - `binding` <Type text="string" /> <MetaInfo text="required" />
   - The binding name used to refer to the R2 bucket.
-- `bucket_name` <Type text="string" /> <MetaInfo text="required" />
+- `bucket_name` <Type text="string" /> <MetaInfo text="optional" />
   - The name of this R2 bucket.
 - `jurisdiction` <Type text="string" /> <MetaInfo text="optional" />
   - The jurisdiction where this R2 bucket is located, if a jurisdiction has been specified. Refer to [Jurisdictional Restrictions](/r2/reference/data-location/#jurisdictional-restrictions).
+- `remote` <Type text="boolean" /> <MetaInfo text="optional" />
+  - Connect this binding to the deployed bucket during local development. Defaults to `false`. Refer to [R2 remote bindings](/r2/local-development/#connect-to-a-remote-bucket).
+- `local_dev` <Type text="object" /> <MetaInfo text="optional" />
+  - Settings that apply only to local development.
+  - `experimental_s3_credentials` <Type text="object" /> <MetaInfo text="optional" />
+    - Serve this local bucket through the experimental S3-compatible endpoint at `/cdn-cgi/local/r2/s3`. Requires Wrangler 4.115.0 or later. Ignored when `remote` is `true`.
+    - `accessKeyId` <Type text="string" /> <MetaInfo text="required" />
+      - An access key ID you choose for local AWS Signature Version 4 authentication.
+    - `secretAccessKey` <Type text="string" /> <MetaInfo text="required" />
+      - A secret access key you choose for local AWS Signature Version 4 authentication. These local credentials do not grant access to deployed R2 buckets.
+    - Refer to [Serve buckets over the S3 API](/r2/local-development/#serve-buckets-over-the-s3-api) for configuration and client examples.
 - `preview_bucket_name` <Type text="string" /> <MetaInfo text="optional" />
   - The preview name of this R2 bucket. If provided, `wrangler dev` will use this name for the R2 bucket. Otherwise, it will use `bucket_name`. This option is required when using `wrangler dev --remote` (but is not required with [remote bindings](/workers/local-development/#remote-bindings)).
 
@@ -1103,6 +1147,8 @@ To bind Analytics Engine datasets to your Worker, assign an array of the below o
   - The binding name used to refer to the dataset.
 - `dataset` <Type text="string" /> <MetaInfo text="optional" />
   - The dataset name to write to. This will default to the same name as the binding if it is not supplied.
+- `remote` <Type text="boolean" /> <MetaInfo text="optional" />
+  - Whether the binding should write to the remote dataset during local development. Data points are discarded locally by default. Refer to [remote bindings](/workers/local-development/#remote-bindings).
 
 Example:
 
@@ -1227,6 +1273,14 @@ To bind Workflows to your Worker, assign an array of the below object to the `wo
   - `success_retention` <Type text="string | number" /> <MetaInfo text="optional" /> — How long to retain instances that complete successfully or are terminated, as a duration string such as `"3 days"` or a whole number of milliseconds.
   - `error_retention` <Type text="string | number" /> <MetaInfo text="optional" /> — How long to retain instances that end in an errored state, as a duration string such as `"7 days"` or a whole number of milliseconds.
   - Retention is capped at the [retention limit](/workflows/reference/limits/) for your account.
+- `concurrency` <Type text="object" /> <MetaInfo text="optional" />
+  - `limit` <Type text="number" /> <MetaInfo text="optional" /> — The maximum number of instances of this Workflow that can run at the same time. Must be a positive integer, no higher than your account's [concurrency limit](/workflows/reference/limits/). Instances above the limit are queued. Refer to [Concurrency limits](/workflows/build/concurrency-limits/#per-workflow-concurrency-limits).
+  - Cannot be combined with `script_name`.
+  - Requires Wrangler 4.127.0 or above.
+- `jurisdiction` <Type text="string" /> <MetaInfo text="optional" />
+  - The jurisdiction that the instances of this Workflow run and store data in. Valid values: `"eu"`, `"fedramp"`, `"us"`. Refer to [Data location](/workflows/reference/data-location/).
+  - Set when the Workflow is created, and cannot be changed afterwards. Cannot be combined with `script_name`.
+  - Requires Wrangler 4.152.0 or above.
 
 Example:
 
@@ -1262,10 +1316,15 @@ Each Workflow entry in `exports` is keyed by the name of a class that extends `W
   - The name of the Workflow. Two entries in `exports` cannot use the same name.
 - `limits` <Type text="object" /> <MetaInfo text="optional" />
   - `steps` <Type text="number" /> <MetaInfo text="optional" /> — The maximum number of steps a Workflow instance can run. Refer to [Workflow step limits](/workflows/build/workers-api/#workflow-step-limits).
+- `concurrency` <Type text="object" /> <MetaInfo text="optional" />
+  - `limit` <Type text="number" /> <MetaInfo text="optional" /> — The maximum number of instances of this Workflow that can run at the same time. Accepts the same values as the [`workflows` binding](#workflows). Refer to [Concurrency limits](/workflows/build/concurrency-limits/#per-workflow-concurrency-limits).
 - `schedules` <Type text="string | string[]" /> <MetaInfo text="optional" />
   - One or more cron schedules that create new instances of this Workflow automatically. Refer to [Schedule a Workflow directly](/workflows/build/trigger-workflows/#schedule-a-workflow-directly).
 - `default_retention` <Type text="object" /> <MetaInfo text="optional" />
   - How long to retain the state of instances of this Workflow after they finish. Accepts the same `success_retention` and `error_retention` fields as the [`workflows` binding](#workflows).
+- `jurisdiction` <Type text="string" /> <MetaInfo text="optional" />
+  - The jurisdiction that the instances of this Workflow run and store data in. Accepts the same values as the [`workflows` binding](#workflows).
+  - Requires Wrangler 4.152.0 or above.
 
 A Workflow can be declared both as a `workflows` binding and as an export. Both declarations must use the same class, and cannot set the same field to different values.
 
@@ -1307,6 +1366,8 @@ The following options are available under the `assets` key.
   - Not required if you're using the [Cloudflare Vite plugin](/workers/vite-plugin/), which will automatically point to the client build output.
 - `binding` <Type text="string" /> <MetaInfo text="optional" />
   - The binding name used to refer to the assets. Optional, and only useful when a Worker script is set with `main`.
+- `base_path` <Type text="string" /> <MetaInfo text={'optional, defaults to "/"'} />
+  - The URL path prefix where static assets are available. For example, set this to `/docs` to serve the root of `assets.directory` from `/docs/`. Refer to [Serving a subdirectory](/workers/static-assets/routing/advanced/serving-a-subdirectory/).
 - `run_worker_first` <Type text="boolean | string[]" /> <MetaInfo text="optional, defaults to false" />
   - Controls whether static assets are fetched directly, or a Worker script is invoked. Can be a boolean (`true`/`false`) or an array of route pattern strings with support for glob patterns (`*`) and exception patterns (`!` prefix). Patterns must begin with `/` or `!/`. Supports at most 100 entries (duplicates count toward the limit). Learn more about fetching assets when using [`run_worker_first`](/workers/static-assets/routing/worker-script/#run-your-worker-script-first).
 - `html_handling`: <Type text={'"auto-trailing-slash" | "force-trailing-slash" | "drop-trailing-slash" | "none"'} /> <MetaInfo text={'optional, defaults to "auto-trailing-slash"'} />
@@ -1323,6 +1384,7 @@ Example:
 	"assets": {
 		"directory": "./public",
 		"binding": "ASSETS",
+		"base_path": "/docs",
 		"html_handling": "force-trailing-slash",
 		"not_found_handling": "404-page",
 	},
@@ -1389,7 +1451,7 @@ The following options are available:
 - `image_build_context` <Type text="string" /> <MetaInfo text="optional" />
   - The build context of the application, by default it is the directory of `image`.
 - `image_vars` <Type text="Record<string, string>" /> <MetaInfo text="optional" />
-  - Build-time variables, equivalent to using `--build-arg` with `docker build`. If you want to provide environment variables to your container at _runtime_, you should [use secret bindings or `envVars` on the Container class](/containers/examples/env-vars-and-secrets/).
+  - Build-time variables, equivalent to using `--build-arg` with `docker build`. If you want to provide environment variables to your container at _runtime_, you should [pass them to `ctx.container.start()`](/containers/examples/env-vars-and-secrets/).
 - `rollout_active_grace_period` <Type text="number" /> <MetaInfo text="optional" />
   - During a [rollout](/containers/configuration/rollouts/), minimum seconds a container instance must already have been connected to its Durable Object before it may be replaced. Defaults to `0`. Still applies with `--containers-rollout=immediate`.
 - `rollout_step_percentage` <Type text="number | number[]" /> <MetaInfo text="optional" />
@@ -1625,8 +1687,16 @@ In bundling mode, Wrangler will traverse all the imports of your code and genera
 Imported source code is "inlined/bundled" into this entry-point file.
 
 It is also possible to include additional modules into your Worker, which are uploaded alongside the entry-point.
-You specify which additional modules should be included into your Worker using the `rules` key, making these modules available to be imported when your Worker is invoked.
-The `rules` key will be an array of the below object.
+Wrangler automatically appends built-in default rules for standard text, binary, and Wasm modules:
+
+| Module type    | Default globs                       |
+| -------------- | ----------------------------------- |
+| `Text`         | `**/*.txt`, `**/*.html`, `**/*.sql` |
+| `Data`         | `**/*.bin`                          |
+| `CompiledWasm` | `**/*.wasm`, `**/*.wasm?module`     |
+
+You only need to configure the `rules` key for non-default extensions (such as `**/*.md`) or to override how Wrangler treats a matching module (for example, loading `.js` files as `ESModule` instead of `CommonJS`). Wrangler evaluates custom rules before built-in defaults. To keep the default rules for the same module type, set `fallthrough: true` on the custom rule. For example, a `Text` rule for `**/*.md` needs `fallthrough: true` to keep the default `.txt`, `.html`, and `.sql` rules. Omit `fallthrough` if you intend to replace later rules for that type.
+The `rules` key accepts an array of objects with the following properties:
 
 - `type` <Type text="string" /> <MetaInfo text="required" />
   - The type of module. Must be one of: `ESModule`, `CommonJS`, `CompiledWasm`, `Text` or `Data`.
@@ -1675,6 +1745,50 @@ Any files that match `rules` will also be included as unbundled, external module
 `base_dir` defaults to the directory containing your `main` entrypoint.
 
 See https://developers.cloudflare.com/workers/wrangler/bundling/ for more details and examples.
+
+### Unbundled Workers
+
+When `no_bundle` is `true`, Wrangler skips esbuild bundling and transpilation, so your entry point must already be runnable JavaScript without unbundled npm dependencies. Because `find_additional_modules` defaults to `true` in this mode, Wrangler searches recursively under `base_dir` and uploads modules that match your configured `rules` or its built-in defaults alongside the entry point.
+
+Wrangler uploads the JavaScript entry point without a module rule. To include additional JavaScript modules, add an `ESModule` rule that matches the files you import, or a `CommonJS` rule for modules written in CommonJS.
+
+To upload a plain JavaScript entry point with a relative ES module import, configure `no_bundle` and an `ESModule` rule:
+
+<WranglerConfig>
+
+```jsonc
+{
+	"main": "src/index.js",
+	"no_bundle": true,
+	"rules": [
+		{
+			"type": "ESModule",
+			"globs": ["**/*.js"],
+			"fallthrough": true,
+		},
+	],
+}
+```
+
+</WranglerConfig>
+
+```js title="src/dependency.js"
+export function greet(name) {
+	return `Hello, ${name}!`;
+}
+```
+
+```js title="src/index.js"
+import { greet } from "./dependency.js";
+
+export default {
+	fetch() {
+		return new Response(greet("world"));
+	},
+};
+```
+
+Wrangler keeps the `./dependency.js` import in `src/index.js` and uploads `src/dependency.js` as a separate ES module.
 
 ### Python Workers
 
@@ -1787,7 +1901,7 @@ When `secrets` is defined, `wrangler deploy` and `wrangler versions upload` vali
 ## Module Aliasing
 
 :::note
-If you're using the [Cloudflare Vite plugin](/workers/vite-plugin/), `alias` is replaced Vite's [`resolve.alias`](https://vite.dev/config/shared-options.html#resolve-alias).
+If you are using the [Cloudflare Vite plugin](/workers/vite-plugin/) or the [Workers Vitest integration](/workers/testing/vitest-integration/), `alias` is replaced by Vite's [`resolve.alias`](https://vite.dev/config/shared-options.html#resolve-alias).
 :::
 
 You can configure Wrangler to replace all calls to import a particular package with a module of your choice, by configuring the `alias` field:

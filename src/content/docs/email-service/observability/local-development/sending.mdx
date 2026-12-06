@@ -30,6 +30,7 @@ Configure your Wrangler file with the email binding:
 ```jsonc
 {
 	"name": "email-sending-worker",
+	"main": "src/index.js",
 	"compatibility_date": "$today",
 	"send_email": [{ "name": "EMAIL" }],
 }
@@ -50,6 +51,7 @@ Set `remote: true` on the email binding in your Wrangler configuration:
 ```jsonc
 {
 	"name": "email-sending-worker",
+	"main": "src/index.js",
 	"compatibility_date": "$today",
 	"send_email": [
 		{
@@ -74,7 +76,9 @@ When running `wrangler dev` without remote bindings, the email binding is simula
 
 ## Basic sending worker
 
-```javascript
+Save the following Worker code to `src/index.js`:
+
+```javascript title="src/index.js"
 export default {
 	async fetch(request, env, ctx) {
 		if (request.method !== "POST") {
@@ -150,21 +154,9 @@ Subject: Test Email
 Text: /tmp/miniflare-.../files/email-text/<message-id>.txt
 ```
 
-The email content (text and HTML) is saved to local files that you can inspect to verify your email structure before deploying.
+## Binary attachments
 
-## Known limitations
-
-### Binary attachments
-
-Local development simulates the `send_email` binding locally, but `ArrayBuffer` values in attachment `content` cannot be serialized by the local simulator. If you pass an `ArrayBuffer` (for example, for image or PDF attachments), you receive an error like:
-
-```txt
-Cannot serialize value: [object ArrayBuffer]
-```
-
-**Workaround:** Use string content for text-based attachments during local development. To test binary attachments (images, PDFs), deploy your Worker with `npx wrangler deploy` and test against the deployed version.
-
-This limitation only affects local development — `ArrayBuffer` content works correctly on deployed Workers.
+Wrangler saves the text, HTML, and attachments to files you can inspect before deploying. For binary attachments, pass an `ArrayBuffer` or a typed array as the attachment's `content`.
 
 ## Next steps
 

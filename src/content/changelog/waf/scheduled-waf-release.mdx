@@ -1,7 +1,7 @@
 ---
-title: WAF Release - Scheduled changes for 2026-10-19
-description: WAF managed ruleset changes scheduled for 2026-10-19
-date: 2026-10-12
+title: WAF Release - Scheduled changes for 2026-12-08
+description: WAF managed ruleset changes scheduled for 2026-12-08
+date: 2026-12-01
 publish_future_dated_entry: true
 ---
 
@@ -21,17 +21,30 @@ import { RuleID } from "~/components";
 	</thead>
 	<tbody>
 		<tr>
-			<td>2026-10-12</td>
-			<td>2026-10-19</td>
+			<td>2026-12-01</td>
+			<td>2026-12-08</td>
 			<td>Log</td>
 			<td>N/A</td>
 			<td>
-				<RuleID id="d60e605ed36842df9ca0232f5ea9966d" />
+				<RuleID id="f1a746f1174646a79d25ecddc85ea8a1" />
 			</td>
-			<td>Broken Access Control - Directory Traversal (Beta)</td>
+			<td>Microsoft ASP.NET - Deserialization - CVE:CVE-2026-131914</td>
 			<td>
-			  This rule will be merged into the original rule "Broken Access Control - Directory Traversal" (ID:{" "}<RuleID id="f2445b9131214302a11477a2cb14ded8" />).
+				This is a new detection.
 			</td>
-		</tr>	
+		</tr>
+		<tr>
+			<td>2026-12-01</td>
+			<td>2026-12-08</td>
+			<td>Log</td>
+			<td>N/A</td>
+			<td>
+				<RuleID id="31b8e329876c46d2a278e2e96f1885f2" />
+			</td>
+			<td>Atlassian - Arbitrary File Access - CVE:CVE-2026-21589 - Beta</td>
+			<td>
+				This rule will be merged into the original rule "Atlassian - Arbitrary File Access - CVE:CVE-2026-21589" (ID:{" "}<RuleID id="272b2eec72c04313a6f0da2ee919cd31" />).
+			</td>
+		</tr>
 	</tbody>
 </table>

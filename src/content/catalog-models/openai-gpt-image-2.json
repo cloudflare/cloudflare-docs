@@ -1,9 +1,10 @@
 {
 	"model_id": "openai/gpt-image-2",
-	"provider_id": "openai",
 	"name": "GPT Image 2",
 	"description": "OpenAI's next-generation image model that creates and edits images from text prompts, with support for multiple quality levels, sizes, and output formats. Note: transparent backgrounds are not supported \u2014 use openai/gpt-image-1.5 for transparent PNGs.",
 	"task": "Text-to-Image",
+	"author": "openai",
+	"modality": "text-to-image",
 	"tags": [
 		"Image Generation",
 		"Image Editing",
@@ -13,10 +14,10 @@
 	"max_output_tokens": null,
 	"schema_version": "1.0.0",
 	"pricing": {
-		"Cached input image tokens (per 1M)": 2,
-		"Cached input tokens (per 1M)": 1.25,
-		"Input image tokens (per 1M)": 8,
 		"Input tokens (per 1M)": 5,
+		"Input image tokens (per 1M)": 8,
+		"Cached input tokens (per 1M)": 1.25,
+		"Cached input image tokens (per 1M)": 2,
 		"Output image tokens (per 1M)": 30,
 		"Output tokens (per 1M)": 10
 	},
@@ -234,21 +235,82 @@
 		"Sizes": "1024x1024, 1024x1536, 1536x1024, auto"
 	},
 	"request_formats": null,
+	"provider_id": "openai",
 	"providers": null,
 	"provider_details": [
 		{
 			"id": "openai",
 			"pricing": {
-				"input_cached_image_tokens": 2,
-				"input_cached_tokens": 1.25,
-				"input_image_tokens": 8,
 				"input_tokens": 5,
+				"input_image_tokens": 8,
+				"input_cached_tokens": 1.25,
+				"input_cached_image_tokens": 2,
 				"output_image_tokens": 30,
 				"output_tokens": 10
 			}
 		}
 	],
+	"model_providers": [
+		{
+			"provider": "openai",
+			"pricing": {
+				"input_tokens": 5,
+				"input_image_tokens": 8,
+				"input_cached_tokens": 1.25,
+				"input_cached_image_tokens": 2,
+				"output_image_tokens": 30,
+				"output_tokens": 10
+			},
+			"rates": [
+				{
+					"key": null,
+					"label": null,
+					"description": null,
+					"rates": [
+						{
+							"key": "input_cached_image_tokens",
+							"label": "Cached input image",
+							"unit": "per_1m_tokens",
+							"value": 2
+						},
+						{
+							"key": "input_cached_tokens",
+							"label": "Cached input",
+							"unit": "per_1m_tokens",
+							"value": 1.25
+						},
+						{
+							"key": "input_image_tokens",
+							"label": "Input image",
+							"unit": "per_1m_tokens",
+							"value": 8
+						},
+						{
+							"key": "input_tokens",
+							"label": "Input",
+							"unit": "per_1m_tokens",
+							"value": 5
+						},
+						{
+							"key": "output_image_tokens",
+							"label": "Output image",
+							"unit": "per_1m_tokens",
+							"value": 30
+						},
+						{
+							"key": "output_tokens",
+							"label": "Output",
+							"unit": "per_1m_tokens",
+							"value": 10
+						}
+					]
+				}
+			],
+			"byok_only": false
+		}
+	],
 	"banner": null,
+	"pinned": false,
 	"created_at": "2026-05-22 17:53:39",
 	"schema": {
 		"input": {
@@ -278,14 +340,9 @@
 					]
 				},
 				"size": {
-					"description": "Size of the generated image",
 					"type": "string",
-					"enum": [
-						"1024x1024",
-						"1024x1536",
-						"1536x1024",
-						"auto"
-					]
+					"pattern": "^(?:auto|\\d+x\\d+)$",
+					"description": "Size of the generated image: auto or WIDTHxHEIGHT. Each edge must be at most 3840 pixels, both dimensions must be multiples of 16, the aspect ratio must be between 1:3 and 3:1, and total pixels must be between 655,360 and 8,294,400."
 				},
 				"background": {
 					"description": "Background transparency setting. Use transparent for images with no background, opaque for a solid background, or auto to let the model decide.",
@@ -304,6 +361,20 @@
 						"webp",
 						"jpeg"
 					]
+				},
+				"moderation": {
+					"description": "Content moderation level. Use low for less restrictive filtering, or auto for the default.",
+					"type": "string",
+					"enum": [
+						"auto",
+						"low"
+					]
+				},
+				"output_compression": {
+					"description": "Compression level from 0 to 100 for webp and jpeg output",
+					"type": "integer",
+					"minimum": 0,
+					"maximum": 100
 				}
 			},
 			"required": [

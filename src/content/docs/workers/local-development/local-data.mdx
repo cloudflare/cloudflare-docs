@@ -2,7 +2,7 @@
 pcx_content_type: navigation
 title: Adding local data
 sidebar:
-  order: 4
+  order: 3
 head: []
 description: Populating local resources with data
 products:
@@ -78,6 +78,26 @@ You may also include [other metadata](/workers/wrangler/commands/r2/#r2-object-p
 	pkg="wrangler"
 	args="d1 execute <DATABASE_NAME> --file=./schema.sql --local"
 />
+
+### Flagship apps
+
+#### [Copy flags from a remote app](/flagship/configuration/#local-development)
+
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="flagship flags pull <APP_ID>"
+/>
+
+#### [Create a flag in the local store](/flagship/reference/wrangler-commands/#local-flag-store)
+
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="flagship flags create <APP_ID> new-checkout --local"
+/>
+
+To manage the local store with the `cf` CLI instead, refer to [Flagship local development](/flagship/configuration/#use-the-cf-cli).
 
 ### Durable Objects
 

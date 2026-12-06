@@ -1,9 +1,10 @@
 {
 	"model_id": "openai/gpt-5.4-mini",
-	"provider_id": "openai",
 	"name": "GPT-5.4 mini",
 	"description": "GPT-5.4 mini is a smaller, faster, and more cost-efficient version of GPT-5.4 for lightweight tasks.",
 	"task": "Text Generation",
+	"author": "openai",
+	"modality": "text-generation",
 	"tags": [
 		"LLM",
 		"Fast",
@@ -5535,6 +5536,7 @@
 		"responses",
 		"chat-completions"
 	],
+	"provider_id": "openai",
 	"providers": null,
 	"provider_details": [
 		{
@@ -5546,7 +5548,46 @@
 			}
 		}
 	],
+	"model_providers": [
+		{
+			"provider": "openai",
+			"pricing": {
+				"input_tokens": 0.75,
+				"output_tokens": 4.5,
+				"input_cached_tokens": 0.075
+			},
+			"rates": [
+				{
+					"key": null,
+					"label": null,
+					"description": null,
+					"rates": [
+						{
+							"key": "input_tokens",
+							"label": "input_tokens",
+							"unit": "per_1m_tokens",
+							"value": 0.75
+						},
+						{
+							"key": "input_cached_tokens",
+							"label": "input_cached_tokens",
+							"unit": "per_1m_tokens",
+							"value": 0.075
+						},
+						{
+							"key": "output_tokens",
+							"label": "output_tokens",
+							"unit": "per_1m_tokens",
+							"value": 4.5
+						}
+					]
+				}
+			],
+			"byok_only": false
+		}
+	],
 	"banner": null,
+	"pinned": false,
 	"created_at": "2026-05-22 17:53:35",
 	"schema": {
 		"input": {
@@ -5602,12 +5643,15 @@
 							"type": "object",
 							"properties": {
 								"effort": {
+									"description": "Reasoning effort; availability and accepted values are model-dependent.",
 									"type": "string",
 									"enum": [
 										"none",
 										"low",
 										"medium",
-										"high"
+										"high",
+										"xhigh",
+										"max"
 									]
 								}
 							},

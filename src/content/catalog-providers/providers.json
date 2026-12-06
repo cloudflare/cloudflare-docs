@@ -1,0 +1,886 @@
+[
+	{
+		"id": "adobe-firefly",
+		"name": "Adobe Firefly",
+		"aliases": [],
+		"website_url": "https://www.adobe.com/products/firefly.html",
+		"description": "Adobe Firefly is Adobe\u2019s generative AI family for creating and editing images, video, audio, and designs.",
+		"icons": {
+			"brand": "https://examples.aig.cloudflare.com/provider-icons/adobe-firefly/brand-73298560fea0f3d1.svg",
+			"brand_dark": "https://examples.aig.cloudflare.com/provider-icons/adobe-firefly/brand-dark-ada7bedc805a4d94.svg",
+			"monochrome": "https://examples.aig.cloudflare.com/provider-icons/adobe-firefly/monochrome-2c72fee2d136d8b9.svg",
+			"monochrome_dark": "https://examples.aig.cloudflare.com/provider-icons/adobe-firefly/monochrome-dark-1fc95bf176ba4303.svg"
+		}
+	},
+	{
+		"id": "alibaba",
+		"name": "Alibaba",
+		"aliases": [],
+		"website_url": "https://www.alibabacloud.com/en/solutions/generative-ai",
+		"description": "Alibaba Cloud provides generative AI models, tools, and services through its Qwen and Model Studio platforms.",
+		"icons": {
+			"brand": "https://examples.aig.cloudflare.com/provider-icons/alibaba/brand-51a7c683e16a7f0f.svg",
+			"brand_dark": "https://examples.aig.cloudflare.com/provider-icons/alibaba/brand-dark-394de5dee134b075.svg",
+			"monochrome": "https://examples.aig.cloudflare.com/provider-icons/alibaba/monochrome-135697eb3fc47176.svg",
+			"monochrome_dark": "https://examples.aig.cloudflare.com/provider-icons/alibaba/monochrome-dark-bafe09986ed4db87.svg"
+		}
+	},
+	{
+		"id": "anthropic",
+		"name": "Anthropic",
+		"aliases": [],
+		"website_url": "https://www.anthropic.com/",
+		"description": "Anthropic develops Claude, a family of general-purpose AI assistants and models.",
+		"icons": {
+			"brand": "https://examples.aig.cloudflare.com/provider-icons/anthropic/brand-9001490b567aa2dc.svg",
+			"brand_dark": "https://examples.aig.cloudflare.com/provider-icons/anthropic/brand-dark-1a8cb0f898489f73.svg",
+			"monochrome": "https://examples.aig.cloudflare.com/provider-icons/anthropic/monochrome-6d7aa86f2ab93b59.svg",
+			"monochrome_dark": "https://examples.aig.cloudflare.com/provider-icons/anthropic/monochrome-dark-b24744c428eec816.svg"
+		}
+	},
+	{
+		"id": "assemblyai",
+		"name": "AssemblyAI",
+		"aliases": [],
+		"website_url": "https://www.assemblyai.com/",
+		"description": "AssemblyAI provides speech AI models and APIs for transcription, audio intelligence, and voice applications.",
+		"icons": {
+			"brand": "https://examples.aig.cloudflare.com/provider-icons/assemblyai/brand-83acf7b6546a05b0.svg",
+			"brand_dark": "https://examples.aig.cloudflare.com/provider-icons/assemblyai/brand-dark-5788d642e3996a0a.svg",
+			"monochrome": "https://examples.aig.cloudflare.com/provider-icons/assemblyai/monochrome-1ba7b116d4ac3165.svg",
+			"monochrome_dark": "https://examples.aig.cloudflare.com/provider-icons/assemblyai/monochrome-dark-e6d4bd565855f32a.svg"
+		}
+	},
+	{
+		"id": "aws",
+		"name": "AWS",
+		"aliases": [],
+		"website_url": "https://aws.amazon.com/ai/",
+		"description": "AWS provides cloud infrastructure, foundation models, and managed services for building and deploying AI applications.",
+		"icons": {
+			"brand": "https://examples.aig.cloudflare.com/provider-icons/aws/brand-6eb3a2994a9acf2f.svg",
+			"brand_dark": "https://examples.aig.cloudflare.com/provider-icons/aws/brand-dark-634d28b55d2ddbd7.svg",
+			"monochrome": "https://examples.aig.cloudflare.com/provider-icons/aws/monochrome-d135ff0676c7b063.svg",
+			"monochrome_dark": "https://examples.aig.cloudflare.com/provider-icons/aws/monochrome-dark-13cc9e39cdc3edf5.svg"
+		}
+	},
+	{
+		"id": "baai",
+		"name": "BAAI",
+		"aliases": [],
+		"website_url": "https://www.baai.ac.cn/",
+		"description": "BAAI is a Beijing-based research institute focused on artificial intelligence research, models, and applications.",
+		"icons": {
+			"brand": "https://examples.aig.cloudflare.com/provider-icons/baai/brand-c0c532c71a33198d.svg",
+			"brand_dark": "https://examples.aig.cloudflare.com/provider-icons/baai/brand-dark-d10c2d61a2a405de.svg",
+			"monochrome": "https://examples.aig.cloudflare.com/provider-icons/baai/monochrome-9d978bc5bb53d31c.svg",
+			"monochrome_dark": "https://examples.aig.cloudflare.com/provider-icons/baai/monochrome-dark-6a049806925195af.svg"
+		}
+	},
+	{
+		"id": "baseten",
+		"name": "Baseten",
+		"aliases": [],
+		"website_url": "https://www.baseten.co/",
+		"description": "Baseten provides infrastructure and tools for deploying and serving machine learning models in production.",
+		"icons": {
+			"brand": "https://examples.aig.cloudflare.com/provider-icons/baseten/brand-97b8c56cd45093be.svg",
+			"brand_dark": "https://examples.aig.cloudflare.com/provider-icons/baseten/brand-dark-5e14966a89a2e6fd.svg",
+			"monochrome": "https://examples.aig.cloudflare.com/provider-icons/baseten/monochrome-8414e6bcd43bafbf.svg",
+			"monochrome_dark": "https://examples.aig.cloudflare.com/provider-icons/baseten/monochrome-dark-5d7075c6b98e05b4.svg"
+		}
+	},
+	{
+		"id": "black-forest-labs",
+		"name": "Black Forest Labs",
+		"aliases": [],
+		"website_url": "https://blackforestlabs.ai/",
+		"description": "Black Forest Labs develops generative AI models for image generation and visual content creation.",
+		"icons": {
+			"brand": "https://examples.aig.cloudflare.com/provider-icons/black-forest-labs/brand-cab96c2ab01e195d.svg",
+			"brand_dark": "https://examples.aig.cloudflare.com/provider-icons/black-forest-labs/brand-dark-7edcf11d64fc5132.svg",
+			"monochrome": "https://examples.aig.cloudflare.com/provider-icons/black-forest-labs/monochrome-6d059788dc3f1e6a.svg",
+			"monochrome_dark": "https://examples.aig.cloudflare.com/provider-icons/black-forest-labs/monochrome-dark-a1a3e9daf735b92f.svg"
+		}
+	},
+	{
+		"id": "bria",
+		"name": "Bria",
+		"aliases": [],
+		"website_url": "https://bria.ai/",
+		"description": "BRIA develops commercially licensed generative AI models and tools for image creation and editing.",
+		"icons": {
+			"brand": "https://examples.aig.cloudflare.com/provider-icons/bria/brand-fedd5433dc037dd6.svg",
+			"brand_dark": "https://examples.aig.cloudflare.com/provider-icons/bria/brand-dark-ee5bca18859126d8.svg",
+			"monochrome": "https://examples.aig.cloudflare.com/provider-icons/bria/monochrome-d9834b6d584e5e1b.svg",
+			"monochrome_dark": "https://examples.aig.cloudflare.com/provider-icons/bria/monochrome-dark-c6739632331c033b.svg"
+		}
+	},
+	{
+		"id": "bytedance",
+		"name": "ByteDance",
+		"aliases": [],
+		"website_url": "https://seed.bytedance.com/",
+		"description": "ByteDance Seed develops foundation models and generative AI systems.",
+		"icons": {
+			"brand": "https://examples.aig.cloudflare.com/provider-icons/bytedance/brand-cd92743fe8fc5e29.svg",
+			"brand_dark": "https://examples.aig.cloudflare.com/provider-icons/bytedance/brand-dark-71d96657839e4823.svg",
+			"monochrome": "https://examples.aig.cloudflare.com/provider-icons/bytedance/monochrome-56dc2e448f8c392b.svg",
+			"monochrome_dark": "https://examples.aig.cloudflare.com/provider-icons/bytedance/monochrome-dark-2381ba82e8c294fd.svg"
+		}
+	},
+	{
+		"id": "cartesia",
+		"name": "Cartesia",
+		"aliases": [],
+		"website_url": "https://cartesia.ai/",
+		"description": "Cartesia develops real-time voice AI models and infrastructure for conversational and audio applications.",
+		"icons": {
+			"brand": "https://examples.aig.cloudflare.com/provider-icons/cartesia/brand-f3bf60649a2e8d1c.svg",
+			"brand_dark": "https://examples.aig.cloudflare.com/provider-icons/cartesia/brand-dark-e5862c4b56e459d0.svg",
+			"monochrome": "https://examples.aig.cloudflare.com/provider-icons/cartesia/monochrome-4a07e18d4944546f.svg",
+			"monochrome_dark": "https://examples.aig.cloudflare.com/provider-icons/cartesia/monochrome-dark-1f8e1404a26fa67f.svg"
+		}
+	},
+	{
+		"id": "cerebras",
+		"name": "Cerebras",
+		"aliases": [],
+		"website_url": "https://www.cerebras.ai/",
+		"description": "Cerebras develops specialized AI hardware, systems, and cloud services for training and running AI models.",
+		"icons": {
+			"brand": "https://examples.aig.cloudflare.com/provider-icons/cerebras/brand-50a0f7e9c54124e1.svg",
+			"brand_dark": "https://examples.aig.cloudflare.com/provider-icons/cerebras/brand-dark-bc9f1219cd1af728.svg",
+			"monochrome": "https://examples.aig.cloudflare.com/provider-icons/cerebras/monochrome-6961998fed5bf748.svg",
+			"monochrome_dark": "https://examples.aig.cloudflare.com/provider-icons/cerebras/monochrome-dark-b042a18f6ab1501b.svg"
+		}
+	},
+	{
+		"id": "cloudflare",
+		"name": "Cloudflare",
+		"aliases": [],
+		"website_url": "https://www.cloudflare.com/developer-platform/products/workers-ai/",
+		"description": "Cloudflare Workers AI provides managed access to AI models and inference on Cloudflare\u2019s global network.",
+		"icons": {
+			"brand": "https://examples.aig.cloudflare.com/provider-icons/cloudflare/brand-e08dc59e82eb404b.svg",
+			"brand_dark": "https://examples.aig.cloudflare.com/provider-icons/cloudflare/brand-dark-6a25d011c56bdd87.svg",
+			"monochrome": "https://examples.aig.cloudflare.com/provider-icons/cloudflare/monochrome-6a6fffc1025a9801.svg",
+			"monochrome_dark": "https://examples.aig.cloudflare.com/provider-icons/cloudflare/monochrome-dark-5a35ea10be8f32b0.svg"
+		}
+	},
+	{
+		"id": "cohere",
+		"name": "Cohere",
+		"aliases": [],
+		"website_url": "https://cohere.com/",
+		"description": "Cohere builds enterprise AI models and platforms for language understanding, generation, search, and retrieval.",
+		"icons": {
+			"brand": "https://examples.aig.cloudflare.com/provider-icons/cohere/brand-bfc8366de012733c.svg",
+			"brand_dark": "https://examples.aig.cloudflare.com/provider-icons/cohere/brand-dark-d03325b2c5bdd382.svg",
+			"monochrome": "https://examples.aig.cloudflare.com/provider-icons/cohere/monochrome-fe47a4ef8a817ed5.svg",
+			"monochrome_dark": "https://examples.aig.cloudflare.com/provider-icons/cohere/monochrome-dark-40b6340943047e1d.svg"
+		}
+	},
+	{
+		"id": "deepgram",
+		"name": "Deepgram",
+		"aliases": [],
+		"website_url": "https://deepgram.com/",
+		"description": "Deepgram provides speech-to-text, text-to-speech, and audio intelligence models through developer APIs.",
+		"icons": {
+			"brand": "https://examples.aig.cloudflare.com/provider-icons/deepgram/brand-a16816b93d7779c3.svg",
+			"brand_dark": "https://examples.aig.cloudflare.com/provider-icons/deepgram/brand-dark-dd1f5908a1397925.svg",
+			"monochrome": "https://examples.aig.cloudflare.com/provider-icons/deepgram/monochrome-45f5f1f5a9197366.svg",
+			"monochrome_dark": "https://examples.aig.cloudflare.com/provider-icons/deepgram/monochrome-dark-e6e6d2fd4c5a6e39.svg"
+		}
+	},
+	{
+		"id": "deepseek",
+		"name": "DeepSeek",
+		"aliases": ["deepseek-ai"],
+		"website_url": "https://www.deepseek.com/",
+		"description": "DeepSeek develops general-purpose and reasoning-focused large language models and AI services.",
+		"icons": {
+			"brand": "https://examples.aig.cloudflare.com/provider-icons/deepseek/brand-6d09c070e1b529fe.svg",
+			"brand_dark": "https://examples.aig.cloudflare.com/provider-icons/deepseek/brand-dark-b249645e0554d04c.svg",
+			"monochrome": "https://examples.aig.cloudflare.com/provider-icons/deepseek/monochrome-5298edc885789bd3.svg",
+			"monochrome_dark": "https://examples.aig.cloudflare.com/provider-icons/deepseek/monochrome-dark-b0da607f342d056f.svg"
+		}
+	},
+	{
+		"id": "defog",
+		"name": "Defog",
+		"aliases": [],
+		"website_url": "https://www.defog.ai/",
+		"description": "Defog develops AI systems that help users query, analyze, and work with structured business data.",
+		"icons": {
+			"brand": "https://examples.aig.cloudflare.com/provider-icons/defog/brand-1670f6fd650206e5.svg",
+			"brand_dark": "https://examples.aig.cloudflare.com/provider-icons/defog/brand-dark-7354e8807cc9cb5f.svg",
+			"monochrome": "https://examples.aig.cloudflare.com/provider-icons/defog/monochrome-0b1a27bcdea0acbd.svg",
+			"monochrome_dark": "https://examples.aig.cloudflare.com/provider-icons/defog/monochrome-dark-e9127ff59cbafa82.svg"
+		}
+	},
+	{
+		"id": "elevenlabs",
+		"name": "ElevenLabs",
+		"aliases": [],
+		"website_url": "https://elevenlabs.io/",
+		"description": "ElevenLabs develops AI tools for text-to-speech, voice generation, dubbing, and audio content creation.",
+		"icons": {
+			"brand": "https://examples.aig.cloudflare.com/provider-icons/elevenlabs/brand-878c97ee30fa25c3.svg",
+			"brand_dark": "https://examples.aig.cloudflare.com/provider-icons/elevenlabs/brand-dark-706673ed18430132.svg",
+			"monochrome": "https://examples.aig.cloudflare.com/provider-icons/elevenlabs/monochrome-b3c921b37d095276.svg",
+			"monochrome_dark": "https://examples.aig.cloudflare.com/provider-icons/elevenlabs/monochrome-dark-ba4e278452514ca9.svg"
+		}
+	},
+	{
+		"id": "fal",
+		"name": "fal",
+		"aliases": [],
+		"website_url": "https://fal.ai/",
+		"description": "fal provides APIs and infrastructure for running generative image, video, and audio models.",
+		"icons": {
+			"brand": "https://examples.aig.cloudflare.com/provider-icons/fal/brand-d554bc3e0818304d.svg",
+			"brand_dark": "https://examples.aig.cloudflare.com/provider-icons/fal/brand-dark-8b67b691708265a9.svg",
+			"monochrome": "https://examples.aig.cloudflare.com/provider-icons/fal/monochrome-6353f1af37e24d7e.svg",
+			"monochrome_dark": "https://examples.aig.cloudflare.com/provider-icons/fal/monochrome-dark-8bf4659b24587837.svg"
+		}
+	},
+	{
+		"id": "fireworks",
+		"name": "Fireworks",
+		"aliases": [],
+		"website_url": "https://fireworks.ai/",
+		"description": "Fireworks AI provides inference infrastructure and APIs for deploying and running generative AI models.",
+		"icons": {
+			"brand": "https://examples.aig.cloudflare.com/provider-icons/fireworks/brand-1f5202febb0f2cc1.svg",
+			"brand_dark": "https://examples.aig.cloudflare.com/provider-icons/fireworks/brand-dark-4642d443e4427089.svg",
+			"monochrome": "https://examples.aig.cloudflare.com/provider-icons/fireworks/monochrome-4d565db7e3d99f3b.svg",
+			"monochrome_dark": "https://examples.aig.cloudflare.com/provider-icons/fireworks/monochrome-dark-269b717b01281354.svg"
+		}
+	},
+	{
+		"id": "google",
+		"name": "Google",
+		"aliases": ["google-vertex-ai", "google-ai-studio"],
+		"website_url": "https://ai.google/",
+		"description": "Google develops AI models, research, and cloud services, including the Gemini family of generative AI models.",
+		"icons": {
+			"brand": "https://examples.aig.cloudflare.com/provider-icons/google/brand-475df4ceb2e4354e.svg",
+			"brand_dark": "https://examples.aig.cloudflare.com/provider-icons/google/brand-dark-553c4f8d640e5a3c.svg",
+			"monochrome": "https://examples.aig.cloudflare.com/provider-icons/google/monochrome-841eb670363c782e.svg",
+			"monochrome_dark": "https://examples.aig.cloudflare.com/provider-icons/google/monochrome-dark-4c398d964b37760d.svg"
+		}
+	},
+	{
+		"id": "groq",
+		"name": "Groq",
+		"aliases": [],
+		"website_url": "https://groq.com/",
+		"description": "Groq provides specialized AI inference hardware and cloud services designed for fast model execution.",
+		"icons": {
+			"brand": "https://examples.aig.cloudflare.com/provider-icons/groq/brand-68e91e58423103c5.svg",
+			"brand_dark": "https://examples.aig.cloudflare.com/provider-icons/groq/brand-dark-b0dece3983eebc1b.svg",
+			"monochrome": "https://examples.aig.cloudflare.com/provider-icons/groq/monochrome-bfb6fd742875daa1.svg",
+			"monochrome_dark": "https://examples.aig.cloudflare.com/provider-icons/groq/monochrome-dark-d5a34f437af7f41e.svg"
+		}
+	},
+	{
+		"id": "huggingface",
+		"name": "Hugging Face",
+		"aliases": [],
+		"website_url": "https://huggingface.co/",
+		"description": "Hugging Face hosts open machine learning models and datasets and provides tools and services for AI development.",
+		"icons": {
+			"brand": "https://examples.aig.cloudflare.com/provider-icons/huggingface/brand-7acdf47b2f94b78c.svg",
+			"brand_dark": "https://examples.aig.cloudflare.com/provider-icons/huggingface/brand-dark-787a2f19676d00a3.svg",
+			"monochrome": "https://examples.aig.cloudflare.com/provider-icons/huggingface/monochrome-df8a614a44da77c0.svg",
+			"monochrome_dark": "https://examples.aig.cloudflare.com/provider-icons/huggingface/monochrome-dark-952ff351c1f27e7e.svg"
+		}
+	},
+	{
+		"id": "ibm",
+		"name": "IBM",
+		"aliases": ["ibm-granite"],
+		"website_url": "https://www.ibm.com/watsonx",
+		"description": "IBM watsonx is an enterprise AI platform for developing, deploying, governing, and managing AI applications.",
+		"icons": {
+			"brand": "https://examples.aig.cloudflare.com/provider-icons/ibm/brand-50ad06ccc3b99f41.svg",
+			"brand_dark": "https://examples.aig.cloudflare.com/provider-icons/ibm/brand-dark-2a27069c8124e26c.svg",
+			"monochrome": "https://examples.aig.cloudflare.com/provider-icons/ibm/monochrome-d96361203c3ffc68.svg",
+			"monochrome_dark": "https://examples.aig.cloudflare.com/provider-icons/ibm/monochrome-dark-5e9804d517c1210c.svg"
+		}
+	},
+	{
+		"id": "ideogram",
+		"name": "Ideogram",
+		"aliases": [],
+		"website_url": "https://ideogram.ai/",
+		"description": "Ideogram develops generative AI models and products for creating images from text and other prompts.",
+		"icons": {
+			"brand": "https://examples.aig.cloudflare.com/provider-icons/ideogram/brand-6b6d184a4039bb4e.svg",
+			"brand_dark": "https://examples.aig.cloudflare.com/provider-icons/ideogram/brand-dark-c1ec90c6788316be.svg",
+			"monochrome": "https://examples.aig.cloudflare.com/provider-icons/ideogram/monochrome-5c333a0ebbe4be6e.svg",
+			"monochrome_dark": "https://examples.aig.cloudflare.com/provider-icons/ideogram/monochrome-dark-cb000698c28a4183.svg"
+		}
+	},
+	{
+		"id": "inworld",
+		"name": "Inworld",
+		"aliases": [],
+		"website_url": "https://inworld.ai/",
+		"description": "Inworld provides AI character and voice technology for interactive experiences, games, and applications.",
+		"icons": {
+			"brand": "https://examples.aig.cloudflare.com/provider-icons/inworld/brand-123994f0ea802255.svg",
+			"brand_dark": "https://examples.aig.cloudflare.com/provider-icons/inworld/brand-dark-88189089ecdfac66.svg",
+			"monochrome": "https://examples.aig.cloudflare.com/provider-icons/inworld/monochrome-2c9010ecc12af25a.svg",
+			"monochrome_dark": "https://examples.aig.cloudflare.com/provider-icons/inworld/monochrome-dark-c1c5b0fa9dacfc64.svg"
+		}
+	},
+	{
+		"id": "kling",
+		"name": "Kling",
+		"aliases": ["klingai", "kwaivgi"],
+		"website_url": "https://klingai.com/",
+		"description": "Kling AI provides generative tools for creating and editing images and videos from text and other inputs.",
+		"icons": {
+			"brand": "https://examples.aig.cloudflare.com/provider-icons/kling/brand-06da8bf1b29bd7cf.svg",
+			"brand_dark": "https://examples.aig.cloudflare.com/provider-icons/kling/brand-dark-431151f95a678afc.svg",
+			"monochrome": "https://examples.aig.cloudflare.com/provider-icons/kling/monochrome-697aa5dc30267eb7.svg",
+			"monochrome_dark": "https://examples.aig.cloudflare.com/provider-icons/kling/monochrome-dark-cf931e2f6c41461b.svg"
+		}
+	},
+	{
+		"id": "krea",
+		"name": "Krea",
+		"aliases": [],
+		"website_url": "https://www.krea.ai/",
+		"description": "Krea provides generative design tools for creating, enhancing, and editing images and videos with AI.",
+		"icons": {
+			"brand": "https://examples.aig.cloudflare.com/provider-icons/krea/brand-1fd22c2500ac1252.svg",
+			"brand_dark": "https://examples.aig.cloudflare.com/provider-icons/krea/brand-dark-520ce607fae69da9.svg",
+			"monochrome": "https://examples.aig.cloudflare.com/provider-icons/krea/monochrome-df3e79732dbad312.svg",
+			"monochrome_dark": "https://examples.aig.cloudflare.com/provider-icons/krea/monochrome-dark-5981b0b7c2d227fb.svg"
+		}
+	},
+	{
+		"id": "leonardo",
+		"name": "Leonardo",
+		"aliases": [],
+		"website_url": "https://leonardo.ai/",
+		"description": "Leonardo.Ai provides generative tools for creating and editing images, video, and other visual assets.",
+		"icons": {
+			"brand": "https://examples.aig.cloudflare.com/provider-icons/leonardo/brand-3cdc6f2e91c9c707.svg",
+			"brand_dark": "https://examples.aig.cloudflare.com/provider-icons/leonardo/brand-dark-4b6e09ba424bfb10.svg",
+			"monochrome": "https://examples.aig.cloudflare.com/provider-icons/leonardo/monochrome-5867dce2c6a9340b.svg",
+			"monochrome_dark": "https://examples.aig.cloudflare.com/provider-icons/leonardo/monochrome-dark-b493ecedcb5db323.svg"
+		}
+	},
+	{
+		"id": "lightricks",
+		"name": "Lightricks",
+		"aliases": [],
+		"website_url": "https://www.lightricks.com/",
+		"description": "Lightricks develops AI-powered tools for photo, video, and digital content creation.",
+		"icons": {
+			"brand": "https://examples.aig.cloudflare.com/provider-icons/lightricks/brand-0e1fe45fb5742ffa.svg",
+			"brand_dark": "https://examples.aig.cloudflare.com/provider-icons/lightricks/brand-dark-29f56d8b6b5fda6f.svg",
+			"monochrome": "https://examples.aig.cloudflare.com/provider-icons/lightricks/monochrome-c2daedeb9b194409.svg",
+			"monochrome_dark": "https://examples.aig.cloudflare.com/provider-icons/lightricks/monochrome-dark-53440fa6cfb6d058.svg"
+		}
+	},
+	{
+		"id": "luma",
+		"name": "Luma",
+		"aliases": [],
+		"website_url": "https://lumalabs.ai/",
+		"description": "Luma AI develops generative models and tools for creating images, video, and three-dimensional content.",
+		"icons": {
+			"brand": "https://examples.aig.cloudflare.com/provider-icons/luma/brand-c6395c79142310f8.svg",
+			"brand_dark": "https://examples.aig.cloudflare.com/provider-icons/luma/brand-dark-44d8973018dcc959.svg",
+			"monochrome": "https://examples.aig.cloudflare.com/provider-icons/luma/monochrome-97afd14b87bf454a.svg",
+			"monochrome_dark": "https://examples.aig.cloudflare.com/provider-icons/luma/monochrome-dark-3bc15dec875daddd.svg"
+		}
+	},
+	{
+		"id": "meta",
+		"name": "Meta",
+		"aliases": ["meta-llama", "facebook"],
+		"website_url": "https://ai.meta.com/",
+		"description": "Meta develops AI research, foundation models such as Llama, and AI products and infrastructure.",
+		"icons": {
+			"brand": "https://examples.aig.cloudflare.com/provider-icons/meta/brand-4d03d101eaca7459.svg",
+			"brand_dark": "https://examples.aig.cloudflare.com/provider-icons/meta/brand-dark-c204964989531c07.svg",
+			"monochrome": "https://examples.aig.cloudflare.com/provider-icons/meta/monochrome-ca3da0d0c338fae8.svg",
+			"monochrome_dark": "https://examples.aig.cloudflare.com/provider-icons/meta/monochrome-dark-b91c6251fa34bbe1.svg"
+		}
+	},
+	{
+		"id": "microsoft",
+		"name": "Microsoft",
+		"aliases": [],
+		"website_url": "https://azure.microsoft.com/en-us/products/ai-services",
+		"description": "Microsoft provides AI models, developer tools, and cloud services through Azure AI and related products.",
+		"icons": {
+			"brand": "https://examples.aig.cloudflare.com/provider-icons/microsoft/brand-9203ee84039561cf.svg",
+			"brand_dark": "https://examples.aig.cloudflare.com/provider-icons/microsoft/brand-dark-be4959616138a239.svg",
+			"monochrome": "https://examples.aig.cloudflare.com/provider-icons/microsoft/monochrome-be15973bbe69f507.svg",
+			"monochrome_dark": "https://examples.aig.cloudflare.com/provider-icons/microsoft/monochrome-dark-7fc9bfd1c150850a.svg"
+		}
+	},
+	{
+		"id": "minimax",
+		"name": "MiniMax",
+		"aliases": [],
+		"website_url": "https://www.minimaxi.com/",
+		"description": "MiniMax develops multimodal AI models and applications for language, video, audio, and image generation.",
+		"icons": {
+			"brand": "https://examples.aig.cloudflare.com/provider-icons/minimax/brand-93fa673a0daeb78f.svg",
+			"brand_dark": "https://examples.aig.cloudflare.com/provider-icons/minimax/brand-dark-7dcda19bc9b6dae8.svg",
+			"monochrome": "https://examples.aig.cloudflare.com/provider-icons/minimax/monochrome-06d859d06aa28a04.svg",
+			"monochrome_dark": "https://examples.aig.cloudflare.com/provider-icons/minimax/monochrome-dark-73b2286ee269e6bb.svg"
+		}
+	},
+	{
+		"id": "mistral",
+		"name": "Mistral",
+		"aliases": ["mistralai"],
+		"website_url": "https://mistral.ai/",
+		"description": "Mistral AI develops generative AI models and platforms for consumer, developer, and enterprise use.",
+		"icons": {
+			"brand": "https://examples.aig.cloudflare.com/provider-icons/mistral/brand-00aed4a8cfed442f.svg",
+			"brand_dark": "https://examples.aig.cloudflare.com/provider-icons/mistral/brand-dark-b4daaa237753f23b.svg",
+			"monochrome": "https://examples.aig.cloudflare.com/provider-icons/mistral/monochrome-e07b51aee6b9c39d.svg",
+			"monochrome_dark": "https://examples.aig.cloudflare.com/provider-icons/mistral/monochrome-dark-823220edc89ffecc.svg"
+		}
+	},
+	{
+		"id": "moonshotai",
+		"name": "Moonshot AI",
+		"aliases": ["moonshot"],
+		"website_url": "https://www.moonshot.ai/",
+		"description": "Moonshot AI develops large language models and AI applications, including the Kimi assistant.",
+		"icons": {
+			"brand": "https://examples.aig.cloudflare.com/provider-icons/moonshotai/brand-95892ea8b2e60bbc.svg",
+			"brand_dark": "https://examples.aig.cloudflare.com/provider-icons/moonshotai/brand-dark-70fc573458915a94.svg",
+			"monochrome": "https://examples.aig.cloudflare.com/provider-icons/moonshotai/monochrome-ed98b45494551eb0.svg",
+			"monochrome_dark": "https://examples.aig.cloudflare.com/provider-icons/moonshotai/monochrome-dark-6815fd43ee411756.svg"
+		}
+	},
+	{
+		"id": "myshell",
+		"name": "MyShell",
+		"aliases": ["myshell-ai"],
+		"website_url": "https://www.myshell.ai/",
+		"description": "MyShell is an AI platform for creating, discovering, and using customizable AI agents and applications.",
+		"icons": {
+			"brand": "https://examples.aig.cloudflare.com/provider-icons/myshell/brand-c8fe1e055c0daa63.svg",
+			"brand_dark": "https://examples.aig.cloudflare.com/provider-icons/myshell/brand-dark-59d45bb459448b7e.svg",
+			"monochrome": "https://examples.aig.cloudflare.com/provider-icons/myshell/monochrome-75f858ccb5fea23e.svg",
+			"monochrome_dark": "https://examples.aig.cloudflare.com/provider-icons/myshell/monochrome-dark-9324edc8e0abd59f.svg"
+		}
+	},
+	{
+		"id": "nvidia",
+		"name": "NVIDIA",
+		"aliases": [],
+		"website_url": "https://www.nvidia.com/en-us/ai/",
+		"description": "NVIDIA develops AI hardware, software, models, and platforms for training and deploying artificial intelligence.",
+		"icons": {
+			"brand": "https://examples.aig.cloudflare.com/provider-icons/nvidia/brand-20fcdd55314ce88d.svg",
+			"brand_dark": "https://examples.aig.cloudflare.com/provider-icons/nvidia/brand-dark-e5fcf8dcba4ff7ac.svg",
+			"monochrome": "https://examples.aig.cloudflare.com/provider-icons/nvidia/monochrome-efb00e8ba43f9072.svg",
+			"monochrome_dark": "https://examples.aig.cloudflare.com/provider-icons/nvidia/monochrome-dark-4ec8ea36fe3bfac8.svg"
+		}
+	},
+	{
+		"id": "openai",
+		"name": "OpenAI",
+		"aliases": [],
+		"website_url": "https://openai.com/",
+		"description": "OpenAI develops artificial intelligence models and products, including ChatGPT and APIs for developers.",
+		"icons": {
+			"brand": "https://examples.aig.cloudflare.com/provider-icons/openai/brand-8ef1dd06b780b610.svg",
+			"brand_dark": "https://examples.aig.cloudflare.com/provider-icons/openai/brand-dark-1b7950b8f6113375.svg",
+			"monochrome": "https://examples.aig.cloudflare.com/provider-icons/openai/monochrome-907109039d74e212.svg",
+			"monochrome_dark": "https://examples.aig.cloudflare.com/provider-icons/openai/monochrome-dark-eaa0790adaa6b683.svg"
+		}
+	},
+	{
+		"id": "openrouter",
+		"name": "Openrouter",
+		"aliases": [],
+		"website_url": "https://openrouter.ai/",
+		"description": "OpenRouter provides a unified API and routing layer for accessing language models from multiple providers.",
+		"icons": {
+			"brand": "https://examples.aig.cloudflare.com/provider-icons/openrouter/brand-96cfadff7c8abab6.svg",
+			"brand_dark": "https://examples.aig.cloudflare.com/provider-icons/openrouter/brand-dark-6cadd50d7b077b5b.svg",
+			"monochrome": "https://examples.aig.cloudflare.com/provider-icons/openrouter/monochrome-79dcdb6fffdf615b.svg",
+			"monochrome_dark": "https://examples.aig.cloudflare.com/provider-icons/openrouter/monochrome-dark-acdb6bb7d5aea01c.svg"
+		}
+	},
+	{
+		"id": "parallel",
+		"name": "Parallel",
+		"aliases": [],
+		"website_url": "https://parallel.ai/",
+		"description": "Parallel provides web search, extraction, monitoring, and research APIs designed for AI agents.",
+		"icons": {
+			"brand": "https://examples.aig.cloudflare.com/provider-icons/parallel/brand-9bee5633e389f114.svg",
+			"brand_dark": "https://examples.aig.cloudflare.com/provider-icons/parallel/brand-dark-1116532134795eff.svg",
+			"monochrome": "https://examples.aig.cloudflare.com/provider-icons/parallel/monochrome-b9899efbda6ae9de.svg",
+			"monochrome_dark": "https://examples.aig.cloudflare.com/provider-icons/parallel/monochrome-dark-05fafd7ebb7856b9.svg"
+		}
+	},
+	{
+		"id": "particle",
+		"name": "Particle",
+		"aliases": ["particleai", "particle-ai"],
+		"website_url": "https://particle.ai/",
+		"description": "Particle is building a new AI inference layer for open weight models\u2014fast, low-cost, and reliable. Use our API to power your apps with frontier AI.",
+		"icons": {
+			"brand": "https://examples.aig.cloudflare.com/provider-icons/particle/brand-a35562c407fcc4f7.svg",
+			"brand_dark": "https://examples.aig.cloudflare.com/provider-icons/particle/brand-dark-ecdc112a167090d2.svg",
+			"monochrome": "https://examples.aig.cloudflare.com/provider-icons/particle/monochrome-147df6b1a0c58d63.svg",
+			"monochrome_dark": "https://examples.aig.cloudflare.com/provider-icons/particle/monochrome-dark-284bd69ec557e3b1.svg"
+		}
+	},
+	{
+		"id": "perplexity-ai",
+		"name": "Perplexity AI",
+		"aliases": [],
+		"website_url": "https://www.perplexity.ai/",
+		"description": "Perplexity provides an AI-powered search and answer engine that combines language models with web information.",
+		"icons": {
+			"brand": "https://examples.aig.cloudflare.com/provider-icons/perplexity-ai/brand-6ec92c7bd194acb4.svg",
+			"brand_dark": "https://examples.aig.cloudflare.com/provider-icons/perplexity-ai/brand-dark-36e8b3ad3db6bf55.svg",
+			"monochrome": "https://examples.aig.cloudflare.com/provider-icons/perplexity-ai/monochrome-1e0d137ca91ce5ad.svg",
+			"monochrome_dark": "https://examples.aig.cloudflare.com/provider-icons/perplexity-ai/monochrome-dark-9d5448c419bf36aa.svg"
+		}
+	},
+	{
+		"id": "pipecat",
+		"name": "Pipecat",
+		"aliases": ["pipecat-ai"],
+		"website_url": "https://www.pipecat.ai/",
+		"description": "Pipecat is an open-source framework and platform for building real-time voice and multimodal AI applications.",
+		"icons": {
+			"brand": "https://examples.aig.cloudflare.com/provider-icons/pipecat/brand-14b9ebd3ca52b9bc.svg",
+			"brand_dark": "https://examples.aig.cloudflare.com/provider-icons/pipecat/brand-dark-72a217648059b185.svg",
+			"monochrome": "https://examples.aig.cloudflare.com/provider-icons/pipecat/monochrome-442088e4dce46d66.svg",
+			"monochrome_dark": "https://examples.aig.cloudflare.com/provider-icons/pipecat/monochrome-dark-5439519c8bf6e157.svg"
+		}
+	},
+	{
+		"id": "pixverse",
+		"name": "PixVerse",
+		"aliases": [],
+		"website_url": "https://pixverse.ai/",
+		"description": "PixVerse provides generative AI tools for creating and editing videos from text, images, and other inputs.",
+		"icons": {
+			"brand": "https://examples.aig.cloudflare.com/provider-icons/pixverse/brand-de9e864d739cffd7.svg",
+			"brand_dark": "https://examples.aig.cloudflare.com/provider-icons/pixverse/brand-dark-e4187635fd1b1dc6.svg",
+			"monochrome": "https://examples.aig.cloudflare.com/provider-icons/pixverse/monochrome-b97a91ba1f82dd7d.svg",
+			"monochrome_dark": "https://examples.aig.cloudflare.com/provider-icons/pixverse/monochrome-dark-d3ac976a6516c6e7.svg"
+		}
+	},
+	{
+		"id": "primalabs",
+		"name": "PrimaLabs",
+		"aliases": ["prima-labs", "primalabs-ai"],
+		"website_url": "https://www.primalabs.ai",
+		"description": "Serverless, OpenAI-compatible inference for open-source models, priced per token.",
+		"icons": {
+			"brand": "https://examples.aig.cloudflare.com/provider-icons/primalabs/brand-ca452879f02de157.svg",
+			"brand_dark": "https://examples.aig.cloudflare.com/provider-icons/primalabs/brand-dark-604f305c57bd0044.svg",
+			"monochrome": "https://examples.aig.cloudflare.com/provider-icons/primalabs/monochrome-6374800228c58a0e.svg",
+			"monochrome_dark": "https://examples.aig.cloudflare.com/provider-icons/primalabs/monochrome-dark-443dc02347b3dd52.svg"
+		}
+	},
+	{
+		"id": "prunaai",
+		"name": "Pruna AI",
+		"aliases": ["pruna"],
+		"website_url": "https://www.pruna.ai/",
+		"description": "Pruna AI provides tools and infrastructure for optimizing, deploying, and running generative AI models.",
+		"icons": {
+			"brand": "https://examples.aig.cloudflare.com/provider-icons/prunaai/brand-7f9dd9bd2e82a091.svg",
+			"brand_dark": "https://examples.aig.cloudflare.com/provider-icons/prunaai/brand-dark-9bfe4ade0422023c.svg",
+			"monochrome": "https://examples.aig.cloudflare.com/provider-icons/prunaai/monochrome-1b33f64d5cb43711.svg",
+			"monochrome_dark": "https://examples.aig.cloudflare.com/provider-icons/prunaai/monochrome-dark-b47fcf6930a6834d.svg"
+		}
+	},
+	{
+		"id": "qwen",
+		"name": "Qwen",
+		"aliases": [],
+		"website_url": "https://qwen.ai/",
+		"description": "Qwen is Alibaba\u2019s family of large language and multimodal models for reasoning, generation, and AI applications.",
+		"icons": {
+			"brand": "https://examples.aig.cloudflare.com/provider-icons/qwen/brand-d3b69343e435da67.svg",
+			"brand_dark": "https://examples.aig.cloudflare.com/provider-icons/qwen/brand-dark-d3b69343e435da67.svg",
+			"monochrome": "https://examples.aig.cloudflare.com/provider-icons/qwen/monochrome-7e3b223f4c474ff6.svg",
+			"monochrome_dark": "https://examples.aig.cloudflare.com/provider-icons/qwen/monochrome-dark-343139bae92888c0.svg"
+		}
+	},
+	{
+		"id": "recraft",
+		"name": "Recraft",
+		"aliases": ["recraft-ai"],
+		"website_url": "https://www.recraft.ai/",
+		"description": "Recraft provides generative design tools for creating and editing images, illustrations, vector graphics, and brand assets.",
+		"icons": {
+			"brand": "https://examples.aig.cloudflare.com/provider-icons/recraft/brand-1b3d47c3b3ee6b3e.svg",
+			"brand_dark": "https://examples.aig.cloudflare.com/provider-icons/recraft/brand-dark-2a4a6096466e4efb.svg",
+			"monochrome": "https://examples.aig.cloudflare.com/provider-icons/recraft/monochrome-9a9fc5b86c13f79e.svg",
+			"monochrome_dark": "https://examples.aig.cloudflare.com/provider-icons/recraft/monochrome-dark-44df1e055d7d9a21.svg"
+		}
+	},
+	{
+		"id": "reflection",
+		"name": "Reflection",
+		"aliases": ["reflection-ai"],
+		"website_url": "https://reflection.ai/",
+		"description": "Make intelligence open and accessible to all.",
+		"icons": {
+			"brand": "https://examples.aig.cloudflare.com/provider-icons/reflection/brand-4b79c6f8c25fa4cc.svg",
+			"brand_dark": "https://examples.aig.cloudflare.com/provider-icons/reflection/brand-dark-7689f5d22abe500a.svg",
+			"monochrome": "https://examples.aig.cloudflare.com/provider-icons/reflection/monochrome-1dbf6d0d75875235.svg",
+			"monochrome_dark": "https://examples.aig.cloudflare.com/provider-icons/reflection/monochrome-dark-e11c4b1649264fd5.svg"
+		}
+	},
+	{
+		"id": "replicate",
+		"name": "Replicate",
+		"aliases": [],
+		"website_url": "https://replicate.com/",
+		"description": "Replicate provides an API and platform for running, sharing, and deploying machine learning models.",
+		"icons": {
+			"brand": "https://examples.aig.cloudflare.com/provider-icons/replicate/brand-9217babe55495308.svg",
+			"brand_dark": "https://examples.aig.cloudflare.com/provider-icons/replicate/brand-dark-cebdef8217417333.svg",
+			"monochrome": "https://examples.aig.cloudflare.com/provider-icons/replicate/monochrome-041ea4a1e3092804.svg",
+			"monochrome_dark": "https://examples.aig.cloudflare.com/provider-icons/replicate/monochrome-dark-78c5b05a70d45cea.svg"
+		}
+	},
+	{
+		"id": "resemble-ai",
+		"name": "Resemble AI",
+		"aliases": [],
+		"website_url": "https://www.resemble.ai/",
+		"description": "Resemble AI provides generative voice, speech, and audio security tools through APIs and developer products.",
+		"icons": {
+			"brand": "https://examples.aig.cloudflare.com/provider-icons/resemble-ai/brand-e97983ee35d00d39.svg",
+			"brand_dark": "https://examples.aig.cloudflare.com/provider-icons/resemble-ai/brand-dark-32daeda9a04e85f9.svg",
+			"monochrome": "https://examples.aig.cloudflare.com/provider-icons/resemble-ai/monochrome-879498644e93e787.svg",
+			"monochrome_dark": "https://examples.aig.cloudflare.com/provider-icons/resemble-ai/monochrome-dark-2c2219c0e38d09e6.svg"
+		}
+	},
+	{
+		"id": "runway",
+		"name": "Runway",
+		"aliases": ["runwayml"],
+		"website_url": "https://runwayml.com/",
+		"description": "Runway develops generative AI tools and models for creating and editing video and other visual media.",
+		"icons": {
+			"brand": "https://examples.aig.cloudflare.com/provider-icons/runway/brand-3c5a3ff87796e590.svg",
+			"brand_dark": "https://examples.aig.cloudflare.com/provider-icons/runway/brand-dark-1e6feee165acd70a.svg",
+			"monochrome": "https://examples.aig.cloudflare.com/provider-icons/runway/monochrome-18848842587eada0.svg",
+			"monochrome_dark": "https://examples.aig.cloudflare.com/provider-icons/runway/monochrome-dark-fec1085b5cafec45.svg"
+		}
+	},
+	{
+		"id": "stabilityai",
+		"name": "Stability AI",
+		"aliases": [],
+		"website_url": "https://stability.ai/",
+		"description": "Stability AI develops generative AI models and tools for image, video, audio, and three-dimensional content.",
+		"icons": {
+			"brand": "https://examples.aig.cloudflare.com/provider-icons/stabilityai/brand-d0faf32668a99f36.svg",
+			"brand_dark": "https://examples.aig.cloudflare.com/provider-icons/stabilityai/brand-dark-115338f840887906.svg",
+			"monochrome": "https://examples.aig.cloudflare.com/provider-icons/stabilityai/monochrome-43de16e7ae8e9540.svg",
+			"monochrome_dark": "https://examples.aig.cloudflare.com/provider-icons/stabilityai/monochrome-dark-d0c2565b58235ff8.svg"
+		}
+	},
+	{
+		"id": "stealth",
+		"name": "Stealth",
+		"aliases": [],
+		"website_url": null,
+		"description": "An undisclosed model provider available through AI Gateway.",
+		"icons": {
+			"brand": "https://examples.aig.cloudflare.com/provider-icons/stealth/brand-bedba8d05ec072de.svg",
+			"brand_dark": "https://examples.aig.cloudflare.com/provider-icons/stealth/brand-dark-28ad1f4a76e183e4.svg",
+			"monochrome": "https://examples.aig.cloudflare.com/provider-icons/stealth/monochrome-15f8044957425ef1.svg",
+			"monochrome_dark": "https://examples.aig.cloudflare.com/provider-icons/stealth/monochrome-dark-0f99cfebbe70f018.svg"
+		}
+	},
+	{
+		"id": "subconscious",
+		"name": "Subconscious",
+		"aliases": [],
+		"website_url": "https://subconscious.dev",
+		"description": "The inference provider designed for 200k+ token sessions. Run smarter, faster, and cheaper agents for coding and cybersecurity.",
+		"icons": {
+			"brand": "https://examples.aig.cloudflare.com/provider-icons/subconscious/brand-99bbca0fbf3fbc27.svg",
+			"brand_dark": "https://examples.aig.cloudflare.com/provider-icons/subconscious/brand-dark-0013a0190bdddef5.svg",
+			"monochrome": "https://examples.aig.cloudflare.com/provider-icons/subconscious/monochrome-4d905d343304819d.svg",
+			"monochrome_dark": "https://examples.aig.cloudflare.com/provider-icons/subconscious/monochrome-dark-f0b6ae5b035be2bb.svg"
+		}
+	},
+	{
+		"id": "thinking-machines",
+		"name": "Thinking Machines",
+		"aliases": ["thinkingmachines"],
+		"website_url": "https://thinkingmachines.ai/",
+		"description": "Thinking Machines Lab builds customizable, collaborative, and multimodal AI systems.",
+		"icons": {
+			"brand": "https://examples.aig.cloudflare.com/provider-icons/thinking-machines/brand-bbaa7bb2630aae96.svg",
+			"brand_dark": "https://examples.aig.cloudflare.com/provider-icons/thinking-machines/brand-dark-c9e72c4de3efcb68.svg",
+			"monochrome": "https://examples.aig.cloudflare.com/provider-icons/thinking-machines/monochrome-e99bdd5c300fb333.svg",
+			"monochrome_dark": "https://examples.aig.cloudflare.com/provider-icons/thinking-machines/monochrome-dark-57be351e33c6780c.svg"
+		}
+	},
+	{
+		"id": "tiiuae",
+		"name": "Tiiuae",
+		"aliases": [],
+		"website_url": "https://www.tii.ae/",
+		"description": "The Technology Innovation Institute develops advanced technologies, including AI models such as Falcon.",
+		"icons": {
+			"brand": "https://examples.aig.cloudflare.com/provider-icons/tiiuae/brand-0d4048783eb9d384.svg",
+			"brand_dark": "https://examples.aig.cloudflare.com/provider-icons/tiiuae/brand-dark-d857d33fd617dbee.svg",
+			"monochrome": "https://examples.aig.cloudflare.com/provider-icons/tiiuae/monochrome-8d9911dc004682b1.svg",
+			"monochrome_dark": "https://examples.aig.cloudflare.com/provider-icons/tiiuae/monochrome-dark-aff9659d5e430150.svg"
+		}
+	},
+	{
+		"id": "topaz",
+		"name": "Topaz Labs",
+		"aliases": [],
+		"website_url": "https://topazlabs.com",
+		"description": "AI image & video upscaling engineered for quality, clarity & detail.",
+		"icons": {
+			"brand": "https://examples.aig.cloudflare.com/provider-icons/topaz/brand-59994f37b3ce9faa.svg",
+			"brand_dark": "https://examples.aig.cloudflare.com/provider-icons/topaz/brand-dark-61f1d57c7d5bbe9b.svg",
+			"monochrome": "https://examples.aig.cloudflare.com/provider-icons/topaz/monochrome-7afb640ddb06fcea.svg",
+			"monochrome_dark": "https://examples.aig.cloudflare.com/provider-icons/topaz/monochrome-dark-f95a17000d498af8.svg"
+		}
+	},
+	{
+		"id": "typesafe",
+		"name": "Typesafe",
+		"aliases": [],
+		"website_url": "https://typesafe.ai/",
+		"description": "TypeSafe AI develops machine-native models that return typed, confidence-scored decisions for software automation.",
+		"icons": {
+			"brand": "https://examples.aig.cloudflare.com/provider-icons/typesafe/brand-25f046d7fbaf0225.svg",
+			"brand_dark": "https://examples.aig.cloudflare.com/provider-icons/typesafe/brand-dark-3ff01612750a1a44.svg",
+			"monochrome": "https://examples.aig.cloudflare.com/provider-icons/typesafe/monochrome-72e4fba84d904557.svg",
+			"monochrome_dark": "https://examples.aig.cloudflare.com/provider-icons/typesafe/monochrome-dark-b862d790744842c1.svg"
+		}
+	},
+	{
+		"id": "unbiased",
+		"name": "Unbiased",
+		"aliases": [],
+		"website_url": null,
+		"description": null,
+		"icons": {
+			"brand": "https://examples.aig.cloudflare.com/provider-icons/unbiased/brand-1ba22a954109d510.svg",
+			"brand_dark": "https://examples.aig.cloudflare.com/provider-icons/unbiased/brand-dark-4f9f11289386dd75.svg",
+			"monochrome": "https://examples.aig.cloudflare.com/provider-icons/unbiased/monochrome-1a4193b7a9e72338.svg",
+			"monochrome_dark": "https://examples.aig.cloudflare.com/provider-icons/unbiased/monochrome-dark-b70a854e7798716c.svg"
+		}
+	},
+	{
+		"id": "unum",
+		"name": "Unum",
+		"aliases": [],
+		"website_url": "https://unum.cloud/",
+		"description": "Unum develops efficient AI infrastructure and multimodal models, including the UForm family.",
+		"icons": {
+			"brand": "https://examples.aig.cloudflare.com/provider-icons/unum/brand-42985e2c05c378ef.svg",
+			"brand_dark": "https://examples.aig.cloudflare.com/provider-icons/unum/brand-dark-602975216a02d21f.svg",
+			"monochrome": "https://examples.aig.cloudflare.com/provider-icons/unum/monochrome-1721723e07631f9a.svg",
+			"monochrome_dark": "https://examples.aig.cloudflare.com/provider-icons/unum/monochrome-dark-33a500319b2f1123.svg"
+		}
+	},
+	{
+		"id": "veed",
+		"name": "VEED",
+		"aliases": ["veedai", "veed-ai"],
+		"website_url": "https://www.veed.io/",
+		"description": "Describe the video, generate it, then brand it so it looks like the rest of your feed.",
+		"icons": {
+			"brand": "https://examples.aig.cloudflare.com/provider-icons/veed/brand-8fba3b119a00200b.svg",
+			"brand_dark": "https://examples.aig.cloudflare.com/provider-icons/veed/brand-dark-3d90e1e1b6c5427e.svg",
+			"monochrome": "https://examples.aig.cloudflare.com/provider-icons/veed/monochrome-b42dd1147e7da568.svg",
+			"monochrome_dark": "https://examples.aig.cloudflare.com/provider-icons/veed/monochrome-dark-3b99a83224b500a8.svg"
+		}
+	},
+	{
+		"id": "vidu",
+		"name": "Vidu",
+		"aliases": [],
+		"website_url": "https://www.vidu.com/",
+		"description": "Vidu is a generative AI platform for creating videos from text and images.",
+		"icons": {
+			"brand": "https://examples.aig.cloudflare.com/provider-icons/vidu/brand-cbaf063d265cf4bd.svg",
+			"brand_dark": "https://examples.aig.cloudflare.com/provider-icons/vidu/brand-dark-4d912118f55857f6.svg",
+			"monochrome": "https://examples.aig.cloudflare.com/provider-icons/vidu/monochrome-5164172980b8980d.svg",
+			"monochrome_dark": "https://examples.aig.cloudflare.com/provider-icons/vidu/monochrome-dark-78f5fc9e7c8cadf4.svg"
+		}
+	},
+	{
+		"id": "workers-ai",
+		"name": "Workers AI",
+		"aliases": ["wai", "workers"],
+		"website_url": "https://developers.cloudflare.com/workers-ai/",
+		"description": "Run machine learning models, powered by serverless GPUs, on Cloudflare's global network.",
+		"icons": {
+			"brand": "https://examples.aig.cloudflare.com/provider-icons/workers-ai/brand-61e8793a2bbcb2e9.svg",
+			"brand_dark": "https://examples.aig.cloudflare.com/provider-icons/workers-ai/brand-dark-8b9f363284f1bff0.svg",
+			"monochrome": "https://examples.aig.cloudflare.com/provider-icons/workers-ai/monochrome-81bf7118a43a33af.svg",
+			"monochrome_dark": "https://examples.aig.cloudflare.com/provider-icons/workers-ai/monochrome-dark-d501e47cdfc097fa.svg"
+		}
+	},
+	{
+		"id": "xai",
+		"name": "xAI",
+		"aliases": [],
+		"website_url": "https://x.ai/",
+		"description": "xAI develops artificial intelligence models and products, including the Grok family of assistants and models.",
+		"icons": {
+			"brand": "https://examples.aig.cloudflare.com/provider-icons/xai/brand-b09658679655c1d5.svg",
+			"brand_dark": "https://examples.aig.cloudflare.com/provider-icons/xai/brand-dark-05ed0170778ec352.svg",
+			"monochrome": "https://examples.aig.cloudflare.com/provider-icons/xai/monochrome-0ef2d3ef840d25f6.svg",
+			"monochrome_dark": "https://examples.aig.cloudflare.com/provider-icons/xai/monochrome-dark-2dab2809ffde7513.svg"
+		}
+	},
+	{
+		"id": "xiaomi",
+		"name": "Xiaomi",
+		"aliases": [],
+		"website_url": "https://www.mi.com/",
+		"description": "Frontier intelligence, all the modalities, built in public.",
+		"icons": {
+			"brand": "https://examples.aig.cloudflare.com/provider-icons/xiaomi/brand-72cfc80dfb9b87ec.svg",
+			"brand_dark": "https://examples.aig.cloudflare.com/provider-icons/xiaomi/brand-dark-e183c050f2103087.svg",
+			"monochrome": "https://examples.aig.cloudflare.com/provider-icons/xiaomi/monochrome-0d164bf965a34bc0.svg",
+			"monochrome_dark": "https://examples.aig.cloudflare.com/provider-icons/xiaomi/monochrome-dark-d721ee30b98365f6.svg"
+		}
+	},
+	{
+		"id": "zai",
+		"name": "Z.ai",
+		"aliases": ["zai-org", "z-ai"],
+		"website_url": "https://z.ai/",
+		"description": "Z.ai develops GLM family AI models and related conversational and agent products.",
+		"icons": {
+			"brand": "https://examples.aig.cloudflare.com/provider-icons/zai/brand-5533ed0d5a03da2f.svg",
+			"brand_dark": "https://examples.aig.cloudflare.com/provider-icons/zai/brand-dark-b41ede8a7408e5c4.svg",
+			"monochrome": "https://examples.aig.cloudflare.com/provider-icons/zai/monochrome-1427892ffa199f37.svg",
+			"monochrome_dark": "https://examples.aig.cloudflare.com/provider-icons/zai/monochrome-dark-35415e8f76086fe5.svg"
+		}
+	}
+]

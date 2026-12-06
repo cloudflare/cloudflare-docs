@@ -1,9 +1,10 @@
 {
 	"model_id": "openai/o3-mini",
-	"provider_id": "openai",
 	"name": "o3-mini",
 	"description": "o3-mini is the lightweight, low-cost reasoning variant of o3, well suited to quick analytical tasks at scale.",
 	"task": "Text Generation",
+	"author": "openai",
+	"modality": "text-generation",
 	"tags": [
 		"LLM",
 		"Reasoning",
@@ -7827,6 +7828,7 @@
 		"responses",
 		"chat-completions"
 	],
+	"provider_id": "openai",
 	"providers": null,
 	"provider_details": [
 		{
@@ -7838,7 +7840,9 @@
 			}
 		}
 	],
+	"model_providers": null,
 	"banner": null,
+	"pinned": false,
 	"created_at": "2026-05-22 17:53:41",
 	"schema": {
 		"input": {
@@ -7894,12 +7898,15 @@
 							"type": "object",
 							"properties": {
 								"effort": {
+									"description": "Reasoning effort; availability and accepted values are model-dependent.",
 									"type": "string",
 									"enum": [
 										"none",
 										"low",
 										"medium",
-										"high"
+										"high",
+										"xhigh",
+										"max"
 									]
 								}
 							},

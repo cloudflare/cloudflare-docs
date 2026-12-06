@@ -1,9 +1,10 @@
 {
 	"model_id": "fireworks/ember-1",
-	"provider_id": "fireworks",
 	"name": "Ember-1",
 	"description": "Fireworks' Ember-1 is a specialized long-context multimodal reasoning model built on Kimi K3. It produces shorter reasoning traces using approximately 40% fewer tokens while maintaining comparable quality across Fireworks' evaluations.",
 	"task": "Text Generation",
+	"author": "fireworks",
+	"modality": "text-generation",
 	"tags": [
 		"LLM",
 		"Reasoning",
@@ -271,6 +272,7 @@
 		"chat-completions",
 		"responses"
 	],
+	"provider_id": "fireworks",
 	"providers": null,
 	"provider_details": [
 		{
@@ -282,7 +284,46 @@
 			}
 		}
 	],
+	"model_providers": [
+		{
+			"provider": "fireworks",
+			"pricing": {
+				"input_tokens": 3,
+				"input_cached_tokens": 0.3,
+				"output_tokens": 15
+			},
+			"rates": [
+				{
+					"key": null,
+					"label": null,
+					"description": null,
+					"rates": [
+						{
+							"key": "input_tokens",
+							"label": "Input",
+							"unit": "per_1m_tokens",
+							"value": 3
+						},
+						{
+							"key": "input_cached_tokens",
+							"label": "Cached input",
+							"unit": "per_1m_tokens",
+							"value": 0.3
+						},
+						{
+							"key": "output_tokens",
+							"label": "Output",
+							"unit": "per_1m_tokens",
+							"value": 15
+						}
+					]
+				}
+			],
+			"byok_only": false
+		}
+	],
 	"banner": null,
+	"pinned": false,
 	"created_at": "2026-10-15 23:29:53",
 	"schema": {
 		"input": {

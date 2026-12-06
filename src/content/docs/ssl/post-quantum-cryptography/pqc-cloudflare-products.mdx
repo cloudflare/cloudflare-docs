@@ -121,6 +121,18 @@ The egress leg from Gateway to third-party origin servers is covered by [Cloudfl
 
 Reference: [PQC and Cloudflare One: Secure Web Gateway](/ssl/post-quantum-cryptography/pqc-and-zero-trust/#secure-web-gateway).
 
+### Access for Infrastructure SSH
+
+[Access for Infrastructure](/cloudflare-one/networks/connectors/cloudflare-tunnel/use-cases/ssh/ssh-infrastructure-access/) uses Cloudflare's SSH proxy. The proxy provides the following protection:
+
+| Protection               | Status                    |
+| ------------------------ | ------------------------- |
+| Key agreement            | ✅ `mlkem768x25519-sha256` |
+| Host keys                | Not yet                   |
+| Short-lived certificates | Not yet                   |
+
+The proxy defaults to post-quantum encryption across both ingress and egress SSH connections.
+
 ### Cloudflare IPsec
 
 IKEv2 key exchange for IPsec tunnels between third-party branch connectors and Cloudflare's global network.

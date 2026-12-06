@@ -1,9 +1,10 @@
 {
 	"model_id": "xai/grok-4.5",
-	"provider_id": "xai",
 	"name": "Grok 4.5",
 	"description": "xAI's Grok 4.5, a frontier model built for coding, agentic tasks, and knowledge work. Accepts text and image inputs, and supports function calling, structured outputs, and configurable reasoning effort (low, medium, high).",
 	"task": "Text Generation",
+	"author": "xai",
+	"modality": "text-generation",
 	"tags": [
 		"LLM",
 		"Reasoning",
@@ -10203,6 +10204,7 @@
 	"request_formats": [
 		"chat-completions"
 	],
+	"provider_id": "xai",
 	"providers": null,
 	"provider_details": [
 		{
@@ -10217,7 +10219,67 @@
 			}
 		}
 	],
+	"model_providers": [
+		{
+			"provider": "xai",
+			"pricing": {
+				"under_200k_per_1m_input_tokens": 2,
+				"under_200k_per_1m_input_cached_tokens": 0.3,
+				"under_200k_per_1m_output_tokens": 6,
+				"over_200k_per_1m_input_tokens": 4,
+				"over_200k_per_1m_input_cached_tokens": 0.6,
+				"over_200k_per_1m_output_tokens": 12
+			},
+			"rates": [
+				{
+					"key": null,
+					"label": null,
+					"description": null,
+					"rates": [
+						{
+							"key": "under_200k_per_1m_input_tokens",
+							"label": "Input <200k",
+							"unit": "per_1m_tokens",
+							"value": 2
+						},
+						{
+							"key": "under_200k_per_1m_input_cached_tokens",
+							"label": "Cached input <200k",
+							"unit": "per_1m_tokens",
+							"value": 0.3
+						},
+						{
+							"key": "under_200k_per_1m_output_tokens",
+							"label": "Output <200k",
+							"unit": "per_1m_tokens",
+							"value": 6
+						},
+						{
+							"key": "over_200k_per_1m_input_tokens",
+							"label": "Input >=200k",
+							"unit": "per_1m_tokens",
+							"value": 4
+						},
+						{
+							"key": "over_200k_per_1m_input_cached_tokens",
+							"label": "Cached input >=200k",
+							"unit": "per_1m_tokens",
+							"value": 0.6
+						},
+						{
+							"key": "over_200k_per_1m_output_tokens",
+							"label": "Output >=200k",
+							"unit": "per_1m_tokens",
+							"value": 12
+						}
+					]
+				}
+			],
+			"byok_only": false
+		}
+	],
 	"banner": null,
+	"pinned": false,
 	"created_at": "2026-07-21 21:32:03",
 	"schema": {
 		"input": {

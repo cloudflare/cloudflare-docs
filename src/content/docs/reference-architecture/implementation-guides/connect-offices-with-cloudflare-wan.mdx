@@ -1,0 +1,931 @@
+---
+title: Connect offices with Cloudflare WAN
+pcx_content_type: tutorial
+description: Connect office networks to Cloudflare WAN with IPsec or GRE tunnels, Cloudflare One Appliance, or Cloudflare Network Interconnect, then configure routing, Sites, health monitoring, and security policies.
+products:
+  - cloudflare-wan
+  - cloudflare-network-firewall
+  - gateway
+  - network-interconnect
+difficulty: Intermediate
+---
+
+import { Steps } from "~/components";
+
+## Overview
+
+Cloudflare WAN lets you connect offices, data centers, and private networks to Cloudflare's global network. After traffic reaches Cloudflare, you can route it between sites, send Internet-bound traffic through Cloudflare security services, and apply consistent network security policies without deploying additional security appliances at every location.
+
+In this guide, you will connect office networks to Cloudflare WAN using one of three Cloudflare WAN on-ramp patterns:
+
+1. Customer Premises Equipment (CPE) using IPsec or GRE tunnels
+2. Cloudflare One Appliance, deployed as a hardware or virtual appliance
+3. Cloudflare Network Interconnect (Network Interconnect) for private dedicated connectivity
+
+You will also learn how to configure routing, create Cloudflare WAN Sites, verify health, apply east-west security policies, integrate with Cloudflare Gateway, and troubleshoot common deployment issues.
+
+### What you will build
+
+An office connectivity architecture where:
+
+- Each office connects to Cloudflare through a supported Cloudflare WAN on-ramp.
+- Cloudflare routes traffic to each office through the preferred on-ramp and automatically selects an alternate path based on route priority and tunnel health.
+- Sites represent each office and combine its on-ramps, so you can monitor their health and get alerts when an on-ramp has problems.
+- Cloudflare Network Firewall filters L3/L4 traffic.
+- Cloudflare Gateway can optionally inspect DNS, network, and HTTP traffic.
+- Operations teams can monitor on-ramp health on the **Network health** page and review traffic in Network Analytics.
+
+### When to use this guide
+
+Use this guide if you want to:
+
+- Replace or augment MPLS, private circuits, or legacy hub-and-spoke WAN designs.
+- Connect branch offices to each other through Cloudflare.
+- Route north-south office traffic through Cloudflare Gateway, part of Cloudflare One, to apply DNS, network, and HTTP policies.
+- Apply common security policies to traffic between offices.
+- Add private dedicated connectivity to Cloudflare with Network Interconnect.
+
+If you are planning a broader migration from MPLS or traditional SD-WAN, first review Cloudflare's [WAN transformation](/cloudflare-wan/wan-transformation/) guidance, then use this implementation guide for the connectivity build.
+
+## Architecture
+
+At a high level, each office connects to the nearest Cloudflare location through a Cloudflare WAN on-ramp. Cloudflare then routes traffic across its global network to the destination: another office, a data center, the Internet, or a remote user connected with the Cloudflare One Client.
+
+![Two offices and a data center connect to Cloudflare WAN over IPsec, GRE, Cloudflare One Appliance, or Network Interconnect on-ramps. Remote users connect with the Cloudflare One Client. Inside Cloudflare, traffic passes through Cloudflare Network Firewall and optionally Cloudflare Gateway before reaching another site or the Internet.](~/assets/images/reference-architecture/connect-offices-with-cloudflare-wan/connect-offices-with-cloudflare-wan.png "Figure 1. Connect offices with Cloudflare WAN")
+
+A typical production deployment uses at least two on-ramps per critical site for high availability.
+
+## Concepts
+
+### Cloudflare WAN
+
+Cloudflare WAN (formerly Magic WAN) connects your data centers, offices, and cloud resources through Cloudflare's global network. Instead of backhauling traffic or maintaining MPLS circuits at every site, traffic routes through the nearest Cloudflare data center, where Cloudflare Network Firewall applies a unified security policy.
+
+### Anycast endpoints
+
+Cloudflare advertises customer-facing tunnel endpoints through its global anycast network. Your device sends traffic to a Cloudflare-assigned anycast IP address (dedicated to you), and Cloudflare receives that traffic at a nearby Cloudflare location.
+
+This model means you do not usually select a single fixed Cloudflare data center for a tunnel. Instead, Cloudflare's anycast network handles the ingress path.
+
+### IPsec and GRE tunnels
+
+Cloudflare WAN supports two common tunnel types for existing edge devices:
+
+| Tunnel type | Use when                                                                                | Notes                                                                                                                       |
+| ----------- | --------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| IPsec       | You need encryption over the public Internet.                                           | Uses IKEv2 and [supported configuration parameters](/cloudflare-wan/reference/gre-ipsec-tunnels/#supported-configuration-parameters). |
+| GRE         | You need lightweight encapsulation and encryption is not required by the tunnel itself. | Lower overhead than IPsec but does not encrypt traffic.                                                                     |
+
+For most Internet-based office connections, IPsec is the default choice. GRE is useful when encryption is provided elsewhere or when operational simplicity and lower encapsulation overhead matter more.
+
+### RFC 1918 addressing and subnet planning
+
+Cloudflare WAN routes private IPv4 space from the Cloudflare Virtual Network routing table to connected office networks. Plan your office prefixes before deployment.
+
+Use non-overlapping private ranges whenever possible:
+
+- `10.0.0.0/8`
+- `172.16.0.0/12`
+- `192.168.0.0/16`
+
+Overlapping prefixes make routing ambiguous. Each destination prefix needs a route, so Cloudflare WAN cannot route traffic to two offices that use the same prefix. Renumber one of the offices or use NAT on the edge device. [Automatic Return Routing](/cloudflare-wan/reference/traffic-steering/#automatic-return-routing) helps when offices with overlapping prefixes send traffic to a shared destination, such as the Internet or a data center, because it returns traffic through the connection each flow arrived on.
+
+### MTU, MSS clamping, and tunnel overhead
+
+Tunnel encapsulation adds packet overhead. If you do not account for that overhead, applications may experience fragmentation, retransmissions, or intermittent failures.
+
+Typical starting points:
+
+| On-ramp              | MTU / MSS guidance                                                                                                                                                  |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GRE                  | MTU 1476; MSS 1436 or lower.                                                                                                                                        |
+| IPsec                | Often 1400 to 1450, depending on cipher suite and device behavior.                                                                                                  |
+| Network Interconnect | Confirm the MTU supported by the Network Interconnect [dataplane](/network-interconnect/#dataplane) and [location](/network-interconnect/locations/).              |
+
+Enable MSS clamping on edge devices when available, especially for Internet-bound TCP traffic and applications sensitive to fragmentation.
+
+Refer to [Maximum transmission unit and maximum segment size](/cloudflare-wan/reference/mtu-mss/) for additional details.
+
+### Cloudflare Network Firewall
+
+Cloudflare Network Firewall filters packet-level traffic at layers 3 and 4. Custom rules can block traffic or skip the remaining rules for it, based on packet characteristics such as source IP, destination IP, protocol, port, and packet length.
+
+Use it for baseline east-west and north-south network policy enforcement.
+
+### Cloudflare Gateway
+
+Cloudflare Gateway applies [DNS](/cloudflare-one/traffic-controls/dns-policies/), [network](/cloudflare-one/traffic-controls/network-policies/), and [HTTP](/cloudflare-one/traffic-controls/http-policies/) policies to Internet-bound and private traffic that enters Cloudflare through WAN on-ramps.
+
+Use Gateway when you need more granular controls such as DNS filtering, HTTP policy enforcement, malware protection, content category controls, and hostname-based policies.
+
+## Prerequisites
+
+Before you begin, make sure you have the following.
+
+### Cloudflare requirements
+
+- A Cloudflare account with Cloudflare WAN enabled.
+- Assigned one or more of the following dashboard [roles](/fundamentals/manage-members/roles/):
+  - Cloudflare Zero Trust Reporting
+  - Cloudflare Zero Trust Secure DNS Locations Write
+  - Network Services Write (Magic)
+  - Zero Trust Account Lists Admin
+  - Zero Trust DNS Location Admin
+  - Zero Trust DNS Policies Admin
+  - Zero Trust Gateway Firewall Policies Admin
+  - Zero Trust Gateway Policies Admin
+  - Zero Trust HTTP Policies Admin
+  - Zero Trust Network Policies Admin
+- A Cloudflare-assigned anycast IPv4 address for tunnel-based deployments.
+- Access to Cloudflare Network Interconnect, if you use this on-ramp.
+- [Unified Routing](/cloudflare-wan/reference/traffic-steering/#unified-routing), if you use BGP over IPsec or GRE, or Automatic Return Routing. To check your routing mode, go to **Networking** > **Routes**. The page shows **Routing mode: Unified** or **Routing mode: Legacy**. To upgrade, contact your account team.
+
+:::note
+With Unified Routing, some features are in beta or not available. For example, Cloudflare Network Firewall managed rulesets and IP lists are in beta, and full packet captures are not available. Refer to [Check feature availability before upgrading](/cloudflare-wan/reference/traffic-steering/#check-feature-availability-before-upgrading).
+:::
+
+### Network requirements
+
+For each office or data center, collect:
+
+| Required information                    | Example                                                        |
+| --------------------------------------- | -------------------------------------------------------------- |
+| Site name                               | London-Office                                                  |
+| Local LAN prefixes                      | `10.20.0.0/16`                                                 |
+| Public IP address of router or firewall | `203.0.113.10`                                                 |
+| Preferred on-ramp                       | IPsec, GRE, Appliance, or Network Interconnect (for DCs/CSPs)  |
+| Edge device vendor and model            | Fortinet, Palo Alto, Cisco, SonicWall, or another vendor       |
+| Routing model                           | Static routes, BGP, or ARR where appropriate                   |
+| HA design                               | One tunnel, two tunnels, dual routers, or dual ISPs            |
+| MTU/MSS settings                        | GRE 1476 / MSS 1436, IPsec 1400 to 1450                        |
+
+:::note
+The third-party guides cover devices that Cloudflare has validated. They do not cover every device that works. Any device that supports the required IPsec [configuration parameters](/cloudflare-wan/reference/gre-ipsec-tunnels/#supported-configuration-parameters) should be able to connect to Cloudflare WAN.
+:::
+
+### Security requirements
+
+Decide in advance:
+
+- Sites that should be able to communicate with each other.
+- Identify traffic that should be blocked, and traffic you want to review before you block it.
+- Determine if Internet-bound traffic should be inspected by Gateway.
+- Determine if Resolver policies are needed to control if DNS queries from sites should use Gateway DNS resolver IPs.
+- If users in Cloudflare WAN-protected sites also run the Cloudflare One Client.
+
+## Plan your Cloudflare WAN deployment
+
+### Choose your on-ramp
+
+Use the following matrix to select the right Cloudflare WAN on-ramp for each office or data center.
+
+| On-ramp                  | Best for                                                                                               | Avoid when                                                                            |
+| ------------------------ | ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------- |
+| IPsec tunnel             | Sites that use public Internet connectivity and existing routers/firewalls.                            | Devices that cannot support required IPsec parameters or stable tunnel health checks. |
+| GRE tunnel               | Lightweight tunnel connectivity where encryption is not required.                                      | Traffic must be encrypted over the public Internet.                                   |
+| Cloudflare One Appliance | Sites that need zero-touch provisioning and simplified operations.                                     | You cannot deploy dedicated hardware or a dedicated VM.                               |
+| Network Interconnect     | Data centers, regulated environments, high-throughput locations, or private connectivity requirements. | You need fast self-serve branch deployment over commodity Internet.                   |
+
+### Choose your routing model
+
+Cloudflare WAN uses routes to steer traffic from Cloudflare to your connected networks.
+
+| Routing model                  | Use when                                                                                                                                                                       | Notes                                                                                                                  |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| Static routes                  | You want a simple, explicit routing table.                                                                                                                                     | Best starting point for most office deployments.                                                                       |
+| BGP over IPsec/GRE             | You use [Unified Routing](/cloudflare-wan/reference/traffic-steering/#unified-routing) and want dynamic route exchange over anycast IPsec/GRE.                                 | Generally available for production workloads with Unified Routing accounts.                                            |
+| BGP over Network Interconnect  | You use Network Interconnect and need dynamic route exchange.                                                                                                                  | Closed beta. Not available to new customers.                                                                           |
+| Automatic Return Routing (ARR) | You want return traffic to go back through the tunnel or interconnect it arrived on, without return routes. Useful for offices with overlapping address space. | Requires Unified Routing. Initial requests still follow static or BGP routes. East-west TCP and UDP traffic is source NATed to a Cloudflare source IP. ICMP always follows configured routes. |
+
+#### Static route behavior
+
+Static routes use longest-prefix match. A more specific route takes precedence over a less specific route.
+
+If a static route and a BGP route have the same prefix and the same priority value, Cloudflare uses the static route. Lower priority values are preferred, and BGP routes default to a priority of 100.
+
+To prefer the BGP route, give the static route a higher priority value, such as 150, rather than deleting it. The static route then acts as a backup. If the BGP session fails but the tunnel is still healthy, Cloudflare withdraws the BGP route and sends traffic over the static route. If the tunnel itself fails, health checks penalize both routes, and traffic fails over to another tunnel.
+
+#### Automatic Return Routing behavior
+
+Automatic Return Routing tracks each eligible flow and the tunnel or interconnect it arrived on, then sends return traffic back through that same connection without a return route. This keeps routing symmetric, including for offices with overlapping address space.
+
+The initial request always follows your configured static or BGP routes. ARR changes only the return path:
+
+- **North-south traffic:** Return traffic from the Internet goes back through the connection the flow arrived on.
+- **East-west TCP and UDP traffic:** Cloudflare source NATs the traffic to a [Cloudflare source IP](/cloudflare-wan/configuration/how-to/configure-cloudflare-source-ips/), and return traffic from the destination goes back through the original connection.
+- **ICMP traffic to another Cloudflare WAN connection:** ARR does not apply. ICMP follows your configured Cloudflare WAN routes.
+
+### Design high availability
+
+For production office connectivity:
+
+- Use at least two tunnels for critical sites where possible, ideally over different Internet service providers.
+- Terminate tunnels on separate edge devices when available.
+- Use route priorities and weights to influence active/standby or load-sharing behavior.
+- Configure health checks for every tunnel.
+- Add each on-ramp to a Site so you can monitor health at the office level.
+
+Cloudflare handles failures in its network through anycast and global routing. You are responsible for designing redundancy on the customer side.
+
+### Plan Sites
+
+A Site represents a physical office, data center, or other location. Sites group one or more on-ramps for that location and provide:
+
+- Office-level health visibility.
+- Site traffic summaries.
+- Network map placement.
+- Health alerting for on-ramps.
+
+Create a Site after you configure each location's on-ramp and routes.
+
+## Connect offices to Cloudflare WAN
+
+Choose one of the following implementation paths for each location.
+
+### Option A: Use Customer Premises Equipment (CPE) with IPsec or GRE
+
+Use this option when the customer wants to keep existing routers, firewalls, or SD-WAN devices.
+
+#### Gather tunnel information
+
+For each tunnel, collect:
+
+- Cloudflare anycast endpoint IP.
+- Customer endpoint public IP.
+- Tunnel interface private addresses.
+- Tunnel type: IPsec or GRE.
+- Pre-shared key for IPsec.
+- Local prefixes behind the customer device.
+
+#### Create tunnel endpoints in Cloudflare
+
+<Steps>
+1. In the Cloudflare dashboard, go to **Connectors**.
+2. Open the **IPsec/GRE tunnels** area.
+3. Add an IPsec or GRE tunnel.
+4. Enter the Cloudflare endpoint, customer endpoint, tunnel interface address, and tunnel name.
+5. For IPsec, either generate or provide a pre-shared key.
+6. Use the default health check settings (request, bidirectional). Only change them if needed to support CPE requirements.
+7. Save the tunnel.
+</Steps>
+
+Recommended tunnel naming convention:
+
+`<site>-<device>-<isp>-<tunnel-number>`, for example:
+
+- `london-fw01-bt-tun01`
+- `london-fw02-virginmedia-tun02`
+
+#### Configure the CPE
+
+Configure the router, firewall, or SD-WAN device using Cloudflare's supported parameters.
+
+For IPsec, validate:
+
+- The IKE version is IKEv2.
+- Phase 1 and Phase 2 encryption/integrity values match [supported configuration parameters](/cloudflare-wan/reference/gre-ipsec-tunnels/#supported-configuration-parameters).
+- Pre-shared key matches exactly.
+- UDP 500, UDP 4500, and ESP protocol 50 are allowed.
+- IKE identity format matches the device guide, where applicable.
+- MTU and MSS values account for IPsec overhead.
+
+For GRE, validate:
+
+- GRE peer endpoints are configured correctly.
+- MTU and MSS values account for GRE overhead.
+- Customer device routes point traffic into the GRE tunnel.
+
+Use Cloudflare's [third-party guides](/cloudflare-wan/configuration/third-party/) where available.
+
+#### Configure routes
+
+Create routes so Cloudflare knows which tunnel or off-ramp should receive traffic for each office prefix.
+
+<Steps>
+1. Go to **Networking** > **Routes**.
+2. Select **Create route**.
+3. Choose **WAN** as the route type.
+4. Enter the destination prefix, for example `10.20.0.0/16`.
+5. Select the tunnel or next hop.
+6. Set route priority.
+7. (Optional) Configure weight or region code.
+8. Test the route if the dashboard offers route testing.
+9. Save the route.
+</Steps>
+
+Recommended starting point:
+
+| Field    | Value                                         |
+| -------- | --------------------------------------------- |
+| Prefix   | Office LAN prefix, for example `10.20.0.0/16` |
+| Next hop | Primary tunnel                                |
+| Priority | 100                                           |
+
+Define a secondary tunnel wherever possible for the same prefix with equal or higher priority based on the desired failover topology.
+
+#### Configure tunnel health checks
+
+Cloudflare WAN uses health checks to decide whether a tunnel can receive traffic.
+
+Recommended values for most office tunnels:
+
+| Health check field | Recommended value                                                                                      |
+| ------------------ | ------------------------------------------------------------------------------------------------------ |
+| Enabled            | Yes                                                                                                    |
+| Type               | Request                                                                                                |
+| Direction          | Bidirectional                                                                                          |
+| Rate               | Medium for normal sites; High for sensitive failover; Low for low-traffic sites                        |
+| Target             | Default. Use a custom target if your device does not support a virtual tunnel interface (VTI).         |
+
+Health checks operate independently of IPsec/IKE status. A tunnel can have an established IPsec security association and still fail Cloudflare health checks if ICMP, routing, anti-replay, or firewall behavior prevents probes from returning.
+
+:::note[High availability]
+Bidirectional tunnel health-check return packets can be accepted by any Cloudflare WAN on-ramp in a high availability setup. This helps with SD-WAN devices that do not steer health-check return traffic per tunnel.
+:::
+
+#### Create a Site and assign the tunnel
+
+After configuring tunnels and routes:
+
+<Steps>
+1. Go to **Networking** > **Insights** > **Network health**.
+2. In **Network overview**, select **Add a site**.
+3. Enter the Site name and description.
+4. (Optional) Add latitude and longitude so the Site appears on the network map.
+5. Select the on-ramp or on-ramps for that Site.
+6. Configure health alert settings, or skip and add them later.
+7. Complete the Site setup.
+</Steps>
+
+#### Verify connectivity
+
+Verify from both Cloudflare and the customer device.
+
+In Cloudflare:
+
+<Steps>
+1. Go to **Networking** > **Insights** > **Network health**.
+2. Open **Connector health** or the Site view.
+3. Confirm the tunnel is **Up**.
+4. Confirm traffic counters increase when you test traffic.
+</Steps>
+
+On the edge device:
+
+<Steps>
+1. Confirm the IPsec/GRE tunnel state is up.
+2. Confirm routes point to the tunnel interface.
+3. Confirm traffic counters increase.
+4. Test ICMP and TCP connectivity between office subnets.
+</Steps>
+
+### Option B: Deploy Cloudflare One Appliance
+
+Use this option when the customer wants cloud-managed branch connectivity, zero-touch provisioning, centralized control, and optional local network segmentation.
+
+Cloudflare One Appliance establishes connectivity to Cloudflare and can be deployed as:
+
+- A hardware appliance.
+- A virtual appliance, on supported hypervisors.
+
+#### Choose a hardware or virtual appliance
+
+| Appliance type     | Use when                                                                                                            |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------- |
+| Hardware appliance | You want an easy to install, dedicated appliance that does not require special IT skills (zero-touch provisioning). |
+| Virtual appliance  | You have supported hypervisor infrastructure and want to avoid dedicated hardware.                                  |
+
+#### Hardware appliance prerequisites
+
+Before installing a hardware appliance, confirm:
+
+- The location has power and Internet connectivity.
+- The appliance can reach Cloudflare.
+- DHCP is available for bootstrap, or you have serial console access for static IP bootstrap.
+- LAN and WAN cabling are planned.
+- The device is registered in Cloudflare.
+
+#### Virtual appliance prerequisites
+
+Review the virtual appliance [prerequisites](/cloudflare-wan/configuration/appliance/configure-virtual-appliance/#prerequisites).
+
+#### Register the Appliance
+
+Refer to the following to:
+
+- [Register a hardware appliance](/cloudflare-wan/configuration/appliance/configure-hardware-appliance/#register-your-appliance)
+- [Register a virtual appliance](/cloudflare-wan/configuration/appliance/configure-virtual-appliance/#register-a-virtual-appliance-and-generate-a-license-key)
+
+:::note
+License keys cannot be reused. To redeploy a virtual appliance, first delete it in the Cloudflare dashboard. Go to **Connectors** > **Appliances**, select the three dots next to the virtual appliance, then select **Delete**. Then remove the original VM from your hypervisor, generate a new license key, and deploy a new instance.
+:::
+
+#### Deploy and activate
+
+For a [hardware appliance](/cloudflare-wan/configuration/appliance/configure-hardware-appliance/#before-you-begin):
+
+<Steps>
+1. Connect power.
+2. Connect the WAN interfaces.
+3. Connect LAN interfaces according to the design.
+4. Allow the device to reach Cloudflare.
+5. Activate the Appliance from the dashboard.
+6. If DHCP is not available, use [Bootstrap via Serial Console](/cloudflare-wan/configuration/appliance/configure-hardware-appliance/#bootstrap-via-serial-console) for static IP configuration.
+</Steps>
+
+For a [virtual appliance](/cloudflare-wan/configuration/appliance/configure-virtual-appliance/):
+
+<Steps>
+1. Deploy the OVA or run the hypervisor-specific installation script.
+2. Assign WAN and LAN network interfaces.
+3. Apply the minimum VM resources.
+4. Enter or apply the generated license key.
+5. Start the VM.
+6. Activate the Appliance after dashboard setup is complete.
+</Steps>
+
+#### Configure Appliance networking
+
+Depending on the site design, configure:
+
+- WAN interface and breakout behavior.
+- LAN interfaces and VLAN subinterfaces.
+- DHCP server settings if the Appliance will assign client IP addresses.
+- Static addressing if required.
+- Application-based policies or local breakout if used.
+- High availability with multiple Appliances where needed.
+
+#### Create a Site and assign the Appliance
+
+After the Appliance is configured:
+
+<Steps>
+1. Go to **Networking** > **Insights** > **Network health**.
+2. Add a Site for that physical location, or edit an existing Site.
+3. Add the Appliance as an on-ramp.
+4. If you are creating the Site, define alert settings. For an existing Site, refer to [Configure health alerts](#configure-health-alerts).
+5. Save the Site.
+</Steps>
+
+#### Verify Appliance status
+
+In the dashboard:
+
+<Steps>
+1. Go to **Networking** > **Connectors** > **Appliances** and confirm the Appliance is connected.
+2. Go to **Networking** > **Insights** > **Network health** and confirm Site and on-ramp health.
+3. Confirm traffic appears in Site traffic views.
+</Steps>
+
+From the site:
+
+<Steps>
+1. Test office-to-office (east-west) connectivity.
+2. Test Internet egress (north-south) if enabled.
+3. Validate DNS, Gateway, and firewall behavior if configured.
+</Steps>
+
+### Option C: Connect with Cloudflare Network Interconnect
+
+Use [Network Interconnect](/network-interconnect/) when the site requires private, dedicated connectivity to Cloudflare, typically for data centers, regulated environments, or high-throughput (multi-Gbps) locations.
+
+Only Direct Network Interconnect is applicable to the Cloudflare WAN use case. Refer to [Direct CNI locations](/network-interconnect/locations/) for details on availability.
+
+#### Confirm Network Interconnect eligibility and design
+
+Before implementation, confirm with the Cloudflare account team:
+
+- Network Interconnect availability at the desired Cloudflare location.
+- Port speed and diversity.
+- Dataplane type.
+- MTU size.
+- BGP support and release status for the account.
+- Required LOA/CFA or cloud interconnect process.
+
+:::note
+BGP over Network Interconnect requires the CNI v2 dataplane and is in closed beta. It is not available to new customers. Use static routes for new Network Interconnect deployments.
+:::
+
+#### Provision the interconnect
+
+Refer to [Provision a Direct Interconnect](/network-interconnect/get-started/#provision-a-direct-interconnect) and [End-to-end implementation workflow](/network-interconnect/get-started/#end-to-end-implementation-workflow) (Direct interconnect steps) for details.
+
+:::note
+Direct Network Interconnects cannot be provisioned through self-service.
+:::
+
+<Steps>
+1. **Submit request**: Work with your account team to create a CNI request ticket, providing your desired CNI type, location, use case, and technical details. An Implementation Manager will be assigned to guide the process.
+2. **Review configuration**: For the v1 Dataplane, the Implementation Manager will provide a detailed configuration document covering IP addressing, VLANs, and other technical specifications. You must review and approve this document. For the v2 Dataplane, this step is not necessary.
+3. **Order connection**: For a Direct Interconnect, you will receive a Letter of Authorization (LOA) from Cloudflare to order the physical cross-connect from the data center facility operator.
+4. **Configure network**: Both Cloudflare and your network team will configure the respective network devices according to the approved document.
+5. **Test and verify**: Once the connection is physically established, teams will perform basic connectivity tests (for example, ping) and, if applicable, verify that the BGP session can be established.
+6. Turn on tunnel health checks for [Cloudflare WAN](/cloudflare-wan/configuration/how-to/configure-tunnel-endpoints/#add-tunnels).
+7. **Activate services**: Configure your Cloudflare products (for example, Magic Transit) to route traffic over the new CNI. The Implementation Manager will verify end-to-end traffic flow before marking the deployment as complete.
+8. [Add maintenance notifications](/network-interconnect/monitoring-and-alerts/#enable-cloudflare-status-maintenance-notification).
+</Steps>
+
+#### Configure routing
+
+Direct Network Interconnect typically uses static routes to propagate traffic to the right destination.
+
+<Steps>
+1. Go to **Networking** > **Routes**.
+2. Select **Create route**.
+3. Choose **WAN** as the route type.
+4. Enter the destination prefix, for example `10.40.0.0/16`.
+5. Select the relevant Network Interconnect.
+6. Set route priority.
+7. (Optional) Configure weight or region code.
+8. Test the route if the dashboard offers route testing.
+9. Save the route.
+</Steps>
+
+#### Create a Site and assign the interconnect
+
+<Steps>
+1. Go to **Networking** > **Insights** > **Network health**.
+2. Add a Site for the data center, or edit an existing Site.
+3. Assign the Network Interconnect on-ramp.
+4. If you are creating the Site, define alert settings. For an existing Site, refer to [Configure health alerts](#configure-health-alerts).
+5. Save the Site.
+</Steps>
+
+#### Verify Network Interconnect connectivity
+
+In Cloudflare:
+
+<Steps>
+1. Go to **Networking** > **Insights** > **Network health**.
+2. Go to the **Network health** tab.
+3. Confirm the connector's health checks are **Up**.
+4. Confirm traffic volume is not zero.
+5. Go to the **Interconnects** page and confirm the interconnect status is **Active**. Refer to [Monitoring](/network-interconnect/monitoring-and-alerts/#monitoring).
+</Steps>
+
+On the edge device:
+
+<Steps>
+1. Confirm the port state is up.
+2. Confirm routes point to the Network Interconnect.
+3. Confirm traffic counters increase.
+4. Test ICMP and TCP connectivity between the data center and office subnets.
+</Steps>
+
+## Protect east-west traffic on L3/4
+
+After traffic flows through Cloudflare WAN, use Cloudflare Network Firewall to filter traffic between offices, data centers, and other connected networks.
+
+### Start with a policy model
+
+Define your intended east-west policy before creating rules.
+
+Common approaches:
+
+| Policy model                   | Description                                                                                                                                                                                                  |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Allow all, log sensitive flows | Good for discovery and initial migration. Create turned-off rules for sensitive flows, then review their matches in Network Analytics. Refer to the tip in [Create custom firewall policies](#create-custom-firewall-policies). |
+| Deny high-risk protocols       | Block risky ports between offices unless explicitly required.                                                                                                                                                |
+| Least privilege                | Allow only required source/destination/protocol combinations.                                                                                                                                                |
+| Segmented zones                | Group offices, data centers, and environments into policy zones.                                                                                                                                             |
+
+### Turn on managed rulesets
+
+Managed rulesets are maintained by Cloudflare and can be turned on through Cloudflare Network Firewall. Start with a logging or monitoring posture where possible, then move to blocking after reviewing impact.
+
+<Steps>
+1. Go to **Networking** > **Firewall policies**.
+2. Open **Managed rulesets**.
+3. Turn on the relevant rules or categories.
+4. Start with **Log** where supported.
+5. Review matches in analytics.
+6. Move rules to **Block** only after validation.
+</Steps>
+
+:::note
+Your account must be entitled to use managed rulesets. Contact your account team if the option is not visible. With Unified Routing, managed rulesets are in beta.
+:::
+
+### Create custom firewall policies
+
+Use custom policies for explicit east-west control.
+
+Example policy goals:
+
+- Allow finance office subnets to reach finance application subnets at the DC.
+- Block SMB between branch offices.
+- Allow DNS to approved resolvers only.
+- Block direct access from guest VLANs to internal application networks.
+- Allow ICMP health checks from Cloudflare IPs before blocking broader ICMP.
+
+When building policies:
+
+- [Use IP lists](/cloudflare-one/traffic-controls/packet-filtering/add-policies/#use-an-ip-list) where possible.
+- Keep rule names descriptive.
+- Document the business reason for each rule.
+- Preview new rules while they are turned off before you turn them on.
+- Remember that custom policies are evaluated before managed policies.
+
+:::tip
+To preview a rule's impact before it takes effect:
+
+1. Create the rule with a **Block** or **Skip** action and turn it off.
+2. Copy the rule ID. It is shown in the rule list under **Networking** > **Firewall policies**, and on the rule's details page.
+3. Go to **Networking** > **Insights** > **Network Analytics** > **Firewall**.
+4. Add a filter where **Rule** is the rule ID you copied.
+5. Review the matching traffic. Cloudflare takes no action on it, and entries show **Log (rule disabled)** in the **Action taken** field.
+6. When you are ready, turn on the rule.
+:::
+
+### Use Appliance Network Segmentation where applicable
+
+For Cloudflare One Appliance deployments, use Network Segmentation when you need local enforcement at the branch or segmentation close to the LAN.
+
+Use Appliance Network Segmentation for:
+
+- Local VLAN-to-VLAN controls.
+- Branch-local enforcement.
+- Policies that should apply before traffic reaches Cloudflare.
+
+Use Cloudflare Network Firewall for:
+
+- Consistent policy across all WAN-connected sites.
+- Centralized packet filtering in Cloudflare.
+- Policies that apply to traffic after it enters Cloudflare's network.
+
+## Add Cloudflare Gateway security integrations
+
+Cloudflare Gateway is optional but often valuable after basic WAN connectivity is working.
+
+### Filter Internet-bound traffic
+
+To filter office Internet egress through Gateway:
+
+<Steps>
+1. Confirm office Internet-bound traffic routes through Cloudflare WAN.
+2. Turn on Gateway proxying for the relevant traffic types.
+3. Create DNS, network, and HTTP policies.
+4. If using HTTPS inspection, deploy the Cloudflare root certificate to client devices.
+5. Confirm Gateway logs show traffic from the office source IPs.
+</Steps>
+
+Gateway supports policies for DNS, network sessions, HTTP, and egress traffic.
+
+### Filter DNS from WAN networks
+
+Cloudflare Gateway can resolve and filter DNS queries from Cloudflare WAN networks.
+
+Configure WAN clients or DHCP settings to use Gateway resolver IPs:
+
+- `172.64.36.1`
+- `172.64.36.2`
+
+When DNS queries from Cloudflare WAN resolve through Gateway, Gateway logs the private source IP. You can use the source internal IP in resolver policies, including policies for internal DNS.
+
+### Filter east-west traffic with Gateway
+
+Gateway can inspect higher-layer traffic entering Cloudflare through Cloudflare WAN. Use this when L3/L4 firewalling is not enough and you need higher layer policy enforcement.
+
+Traffic processing order:
+
+1. Cloudflare Network Firewall evaluates packet-level L3/L4 policy.
+2. Gateway evaluates DNS, network, and HTTP policy where Gateway inspection applies.
+3. DLP, Browser Isolation, and CASB controls can be triggered through Gateway HTTP policies.
+
+:::note
+Gateway filtering for traffic between Cloudflare WAN connections must be turned on by your account team. Refer to [Private traffic](/cloudflare-wan/zero-trust/cloudflare-gateway/#private-traffic).
+:::
+
+### Connect remote users with Cloudflare One Client
+
+Remote users can reach Cloudflare WAN-connected networks through the Cloudflare One Client.
+
+Important office-user consideration:
+
+When a Cloudflare One Client user is physically located in an office that already routes through Cloudflare WAN using IPsec or GRE, traffic can be double encapsulated: first by the Cloudflare One Client and then by Cloudflare WAN. This is unnecessary and can create routing issues.
+
+To avoid this:
+
+- [Exclude](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/configure/route-traffic/split-tunnels/#change-split-tunnels-mode) Cloudflare One Client traffic from the office Cloudflare WAN tunnel.
+- For Appliance sites, the Appliance automatically routes Cloudflare One Client traffic to the Internet instead of through Cloudflare WAN IPsec tunnels.
+- Ensure [firewalls](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/deployment/firewall/) allow required Cloudflare One Client destination IPs and ports.
+
+For Appliance sites with Cloudflare One Client users, allow:
+
+| Field             | Values                                       |
+| ----------------- | -------------------------------------------- |
+| Destination IPs   | `162.159.193.0/24`, `162.159.197.0/24`       |
+| Destination ports | 443, 500, 1701, 2408, 4443, 4500, 8095, 8443 |
+
+## Monitor and troubleshoot
+
+### Check Site and connector health
+
+Use **Networking** > **Insights** > **Network health** to monitor Sites and on-ramps, and to run diagnostics.
+
+The dashboard shows a tunnel status for each Cloudflare location where your traffic is likely to land:
+
+| Status   | Meaning                                    |
+| -------- | ------------------------------------------ |
+| Up       | More than 80% of health checks pass.       |
+| Degraded | Between 40% and 80% of health checks pass. |
+| Down     | Less than 40% of health checks pass.       |
+
+These statuses are described in [Check tunnel health in the dashboard](/cloudflare-wan/configuration/common-settings/check-tunnel-health-dashboard/). Routing decisions use separate [tunnel health states](/cloudflare-wan/reference/tunnel-health-checks/#health-state-and-prioritization) with different thresholds.
+
+For each Site under the **Network overview** tab, review:
+
+- Number of active, unhealthy, and unknown health sites.
+- Site health and status.
+- Traffic sent and received.
+
+Under the **Network health** tab, review:
+
+- On-ramp status.
+- Health checks passed.
+- Traffic volume.
+
+Under the **Diagnostics** tab, you can add storage buckets and run packet captures.
+
+### Configure health alerts
+
+For production deployments, configure Tunnel Health Alerts for every critical Site. If a Site has no alerts, the dashboard shows **No status available** for it.
+
+You can define alert settings when you [create a Site](#create-a-site-and-assign-the-tunnel). To add alerts to an existing Site:
+
+<Steps>
+1. Go to the **Notifications** page.
+2. Select **Add**.
+3. For **Product**, select **Cloudflare WAN**.
+4. Select **Tunnel Health Check Alert** > **Select**.
+5. Select **Alert by tunnel**.
+6. Enter a name and description, add webhooks or email addresses, and select **Next**.
+7. Choose an **Alert Sensitivity Level** and an **Alert interval**, then select **Next**.
+8. Choose the Site's tunnels, then select **Next**.
+9. Review the details and select **Create alert**.
+</Steps>
+
+For sensitivity levels and thresholds, refer to [Configure Tunnel Health Alerts](/cloudflare-wan/configuration/common-settings/configure-tunnel-health-alerts/).
+
+### Use packet captures
+
+Use packet captures when you need to inspect traffic at packet level.
+
+Typical use cases:
+
+- Confirm whether traffic reaches Cloudflare.
+- Validate source and destination IPs.
+- Confirm protocol and port behavior.
+- Troubleshoot asymmetric routing.
+- Verify firewall policy impact.
+
+Dashboard path: **Networking** > **Insights** > **Network health** > **Diagnostics**.
+
+:::note
+With Unified Routing, sample packet captures are available, but full packet captures are not.
+:::
+
+### Use Network Analytics and Network flow
+
+Use analytics to understand traffic behavior after deployment:
+
+- **Networking** > **Insights** > [Network analytics](/analytics/network-analytics/understand/main-dashboard/).
+- **Networking** > **Insights** > [Network flow](/network-flow/) for network flow visibility and NetFlow-related views.
+
+Use these views to validate migration progress and spot unexpected traffic paths.
+
+### Troubleshoot common issues
+
+#### Tunnel is down
+
+Check:
+
+- Customer endpoint public IP is correct.
+- Cloudflare anycast endpoint is configured correctly.
+- IPsec pre-shared key matches exactly.
+- UDP 500, UDP 4500, and ESP protocol 50 are allowed.
+- IPsec crypto parameters match Cloudflare's supported configuration.
+- ISP is not blocking required protocols.
+- For GRE, GRE protocol is allowed.
+
+#### Tunnel is up but health checks fail
+
+Check:
+
+- Health check type. For stateful firewalls, use Request style health checks.
+- Health check direction. Cloudflare WAN defaults to bidirectional.
+- [Anti-replay protection](/cloudflare-wan/reference/anti-replay-protection/). Disable it or set the replay window to 0 if the device requires it.
+- Firewall policy permits ICMP destined for the local virtual tunnel interface.
+- MTU is correct: typically 1476 for GRE and 1400 to 1450 for IPsec.
+- Cloudflare Network Firewall rules are not blocking Cloudflare-sourced health-check traffic.
+
+#### Tunnel is healthy but traffic does not route
+
+Check:
+
+- A WAN route exists for the destination prefix.
+- The route points to the correct tunnel or on-ramp.
+- The route prefix is correct and not shadowed by a more specific route.
+- Static and BGP route priorities are not conflicting.
+- The CPE has a return route.
+- Security policies are not blocking the traffic.
+
+#### BGP routes are learned but not used
+
+Check:
+
+- Static routes with the same prefix and priority. Static routes win ties.
+- Route priorities. Higher numbers are lower preference.
+- BGP session state.
+- Prefix advertisements and withdrawals.
+- Whether the route is in the Cloudflare Virtual Network routing table.
+
+#### Applications are slow or intermittent
+
+Check:
+
+- MTU and MSS clamping.
+- Packet fragmentation.
+- Asymmetric routing.
+- Firewall inspection delays.
+- Gateway HTTPS inspection configuration.
+- Path changes due to failover.
+
+#### DNS filtering does not apply
+
+Check:
+
+- Clients are using Gateway resolver IPs `172.64.36.1` and `172.64.36.2`.
+- DNS queries appear in Gateway logs.
+- Resolver policies match the source internal IP.
+- Local DNS fallback or split-tunnel settings are not bypassing Gateway.
+
+#### Cloudflare One Client users in offices have connectivity issues
+
+Check:
+
+- Whether traffic is being double encapsulated through Cloudflare One Client and Cloudflare WAN.
+- Whether Cloudflare One Client traffic is excluded from the office WAN tunnel.
+- Whether required Cloudflare One Client destination IPs and ports are allowed.
+- Split Tunnel settings for `100.96.0.0/12` if virtual IP connectivity is used.
+
+For more troubleshooting guidance, refer to [Cloudflare WAN troubleshooting](/cloudflare-wan/troubleshooting/).
+
+## Implementation checklist
+
+Use this checklist for each site.
+
+### Planning
+
+- [ ] Chosen on-ramp: IPsec, GRE, Appliance, or Network Interconnect.
+- [ ] Confirmed local LAN prefixes.
+- [ ] Confirmed no overlapping IP space, or documented mitigation.
+- [ ] Selected routing model: static, BGP, or ARR where appropriate.
+- [ ] Planned HA design.
+- [ ] Planned MTU/MSS settings.
+- [ ] Planned security policy model.
+
+### Connectivity
+
+- [ ] Created tunnel, Appliance, or Network Interconnect on-ramp.
+- [ ] Configured customer device or Appliance.
+- [ ] Configured routes.
+- [ ] Configured health checks.
+- [ ] Created Site.
+- [ ] Assigned on-ramp to Site.
+- [ ] Verified health.
+- [ ] Tested office-to-office (east-west) traffic.
+- [ ] Tested Internet egress (north-south) if in scope.
+
+### Security
+
+- [ ] Created baseline Cloudflare Network Firewall policies.
+- [ ] Turned on managed rulesets where appropriate.
+- [ ] Created custom firewall policies.
+- [ ] Configured Appliance Network Segmentation if using Appliance.
+- [ ] Configured Gateway DNS filtering if in scope.
+- [ ] Configured Gateway network/HTTP policies if in scope.
+- [ ] Reviewed Cloudflare One Client double-encapsulation behavior.
+
+### Operations
+
+- [ ] Configured Site health alerts.
+- [ ] Verified packet capture access.
+- [ ] Verified Network Analytics visibility.
+- [ ] Documented rollback plan.
+- [ ] Documented support owner and escalation path.
+
+## Related resources
+
+- [Cloudflare WAN](/cloudflare-wan/)
+- [Configure tunnel endpoints](/cloudflare-wan/configuration/how-to/configure-tunnel-endpoints/)
+- [Configure routes](/cloudflare-wan/configuration/how-to/configure-routes/)
+- [Traffic steering](/cloudflare-wan/reference/traffic-steering/)
+- [Tunnel health checks](/cloudflare-wan/reference/tunnel-health-checks/)
+- [Set up a site](/cloudflare-wan/configuration/common-settings/sites/)
+- [Cloudflare One Appliance](/cloudflare-wan/configuration/appliance/)
+- [Configure a virtual appliance](/cloudflare-wan/configuration/appliance/configure-virtual-appliance/)
+- [Cloudflare Network Interconnect](/network-interconnect/)
+- [Cloudflare Network Firewall](/cloudflare-network-firewall/)
+- [Cloudflare Gateway with Cloudflare WAN](/cloudflare-wan/zero-trust/cloudflare-gateway/)
+- [Cloudflare One Client with Cloudflare WAN](/cloudflare-wan/zero-trust/cloudflare-one-client/)

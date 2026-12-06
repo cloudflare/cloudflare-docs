@@ -1,9 +1,10 @@
 {
 	"model_id": "openai/gpt-4.1",
-	"provider_id": "openai",
 	"name": "GPT-4.1",
 	"description": "OpenAI's flagship GPT model for complex tasks with a million-token context window.",
 	"task": "Text Generation",
+	"author": "openai",
+	"modality": "text-generation",
 	"tags": [
 		"LLM",
 		"Coding",
@@ -9804,6 +9805,7 @@
 		"responses",
 		"chat-completions"
 	],
+	"provider_id": "openai",
 	"providers": null,
 	"provider_details": [
 		{
@@ -9815,7 +9817,46 @@
 			}
 		}
 	],
+	"model_providers": [
+		{
+			"provider": "openai",
+			"pricing": {
+				"input_tokens": 2,
+				"output_tokens": 8,
+				"input_cached_tokens": 0.5
+			},
+			"rates": [
+				{
+					"key": null,
+					"label": null,
+					"description": null,
+					"rates": [
+						{
+							"key": "input_tokens",
+							"label": "input_tokens",
+							"unit": "per_1m_tokens",
+							"value": 2
+						},
+						{
+							"key": "input_cached_tokens",
+							"label": "input_cached_tokens",
+							"unit": "per_1m_tokens",
+							"value": 0.5
+						},
+						{
+							"key": "output_tokens",
+							"label": "output_tokens",
+							"unit": "per_1m_tokens",
+							"value": 8
+						}
+					]
+				}
+			],
+			"byok_only": false
+		}
+	],
 	"banner": null,
+	"pinned": false,
 	"created_at": "2026-05-22 17:53:24",
 	"schema": {
 		"input": {
@@ -9871,12 +9912,15 @@
 							"type": "object",
 							"properties": {
 								"effort": {
+									"description": "Reasoning effort; availability and accepted values are model-dependent.",
 									"type": "string",
 									"enum": [
 										"none",
 										"low",
 										"medium",
-										"high"
+										"high",
+										"xhigh",
+										"max"
 									]
 								}
 							},

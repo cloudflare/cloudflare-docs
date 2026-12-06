@@ -1,9 +1,10 @@
 {
 	"model_id": "reflection-ai/beam-1.0-501b-a23b",
-	"provider_id": "reflection-ai",
 	"name": "Beam 1.0 501B A23B",
 	"description": "Beam-1.0-501B-A23B is Reflection AI's open-weights mixture-of-experts model with 501B total parameters and 23B active parameters, built for coding, reasoning, and agentic workloads.",
 	"task": "Text Generation",
+	"author": "reflection-ai",
+	"modality": "text-generation",
 	"tags": [
 		"Text Generation",
 		"Coding",
@@ -16,9 +17,9 @@
 	"max_output_tokens": 131072,
 	"schema_version": "1.0.0",
 	"pricing": {
-		"Input tokens (per 1M)": 0,
-		"Cached input tokens (per 1M)": 0,
-		"Output tokens (per 1M)": 0
+		"Input tokens (per 1M)": 0.3,
+		"Cached input tokens (per 1M)": 0.04,
+		"Output tokens (per 1M)": 1
 	},
 	"examples": [
 		{
@@ -365,7 +366,7 @@
 	"default_example": null,
 	"code_snippets": [],
 	"supports_async": false,
-	"zdr": false,
+	"zdr": true,
 	"zdr_comment": null,
 	"external_info": "https://developers.reflection.ai/models",
 	"terms": "https://developers.reflection.ai/introduction",
@@ -380,9 +381,58 @@
 	"request_formats": [
 		"chat-completions"
 	],
+	"provider_id": "reflection-ai",
 	"providers": null,
-	"provider_details": null,
+	"provider_details": [
+		{
+			"id": "reflection-ai",
+			"pricing": {
+				"input_tokens": 0.3,
+				"input_cached_tokens": 0.04,
+				"output_tokens": 1
+			}
+		}
+	],
+	"model_providers": [
+		{
+			"provider": "reflection-ai",
+			"pricing": {
+				"input_tokens": 0.3,
+				"input_cached_tokens": 0.04,
+				"output_tokens": 1
+			},
+			"rates": [
+				{
+					"key": null,
+					"label": null,
+					"description": null,
+					"rates": [
+						{
+							"key": "input_tokens",
+							"label": "Input",
+							"unit": "per_1m_tokens",
+							"value": 0.3
+						},
+						{
+							"key": "input_cached_tokens",
+							"label": "Cached input",
+							"unit": "per_1m_tokens",
+							"value": 0.04
+						},
+						{
+							"key": "output_tokens",
+							"label": "Output",
+							"unit": "per_1m_tokens",
+							"value": 1
+						}
+					]
+				}
+			],
+			"byok_only": false
+		}
+	],
 	"banner": null,
+	"pinned": false,
 	"created_at": "2026-10-16 13:57:23",
 	"schema": {
 		"input": {

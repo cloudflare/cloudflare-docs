@@ -1,9 +1,10 @@
 {
 	"model_id": "krea/krea-2-medium",
-	"provider_id": "krea",
 	"name": "Krea 2 Medium",
 	"description": "Smaller, faster, more cost-efficient. Extensive post-training makes outputs especially stable and consistent across generations. Strongest on illustration, anime, painting, and other expressive or artistic styles.",
 	"task": "Text-to-Image",
+	"author": "krea",
+	"modality": "text-to-image",
 	"tags": [
 		"Image Generation",
 		"Text to Image",
@@ -14,7 +15,6 @@
 	"max_output_tokens": null,
 	"schema_version": "1.0.0",
 	"pricing": {
-		"Default (per second)": 0.03,
 		"Per image": 0.03
 	},
 	"examples": [
@@ -55,7 +55,7 @@
 	"default_example": null,
 	"code_snippets": [],
 	"supports_async": false,
-	"zdr": false,
+	"zdr": true,
 	"zdr_comment": null,
 	"external_info": "https://docs.krea.ai/api-reference/krea/krea-2-medium",
 	"terms": "https://www.krea.ai/terms",
@@ -64,12 +64,13 @@
 		"Max Resolution": "1K",
 		"Max Style References": "10",
 		"Moodboards": "Yes",
-		"Style Transfer": "Yes",
 		"Price (text-to-image)": "$0.030",
+		"Price (with moodboards)": "$0.040",
 		"Price (with style references)": "$0.035",
-		"Price (with moodboards)": "$0.040"
+		"Style Transfer": "Yes"
 	},
 	"request_formats": null,
+	"provider_id": "krea",
 	"providers": null,
 	"provider_details": [
 		{
@@ -79,7 +80,32 @@
 			}
 		}
 	],
+	"model_providers": [
+		{
+			"provider": "krea",
+			"pricing": {
+				"output_image_count": 0.03
+			},
+			"rates": [
+				{
+					"key": null,
+					"label": null,
+					"description": null,
+					"rates": [
+						{
+							"key": "output_image_count",
+							"label": "Per image",
+							"unit": null,
+							"value": 0.03
+						}
+					]
+				}
+			],
+			"byok_only": false
+		}
+	],
 	"banner": null,
+	"pinned": false,
 	"created_at": "2026-06-17 14:18:21",
 	"schema": {
 		"input": {

@@ -22,9 +22,11 @@ A button which toggles your camera.
 
 | Property | Type | Required | Default | Description |
 |----------|------|----------|---------|-------------|
+| `hideDeviceSelectionMenu` | `boolean` | ✅ | - | Hides the video device menu, for setup and preview controls. |
 | `iconPack` | `IconPack` | ❌ | `defaultIconPack` | Icon pack |
 | `meeting` | `Meeting` | ✅ | - | Meeting object |
 | `size` | `Size` | ✅ | - | Size |
+| `states` | `States` | ✅ | - | States |
 | `t` | `RtkI18n` | ❌ | `useLanguage()` | Language |
 | `variant` | `ControlBarVariant` | ✅ | - | Variant |
 
@@ -51,5 +53,6 @@ A button which toggles your camera.
   const el = document.querySelector("rtk-camera-toggle");
 
   el.meeting = meeting;
+  el.hideDeviceSelectionMenu = true;
 </script>
 ```

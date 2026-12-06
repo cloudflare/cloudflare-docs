@@ -150,15 +150,23 @@ Use `cf cli search` to find commands and `cf docs search` to find
 documentation. Keep both kinds of search generic: do not include account IDs,
 domains, email addresses, tokens, or other identifying information.
 
+## Send agent feedback
+
+Use `cf feedback send` to report Cloudflare problems your agent encounters. To
+ask your agent to look for blockers and workarounds across a repository, refer to
+[Review an existing project](/cf/agent-feedback/#review-an-existing-project).
+
 ## Read command output
 
 Results go to standard output as JSON. Messages, such as the selected zone,
-and errors go to standard error. When standard output is not a terminal, it
-contains only the result, so an agent can parse it or filter it with `jq`
-without extra flags.
+pagination metadata, and errors go to standard error. When standard output is
+not a terminal, it contains only the result, so an agent can parse it or filter
+it with `jq` without extra flags.
 
-- **Lists** print a JSON array and return one page. Paging options differ
-  between commands, so check the command's `--help` output.
+- **Lists** print the page items as JSON on standard output (usually a JSON
+  array, or an object wrapping the items for some endpoints) and return one
+  page per call. Paging options differ between commands, so check the command's
+  `--help` output.
 - **Changes that return no data** print nothing to standard output.
 - **Raw content**, such as an R2 object or an image from a Workers AI model,
   goes to standard output unchanged. Redirect it to a file.
@@ -168,16 +176,100 @@ without extra flags.
 A failed command exits with a non-zero status and prints the error to standard
 error.
 
+### Paginate list results
+
+To keep standard output clean JSON for `jq` and scripts, paginated `cf` list
+commands print page items on standard output (`stdout`) and write API
+pagination metadata to standard error (`stderr`) as a single line prefixed with
+`result_info:`:
+
+```txt output
+result_info: {"page":1,"per_page":20,"count":20,"total_count":45,"total_pages":3}
+```
+
+Omit `--quiet` (`-q`) when reading pagination metadata, because `--quiet`
+suppresses the `result_info:` line. Do not merge `stderr` into `stdout` with
+`2>&1` when piping to `jq` or a JSON parser — capture `stdout` and `stderr`
+separately so the `result_info:` line and other messages do not break JSON
+parsing.
+
+Cloudflare API endpoints do not all return the same `result_info` fields. Some
+endpoints include `total_pages`, while others (such as `cf d1 list`) return
+`total_count` and `per_page` — or only `count` or a `cursor` — without
+`total_pages`, and some omit `result_info` altogether. When scripting
+pagination, determine when to stop defensively:
+
+- Use `total_pages` when it is present in `result_info`.
+- When `total_pages` is absent but `total_count` and `per_page` are present,
+  calculate the page count with ceiling division (`Math.ceil(total_count / per_page)`),
+  or in `jq`:
+  `(.total_pages // (((.total_count + .per_page - 1) / .per_page) | floor))`.
+- Stop if a page returns an empty list (`[]`), empty output, or fewer items
+  than the page size (`result_info.per_page`, or the `--per-page` value you
+  requested).
+- For cursor-based commands, pass the `cursor` value from `result_info` on the
+  next call, and stop when `cursor` is absent or empty.
+
+The following example captures `stdout` and `stderr` separately and paginates
+`cf d1 list` without assuming `total_pages` is present:
+
+```sh
+page=1
+per_page=50
+
+while :; do
+  items_file=$(mktemp)
+  err_file=$(mktemp)
+
+  if ! cf d1 list --page "$page" --per-page "$per_page" >"$items_file" 2>"$err_file"; then
+    cat "$err_file" >&2
+    rm -f "$items_file" "$err_file"
+    exit 1
+  fi
+
+  # Process page items from standard output
+  jq -r '.[].name' "$items_file"
+
+  count=$(jq 'length' "$items_file")
+  count=${count:-0}
+  result_info=$(sed -n 's/^result_info: //p' "$err_file" | tail -n 1)
+  rm -f "$items_file" "$err_file"
+
+  # Use total_pages when present, otherwise derive it from total_count and per_page
+  total_pages=$(printf '%s' "$result_info" | jq -r '
+    .total_pages // (
+      if (.total_count != null and (.per_page // 0) > 0)
+      then (((.total_count + .per_page - 1) / .per_page) | floor)
+      else empty
+      end
+    )
+  ')
+  page_size=$(printf '%s' "$result_info" | jq -r '.per_page // empty')
+  page_size=${page_size:-$per_page}
+
+  if [ -n "$total_pages" ] && [ "$page" -ge "$total_pages" ]; then
+    break
+  fi
+  if [ "$count" -eq 0 ] || [ "$count" -lt "$page_size" ]; then
+    break
+  fi
+
+  page=$((page + 1))
+done
+```
+
 ## Run commands safely
 
 - **Preview changes.** Add `--dry-run` to print the request as JSON without
   sending it. Dry runs need no credentials.
 - **Check for aborted deletes.** In a non-interactive session, a destructive
-  command without `--force` prints `Aborted.` to standard error and exits with
-  status `0`. A successful exit does not mean the resource was deleted.
-- **Review `--force` before you allow it.** On some commands, `--force` is also
-  an API parameter. For example, `cf workers delete --force` also deletes a
-  Worker that other Workers still reference.
+  command without `--force` prints `Aborted.` to standard error, makes no
+  change, and exits with status `1`.
+- **Review the Worker delete flags.** For `cf workers delete`, `--force` only
+  skips the confirmation prompt. `--delete-with-references` allows deletion
+  even when other Workers still reference the target Worker. To delete a
+  referenced Worker, pass `--delete-with-references` and confirm when prompted.
+  In a non-interactive session, pass both flags instead.
 - **Use local data where supported.** `--local` works only for a few
   resources that local development provides, mainly KV keys, D1 databases
   through `cf d1 raw`, `cf d1 migrations list`, and `cf d1 migrations apply`,
@@ -186,6 +278,12 @@ error.
 
 For local state, refer to
 [Local resource data](/cf/projects/#local-resource-data).
+
+## Control usage costs
+
+Before your agent runs workloads on Cloudflare, consider setting [spending limits or email alerts](/billing/manage/spend-management/) for Workers and Durable Objects. You can configure them with the cf CLI.
+
+Each limit applies to the product across your account, not to an individual agent or project. Reaching a limit can interrupt other applications on the same account. Choose an email alert if you want notification without blocking usage.
 
 ## Work in Wrangler projects
 

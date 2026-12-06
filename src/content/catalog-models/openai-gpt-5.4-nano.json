@@ -1,9 +1,10 @@
 {
 	"model_id": "openai/gpt-5.4-nano",
-	"provider_id": "openai",
 	"name": "GPT-5.4 nano",
 	"description": "GPT-5.4 nano is OpenAI's smallest and fastest model, optimized for edge and low-latency use cases.",
 	"task": "Text Generation",
+	"author": "openai",
+	"modality": "text-generation",
 	"tags": [
 		"LLM",
 		"Fast",
@@ -6158,6 +6159,7 @@
 		"responses",
 		"chat-completions"
 	],
+	"provider_id": "openai",
 	"providers": null,
 	"provider_details": [
 		{
@@ -6169,7 +6171,46 @@
 			}
 		}
 	],
+	"model_providers": [
+		{
+			"provider": "openai",
+			"pricing": {
+				"input_tokens": 0.2,
+				"output_tokens": 1.25,
+				"input_cached_tokens": 0.02
+			},
+			"rates": [
+				{
+					"key": null,
+					"label": null,
+					"description": null,
+					"rates": [
+						{
+							"key": "input_tokens",
+							"label": "input_tokens",
+							"unit": "per_1m_tokens",
+							"value": 0.2
+						},
+						{
+							"key": "input_cached_tokens",
+							"label": "input_cached_tokens",
+							"unit": "per_1m_tokens",
+							"value": 0.02
+						},
+						{
+							"key": "output_tokens",
+							"label": "output_tokens",
+							"unit": "per_1m_tokens",
+							"value": 1.25
+						}
+					]
+				}
+			],
+			"byok_only": false
+		}
+	],
 	"banner": null,
+	"pinned": false,
 	"created_at": "2026-05-22 17:53:36",
 	"schema": {
 		"input": {
@@ -6225,12 +6266,15 @@
 							"type": "object",
 							"properties": {
 								"effort": {
+									"description": "Reasoning effort; availability and accepted values are model-dependent.",
 									"type": "string",
 									"enum": [
 										"none",
 										"low",
 										"medium",
-										"high"
+										"high",
+										"xhigh",
+										"max"
 									]
 								}
 							},
