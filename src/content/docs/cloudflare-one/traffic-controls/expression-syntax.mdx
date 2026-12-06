@@ -35,8 +35,8 @@ Gateway expressions follow this pattern:
 For example:
 
 ```txt
-dns.fqdn == "example.com"
-http.request.host == "api.example.com"
+host == "example.com"
+ip.src == 192.0.2.1
 identity.email == "user@company.com"
 ```
 
@@ -46,10 +46,10 @@ Gateway supports the following operators:
 
 | Operator  | Name                       | Example                                          |
 | --------- | -------------------------- | ------------------------------------------------ |
-| `==`      | Equals                     | `dns.fqdn == "example.com"`                      |
-| `!=`      | Does not equal             | `http.request.host != "blocked.com"`             |
+| `==`      | Equals                     | `host == "example.com"`                      |
+| `!=`      | Does not equal             | `host != "blocked.com"`             |
 | `in`      | Value is in set            | `net.dst.port in {80 443}`                       |
-| `matches` | Matches regular expression | `http.request.host matches ".*\\.example\\.com"` |
+| `matches` | Matches regular expression | `host matches ".*\\.example\\.com"` |
 | `>`       | Greater than               | `http.upload.file.size > 10`                     |
 | `>=`      | Greater than or equal to   | `http.download.file.size >= 100`                 |
 | `<`       | Less than                  | `http.upload.file.size < 50`                     |
@@ -61,7 +61,7 @@ Combine multiple conditions using logical operators:
 
 | Operator | Name        | Example                                                               |
 | -------- | ----------- | --------------------------------------------------------------------- |
-| `and`    | Logical AND | `dns.fqdn == "example.com" and identity.email == "admin@company.com"` |
+| `and`    | Logical AND | `host == "example.com" and identity.email == "admin@company.com"` |
 | `or`     | Logical OR  | `net.dst.port == 80 or net.dst.port == 443`                           |
 | `not`    | Logical NOT | `not(identity.email == "guest@company.com")`                          |
 
@@ -70,7 +70,7 @@ Combine multiple conditions using logical operators:
 Some Gateway fields return arrays (multiple values). Use the `any()` function to match if any element in the array meets the condition:
 
 ```txt
-any(http.request.uri.content_category[*] in {17 85 102})
+any(content_categories[*] in {17 85 102})
 ```
 
 ```txt
@@ -78,7 +78,7 @@ any(identity.groups[*].name in {"Engineering" "Security"})
 ```
 
 ```txt
-any(http.request.domains[*] == "example.com")
+any(domains[*] == "example.com")
 ```
 
 The `[*]` notation indicates that the function should evaluate all elements in the array.
@@ -88,41 +88,35 @@ The `[*]` notation indicates that the function should evaluate all elements in t
 You can reference [lists](/cloudflare-one/reusable-components/lists/) in your expressions using the list UUID:
 
 ```txt
-http.request.host in $<LIST_UUID>
+host in $<LIST_UUID>
 ```
 
 ```txt
-any(http.request.domains[*] in $<LIST_UUID>)
+any(domains[*] in $<LIST_UUID>)
 ```
 
 To find a list's UUID, go to **My Team** > **Lists** in Zero Trust and select the list. The UUID appears in the browser URL.
 
-## Common field patterns
+## Shared and policy-specific fields
 
-Each Gateway policy type has its own set of available fields. The following table shows the field prefixes used by each policy type:
+Use [canonical selectors](/cloudflare-one/traffic-controls/canonical-selectors/) for concepts shared across policy types, such as `ip.src`, `host`, and `domains`. Existing legacy selector names remain supported. No migration is required.
 
-| Policy type    | Field prefix      | Example fields                                                  |
-| -------------- | ----------------- | --------------------------------------------------------------- |
-| DNS            | `dns.`            | `dns.fqdn`, `dns.content_category`, `dns.src_ip`                |
-| HTTP           | `http.`           | `http.request.host`, `http.request.uri`, `http.request.domains` |
-| Network        | `net.`            | `net.dst.ip`, `net.dst.port`, `net.src.ip`                      |
-| Identity       | `identity.`       | `identity.email`, `identity.groups`, `identity.name`            |
-| Device posture | `device_posture.` | `device_posture.checks.passed`                                  |
+Some fields apply to a particular policy type. For example, `http.request.method` describes an HTTP request, while `dns.query_rtype` describes a DNS query. Identity and device posture conditions use their own expression sections.
 
-For a complete list of available fields for each policy type, refer to the selectors documentation linked at the top of this page.
+For availability, refer to the selector reference for each policy type. The field name alone does not determine compatibility.
 
 ## Example expressions
 
 ### Block a domain in a DNS policy
 
 ```txt
-dns.fqdn == "example.com"
+host == "example.com"
 ```
 
 ### Block multiple content categories in an HTTP policy
 
 ```txt
-any(http.request.uri.content_category[*] in {17 85 102})
+any(content_categories[*] in {17 85 102})
 ```
 
 ### Allow traffic from a specific user group
@@ -134,13 +128,13 @@ any(identity.groups[*].name in {"Engineering"})
 ### Block traffic to a destination IP range in a Network policy
 
 ```txt
-net.dst.ip in {10.0.0.0/8}
+ip.dst in {10.0.0.0/8}
 ```
 
 ### Combine identity and traffic conditions
 
 ```txt
-http.request.host == "internal.example.com" and identity.email matches ".*@company.com"
+host == "internal.example.com" and identity.email matches ".*@company.com"
 ```
 
 ## Gateway versus Ruleset Engine
@@ -150,9 +144,9 @@ The following table summarizes the key differences between the Rules language](/
 |                     | Ruleset Engine                                               | Gateway                                                      |
 | ------------------- | ------------------------------------------------------------ | ------------------------------------------------------------ |
 | **Products**        | WAF, Transform Rules, Cache Rules, Configuration Rules       | DNS, HTTP, Network, Egress, Resolver policies                |
-| **Field examples**  | `http.request.uri.path`, `cf.bot_management.score`, `ip.src` | `dns.fqdn`, `http.request.host`, `identity.email`            |
+| **Field examples**  | `http.request.uri.path`, `cf.bot_management.score`, `ip.src` | `host`, `ip.src`, `identity.email`            |
 | **Identity fields** | Not available                                                | Available (for example, `identity.email`, `identity.groups`) |
-| **DNS fields**      | Not available                                                | Available (for example, `dns.fqdn`, `dns.content_category`)  |
+| **DNS fields**      | Not available                                                | Available (for example, `dns.query_rtype`, `dns.resolved_ips`)  |
 | **Documentation**   | [Rules language](/ruleset-engine/rules-language/)            | [Traffic policies](/cloudflare-one/traffic-controls/)        |
 
 :::note

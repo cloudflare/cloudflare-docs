@@ -418,6 +418,8 @@ In **Sandbox file types**, you can select which file types to quarantine with yo
 
 ## Selectors
 
+Examples use [canonical selector names](/cloudflare-one/traffic-controls/canonical-selectors/). Existing expressions using the corresponding legacy names remain supported. No migration is required.
+
 :::note
 Policies created using the URL selector are case-sensitive.
 :::
@@ -488,14 +490,14 @@ Whether the current session is running inside [Remote Browser Isolation](/cloudf
 
 | UI name           | API example               |
 | ----------------- | ------------------------- |
-| Browser Isolation | `net.is_isolated == true` |
+| Browser Isolation | `is_isolated == true` |
 
 ### Content Categories
 
 <Render
 	file="gateway/selectors/net-http-content-categories"
 	product="cloudflare-one"
-	params={{ APIendpoint: "http.request.uri.content_category" }}
+	params={{ APIendpoint: "content_categories" }}
 />
 
 ### Destination Continent
@@ -531,7 +533,7 @@ Only applies to traffic sent through the [Cloudflare One Client](/cloudflare-one
 <Render
 	file="gateway/selectors/destination-ip"
 	product="cloudflare-one"
-	params={{ APIendpoint: "http.conn.dst_ip" }}
+	params={{ APIendpoint: "ip.dst" }}
 />
 
 ### Device Posture
@@ -543,7 +545,7 @@ Only applies to traffic sent through the [Cloudflare One Client](/cloudflare-one
 <Render
 	file="gateway/selectors/domain-http"
 	product="cloudflare-one"
-	params={{ APIendpoint: "http.request.domains" }}
+	params={{ APIendpoint: "domains" }}
 />
 
 ### Download and Upload File Size
@@ -685,7 +687,7 @@ For example, the following policy blocks MCP traffic that does not arrive throug
 <Render
 	file="gateway/selectors/host-http"
 	product="cloudflare-one"
-	params={{ APIendpoint: "http.request.host" }}
+	params={{ APIendpoint: "host" }}
 />
 
 ### HTTP Method
@@ -753,7 +755,7 @@ The version of the package detected from the HTTP request URL. Supports exact ma
 <Render
 	file="gateway/selectors/security-risks"
 	product="cloudflare-one"
-	params={{ APIendpoint: "http.request.uri.security_category" }}
+	params={{ APIendpoint: "security_categories" }}
 />
 
 ### Source Continent
@@ -769,7 +771,7 @@ The country of the user making the request. <Render file="gateway/selectors/sour
 <Render
 	file="gateway/selectors/source-internal-ip"
 	product="cloudflare-one"
-	params={{ one: "HTTP", two: "http.conn.internal_src_ip" }}
+	params={{ one: "HTTP", two: "ip.src_internal" }}
 />
 
 ### Source IP
@@ -777,7 +779,7 @@ The country of the user making the request. <Render file="gateway/selectors/sour
 <Render
 	file="gateway/selectors/source-ip"
 	product="cloudflare-one"
-	params={{ APIendpoint: "http.conn.src_ip" }}
+	params={{ APIendpoint: "ip.src" }}
 />
 
 ### Traffic Destination <Badge text="Beta" variant="caution"/>
@@ -786,7 +788,7 @@ The method used to off-ramp traffic from Cloudflare. Use this selector to apply 
 
 | UI name             | API example                      |
 | ------------------- | -------------------------------- |
-| Traffic Destination | `net.offramp.type == "internet"` |
+| Traffic Destination | `offramp.type == "internet"` |
 
 Available values: `internet` (Internet), `cloudflare_wan` (Cloudflare WAN), `cloudflare_tunnel` (Cloudflare Tunnel), `device_client` (Cloudflare One Client), `mesh` (Mesh).
 
@@ -796,7 +798,7 @@ The method used to on-ramp traffic to Cloudflare. Use this selector to apply pol
 
 | UI name        | API example                          |
 | -------------- | ------------------------------------ |
-| Traffic Source | `net.onramp.type == "device_client"` |
+| Traffic Source | `onramp.type == "device_client"` |
 
 Available values: `device_client` (Device client), `mesh` (Mesh), `cloudflare_wan` (Cloudflare WAN), `clientless_rdp` (Clientless RDP), `proxy_endpoint` (Proxy endpoint), `agentless_biso` (Clientless Browser Isolation), `mcp_portal` (MCP portal).
 
@@ -841,7 +843,7 @@ The query of a webpage's URL.
 <Render
 	file="gateway/selectors/virtual-network"
 	product="cloudflare-one"
-	params={{ one: "http.conn.vnet_id" }}
+	params={{ one: "vnet.id" }}
 />
 
 ## Comparison operators
