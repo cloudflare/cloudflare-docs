@@ -158,7 +158,7 @@ npx wrangler d1 export <database_name> --remote --table=<table_name> --output=./
 
 ## Export with the REST API
 
-Use the [D1 export API](/api/resources/d1/subresources/database/methods/export/) to export a database from a script or a scheduled backup, such as the [D1 backup Workflow](/workflows/examples/backup-d1/). `wrangler d1 export` uses the same API.
+Use the [D1 export API](/api/resources/d1/subresources/database/methods/export/) to export a database from a script or a scheduled backup, such as the [D1 backup Workflow](/workflows/examples/backup-d1/). `wrangler d1 export --remote` uses the same API.
 
 ### API token permissions
 
@@ -187,7 +187,7 @@ The export API has no dry-run mode. [Verifying a token](/api/resources/user/subr
    	--json '{ "output_format": "polling" }'
    ```
 
-   The response returns `result.status` set to `active` and an `at_bookmark` value.
+   Check `result.status` on every response, including the first. If it is `complete`, download the file as described in step 3. If it is `error`, stop and inspect `result.error`. If it is `active`, use `result.at_bookmark` to poll.
 
 2. Poll the export. Send the same request body with `current_bookmark` set to the `at_bookmark` value:
 
@@ -198,7 +198,7 @@ The export API has no dry-run mode. [Verifying a token](/api/resources/user/subr
    	--json '{ "output_format": "polling", "current_bookmark": "<AT_BOOKMARK>" }'
    ```
 
-   Repeat until `result.status` is `complete` or `error`.
+   For each `active` response, send the returned `result.at_bookmark` as the next `current_bookmark`. Stop polling on `complete` or `error`.
 
 3. Download the file from `result.result.signed_url` within one hour. Do not send your API token with this request.
 
