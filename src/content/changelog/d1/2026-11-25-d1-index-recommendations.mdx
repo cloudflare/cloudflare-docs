@@ -18,10 +18,10 @@ Open a database, select the **Metrics** tab, and find the **Recommendations** ca
 
 Expand a suggestion to review its priority, reasoning, the statement to apply, and the impacted queries with their rows read and p95 duration. Start with high priority suggestions, where queries spend the most time scanning rows they do not return.
 
-List the same suggestions from the Cloudflare CLI:
+To list the same suggestions from the Cloudflare CLI, replace `<DATABASE_ID>` with the ID of the database you selected:
 
 ```sh
-npx cf d1 insights recommendations
+npx cf d1 insights recommendations --database-id <DATABASE_ID> --limit 10
 ```
 
 ## See the evidence behind each suggestion
