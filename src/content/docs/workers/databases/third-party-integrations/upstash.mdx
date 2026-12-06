@@ -14,7 +14,7 @@ import { Render, PackageManagers } from "~/components";
 
 To set up an integration with Upstash:
 
-1. You need an existing Upstash database to connect to. [Create an Upstash database](https://upstash.com/docs/redis/overall/getstarted) or [load data from an existing database to Upstash](https://upstash.com/docs/redis/howto/importexport).
+1. [Create an Upstash Redis database](https://upstash.com/docs/redis/overall/getstarted) or select an existing database. To migrate data, [import a backup or RDB file](https://upstash.com/docs/redis/howto/importexport) into an empty target database. The import replaces all data in the target.
 
 2. Insert some data to your Upstash database. You can add data to your Upstash database in two ways:
 
@@ -101,17 +101,16 @@ To set up an integration with Upstash QStash:
 
 1. Configure the [publicly available HTTP endpoint](https://upstash.com/docs/qstash/overall/getstarted#public-api) that you want to send your messages to.
 
-2. Configure the Upstash QStash credentials in your Worker:
-
-   You need to add your Upstash QStash token as a secret to your Worker. Get your token from your [Upstash Console](https://console.upstash.com) under QStash settings, then add it as a secret using Wrangler:
+2. If your Worker receives messages, get both signing keys from the [Upstash Console](https://console.upstash.com) and add them as Worker secrets. Wrangler prompts you for each value.
 
    ```sh
-   # Add the QStash token as a secret
-   npx wrangler secret put QSTASH_TOKEN
-   # When prompted, paste your QStash token
+   npx wrangler secret put QSTASH_CURRENT_SIGNING_KEY
+   npx wrangler secret put QSTASH_NEXT_SIGNING_KEY
    ```
 
-3. In your Worker, install the `@upstash/qstash`, a HTTP client to connect to your database QStash endpoint:
+   If your Worker also publishes messages to QStash, add its publishing token with `npx wrangler secret put QSTASH_TOKEN`.
+
+3. Install the QStash SDK in your Worker project.
 
    <PackageManagers pkg="@upstash/qstash" />
 
