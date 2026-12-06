@@ -279,6 +279,9 @@ describe("legacy and catalog price validation", () => {
 				.filter((rate) => rate.scope === "provider")
 				.map((rate) => rate.key),
 		).toEqual(["input_tokens"]);
+		expect(result.providerRatesSeen).toBe(0);
+		expect(result.providerRatesCompared).toBe(0);
+		expect(result.thresholds).toHaveLength(1);
 	});
 	it("reports unrepresented raw prices and validates thresholds in structured records", () => {
 		const entry = provider("a", 1);
@@ -302,6 +305,7 @@ describe("legacy and catalog price validation", () => {
 		const entry = provider("a", 1);
 		entry.rates[0].rates[0].unit = "per_second";
 		const result = catalog(entry);
+		expect(result.providerRatesSeen).toBe(1);
 		expect(result.providerRatesCompared).toBe(0);
 		expect(codes(result)).toContain("provider-unit-mismatch");
 	});
@@ -338,9 +342,40 @@ describe("legacy and catalog price validation", () => {
 			"catalog",
 		);
 		expect(result.rates).toEqual([]);
+		expect(result.providerRatesSeen).toBe(0);
+		expect(result.providerRatesCompared).toBe(0);
 		expect(result.thresholds).toHaveLength(1);
 		expect(result.thresholds[0].value).toBe(512000);
 		expect(codes(result)).toContain("structured-threshold");
+	});
+	it.each([{ key: "" }, { label: " " }, { unit: "" }])(
+		"does not count malformed structured provider rates: %j",
+		(fields) => {
+			const entry = provider("a", 1);
+			Object.assign(entry.rates[0].rates[0], fields);
+			const result = catalog(entry);
+			expect(result.providerRatesSeen).toBe(0);
+			expect(result.providerRatesCompared).toBe(0);
+			expect(codes(result)).toContain("invalid-provider-rate");
+		},
+	);
+	it("does not count negative structured provider prices", () => {
+		const result = catalog(provider("a", -1, 1));
+		expect(result.providerRatesSeen).toBe(0);
+		expect(result.providerRatesCompared).toBe(0);
+		expect(codes(result)).toContain("invalid-price");
+	});
+	it("counts valid structured rates without raw counterparts as unmatched", () => {
+		const result = catalog({ ...provider("a", 0), pricing: {} });
+		expect(result.providerRatesSeen).toBe(1);
+		expect(result.providerRatesCompared).toBe(0);
+		expect(codes(result)).toContain("unmatched-provider-rate");
+	});
+	it("counts zero as a valid comparable monetary rate", () => {
+		const result = catalog(provider("a", 0));
+		expect(result.providerRatesSeen).toBe(1);
+		expect(result.providerRatesCompared).toBe(1);
+		expect(result.issues).toEqual([]);
 	});
 	it("reports missing prices and unknown formats explicitly", () => {
 		const result = catalog({ provider: "a", pricing: null });

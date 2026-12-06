@@ -445,15 +445,6 @@ function collectProviderPricing(
 				groupContext,
 			);
 		for (const rate of group.rates) {
-			const identity = pricingRateIdentity({
-				scope: "provider",
-				model,
-				provider,
-				tier,
-				key: rate.key,
-				unit: rate.unit ?? rate.label,
-			});
-			coverage.seen.add(identity);
 			if (
 				!nonempty(rate.key) ||
 				!nonempty(rate.label) ||
@@ -478,6 +469,15 @@ function collectProviderPricing(
 				);
 				continue;
 			}
+			const identity = pricingRateIdentity({
+				scope: "provider",
+				model,
+				provider,
+				tier,
+				key: rate.key,
+				unit: rate.unit ?? rate.label,
+			});
+			if (isPrice(rate.value)) coverage.seen.add(identity);
 			add(
 				"provider",
 				rate.key,
