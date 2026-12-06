@@ -235,7 +235,38 @@ describe("legacy and catalog price validation", () => {
 		expect(
 			result.rates.filter((rate) => rate.scope === "provider"),
 		).toHaveLength(1);
+		expect(result.providerRatesSeen).toBe(1);
+		expect(result.providerRatesCompared).toBe(1);
 		expect(result.issues).toEqual([]);
+	});
+	it("counts the same provider rate separately for different models", () => {
+		const result = collectModelPricing(
+			["test/one", "test/two"].map((model_id) =>
+				record({
+					model_id,
+					pricing: { input: 1 },
+					model_providers: [provider("a", 1)],
+				}),
+			),
+			"catalog",
+		);
+		expect(result.providerRatesSeen).toBe(2);
+		expect(result.providerRatesCompared).toBe(2);
+	});
+	it("does not count conflicting provider prices as usable comparisons", () => {
+		const result = catalog(provider("a", 1), provider("a", 2));
+		expect(result.providerRatesSeen).toBe(1);
+		expect(result.providerRatesCompared).toBe(0);
+		expect(result.rates.filter((rate) => rate.scope === "provider")).toEqual(
+			[],
+		);
+		expect(codes(result)).toContain("ambiguous-rate");
+	});
+	it("still reports raw price drift in repeated provider records", () => {
+		const result = catalog(provider("a", 1), provider("a", 1, 2));
+		expect(result.providerRatesSeen).toBe(1);
+		expect(result.providerRatesCompared).toBe(1);
+		expect(codes(result)).toContain("provider-rate-drift");
 	});
 	it("does not misclassify numeric token thresholds as dollar prices", () => {
 		const result = catalog({

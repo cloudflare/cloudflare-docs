@@ -229,7 +229,9 @@ export function compatibleDisplayedPrice(a: string, b: string): boolean | null {
 }
 
 /** Same model, source family, provider, tier, rate key and unit. */
-export function pricingRateIdentity(rate: PricingRate): string {
+export function pricingRateIdentity(
+	rate: Omit<PricingRate, "source" | "value">,
+): string {
 	return JSON.stringify([
 		rate.scope,
 		rate.model,
@@ -264,6 +266,11 @@ interface ModelCollector {
 	issue: ReportIssue;
 	add: AddRate;
 	threshold: AddThreshold;
+}
+
+interface ProviderCoverage {
+	seen: Set<string>;
+	compared: Set<string>;
 }
 
 /** An ambiguous rate never participates in later comparisons. */
@@ -379,7 +386,8 @@ function collectRawProviderRates(
 
 function collectProviderPricing(
 	candidate: unknown,
-	result: PricingData,
+	model: string,
+	coverage: ProviderCoverage,
 	collector: ModelCollector,
 ) {
 	const { issue, add, threshold } = collector;
@@ -437,7 +445,15 @@ function collectProviderPricing(
 				groupContext,
 			);
 		for (const rate of group.rates) {
-			result.providerRatesSeen++;
+			const identity = pricingRateIdentity({
+				scope: "provider",
+				model,
+				provider,
+				tier,
+				key: rate.key,
+				unit: rate.unit ?? rate.label,
+			});
+			coverage.seen.add(identity);
 			if (
 				!nonempty(rate.key) ||
 				!nonempty(rate.label) ||
@@ -485,7 +501,7 @@ function collectProviderPricing(
 			const rawValue = tierRaw?.[rate.key];
 			// Compare only the corresponding key in the same provider/tier.
 			if (isPrice(rate.value) && isPrice(rawValue)) {
-				result.providerRatesCompared++;
+				coverage.compared.add(identity);
 				if (rawValue !== rate.value)
 					issue(
 						"review",
@@ -522,7 +538,8 @@ function collectProviderPricing(
 
 function collectCatalogPricing(
 	data: Record<string, unknown>,
-	result: PricingData,
+	model: string,
+	coverage: ProviderCoverage,
 	collector: ModelCollector,
 ) {
 	const { issue, add } = collector;
@@ -558,7 +575,7 @@ function collectCatalogPricing(
 		issue("review", "missing-providers", "Empty provider array.");
 	}
 	for (const candidate of data.model_providers)
-		collectProviderPricing(candidate, result, collector);
+		collectProviderPricing(candidate, model, coverage, collector);
 }
 
 /** Validate the existing legacy and unified catalog JSON shapes. */
@@ -575,6 +592,7 @@ export function collectModelPricing(
 		thresholds: [],
 	};
 	const models = new Set<string>();
+	const coverage: ProviderCoverage = { seen: new Set(), compared: new Set() };
 	const rates = new Map<string, PricingRate>();
 	const ambiguous = new Set<string>();
 	const thresholds = new Map<string, PricingRate>();
@@ -675,9 +693,14 @@ export function collectModelPricing(
 		};
 		const collector = { issue, add, threshold };
 		if (collection === "legacy") collectLegacyPricing(data, collector);
-		else collectCatalogPricing(data, result, collector);
+		else collectCatalogPricing(data, model, coverage, collector);
 	}
 	result.rates = [...rates.values()];
+	result.providerRatesSeen = coverage.seen.size;
+	// Count each identity once, excluding rates rejected as ambiguous.
+	result.providerRatesCompared = [...coverage.compared].filter((id) =>
+		rates.has(id),
+	).length;
 	result.thresholds = [...thresholds.values()];
 	return result;
 }
