@@ -517,6 +517,7 @@ BGP over CNI is in closed beta and is not currently available to new customers. 
 If you are configuring BGP peering for a tunnel (GRE or IPsec) you must be aware of the following:
 
 - Your Customer Premises Equipment (CPE) must initiate the BGP peering session. Cloudflare will not initiate.
+- Each tunnel supports a single BGP session. Cloudflare does not support separate BGP sessions per IP address family on the same tunnel. To exchange both IPv4 and IPv6 routes over a tunnel, use a single Multiprotocol BGP (MP-BGP) session.
 - Your BGP speaker must peer with the tunnel's IPv4 interface address. Your CPE may use any IPv4 address for its side of the peering connection; it does not need to use the other address from the `/31` or `/30` interface subnet.
   :::caution
 	If the tunnel is to an Azure VPN gateway, the tunnel interface address must not be in the link-local range. Azure will not initiate BGP sessions to peers using link-local addresses. Use an RFC 1918 address for your tunnel interface address instead.

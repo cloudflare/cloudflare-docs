@@ -492,6 +492,12 @@ When `Enabled`, the operating system will register the Cloudflare One Client's [
 
 If you use on-premise DNS infrastructure (such as Active Directory), we recommend turning this setting on for remote [device profiles](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/configure/device-profiles/) and turning it off for [managed network](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/configure/managed-networks/) device profiles. In this configuration, remote devices will register their client interface IP, while on-premise devices will only register their local DHCP address. This allows the on-premise DNS server to resolve device hostnames no matter where the device is located.
 
+:::caution[Warning]
+
+Note that this feature will be no-op on Windows builds older than 19044 (specifically, Windows 10 19H2 LTSC and WS2019 are affected).
+
+:::
+
 ### SCCM VPN boundary support
 
 <Details header="Feature availability">

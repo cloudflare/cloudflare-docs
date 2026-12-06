@@ -10,7 +10,7 @@ tags:
   - Debugging
 ---
 
-import { Details } from "~/components";
+import { Details, Steps, TabItem, Tabs } from "~/components";
 
 Speed tests allow administrators to remotely measure network performance from end-user devices running the [Cloudflare One client](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/). Each test runs from the client to Cloudflare's network edge and reports metrics for internet speed, latency, and network quality.
 
@@ -44,14 +44,60 @@ Supported operating systems:
 
 </Details>
 
+## Run a speed test
+
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
 To run a speed test from a device:
 
+<Steps>
 1. In [Zero Trust](https://dash.cloudflare.com/one), go to **Insights** > **Digital experience** > **Diagnostics**.
 2. Select **Run diagnostics**.
 3. Search for a device by user email, device name, or device ID.
 4. Select the device, then select **Device speed test**.
+</Steps>
 
-The test runs in the background on the selected device. Results appear in the diagnostics view once the test completes.
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Cloudflare DEX Write** permission.
+
+<Steps>
+1. Find the device ID and user email of the device, and confirm that `eligible` is `true`:
+
+   ```sh
+   cf zero-trust dex commands eligible-devices list --page 1 --per-page 50 --search "<DEVICE_NAME>"
+   ```
+
+2. Create a JSON file for the speed test:
+
+   ```json title="speed-test.json"
+   [
+   	{
+   		"device_id": "<DEVICE_ID>",
+   		"user_email": "<USER_EMAIL>",
+   		"type": "speed-test",
+   		"args": { "interfaces": ["tunnel"] }
+   	}
+   ]
+   ```
+
+   `interfaces` sets which network interface the test runs on: `tunnel` (inside the WARP tunnel), `default` (the device's primary network interface), or both.
+
+3. Start the speed test with [`cf zero-trust dex commands create`](/cloudflare-one/insights/dex/cli-commands/#cf-zero-trust-dex-commands-create):
+
+   ```sh
+   cf zero-trust dex commands create --commands @speed-test.json
+   ```
+
+4. To check whether the test has finished, run `cf zero-trust dex commands list --page 1 --per-page 20 --device-id <DEVICE_ID>` and review the `status` of the `speed-test` command.
+</Steps>
+
+</TabItem>
+</Tabs>
+
+The test runs in the background on the selected device. Results appear in the diagnostics view in the dashboard once the test completes.
 
 ## Speed test metrics
 

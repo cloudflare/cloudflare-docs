@@ -78,3 +78,10 @@ If you want to host `example.com/blog` separately from your main website, for ex
 | Overrides | Pools   | `<BLOG_SERVER>` |
 
 </Example>
+
+
+:::note[Terraform: set `priority` explicitly on every rule]
+
+We recommend setting the `priority` field explicitly on every rule in the `cloudflare_load_balancer` resource. Explicit priorities ensure deterministic rule ordering and maintain compatibility with provider versions prior to v5.29.0, where omitting `priority` could cause perpetual `terraform plan` drift.
+
+:::
