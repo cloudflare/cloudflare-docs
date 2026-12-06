@@ -38,7 +38,7 @@ The components have these responsibilities:
 | Durable Object | Own room membership, track discovery, room permissions, reconnect state, and cleanup     |
 | Realtime SFU   | Receive published audio/video and forward the tracks requested by each receiving session |
 
-A hibernating WebSocket notifies browsers that a room revision changed. Browsers fetch the authoritative snapshot over HTTP. A periodic safety poll also checks for changes. Closing the notification socket does not by itself remove a participant.
+A hibernating WebSocket notifies browsers that a room revision changed. Browsers fetch the room Worker’s membership and publication snapshot over HTTP. They also poll the room Worker periodically for missed changes. Closing the notification socket does not by itself remove a participant.
 
 ## Publication and discovery
 
