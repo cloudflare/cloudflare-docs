@@ -68,12 +68,13 @@ import {Type, MetaInfo, AnchorHeading} from "~/components";
 
 :::note[Automatic write coalescing]
 
-If you invoke `put()` (or `delete()`) multiple times without performing any `await` in the meantime, the operations will automatically be combined and submitted atomically. In case of a machine failure, either all of the writes will have been stored to disk or none of the writes will have been stored to disk.
+If you invoke `put()` (or `delete()`) multiple times without yielding to the event loop (for example, without awaiting I/O in between), the runtime combines and submits the operations atomically. In case of a machine failure, either all of the writes persist to disk or none of them do.
 :::
 
-:::note[Write buffer behavior]
+:::note[Write buffer and backpressure behavior]
 
-The `put()` method returns a `Promise`, but most applications can discard this promise without using `await`. The `Promise` usually completes immediately, because `put()` writes to an in-memory write buffer that is flushed to disk asynchronously. However, if an application performs a large number of `put()` without waiting for any I/O, the write buffer could theoretically grow large enough to cause the isolate to exceed its 128 MB memory limit. To avoid this scenario, such applications should use `await` on the `Promise` returned by `put()`. The system will then apply backpressure onto the application, slowing it down so that the write buffer has time to flush. Using `await` will disable automatic write coalescing.
+- **SQLite-backed Durable Objects**: `put()` writes directly to the local SQLite database and returns an already-resolved `Promise`. Awaiting `put()` does not apply backpressure and does not flush writes or split an implicit transaction, because the implicit commit waits for the next turn of the event loop rather than a resolved microtask. To wait explicitly for scheduled writes to complete, call [`await ctx.storage.sync()`](#sync).
+- **Legacy KV-backed Durable Objects**: `put()` returns a `Promise` that usually resolves immediately because `put()` writes to an in-memory write buffer that flushes to disk asynchronously, so most applications can discard this promise without using `await`. However, if an application performs a large number of `put()` calls without waiting for I/O, the write buffer can grow large enough to cause the isolate to exceed its 128 MB memory limit. To avoid this scenario, `await` the `Promise` returned by `put()` so the runtime applies backpressure and gives the write buffer time to flush. On legacy KV-backed Durable Objects, using `await` disables automatic write coalescing.
 :::
 
 <AnchorHeading title="list" slug="do-kv-async-list" depth={3} />
