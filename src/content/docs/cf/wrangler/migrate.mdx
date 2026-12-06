@@ -394,9 +394,6 @@ export default defineWranglerConfig({
 	dev: {
 		port: 8788,
 	},
-	types: {
-		generate: false,
-	},
 	assetsDirectory: "./public",
 });
 ```
@@ -546,14 +543,9 @@ format.
 3. Set `"type": "module"` in `package.json`. Without it, Node.js prints a
    `MODULE_TYPELESS_PACKAGE_JSON` warning each time `cf` loads
    `cloudflare.config.ts`.
-4. Generate types:
-   - With the Vite bundler, `cf dev` and `cf build` write
-     `.cloudflare/types/index.d.ts`.
-   - With the Wrangler bundler, `cf migrate` sets
-     `types: { generate: false }` in `wrangler.config.ts`. Change it to
-     `true`, or run `cf workers types`.
-
-   Then add the generated types to `tsconfig.json`:
+4. Add the generated types to `tsconfig.json`. With the Vite bundler, `cf dev`
+   and `cf build` write `.cloudflare/types/index.d.ts`. With the Wrangler
+   bundler, `cf build` writes it.
 
    ```json title="tsconfig.json"
    {
