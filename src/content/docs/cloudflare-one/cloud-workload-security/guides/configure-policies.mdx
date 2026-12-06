@@ -8,7 +8,7 @@ sidebar:
   order: 1
 ---
 
-import { DashButton, Steps } from "~/components";
+import { DashButton, Steps, TabItem, Tabs } from "~/components";
 
 Use workloads to select requests and policies to check them. Group policies in a policy set, then attach that set to a deployment.
 
@@ -19,6 +19,9 @@ You need access to manage Cloud Workload Security in your account. Before attach
 A workload is a reusable request filter. For example, you can group requests to the Cloudflare API.
 
 Use separate workloads to [target security profiles for production and non-production environments](/cloudflare-one/cloud-workload-security/#target-security-profiles-with-workloads). Include each workload in the policy set for that environment.
+
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
 
 <Steps>
 1. In the Cloudflare dashboard, select your account and go to **Cloud Workload Security** > **Workloads**.
@@ -38,11 +41,37 @@ Use separate workloads to [target security profiles for production and non-produ
 4. Select **Add workload** to save the workload.
 </Steps>
 
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Cloud Workload Security Write** permission.
+
+<Steps>
+1. Create the workload with [`cf zero-trust cws workloads create`](/cloudflare-one/cloud-workload-security/cli-commands/#cf-zero-trust-cws-workloads-create):
+
+   ```sh
+   cf zero-trust cws workloads create \
+     --name "cloudflare-api" \
+     --filter 'application.name == "Cloudflare"'
+   ```
+
+   - `--filter`: The Wirefilter expression that selects requests.
+   - `--description`: (Optional) A description of the workload.
+
+2. Note the `id` in the output. You need it to include or exclude the workload in a policy set.
+</Steps>
+
+</TabItem>
+</Tabs>
+
 ## Create a policy
 
 Both **Filters** and **Rego source** are required.
 
 A policy filter selects the requests that run its Rego check. The Rego source must declare a package under `policy.` and a Boolean rule named `valid`.
+
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
 
 <Steps>
 1. In the Cloudflare dashboard, go to **Cloud Workload Security** > **Policies**.
@@ -74,9 +103,48 @@ A policy filter selects the requests that run its Rego check. The Rego source mu
 5. Select **Add policy** to save the policy. Correct any filter or Rego errors before continuing.
 </Steps>
 
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+<Steps>
+1. Save the Rego source to a file:
+
+   ```txt title="r2-read-only.rego"
+   package policy.r2_read_only
+
+   default valid := false
+
+   valid if {
+     input.http.request.method == "GET"
+   }
+   ```
+
+2. Create the policy with [`cf zero-trust cws policies create`](/cloudflare-one/cloud-workload-security/cli-commands/#cf-zero-trust-cws-policies-create):
+
+   ```sh
+   cf zero-trust cws policies create \
+     --name "r2-read-only" \
+     --filter 'application.name == "Cloudflare" and application.service == "r2"' \
+     --rego-source @r2-read-only.rego \
+     --entrypoint valid
+   ```
+
+   - `--filter`: The Wirefilter expression that selects the requests that run the Rego check.
+   - `--rego-source`: The Rego source, or `@` followed by the path to a file.
+   - `--entrypoint`: The rule that determines whether a request passes. Use `valid`. Required.
+
+3. Note the `id` in the output. You need it to add the policy to a policy set.
+</Steps>
+
+</TabItem>
+</Tabs>
+
 ## Create a policy set
 
 A policy set groups policies and their workload scope. A request must match an included workload and must not match an excluded workload. Without included workloads, the set has no inclusion restriction.
+
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
 
 <Steps>
 1. In the Cloudflare dashboard, go to **Cloud Workload Security** > **Policy sets**.
@@ -96,7 +164,43 @@ A policy set groups policies and their workload scope. A request must match an i
 
 The policy filter still applies within the policy set's workload scope. A workload match does not bypass a policy filter.
 
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+<Steps>
+1. Create a JSON file that lists the policies and whether each one is enforced:
+
+   ```json title="policies.json"
+   [
+   	{ "policy_id": "<POLICY_ID_1>", "enforce": true },
+   	{ "policy_id": "<POLICY_ID_2>", "enforce": false }
+   ]
+   ```
+
+   `enforce` corresponds to **Enforce**. Set it to `false` to evaluate the policy without blocking on its result.
+
+2. Create the policy set with [`cf zero-trust cws policy-sets create`](/cloudflare-one/cloud-workload-security/cli-commands/#cf-zero-trust-cws-policy-sets-create):
+
+   ```sh
+   cf zero-trust cws policy-sets create \
+     --name "r2-guardrails" \
+     --policies @policies.json \
+     --include-workload-ids <WORKLOAD_ID>
+   ```
+
+   - `--include-workload-ids`: (Optional) The workloads to include. If you omit this option, the set has no inclusion restriction.
+   - `--exclude-workload-ids`: (Optional) The workloads to exclude.
+
+3. Note the `id` in the output. You need it to attach the policy set to a deployment.
+</Steps>
+
+</TabItem>
+</Tabs>
+
 ## Attach the set to a deployment
+
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
 
 <Steps>
 1. In the Cloudflare dashboard, go to **Cloud Workload Security** > **Deployments** and open the deployment.
@@ -109,6 +213,38 @@ The policy filter still applies within the policy set's workload scope. A worklo
 
 4. Select **Save**. Allow a configuration refresh interval before testing through the proxy.
 </Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+[`cf zero-trust cws deployments update`](/cloudflare-one/cloud-workload-security/cli-commands/#cf-zero-trust-cws-deployments-update) replaces the whole deployment, so you must pass its current settings along with your changes.
+
+<Steps>
+1. Get the current settings of the deployment:
+
+   ```sh
+   cf zero-trust cws deployments get <DEPLOYMENT_ID>
+   ```
+
+2. Update the deployment with the same `name`, `basic_auth_credential_ids`, `domain_acl_id`, `on_error_action`, and `rego_raise_error` values, and list every policy set to attach in `--policy-set-ids`:
+
+   ```sh
+   cf zero-trust cws deployments update <DEPLOYMENT_ID> \
+     --name "cws-r2-test" \
+     --policy-set-ids <EXISTING_POLICY_SET_ID> <POLICY_SET_ID> \
+     --default-mode ALLOW \
+     --basic-auth-credential-ids
+   ```
+
+   - `--default-mode`: **Default mode**. `ALLOW` permits requests outside every policy's request scope. `BLOCK` blocks them.
+   - `--basic-auth-credential-ids`: Required. List the IDs of the Basic Auth credentials to keep, or pass the option without a value for none.
+   - `--domain-acl-id`: (Optional) The domain ACL to keep attached.
+
+3. Allow a configuration refresh interval before testing through the proxy.
+</Steps>
+
+</TabItem>
+</Tabs>
 
 ### Default mode and enforcement
 
