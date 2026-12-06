@@ -9,13 +9,7 @@ sidebar:
 head:
   - tag: title
     content: Cloudflare IP addresses - Access Control Lists (ACLs)
-banner:
-  content: |
-    Cloudflare is updating the source IP addresses used for DNS zone transfers (AXFR/IXFR) and NOTIFY messages. You must update your allow lists before <strong>December 1, 2026</strong> to avoid service disruption.
-  type: caution
 ---
-
-import { Details } from "~/components";
 
 Depending on your setup ([Cloudflare as Primary](#cloudflare-as-primary) or [Cloudflare as Secondary](#cloudflare-as-secondary)), you need to configure slightly different Cloudflare IP addresses at your other DNS provider.
 
@@ -29,24 +23,7 @@ Cloudflare's AXFR/IXFR zone transfer requests and NOTIFY messages originate from
 2a09:bac0:1000:c47::/64
 ```
 
-:::caution[Action required: IP address migration]
-Since April 15, 2026, Cloudflare sends from the new IP addresses listed above and temporarily falls back to the old IP addresses if the new ones are blocked.
-
-**On December 1, 2026, the old IP addresses will stop working.** Only the new IP addresses listed above will be used.
-
-If you have an existing configuration, add the new IP addresses to your allow list first, verify that transfers and NOTIFY messages are working from the new addresses, and only then remove the old IP addresses.
-:::
-
-<Details header="Old source IP addresses (deprecated — removed December 1, 2026)">
-
-```txt
-198.41.144.240/28
-198.41.150.240/28
-2a06:98c0:3601::/48
-2a06:98c0:1401::/48
-```
-
-</Details>
+If you are updating an existing configuration, add the listed source IP addresses to your allow list first. Verify that zone transfers and NOTIFY messages work from these addresses before removing previously configured Cloudflare source IP addresses.
 
 ## Cloudflare as Primary
 
@@ -91,7 +68,3 @@ To run a BIND server as a primary, add the following statements to your zone fil
 allow-transfer {104.30.167.163;104.30.167.173;2a09:bac0:1000:c47::/64;}
 also-notify { 172.65.30.82;172.65.50.145;2606:4700:60:0:317:26ee:3bdf:5774;2606:4700:60:0:35a:4be3:4144:c5ee;}
 ```
-
-:::caution
-If you are updating an existing BIND configuration, first add the new IP addresses alongside the old ones in your `allow-transfer` directive. Verify that zone transfers are completing successfully from the new addresses, and only then remove the old IP addresses. The old IP addresses will stop working on **December 1, 2026**.
-:::
