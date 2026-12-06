@@ -54,7 +54,7 @@ To deploy a replica for a remotely-managed or [locally-managed tunnel](/tunnel/f
 1. Get the tunnel token:
 
    ```sh
-   cf tunnels token get <TUNNEL_ID> | jq -r '.'
+   cf tunnels token get <TUNNEL_ID>
    ```
 
 2. On the additional host, run the tunnel with the token:
