@@ -8,6 +8,8 @@ sidebar:
   order: 3
 ---
 
+import { Steps, TabItem, Tabs } from "~/components";
+
 You can configure how Email security handles links in emails.
 
 :::note
@@ -45,10 +47,52 @@ When opening links, Email security will not allow you to:
 
 You can add patterns for URLs that should be rewritten.
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
+<Steps>
 1. Under **URL rewrite ignore patterns**, select **Add a pattern**.
 2. Enter a valid IP, URL, or regular expression. You can enter up to 512 characters.
 3. Select **Save**.
+</Steps>
 
 To edit a pattern, go to the pattern you want to edit, select the three dots, then **Edit**. Once you have finished modifying the URL pattern, select **Save**.
 
 To delete a pattern, go to the pattern you want to delete, select the three dots, then **Delete**.
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Cloud Email Security: Write** permission.
+
+<Steps>
+1. Add the pattern with [`cf email-security url-ignore-patterns create`](/cloudflare-one/email-security/cli-commands/#cf-email-security-url-ignore-patterns-create):
+
+   ```sh
+   cf email-security url-ignore-patterns create \
+     --pattern '.*\.example\.com' \
+     --comments "Internal links"
+   ```
+
+   - `--pattern`: A valid IP, URL, or regular expression, up to 512 characters.
+   - `--comments`: (Optional) A note that describes why the pattern is ignored.
+
+2. Note the `id` in the output. You need it to edit or delete the pattern.
+</Steps>
+
+To edit a pattern, run [`cf email-security url-ignore-patterns edit`](/cloudflare-one/email-security/cli-commands/#cf-email-security-url-ignore-patterns-edit) with the options you want to change:
+
+```sh
+cf email-security url-ignore-patterns edit <PATTERN_ID> --pattern '.*\.example\.net'
+```
+
+To delete a pattern, run [`cf email-security url-ignore-patterns delete`](/cloudflare-one/email-security/cli-commands/#cf-email-security-url-ignore-patterns-delete):
+
+```sh
+cf email-security url-ignore-patterns delete <PATTERN_ID>
+```
+
+To find a pattern ID, run `cf email-security url-ignore-patterns list`.
+
+</TabItem>
+</Tabs>
