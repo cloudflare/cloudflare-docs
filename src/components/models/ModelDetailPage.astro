@@ -233,6 +233,40 @@ const { breadcrumbs } = await getCfRouteNavigation({
 	prevNext: false,
 	trail,
 });
+
+const siteOrigin = Astro.site?.origin ?? "https://developers.cloudflare.com";
+const sectionSlug = basePath.split("/").filter(Boolean)[0];
+const breadcrumbElements = [
+	...breadcrumbs.map((crumb, index) => {
+		const fallbackHref =
+			index === 0
+				? "/"
+				: index === 1 && sectionSlug
+					? `/${sectionSlug}/`
+					: index === breadcrumbs.length - 1
+						? `${basePath}/`
+						: undefined;
+		const resolvedHref = crumb.href ?? fallbackHref;
+		return {
+			"@type": "ListItem",
+			position: index + 1,
+			name: crumb.label,
+			...(resolvedHref
+				? { item: new URL(resolvedHref, siteOrigin).href }
+				: {}),
+		};
+	}),
+	{
+		"@type": "ListItem",
+		position: breadcrumbs.length + 1,
+		name: displayName,
+	},
+];
+const breadcrumbJsonLd = JSON.stringify({
+	"@context": "https://schema.org",
+	"@type": "BreadcrumbList",
+	itemListElement: breadcrumbElements,
+}).replace(/</g, "\\u003c");
 // getRouteNavigation ignores transforms, so build the sidebar directly to
 // get the Agent resources group + badges.
 const sidebar = await getSidebar(`${basePath}/`, {
@@ -275,7 +309,14 @@ const headings: MarkdownHeading[] = [
 	sidebar={sidebar}
 	headings={headings}
 	breadcrumbs={breadcrumbs}
-	head={[{ tag: "title", content: headTitle }]}
+	head={[
+		{ tag: "title", content: headTitle },
+		{
+			tag: "script",
+			attrs: { type: "application/ld+json" },
+			content: breadcrumbJsonLd,
+		},
+	]}
 	markdownUrl={markdownUrl}
 	prevNext={{}}
 	collection="docs"

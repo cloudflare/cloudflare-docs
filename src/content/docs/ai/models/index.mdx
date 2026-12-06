@@ -10,6 +10,11 @@ sidebar:
   order: 2
 products:
   - ai
+head:
+  - tag: script
+    attrs:
+      type: application/ld+json
+    content: '{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://developers.cloudflare.com/"},{"@type":"ListItem","position":2,"name":"AI","item":"https://developers.cloudflare.com/ai/"},{"@type":"ListItem","position":3,"name":"Models","item":"https://developers.cloudflare.com/ai/models/"}]}'
 ---
 
 import AIModelCatalog from "~/components/models/AIModelCatalog.astro";
