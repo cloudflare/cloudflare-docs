@@ -62,9 +62,9 @@ pushes to `main`.
              cache: npm
          - run: npm ci
          - run: npx cf build
-         - run: npx cf deploy --prebuilt --mode production --dry-run
+         - run: npx cf deploy --prebuilt --dry-run
          - if: github.event_name == 'push'
-           run: npx cf deploy --prebuilt --mode production
+           run: npx cf deploy --prebuilt
            env:
              CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
              CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -75,8 +75,8 @@ pushes to `main`.
 The workflow assumes a project created with `cf init`, with
 `package-lock.json` committed. Only the final deploy step receives secrets, so
 the pull request steps also work for pull requests from forks. If you pass
-another `--mode` to `cf build`, use the same mode in both deploy steps. The
-following sections explain each part.
+`--mode` to `cf build`, both `--prebuilt` deploy steps reuse the recorded mode
+automatically. The following sections explain each part.
 
 ## Provide credentials
 
@@ -168,17 +168,13 @@ To deploy exactly what an earlier step built, build the project once:
 
 <PackageManagers type="exec" pkg="cf" args="build" />
 
-Then deploy that build with `--prebuilt` and the mode it recorded:
+Then deploy that build with `--prebuilt`:
 
-<PackageManagers
-	type="exec"
-	pkg="cf"
-	args="deploy --prebuilt --mode production"
-/>
+<PackageManagers type="exec" pkg="cf" args="deploy --prebuilt" />
 
 `--prebuilt` skips the build and automatic configuration, and uses the Build
-Output in `.cloudflare/output`. Vite builds record `production` unless you pass
-`--mode`. If you build with `--mode staging`, deploy with `--mode staging`. When
+Output in `.cloudflare/output`. Without `--mode`, it reuses the mode recorded
+in Build Output. If you pass `--mode`, it must match the recorded mode. When
 the modes do not match, the deploy stops before it uploads anything and prints
 the mode to use.
 
@@ -194,8 +190,8 @@ for pull requests from forks, where CI secrets are not available.
 
 <PackageManagers type="exec" pkg="cf" args="deploy --dry-run" />
 
-To check a build from an earlier step instead, add `--prebuilt` and the
-recorded `--mode`, as the example workflow does.
+To check a build from an earlier step instead, add `--prebuilt`, as the example
+workflow does.
 
 ## Deploy previews from CI
 
