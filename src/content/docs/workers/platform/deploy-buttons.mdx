@@ -176,7 +176,7 @@ If no `deploy` script is specified, Cloudflare will preconfigure `npx wrangler d
 }
 ```
 
-This applies to Wrangler repositories only. Repositories that use `cf` run `npx cf build` and `npx cf deploy --prebuilt` directly instead of `package.json` `deploy` scripts; refer to [Repositories that use cf](#repositories-that-use-cf).
+This applies to Wrangler repositories only. Repositories that use `cf` run `npx cf build` and `npx cf deploy --prebuilt` directly instead of `package.json` `deploy` scripts. Refer to [Repositories that use cf](#repositories-that-use-cf).
 
 **Provide a description for bindings** (Wrangler repositories): If you wish to provide additional information about bindings, such as why they are required in this template, or suggestions for how to configure a value, you can provide a description in your `package.json`. This can be particularly useful for environment variables and secrets where users might need to find a value outside of Cloudflare. This applies to Wrangler repositories only, because Cloudflare skips setup-page binding prompts for `cf` repositories.
 
