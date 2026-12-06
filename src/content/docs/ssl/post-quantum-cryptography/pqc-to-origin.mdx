@@ -40,7 +40,11 @@ Cloudflare continues to advertise other allowed key agreements. If an origin req
 
 Use **Automatic key exchange** to control scanning and preferred key share selection. Compliance requirements apply only to TLS 1.3 connections.
 
-The [Origin Post-Quantum Encryption API](/api/resources/origin_post_quantum_encryption/methods/update/) remains available. Requests to this API are no-ops and do not change a zone's post-quantum key agreement behavior. Cloudflare plans to deprecate this API, but a deprecation date has not been established.
+The [Origin Post-Quantum Encryption API](/api/resources/origin_post_quantum_encryption/methods/update/) is deprecated. A value set through this API applies only while the zone has no preferred key share selected by automatic key exchange and no compliance requirement. Cloudflare ignores the value after automatic key exchange selects a preferred key share or after you set a compliance requirement.
+
+:::note
+If you set the **Post-quantum hybrid** compliance requirement and a destination server does not support post-quantum key exchange, Cloudflare returns a [`525` error](/support/troubleshooting/http-status-codes/cloudflare-5xx-errors/error-525/). This also applies to outbound `fetch()` calls from [Workers](/workers/) running under that zone. Use **Automatic key exchange** (the default) to retain compatibility with servers that do not yet support post-quantum key exchange.
+:::
 
 #### Origin server
 

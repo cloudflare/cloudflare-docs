@@ -1,9 +1,10 @@
 {
 	"model_id": "google/veo-3.1-fast",
-	"provider_id": "google",
 	"name": "Veo 3.1 Fast",
 	"description": "A faster version of Veo 3.1 optimized for lower latency while maintaining high-quality video and audio output.",
 	"task": "Text-to-Video",
+	"author": "google",
+	"modality": "text-to-video",
 	"tags": [
 		"Video Generation",
 		"Audio",
@@ -13,13 +14,13 @@
 	"max_output_tokens": null,
 	"schema_version": "1.0.0",
 	"pricing": {
-		"Default (per second)": 0.08,
 		"@720p (per second)": 0.08,
 		"@1080p (per second)": 0.1,
 		"@4k (per second)": 0.25,
 		"@720p w/ audio (per second)": 0.1,
 		"@1080p w/ audio (per second)": 0.12,
-		"@4k w/ audio (per second)": 0.3
+		"@4k w/ audio (per second)": 0.3,
+		"Default (per second)": 0.08
 	},
 	"examples": [
 		{
@@ -177,22 +178,90 @@
 		"Resolutions": "720p, 1080p"
 	},
 	"request_formats": null,
+	"provider_id": "google",
 	"providers": null,
 	"provider_details": [
 		{
 			"id": "google-vertex-ai",
 			"pricing": {
-				"default": 0.08,
 				"720p": 0.08,
 				"1080p": 0.1,
 				"4k": 0.25,
 				"720p_audio": 0.1,
 				"1080p_audio": 0.12,
-				"4k_audio": 0.3
+				"4k_audio": 0.3,
+				"default": 0.08
 			}
 		}
 	],
+	"model_providers": [
+		{
+			"provider": "google-vertex-ai",
+			"pricing": {
+				"720p": 0.08,
+				"1080p": 0.1,
+				"4k": 0.25,
+				"720p_audio": 0.1,
+				"1080p_audio": 0.12,
+				"4k_audio": 0.3,
+				"default": 0.08
+			},
+			"rates": [
+				{
+					"key": null,
+					"label": null,
+					"description": null,
+					"rates": [
+						{
+							"key": "default",
+							"label": "Default (per second)",
+							"unit": null,
+							"value": 0.08
+						},
+						{
+							"key": "1080p",
+							"label": "@1080p (per second)",
+							"unit": null,
+							"value": 0.1
+						},
+						{
+							"key": "1080p_audio",
+							"label": "@1080p w/ audio (per second)",
+							"unit": null,
+							"value": 0.12
+						},
+						{
+							"key": "4k",
+							"label": "@4k (per second)",
+							"unit": null,
+							"value": 0.25
+						},
+						{
+							"key": "4k_audio",
+							"label": "@4k w/ audio (per second)",
+							"unit": null,
+							"value": 0.3
+						},
+						{
+							"key": "720p",
+							"label": "@720p (per second)",
+							"unit": null,
+							"value": 0.08
+						},
+						{
+							"key": "720p_audio",
+							"label": "@720p w/ audio (per second)",
+							"unit": null,
+							"value": 0.1
+						}
+					]
+				}
+			],
+			"byok_only": false
+		}
+	],
 	"banner": null,
+	"pinned": false,
 	"created_at": "2026-05-22 17:53:15",
 	"schema": {
 		"input": {

@@ -9,7 +9,7 @@ products:
   - email-service
 ---
 
-import { WranglerConfig, Render } from "~/components";
+import { PackageManagers, Render, WranglerConfig } from "~/components";
 
 Test email routing behavior locally using `wrangler dev` to simulate incoming emails and verify your routing logic before deploying.
 
@@ -26,6 +26,7 @@ Configure your Wrangler file:
 ```jsonc
 {
 	"name": "email-routing-worker",
+	"main": "src/index.js",
 	"compatibility_date": "$today",
 }
 ```
@@ -34,15 +35,19 @@ Configure your Wrangler file:
 
 ## Basic routing worker
 
-```javascript
-import * as PostalMime from "postal-mime";
+Install [`postal-mime`](https://www.npmjs.com/package/postal-mime) to parse incoming email messages:
+
+<PackageManagers pkg="postal-mime" />
+
+Save the following Worker code to `src/index.js`:
+
+```javascript title="src/index.js"
+import PostalMime from "postal-mime";
 
 export default {
 	async email(message, env, ctx) {
 		// Parse the raw email message
-		const parser = new PostalMime.default();
-		const rawEmail = new Response(message.raw);
-		const email = await parser.parse(await rawEmail.arrayBuffer());
+		const email = await PostalMime.parse(message.raw);
 
 		console.log("Received email:", {
 			from: message.from,
@@ -91,36 +96,18 @@ Message-ID: <6114391943504294873000@ZSH-GHOSTTY>
 Hi there'
 ```
 
-The console shows the parsed email structure:
+The request returns `Worker successfully processed email`, and the Wrangler console logs the Worker output and simulated forwarding action:
 
-```json output
-{
-	"headers": [
-		{
-			"key": "received",
-			"value": "from smtp.example.com (127.0.0.1) by cloudflare-email.com (unknown) id 4fwwffRXOpyR for <recipient@example.com>; Tue, 27 Aug 2024 15:50:20 +0000"
-		},
-		{ "key": "from", "value": "\"John\" <sender@example.com>" },
-		{ "key": "reply-to", "value": "sender@example.com" },
-		{ "key": "to", "value": "recipient@example.com" },
-		{ "key": "subject", "value": "Testing Email Workers Local Dev" },
-		{ "key": "content-type", "value": "text/html; charset=\"windows-1252\"" },
-		{ "key": "x-mailer", "value": "Curl" },
-		{ "key": "date", "value": "Tue, 27 Aug 2024 08:49:44 -0700" },
-		{
-			"key": "message-id",
-			"value": "<6114391943504294873000@ZSH-GHOSTTY>"
-		}
-	],
-	"from": { "address": "sender@example.com", "name": "John" },
-	"to": [{ "address": "recipient@example.com", "name": "" }],
-	"replyTo": [{ "address": "sender@example.com", "name": "" }],
-	"subject": "Testing Email Workers Local Dev",
-	"messageId": "<6114391943504294873000@ZSH-GHOSTTY>",
-	"date": "2024-08-27T15:49:44.000Z",
-	"html": "Hi there\n",
-	"attachments": []
+```txt output
+Received email: {
+  from: 'sender@example.com',
+  to: 'recipient@example.com',
+  subject: 'Testing Email Workers Local Dev',
+  text: undefined,
+  html: 'Hi there\n'
 }
+[wrangler:info] Email handler forwarded message with
+  rcptTo: general@example.com
 ```
 
 ## Next steps

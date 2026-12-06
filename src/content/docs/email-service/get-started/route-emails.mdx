@@ -48,7 +48,7 @@ Before you can create a routing rule, add and verify the destination address tha
 2. Under **Destination addresses**, enter the email address you want to use as a destination in the inline form and submit it.
 3. Open the verification email Cloudflare sends to that address and select **Verify email address**.
 
-For full details, refer to [Add a destination address](/email-service/configuration/email-routing-addresses/#add-a-destination-address).
+For full details, refer to [Add a destination address](/email-service/configuration/destination-addresses/#add-a-destination-address).
 
 ### Create a routing rule
 
@@ -83,6 +83,10 @@ Verify that your routing rule is working:
 <TabItem label="Route to Workers">
 
 Use Workers to process emails with custom logic before forwarding or responding.
+
+### Prerequisites
+
+Because this Worker calls `message.forward()`, the forwarding address must be a verified destination address on your Cloudflare account. Before you deploy or test the Worker, add and verify the destination address in the Cloudflare dashboard. To add and verify an address, refer to [Add a destination address](/email-service/configuration/destination-addresses/#add-a-destination-address).
 
 ### Create an email processing Worker
 
@@ -126,7 +130,7 @@ Use Workers to process emails with custom logic before forwarding or responding.
    // Configuration - Update these values
    // ============================================
    const YOUR_DOMAIN = "yourdomain.com"; // Replace with your verified domain
-   const FORWARD_TO_EMAIL = "your-team@example.com"; // Replace with where you want emails forwarded
+   const FORWARD_TO_EMAIL = "your-team@example.com"; // Replace with a verified destination address on your account
 
    export default {
    	async email(message, env, ctx): Promise<void> {
@@ -144,8 +148,8 @@ Use Workers to process emails with custom logic before forwarding or responding.
    			const msg = createMimeMessage();
    			const messageId = message.headers.get("Message-ID");
    			if (messageId) {
+   				// Email Service populates References automatically to preserve the full thread chain
    				msg.setHeader("In-Reply-To", messageId);
-   				msg.setHeader("References", messageId);
    			}
    			msg.setSender({
    				name: "Support Team",
@@ -187,7 +191,9 @@ Use Workers to process emails with custom logic before forwarding or responding.
    :::caution[Update configuration]
    Before deploying, update the constants at the top of the file:
    - `YOUR_DOMAIN`: Your verified domain from the Cloudflare dashboard
-   - `FORWARD_TO_EMAIL`: The email address where you want to receive forwarded emails
+   - `FORWARD_TO_EMAIL`: A verified destination address on your Cloudflare account
+
+   Calls to `message.forward()` fail if `FORWARD_TO_EMAIL` is not verified on your account. To add and verify an address, refer to [Add a destination address](/email-service/configuration/destination-addresses/#add-a-destination-address).
    :::
 
 5. Deploy your Worker:

@@ -1,9 +1,10 @@
 {
 	"model_id": "anthropic/claude-sonnet-5",
-	"provider_id": "anthropic",
 	"name": "Claude Sonnet 5",
 	"description": "Claude Sonnet 5 is Anthropic's most agentic Sonnet model yet, built for coding, tool use, reasoning, and long-horizon professional work at lower cost than Opus-class models.",
 	"task": "Text Generation",
+	"author": "anthropic",
+	"modality": "text-generation",
 	"tags": [
 		"LLM",
 		"Coding",
@@ -426,19 +427,19 @@
 	"default_example": null,
 	"code_snippets": [],
 	"supports_async": false,
-	"zdr": false,
+	"zdr": true,
 	"zdr_comment": null,
 	"external_info": "https://www.anthropic.com/claude/sonnet",
 	"terms": "https://www.anthropic.com/legal/commercial-terms",
 	"cover_image_url": "https://pub-26f1392c1b674324be6786695bd72257.r2.dev/anthropic/claude-sonnet-5.png",
 	"metadata": {
 		"Adaptive Thinking": "Yes",
-		"Architecture": "Transformer",
-		"fedrampAvailable": "true"
+		"Architecture": "Transformer"
 	},
 	"request_formats": [
 		"anthropic-messages"
 	],
+	"provider_id": "anthropic",
 	"providers": null,
 	"provider_details": [
 		{
@@ -449,9 +450,107 @@
 				"input_cached_tokens": 0.2,
 				"input_cache_creation_tokens": 2.5
 			}
+		},
+		{
+			"id": "google-vertex-ai",
+			"pricing": {
+				"input_tokens": 2,
+				"output_tokens": 10,
+				"input_cached_tokens": 0.2,
+				"input_cache_creation_tokens": 2.5
+			}
+		}
+	],
+	"model_providers": [
+		{
+			"provider": "anthropic",
+			"pricing": {
+				"input_tokens": 2,
+				"output_tokens": 10,
+				"input_cached_tokens": 0.2,
+				"input_cache_creation_tokens": 2.5
+			},
+			"rates": [
+				{
+					"key": null,
+					"label": null,
+					"description": null,
+					"rates": [
+						{
+							"key": "input_tokens",
+							"label": "Input",
+							"unit": "per_1m_tokens",
+							"value": 2
+						},
+						{
+							"key": "input_cache_creation_tokens",
+							"label": "Cache write",
+							"unit": "per_1m_tokens",
+							"value": 2.5
+						},
+						{
+							"key": "input_cached_tokens",
+							"label": "Cached input",
+							"unit": "per_1m_tokens",
+							"value": 0.2
+						},
+						{
+							"key": "output_tokens",
+							"label": "Output",
+							"unit": "per_1m_tokens",
+							"value": 10
+						}
+					]
+				}
+			],
+			"byok_only": false
+		},
+		{
+			"provider": "google-vertex-ai",
+			"pricing": {
+				"input_tokens": 2,
+				"output_tokens": 10,
+				"input_cached_tokens": 0.2,
+				"input_cache_creation_tokens": 2.5
+			},
+			"rates": [
+				{
+					"key": null,
+					"label": null,
+					"description": null,
+					"rates": [
+						{
+							"key": "input_tokens",
+							"label": "Input",
+							"unit": "per_1m_tokens",
+							"value": 2
+						},
+						{
+							"key": "input_cache_creation_tokens",
+							"label": "Cache write",
+							"unit": "per_1m_tokens",
+							"value": 2.5
+						},
+						{
+							"key": "input_cached_tokens",
+							"label": "Cached input",
+							"unit": "per_1m_tokens",
+							"value": 0.2
+						},
+						{
+							"key": "output_tokens",
+							"label": "Output",
+							"unit": "per_1m_tokens",
+							"value": 10
+						}
+					]
+				}
+			],
+			"byok_only": false
 		}
 	],
 	"banner": null,
+	"pinned": false,
 	"created_at": "2026-07-07 16:15:48",
 	"schema": {
 		"input": {

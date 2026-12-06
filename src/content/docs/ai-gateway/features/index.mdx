@@ -1,6 +1,6 @@
 ---
 title: Features
-description: Explore AI Gateway features including caching, rate limiting, guardrails, dynamic routing, and data loss prevention.
+description: Explore AI Gateway features including caching, rate limiting, guardrails, routing, and data loss prevention.
 pcx_content_type: overview
 order: 1
 sidebar:
@@ -30,16 +30,17 @@ Serve identical requests directly from Cloudflare's global cache, reducing laten
 
 </Feature>
 
-<Feature header="Spend Limits" href="/ai-gateway/features/spend-limits/">
+<Feature header="Spend and Model Access Policies" href="/ai-gateway/features/policies/" badge="Beta">
 
-Set cost-based budgets that track cumulative dollar spend across requests. Scope limits by model, provider, or custom metadata dimensions like user, team, or application.
+Control how much each user or group can spend, and which models and providers they can call. Policies use the verified identity of the caller from Cloudflare Access or [custom metadata](/ai-gateway/observability/custom-metadata/). Policies replace [spend limits](/ai-gateway/features/spend-limits/).
 
 **Key benefits:**
 
-- Per-provider or per-model budgets
-- Per-user or per-team budgets using [custom metadata](/ai-gateway/observability/custom-metadata/)
-- Configurable time windows (daily, weekly, monthly)
-- Automatic request blocking when budget is exceeded
+- Shared budgets for teams or email domains
+- Individual spend caps for each user
+- Hourly, daily, weekly, or monthly budgets
+- Block or allowlist models by IdP group, user, email domain, or custom metadata
+- Test policies before they affect live traffic
 
 </Feature>
 
@@ -56,7 +57,7 @@ Control application scaling and protect against abuse with flexible rate limitin
 
 </Feature>
 
-<Feature header="Auto Router" href="/ai-gateway/features/auto-router/" badge="Beta">
+<Feature header="Auto Router" href="/ai-gateway/features/routing/auto-router/" badge="Beta">
 
 Automatically route each request to the most cost-effective model that can handle the task while maintaining response quality.
 
@@ -69,17 +70,16 @@ Automatically route each request to the most cost-effective model that can handl
 
 </Feature>
 
-<Feature header="Dynamic Routing" href="/ai-gateway/features/dynamic-routing/" badge="Beta">
+<Feature header="Routing" href="/ai-gateway/features/routing/">
 
-Create sophisticated request routing flows without code changes. Route requests based on user segments, geography, content analysis, or A/B testing requirements through a visual interface.
+Choose models without changing application code. Use model aliases for shared model choices and routing preferences, or dynamic routes for conditional flows.
 
 **Key benefits:**
 
-- Visual flow-based configuration
-- User-based and geographic routing
-- A/B testing and fractional traffic splitting
-- Context-aware routing based on request content
-- Dynamic rate limiting with automatic fallbacks
+- Stable model names with configurable model order or smart routing
+- Conditional routing and percentage-based traffic splits
+- Rate and budget limits within dynamic routes
+- Fallbacks when a model is unavailable
 
 </Feature>
 
@@ -200,18 +200,18 @@ Override default pricing with your negotiated rates or custom cost models. Apply
 
 ## Feature Comparison by Use Case
 
-| Use Case                   | Recommended Features                                            |
-| -------------------------- | --------------------------------------------------------------- |
-| **Cost Optimization**      | Caching, Auto Router, Spend Limits, Rate Limiting, Custom Costs |
-| **High Availability**      | Fallbacks using Dynamic Routing                                 |
-| **Security & Compliance**  | Guardrails, DLP, Authentication, BYOK, Logging                  |
-| **Performance Monitoring** | Analytics, Logging, Custom Metadata                             |
-| **A/B Testing**            | Dynamic Routing, Custom Metadata, Analytics                     |
+| Use Case                   | Recommended Features                                        |
+| -------------------------- | ----------------------------------------------------------- |
+| **Cost Optimization**      | Caching, Auto Router, Policies, Rate Limiting, Custom Costs |
+| **High Availability**      | Fallbacks using Dynamic Routing                             |
+| **Security & Compliance**  | Guardrails, DLP, Authentication, BYOK, Logging              |
+| **Performance Monitoring** | Analytics, Logging, Custom Metadata                         |
+| **A/B Testing**            | Dynamic Routing, Custom Metadata, Analytics                 |
 
 ## Getting Started with Features
 
 1. **Start with the basics**: Enable [Caching](/ai-gateway/features/caching/) and [Analytics](/ai-gateway/observability/analytics/) for immediate benefits
-2. **Add reliability**: Configure Fallbacks and Rate Limiting using [Dynamic routing](/ai-gateway/features/dynamic-routing/)
+2. **Add reliability**: Configure Fallbacks and Rate Limiting using [dynamic routes](/ai-gateway/features/routing/dynamic-routing/)
 3. **Enhance security**: Implement [Guardrails](/ai-gateway/features/guardrails/), [DLP](/ai-gateway/features/dlp/), and [Authentication](/ai-gateway/configuration/authentication/)
 
 ---

@@ -20,7 +20,7 @@ The memory, vCPU, and disk space for Containers are set through instance types. 
 
 <Render product="containers" file="instance-types" />
 
-For an application that uses the [`default` scheduling policy](/containers/configuration/scheduling-policy/), specify the size with the [`instance_type` property](/workers/wrangler/configuration/#containers) in your Worker's Wrangler configuration file. For the `durable_object` policy, pass the named size to `ctx.container.start()` with the runtime `instance` property.
+For an application that uses the [`default` scheduling policy](/containers/configuration/scheduling-policy/), specify the size with `instanceType` in [`cloudflare.config.ts`](/cf/projects/cloudflare-config/#attach-a-container) or [`instance_type`](/workers/wrangler/configuration/#containers) in your Wrangler configuration file. For the `durable_object` policy, pass the named size to `ctx.container.start()` with the runtime `instance` property.
 
 :::note
 The `dev` and `standard` instance types are preserved for backward compatibility and are aliases for `lite` and `standard-1`, respectively.
@@ -28,21 +28,21 @@ The `dev` and `standard` instance types are preserved for backward compatibility
 
 ### Custom Instance Types
 
-In addition to the predefined instance types, you can configure custom instance types. Field names depend on where you configure the size. Wrangler configuration for the `default` policy uses `vcpu`, `memory_mib`, and `disk_mb`. A `ctx.container.start()` call for the `durable_object` policy uses `vcpu`, `memoryMib`, and `diskMb`.
+In addition to the predefined instance types, you can configure custom instance types. Field names depend on where you configure the size. `cloudflare.config.ts` (`instanceType`) and `ctx.container.start()` (`instance`) both use `vcpu`, `memoryMib`, and `diskMb`. Wrangler configuration for the `default` policy uses `vcpu`, `memory_mib`, and `disk_mb`.
 
-Refer to the [Wrangler configuration documentation](/workers/wrangler/configuration/#custom-instance-types) or [scheduling policy documentation](/containers/configuration/scheduling-policy/#choose-an-instance-size-at-runtime) for examples.
+Refer to [Programmatic configuration (`cloudflare.config.ts`)](/cf/projects/cloudflare-config/#attach-a-container), the [Wrangler configuration documentation](/workers/wrangler/configuration/#custom-instance-types), or the [scheduling policy documentation](/containers/configuration/scheduling-policy/#choose-an-instance-size-at-runtime) for examples.
 
-Custom instance types have the following constraints:
+Custom instance types using the `durable_object` scheduling policy have the following minimums:
 
-| Resource             | Limit                         |
-| -------------------- | ----------------------------- |
-| Minimum vCPU         | 1                             |
-| Maximum vCPU         | 4                             |
-| Maximum Memory       | 12 GiB                        |
-| Maximum Disk         | 20 GB                         |
-| Memory to vCPU ratio | Minimum 3 GiB memory per vCPU |
+| Resource | Minimum          |
+| -------- | ---------------- |
+| vCPU     | 1/16 (`0.0625`)  |
+| Memory   | 256 MiB          |
+| Disk     | 2 GB (`2000` MB) |
 
-For workloads requiring less than 1 vCPU, use the predefined instance types such as `lite` or `basic`.
+Maximum resources per instance are subject to your [account limits](#account-limits).
+
+If you encounter different constraints, your application may be using the legacy `default` scheduling policy. [Migrate to the `durable_object` scheduling policy](/containers/guides/migrate-to-durable-object-scheduling-policy/) to use these minimums.
 
 ## Account limits
 
@@ -50,13 +50,29 @@ The following limits apply per account:
 
 | Resource                        | Limit                                          |
 | ------------------------------- | ---------------------------------------------- |
-| Concurrent memory               | 6 TiB                                          |
-| Concurrent vCPU                 | 1,500                                          |
-| Concurrent disk                 | 30 TB                                          |
+| vCPU per instance               | 4                                              |
+| Memory per instance             | 12 GiB                                         |
+| Disk per instance               | 20 GB                                          |
+| Concurrent memory               | 60 TiB                                         |
+| Concurrent vCPU                 | 15,000                                         |
+| Concurrent disk                 | 300 TB                                         |
 | Image size                      | Same as [instance disk space](#instance-types) |
 | Total image storage per account | 50 GB [^1]                                     |
 
-[^1]: Delete a tagged container image with [`wrangler containers images delete IMAGE:TAG`](/workers/wrangler/commands/containers/#containers-images-delete) to free up space. If you delete a container image and then [roll back](/workers/versions-and-deployments/rollbacks/) your Worker to a previous version, this version may no longer work.
+[^1]: Delete a tagged container image with [`cf containers images delete <IMAGE>:<TAG>`](/workers/wrangler/commands/containers/#cf-containers-images-delete) (or `wrangler containers images delete <IMAGE>:<TAG>`) to free up space. If you delete a container image and then [roll back](/workers/versions-and-deployments/rollbacks/) your Worker to a previous version, this version may no longer work.
+
+## Environment variable limits
+
+The following limits apply to variables you pass in the `env` option of [`ctx.container.start()`](/containers/api/durable-object-container/#start):
+
+| Scope                     | Limit         |
+| ------------------------- | ------------- |
+| Each environment variable | 16,000 bytes  |
+| All environment variables | 640,000 bytes |
+
+To calculate a variable's size, add the UTF-8 byte lengths of its name and value. Do not count the `=` separator. The total is the sum of those sizes.
+
+For larger payloads, pass an identifier in `env`. Send the payload to the running container through [standard input with `exec()`](/containers/guides/execute-commands/#send-standard-input).
 
 ## Outbound HTTP request body size
 

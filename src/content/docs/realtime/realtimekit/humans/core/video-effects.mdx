@@ -132,11 +132,11 @@ const videoBackgroundTransformer =
 
 ```jsx
 import { useState, useEffect } from "react";
-import { useRealtimeKitClient } from "@cloudflare/realtimekit-react";
+import { useRealtimeKitMeeting } from "@cloudflare/realtimekit-react";
 import RealtimeKitVideoBackgroundTransformer from "@cloudflare/realtimekit-virtual-background";
 
 function App() {
-	const [meeting] = useRealtimeKitClient();
+	const { meeting } = useRealtimeKitMeeting();
 	const [videoBackgroundTransformer, setVideoBackgroundTransformer] =
 		useState(null);
 

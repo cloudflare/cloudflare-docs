@@ -12,11 +12,11 @@ Before using Email Sending, configure your domain.
 
 2. Select **Onboard Domain**.
 
-3. Choose a domain from your Cloudflare account. Optionally review the DNS records that Cloudflare will add to the `cf-bounce` subdomain of your domain:
-   - MX records to route bounce emails to Cloudflare.
-   - TXT record for SPF to authorize sending emails.
-   - TXT record for DKIM to provide authentication for emails sent from your domain.
-   - TXT record for DMARC on `_dmarc.yourdomain.com`.
+3. Choose a domain from your Cloudflare account. Optionally review the DNS records that Cloudflare adds for your sending domain (`<DOMAIN>`):
+   - `MX` records on `cf-bounce.<DOMAIN>` to route bounce emails to Cloudflare.
+   - `TXT` record for SPF on `cf-bounce.<DOMAIN>` to authorize sending emails.
+   - `TXT` record for DKIM on `cf-bounce._domainkey.<DOMAIN>` to authenticate emails sent from your domain.
+   - `TXT` record for DMARC on `_dmarc.<DOMAIN>` (`v=DMARC1; p=reject;`). Cloudflare adds this record only if no DMARC record already exists, and leaves existing DMARC records unchanged.
 
 4. Select **Done**.
 

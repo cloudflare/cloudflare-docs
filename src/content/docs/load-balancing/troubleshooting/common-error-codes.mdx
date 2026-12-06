@@ -11,15 +11,11 @@ sidebar:
 
 The Cloudflare Load Balancing API adds global health to each pool and endpoint. It also gives you a view into what our network sees at a wider level. Cloudflare uses a quorum system to determine pool and endpoint health status. The quorum is taken from PoPs responsible for running health monitor requests in a region, and the majority result is used.
 
-When troubleshooting failures, use the Cloudflare API for programmatic access to Cloudflare Load Balancing. The Health Monitor Events and Load Balancer Monitors routes are excellent tools for accessing load balancing event logs and reconfiguring Cloudflare monitors.
+When troubleshooting failures, use the Cloudflare API for programmatic access to Cloudflare Load Balancing. Health events and the Load Balancer Monitors routes are useful for reviewing endpoint health changes and reconfiguring Cloudflare monitors.
 
-You can get a per-data center breakdown of the health of your endpoints from the Cloudflare API from the List Health Monitor Events command:
+You can get a global and per-region breakdown of the health of your endpoints from the `lbHealthEvents` dataset in the GraphQL Analytics API. Refer to [Health events](/load-balancing/reference/load-balancing-analytics/#health-events) for a sample query.
 
-```txt
-GET user/load_balancing_analytics/events
-```
-
-If a health monitor request fails, the breakdown will include the reason.
+If a health monitor request fails, each endpoint in the event includes the reason in `failureReason`.
 
 Common troubleshooting causes and solutions are listed below.
 
@@ -212,11 +208,16 @@ Ensure the endpoint responds to requests and that no applications have crashed o
 
 ### Cause
 
-The endpoint hostname does not exist.
+The endpoint hostname does not exist, or the monitor's DNS resolver could not obtain a usable response for the hostname.
+
+A common cause of the second scenario is a DNS answer that exceeds 512 bytes over UDP — for example, a hostname that resolves to a large number of A records (typically 20 or more). The load balancer monitor performs an uncached DNS lookup on every health check using UDP by default. If the DNS response is too large and the resolver does not fall back to TCP, the lookup fails and the monitor reports `DNS Unknown Host` — even though the hostname resolves correctly for clients.
 
 ### Solution
 
-Confirm the endpoint resolves to an IP address.
+- **Confirm the hostname exists:** verify it resolves to at least one IP address using `dig` or `nslookup`.
+- **If the hostname resolves correctly for clients but the monitor still reports this error:** use an individual IP address as the pool endpoint instead of a hostname. This eliminates the DNS lookup from the health check path entirely. If you cannot use a bare IP address, use a hostname for which Cloudflare is authoritative (primary or secondary DNS).
+
+For more information on DNS lookup failures with FQDN endpoints, refer to [What happens when a pool or endpoint becomes unhealthy?](/load-balancing/troubleshooting/load-balancing-faq/#what-happens-when-a-pool-or-endpoint-becomes-unhealthy)
 
 ***
 
@@ -284,13 +285,28 @@ Cloudflare now restricts configured [endpoint host headers](/load-balancing/addi
 
 ### Cause
 
-You will receive this error when you attempt to delete a pool that is referenced by a load balancer [geo steering](/load-balancing/understand-basics/traffic-steering/steering-policies/geo-steering/) region, or by a [pool set](/load-balancing/understand-basics/traffic-steering/pool-sets/).
+You will receive this error when you attempt to delete a pool that is still referenced by a load balancer. References can exist in the following locations:
+
+- **Standard load balancer fields**: the pool appears in `default_pools` or `fallback_pool` on any load balancer.
+- **Geo steering**: the pool is assigned to a geographic region (`country_pools`, `region_pools`, or `pop_pools`) in the load balancer's [geo steering](/load-balancing/understand-basics/traffic-steering/steering-policies/geo-steering/) configuration.
+- **Pool set**: the pool is a member of a [pool set](/load-balancing/understand-basics/traffic-steering/pool-sets/), including disabled pool sets.
+- **Custom rule override**: the pool is referenced in a custom rule's `overrides.default_pools`, `overrides.pools`, `overrides.fallback_pool`, `overrides.pool_weights`, or `overrides.random_steering.pool_weights` field. This applies to disabled rules as well as enabled ones.
 
 ### Solution
 
-For a geo steering reference, remove the pool from the load balancer's geo steering configuration. If your load balancer no longer uses geo steering, you will need to [re-enable geo steering](/load-balancing/understand-basics/traffic-steering/steering-policies/geo-steering/) and then remove the pool.
+To identify all references to a pool before attempting deletion, use the pool references endpoint:
 
-For a pool set reference, remove the pool from every pool set that references it, including any `overrides.pool_weights` and `overrides.fallback_pool` entries.
+```txt
+GET /accounts/{account_id}/load_balancers/pools/{pool_id}/references
+```
+
+This returns the enabled load balancers that reference the pool. Inspect each returned load balancer's configuration, including disabled rules and pool sets, to locate and remove the reference.
+
+Once you have identified the references, clear them as follows:
+
+- **Geo steering region**: remove the pool from the load balancer's geo steering configuration. If your load balancer no longer uses geo steering, you will need to [re-enable geo steering](/load-balancing/understand-basics/traffic-steering/steering-policies/geo-steering/) and then remove the pool.
+- **Pool set**: remove the pool from every pool set that references it, including disabled pool sets. For each pool set entry, check and clear `overrides.pools`, `overrides.pool_weights`, and `overrides.fallback_pool`.
+- **Custom rule override**: edit the rule (re-enable it temporarily if needed), remove the pool from the override field (`overrides.default_pools`, `overrides.pools`, `overrides.fallback_pool`, `overrides.pool_weights`, or `overrides.random_steering.pool_weights`), and save.
 
 ***
 

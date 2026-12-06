@@ -1,9 +1,10 @@
 {
 	"model_id": "assemblyai/universal-3-pro",
-	"provider_id": "assemblyai",
 	"name": "AssemblyAI Universal-3 Pro",
 	"description": "AssemblyAI's Universal 3 Pro speech recognition model for high-accuracy transcription.",
 	"task": "Automatic Speech Recognition",
+	"author": "assemblyai",
+	"modality": "speech-to-text",
 	"tags": [
 		"Speech-to-Text",
 		"Transcription",
@@ -914,6 +915,7 @@
 		"Multilingual": "Yes"
 	},
 	"request_formats": null,
+	"provider_id": "assemblyai",
 	"providers": null,
 	"provider_details": [
 		{
@@ -923,7 +925,32 @@
 			}
 		}
 	],
+	"model_providers": [
+		{
+			"provider": "assemblyai",
+			"pricing": {
+				"input_audio_minutes": 0.0035
+			},
+			"rates": [
+				{
+					"key": null,
+					"label": null,
+					"description": null,
+					"rates": [
+						{
+							"key": "input_audio_minutes",
+							"label": "Per audio minute",
+							"unit": null,
+							"value": 0.0035
+						}
+					]
+				}
+			],
+			"byok_only": false
+		}
+	],
 	"banner": null,
+	"pinned": false,
 	"created_at": "2026-05-22 17:52:58",
 	"schema": {
 		"input": {

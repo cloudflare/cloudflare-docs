@@ -1,0 +1,113 @@
+---
+/**
+ * ModelProviders — the Providers table on a catalog model page, after the
+ * AI Gateway dashboard catalog. One row per provider, in routing order.
+ * Untiered token rates get columns; other rates (tiers, per-image, per-second)
+ * go in the last column, so the table shows every price.
+ */
+import AnchorHeading from "~/components/cf/AnchorHeading.astro";
+import { buildProviderTable, type ModelProvider } from "~/util/models";
+
+interface Props {
+	providers: ModelProvider[];
+}
+
+const { providers } = Astro.props;
+const table = buildProviderTable(providers);
+const otherHeader = table.columns.length > 0 ? "Other pricing" : "Pricing";
+---
+
+<AnchorHeading depth={2} title="Providers" slug="providers" />
+<p>
+	These providers serve this model, in order of preference. To choose providers
+	for a request, use the provider ID with{" "}
+	<a href="/ai-gateway/features/routing/multi-provider-routing/">
+		multi-provider routing
+	</a>
+	.
+</p>
+<table>
+	<thead>
+		<tr>
+			<th>Provider</th>
+			<th>ID</th>
+			{table.columns.map((column) => (
+				<th>{column.label}</th>
+			))}
+			{table.hasOther && <th>{otherHeader}</th>}
+		</tr>
+	</thead>
+	<tbody>
+		{table.rows.map((row) => (
+			<tr>
+				<td>
+					<span class="flex items-center gap-2 whitespace-nowrap">
+						{row.provider.icon && (
+							<Fragment>
+								<img
+									class="h-5 w-5 shrink-0 dark:hidden"
+									src={row.provider.icon.light}
+									alt=""
+									loading="lazy"
+								/>
+								<img
+									class="hidden h-5 w-5 shrink-0 dark:block"
+									src={row.provider.icon.dark}
+									alt=""
+									loading="lazy"
+								/>
+							</Fragment>
+						)}
+						{row.provider.websiteUrl ? (
+							<a href={row.provider.websiteUrl} target="_blank">
+								{row.provider.name}
+								<span class="external-link"> ↗</span>
+							</a>
+						) : (
+							<span>{row.provider.name}</span>
+						)}
+					</span>
+				</td>
+				<td>
+					<span class="text-sm whitespace-nowrap">
+						<code>{row.provider.id}</code>
+					</span>
+				</td>
+				{table.columns.map((column) => (
+					<td>
+						{row.tokens[column.key] ?? (
+							<Fragment>
+								<span aria-hidden="true">—</span>
+								<span class="sr-only">No price listed</span>
+							</Fragment>
+						)}
+					</td>
+				))}
+				{table.hasOther && (
+					<td>
+						{row.other.length > 0 ? (
+							<ul class="m-0 list-none p-0">
+								{row.other.map((rate) => (
+									<li class="m-0">
+										{rate.label}: {rate.price}
+									</li>
+								))}
+							</ul>
+						) : (
+							<Fragment>
+								<span aria-hidden="true">—</span>
+								<span class="sr-only">No price listed</span>
+							</Fragment>
+						)}
+					</td>
+				)}
+			</tr>
+		))}
+	</tbody>
+</table>
+{table.columns.length > 0 && (
+	<p class="text-muted-foreground mt-3 text-sm">
+		Token prices are in USD per 1M tokens.
+	</p>
+)}
+{!table.hasPrices && <p>Providers have not published prices for this model.</p>}

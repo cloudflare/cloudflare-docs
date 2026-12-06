@@ -16,7 +16,7 @@ sidebar:
 
 import { Render, TabItem, Tabs } from "~/components";
 
-Follow this step-by-step guide to get your first tunnel up and running using the CLI.
+Follow this step-by-step guide to get your first tunnel up and running using the CLI. You can use the [Cloudflare CLI (`cf`)](/cf/) or `cloudflared` directly. `cf` runs `cloudflared` for you. It uses the binary set in `CLOUDFLARED_PATH`, then the one in your `PATH`, and offers to download `cloudflared` if it finds neither.
 
 ## Prerequisites
 
@@ -24,6 +24,7 @@ Before you start, make sure you:
 
 - [Add a website to Cloudflare](/fundamentals/manage-domains/add-site/).
 - [Change your domain nameservers to Cloudflare](/dns/zone-setups/full-setup/setup/).
+- To use `cf`, [install the Cloudflare CLI and sign in](/cf/get-started/).
 
 ## 1. Download and install `cloudflared`
 
@@ -107,9 +108,24 @@ mv /root/cloudflared/cloudflared /usr/bin/cloudflared
 
 ## 2. Authenticate `cloudflared`
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Cloudflare CLI">
+
+The `cf` steps in this guide use your `cf` sign-in, so `cf tunnels login` is optional. It only downloads the `cert.pem` file that `cloudflared tunnel` commands use:
+
+```sh
+cf tunnels login
+```
+
+</TabItem>
+<TabItem label="cloudflared">
+
 ```sh
 cloudflared tunnel login
 ```
+
+</TabItem>
+</Tabs>
 
 Running this command will:
 
@@ -117,6 +133,39 @@ Running this command will:
 - Generate an account certificate, the <a href="/tunnel/features/locally-managed-tunnels/local-tunnel-terms/#certpem">cert.pem file</a>, in the <a href="/tunnel/features/locally-managed-tunnels/local-tunnel-terms/#default-cloudflared-directory">default `cloudflared` directory</a>.
 
 ## 3. Create a tunnel and give it a name
+
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Cloudflare CLI">
+
+1. Generate a tunnel secret and create the tunnel:
+
+   ```sh
+   TUNNEL_SECRET=$(openssl rand -base64 32)
+   cf tunnels create --name <TUNNEL_NAME> --config-source local --tunnel-secret "$TUNNEL_SECRET"
+   ```
+
+   This creates a tunnel and a subdomain of `.cfargotunnel.com`. At this point, no connection is active within the tunnel yet. Take note of the `id` and `account_tag` fields in the output.
+
+2. If you plan to run the tunnel with `cloudflared` directly or [as a service](/tunnel/features/locally-managed-tunnels/as-a-service/), create a <a href="/tunnel/features/locally-managed-tunnels/local-tunnel-terms/#credentials-file">tunnel credentials file</a> named `<Tunnel-UUID>.json` in the <a href="/tunnel/features/locally-managed-tunnels/local-tunnel-terms/#default-cloudflared-directory">default `cloudflared` directory</a>. `cf tunnels run` does not need this file.
+
+   ```json
+   {
+   	"AccountTag": "<ACCOUNT_ID>",
+   	"TunnelID": "<Tunnel-UUID>",
+   	"TunnelSecret": "<TUNNEL_SECRET>"
+   }
+   ```
+
+   Replace `<ACCOUNT_ID>` with the `account_tag` value from the `create` output, `<Tunnel-UUID>` with the `id` value, and `<TUNNEL_SECRET>` with the value of `$TUNNEL_SECRET`.
+
+3. Confirm that the tunnel has been successfully created by running:
+
+   ```sh
+   cf tunnels list --name <TUNNEL_NAME> --is-deleted false
+   ```
+
+</TabItem>
+<TabItem label="cloudflared">
 
 ```sh
 cloudflared tunnel create <NAME>
@@ -135,6 +184,9 @@ Confirm that the tunnel has been successfully created by running:
 ```sh
 cloudflared tunnel list
 ```
+
+</TabItem>
+</Tabs>
 
 ## 4. Create a configuration file
 
@@ -156,22 +208,50 @@ cloudflared tunnel list
 
 ## 5. Start routing traffic
 
-To route a <a href="/tunnel/concepts/routing/">published application</a> through the tunnel:
+To route a <a href="/tunnel/concepts/routing/">published application</a> through the tunnel, create a `CNAME` record that points your hostname to `<TUNNEL_ID>.cfargotunnel.com`:
 
-   ```sh
-   cloudflared tunnel route dns <UUID or NAME> <hostname>
-   ```
-	 This command will create a `CNAME` record pointing to `<UUID>.cfargotunnel.com`.
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Cloudflare CLI">
+
+```sh
+cf dns records create --zone example.com \
+  --body '{"type": "CNAME", "name": "<HOSTNAME>", "content": "<TUNNEL_ID>.cfargotunnel.com", "proxied": true}'
+```
+
+</TabItem>
+<TabItem label="cloudflared">
+
+```sh
+cloudflared tunnel route dns <UUID or NAME> <hostname>
+```
+
+</TabItem>
+</Tabs>
 
 ## 6. Run the tunnel
 
 Run the tunnel to proxy incoming traffic from the tunnel to any number of services running locally on your origin.
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Cloudflare CLI">
+
+```sh
+cf tunnels run <TUNNEL_ID or NAME>
+```
+
+`cf` fetches the tunnel token with your `cf` sign-in and runs `cloudflared` with it. `cloudflared` still reads the [configuration file](#4-create-a-configuration-file) from step 4 for ingress rules.
+
+</TabItem>
+<TabItem label="cloudflared">
+
 ```sh
 cloudflared tunnel run <UUID or NAME>
 ```
 
-If your configuration file has a custom name or is not in the `.cloudflared` directory, add the `--config` flag and specify the path.
+</TabItem>
+</Tabs>
+
+If your configuration file has a custom name or is not in the `.cloudflared` directory, run `cloudflared` with the `--config` flag and specify the path.
 
 ```sh
 cloudflared tunnel --config /path/your-config-file.yml run <UUID or NAME>
@@ -187,9 +267,28 @@ Cloudflare Tunnel can install itself as a system service on Linux and Windows an
 
 To get information on the tunnel you just created, run:
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Cloudflare CLI">
+
+```sh
+cf tunnels get <TUNNEL_ID>
+```
+
+To list the tunnel's active connections, run:
+
+```sh
+cf tunnels connections list --tunnel-id <TUNNEL_ID>
+```
+
+</TabItem>
+<TabItem label="cloudflared">
+
 ```sh
 cloudflared tunnel info <UUID or NAME>
 ```
+
+</TabItem>
+</Tabs>
 
 :::note[Looking for private network routing?]
 For Cloudflare One Client private network access, refer to the [Cloudflare One Tunnel documentation](/cloudflare-one/networks/connectors/cloudflare-tunnel/do-more-with-tunnels/local-management/configuration-file/#file-structure-for-private-networks).
