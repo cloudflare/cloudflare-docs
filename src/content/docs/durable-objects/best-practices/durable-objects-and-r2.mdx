@@ -22,7 +22,7 @@ Use these rules of thumb when deciding where data should live:
 
 ## How Durable Objects and R2 work together
 
-In a typical production architecture, your Worker routes live coordination and small transactional reads and writes to the entity's Durable Object, while large immutable blobs and cold archived chunks live in R2 behind a cache:
+In a typical production architecture, you combine **hot/cold tiered storage** with **metadata–data separation**. Your Worker routes live coordination, indexes, and small transactional reads and writes to the entity's Durable Object, while large immutable blobs and cold archived chunks live in R2 behind a cache:
 
 ```mermaid
 flowchart LR
@@ -68,14 +68,14 @@ Although R2 has lower per-GB storage pricing than Durable Objects, every R2 `put
 
 ### Pattern 1: One Durable Object per entity
 
-Start here. Give each logical entity (a user, tenant, document, chat room, or session) its own Durable Object and keep all of its state in SQLite.
+Start here. Follow the **virtual actor** (single-writer) model: give each logical entity (a user, tenant, document, chat room, or session) its own Durable Object and keep all of its state in SQLite.
 
 ```mermaid
 flowchart LR
     accTitle: Pattern 1 — One Durable Object per entity
     accDescr: A Worker routes requests for each entity directly to its dedicated Durable Object, which stores all active state, metadata, and indexes in local SQLite storage.
 
-    Worker["Worker"] -->|"idFromName(entityId)"| DO["Durable Object (entity:123)<br/>SQLite: state, metadata & indexes"]
+    Worker["Worker"] -->|"getByName(entityId)"| DO["Durable Object (entity:123)<br/>SQLite: state, metadata & indexes"]
 ```
 
 Use this pattern when:
@@ -90,7 +90,7 @@ Stay with this pattern until you hit a concrete reason to add R2—such as large
 
 ### Pattern 2: Content-addressed blobs in R2 behind Workers Cache
 
-For immutable payloads—compiled bundles, generated images, PDFs, or versioned assets—name each R2 object by a cryptographic hash of its contents (for example, `blobs/sha256-<hex>`).
+For immutable payloads — compiled bundles, generated images, PDFs, or versioned assets — use **content-addressable storage (CAS)** by naming each R2 object after a cryptographic hash of its contents (for example, `blobs/sha256-<hex>`). Serve reads with a **cache-aside** flow through [Workers Cache](/workers/runtime-apis/cache/) or **pull-through CDN caching** behind a [custom domain](/r2/buckets/public-buckets/#custom-domains).
 
 ```mermaid
 flowchart LR
@@ -110,30 +110,36 @@ Why content-addressing works well with R2:
 - **No cache invalidation bugs.** Immutable content can be cached aggressively (`Cache-Control: public, max-age=31536000, immutable`) in [Workers Cache](/workers/runtime-apis/cache/) or behind a [custom domain](/r2/buckets/public-buckets/#caching) without serving stale data.
 - **Lower read costs.** Repeated reads are served from cache instead of generating R2 Class B operations.
 
+:::note[Workers Cache API constraints]
+[`caches.default`](/workers/runtime-apis/cache/) requires a custom domain on your Worker, stores cached entries locally per data center rather than globally, does not support tiered caching, and supports objects up to [512 MB](/workers/platform/limits/#cache-api-limits). For larger public blobs or global CDN caching with tiered cache support, serve R2 through a [custom domain](/r2/buckets/public-buckets/#caching).
+:::
+
 ---
 
 ### Pattern 3: Hot data in Durable Objects, cold chunks flushed to R2
 
-For append-only or growing workloads—such as event logs, chat history, or versioned snapshots—keep recent records and an index table in the Durable Object, and periodically flush older records to R2 in large batches using a [Durable Object alarm](/durable-objects/api/alarms/) or a [Workflow](/workflows/).
+For append-only or growing workloads — such as event logs, chat history, or versioned snapshots — use **hot/cold tiered storage**: keep recent records and a metadata index in the Durable Object, and periodically compact older records to R2 in large batches using a [Durable Object alarm](/durable-objects/api/alarms/) or a [Workflow](/workflows/).
 
 ```mermaid
 flowchart TD
     accTitle: Pattern 3 — Hot data in Durable Object with batched cold flush to R2
-    accDescr: Live writes go to the Durable Object's hot SQLite table. An alarm periodically packs cold rows into a multi-megabyte chunk, writes the chunk to R2 first, commits the chunk metadata pointer in SQLite second, and deletes the flushed rows third. Historical reads check Workers Cache before falling back to R2.
+    accDescr: Live writes, recent reads, and chunk key lookups go to the Durable Object's SQLite storage. An alarm periodically compacts cold rows into a multi-megabyte chunk, writes the chunk to R2 first, commits the chunk metadata pointer in SQLite second, and deletes the flushed rows third. For historical reads, the Worker resolves the matching chunk key from the Durable Object and fetches the immutable chunk through Workers Cache or R2.
 
-    Worker["Worker"] -->|"Live writes & recent reads"| DO["Durable Object<br/>SQLite: hot rows + chunk_index"]
-    DO -->|"1. Alarm packs cold rows (MBs)<br/>and writes chunk"| R2["R2 Bucket<br/>chunks/entity/sha256-..."]
-    DO -->|"2. Insert pointer in chunk_index<br/>3. Delete flushed hot rows"| DO
-    Worker -->|"Historical reads"| Cache["Workers Cache"]
+    Worker["Worker"] -->|"Live writes, recent reads<br/>& chunk key lookups"| DO["Durable Object<br/>SQLite: hot rows + cold_chunks"]
+    DO -->|"1. Alarm compacts cold rows (MBs)<br/>and writes chunk"| R2["R2 Bucket<br/>chunks/entity/sha256-..."]
+    DO -->|"2. Insert pointer in cold_chunks<br/>3. Delete flushed hot rows"| DO
+    Worker -->|"Historical chunk reads<br/>(by r2_key)"| Cache["Workers Cache"]
     Cache -.->|"Miss"| R2
 ```
 
 Follow two rules to keep this pattern fast, economical, and crash-safe:
 
-1. **Pack cold rows into multi-megabyte chunks.** Never flush one row per R2 object. Batching hundreds or thousands of rows into a single compressed JSON, NDJSON, or Parquet chunk turns thousands of Class A writes into one.
-2. **Enforce strict write ordering (`R2 → pointer → delete`).** Always write the chunk to R2 *before* recording its pointer in SQLite and deleting the flushed rows:
-   - If the Durable Object crashes after writing to R2 but before updating SQLite, the hot rows are still intact and the next alarm retries cleanly. (You can clean up orphaned R2 objects with an R2 lifecycle rule or periodic sweep.)
+1. **Compact cold rows into multi-megabyte chunks.** Never flush one row per R2 object — writing many tiny objects creates the **small files problem** and multiplies Class A write operations. Batching hundreds or thousands of rows into a single compressed JSON, NDJSON, or Parquet chunk turns thousands of Class A writes into one.
+2. **Enforce data-before-metadata write ordering (`R2 → pointer → delete`).** Because Durable Object SQLite and R2 do not share a distributed transaction (the **dual-write problem**), always write the immutable chunk to R2 *before* committing its metadata pointer in SQLite and deleting the flushed rows:
+   - If the Durable Object crashes after writing to R2 but before updating SQLite, the hot rows are still intact and the next alarm retries cleanly. You can clean up orphaned R2 objects with an [R2 object lifecycle rule](/r2/buckets/object-lifecycles/) or periodic sweep.
    - If you deleted rows or committed the pointer before the R2 write completed, a crash could leave dangling pointers or permanently lose data.
+
+In the following example, `cold_chunks` acts as a **zone map** (min/max index): historical readers query `cold_chunks` in the Durable Object to identify which `r2_key` covers the requested event ID range, then fetch that immutable chunk through Workers Cache or R2. The alarm schedules its next pass from the oldest remaining row in `hot_events` so data never strands if traffic pauses.
 
 <TypeScriptExample filename="index.ts">
 
@@ -152,7 +158,8 @@ type EventRow = {
 };
 
 const FLUSH_BATCH_ROWS = 5_000;
-const FLUSH_INTERVAL_MS = 10 * 60 * 1000; // 10 minutes
+const HOT_RETENTION_MS = 24 * 60 * 60 * 1000; // 24 hours
+const DRAIN_RETRY_MS = 5_000;
 
 export class EventLog extends DurableObject<Env> {
 	constructor(ctx: DurableObjectState, env: Env) {
@@ -163,6 +170,8 @@ export class EventLog extends DurableObject<Env> {
 				payload TEXT NOT NULL,
 				created_at INTEGER NOT NULL
 			);
+			CREATE INDEX IF NOT EXISTS idx_hot_events_created_at
+				ON hot_events (created_at, id);
 			CREATE TABLE IF NOT EXISTS cold_chunks (
 				id INTEGER PRIMARY KEY AUTOINCREMENT,
 				r2_key TEXT NOT NULL UNIQUE,
@@ -175,29 +184,45 @@ export class EventLog extends DurableObject<Env> {
 	}
 
 	async appendEvent(payload: string): Promise<void> {
+		const now = Date.now();
 		this.ctx.storage.sql.exec(
 			"INSERT INTO hot_events (payload, created_at) VALUES (?, ?)",
 			payload,
-			Date.now(),
+			now,
 		);
 
 		const existingAlarm = await this.ctx.storage.getAlarm();
 		if (existingAlarm === null) {
-			await this.ctx.storage.setAlarm(Date.now() + FLUSH_INTERVAL_MS);
+			await this.ctx.storage.setAlarm(now + HOT_RETENTION_MS);
+		}
+	}
+
+	async #scheduleNextFlush(): Promise<void> {
+		const { oldest } = this.ctx.storage.sql
+			.exec<{ oldest: number | null }>(
+				"SELECT MIN(created_at) AS oldest FROM hot_events",
+			)
+			.one();
+
+		if (oldest !== null) {
+			await this.ctx.storage.setAlarm(
+				Math.max(Date.now() + DRAIN_RETRY_MS, oldest + HOT_RETENTION_MS),
+			);
 		}
 	}
 
 	async alarm(): Promise<void> {
-		const cutoff = Date.now() - 24 * 60 * 60 * 1000; // older than 24h
+		const cutoff = Date.now() - HOT_RETENTION_MS;
 		const rows = this.ctx.storage.sql
 			.exec<EventRow>(
-				"SELECT id, payload, created_at FROM hot_events WHERE created_at < ? ORDER BY id ASC LIMIT ?",
+				"SELECT id, payload, created_at FROM hot_events WHERE created_at <= ? ORDER BY id ASC LIMIT ?",
 				cutoff,
 				FLUSH_BATCH_ROWS,
 			)
 			.toArray();
 
 		if (rows.length === 0) {
+			await this.#scheduleNextFlush();
 			return;
 		}
 
@@ -233,16 +258,15 @@ export class EventLog extends DurableObject<Env> {
 				Date.now(),
 			);
 			this.ctx.storage.sql.exec(
-				"DELETE FROM hot_events WHERE id >= ? AND id <= ?",
+				"DELETE FROM hot_events WHERE id >= ? AND id <= ? AND created_at <= ?",
 				minId,
 				maxId,
+				cutoff,
 			);
 		});
 
-		// If a full batch was flushed, schedule another pass soon to drain remaining cold rows
-		if (rows.length === FLUSH_BATCH_ROWS) {
-			await this.ctx.storage.setAlarm(Date.now() + 5_000);
-		}
+		// Schedule the next flush from any remaining hot rows
+		await this.#scheduleNextFlush();
 	}
 }
 ```
@@ -255,19 +279,26 @@ For append-only datasets where entire time periods become read-only (such as mon
 
 ### Pattern 4: Stream bulk uploads straight to R2, keep metadata in the Durable Object
 
-Do not proxy large binary uploads—such as images, videos, backups, or user attachments—through a Durable Object just to write them to R2. Have the request-handling Worker stream the payload straight to R2, then record the object's key, hash, size, and ownership metadata in the Durable Object.
+Do not proxy large binary uploads — such as images, user attachments, or archives — through a Durable Object just to write them to R2. Use the **claim-check pattern** (metadata–data path separation): have the request-handling Worker validate authorization and quota against the Durable Object, stream the payload straight to R2, and then record the object's key, size, content type, and ownership metadata in the Durable Object.
 
 ```mermaid
 flowchart LR
     accTitle: Pattern 4 — Bulk uploads directly to R2 with metadata in Durable Object
-    accDescr: A client uploads a large file to a Worker. The Worker streams the bytes directly to R2 under a content-addressed key, and then calls the entity's Durable Object to store the R2 key, size, content type, and owner in SQLite.
+    accDescr: A client uploads a large file to a Worker. The Worker first checks authorization and quota with the entity's Durable Object, then streams the bytes directly to R2 under a generated key, and finally records the R2 key, size, content type, and owner in the Durable Object's SQLite database.
 
     Client["Client upload"] --> Worker["Worker"]
-    Worker -->|"1. Stream bytes directly"| R2["R2 Bucket<br/>uploads/sha256-..."]
-    Worker -->|"2. Record key, hash,<br/>size & owner"| DO["Entity Durable Object<br/>SQLite: files metadata table"]
+    Worker -->|"1. Check auth & quota"| DO["Entity Durable Object<br/>SQLite: files metadata table"]
+    Worker -->|"2. Stream bytes directly"| R2["R2 Bucket<br/>workspaces/ws-123/file-456"]
+    Worker -->|"3. Record key, size,<br/>content type & owner"| DO
 ```
 
 This keeps large buffers out of the Durable Object's memory, avoids billing Durable Object compute duration while waiting on client uploads, and still gives you strongly consistent indexing, authorization, and quota enforcement in SQLite.
+
+Keep three practical details in mind when streaming uploads through a Worker:
+
+- **Require a known stream length.** Passing a `ReadableStream` such as `request.body` to [`R2Bucket.put()`](/r2/api/workers/workers-api-reference/#bucket-method-definitions) requires a known length (`Content-Length` header or [`FixedLengthStream`](/workers/runtime-apis/streams/transformstream/#fixedlengthstream)); chunked requests without a known length throw a `TypeError`.
+- **Use a generated key for single-pass streaming.** Because you cannot compute a content hash before streaming every byte, generate a UUID key unless the client provides a SHA-256 digest upfront (which you can verify during upload using [`R2PutOptions.sha256`](/r2/api/workers/workers-api-reference/#r2putoptions)).
+- **Clean up orphaned objects.** If committing metadata to the Durable Object fails, delete the R2 object in a `catch` block, and configure an [R2 object lifecycle rule](/r2/buckets/object-lifecycles/) or periodic sweep to remove orphans left by mid-request crashes.
 
 <TypeScriptExample filename="index.ts">
 
@@ -278,6 +309,8 @@ export interface Env {
 	UPLOADS_BUCKET: R2Bucket;
 	WORKSPACE: DurableObjectNamespace<Workspace>;
 }
+
+const MAX_WORKSPACE_BYTES = 10 * 1024 * 1024 * 1024; // 10 GiB
 
 export class Workspace extends DurableObject<Env> {
 	constructor(ctx: DurableObjectState, env: Env) {
@@ -293,6 +326,15 @@ export class Workspace extends DurableObject<Env> {
 				created_at INTEGER NOT NULL
 			);
 		`);
+	}
+
+	async canUpload(sizeBytes: number): Promise<boolean> {
+		const { total } = this.ctx.storage.sql
+			.exec<{ total: number }>(
+				"SELECT COALESCE(SUM(size_bytes), 0) AS total FROM files",
+			)
+			.one();
+		return total + sizeBytes <= MAX_WORKSPACE_BYTES;
 	}
 
 	async registerFile(file: {
@@ -330,6 +372,15 @@ export default {
 			return new Response("Expected PUT with body", { status: 400 });
 		}
 
+		// R2Bucket.put() requires a known length for ReadableStream bodies
+		const contentLengthHeader = request.headers.get("content-length");
+		if (!contentLengthHeader || !/^\d+$/.test(contentLengthHeader)) {
+			return new Response("Valid Content-Length header required", {
+				status: 411,
+			});
+		}
+		const contentLength = Number(contentLengthHeader);
+
 		const workspaceId = url.searchParams.get("workspaceId");
 		const filename = url.searchParams.get("filename") ?? "upload.bin";
 		const uploadedBy = request.headers.get("x-user-id") ?? "anonymous";
@@ -337,7 +388,13 @@ export default {
 			return new Response("Missing workspaceId", { status: 400 });
 		}
 
-		// Step 1: Stream bytes directly from the Worker to R2
+		// Step 1: Check workspace quota (and any authorization checks) before streaming
+		const stub = env.WORKSPACE.getByName(workspaceId);
+		if (!(await stub.canUpload(contentLength))) {
+			return new Response("Workspace storage quota exceeded", { status: 413 });
+		}
+
+		// Step 2: Stream bytes directly from the Worker to R2
 		const fileId = crypto.randomUUID();
 		const r2Key = `workspaces/${workspaceId}/${fileId}`;
 		const contentType =
@@ -351,16 +408,20 @@ export default {
 			return new Response("Upload failed", { status: 500 });
 		}
 
-		// Step 2: Commit metadata in the workspace Durable Object
-		const stub = env.WORKSPACE.getByName(workspaceId);
-		await stub.registerFile({
-			id: fileId,
-			r2Key,
-			filename,
-			sizeBytes: uploaded.size,
-			contentType,
-			uploadedBy,
-		});
+		// Step 3: Commit metadata in the workspace Durable Object, cleaning up on failure
+		try {
+			await stub.registerFile({
+				id: fileId,
+				r2Key,
+				filename,
+				sizeBytes: uploaded.size,
+				contentType,
+				uploadedBy,
+			});
+		} catch (error) {
+			await env.UPLOADS_BUCKET.delete(r2Key);
+			throw error;
+		}
 
 		return Response.json({ id: fileId, r2Key, sizeBytes: uploaded.size });
 	},
@@ -369,12 +430,16 @@ export default {
 
 </TypeScriptExample>
 
+:::tip[Very large uploads: use presigned URLs (Valet Key pattern)]
+Streaming through a Worker is still bounded by your domain's [Cloudflare request body size limit](/workers/platform/limits/#request-and-response-limits) (100 MB on Free and Pro plans, 200 MB on Business plans, up to 5 GB self-serve on Enterprise). For larger files such as videos or backups — or to keep bulk transfers off your Worker entirely — use the **Valet Key pattern** with [R2 presigned URLs](/r2/api/s3/presigned-urls/): have the Worker authorize the upload against the Durable Object, return a short-lived presigned `PUT` URL so the client uploads straight to R2, and record the file metadata in the Durable Object once the upload completes.
+:::
+
 ## Anti-patterns to avoid
 
 - **Using R2 as a database.** Storing one small object per record, frequently overwriting the same key, or doing read-modify-write cycles on JSON files in R2 leads to high latency, Class A operation costs, race conditions, and rate limits on keys written more than once per second. Keep structured, frequently updated records in Durable Object SQLite storage.
-- **Flushing cold data from a Durable Object to R2 one row at a time.** Writing one small R2 object per row multiplies network round-trips and Class A operations. Always pack cold records into multi-megabyte chunks.
+- **Flushing cold data from a Durable Object to R2 one row at a time.** Writing one small R2 object per row creates the small files problem, multiplying network round-trips and Class A operations. Always compact cold records into multi-megabyte chunks.
 - **Putting R2 between a Durable Object and data only that Durable Object uses.** If the data is private to one entity and comfortably fits under the 10 GB per-object limit, moving it to R2 adds network latency, failure modes, and extra code with no benefit.
-- **Deleting Durable Object rows before the R2 write and pointer commit finish.** Always write to R2 first, then commit the pointer and delete the flushed rows together in `transactionSync()`.
+- **Deleting Durable Object rows before the R2 write and pointer commit finish.** Because SQLite and R2 do not share a transaction (the dual-write problem), always write to R2 first, then commit the pointer and delete the flushed rows together in `transactionSync()`.
 - **Adding R2 tiering or sharding prematurely.** Start with one Durable Object per entity. Measure storage growth and access patterns before adding cold tiering or splitting state across multiple stores.
 
 ## Related resources
@@ -385,4 +450,4 @@ export default {
 - [Access Durable Objects Storage](/durable-objects/best-practices/access-durable-objects-storage/)
 - [Choose a data or storage product](/workers/platform/storage-options/)
 - [Durable Objects limits](/durable-objects/platform/limits/) and [pricing](/durable-objects/platform/pricing/)
-- [R2 limits](/r2/platform/limits/) and [pricing](/r2/pricing/)
+- [R2 limits](/r2/platform/limits/), [pricing](/r2/pricing/), [presigned URLs](/r2/api/s3/presigned-urls/), and [object lifecycles](/r2/buckets/object-lifecycles/)
