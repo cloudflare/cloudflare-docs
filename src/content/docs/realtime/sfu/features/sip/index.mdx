@@ -12,7 +12,7 @@ products:
 import { Steps } from "~/components";
 import RealtimeSequenceDiagram from "~/components/realtime/sfu/RealtimeSequenceDiagram.astro";
 
-Use this guide to connect incoming phone calls to your Realtime SFU app over Session Initiation Protocol (SIP), the protocol phone providers use to set up and end calls. Follow these steps when your backend needs to decide whether to answer each call and choose which audio the caller hears.
+Use this guide to connect incoming phone calls to Cloudflare's global network with Session Initiation Protocol (SIP), the protocol phone providers use to start and end calls. Use it when you want to exchange audio between phone callers and WebRTC clients on Realtime SFU (Cloudflare's WebRTC media router).
 
 <RealtimeSequenceDiagram
 	ariaLabel="The SIP provider calls Realtime SFU. Realtime SFU sends an incoming call webhook to your backend. Your backend accepts the call with selected audio tracks, and Realtime SFU returns the caller's audio track."
@@ -34,7 +34,7 @@ Use this guide to connect incoming phone calls to your Realtime SFU app over Ses
 	]}
 />
 
-If you use RealtimeKit meetings, follow [Add phone dial-in to a meeting](/realtime/realtimekit/sip-dial-in/). RealtimeKit answers the webhook and connects meeting audio for you.
+If you use RealtimeKit meetings, follow [Add phone dial-in to a meeting](/realtime/realtimekit/sip-dial-in/). RealtimeKit answers the call and mixes meeting audio for you.
 
 ## Before you start
 

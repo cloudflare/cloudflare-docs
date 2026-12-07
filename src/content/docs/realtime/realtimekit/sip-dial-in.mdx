@@ -11,9 +11,9 @@ products:
 
 import { APIRequest, Steps, TabItem, Tabs } from "~/components";
 
-Use this guide to let someone join a live RealtimeKit meeting from a regular phone over Session Initiation Protocol (SIP), the protocol voice providers use to start and end calls. Follow these steps when you want RealtimeKit to answer incoming calls and route meeting audio for you.
+Use this guide to connect incoming phone calls to a live RealtimeKit meeting on Cloudflare's global network using Session Initiation Protocol (SIP), the protocol voice providers use to start and end calls. Use it when you run meetings on RealtimeKit.
 
-Your voice provider routes a phone number to the meeting's SIP address, and RealtimeKit adds the caller as an audio participant. If your backend needs to make its own accept decisions or choose which audio streams a caller hears, use [Receive SIP calls](/realtime/sfu/features/sip/) with Realtime SFU.
+Your voice provider routes a phone number to the meeting's SIP address, and RealtimeKit adds the caller as an audio participant. If you build custom WebRTC apps directly on Realtime SFU (Cloudflare's WebRTC media router), use [Receive SIP calls](/realtime/sfu/features/sip/).
 
 ## Before you start
 
