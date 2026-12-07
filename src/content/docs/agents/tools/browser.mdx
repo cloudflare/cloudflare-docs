@@ -135,7 +135,7 @@ Each Pi conversation gets its own active tab by default. Sessions, forks, and su
 
 Within a conversation, browser calls run sequentially, and wait for any of your own sessions in the same scope opened with [`lock: true`](#use-another-harness). The wait does not count toward `timeoutMs`. The model can use `sessionId: "active"` in its CDP commands to return to its active tab. To share a tab deliberately, pass the same `scope` string to the Pi tools.
 
-If a browser expires, closes, or crashes, the next use creates a replacement. The result's `notice` tells a returning scope that its previous browser state is gone. The tool runs against the new browser. It does not restore the old session. `notice` also tells the model when the page opened new tabs, or when another conversation closed its tab or is working in it too.
+If a browser expires, closes, or crashes, the next use creates a replacement. The result's `notice` tells a returning scope that its previous browser state is gone. The tool runs against the new browser. It does not restore the old session. `notice` also tells the model when the page opened new tabs, when another conversation closed its tab or is working in it too, when the host answered a [page dialog](#page-dialogs) or found a tab that a dialog left blocked, and any sentence your [`hostObserver`](#run-your-own-code-on-the-models-tabs) added.
 
 Pi does not automatically replay a browser call interrupted by eviction: repeating it could submit a form or click a button twice. The model receives an interrupted result and can decide how to continue. Each call times out after `timeoutMs`, which defaults to 60 seconds.
 
@@ -477,6 +477,132 @@ const recording = await getBrowserRecording({
 A persistent browser's recording spans every turn and every scope that shares the `Browser`, until that browser closes. If several users share one `Browser`, one recording can include all of their activity. rrweb masks input fields by default, but treat every recording as sensitive.
 :::
 
+## Your own code on the browser
+
+### Listen for CDP events
+
+From your application (not the model), call `await this.browser.connect({ scope })` to resolve the browser and open a raw CDP connection to it. It returns an object whose `cdp` property is a `CdpConnection`. `scope` works the same way as in `browser.session()`. Omit it for the default scope. Closing the connection with `cdp.disconnect()` does not close the browser.
+
+`cdp.on(method, handler, { sessionId })` listens for a CDP event and returns a function that stops listening. `cdp.waitFor(method, { sessionId, predicate, timeoutMs, signal })` resolves with the next matching event. Register either one before you send the command that causes the event.
+
+For example, open a tab, listen for navigation, and wait for the page to load inside a method of the Durable Object that owns `this.browser`:
+
+<TypeScriptExample>
+
+```ts
+const { cdp } = await this.browser.connect();
+try {
+	const { targetId } = await cdp.send("Target.createTarget", {
+		url: "about:blank",
+	});
+	try {
+		const sessionId = await cdp.attachToTarget(targetId);
+		await cdp.send("Page.enable", {}, { sessionId });
+
+		const stop = cdp.on(
+			"Page.frameNavigated",
+			({ params }) => {
+				// params is typed: params.frame is a Frame.
+				if (!params.frame.parentId) console.log("navigated", params.frame.url);
+			},
+			{ sessionId },
+		);
+
+		// Start waiting before sending the command that causes the event, and
+		// await both together.
+		await Promise.all([
+			cdp.waitFor("Page.loadEventFired", { sessionId, timeoutMs: 30_000 }),
+			cdp.send("Page.navigate", { url: "https://example.com" }, { sessionId }),
+		]);
+		stop();
+	} finally {
+		// The browser outlives the connection, so close the tab you opened.
+		await cdp.send("Target.closeTarget", { targetId });
+	}
+} finally {
+	cdp.disconnect();
+}
+```
+
+</TypeScriptExample>
+
+Commands and events are typed from the [`devtools-protocol`](https://www.npmjs.com/package/devtools-protocol) package. `send()` checks a command's parameters, requires the ones the protocol requires, and resolves with its typed result. Any other command name takes any object and resolves with `unknown`. Because `send()` is now typed, TypeScript reports a missing required parameter or a misspelled field on protocol commands that it accepted before. A handler for `Page.frameNavigated` receives that event's typed `params`, and so do `waitFor()` and its `predicate`. Any other event name, such as Browser Run's `Cloudflare.handoffComplete`, also works, with untyped `params`. A `CdpEventHandler` with no type argument handles any event.
+
+Without `sessionId`, a listener hears the event from every CDP session on the connection and from the browser itself. Pass `sessionId: null` to hear browser-level events only. Browser Run sends `Cloudflare.handoffComplete` once at the browser level and once per attached session, so listen for it with `sessionId: null` to hear it once.
+
+Handlers run synchronously as each event arrives, so code awaiting a command's reply has already seen the events sent before that reply. A handler that throws is logged and does not stop the others, and no handler runs once the connection ends. Every handler receives the same event object, so `params` are read-only. `waitFor()` rejects on timeout (by default the connection's command timeout), when its `signal` aborts, and when the connection closes. A wait that rejects before your code awaits it is not reported as an unhandled rejection.
+
+### The host connection
+
+Each browser session (every `browserTool` call and every `browser.session()`) opens a second CDP connection beside the model's, for the host. Model code cannot see, address, or detach it. A raw `browser.connect()` connection does not open one.
+
+The host connection follows the tabs the session works in (page targets only): the scope's tab when the session starts, and each tab the model attaches to. The model's first command to each tab waits for the host connection to be ready there, for at most about 250 ms, so it hears the first navigation. Later commands do not wait.
+
+Opening the host connection costs about one round trip per session. If it cannot connect within two seconds, the session continues without it.
+
+### Page dialogs
+
+An unanswered `alert()`, `confirm()`, or `prompt()` blocks every later command in its tab, so the SDK answers JavaScript dialogs on the host connection as soon as they open. This behavior is always on, with no option to turn it off.
+
+The SDK accepts `alert` and `beforeunload`, and dismisses `confirm` and `prompt`, so the host never says yes for the model. The model receives a notice for each dialog saying what was asked and how it was answered. To answer yes, model code overrides the dialog in the page before the step that opens it, for example with `window.confirm = () => true` or `window.prompt = () => "answer"`.
+
+A dialog that opened before the host could answer it cannot be answered later and leaves its tab blocked. The model is told to reload or navigate that tab when a command to it times out, and again when the session closes if the tab still does not respond.
+
+### Run your own code on the model's tabs
+
+Pass the experimental `hostObserver` option to the `Browser` constructor (not to `browserRun()`) to run your own code on the host connection, once per tab each session works in. It receives the tab and can return a cleanup function that runs when the session closes:
+
+<TypeScriptExample>
+
+```ts
+import { DurableObject } from "cloudflare:workers";
+import { Browser, browserRun } from "agents/browser";
+
+export class BrowserAssistant extends DurableObject<Env> {
+	browser = new Browser({
+		provider: browserRun(this.env.BROWSER),
+		hostObserver: async (tab) => {
+			let failed = 0;
+			tab.on("Network.loadingFailed", ({ params }) => {
+				// Chrome also reports requests the page cancelled, by navigating away, say.
+				if (!params.canceled) failed++;
+			});
+			tab.on("Page.frameNavigated", ({ params }) => {
+				// The main frame only. The URL can carry tokens: redact it before you log it.
+				if (!params.frame.parentId) {
+					console.log(tab.scope, "navigated to", params.frame.url);
+				}
+			});
+			await Promise.all([tab.send("Network.enable"), tab.send("Page.enable")]);
+			// Runs when the session closes, while the connection is still open.
+			return () => {
+				if (failed > 0)
+					tab.notify(`${failed} requests failed during this run.`);
+			};
+		},
+	});
+}
+```
+
+</TypeScriptExample>
+
+`hostObserver` hooks follow these rules:
+
+- `tab.send()`, `tab.on()`, and `tab.waitFor()` are bound to the host's CDP session on that tab, so `tab.on()` hears only that tab's events, and you cannot pass another `sessionId`. Enable the domains you listen to yourself, because the SDK enables only what it needs. `tab.cdp` is the raw host connection, for browser-level commands. `tab.sessionId` is the host's CDP session ID on the tab (not `tab.cdp.sessionId`, which is the Browser Run session's ID). `tab.targetId` and `tab.scope` say which tab and scope it is.
+- The hook returns nothing or a cleanup function (sync or async). A one-line arrow that returns a command's promise, such as `(tab) => tab.send("Network.enable")`, is a type error: make it `async` and `await` the command, so the model's first command waits for it and a failure is logged.
+- The hook runs again on the same tab in every session, and with `browserTool` a session is one tool call. Keep state that should outlive a call in your agent.
+- It also runs on the scope's tab when the session starts, before the model's first command, even if the model then works in another tab.
+- The model's first command to the tab waits for the SDK's setup and your hook's promise together, for at most about 250 ms. After that the model goes ahead, your hook keeps running, and a warning is logged.
+- A hook or cleanup that throws or rejects is logged and never fails the run. A `tab.waitFor()` still pending when the session closes rejects if your hook awaits it, and one that nothing awaits is not an unhandled rejection.
+- When the session closes, the SDK finishes its own work, runs the cleanups with the connection still open for at most about one second in all, then closes the connection and collects the notices. A cleanup returned after that second is not run. Listeners end with the connection.
+- `tab.notify(sentence)` adds a sentence to the notices the model gets when the session closes (`report.notices` from `session.close()`, and the tool's `notice`), after the SDK's own. A session keeps up to 10, each cut to 500 characters. The model reads them as the host speaking, so quote any text the page controls. Anything else the hook learns, it writes to your agent's storage, state, or logs itself.
+- The SDK answers each dialog before your hook hears it. Your hook can listen to `Page.javascriptDialogOpening`, but must not answer dialogs because `Page.handleJavaScriptDialog` then fails with `"No dialog is showing"`. Do not send `Page.disable` on the tab either, because dialog answering uses the same CDP session.
+- The hook runs in every session, on every tab the model uses. A hook that enables Network makes your Durable Object parse an event for every request. A hook that changes what the page does can break it: `Fetch.enable` without answering each `Fetch.requestPaused` hangs every request in the tab.
+
+:::caution
+`hostObserver` is advice, not enforcement. If the host connection does not open, the hook is not called and the session runs without it, and model code can still close a tab or block requests. Do not build an allowlist or any other control on it.
+:::
+
 ## Browser API
 
 The model writes an async arrow function against a `browser` object. Methods with arguments take a single object:
@@ -502,11 +628,12 @@ The browser API also follows these rules:
 - Each call times out after `timeoutMs`, which defaults to 60 seconds.
 - Results are cut to about 24,000 characters, and console output to 100 lines. A screenshot can be at most 1 MB. To capture a long page, take a viewport screenshot or use JPEG.
 
-The model cannot send these commands, because your application owns the browser and its Live View links:
+The model cannot send these commands:
 
-- `Browser.close`, `Browser.crash`, and `Browser.crashGpuProcess`. To close a tab, the model sends `Target.closeTarget`.
+- `Browser.close`, `Browser.crash`, and `Browser.crashGpuProcess`, because your application owns the browser. To close a tab, the model sends `Target.closeTarget`.
 - `Cloudflare.getLiveView` and `Cloudflare.handoff`.
 - `Target.sendMessageToTarget` and `Target.exposeDevToolsProtocol`, which could otherwise send the other refused commands.
+- `Fetch.enable` and `Network.setRequestInterception`. Model code never receives the events it would have to answer, so every request it intercepted would hang the tab. To block URLs, the model sends `Network.setBlockedURLs`. To add request headers, it sends `Network.setExtraHTTPHeaders`.
 
 ## Read pages without a browser
 
