@@ -93,17 +93,20 @@ Each [DNS location](/cloudflare-one/traffic-controls/resolver-endpoints/) can ov
 </TabItem> <TabItem label="Cloudflare CLI (cf)">
 
 <Steps>
-1. Get the ID and name of the location:
+1. Get the current settings of the location:
 
    ```sh
-   cf zero-trust gateway locations list
+   cf zero-trust gateway locations get <LOCATION_ID>
    ```
+
+   To find the location ID, run `cf zero-trust gateway locations list`.
 
 2. Set the maximum TTL mode with [`cf zero-trust gateway locations update`](/cloudflare-one/traffic-controls/cli-commands/#cf-zero-trust-gateway-locations-update). For example, to override the account-level value:
 
    ```sh
    cf zero-trust gateway locations update <LOCATION_ID> \
      --name "<LOCATION_NAME>" \
+     --networks '[{"network":"<SOURCE_NETWORK>"}]' \
      --max-ttl-mode override \
      --max-ttl-ttl-secs 3600
    ```
@@ -111,7 +114,7 @@ Each [DNS location](/cloudflare-one/traffic-controls/resolver-endpoints/) can ov
    - `--max-ttl-mode`: `inherit`, `disabled`, or `override`.
    - `--max-ttl-ttl-secs`: The custom TTL value in seconds. Required for `override`, and must be omitted for `inherit` and `disabled`.
 
-   `locations update` requires `--name`. It also resets `--max-ttl-mode` to `inherit` and `--ecs-support` and `--dns64-enabled` to `false` if you omit them, so pass their current values. Endpoint settings that you omit are kept.
+   `locations update` requires `--name`. It also clears `--networks` and resets `--ecs-support` and `--dns64-enabled` to `false` if you omit them, so pass their current values from step 1. Endpoint settings that you omit are kept.
 </Steps>
 
 </TabItem> <TabItem label="API">
