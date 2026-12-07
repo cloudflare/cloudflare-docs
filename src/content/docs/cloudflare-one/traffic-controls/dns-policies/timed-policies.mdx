@@ -58,7 +58,7 @@ cf zero-trust gateway rules create \
 ```
 
 - `--expiration-expires-at`: The **Exact end date**, as an ISO 8601 timestamp in UTC. `cf` requires this flag whenever you set an expiration.
-- `--expiration-duration`: (Optional) The **Duration** in minutes. Gateway uses this value when you [reset the policy's duration](#reset-a-policys-duration).
+- `--expiration-duration`: (Optional) The **Duration** in minutes. Gateway uses this value when you reset the policy's duration.
 
 To add an expiration to an existing policy, use `cf zero-trust gateway rules update` with the same flags. `rules update` replaces the whole policy, so also pass the policy's current settings.
 
