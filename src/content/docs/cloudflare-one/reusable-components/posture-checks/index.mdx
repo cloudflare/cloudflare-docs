@@ -72,13 +72,13 @@ For example, if you establish an SSH session based on a successful posture check
 
 ### Expiration
 
-By default, the posture result on Cloudflare remains valid until it is overwritten by new data. You can specify an `expiration` time using our [API](/api/resources/zero_trust/subresources/devices/subresources/posture/methods/update/). Cloudflare recommends setting the expiration to be at least double the [polling frequency](#polling-frequency). For example, if the posture check polling frequency is set to one hour, its expiration time should be set to two hours or greater. With the [Cloudflare CLI (`cf`)](/cf/), pass `--expiration` (for example, `--expiration 2h`) to [`cf zero-trust devices posture rules create`](/cloudflare-one/team-and-resources/devices/cli-commands/#cf-zero-trust-devices-posture-rules-create) or `update`.
+By default, the posture result on Cloudflare remains valid until it is overwritten by new data. You can specify an `expiration` time using our [API](/api/resources/zero_trust/subresources/devices/subresources/posture/methods/update/). Cloudflare recommends setting the expiration to be at least double the [polling frequency](#polling-frequency). For example, if the posture check polling frequency is set to one hour, its expiration time should be set to two hours or greater. With the [Cloudflare CLI (`cf`)](/cf/), pass `--expiration` (for example, `--expiration 2h`) to [`cf zero-trust devices posture rules create`](/cloudflare-one/team-and-resources/devices/cli-commands/#cf-zero-trust-devices-posture-rules-create) or `update`. `update` replaces the whole posture check, so also pass its current `--name`, `--type`, `--match`, and `--input-*` values.
 
 ### Polling frequency
 
 #### Cloudflare One Client checks
 
-By default, the Cloudflare One Client polls the device for status changes every five minutes. To modify the polling frequency, use the API to update the [`schedule`](/api/resources/zero_trust/subresources/devices/subresources/posture/methods/update/) parameter. With `cf`, pass `--schedule` (for example, `--schedule 1h`) to `cf zero-trust devices posture rules create` or `update`.
+By default, the Cloudflare One Client polls the device for status changes every five minutes. To modify the polling frequency, use the API to update the [`schedule`](/api/resources/zero_trust/subresources/devices/subresources/posture/methods/update/) parameter. With `cf`, pass `--schedule` (for example, `--schedule 1h`) to `cf zero-trust devices posture rules create` or `update`. As with `--expiration`, `update` replaces the whole posture check.
 
 #### Service provider checks
 

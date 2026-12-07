@@ -70,11 +70,11 @@ Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth 
    cf zero-trust gateway logging get
    ```
 
-2. Update the settings with [`cf zero-trust gateway logging update`](/cloudflare-one/traffic-controls/cli-commands/#cf-zero-trust-gateway-logging-update). For example, to only log blocked DNS queries and log all Network and HTTP traffic:
+2. Update the settings with [`cf zero-trust gateway logging update`](/cloudflare-one/traffic-controls/cli-commands/#cf-zero-trust-gateway-logging-update). `logging update` replaces all logging settings, so pass the current `redact_pii` value from step 1 and the settings for every log type. For example, to only log blocked DNS queries and log all Network and HTTP traffic:
 
    ```sh
    cf zero-trust gateway logging update \
-     --redact-pii false \
+     --redact-pii <CURRENT_REDACT_PII> \
      --settings-by-rule-type-dns-log-all false \
      --settings-by-rule-type-dns-log-blocks true \
      --settings-by-rule-type-l4-log-all true \
@@ -83,7 +83,7 @@ Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth 
      --settings-by-rule-type-http-log-blocks false
    ```
 
-   For each log type (`dns`, `l4` for Network, and `http`), set `log-all` to `true` to log all requests, or set `log-all` to `false` and `log-blocks` to `true` to only log blocked requests. To turn off logging, set both to `false`. `logging update` replaces all logging settings, so pass the current `--redact-pii` value and the settings for every log type.
+   For each log type (`dns`, `l4` for Network, and `http`), set `log-all` to `true` to log all requests, or set `log-all` to `false` and `log-blocks` to `true` to only log blocked requests. To turn off logging, set both to `false`.
 </Steps>
 
 </TabItem>

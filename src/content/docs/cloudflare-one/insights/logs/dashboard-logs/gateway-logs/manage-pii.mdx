@@ -68,12 +68,12 @@ Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth 
    ```sh
    cf zero-trust gateway logging update \
      --redact-pii true \
-     --settings-by-rule-type-dns-log-all true \
-     --settings-by-rule-type-dns-log-blocks false \
-     --settings-by-rule-type-l4-log-all true \
-     --settings-by-rule-type-l4-log-blocks false \
-     --settings-by-rule-type-http-log-all true \
-     --settings-by-rule-type-http-log-blocks false
+     --settings-by-rule-type-dns-log-all <CURRENT_DNS_LOG_ALL> \
+     --settings-by-rule-type-dns-log-blocks <CURRENT_DNS_LOG_BLOCKS> \
+     --settings-by-rule-type-l4-log-all <CURRENT_L4_LOG_ALL> \
+     --settings-by-rule-type-l4-log-blocks <CURRENT_L4_LOG_BLOCKS> \
+     --settings-by-rule-type-http-log-all <CURRENT_HTTP_LOG_ALL> \
+     --settings-by-rule-type-http-log-blocks <CURRENT_HTTP_LOG_BLOCKS>
    ```
 </Steps>
 
