@@ -17,7 +17,7 @@ Use the [Cloudflare CLI (`cf`)](/cf/) to manage Gateway policies, resources, and
 
 - `rules create` creates policies with `--enabled false` by default. Unlike the dashboard, which turns on new policies, you must pass `--enabled true` for the policy to take effect.
 - `rules update` replaces the whole policy. Pass the policy's current `--name`, `--action`, `--filters`, `--traffic`, `--identity`, `--device-posture`, `--enabled`, and rule settings along with your changes. Rule settings that you omit are removed.
-- Rule settings such as block page, isolation, egress, and resolver options are individual `--rule-settings-*` flags. To pass settings that do not have a flag, use `--body` with the full request body as JSON, for example `--body @policy.json`.
+- Rule settings such as block page, [isolation](/cloudflare-one/remote-browser-isolation/isolation-policies/#policy-settings), egress, and resolver options are individual `--rule-settings-*` flags. To pass settings that do not have a flag, use `--body` with the full request body as JSON, for example `--body @policy.json`.
 - `lists update` replaces all list items when you pass `--items`. To add or remove individual items, use `lists edit` with `--append` and `--remove`.
 - `proxy-endpoints create` only exposes `--kind` as a flag. Pass the endpoint name and source IPs with `--body`.
 - `configurations update` and `logging update` replace the whole configuration. To change individual settings, use `configurations edit`, which replaces only the settings groups that you pass, such as `block_page` or `browser_isolation`. Pass every value in a group that you want to keep, and run `configurations get` or `logging get` first to review the current values.
