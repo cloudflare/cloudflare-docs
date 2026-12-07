@@ -1,0 +1,159 @@
+---
+title: Cloudflare CLI (cf) 1.0 is now generally available
+description: Cloudflare CLI (cf) 1.0 is generally available and is now the recommended default CLI for all new and existing Cloudflare projects.
+products:
+  - workers
+date: 2026-12-08
+---
+
+import { PackageManagers } from "~/components";
+
+Cloudflare CLI (`cf`) 1.0 is now generally available. `cf` is the recommended default CLI for all Cloudflare projects, both new and existing.
+
+To install or update to `cf` 1.0:
+
+<PackageManagers
+	type="add"
+	pkg="cf@latest"
+	global
+	managers={["npm", "yarn", "pnpm"]}
+/>
+
+If you already have a recent release candidate installed, you can update in place with `cf self-update`.
+
+## What `cf` does that Wrangler cannot
+
+Wrangler was built for Workers and a subset of developer platform resources. `cf` covers the entire Cloudflare platform and modernizes how Workers projects are configured, built, and deployed.
+
+### The entire public Cloudflare API
+
+`cf` includes more than 2,900 commands generated from the Cloudflare API schema. You can manage DNS records, zones, Zero Trust policies, R2, D1, KV, Workers, and other Cloudflare products from one CLI. Every API command outputs JSON on standard output and writes prompts and progress to standard error, so commands work the same way interactively, in scripts, and with coding agents.
+
+### Built on Vite and Rolldown
+
+`cf` integrates with the [Cloudflare Vite plugin](/workers/vite-plugin/) powered by Vite and Rolldown. New projects and supported frameworks get fast builds, hot module replacement (HMR), and full Vite ecosystem compatibility out of the box. For existing plain Worker projects that do not use Vite yet, `cf` continues to support Wrangler's bundler so you can migrate without changing your build pipeline.
+
+### Typed, programmatic configuration with `cloudflare.config.ts`
+
+Switching from `wrangler.jsonc` or `wrangler.toml` to [`cloudflare.config.ts`](/cf/projects/cloudflare-config/) is the biggest change you will see in your repository when you migrate, and it unlocks capabilities static configuration files cannot provide:
+
+- **Editor autocomplete and type checking:** Invalid fields, typos, and mismatched options are caught in your editor before you deploy.
+- **Inferred binding types:** Importing your Worker entrypoint with `with { type: "cf-worker" }` connects your configuration directly to your Worker types.
+- **Real TypeScript logic:** Use imports, helper functions, environment variables, and async values instead of maintaining separate config files or custom templating scripts.
+- **Modes instead of duplicated `env` blocks:** Branch on `mode` and `isPreview` inside a single function to handle staging, production, and Preview overrides cleanly.
+
+```ts title="cloudflare.config.ts"
+import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig(({ mode, isPreview }) => {
+	const isStaging = mode === "staging";
+	return {
+		worker: {
+			name: isStaging ? "api-staging" : "api",
+			entrypoint,
+			compatibilityDate: "2026-12-08",
+			bindings: {
+				DB: bindings.d1({
+					id: isStaging ? "<STAGING_DB_ID>" : "<PROD_DB_ID>",
+				}),
+				LOG_LEVEL: isPreview ? "debug" : "info",
+			},
+		},
+	};
+});
+```
+
+### Command and documentation search from the terminal
+
+You do not need to memorize thousands of commands or switch to a browser to look up flags:
+
+- `cf cli search "<TASK>"` finds matching commands locally from a plain-language description, without credentials.
+- `cf schema <COMMAND>` prints the exact API request path, parameters, and body fields a command sends.
+- `cf docs search "<QUERY>"` searches Cloudflare documentation directly from the terminal.
+
+### Project scaffolding and Build Output v1
+
+- **`cf init`** creates new Worker projects configured with Vite+, including formatting, checks, and tests that run in the Workers runtime, or configures existing framework projects automatically.
+- **Build Output v1** separates building from deploying. `cf build` writes a standardized artifact to `.cloudflare/output/v1/` that `cf deploy`, `cf previews deploy`, `cf workers versions create`, and `cf workers triggers deploy` consume with `--prebuilt`, so CI pipelines can build once and deploy the exact same artifact.
+
+## Migrate an existing Wrangler project
+
+Migrating from Wrangler takes one command. Preview the changes first, then run the migration in your project directory:
+
+```sh
+cf migrate --dry-run
+cf migrate
+```
+
+`cf migrate` converts your Wrangler configuration file into `cloudflare.config.ts`, keeps your Worker name, bindings, resource IDs, routes, and triggers, runs project setup when it detects a framework, and lists any remaining steps to finish by hand. For the full guide, refer to [Migrate a Wrangler project](/cf/wrangler/migrate/).
+
+### Migrate with a coding agent
+
+If you use a coding agent, paste this prompt to migrate a project and handle follow-up items such as `package.json` scripts and TODO comments:
+
+```txt
+Migrate this project from Wrangler to the Cloudflare CLI (cf):
+1. Run `cf migrate --dry-run` to inspect the planned changes, then run `cf migrate`.
+2. Read the migration output and resolve every TODO comment in `cloudflare.config.ts` (refer to https://developers.cloudflare.com/cf/wrangler/migrate/ for any manual steps).
+3. Update `package.json` scripts and CI workflows that call `wrangler dev`, `wrangler deploy`, or `wrangler types` to use `cf`.
+4. Verify the migration with `cf build` and `cf deploy --dry-run`.
+```
+
+## New Cloudflare API documentation
+
+Alongside `cf` 1.0, we have launched new [Cloudflare API documentation](/api/). The new API reference loads faster and documents the corresponding `cf` CLI command directly alongside every API endpoint, so you can copy and run commands without translating HTTP requests by hand.
+
+## Upgrade from a release candidate or beta
+
+If you are upgrading from `1.0.0-rc.1` or an earlier release candidate, review these breaking changes:
+
+- **Account mismatch protection on deploy:** `cf deploy`, `cf previews deploy`, `cf workers versions create`, and `cf workers triggers deploy` now fail before sending API requests when `CLOUDFLARE_ACCOUNT_ID` differs from the `accountId` recorded in Build Output. Remove or align `CLOUDFLARE_ACCOUNT_ID`, or update `accountId` in `cloudflare.config.ts` and rebuild.
+- **`cf migrate` options:** Pass a non-default Wrangler configuration path with `--wrangler-config <PATH>` instead of a positional argument. The `--bundler` and `--no-install` flags have been removed.
+- **`cf init workers` removed:** Use `cf init` directly to initialize a Worker project.
+- **`cf self-update`:** `cf update` has been renamed to `cf self-update` (`cf update` remains available as a hidden compatibility alias).
+- **Observability tail:** `cf o11y telemetry live-tail` and `cf o11y telemetry heartbeat` have been removed. Use `cf observability tail` to stream live logs and observability events.
+- **Renamed API commands:** Several generated API commands were aligned to consistent verb and bulk-operation conventions without compatibility aliases, including:
+  - `cf dns records batch` → `cf dns records bulk-apply`
+  - `cf hyperdrive update` → `cf hyperdrive edit`
+  - `cf organizations members batch create` → `cf organizations members bulk-create --organization-id <ID>`
+  - `cf vectorize insert`, `upsert`, `query`, `get-by-ids`, `delete-by-ids`, and `list-vectors` → `cf vectorize vectors insert`, `upsert`, `query`, `bulk-get`, `bulk-delete`, and `list`
+  - `cf vectorize metadata-index` → `cf vectorize metadata-indexes`
+  - `cf workers deployments create` renames `--code-update-strategy-mode` and `--code-update-strategy-max-delay` to `--durable-objects-code-update-mode` and `--durable-objects-code-update-max-delay`
+
+If you are upgrading from an earlier beta, `cf` 1.0 requires the latest versions of the Node.js LTS releases or the latest active release of Node.js, `@cloudflare/vite-plugin` 2.0 or later for Vite-based projects, and Wrangler 4.163.0 or later for projects that build with Wrangler. For the complete list of renames and changes, refer to the [Cloudflare CLI release notes](https://github.com/cloudflare/cf/blob/main/packages/cli/CHANGELOG.md).
+
+## What changed since the release candidate
+
+### Deploy and projects
+
+- `cf deploy` asks for confirmation before replacing an active Worker traffic split with a 100% rollout. Pass `--force` to skip the prompt in automation.
+- `cf previews deploy --secrets-file` uploads secrets with a Preview deployment in the same `.env` or JSON format as `cf deploy --secrets-file`.
+- `cf deploy`, `cf previews deploy`, `cf workers versions create`, and `cf workers triggers deploy` automatically load `.env.<MODE>` and `.env.<MODE>.local` for the mode recorded in Build Output when `--mode` is omitted.
+- `cf migrate` runs project setup automatically when it detects a framework, installing required dependencies and creating or updating framework configuration files.
+- `cf init .`, `cf dev`, `cf build`, and `cf deploy` stop without modifying files when an unmigrated Wrangler configuration file is present and migration does not run.
+- Positional static deployments (`cf deploy ./dist`) apply default `.assetsignore` rules when no `.assetsignore` file is present, preventing project files such as `/package.json` and `/tsconfig.json` from being uploaded.
+- Local Container images referenced by Build Output are retained after uploads so repeated `--prebuilt` deploys succeed for standard and Durable Object-managed Containers.
+- Project setup scaffolds missing `package.json` and `tsconfig.json` files while preserving existing scripts and compiler settings.
+
+### Commands and workflows
+
+- `cf self-update` updates a global or project `cf` installation using its package manager, including global Vite+ installs, with `--dry-run` to preview the command.
+- `cf complete <SHELL> --install` writes a static shell completion script to `cf`'s configuration directory so `bash`, `zsh`, `fish`, and PowerShell load completions without starting `cf` on every shell launch.
+- `cf durable-objects export` downloads a SQLite-backed Durable Object's database as a single SQLite file without waking the object, including objects in the `us` jurisdiction.
+- API-backed `cf workers` commands (`secrets`, `versions`, `deployments`, `get`, and `delete`) default to `worker.name` from `cloudflare.config.ts` when `--worker` is omitted.
+- `cf workers delete` detects Container applications owned by the Worker and offers to delete them (or pass `--delete-containers --force` non-interactively).
+- `cf d1 insights recommendations` and `cf d1 insights settings` retrieve index recommendations and manage D1 Insights settings, and `cf d1 migrations apply --local` splits large SQL migration files into atomic batches.
+- `cf feedback send` reports bugs and feature requests directly from the CLI.
+
+### Authentication, scripts, and agents
+
+- `cf` detects additional coding agents automatically, including GitHub Copilot CLI, Google Antigravity, Kiro, Junie, Goose, Cline, and harnesses setting `AI_AGENT`.
+- `cf auth login` names invalid OAuth scopes on validation errors and starts a new login flow when requested scopes differ from the active login without requiring `--force`.
+- `--dry-run` validates required body input and reads piped secret values before rendering redacted previews, and missing auth profiles report available profiles instead of a generic token error.
+
+## Get started and send feedback
+
+To install `cf`, sign in, and run your first command, refer to the [Cloudflare CLI documentation](/cf/).
+
+To report bugs or share feedback, run `cf feedback send` or [open an issue in the `cf` repository](https://github.com/cloudflare/cf/issues). For every change in each release, refer to the [Cloudflare CLI release notes](https://github.com/cloudflare/cf/blob/main/packages/cli/CHANGELOG.md).
