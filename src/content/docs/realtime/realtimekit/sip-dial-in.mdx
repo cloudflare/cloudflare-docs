@@ -196,7 +196,7 @@ Phone callers join with the reserved `sip_preset` and skip the waiting room. If 
 
 <Steps>
 
-1. **Start a live session.** Join the meeting from a browser or mobile client using the [RealtimeKit quickstart](/realtime/realtimekit/quickstart/) and confirm the meeting has an active [live session](/realtime/realtimekit/concepts/session-lifecycle/). RealtimeKit rejects incoming calls with SIP `480` when no live session exists.
+1. **Start a live session.** Join the meeting from a browser or mobile client using the [RealtimeKit quickstart](/realtime/realtimekit/quickstart/) and confirm the meeting has an active [live session](/realtime/realtimekit/concepts/session-lifecycle/). You can leave your microphone muted while the phone connects. RealtimeKit rejects incoming calls with SIP `480` when no live session exists.
 
 2. **Call your provider's phone number.** Dial the number from a phone. A new audio participant appears in the meeting. RealtimeKit sets the display name from the user part of the SIP caller address, often a phone number, or falls back to `Phone caller`.
 
@@ -212,9 +212,9 @@ Phone callers join with the reserved `sip_preset` and skip the waiting room. If 
 
 Meeting participants hear the phone caller through an audio track, which is a single audio stream published to the meeting.
 
-RealtimeKit sends the phone caller a mix, which is a combined audio stream built from the other participants' audio tracks. The caller hears every audio track from other participants, including muted microphones, so unmuting a microphone needs no mix change. When someone joins or leaves the meeting, RealtimeKit updates the caller's mix about 300 ms later.
+RealtimeKit sends the phone caller a mix, which is a combined audio stream built from the other participants' audio tracks, including other phone callers. The caller hears every audio track from other participants, including muted microphones, so unmuting a microphone needs no mix change. When someone joins or leaves the meeting, RealtimeKit updates the caller's mix about 300 ms later.
 
-If a host mutes another phone caller, RealtimeKit removes that muted caller from the mix because a phone keeps sending audio when muted. RealtimeKit leaves screen-share audio and video out of the mix. The mix holds up to 32 tracks, and unmuted tracks get the slots first.
+If a host mutes another phone caller, RealtimeKit removes that muted caller from the mix because a phone keeps sending audio when muted. RealtimeKit leaves screen-share audio, video, and the caller's own voice out of the mix. The mix holds up to 32 tracks, and unmuted tracks get the slots first.
 
 ## Troubleshoot dial-in
 
@@ -255,4 +255,4 @@ Set `enable_sip` to `false` to remove the meeting's dial-in configuration:
 </TabItem>
 </Tabs>
 
-To disconnect a caller already in the meeting, remove that participant. If you turn dial-in on again later, RealtimeKit creates a new SIP address and new credentials. Update your voice provider before you share the phone number again.
+Removing the meeting's dial-in configuration leaves calls already in progress connected. To disconnect a caller already in the meeting, remove that participant. If you turn dial-in on again later, RealtimeKit creates a new SIP address and new credentials. Update your voice provider before you share the phone number again.

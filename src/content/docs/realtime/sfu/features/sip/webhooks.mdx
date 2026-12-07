@@ -9,7 +9,7 @@ products:
   - realtime
 ---
 
-import { Render, Steps } from "~/components";
+import { Render, Steps, TypeScriptExample } from "~/components";
 
 Use this guide to verify and handle signed Session Initiation Protocol (SIP) call webhooks from Cloudflare. Follow these steps when your backend controls incoming phone calls on Realtime SFU.
 
@@ -19,11 +19,11 @@ For each call event, Cloudflare sends an HTTPS `POST` request to the webhook URL
 
 Cloudflare sends three call event types:
 
-| Event                | What your backend does                                                                                                                            |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `sip.incoming_call`  | Look up the optional `destination`, then send an [accept or reject request](/realtime/sfu/features/sip/api/#control-a-call) while the call rings. |
-| `sip.call_connected` | Mark the call as connected. The SIP provider still needs to acknowledge the SIP answer.                                                           |
-| `sip.call_ended`     | Stop ringing or playback and release the caller's resources. Cloudflare can send this event even if nobody answered the call.                     |
+| Event                | What your backend does                                                                                                                                                                                                  |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `sip.incoming_call`  | Look up the optional `destination`, then send an [accept or reject request](/realtime/sfu/features/sip/api/#control-a-call) while the call rings.                                                                       |
+| `sip.call_connected` | Mark the call connected and start [updating the caller's audio mix](/realtime/sfu/features/sip/api/#change-what-the-caller-hears) if needed. This event can arrive before the SIP provider acknowledges the SIP answer. |
+| `sip.call_ended`     | Stop ringing or playback and release the caller's resources. Cloudflare can send this event even if nobody answered the call.                                                                                           |
 
 Webhook payloads do not include caller ID (`sipFrom`) or dialed address (`sipTo`). To read those fields, call `GET /calls/<CALL_ID>` from your backend.
 
@@ -90,26 +90,36 @@ In production, deduplicate events by `event.id` and read the `/accept` response 
 
 For a Node.js backend, pass the request headers as a Web API `Headers` object, the raw request body as a `Buffer`, and your stored 64-character `SIP_SIGNING_SECRET` string:
 
-```javascript
+<TypeScriptExample>
+
+```ts
 import { createHmac, timingSafeEqual } from "node:crypto";
 
-export function verifySipEvent(headers, rawBody, sipSigningSecret) {
+export function verifySipEvent(
+	headers: Headers,
+	rawBody: Buffer,
+	sipSigningSecret: string,
+): boolean {
 	const id = headers.get("Webhook-Id");
 	const timestamp = headers.get("Webhook-Timestamp");
 	const signature = headers.get("Webhook-Signature");
 	if (
 		!id ||
-		!/^\d+$/.test(timestamp ?? "") ||
-		!/^v1=[0-9a-f]{64}$/.test(signature ?? "")
-	)
+		!timestamp ||
+		!signature ||
+		!/^\d+$/.test(timestamp) ||
+		!/^v1=[0-9a-f]{64}$/.test(signature)
+	) {
 		return false;
+	}
 
 	const seconds = Number(timestamp);
 	if (
 		!Number.isSafeInteger(seconds) ||
 		Math.abs(Date.now() / 1000 - seconds) > 300
-	)
+	) {
 		return false;
+	}
 
 	const expected = createHmac("sha256", sipSigningSecret)
 		.update(`${id}.${timestamp}.`)
@@ -118,6 +128,8 @@ export function verifySipEvent(headers, rawBody, sipSigningSecret) {
 	return timingSafeEqual(expected, Buffer.from(signature.slice(3), "hex"));
 }
 ```
+
+</TypeScriptExample>
 
 ## Delivery retries
 

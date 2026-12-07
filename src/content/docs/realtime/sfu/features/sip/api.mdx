@@ -261,12 +261,12 @@ Ended calls also include `terminatedAtMs` and `terminatedReason`.
 
 `status` has one of four values:
 
-| `status`                     | Meaning for your backend                                                                                                                                                |
-| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `SIP_CALL_STATUS_PENDING`    | The phone is ringing. Send an accept or reject decision within the default 30-second window. The caller can hang up before your backend responds.                       |
-| `SIP_CALL_STATUS_ACCEPTED`   | Cloudflare recorded your accept decision and is setting up the audio path.                                                                                              |
-| `SIP_CALL_STATUS_CONNECTED`  | Cloudflare answered the call. Your SIP provider has up to 32 seconds to acknowledge the SIP answer. A missing acknowledgment can still end the call with `ack_timeout`. |
-| `SIP_CALL_STATUS_TERMINATED` | The call has ended. Have your backend stop ringing and release the caller's resources. Read `terminatedReason` for details such as `caller_bye` or `pending_timeout`.   |
+| `status`                     | Meaning for your backend                                                                                                                                                         |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SIP_CALL_STATUS_PENDING`    | The phone is ringing. Send an accept or reject decision within the default 30-second window. The caller can hang up before your backend responds.                                |
+| `SIP_CALL_STATUS_ACCEPTED`   | Cloudflare accepted the call and is setting up the audio path. Wait for `SIP_CALL_STATUS_CONNECTED` before changing the mix. A call can move directly from pending to connected. |
+| `SIP_CALL_STATUS_CONNECTED`  | Cloudflare answered the call. Your SIP provider has up to 32 seconds to acknowledge the SIP answer. A missing acknowledgment can still end the call with `ack_timeout`.          |
+| `SIP_CALL_STATUS_TERMINATED` | The call has ended. Have your backend stop ringing and release the caller's resources. Read `terminatedReason` for details such as `caller_bye` or `pending_timeout`.            |
 
 ### Accept a call
 
@@ -359,7 +359,7 @@ If an accept, reject, or terminate request times out or returns HTTP `503`, call
 POST /calls/<CALL_ID>/mix
 ```
 
-Replaces the entire audio mix on a connected call, so include every track the caller should keep hearing.
+After `sip.call_connected`, call `POST /calls/<CALL_ID>/mix` to replace the complete audio mix on a connected call while keeping the call connected and keeping `callsIngress` unchanged. Include every track the caller should keep hearing.
 
 | Field              | Type     | Required | Constraints                                                                                                                                                                                           |
 | ------------------ | -------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -391,8 +391,8 @@ Mix update rules:
 - On a timeout or HTTP `503` (`outcome_unknown`), retry with the same `requestId` and `inputs` list.
 - Reusing a `requestId` with different `inputs` returns HTTP `400`.
 - Retrying an update that a newer update replaced returns HTTP `409`.
-- If Cloudflare cannot attach one or more requested tracks to the mixer, it returns HTTP `422` (`mix_attachment_failed`).
-- Cloudflare writes `desiredMixConfig` and `desiredMixRevision` to the call state immediately. A successful HTTP `200` response confirms that Cloudflare applied that revision. To verify audible sound on the phone, check that each selected publisher is sending audio.
+- If Cloudflare cannot attach one or more requested tracks to the mixer, it returns HTTP `422` (`mix_attachment_failed`) and keeps the previous mix playing. Check that the tracks are still published and supported, then send a corrected mix with a new `requestId`.
+- `GET /calls/<CALL_ID>` reports the last requested `desiredMixConfig` and `desiredMixRevision` even if installation failed or is unconfirmed. A `200` response from `POST /calls/<CALL_ID>/mix` confirms installation. To verify audible sound on the phone, check that each selected publisher is sending audio.
 
 ## Error responses
 
@@ -413,7 +413,7 @@ SIP API errors return JSON with `errorCode` and `errorDescription`:
 | `404`       | `not_found`                        | The app, SIP configuration, or call ID does not exist.                                                              |
 | `409`       | `invalid_state`, `conflict`        | Another decision already updated the call, the caller hung up, or a newer mix update replaced this one.             |
 | `413`       | `invalid_params`                   | The JSON request body exceeds the size limit.                                                                       |
-| `422`       | `mix_attachment_failed`            | Cloudflare could not attach one or more requested tracks to the call mixer.                                         |
+| `422`       | `mix_attachment_failed`            | Cloudflare could not attach one or more requested tracks to the call mixer. The previous mix keeps playing.         |
 | `429`       | `sip_config_limit_exceeded`        | The app reached `maxConfigsPerApp` (included in the response). Delete an unused configuration first.                |
 | `503`       | `backend_error`, `outcome_unknown` | The operation outcome is uncertain. Read the call or config state before retrying (or reuse `requestId` on `/mix`). |
 | `504`       | `outcome_unknown`                  | A configuration request timed out and might have succeeded. Call `GET /configs` before retrying.                    |

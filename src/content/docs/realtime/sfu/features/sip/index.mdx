@@ -55,7 +55,7 @@ You need:
 
 - A [Cloudflare account](/fundamentals/account/create-account/).
 - A public HTTPS endpoint on your backend for call webhooks. To host the webhook handler on Cloudflare, deploy the [Worker example](#answer-calls-in-a-worker) below.
-- A SIP provider that supports digest authentication, a challenge-response method that verifies a username and password without sending the password in plain text, and a voice-capable phone number to accept calls from regular phones.
+- A SIP provider that supports Transport Layer Security (TLS) and digest authentication, a challenge-response method that verifies a username and password without sending the password in plain text, and a voice-capable phone number to accept calls from regular phones.
 - (Optional, for two-way audio) An audio track published in the same SFU app along with its publisher `sessionId` and `trackName`. A track is a single audio or video stream published to an SFU session. You can publish from a [browser microphone](/realtime/sfu/get-started/connection-patterns/#publish-audio-or-video) or a server-side [WebSocket audio adapter](/realtime/sfu/features/media-transport-adapters/websocket-adapter/#send-audio-into-the-sfu). To verify call answering and inbound caller audio first, accept with `{}` instead of an initial mix.
 
 ## Create an SFU app
@@ -274,6 +274,12 @@ Store the App ID as `APP_ID` and the App Secret as `APP_SECRET` on your backend,
 5. **Hang up the phone.** End the call from the phone. Cloudflare sends a `sip.call_ended` event to your backend so your app can stop playback in the browser and remove the caller.
 
 </Steps>
+
+## Update the audio mix during a call
+
+When another participant publishes a microphone, your backend can add that track to the connected call with `POST /calls/<CALL_ID>/mix`. Send both the original tracks and the new track, because each update replaces the caller's entire mix.
+
+When someone leaves, send a new mix containing only the remaining tracks. If a participant reconnects with a new `sessionId` or `trackName`, replace the old values. Refer to [Change what the caller hears](/realtime/sfu/features/sip/api/#change-what-the-caller-hears) for the full request format and error handling.
 
 ## Answer calls in a Worker
 
