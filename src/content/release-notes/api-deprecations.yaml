@@ -29,9 +29,10 @@ entries:
       - The list response has the same fields, plus `enabled` for each domain.
       - The attach request requires `enabled`. The legacy route never enabled the domain, so send `enabled: false` to keep that behavior.
       - The attach request requires `zoneId`. The legacy route also accepted `zoneTag`.
+      - The attach response also returns `enabled`, `zoneId`, `minTLS`, and `ciphers`.
       - The remove request and response are unchanged.
 
-      Responses from the legacy routes carry a `Deprecation` header and a `Link` header that points to the replacement endpoint. After June 30, 2027, requests to the legacy `/custom_domains` routes will no longer be supported. Update integrations to use the `/domains/custom` routes before that date to ensure uninterrupted service.
+      Successful responses from the legacy routes carry a `Deprecation` header and a `Link` header (`rel="successor-version"`) that points to the replacement's API documentation. After June 30, 2027, requests to the legacy `/custom_domains` routes will no longer be supported. Update integrations to use the `/domains/custom` routes before that date to ensure uninterrupted service.
 
   - publish_date: "2026-11-05"
     title: "Load Balancing monitors and Health Checks: Legacy TLS cipher suites"

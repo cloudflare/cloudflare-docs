@@ -24,6 +24,6 @@ The replacement attach route also requires `enabled` and `zoneId` in the request
 	}}
 />
 
-Responses from the legacy routes now include a `Deprecation` header and a `Link` header that points to the replacement endpoint.
+Successful responses from the legacy routes now include a `Deprecation` header and a `Link` header (`rel="successor-version"`) that points to the replacement's API documentation.
 
 For the full list of affected endpoints, refer to [API deprecations](/fundamentals/api/reference/deprecations/). To set up a custom domain for a bucket, refer to [Public buckets](/r2/buckets/public-buckets/#custom-domains).
