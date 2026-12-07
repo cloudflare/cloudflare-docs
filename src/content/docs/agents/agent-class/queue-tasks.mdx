@@ -78,15 +78,17 @@ class MyAgent extends Agent {
 
 ### `dequeue()`
 
-Removes a specific task from the queue by ID. This method is synchronous.
+Removes a specific task from the queue by ID. This method is asynchronous and waits for Lifecycle readiness before cancelling the job. `await` the call when subsequent code depends on removal completing.
 
 ```ts
-dequeue(id: string): void
+async dequeue(id: string): Promise<boolean>
 ```
 
 **Parameters:**
 
 - `id` - The ID of the task to remove
+
+**Returns:** A `Promise` that resolves to `true` if a pending task was removed, or `false` if no task matched `id`
 
 **Example:**
 
@@ -94,18 +96,23 @@ dequeue(id: string): void
 
 ```ts
 // Remove a specific task
-agent.dequeue("abc123def");
+const removed = await agent.dequeue("abc123def");
+if (!removed) {
+	console.log("Task was not found in the queue");
+}
 ```
 
 </TypeScriptExample>
 
 ### `dequeueAll()`
 
-Removes all tasks from the queue. This method is synchronous.
+Removes all pending tasks from the queue. This method is asynchronous; `await` the call when subsequent code depends on the queue being cleared.
 
 ```ts
-dequeueAll(): void
+async dequeueAll(): Promise<number>
 ```
+
+**Returns:** A `Promise` that resolves to the number of pending tasks removed (`0` if the queue was empty)
 
 **Example:**
 
@@ -113,22 +120,25 @@ dequeueAll(): void
 
 ```ts
 // Clear the entire queue
-agent.dequeueAll();
+const removedCount = await agent.dequeueAll();
+console.log(`Removed ${removedCount} queued tasks`);
 ```
 
 </TypeScriptExample>
 
 ### `dequeueAllByCallback()`
 
-Removes all tasks that match a specific callback method. This method is synchronous.
+Removes all pending tasks that match a specific callback method. This method is asynchronous; `await` the call when subsequent code depends on removal completing.
 
 ```ts
-dequeueAllByCallback(callback: string): void
+async dequeueAllByCallback(callback: string): Promise<number>
 ```
 
 **Parameters:**
 
 - `callback` - Name of the callback method
+
+**Returns:** A `Promise` that resolves to the number of matching pending tasks removed (`0` if no pending tasks matched)
 
 **Example:**
 
@@ -136,7 +146,8 @@ dequeueAllByCallback(callback: string): void
 
 ```ts
 // Remove all email processing tasks
-agent.dequeueAllByCallback("processEmail");
+const removedCount = await agent.dequeueAllByCallback("processEmail");
+console.log(`Removed ${removedCount} email tasks`);
 ```
 
 </TypeScriptExample>
