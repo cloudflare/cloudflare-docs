@@ -181,7 +181,7 @@ The dashboard handles both grant and share deletion in a single flow.
 1. Delete the federation grant with [`cf zero-trust identity-providers federation-grants delete`](/cloudflare-one/integrations/identity-providers/cli-commands/#cf-zero-trust-identity-providers-federation-grants-delete). Deleting the grant stops the sharing and removes the read-only IdP from recipient accounts.
 
    ```sh
-   cf zero-trust identity-providers federation-grants delete <GRANT_ID> -f
+   cf zero-trust identity-providers federation-grants delete <GRANT_ID>
    ```
 
    To find the grant ID, run `cf zero-trust identity-providers federation-grants list`.
@@ -190,9 +190,11 @@ The dashboard handles both grant and share deletion in a single flow.
 
    ```sh
    cf resource-sharing list --kind sent --resource-types idp-federation-grant
-   cf resource-sharing delete <SHARE_ID> -f
+   cf resource-sharing delete <SHARE_ID>
    ```
 </Steps>
+
+Both `delete` commands ask you to confirm. Add `-f` to skip the prompt.
 
 </TabItem> <TabItem label="API">
 
