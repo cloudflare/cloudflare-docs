@@ -237,7 +237,7 @@ If some Pageview-based events were not sent due to a lack of consent, they can b
 
 ### Restricting consent checks based on location
 
-You can combine multiple features of Zaraz to effectively disable Consent Management for some visitors. For example, if you would like to use it only for visitors from the European Economic Area (EEA), the United Kingdom, and Switzerland, you can disable the automatic showing of the consent modal and add a Custom HTML tool with the following script:
+You can configure Zaraz to prompt for consent based on location. To prompt visitors from the European Economic Area (EEA), the United Kingdom, and Switzerland, turn off automatic display of the consent modal and add a Custom HTML tool with the following script:
 
 ```html
 <script>
@@ -279,4 +279,6 @@ if (window.zaraz?.consent?.APIReady) {
 
 If you customized the cookie name for the Consent Manager, use that customized name instead of `cf_consent` in the snippet.
 
-By allowing this Custom HTML tool to run without consent requirements, the consent modal appears to visitors in the EEA, the United Kingdom, and Switzerland. Consent is granted automatically for all other visitors. The `{{ system.device.location.isEUCountry }}` property returns `1` for visitors in the European Union (EU) and `0` for all other visitors. The script also checks `{{ system.device.location.country }}` for Iceland (`IS`), Liechtenstein (`LI`), and Norway (`NO`), which are in the EEA but not in the EU, as well as the United Kingdom (`GB`) and Switzerland (`CH`). If Zaraz cannot determine the visitor's location, returns `XX` or `T1` (Tor), or returns an unexpected value for either property, the script shows the consent modal as a safe fallback.
+Allow this Custom HTML tool to run without consent requirements. For visitors without a consent cookie, the script shows the consent modal in the EEA, the United Kingdom, and Switzerland. For other known locations, the script grants consent automatically.
+
+The `{{ system.device.location.isEUCountry }}` property returns `1` for visitors in the European Union (EU) and `0` for all other visitors. The script also checks `{{ system.device.location.country }}` for Iceland (`IS`), Liechtenstein (`LI`), and Norway (`NO`), which are in the EEA but not in the EU, as well as the United Kingdom (`GB`) and Switzerland (`CH`). The modal also appears if the country code is `XX` (unknown) or `T1` (Tor), or if either location property has an unexpected value.

@@ -64,25 +64,32 @@ If you have a `Cache-Control` header set to `public, no-transform`, Cloudflare p
 
 ## Set up RUM with Zaraz
 
-You can add RUM as a managed component in Cloudflare Zaraz. Measurement still runs in the visitor's browser.
+To add RUM as a managed component in Cloudflare Zaraz, your site must be [proxied through Cloudflare](/dns/proxy-status/). Measurement still runs in the visitor's browser.
 
 <Steps>
 1. In the Cloudflare dashboard, go to the **Tag Setup** page.
 
    <DashButton url="/?to=/:account/tag-management/zaraz" />
 
-2. Select **Third-party tools** > **Add new tool**.
-3. Select **Cloudflare Real User Monitoring** and select **Continue**.
-4. Review the current RUM configuration and any warnings. Zaraz turns on RUM with manual setup if RUM is not set up or turned off. If RUM already uses automatic injection or excludes [EEA/GB/CH](/speed/observatory/rum-beacon/#rum-excluding-eeagbch) visitors, Zaraz changes it to manual setup.
-5. (Optional) Assign the component to a purpose in [Zaraz consent management](/zaraz/consent-management/).
-6. Select **Save**, then publish the Zaraz configuration.
+2. In **History**, turn on [Preview & Publish Workflow](/zaraz/history/preview-mode/).
+3. Return to **Tag Setup** and select **Third-party tools** > **Add new tool**.
+4. Select **Cloudflare Real User Monitoring** and select **Continue**.
+5. Select **Save** to save the tool as a draft. If the zone has no Web Analytics site, saving creates one with **Enable with JS Snippet installation**. Existing site settings stay unchanged.
+6. (Optional) Assign the component to a purpose in [Zaraz consent management](/zaraz/consent-management/).
+7. When you are ready to publish, check how your site currently loads RUM:
+
+   - If your current setting is **Enable**, **Enable, excluding visitor data in the EU (EEA, GB, CH)**, or **Disable**, go to **Web Analytics** > **Manage site**. Select **Enable with JS Snippet installation**, then select **Update**.
+   - If your site already loads the beacon from a manual snippet, Cloudflare Pages, or a tag manager, remove or disable that loader. If you use a Zaraz Custom HTML tool for RUM, disable it in the same draft.
+   - If you created the site in step 5, you do not need to change its Web Analytics settings.
+
+8. In Zaraz, review the pending changes and select **Publish** to load the beacon according to your consent settings.
 </Steps>
 
-:::caution
-If you already set up RUM with manual injection, remove the existing beacon snippet from your site before you publish the Zaraz configuration.
+:::note
+To configure location-based consent checks in Zaraz CMP, refer to [Restricting consent checks based on location](/zaraz/consent-management/api/#restricting-consent-checks-based-on-location).
 :::
 
-To configure location-based consent checks in Zaraz CMP, refer to [Restricting consent checks based on location](/zaraz/consent-management/api/#restricting-consent-checks-based-on-location).
+To switch from Zaraz to **Enable** or **Enable, excluding visitor data in the EU (EEA, GB, CH)**, follow the [Web Analytics switch-back steps](/zaraz/faq/#how-do-i-switch-rum-from-zaraz-back-to-web-analytics).
 
 ---
 

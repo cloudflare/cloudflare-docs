@@ -10,13 +10,15 @@ sidebar:
   order: 4
 ---
 
-The Real User Monitoring (RUM) beacon is a JavaScript snippet that runs when a Cloudflare customer enables RUM through [Web Analytics](/web-analytics/) or [Observatory](/speed/observatory/). This script runs in users' browsers when they visit the customer's site, and its purpose is to collect performance-related data, for example, page load time, and send it to Cloudflare's systems for processing. This [data](/web-analytics/data-metrics/) is then presented to the customer, providing valuable insights into the website's performance and usage.
+The RUM beacon is a JavaScript snippet that runs when a Cloudflare customer enables RUM through [Web Analytics](/web-analytics/) or [Observatory](/speed/observatory/). This script runs in users' browsers when they visit the customer's site, and its purpose is to collect performance-related data, for example, page load time, and send it to Cloudflare's systems for processing. This [data](/web-analytics/data-metrics/) is then presented to the customer, providing valuable insights into the website's performance and usage.
 
-The RUM beacon script can be added to a webpage in three ways:
+The RUM beacon script can be enabled into a webpage in two ways:
 
 - **One-click setup**: For [sites proxied through Cloudflare](/web-analytics/get-started/#sites-proxied-through-cloudflare) that have Web Analytics enabled, the snippet can be _automatically_ injected into pages as the HTML response passes through Cloudflare's edge network to the browser by simply enabling the automatic injection option.
+
 - **Manual setup**: Websites can _manually_ add the script by embedding a code snippet into their pages. Refer to the [Sites not proxied through Cloudflare section](/web-analytics/get-started/#sites-not-proxied-through-cloudflare), for more information about how to manually insert the snippet into your HTML.
-- **Zaraz setup**: You can add RUM from the Cloudflare Zaraz tool catalog. Zaraz can delay loading it until the visitor grants consent. Refer to [Set up RUM with Zaraz](/web-analytics/get-started/#set-up-rum-with-zaraz).
+
+You can use Zaraz to load the beacon by adding RUM from the tool catalog. To wait for visitor consent before loading the beacon, configure Zaraz consent management. Refer to [Set up RUM with Zaraz](/web-analytics/get-started/#set-up-rum-with-zaraz).
 
 ## Data collection
 

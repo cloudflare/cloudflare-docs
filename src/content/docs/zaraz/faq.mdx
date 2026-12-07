@@ -150,9 +150,11 @@ The Conversion ID is the first part of `send_to` parameter, without the `AW-`. I
 
 ### Real User Monitoring
 
-#### Why is RUM not collecting data after I add it to Zaraz?
+#### How do I switch RUM from Zaraz back to Web Analytics?
 
-If you assigned a [consent purpose](/zaraz/consent-management/) to the Real User Monitoring (RUM) component, the beacon does not load while consent is pending or denied. Verify the consent purpose and the visitor's stored consent choice. If you did not assign a purpose, the component loads the beacon without waiting for consent.
+First, [disable the Cloudflare Real User Monitoring tool in Zaraz](/zaraz/custom-actions/edit-tools-and-actions/#enable-or-disable-a-tool). If you use [Preview & Publish Workflow](/zaraz/history/preview-mode/), select **Publish** to make that change live before switching modes in Web Analytics. This prevents both loaders from running at the same time.
+
+In **Web Analytics** > **Manage site**, select **Enable** or **Enable, excluding visitor data in the EU (EEA, GB, CH)**, then select **Update**. Web Analytics injects the beacon independently of Zaraz consent settings.
 
 ### Custom HTML
 
