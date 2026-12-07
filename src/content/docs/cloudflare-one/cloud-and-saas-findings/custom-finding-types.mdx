@@ -205,7 +205,7 @@ When you create a custom finding type with the API or Terraform, you provide the
 
 </TabItem> <TabItem label="Cloudflare CLI (cf)">
 
-Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **CASB Write** permission.
+Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Cloudflare CASB Write** permission.
 
 <Steps>
 1. Find the asset vendor and asset class to evaluate:
@@ -480,7 +480,7 @@ To change the provider, asset class, or Rego expression, [duplicate the finding 
 
 </TabItem> <TabItem label="Cloudflare CLI (cf)">
 
-Run [`cf zero-trust casb finding-types update`](/cloudflare-one/cloud-and-saas-findings/cli-commands/#cf-zero-trust-casb-finding-types-update). `--applies-to-all-integrations` is required. You can also update `--name`, `--description`, `--severity`, and `--integration-ids`:
+Run [`cf zero-trust casb finding-types update`](/cloudflare-one/cloud-and-saas-findings/cli-commands/#cf-zero-trust-casb-finding-types-update). `update` replaces the finding type, so pass every value you want to keep. `--applies-to-all-integrations` is required, and omitted values such as `--description` are cleared:
 
 ```sh
 cf zero-trust casb finding-types update <FINDING_TYPE_ID> \

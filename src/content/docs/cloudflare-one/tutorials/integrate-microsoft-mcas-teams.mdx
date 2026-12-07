@@ -87,10 +87,10 @@ curl -v "https://<MCAS API URL>/api/discovery_block_scripts/?format=120&type=all
 Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Zero Trust Write** permission.
 
 <Steps>
-1. Convert the MCAS output file to a JSON array of list items, for example with `jq`:
+1. Convert the MCAS output file from step 4 to a JSON array of list items, for example with `jq`:
 
    ```sh
-   jq -R '{value: .}' mcas.txt | jq -s . > mcas.json
+   jq -R -s 'split("\n") | map(select(length > 0) | {value: .})' mcas.csv > mcas.json
    ```
 
 2. Create the list with [`cf zero-trust gateway lists create`](/cloudflare-one/traffic-controls/cli-commands/#cf-zero-trust-gateway-lists-create):

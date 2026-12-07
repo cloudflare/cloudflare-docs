@@ -40,7 +40,7 @@ To view details about the posture findings that CASB found:
 </TabItem>
 <TabItem label="Cloudflare CLI (cf)">
 
-Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **CASB Read** permission.
+Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Cloudflare CASB Read** permission.
 
 <Steps>
 1. List your posture findings with [`cf zero-trust casb findings list`](/cloudflare-one/cloud-and-saas-findings/cli-commands/#cf-zero-trust-casb-findings-list):
@@ -114,7 +114,7 @@ To view details about the content findings that CASB found:
 </TabItem>
 <TabItem label="Cloudflare CLI (cf)">
 
-Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **CASB Read** permission.
+Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Cloudflare CASB Read** permission.
 
 List your content findings with [`cf zero-trust casb content list`](/cloudflare-one/cloud-and-saas-findings/cli-commands/#cf-zero-trust-casb-content-list):
 
@@ -177,6 +177,8 @@ The finding's status will change from **Active** to **Ignored**. CASB will conti
 </TabItem>
 <TabItem label="Cloudflare CLI (cf)">
 
+This requires an API token with **Cloudflare CASB Write** permission.
+
 <Steps>
 1. Find the `id` of the finding with `cf zero-trust casb findings list --ignored false`.
 
@@ -210,6 +212,8 @@ The instance will be moved from **Active** to **Hidden** within the finding. If 
 
 </TabItem>
 <TabItem label="Cloudflare CLI (cf)">
+
+This requires an API token with **Cloudflare CASB Write** permission.
 
 <Steps>
 1. Find the `id` of the instance:
@@ -251,6 +255,8 @@ CASB webhooks currently support posture finding instances only.
 
 </TabItem>
 <TabItem label="Cloudflare CLI (cf)">
+
+This requires an API token with **Cloudflare CASB Write** permission.
 
 <Steps>
 1. Find the `id` of the instance with `cf zero-trust casb findings instances list --finding-id <FINDING_ID>`, and the `id` of each webhook with `cf zero-trust casb webhooks list`.
@@ -305,6 +311,8 @@ To remediate a finding instance:
 
 </TabItem>
 <TabItem label="Cloudflare CLI (cf)">
+
+This requires an API token with **Cloudflare CASB Write** permission.
 
 <Steps>
 1. Find the `id` of the instance with `cf zero-trust casb findings instances list --finding-id <FINDING_ID>`.
