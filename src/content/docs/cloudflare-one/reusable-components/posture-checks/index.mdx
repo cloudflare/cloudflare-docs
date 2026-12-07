@@ -16,7 +16,9 @@ With Cloudflare Zero Trust, you can configure Zero Trust policies that rely on a
 
 ## Device attributes in Gateway
 
-To target devices by OS, hostname, serial number, physical-device ID, hardware, or client version, use [Gateway device attribute selectors](/cloudflare-one/traffic-controls/device-attributes/) directly. You do not need to create a posture check for those attributes. Use posture checks for health requirements such as disk encryption, running processes, and endpoint security provider results.
+To target devices by OS, hostname, serial number, physical-device ID, hardware, client version, or tags, use [Gateway device attribute selectors](/cloudflare-one/traffic-controls/device-attributes/) directly. You do not need to create a posture check for those attributes. Use posture checks for health requirements such as disk encryption, running processes, and endpoint security provider results.
+
+Device attributes and tags support DNS policies. The Passed Device Posture Checks selector supports network, HTTP, and egress policies. For a comparison, refer to the [policy support matrix](/cloudflare-one/traffic-controls/device-attributes/#policy-support).
 
 The following setup applies to posture checks used in Access and Gateway.
 

@@ -13,7 +13,23 @@ import { APIRequest, Render, Steps } from "~/components";
 
 Device attribute selectors let you target devices directly in Gateway policies. For example, apply a rule to Windows devices, a hostname, a list of serial numbers, or a group of tagged devices without creating a device posture check.
 
-These selectors are available in [DNS](/cloudflare-one/traffic-controls/dns-policies/), [network](/cloudflare-one/traffic-controls/network-policies/), [HTTP](/cloudflare-one/traffic-controls/http-policies/), [resolver](/cloudflare-one/traffic-controls/resolver-policies/), and [egress](/cloudflare-one/traffic-controls/egress-policies/) policies. Egress policies require an Enterprise plan.
+## Policy support
+
+The policy builder supports the following selectors by policy type:
+
+| Selector                                       | [DNS](/cloudflare-one/traffic-controls/dns-policies/) | [Network](/cloudflare-one/traffic-controls/network-policies/) | [HTTP](/cloudflare-one/traffic-controls/http-policies/) | [Resolver](/cloudflare-one/traffic-controls/resolver-policies/) | [Egress](/cloudflare-one/traffic-controls/egress-policies/) |
+| ---------------------------------------------- | ----------------------------------------------------- | ------------------------------------------------------------- | ------------------------------------------------------- | --------------------------------------------------------------- | ----------------------------------------------------------- |
+| Device OS, including version conditions        | Yes                                                   | Yes                                                           | Yes                                                     | Yes                                                             | Yes                                                         |
+| Device Name                                    | Yes                                                   | Yes                                                           | Yes                                                     | Yes                                                             | Yes                                                         |
+| Device Serial Number, including reusable lists | Yes                                                   | Yes                                                           | Yes                                                     | Yes                                                             | Yes                                                         |
+| Device ID                                      | Yes                                                   | Yes                                                           | Yes                                                     | Yes                                                             | Yes                                                         |
+| Device Manufacturer                            | Yes                                                   | Yes                                                           | Yes                                                     | Yes                                                             | Yes                                                         |
+| Device Model                                   | Yes                                                   | Yes                                                           | Yes                                                     | Yes                                                             | Yes                                                         |
+| Device Client Version                          | Yes                                                   | Yes                                                           | Yes                                                     | Yes                                                             | Yes                                                         |
+| Device Tag                                     | Yes                                                   | Yes                                                           | Yes                                                     | Yes                                                             | Yes                                                         |
+| Passed Device Posture Checks                   | No                                                    | Yes                                                           | Yes                                                     | No                                                              | Yes                                                         |
+
+Egress policies require an Enterprise plan. For DNS policies, Gateway must associate the query with the enrolled device. Configuring a shared DNS location alone does not identify individual devices.
 
 ## Requirements
 

@@ -114,12 +114,14 @@ Gateway policies can go beyond network attributes (domains, IPs, ports) and inco
 When users connect through the [Cloudflare One Client](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/), Gateway can evaluate:
 
 - **User identity** – Email address, group membership, and authentication method from your [identity provider](/cloudflare-one/integrations/identity-providers/) (for example, Okta, Microsoft Entra ID, or Google Workspace).
-- **Device attributes** - OS, hostname, serial number, physical-device ID, manufacturer, model, and client version. Use [device attribute selectors](/cloudflare-one/traffic-controls/device-attributes/) directly without creating a posture check.
+- **Device attributes** - OS, hostname, serial number, physical-device ID, manufacturer, model, client version, and assigned tags. Use [device attribute selectors](/cloudflare-one/traffic-controls/device-attributes/) directly without creating a posture check, including in DNS policies.
 - **Device posture** - Health signals such as disk encryption, firewall status, and running processes. For available checks, refer to [Device posture](/cloudflare-one/reusable-components/posture-checks/).
 
 These signals can be combined with traffic selectors to create context-aware policies. For example, you can create an HTTP policy that allows access to a sensitive SaaS application only when the user belongs to a specific group **and** the device has disk encryption turned on.
 
 For details on building policies with identity selectors, refer to [Identity-based policies](/cloudflare-one/traffic-controls/identity-selectors/).
+
+For device selectors available in each policy type, refer to the [policy support matrix](/cloudflare-one/traffic-controls/device-attributes/#policy-support).
 
 :::note
 When creating or editing policies, it may take up to 60 seconds for that policy to be updated across all of Cloudflare's data centers.
