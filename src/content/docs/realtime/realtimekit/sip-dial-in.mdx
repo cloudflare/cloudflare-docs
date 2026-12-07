@@ -22,10 +22,13 @@ Use this guide to connect incoming phone calls to a live RealtimeKit meeting on 
 
 Your voice provider routes a phone number to the meeting's SIP address, and RealtimeKit adds the caller as an audio participant. If you build custom WebRTC apps directly on Realtime SFU, use [Receive SIP calls](/realtime/sfu/features/sip/).
 
-## Before you start
+## Prerequisites
+
+You need:
 
 - A [Cloudflare account](/fundamentals/account/create-account/).
-- Call the RealtimeKit meeting API from your backend. Meeting responses can contain the SIP password, so keep them out of browser clients and logs.
+- A backend service to call the RealtimeKit meeting API. Meeting responses can contain the SIP password, so keep them out of browser clients and logs.
+- A voice provider that supports digest authentication, a challenge-response method that verifies a username and password without sending the password in plain text, and a voice-capable phone number.
 
 ## Create a RealtimeKit app
 
@@ -178,7 +181,7 @@ Both operations return the meeting `id` and a `data.sip` object (trimmed to show
 
 1. Save `data.id` and the three values inside `data.sip` from the response: `sip_uri` (the SIP address to dial), `username` (the SIP digest authentication username), and `password` (the SIP digest authentication password).
 
-   Digest authentication is a challenge-response method that lets your voice provider verify credentials without sending the password in plain text. Your backend can read these credentials again later with the [Get a meeting](/api/resources/realtime_kit/subresources/meetings/methods/get/) endpoint. When dial-in is off, `data.sip` is `null`.
+   Your backend can read these credentials again later with the [Get a meeting](/api/resources/realtime_kit/subresources/meetings/methods/get/) endpoint. When dial-in is off, `data.sip` is `null`.
 
 2. Configure your voice provider to route a voice-capable phone number to `sip_uri` and authenticate with `username` and `password`.
 

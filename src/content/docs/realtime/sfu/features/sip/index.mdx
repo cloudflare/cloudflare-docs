@@ -46,12 +46,14 @@ Use this guide to connect incoming phone calls to Cloudflare's global network wi
 
 If you use RealtimeKit meetings, follow [Add phone dial-in to a meeting](/realtime/realtimekit/sip-dial-in/). RealtimeKit answers the call and mixes meeting audio for you.
 
-## Before you start
+## Prerequisites
+
+You need:
 
 - A [Cloudflare account](/fundamentals/account/create-account/).
 - A public HTTPS endpoint on your backend for call webhooks. To host the webhook handler on Cloudflare, deploy the [Worker example](#answer-calls-in-a-worker) below.
 - A SIP provider that supports digest authentication, a challenge-response method that verifies a username and password without sending the password in plain text, and a voice-capable phone number to accept calls from regular phones.
-- To test two-way audio, an audio track published in the same SFU app along with its publisher `sessionId` and `trackName`. A track is a single audio or video stream published to an SFU session. You can publish from a [browser microphone](/realtime/sfu/get-started/connection-patterns/#publish-audio-or-video) or a server-side [WebSocket audio adapter](/realtime/sfu/features/media-transport-adapters/websocket-adapter/#send-audio-into-the-sfu). To verify call answering and inbound caller audio first, accept with `{}` instead of an initial mix.
+- (Optional, for two-way audio) An audio track published in the same SFU app along with its publisher `sessionId` and `trackName`. A track is a single audio or video stream published to an SFU session. You can publish from a [browser microphone](/realtime/sfu/get-started/connection-patterns/#publish-audio-or-video) or a server-side [WebSocket audio adapter](/realtime/sfu/features/media-transport-adapters/websocket-adapter/#send-audio-into-the-sfu). To verify call answering and inbound caller audio first, accept with `{}` instead of an initial mix.
 
 ## Create an SFU app
 
