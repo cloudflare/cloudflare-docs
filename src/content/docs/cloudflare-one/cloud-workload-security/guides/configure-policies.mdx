@@ -226,19 +226,25 @@ The policy filter still applies within the policy set's workload scope. A worklo
    cf zero-trust cws deployments get <DEPLOYMENT_ID>
    ```
 
-2. Update the deployment with the same `name`, `basic_auth_credential_ids`, `domain_acl_id`, `on_error_action`, and `rego_raise_error` values, and list every policy set to attach in `--policy-set-ids`:
+2. Update the deployment with its current values from step 1, and list every policy set to attach in `--policy-set-ids`:
 
    ```sh
    cf zero-trust cws deployments update <DEPLOYMENT_ID> \
-     --name "cws-r2-test" \
+     --name "<NAME>" \
+     --description "<DESCRIPTION>" \
      --policy-set-ids <EXISTING_POLICY_SET_ID> <POLICY_SET_ID> \
-     --default-mode ALLOW \
-     --basic-auth-credential-ids
+     --default-mode <DEFAULT_MODE> \
+     --basic-auth-credential-ids <CREDENTIAL_ID> \
+     --domain-acl-id <DOMAIN_ACL_ID> \
+     --on-error-action <ON_ERROR_ACTION> \
+     --rego-raise-error <REGO_RAISE_ERROR> \
+     --tags '{"<KEY>":"<VALUE>"}'
    ```
 
    - `--default-mode`: **Default mode**. `ALLOW` permits requests outside every policy's request scope. `BLOCK` blocks them.
    - `--basic-auth-credential-ids`: Required. List the IDs of the Basic Auth credentials to keep, or pass the option without a value for none.
-   - `--domain-acl-id`: (Optional) The domain ACL to keep attached.
+   - `--domain-acl-id`, `--description`, and `--tags`: Omit only if the deployment does not have them. Omitted values are cleared.
+   - `--on-error-action` and `--rego-raise-error`: If you omit them, they reset to `BLOCK` and `true`.
 
 3. Allow a configuration refresh interval before testing through the proxy.
 </Steps>

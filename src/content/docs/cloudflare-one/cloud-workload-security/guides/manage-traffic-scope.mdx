@@ -88,18 +88,22 @@ Use `example.com` for an exact domain match. Use `.example.com` to match the par
    cf zero-trust cws deployments get <DEPLOYMENT_ID>
    ```
 
-2. Update the deployment with the same `name`, `policy_set_ids`, `default_mode`, `basic_auth_credential_ids`, `on_error_action`, and `rego_raise_error` values, and set `--domain-acl-id`:
+2. Update the deployment with its current values from step 1, and set `--domain-acl-id`:
 
    ```sh
    cf zero-trust cws deployments update <DEPLOYMENT_ID> \
-     --name "cws-r2-test" \
+     --name "<NAME>" \
+     --description "<DESCRIPTION>" \
      --policy-set-ids <POLICY_SET_ID> \
-     --default-mode ALLOW \
-     --basic-auth-credential-ids \
-     --domain-acl-id <DOMAIN_ACL_ID>
+     --default-mode <DEFAULT_MODE> \
+     --basic-auth-credential-ids <CREDENTIAL_ID> \
+     --domain-acl-id <DOMAIN_ACL_ID> \
+     --on-error-action <ON_ERROR_ACTION> \
+     --rego-raise-error <REGO_RAISE_ERROR> \
+     --tags '{"<KEY>":"<VALUE>"}'
    ```
 
-   To detach the domain ACL, omit `--domain-acl-id`.
+   Omitted `--description` and `--tags` values are cleared, and omitted `--on-error-action` and `--rego-raise-error` values reset to `BLOCK` and `true`. To detach the domain ACL, omit `--domain-acl-id`.
 
 3. After the proxy refreshes its configuration, test an allowed destination and a blocked destination through it.
 </Steps>
