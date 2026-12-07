@@ -104,8 +104,13 @@ sudo systemctl restart cloudflared.service
    <DashButton url="/?to=/:account/tunnels" />
 
 2. Select your tunnel to open its detail page.
-3. On the **Overview** tab, copy the Docker installation command. The copied command will contain your token.
-4. Paste this command into a terminal window.
+3. On the **Overview** tab, select **Add a replica**.
+4. Select **Docker**, then copy the command under **Run tunnel with Docker**. The copied command will contain your token.
+5. Paste this command into a terminal window and add `--pull always` after `docker run`, so that Docker downloads the latest `cloudflared` image instead of reusing a cached one. For example:
+
+   ```sh
+   docker run --pull always cloudflare/cloudflared:latest tunnel --no-autoupdate run --token <TOKEN>
+   ```
 
 This command creates a new container from the latest `cloudflared` image. You can now delete the old container.
 
