@@ -85,14 +85,14 @@ Job IDs share one table. Each owner can only read, replace, or cancel its own jo
 
 `lifecycle.jobs` is a `LifecycleJobs` object. A capability's `this.lifecycle.jobs` has the same methods, scoped to that capability:
 
-| Method                 | Returns                      | Description                                                         |
-| ---------------------- | ---------------------------- | ------------------------------------------------------------------- |
-| `push(options)`        | `Promise<LifecycleJob>`      | Push or replace one job.                                            |
-| `cancel(id)`           | `Promise<boolean>`           | Delete one job. Resolves to `false` when no job matched.            |
-| `reschedule(id, time)` | `Promise<boolean>`           | Change one job's due time. Resolves to `false` when no job matched. |
-| `get(id)`              | `LifecycleJob \\| undefined` | Read one job.                                                       |
-| `list()`               | `LifecycleJob[]`             | List the owner's jobs, ordered by due time.                         |
-| `rearm()`              | `Promise<void>`              | Set the alarm again from the queue without changing it.             |
+| Method                 | Returns                     | Description                                                         |
+| ---------------------- | --------------------------- | ------------------------------------------------------------------- |
+| `push(options)`        | `Promise<LifecycleJob>`     | Push or replace one job.                                            |
+| `cancel(id)`           | `Promise<boolean>`          | Delete one job. Resolves to `false` when no job matched.            |
+| `reschedule(id, time)` | `Promise<boolean>`          | Change one job's due time. Resolves to `false` when no job matched. |
+| `get(id)`              | `LifecycleJob \| undefined` | Read one job.                                                       |
+| `list()`               | `LifecycleJob[]`            | List the owner's jobs, ordered by due time.                         |
+| `rearm()`              | `Promise<void>`             | Set the alarm again from the queue without changing it.             |
 
 Every change to the queue sets the alarm again, so you rarely call `rearm()`. Use it to recover a lost alarm for jobs that already exist. For example, `Scheduler` calls it after an idempotent `set()` finds an existing schedule and pushes nothing.
 
@@ -100,18 +100,18 @@ Every change to the queue sets the alarm again, so you rarely call `rearm()`. Us
 
 `onJob()` receives the job as `context.job`:
 
-| Field          | Type                         | Description                                                      |
-| -------------- | ---------------------------- | ---------------------------------------------------------------- |
-| `id`           | `string`                     | Job ID. Stays the same across reschedules.                       |
-| `capability`   | `string`                     | Owning capability ID, or `"host"` for host jobs.                 |
-| `fn`           | `string`                     | Function name.                                                   |
-| `time`         | `number`                     | Due time in Unix milliseconds.                                   |
-| `payload`      | `unknown`                    | Payload after a JSON round trip.                                 |
-| `retry`        | `RetryOptions \\| undefined` | Retry policy given at push time.                                 |
-| `singleflight` | `boolean`                    | Whether the job skips while a previous run is in progress.       |
-| `exclusive`    | `boolean`                    | Whether the alarm is set for this job alone while it is pending. |
-| `recoveryLoop` | `boolean`                    | Whether the memory-limit breaker governs the job.                |
-| `createdAt`    | `number`                     | Creation time in Unix seconds.                                   |
+| Field          | Type                        | Description                                                      |
+| -------------- | --------------------------- | ---------------------------------------------------------------- |
+| `id`           | `string`                    | Job ID. Stays the same across reschedules.                       |
+| `capability`   | `string`                    | Owning capability ID, or `"host"` for host jobs.                 |
+| `fn`           | `string`                    | Function name.                                                   |
+| `time`         | `number`                    | Due time in Unix milliseconds.                                   |
+| `payload`      | `unknown`                   | Payload after a JSON round trip.                                 |
+| `retry`        | `RetryOptions \| undefined` | Retry policy given at push time.                                 |
+| `singleflight` | `boolean`                   | Whether the job skips while a previous run is in progress.       |
+| `exclusive`    | `boolean`                   | Whether the alarm is set for this job alone while it is pending. |
+| `recoveryLoop` | `boolean`                   | Whether the memory-limit breaker governs the job.                |
+| `createdAt`    | `number`                    | Creation time in Unix seconds.                                   |
 
 `context.attempt` counts from `1` and includes earlier attempts that ended with the isolate, across alarms. For more information, refer to [Retries and failures](#retries-and-failures).
 
@@ -262,12 +262,12 @@ export class MyAgent extends DurableObject<Env> {
 
 Both hooks run after the Lifecycle has already delayed or deleted the jobs, just before the isolate resets. Keep their writes small. `MemoryLimitContext` has these fields:
 
-| Field                    | Type                                        | Description                                                        |
-| ------------------------ | ------------------------------------------- | ------------------------------------------------------------------ |
-| `sealed`                 | `boolean`                                   | Whether this reset reached the limit and deleted the recovery jobs |
-| `nextTime`               | `number \\| undefined`                      | When the delayed jobs run again, for a reset below the limit       |
-| `executing`              | `LifecycleJob \\| undefined`                | The job that was running, if the reset happened during a job       |
-| `purgedRecoveryLoopJobs` | `ReadonlyArray<LifecycleJob> \\| undefined` | The `recoveryLoop` jobs deleted when this reset sealed             |
+| Field                    | Type                                       | Description                                                        |
+| ------------------------ | ------------------------------------------ | ------------------------------------------------------------------ |
+| `sealed`                 | `boolean`                                  | Whether this reset reached the limit and deleted the recovery jobs |
+| `nextTime`               | `number \| undefined`                      | When the delayed jobs run again, for a reset below the limit       |
+| `executing`              | `LifecycleJob \| undefined`                | The job that was running, if the reset happened during a job       |
+| `purgedRecoveryLoopJobs` | `ReadonlyArray<LifecycleJob> \| undefined` | The `recoveryLoop` jobs deleted when this reset sealed             |
 
 ## Events
 
