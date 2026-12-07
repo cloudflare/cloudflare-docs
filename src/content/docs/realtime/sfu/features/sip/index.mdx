@@ -22,7 +22,7 @@ import {
 } from "~/components";
 import RealtimeSequenceDiagram from "~/components/realtime/sfu/RealtimeSequenceDiagram.astro";
 
-Connect incoming phone calls to WebRTC clients on Realtime SFU with Session Initiation Protocol (SIP), the protocol phone providers use to start and end calls. Realtime SFU accepts SIP natively over Cloudflare's global [Anycast](https://www.cloudflare.com/learning/cdn/glossary/anycast-network/) network, so you bring a SIP provider and skip regional SIP servers.
+Connect incoming phone calls to WebRTC clients on Realtime SFU with Session Initiation Protocol (SIP), the protocol phone providers use to start and end calls. Realtime SFU accepts SIP connections natively over Cloudflare's global [Anycast](https://www.cloudflare.com/learning/cdn/glossary/anycast-network/) network, so you do not have to deploy regional SIP servers or choose a region.
 
 <RealtimeSequenceDiagram
 	ariaLabel="The SIP provider calls Realtime SFU. Realtime SFU sends an incoming call webhook to your backend. Your backend accepts the call with selected audio tracks, and Realtime SFU returns the caller's audio track."
