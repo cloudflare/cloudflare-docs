@@ -45,6 +45,8 @@ Note that when you use Cloudflare Pages, the static assets that you upload as pa
 
 If a custom caching rule serves stale content after a deployment, remove or narrow the rule, then [purge the affected URLs](/cache/how-to/purge-cache/purge-by-single-file/) in your custom domain's zone. Purging alone does not prevent stale content after future deployments. You can also [purge everything](/cache/how-to/purge-cache/purge-everything/) if you need to clear all cached content in that zone.
 
+Purging your zone's cache does not remove [retained assets](#asset-retention) kept by Pages. If a file you removed from your project is still served from your custom domain, refer to [Asset retention](#asset-retention).
+
 :::
 
 ### Behavior
@@ -57,7 +59,28 @@ Pages will also serve Gzip and Brotli responses whenever possible.
 
 ## Asset retention
 
-We will insert assets into the cache on a per-data center basis. Assets have a time-to-live (TTL) of one week but can also disappear at any time. If you do a new deploy, the assets could exist in that data center up to one week.
+Pages keeps a copy of each asset it serves in a cache in each data center, so pages that visitors already have open keep working after you deploy. Assets have a time-to-live (TTL) of one week but can also disappear at any time. After a new deployment, assets from earlier deployments can remain in that data center for up to one week.
+
+When a path is not in your current deployment, Pages can serve the retained copy instead of a `404` or your [SPA fallback](#single-page-application-spa-rendering). This applies to every path in your project, including files you removed on purpose.
+
+- A file you removed can keep returning its old content, from a given data center, for up to seven days after the deployment that removed it. A retained copy is renewed only while the file exists in a live deployment, so after removal it expires on its own.
+- Responses served from a retained copy can have a `Cache-Control: public, s-maxage=604800` header and an `Age` header that keeps increasing.
+- Because copies are kept per data center, the same URL can return the old content in one location and a `404` in another.
+- Retained copies are kept by Pages, not in your zone's cache. [Purging your zone's cache](/cache/how-to/purge-cache/), including purge by URL and purge everything, does not clear them, and there is no self-service way to clear them.
+
+To stop a removed file from being reachable during this period:
+
+1. Create a [WAF custom rule](/waf/custom-rules/) on your custom domain that blocks requests to the path of the removed file.
+2. Keep the rule in place for seven days, then delete it.
+3. To check the result, request the path several times from at least two locations and confirm that you get your current `404` or fallback response.
+
+:::caution
+
+Treat any file you have deployed to Pages as public. If a file that you removed contained credentials or other secrets, rotate them.
+
+:::
+
+Workers [static assets](/workers/static-assets/) does not serve files that are missing from the version handling a request, so a removed file stops returning its old content once the new version serves traffic. Refer to [Migrate from Pages to Workers](/workers/static-assets/migration-guides/migrate-from-pages/) and [Version skew and static assets](/workers/versions-and-deployments/version-skew/).
 
 ## Headers
 

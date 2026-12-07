@@ -32,6 +32,8 @@ Each Worker version has its own set of static assets. HTML and asset requests ca
 
 Review [Version skew and static assets](/workers/versions-and-deployments/version-skew/) when migrating your release process. How long a file stays cached is separate from which versions can serve it. The Pages cache-retention description does not tell you how long Workers stores assets.
 
+Unlike Pages, Workers does not serve files that are missing from the version handling a request. After you remove a file, requests for it follow your [asset routing settings](/workers/static-assets/#routing-behavior), such as returning a `404` or your fallback response, instead of returning the old content for up to a week as described in [Pages asset retention](/pages/configuration/serving-pages/#asset-retention). A visitor with an older page open can request files that no longer exist and receive a `404` until they reload.
+
 ### Frameworks
 
 If your Pages project uses [a popular framework](/workers/framework-guides/), most frameworks already have adapters available for Cloudflare Workers. Switch out any Pages-specific adapters for the Workers equivalent and follow the framework guide.
