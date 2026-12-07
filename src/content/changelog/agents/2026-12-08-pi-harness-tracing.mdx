@@ -1,0 +1,36 @@
+---
+title: Trace PiHarness runs as OpenTelemetry GenAI spans
+description: Agents SDK v0.35.0 adds experimental tracing of PiHarness runs, model requests, and tool calls as OpenTelemetry GenAI spans.
+products:
+  - agents
+date: 2026-12-08
+---
+
+import { TypeScriptExample } from "~/components";
+
+Pi tracing is experimental. Available in Agents SDK v0.35.0, it records a [`PiHarness`](/agents/harnesses/pi/) agent's runs as [OpenTelemetry GenAI spans](https://opentelemetry.io/docs/specs/semconv/gen-ai/).
+
+- **Structured spans that survive restarts.** Each run produces an `invoke_agent` span, with a `chat` span for each model request (with token usage and cost) and an `execute_tool` span for each tool call. Subagent runs nest under the tool call that started them, or under the tool call that created the task that sent them input. Runs interrupted by an eviction or a crash continue the same spans when the object resumes, and the harness flushes spans automatically.
+- **Automatic names and IDs.** `gen_ai.agent.name` defaults to the object's class name (override it with the top-level `agentName` option on `PiHarness`). `gen_ai.agent.id` defaults to the object's name, and `gen_ai.conversation.id` defaults to Pi's session ID — both can be overridden in `tracing`.
+- **Content off by default.** Spans record IDs, names, models, usage, timings, and statuses without message or tool content. Set `content: true` to record all content, or turn on `messages`, `systemInstructions`, `tools`, `toolCalls`, and `errors` individually. Each takes `true`, `false`, or a function.
+
+Set `tracing` on `PiHarness` with an `exporter`, and pass your `Harness.open()` options through `instrument`. `exporter` is the `otlp` binding (`this.env.OTLP`), or any object with its `ingest()` method (the `OTLPSink` type from `agents/observability/pi`), such as `memoryExporter()` from `agents/observability/pi` in tests:
+
+<TypeScriptExample>
+
+```ts
+harness = new PiHarness({
+	harness: ({ storage, context, instrument }) =>
+		Harness.open(
+			storage,
+			instrument({ models, registry: this.registry }),
+			context,
+		),
+	defaults: { model },
+	tracing: { exporter: this.env.OTLP },
+});
+```
+
+</TypeScriptExample>
+
+To trace a Pi `Harness` you open without `PiHarness`, use `piTracing()` from `agents/observability/pi`. Refer to [Trace runs](/agents/harnesses/pi/#trace-runs).
