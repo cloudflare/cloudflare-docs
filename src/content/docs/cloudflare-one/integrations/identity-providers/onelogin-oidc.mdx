@@ -9,7 +9,7 @@ tags:
   - SSO
 ---
 
-import { Render } from "~/components";
+import { Render, Steps, TabItem, Tabs } from "~/components";
 
 OneLogin provides SSO identity management. Cloudflare Access supports OneLogin as an OIDC identity provider.
 
@@ -43,6 +43,11 @@ OneLogin provides SSO identity management. Cloudflare Access supports OneLogin a
 
 ### 2. Add OneLogin to Cloudflare One
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
+<Steps>
+
 1. In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Zero Trust** > **Integrations** > **Identity providers**.
 
 2. Under **Your identity providers**, select **Add new identity provider**.
@@ -60,6 +65,45 @@ OneLogin provides SSO identity management. Cloudflare Access supports OneLogin a
 6. (Optional) Under **Optional configurations**, enter [custom OIDC claims](/cloudflare-one/integrations/identity-providers/generic-oidc/#custom-oidc-claims) that you wish to add to your user's identity.
 
 7. Select **Save**.
+
+</Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Access: Organizations, Identity Providers, and Groups Write** permission.
+
+<Steps>
+1. Create a JSON file with the values that you obtained from OneLogin:
+
+   ```json title="onelogin-idp.json"
+   {
+   	"name": "OneLogin",
+   	"type": "onelogin",
+   	"config": {
+   		"client_id": "<CLIENT_ID>",
+   		"client_secret": "<CLIENT_SECRET>",
+   		"onelogin_account": "https://<YOUR_DOMAIN>.onelogin.com"
+   	}
+   }
+   ```
+
+   - `client_id` and `client_secret`: Your OneLogin client ID and client secret.
+   - `onelogin_account`: Your OneLogin domain, for example `https://<your-domain>.onelogin.com`.
+   - `claims`: (Optional) [Custom OIDC claims](/cloudflare-one/integrations/identity-providers/generic-oidc/#custom-oidc-claims) that you wish to add to your users' identity.
+
+2. Add the identity provider with [`cf zero-trust identity-providers create`](/cloudflare-one/integrations/identity-providers/cli-commands/#cf-zero-trust-identity-providers-create):
+
+   ```sh
+   cf zero-trust identity-providers create --body @onelogin-idp.json
+   rm onelogin-idp.json
+   ```
+
+3. Note the `id` in the output. To enable SCIM, refer to [Synchronize users and groups](/cloudflare-one/integrations/identity-providers/generic-oidc/#synchronize-users-and-groups).
+</Steps>
+
+</TabItem>
+</Tabs>
 
 To test that your connection is working, go to **Integrations** > **Identity providers** and select **Test** next to OneLogin.
 

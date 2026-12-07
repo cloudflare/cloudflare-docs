@@ -12,7 +12,14 @@ tags:
   - Authentication
 ---
 
-import { GlossaryTooltip, Details, Render } from "~/components";
+import {
+	Details,
+	GlossaryTooltip,
+	Render,
+	Steps,
+	TabItem,
+	Tabs,
+} from "~/components";
 
 Cloudflare Access supports two methods of enforcing multi-factor authentication (MFA):
 
@@ -34,12 +41,13 @@ IdP-based MFA enforcement is only available with the following identity provider
 
 To enforce an IdP MFA requirement on an application:
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
+<Steps>
 1.  In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Zero Trust** > **Access controls** > **Applications**.
-
 2.  Find the application for which you want to enforce MFA and select **Edit**. Alternatively, [create a new application](/cloudflare-one/access-controls/applications/http-apps/).
-
 3.  Go to **Policies**.
-
 4.  If your application already has a policy containing an identity requirement, find it and select **Edit**.
 
     :::note
@@ -53,6 +61,33 @@ To enforce an IdP MFA requirement on an application:
         | Require    | Authentication method |  `mfa - multiple-factor authentication` |
 
 6.  Save the policy.
+</Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Access: Apps and Policies Write** permission.
+
+<Steps>
+1. Get the current settings of the policy that contains the identity requirement:
+
+   ```sh
+   cf zero-trust access policies get <POLICY_ID>
+   ```
+
+2. Update the policy with [`cf zero-trust access policies update`](/cloudflare-one/access-controls/cli-commands/#cf-zero-trust-access-policies-update) and add an `auth_method` Require rule. Pass the policy's current name, decision, rules, and other settings, because the update replaces the whole policy:
+
+   ```sh
+   cf zero-trust access policies update <POLICY_ID> \
+     --name "Allow employees with MFA" \
+     --decision allow \
+     --include '[{"email_domain":{"domain":"example.com"}}]' \
+     --require '[{"auth_method":{"auth_method":"mfa"}}]'
+   ```
+</Steps>
+
+</TabItem>
+</Tabs>
 
 :::caution[Important]
 If the user fails to present the required MFA method, Cloudflare Access rejects the user, even if they successfully log in to the identity provider with an alternative method.
@@ -78,14 +113,14 @@ You can configure MFA requirements at three levels:
 | [Application](#configure-independent-mfa-for-an-application)                     | Require or turn off MFA for a specific application.            |
 | [Policy](#configure-independent-mfa-for-a-policy)                                | Require or turn off MFA for users who match a specific policy. |
 
-MFA settings use this precedence: **Policy** > **Application** > **Organization**.
+Allowed authenticators and MFA session durations use this precedence: **Policy** > **Application** > **Organization**. For browser-based applications, selecting **Disable MFA** at either the application or matching policy level skips independent MFA. A custom policy MFA configuration does not re-enable MFA on an application where it is disabled.
 
 ### Prerequisites
 
 Before you configure independent MFA on applications or policies, you must [turn on independent MFA](/cloudflare-one/access-controls/access-settings/independent-mfa/) at the organization level.
 
 :::tip
-At the organization level, you can also [restrict which authenticators can be enrolled using AAGUIDs](/cloudflare-one/access-controls/access-settings/independent-mfa/#restrict-authenticators-by-aaguid) and [skip independent MFA when the identity provider already performed MFA](/cloudflare-one/access-controls/access-settings/independent-mfa/#use-identity-provider-mfa.
+At the organization level, you can also [restrict which authenticators can be enrolled using AAGUIDs](/cloudflare-one/access-controls/access-settings/independent-mfa/#restrict-authenticators-by-aaguid) and [skip independent MFA when the identity provider already performed MFA](/cloudflare-one/access-controls/access-settings/independent-mfa/#use-identity-provider-mfa).
 :::
 
 ### Configure independent MFA for an application
@@ -100,6 +135,10 @@ Each application has three MFA options:
 
 To configure MFA for an application:
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
+<Steps>
 1. In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Zero Trust** > **Access controls** > **Applications**.
 2. Find the application you want to configure and select **Edit**.
 3. Scroll down to **Authentication** and select the **MFA** tab.
@@ -108,13 +147,52 @@ To configure MFA for an application:
    - To set custom requirements, select **Custom MFA settings**, then configure the [allowed MFA methods](/cloudflare-one/access-controls/access-settings/independent-mfa/#supported-mfa-methods) and [authentication duration](#mfa-session-duration).
    - To exempt the application from MFA, select **Disable MFA**.
 5. Select **Save**.
+</Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+<Steps>
+1. Save the application's current configuration to a file:
+
+   ```sh
+   cf zero-trust access applications get <APP_ID> > app.json
+   ```
+
+2. In `app.json`, set `mfa_config`:
+
+   ```json title="app.json"
+   "mfa_config": {
+   	"mfa_disabled": false,
+   	"allowed_authenticators": ["security_key", "biometrics"],
+   	"session_duration": "24h"
+   },
+   ```
+
+   - To set custom requirements, set `mfa_disabled` to `false` and configure `allowed_authenticators` and `session_duration`. The authenticators must also be allowed in your [organization settings](/cloudflare-one/access-controls/access-settings/independent-mfa/).
+   - To exempt the application from MFA, set `mfa_disabled` to `true`.
+   - To inherit the organization setting, remove `mfa_config`.
+
+3. Update the application:
+
+   ```sh
+   cf zero-trust access applications update <APP_ID> --body @app.json
+   ```
+</Steps>
+
+</TabItem>
+</Tabs>
 
 To configure MFA for an infrastructure application, refer to [Infrastructure applications](#infrastructure-applications).
 
 ### Configure independent MFA for a policy
 
-Each policy has the same three MFA options described in [Configure independent MFA for an application](#configure-independent-mfa-for-an-application). Policy-level settings override application-level settings.
+Each policy has the same three MFA options described in [Configure independent MFA for an application](#configure-independent-mfa-for-an-application). Policy-level allowed authenticators and session durations override inherited values, but do not re-enable MFA when the application has **Disable MFA** selected.
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
+<Steps>
 1. In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Zero Trust** > **Access controls** > **Policies**.
 2. Choose an **Allow** policy and select **Edit**.
 3. Under **Multi-factor authentication (MFA)**, select an option:
@@ -122,6 +200,29 @@ Each policy has the same three MFA options described in [Configure independent M
    - To set custom requirements for users who match this policy, select **Custom MFA settings**, then configure the [allowed MFA methods](/cloudflare-one/access-controls/access-settings/independent-mfa/#supported-mfa-methods) and [authentication duration](#mfa-session-duration).
    - To exempt users who match this policy from MFA, select **Disable MFA**.
 4. Select **Save**.
+</Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Update the policy with `cf zero-trust access policies update` and the `--mfa-config-*` options. Pass the policy's current name, decision, rules, and other settings, because the update replaces the whole policy:
+
+```sh
+cf zero-trust access policies update <POLICY_ID> \
+  --name "Allow employees" \
+  --decision allow \
+  --include '[{"email_domain":{"domain":"example.com"}}]' \
+  --mfa-config-allowed-authenticators security_key \
+  --mfa-config-allowed-authenticators biometrics \
+  --mfa-config-session-duration 12h
+```
+
+- To set custom requirements, pass `--mfa-config-allowed-authenticators` once for each allowed method, and `--mfa-config-session-duration`. The authenticators must also be allowed in your [organization settings](/cloudflare-one/access-controls/access-settings/independent-mfa/).
+- To exempt users who match this policy from MFA, pass `--mfa-config-mfa-disabled true` instead.
+- To inherit the application or organization setting, omit the `--mfa-config-*` options.
+
+</TabItem>
+</Tabs>
 
 To configure MFA for an infrastructure application policy, refer to [Infrastructure applications](#infrastructure-applications).
 
@@ -190,7 +291,7 @@ In this example:
 
 - Users who access Application A and match Policy 1 must use a security key and re-authenticate every hour.
 - Users who access Application A and match Policy 2 are not prompted for MFA.
-- Users who access Application A and match neither policy must use an authenticator application or a security key, with a 24-hour session.
+- Users allowed by another policy on Application A that inherits MFA settings must use an authenticator application or a security key, with a 24-hour session. Users who do not match any Allow policy are denied access.
 - Users who access Application B are not prompted for MFA.
 
 ## Infrastructure applications
@@ -242,11 +343,11 @@ https://api.cloudflare.com/client/v4/accounts/{account_id}/access/apps/{app_id} 
 }'
 ```
 
-| Field                     | Type    | Description                                                                                                                                           |
-| ------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `mfa_disabled`            | Boolean | If `true`, MFA is not required for this application, even if global settings enforce MFA.                                                             |
-| `session_duration`        | String  | Duration before the user must re-authenticate with MFA (for example, `30m`, `1h`, `24h`). Set to `0m` to require MFA on every SSH connection.         |
-| `allowed_authenticators`  | Array   | Use `["piv_key"]`, `["ssh_fido2_key"]`, or `["piv_key", "ssh_fido2_key"]`.                                                                            |
+| Field                    | Type    | Description                                                                                                                                   |
+| ------------------------ | ------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mfa_disabled`           | Boolean | If `true`, MFA is not required for this application, even if global settings enforce MFA.                                                     |
+| `session_duration`       | String  | Duration before the user must re-authenticate with MFA (for example, `30m`, `1h`, `24h`). Set to `0m` to require MFA on every SSH connection. |
+| `allowed_authenticators` | Array   | Use `["piv_key"]`, `["ssh_fido2_key"]`, or `["piv_key", "ssh_fido2_key"]`.                                                                    |
 
 </Details>
 

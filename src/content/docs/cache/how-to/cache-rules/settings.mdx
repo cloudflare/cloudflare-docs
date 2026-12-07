@@ -298,7 +298,7 @@ API property name for enabling Cache Reserve: `"eligible"` (boolean).
 
 ```json title="API configuration example"
 "action_parameters": {
-  "cache": true
+  "cache": true,
   "cache_reserve": {
     "eligible": true,
     "minimum_file_size": 100000
@@ -314,9 +314,9 @@ Refer to [Create a cache rule via API](/cache/how-to/cache-rules/create-api/#exa
 
 </Details>
 
-#### Caching on Port (Enterprise-only)
+#### Caching on Port
 
-Cloudflare supports several [network ports](/fundamentals/reference/network-ports/#network-ports-compatible-with-cloudflares-proxy) by default, like 80 or 443. Some ports, traditionally admin ports, are supported but have caching disabled as they are used to manage sensitive information that should be ineligible for cache. Enterprise customers wanting to enable caching on these admin ports can cache on these ports by entering their desired port.
+Cloudflare supports several [network ports](/fundamentals/reference/network-ports/#network-ports-compatible-with-cloudflares-proxy) by default, like 80 or 443. Some ports, traditionally admin ports, are supported but have caching disabled as they are used to manage sensitive information that should be ineligible for cache. To enable caching on these admin ports, enter your desired port.
 
 :::note
 
@@ -329,9 +329,8 @@ API configuration property name: `"additional_cacheable_ports"` (array of intege
 
 ```json title="API configuration example"
 "action_parameters": {
-    "cache": true
-    "additional_cacheable_ports": [8443, 8080]
-  }
+  "cache": true,
+  "additional_cacheable_ports": [8443, 2053]
 }
 ```
 
@@ -474,7 +473,7 @@ API configuration property name: `"origin_cache_control"` (boolean).
 
 ```json title="API configuration example"
 "action_parameters": {
-  "cache": true
+  "cache": true,
   "origin_cache_control": true
 }
 ```

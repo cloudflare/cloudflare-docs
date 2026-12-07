@@ -13,7 +13,7 @@ import { WranglerConfig, TypeScriptExample } from "~/components";
 
 A [binding](/workers/runtime-apis/bindings/) connects your [Worker](/workers/) to external resources on the Developer Platform, like [Images](/images/), [R2 buckets](/r2/buckets/), or [KV namespaces](/kv/concepts/kv-namespaces/).
 
-The Images binding lets you optimize and manipulate images directly in a Worker. Unlike the [URL interface](/images/optimization/transformations/overview/), which requires images to be accessible through a URL, the binding works with raw image bytes. You can pass images from any source, including [Images](/images/storage/upload-images/methods/), [R2](/r2/), a `fetch()` response, or a request body.
+The Images binding lets you optimize and manipulate images directly in a Worker. Unlike the [URL interface](/images/optimization/transformations/url/), which requires images to be accessible through a URL, the binding works with raw image bytes. You can pass images from any source, including [Images](/images/storage/upload-images/methods/), [R2](/r2/), a `fetch()` response, or a request body.
 
 With the Images binding, you can:
 
@@ -183,7 +183,7 @@ Draws an overlay image over another image.
 
 The overlay can be a stream of image bytes or another `.input()` chain. You can pass a child `.transform()` function inside this method to resize or manipulate the overlay before drawing it.
 
-Accepts `opacity`, `repeat`, a side (`left`, `right`, `top`, `bottom`), and `composite`. For the full list of draw options and examples, refer to [Draw overlays and watermarks](/images/optimization/draw-overlays/#options).
+Accepts `opacity`, `repeat`, a side (`left`, `right`, `top`, `bottom`), and `composite`. For the full list of draw options and examples, refer to [Draw overlays and watermarks](/images/optimization/draw-overlays/#settings).
 
 ### `.output(options)`
 
@@ -227,7 +227,7 @@ Outputs information about the image, such as `format`, `fileSize`, `width`, and 
 
 ## Interact with your Images binding locally
 
-The Images API can be used in local development through [Wrangler](/workers/wrangler/install-and-update/), the command-line interface for Workers. Using the Images binding in local development will not incur usage charges.
+You can use the Images API in local development through [Wrangler](/workers/wrangler/install-and-update/). The local simulator does not incur usage charges.
 
 Wrangler supports two different versions of the Images API:
 
@@ -240,9 +240,9 @@ To test the low-fidelity version of Images, you can run `wrangler dev`:
 npx wrangler dev
 ```
 
-Currently, this version supports only `width`, `height`, `rotate`, and `format`.
+The local simulator supports `.info()` and transformations such as resizing and rotation. When resizing, you can also set `fit`, `gravity`, and `background`. Use `format` to choose the output format.
 
-To test the high-fidelity remote version of Images, you can use the `--remote` flag:
+To test the full Images API while running your Worker locally, set `remote: true` on the Images binding in your Wrangler configuration. To run both your Worker and the binding on Cloudflare, use `wrangler dev --remote`:
 
 ```txt
 npx wrangler dev --remote

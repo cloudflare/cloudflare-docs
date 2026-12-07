@@ -12,7 +12,7 @@ tags:
   - Post-quantum
 ---
 
-Cloudflare is [targeting 2029](https://blog.cloudflare.com/post-quantum-roadmap/) to be fully post-quantum secure across its entire product suite.
+Cloudflare is [targeting 2027](https://blog.cloudflare.com/project-quantum-leap/) to be fully post-quantum secure across its entire product suite.
 
 This page shows the status of the migration. Each section below groups Cloudflare products by the underlying secure communication channel. Once a channel supports PQC, every product built on top inherits PQC support.
 
@@ -120,6 +120,18 @@ Mesh inherits its post-quantum protection from the [Cloudflare One Client](#clou
 The egress leg from Gateway to third-party origin servers is covered by [Cloudflare to origin](#cloudflare-to-origin) and is independent of the on-ramp.
 
 Reference: [PQC and Cloudflare One: Secure Web Gateway](/ssl/post-quantum-cryptography/pqc-and-zero-trust/#secure-web-gateway).
+
+### Access for Infrastructure SSH
+
+[Access for Infrastructure](/cloudflare-one/networks/connectors/cloudflare-tunnel/use-cases/ssh/ssh-infrastructure-access/) uses Cloudflare's SSH proxy. The proxy provides the following protection:
+
+| Protection               | Status                    |
+| ------------------------ | ------------------------- |
+| Key agreement            | ✅ `mlkem768x25519-sha256` |
+| Host keys                | Not yet                   |
+| Short-lived certificates | Not yet                   |
+
+The proxy defaults to post-quantum encryption across both ingress and egress SSH connections.
 
 ### Cloudflare IPsec
 

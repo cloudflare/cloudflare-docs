@@ -1,9 +1,10 @@
 {
 	"model_id": "recraft/recraftv4-1-utility",
-	"provider_id": "recraft",
 	"name": "Recraft V4.1 Utility",
 	"description": "Recraft V4.1 Utility is a general-purpose text-to-image model balancing quality and flexibility for a wide range of everyday use cases at standard resolution.",
 	"task": "Text-to-Image",
+	"author": "recraft",
+	"modality": "text-to-image",
 	"tags": [
 		"Image Generation",
 		"Design",
@@ -214,6 +215,7 @@
 		"Text Rendering": "Yes"
 	},
 	"request_formats": null,
+	"provider_id": "recraft",
 	"providers": null,
 	"provider_details": [
 		{
@@ -223,7 +225,32 @@
 			}
 		}
 	],
+	"model_providers": [
+		{
+			"provider": "recraft",
+			"pricing": {
+				"output_image_count": 0.035
+			},
+			"rates": [
+				{
+					"key": null,
+					"label": null,
+					"description": null,
+					"rates": [
+						{
+							"key": "output_image_count",
+							"label": "Per image",
+							"unit": null,
+							"value": 0.035
+						}
+					]
+				}
+			],
+			"byok_only": false
+		}
+	],
 	"banner": null,
+	"pinned": false,
 	"created_at": "2026-05-22 17:53:52",
 	"schema": {
 		"input": {

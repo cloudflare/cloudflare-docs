@@ -8,34 +8,65 @@ products:
   - containers
 ---
 
-import { TypeScriptExample, WranglerConfig } from "~/components";
+import {
+	CliVariant,
+	CliVariants,
+	TypeScriptExample,
+	WranglerConfig,
+} from "~/components";
 
 A scheduling policy determines where you configure a Container image and [instance size](/containers/platform/limits/#instance-types). It also determines how image updates and [rollouts](/containers/configuration/rollouts/) apply. Choose the policy when you create the Container application.
 
 :::caution[Default scheduling is deprecated]
-The `default` scheduling policy is deprecated. This includes applications that omit `scheduling_policy`, which selects `default` automatically.
+The `default` scheduling policy is deprecated. This includes applications that omit `scheduling_policy` (or `schedulingPolicy` in `cloudflare.config.ts`), which selects `default` automatically.
 
 Migrate to the `durable_object` scheduling policy. Existing applications require code changes and a replacement application. Changing the setting alone does not migrate them. Refer to [Migrate to the Durable Object scheduling policy](/containers/guides/migrate-to-durable-object-scheduling-policy/).
 :::
 
 | Policy                  | Configure image and instance size                           | Image updates                                                                                                  | Best for                                                                                |
 | ----------------------- | ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| `default`               | In Wrangler configuration                                   | Cloudflare applies application-wide configuration changes with [rollouts](/containers/configuration/rollouts/) | Services whose instances use the same image and instance size                           |
+| `default`               | In Worker configuration (`cloudflare.config.ts` or Wrangler) | Cloudflare applies application-wide configuration changes with [rollouts](/containers/configuration/rollouts/) | Services whose instances use the same image and instance size                           |
 | `durable_object` (beta) | In Durable Object code when calling `ctx.container.start()` | Application code selects an image each time it starts an instance                                              | Sandboxes, agent environments, and other workloads that need per-instance configuration |
 
 :::note
-The `durable_object` scheduling policy is in public beta.
+The `durable_object` scheduling policy is in public beta. In `cloudflare.config.ts`, set `schedulingPolicy: "durable-object"`.
 :::
 
-One Wrangler configuration can contain applications with both policies. This lets a Worker use centrally managed service Containers alongside Durable Object-managed sandboxes.
+One configuration file can contain applications with both policies. This lets a Worker use centrally managed service Containers alongside Durable Object-managed sandboxes.
 
 The scheduling policy is immutable. To use a different policy, create a new Container application. Deleting an application also deletes its Container instances, so switching policies means replacing every running instance. To move an existing application, refer to [Migrate to the Durable Object scheduling policy](/containers/guides/migrate-to-durable-object-scheduling-policy/).
 
 ## Use the default scheduling policy
 
-With the `default` policy, Wrangler configuration defines one application-wide `image`, one [`instance_type`](/containers/platform/limits/#instance-types), and settings such as `max_instances`. Omitting `scheduling_policy` selects `default`.
+With the `default` policy, Worker configuration defines one application-wide image, one [instance type](/containers/platform/limits/#instance-types), and settings such as maximum instances. Omitting `scheduling_policy` (or `schedulingPolicy` in `cloudflare.config.ts`) selects `default`.
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { defineConfig, defineContainer, exports } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+const apiContainer = defineContainer({
+	name: "api-container",
+	schedulingPolicy: "default",
+	image: { dockerfile: "./api/Dockerfile" },
+	instanceType: "standard-1",
+	maxInstances: 5,
+});
+
+export default defineConfig({
+	worker: {
+		name: "api-worker",
+		entrypoint,
+		compatibilityDate: "$today",
+		exports: {
+			ApiContainer: exports.durableObject({
+				storage: "sqlite",
+				container: apiContainer,
+			}),
+		},
+	},
+	containers: [apiContainer],
+});`}
+>
 
 ```jsonc
 {
@@ -57,18 +88,46 @@ When you change the image or instance type and deploy, Cloudflare rolls out that
 
 ## Use the Durable Object scheduling policy
 
-The `durable_object` policy moves per-instance decisions into your Durable Object. Wrangler associates the Container application with the Durable Object class, and your code supplies a startup image or snapshot and an optional instance size to `ctx.container.start()`.
+The `durable_object` policy (`schedulingPolicy: "durable-object"` in `cloudflare.config.ts`) moves per-instance decisions into your Durable Object. Your configuration associates the Container application with the Durable Object class, and your code supplies a startup image or snapshot and an optional instance size to `ctx.container.start()`.
 
 Configure the policy. To use custom images, add the images that the Durable Object can start:
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { defineConfig, defineContainer, exports } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+const agentComputer = defineContainer({
+	name: "agent-computer",
+	schedulingPolicy: "durable-object",
+	images: {
+		base: {
+			dockerfile: "./container/Dockerfile",
+		},
+	},
+});
+
+export default defineConfig({
+	worker: {
+		name: "agent-computer",
+		entrypoint,
+		compatibilityDate: "$today",
+		exports: {
+			AgentComputer: exports.durableObject({
+				storage: "sqlite",
+				container: agentComputer,
+			}),
+		},
+	},
+	containers: [agentComputer],
+});`}
+>
 
 ```jsonc
 {
 	"name": "agent-computer",
 	"main": "src/index.ts",
 	"upload_source_maps": true,
-	"compatibility_date": "2026-09-29",
+	"compatibility_date": "$today",
 	"containers": [
 		{
 			"class_name": "AgentComputer",
@@ -99,7 +158,7 @@ Configure the policy. To use custom images, add the images that the Durable Obje
 
 </WranglerConfig>
 
-Wrangler builds or resolves each named image, prepares it for the Containers runtime, and exposes its digest-pinned reference on `ctx.container.images`. Select an image and instance size when the Durable Object starts its Container:
+On deploy, `cf` or Wrangler builds or resolves each named image, prepares it for the Containers runtime, and exposes its digest-pinned reference on `ctx.container.images`. Select an image and instance size when the Durable Object starts its Container:
 
 <TypeScriptExample filename="src/index.ts">
 
@@ -123,13 +182,13 @@ export class AgentComputer extends DurableObject {
 
 </TypeScriptExample>
 
-`ctx.container.start()` initiates startup and returns before the Container is ready to accept requests. Add an application-specific readiness check before sending traffic or calling [`exec()`](/containers/api/durable-object-container/#exec).
+`ctx.container.start()` initiates startup and returns before the Container is ready to accept requests. [`exec()`](/containers/api/durable-object-container/#exec) waits for container startup, but does not check whether your application is ready. Add an application-specific readiness check before sending traffic to the application.
 
 The `durable_object` policy does not support `max_instances`. Running instances count toward your [account limits](/containers/platform/limits/#account-limits).
 
 ### Use the Cloudflare-managed image
 
-If you do not need a custom image, start the [`cloudflare/debian-trixie` Cloudflare-managed image](/containers/guides/image-management/#use-the-cloudflare-managed-image) directly without adding a named image to Wrangler. It includes Node.js 24.20.0 on Debian Trixie slim:
+If you do not need a custom image, start the [`cloudflare/debian-trixie` Cloudflare-managed image](/containers/guides/image-management/#use-the-cloudflare-managed-image) directly without adding a named image to your configuration. It includes Node.js 24.20.0 on Debian Trixie slim:
 
 <TypeScriptExample filename="src/index.ts">
 
@@ -145,9 +204,22 @@ this.ctx.container.start({
 
 ### Configure named images
 
+<CliVariants>
+<CliVariant cli="wrangler">
+
 Each key under `containers[].images` in your Wrangler configuration becomes a property on `ctx.container.images`. For example, `containers[].images.base` is available to the Durable Object as `ctx.container.images.base`. Each value must specify exactly one image source. Use `dockerfile` for a path to a Dockerfile. When you run `wrangler deploy`, Wrangler builds and uploads that image. You can also set `build_context` and `build_vars` for that image.
 
 Use `image` for a digest-pinned image in the Cloudflare managed registry. Use the form `registry.cloudflare.com/<ACCOUNT_ID>/<REPOSITORY>@sha256:<DIGEST>`. Direct references to Docker Hub, Amazon ECR, or Google Artifact Registry are not supported. To use an image from another registry, [push it to the Cloudflare managed registry](/containers/guides/image-management/#use-an-external-image) first.
+
+</CliVariant>
+<CliVariant cli="cf">
+
+Each key under `images` in `defineContainer()` becomes a property on `ctx.container.images`. For example, `images.base` is available to the Durable Object as `ctx.container.images.base`. Each value must specify exactly one image source. Use `dockerfile` for a path to a Dockerfile. When you run `cf deploy`, `cf` builds and uploads that image. You can also set `buildContext` and `buildVars` for that image.
+
+Use `reference` for a digest-pinned image in the Cloudflare managed registry. Use the form `registry.cloudflare.com/<ACCOUNT_ID>/<REPOSITORY>@sha256:<DIGEST>`. Direct references to Docker Hub, Amazon ECR, or Google Artifact Registry are not supported. To use an image from another registry, [push it to the Cloudflare managed registry](/containers/guides/image-management/#use-an-external-image) first.
+
+</CliVariant>
+</CliVariants>
 
 A configuration can contain up to 100 named images. An image name must contain between 1 and 128 characters.
 
@@ -158,12 +230,13 @@ The image map is uploaded with the Worker version. Updating the map does not res
 Set `instance` in `ctx.container.start()` to one of the following [named instance types](/containers/platform/limits/#instance-types):
 
 - `lite`
+- `basic`
 - `standard-1`
 - `standard-2`
 - `standard-3`
 - `standard-4`
 
-The runtime does not accept `basic` or the legacy `dev` and `standard` aliases.
+The runtime does not accept the legacy `dev` and `standard` aliases.
 
 If you omit `instance`, the Container uses `lite`. You can also supply a custom instance object that meets the [custom instance type constraints](/containers/platform/limits/#custom-instance-types):
 
@@ -183,7 +256,7 @@ this.ctx.container.start({
 
 </TypeScriptExample>
 
-The runtime uses camel case (`memoryMib` and `diskMb`). Wrangler's application-level `instance_type` object uses snake case (`memory_mib` and `disk_mb`) and only applies to the `default` policy.
+The runtime and `cloudflare.config.ts` (`instanceType`) both use camel case (`memoryMib` and `diskMb`). Wrangler's application-level `instance_type` object uses snake case (`memory_mib` and `disk_mb`) and only applies to the `default` policy.
 
 ### Start from an image or snapshot
 
@@ -199,11 +272,12 @@ Container instances that use the `durable_object` policy do not participate in a
 
 ### Configure SSH
 
-The `durable_object` policy supports the `ssh` and `authorized_keys` fields. Refer to [SSH](/containers/guides/ssh/).
+The `durable_object` policy supports the `ssh` and `authorizedKeys` (`authorized_keys` in Wrangler) fields. Refer to [SSH](/containers/guides/ssh/).
 
 ## Related resources
 
 - [Durable Object Container API](/containers/api/durable-object-container/)
 - [Lifecycle of a Container](/containers/concepts/architecture/)
 - [Image Management](/containers/guides/image-management/)
+- [Programmatic configuration (`cloudflare.config.ts`)](/cf/projects/cloudflare-config/#attach-a-container)
 - [Wrangler Containers configuration](/workers/wrangler/configuration/#containers)

@@ -1,0 +1,68 @@
+---
+title: Configure payload logging in the dashboard
+pcx_content_type: how-to
+description: Configure an account default or zone override for payload logging in the Cloudflare dashboard.
+products:
+  - waf
+sidebar:
+  order: 1
+  label: Dashboard
+tags:
+  - Logging
+---
+
+import { DashButton, Steps } from "~/components";
+
+Configure an account default to capture supported payloads across your account. Add a zone override only when a zone needs a different key.
+
+Only users with the [Super Administrator role](/fundamentals/manage-members/roles/) can edit payload logging in the dashboard.
+
+## Configure the account default
+
+<Steps>
+
+1. In the Cloudflare dashboard, go to **Payload logging**.
+
+   <DashButton url="/?to=/:account/settings/configurations/payload-logging" />
+
+2. In **Account default**, select **Configure key**.
+
+3. Enter an existing public key or select **Generate key pair**.
+
+   The public key must be a base64-encoded X25519 key that decodes to 32 bytes.
+
+4. If you generated a key pair, copy the private key and store it safely. Then, select **I have stored my private key securely**.
+
+5. Select **Save**.
+
+</Steps>
+
+The account key encrypts future payload logs for every zone without an override.
+
+## Configure a zone override
+
+<Steps>
+
+1. In the Cloudflare dashboard, go to **Payload logging**.
+
+   <DashButton url="/?to=/:account/settings/configurations/payload-logging" />
+
+2. In **Zone overrides**, select a zone.
+
+3. Select **Configure key**.
+
+4. Enter an existing public key or select **Generate key pair**.
+
+5. If you generated a key pair, copy the private key and store it safely. Then, select **I have stored my private key securely**.
+
+6. Select **Save**.
+
+</Steps>
+
+The zone key encrypts future payload logs for that zone instead of the account default.
+
+## Replace or delete a key
+
+Use the actions next to a configured public key to replace or delete it. If you delete a zone override, the zone uses the account default, if configured.
+
+Deleting an account or zone key does not delete [legacy managed ruleset keys](/waf/payload-logging/configuration/managed-rules/).

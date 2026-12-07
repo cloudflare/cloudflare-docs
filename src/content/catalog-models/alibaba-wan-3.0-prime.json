@@ -1,9 +1,10 @@
 {
 	"model_id": "alibaba/wan-3.0-prime",
-	"provider_id": "alibaba",
 	"name": "Wan 3.0 Prime Video",
 	"description": "Alibaba's Wan 3.0 Prime text-to-video model. Generates cinematic videos from text prompts with adaptive aspect ratio, 480P, 720P, or 1080P resolution, and configurable duration.",
 	"task": "Text-to-Video",
+	"author": "alibaba",
+	"modality": "text-to-video",
 	"tags": [
 		"Text-to-Video",
 		"Video Generation"
@@ -12,10 +13,10 @@
 	"max_output_tokens": null,
 	"schema_version": "1.0.0",
 	"pricing": {
-		"Default (per second)": 0.068,
 		"@480p (per second)": 0.068,
 		"@720p (per second)": 0.14,
-		"@1080p (per second)": 0.28
+		"@1080p (per second)": 0.28,
+		"Default (per second)": 0.068
 	},
 	"examples": [
 		{
@@ -67,19 +68,66 @@
 		"Resolutions": "480P, 720P, 1080P"
 	},
 	"request_formats": null,
+	"provider_id": "alibaba",
 	"providers": null,
 	"provider_details": [
 		{
 			"id": "alibaba",
 			"pricing": {
-				"default": 0.068,
 				"480p": 0.068,
 				"720p": 0.14,
-				"1080p": 0.28
+				"1080p": 0.28,
+				"default": 0.068
 			}
 		}
 	],
+	"model_providers": [
+		{
+			"provider": "alibaba",
+			"pricing": {
+				"480p": 0.068,
+				"720p": 0.14,
+				"1080p": 0.28,
+				"default": 0.068
+			},
+			"rates": [
+				{
+					"key": null,
+					"label": null,
+					"description": null,
+					"rates": [
+						{
+							"key": "default",
+							"label": "Default (per second)",
+							"unit": null,
+							"value": 0.068
+						},
+						{
+							"key": "1080p",
+							"label": "@1080p (per second)",
+							"unit": null,
+							"value": 0.28
+						},
+						{
+							"key": "480p",
+							"label": "@480p (per second)",
+							"unit": null,
+							"value": 0.068
+						},
+						{
+							"key": "720p",
+							"label": "@720p (per second)",
+							"unit": null,
+							"value": 0.14
+						}
+					]
+				}
+			],
+			"byok_only": false
+		}
+	],
 	"banner": null,
+	"pinned": false,
 	"created_at": "2026-09-01 22:50:21",
 	"schema": {
 		"input": {

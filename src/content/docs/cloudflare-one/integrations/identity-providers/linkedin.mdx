@@ -9,7 +9,7 @@ tags:
   - SSO
 ---
 
-import { Render } from "~/components";
+import { Render, Steps, TabItem, Tabs } from "~/components";
 
 Cloudflare Access allows your users to use LinkedIn as their identity provider (IdP).
 
@@ -41,6 +41,11 @@ To configure LinkedIn as an IdP:
 
    ![LinkedIn account settings where you will copy the Client ID and Client Secret](~/assets/images/cloudflare-one/identity/linkedin/lin5.png)
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
+<Steps start={10}>
+
 10. In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Zero Trust** > **Integrations** > **Identity providers**.
 
 11. Under **Your identity providers**, select **Add new identity provider**.
@@ -50,6 +55,42 @@ To configure LinkedIn as an IdP:
 13. In the **App ID** field, copy and paste the **Client ID** from step 9. In the **Client secret** field, copy and paste the **Client secret** from step 9.
 
 14. Select **Save**.
+
+</Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Access: Organizations, Identity Providers, and Groups Write** permission.
+
+<Steps>
+1. Create a JSON file with the values that you obtained from LinkedIn:
+
+   ```json title="linkedin-idp.json"
+   {
+   	"name": "LinkedIn",
+   	"type": "linkedin",
+   	"config": {
+   		"client_id": "<CLIENT_ID>",
+   		"client_secret": "<CLIENT_SECRET>"
+   	}
+   }
+   ```
+
+   - `client_id` and `client_secret`: The **Client ID** and **Client secret** from step 9.
+
+2. Add the identity provider with [`cf zero-trust identity-providers create`](/cloudflare-one/integrations/identity-providers/cli-commands/#cf-zero-trust-identity-providers-create):
+
+   ```sh
+   cf zero-trust identity-providers create --body @linkedin-idp.json
+   rm linkedin-idp.json
+   ```
+
+3. Note the `id` in the output. Then continue with the next step in LinkedIn.
+</Steps>
+
+</TabItem>
+</Tabs>
 
 15. In the **Auth** tab of your LinkedIn application, go to **OAuth 2.0 settings** and select the pencil icon next to **Authorized redirect URLs for your app**.
 

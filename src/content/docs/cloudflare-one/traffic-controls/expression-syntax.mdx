@@ -95,7 +95,7 @@ http.request.host in $<LIST_UUID>
 any(http.request.domains[*] in $<LIST_UUID>)
 ```
 
-To find a list's UUID, go to **My Team** > **Lists** in Zero Trust and select the list. The UUID appears in the browser URL.
+To find a list's UUID, go to **Reusable components** > **Lists** in Zero Trust and select the list. The UUID appears in the browser URL. To find it with the [Cloudflare CLI (`cf`)](/cf/get-started/), run [`cf zero-trust gateway lists list`](/cloudflare-one/traffic-controls/cli-commands/#cf-zero-trust-gateway-lists-list) and use the `id` of the list.
 
 ## Common field patterns
 

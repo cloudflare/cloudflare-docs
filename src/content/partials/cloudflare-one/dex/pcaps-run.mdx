@@ -2,12 +2,13 @@
 inputParameters: bestPractice
 ---
 
-import { Render } from "~/components";
+import { Render, Steps } from "~/components";
 
 Devices must be actively connected to the Internet for remote captures to run.
 
 To capture data from a remote device:
 
+<Steps>
 1. In [Cloudflare One](https://one.dash.cloudflare.com/), go to **DEX** > **Remote captures**.
 2. Select up to 10 devices that you want to run a capture on. Devices must be [registered](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/deployment/) in your Zero Trust organization.
 3. Configure the types of captures to run.
@@ -18,5 +19,6 @@ To capture data from a remote device:
      :::
 		 {props.bestPractice}
 4. Select **Run diagnostics**.
+</Steps>
 
 DEX will now send capture requests to the configured devices. If the Cloudflare One Client is disconnected, the capture will time out after 10 minutes.

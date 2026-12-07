@@ -60,7 +60,7 @@ export class MyDurableObject extends DurableObject<Env> {
 
 ### `images` <Badge text="durable_object policy only" variant="note" size="small" />
 
-`images` is a read-only map generated from the [`images` field in the application's Wrangler configuration](/workers/wrangler/configuration/#durable_object-scheduling-policy). Wrangler builds or resolves each named image and exposes its digest-pinned reference under the same key. This attribute is available only for applications that use the [`durable_object` scheduling policy](/containers/configuration/scheduling-policy/#use-the-durable-object-scheduling-policy).
+`images` is a read-only map generated from the `images` field in `cloudflare.config.ts` or [Wrangler configuration](/workers/wrangler/configuration/#durable_object-scheduling-policy). On deploy, `cf` or Wrangler builds or resolves each named image and exposes its digest-pinned reference under the same key. This attribute is available only for applications that use the [`durable_object` scheduling policy](/containers/configuration/scheduling-policy/#use-the-durable-object-scheduling-policy).
 
 ```js
 const image = this.ctx.container.images.base;
@@ -70,7 +70,7 @@ Pass a value from this map as the `image` option to [`start()`](#start).
 
 ### `running`
 
-`running` is `true` when the container is running. It does not confirm that the container is ready to accept requests.
+`running` is `true` while the container is starting or running. The runtime sets it to `false` when the container stops or fails to start, even if you do not call [`monitor()`](#monitor). A value of `true` does not confirm that the container is ready to accept requests.
 
 ```js
 this.ctx.container.running;
@@ -88,7 +88,7 @@ The required options depend on the application's scheduling policy.
 
 ```js
 // `default` scheduling policy:
-// The image and instance size come from Wrangler configuration.
+// The image and instance size come from Worker configuration.
 this.ctx.container.start();
 
 // `durable_object` scheduling policy:
@@ -103,11 +103,11 @@ this.ctx.container.start({
 #### Parameters
 
 - `options` (`object`, conditionally required): Startup options. Required for applications that use the `durable_object` scheduling policy and optional for applications that use the `default` scheduling policy.
-  - `env` (`Record<string, string>`, optional): Environment variables to pass to the container. Processes started with [`exec()`](#exec) do not receive these variables, except `PATH`.
+  - `env` (`Record<string, string>`, optional): Environment variables to pass to the container. Each variable can use up to 16,000 UTF-8 bytes for its name and value combined. Refer to [Environment variable limits](/containers/platform/limits/#environment-variable-limits) for the total limit. Processes that you start with [`exec()`](#exec) do not receive these variables, except `PATH`.
   - `entrypoint` (`string[]`, optional): Command and arguments to run in the container.
-  - `enableInternet` (`boolean`, required): Whether to allow outbound Internet access. Required when you pass `options`.
+  - `enableInternet` (`boolean`, optional): Whether to allow outbound Internet access. Defaults to `false`.
   - `image` (`string`, conditionally required) <Badge text="durable_object policy only" variant="note" size="small" />: Image reference to start. Required unless you pass `containerSnapshot`. Pass the [`cloudflare/debian-trixie` managed image](/containers/guides/image-management/#use-the-cloudflare-managed-image) or a value from [`ctx.container.images`](#images).
-  - `instance` (`string | object`, optional) <Badge text="durable_object policy only" variant="note" size="small" />: Instance size. Pass `"lite"`, `"standard-1"`, `"standard-2"`, `"standard-3"`, `"standard-4"`, or a custom object with `vcpu`, `memoryMib`, and `diskMb` properties. `memoryMib` is in mebibytes and `diskMb` is in megabytes. Both must be positive integers. Defaults to `"lite"`.
+  - `instance` (`string | object`, optional) <Badge text="durable_object policy only" variant="note" size="small" />: Instance size. Pass `"lite"`, `"basic"`, `"standard-1"`, `"standard-2"`, `"standard-3"`, `"standard-4"`, or a custom object with `vcpu`, `memoryMib`, and `diskMb` properties. `memoryMib` is in mebibytes and `diskMb` is in megabytes. Both must be positive integers. Defaults to `"lite"`.
   - `containerSnapshot` (`ContainerSnapshotRestoreParams`, optional) <Badge text="durable_object policy only" variant="note" size="small" />: Snapshot handle to restore before startup. Pass the `ContainerSnapshot` returned by [`snapshotContainer()`](#snapshotcontainer), or an object containing its `id`. You cannot pass both `containerSnapshot` and `image`.
   - `labels` (`Record<string, string>`, optional): Up to 10 labels that [`inspect()`](#inspect) returns. Label names must contain 1 to 16 bytes. Label values can contain up to 64 bytes. Names and values cannot contain control characters.
 
@@ -123,6 +123,8 @@ this.ctx.container.start({
 - `start()` throws a `TypeError` when both `image` and `containerSnapshot` are set, when either is empty, or when `instance` names an unknown type.
 - `start()` throws a `RangeError` when a custom `instance` value is missing or invalid.
 - `start()` throws an `Error` when `labels` exceed the label limits, when an environment variable name contains `=`, or when an environment variable name or value contains a null character.
+
+If `env` exceeds the per-variable or total size limit, the container fails to start and [`monitor()`](#monitor) rejects.
 
 ### `inspect`
 
@@ -197,8 +199,8 @@ export class MyDurableObject extends DurableObject<Env> {
   - `stderr` (`"pipe" | "ignore" | "combined"`, optional, default `"pipe"`): Captures, discards, or merges standard error into standard output. The `"combined"` value requires `stdout: "pipe"`. Combined output does not guarantee ordering between its source streams.
   - `cwd` (`string`, optional): Working directory for the process.
   - `env` (`Record<string, string>`, optional): Environment variables for the process. Other variables from `start()` or the image are not inherited, except for `PATH`. Unless overridden here, `PATH` uses the container's startup value, including any override passed to `start()`.
-  - `user` (`string`, optional): Numeric Linux user and group IDs for the process, as `uid:gid`. When omitted, the process runs as the image user.
-  - `signal` (`AbortSignal`, optional): Aborting the signal sends `SIGKILL` to the process. An already-aborted signal makes `exec()` throw an `AbortError`.
+  - `user` (`string`, optional): Linux user and optional group for the process, as `user[:group]`. Each value can be a name or numeric ID. When omitted, the process runs as the image user.
+  - `signal` (`AbortSignal`, optional): Aborting the signal sends `SIGKILL` to the process. If the signal is already aborted, `exec()` rejects with `signal.reason` before dispatching the command. If the signal aborts while `exec()` is in flight, `exec()` still resolves and immediately queues `SIGKILL`.
   - `pty` (`boolean | { cols?: number; rows?: number }`, optional): Runs the process attached to a pseudo-terminal. `true` uses 80 columns and 24 rows.
 
 The following call runs a command as user `1000` and group `1000`. The file it creates belongs to `1000:1000`:
@@ -209,11 +211,7 @@ const process = await this.ctx.container.exec(["touch", "/tmp/notes.txt"], {
 });
 ```
 
-{/* Remove the first paragraph of this caution when exec() accepts a user ID without a group ID, and user and group names. */}
-
 :::caution
-Pass both IDs in `user`. A user ID without a group ID runs the process as `root`, and a user or group name makes `exec()` reject with an internal error.
-
 `user` does not restrict a process in a deployed container with the `durable_object` scheduling policy. Every process has the same Linux capabilities as `root`, regardless of user. File permissions do not stop the process, and it can switch back to `root`. The IDs set the owner of files that the process creates. In containers with the [`default` scheduling policy](/containers/configuration/scheduling-policy/), other users have no capabilities, and file permissions apply.
 :::
 
@@ -241,19 +239,21 @@ A stream that the process does not provide is `undefined`. For example, with `st
 
 The Workers TypeScript types declare `stdin`, `stdout`, and `stderr` as `| null`. Test for a stream, such as `if (process.stderr)`, instead of comparing with `null`.
 
-`output()` throws a `TypeError` when called more than once or after either readable stream starts being consumed.
+`output()` rejects with a `TypeError` when called more than once or after either readable stream starts being consumed.
 
 `output()` holds all of the output in the memory of the Durable Object, where it counts toward the [memory limit](/workers/platform/limits/#memory). When output can be large, read both streams concurrently instead. For more information, refer to [Stream large output](/containers/guides/execute-commands/#stream-large-output).
 
 #### Process lifetime
 
-`exec()` has no built-in timeout. Use `kill()` to request termination, then observe completion through `exitCode`. A process can handle or ignore a signal, so this does not enforce a hard deadline. Do not infer a specific exit code from the signal.
+`exec()` can reject if it cannot confirm launch before the startup deadline. The process may already have started. Once the process starts, there is no built-in time limit. Use `kill()` to request termination, then observe completion through `exitCode`. A process can handle or ignore a signal, so this does not enforce a hard deadline. Do not infer a specific exit code from the signal.
+
+Calling `kill()` or aborting `signal` after the process exits has no effect.
 
 `kill()` and `signal` reach only the process that `exec()` started. Processes that this process starts, such as the commands in a `bash -c` script, keep running. `output()` waits until they exit. To stop them too, refer to [Stop the processes a command starts](/containers/guides/execute-commands/#stop-the-processes-a-command-starts).
 
-Canceling the request that started a process does not stop the process. If the client retries, a second copy of the command runs.
+Canceling the request that started a process does not stop the process. If the client retries, it can start a second copy of the command.
 
-To stop the process when the client disconnects, turn on the [`enable_request_signal`](/workers/configuration/compatibility-flags/#enable-requestsignal-for-incoming-requests) compatibility flag in the Worker that defines the Durable Object, and call the Durable Object through `fetch()` on its stub. Then abort the `exec()` signal when `request.signal` aborts. RPC methods do not receive a request signal.
+To stop the process when the client disconnects, turn on the [`enable_request_signal`](/workers/configuration/compatibility-flags/#enable-requestsignal-for-incoming-requests) compatibility flag in the Worker that defines the Durable Object, and call the Durable Object through `fetch()` on its stub. Pass `request.signal` to `exec()`. RPC methods do not receive a request signal.
 
 <TypeScriptExample omitTabs>
 
@@ -265,21 +265,9 @@ export class MyContainer extends DurableObject {
 			return new Response("The container is not running", { status: 503 });
 		}
 
-		const controller = new AbortController();
-		const abort = () => controller.abort();
-		if (request.signal.aborted) {
-			abort();
-		} else {
-			request.signal.addEventListener("abort", abort, { once: true });
-		}
-
 		const process = await container.exec(["sleep", "60"], {
-			signal: controller.signal,
+			signal: request.signal,
 		});
-		// Stop forwarding the abort once the process exits.
-		void process.exitCode.then(() =>
-			request.signal.removeEventListener("abort", abort),
-		);
 
 		const output = await process.output();
 		return new Response(`Exit code: ${output.exitCode}`);
@@ -289,25 +277,40 @@ export class MyContainer extends DurableObject {
 
 </TypeScriptExample>
 
-{/* Remove this caution when signaling a process that has exited no longer raises an internal error. */}
-
-:::caution
-Signal only a process that is still running. Aborting `signal` or calling `kill()` after the process exits raises an uncaught `internal error` in the Durable Object.
-
-Do not pass `AbortSignal.timeout()` or `request.signal` to `exec()` directly, because either can fire after the process exits. Pass the signal of an `AbortController` instead. Once `exitCode` resolves, stop anything that calls `abort()`, for example by clearing the timer or removing the `abort` listener from `request.signal`.
-:::
-
 #### Exceptions
 
-- `exec()` throws when the container is not running.
-- `exec()` throws a `TypeError` when `cmd` is empty, an option mode is invalid, `stderr: "combined"` is used with `stdout: "ignore"`, or `pty` is used with a `stderr` value other than `"combined"`.
-- `exec()` throws an `AbortError` when `signal` is already aborted.
-- `exec()` rejects if the runtime cannot create or start the process.
-- Environment variable names cannot contain `=` or null characters. Environment values, `cwd`, and `user` cannot contain null characters.
+On Workers using a compatibility date of `2022-10-31` or later, validation errors in async methods such as `exec()` and `output()` reject the returned promise rather than throwing synchronously.
+
+- `exec()` rejects with an `Error` before dispatch when the container is not running.
+- `exec()` rejects with a `TypeError` before dispatch when `cmd` is empty, a `stdout` or `stderr` stream mode is invalid, `stderr: "combined"` conflicts with `stdout: "ignore"`, or `pty` has a `stderr` value other than `"combined"`.
+- `exec()` rejects with the signal's reason before dispatch when `signal` is already aborted. The default reason for `AbortController.abort()` is a `DOMException` named `AbortError`.
+- `exec()` rejects with an `Error` before dispatch if an environment variable name contains `=`, a name contains a null character, or a value contains a null character. It rejects with a `TypeError` before dispatch if `cwd` or `user` contains a null character.
+- `exec()` rejects if the runtime cannot create or start the process. If `options.stdin` is an invalid string, `exec()` rejects with a `TypeError` after launching the process.
+- `exec()`, `output()`, and `exitCode` can reject even while the container keeps running.
 - `kill()` throws a `RangeError` when the signal is outside the supported range.
 - `resize()` throws a `TypeError` when the process does not have a pseudo-terminal, and a `RangeError` when a dimension is out of range.
 
-For task-oriented examples, refer to [Execute commands](/containers/guides/execute-commands/).
+#### Error handling and retry safety
+
+Decide whether to retry based on what you know about the command, not the exception name. Validation failures and runtime failures both reject the returned promise on current compatibility dates. An invalid `stdin` string, for example, can cause `exec()` to reject with `TypeError` after the process starts.
+
+Use what you confirmed before and during the call to decide whether to retry:
+
+| What you know | What it means | What to do |
+| --- | --- | --- |
+| You confirmed a pre-dispatch failure, such as an empty `cmd`, an already-aborted `signal`, or `container.running` being `false` when you called `exec()`. | The command did not start. | Fix the input or start the container, then retry. |
+| `exec()` rejected without confirming launch, for example after a timeout or a lost connection. | The command may not have started, may still be running, or may have finished. | Automatically retry only read-only or idempotent commands. |
+| `exec()` returned an `ExecProcess`, but `output()` or `exitCode` rejected. | The command started. You could not read its output or confirm its exit status. | Automatically retry only read-only or idempotent commands. A missing result does not mean the command failed. |
+
+:::caution[Do not blindly retry non-idempotent commands]
+If you cannot confirm the outcome, check the system the command changes before deciding whether to run it again. The first attempt can still apply side effects even if `exec()` rejects or reading output fails. When streaming `stdout` or `stderr` directly, always await `exitCode` as well, because a dropped connection ends the streams cleanly without raising a stream error.
+:::
+
+If you encounter `Container service had an internal error: <id>`, keep the reference ID for troubleshooting. The error does not tell you whether your command started or whether a retry will succeed.
+
+[`start()`](#start) sets `running` to `true` immediately, before the container finishes starting. `exec()` waits for the container to start up to its startup deadline, and [`monitor()`](#monitor) reports startup failures. A successful `exec(["true"])` only confirms the container can run a command. Before sending traffic, check your application's health endpoint or another application-specific signal.
+
+For examples, refer to [Handle errors and retry safely](/containers/guides/execute-commands/#handle-errors-and-retry-safely).
 
 ### `snapshotContainer` <Badge text="durable_object policy only" variant="note" size="small" />
 
@@ -323,11 +326,9 @@ const snapshot = await this.ctx.container.snapshotContainer({
 The Worker API has no method to list snapshots. Store the returned `id`, for example in Durable Object storage.
 :::
 
-{/* Remove "Pass `{}`" and the TypeError for an omitted options object when snapshotContainer() accepts no argument. */}
-
 #### Parameters
 
-- `options` (`ContainerSnapshotOptions`): Snapshot configuration. Pass `{}` when you do not set a name:
+- `options` (`ContainerSnapshotOptions`, optional): Snapshot configuration:
   - `name` (`string`, optional): Human-readable name for the snapshot.
 
 #### Return values
@@ -342,11 +343,12 @@ Container snapshots are immutable. Snapshot handles have an implicit 30-day time
 #### Exceptions
 
 - `snapshotContainer()` throws an `Error` when the container is not running.
-- `snapshotContainer()` throws a `TypeError` when `options` is omitted.
 
 ### `destroy`
 
-`destroy()` stops the container and can include an optional reason for the operation.
+`destroy()` stops the container immediately, without a graceful shutdown period.
+
+To request a graceful shutdown, send `SIGTERM` with [`signal()`](#signal), wait for [`monitor()`](#monitor) within an application-defined deadline, and call `destroy()` if the container has not stopped.
 
 ```js
 await this.ctx.container.destroy("Manually Destroyed");
@@ -476,6 +478,8 @@ try {
 #### Return values
 
 - `Fetcher`: Object used to send HTTP requests or TCP connections to the container port.
+
+For a complete raw TCP example, refer to [Bidirectional gRPC with Workers and Containers](/containers/examples/bidirectional-grpc/).
 
 ### `monitor`
 

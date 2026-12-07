@@ -9,6 +9,8 @@ products:
 ---
 
 import {
+	CliVariant,
+	CliVariants,
 	PackageManagers,
 	Steps,
 	TypeScriptExample,
@@ -35,33 +37,34 @@ If the existing Durable Objects contain data, design an application-specific tra
 
 ## Configuration changes
 
-Map the existing application configuration to its `durable_object` equivalent:
+Map the existing application configuration to its `durable_object` (`schedulingPolicy: "durable-object"` in `cloudflare.config.ts`) equivalent:
 
 | `default` policy                                                                    | `durable_object` policy                                                                                                                                              |
 | ----------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `image` (Dockerfile path)                                                           | `dockerfile` on a named `images` entry, selected with `ctx.container.start()`                                                                                        |
-| `image` (registry reference)                                                        | `image` on a named `images` entry. Must be a digest-pinned reference in the Cloudflare managed registry                                                              |
-| `image_build_context`                                                               | `build_context` on the named image                                                                                                                                   |
-| `image_vars`                                                                        | `build_vars` on the named image                                                                                                                                      |
-| `instance_type`                                                                     | The `instance` option in `ctx.container.start()`. Refer to [Instance size changes](#instance-size-changes)                                                           |
-| `max_instances`                                                                     | Not supported. Running instances count toward [account limits](/containers/platform/limits/#account-limits). Enforce any per-application cap in application code |
+| `image` (registry reference)                                                        | `reference` (`image` in Wrangler) on a named `images` entry. Must be a digest-pinned reference in the Cloudflare managed registry                                    |
+| `image.buildContext` (`image_build_context` in Wrangler)                            | `buildContext` (`build_context` in Wrangler) on the named image                                                                                                      |
+| `image.buildVars` (`image_vars` in Wrangler)                                        | `buildVars` (`build_vars` in Wrangler) on the named image                                                                                                            |
+| `instanceType` (`instance_type` in Wrangler)                                        | The `instance` option in `ctx.container.start()`. Refer to [Instance size changes](#instance-size-changes)                                                           |
+| `maxInstances` (`max_instances` in Wrangler)                                        | Not supported. Running instances count toward [account limits](/containers/platform/limits/#account-limits). Enforce any per-application cap in application code     |
 | Application-wide image rollouts                                                     | Application code that stops and starts each Container                                                                                                                |
-| `observability`                                                                     | Keep in Wrangler configuration, subject to `durable_object` restrictions                                                                                             |
-| `unsafe.configuration.experimental_flags`                                           | Keep in Wrangler configuration                                                                                                                                       |
-| `ssh` and `authorized_keys`                                                         | Keep in Wrangler configuration                                                                                                                                       |
+| `observability`                                                                     | Keep in configuration, subject to `durable_object` restrictions                                                                                                      |
+| `unsafe.configuration.experimental_flags`                                           | Keep in configuration                                                                                                                                                |
+| `ssh` and `authorizedKeys` (`authorized_keys` in Wrangler)                          | Keep in configuration                                                                                                                                                |
 | Placement constraints, rollout settings, `wrangler_ssh`, and `trusted_user_ca_keys` | Not supported on the replacement application                                                                                                                         |
 
-For the complete field compatibility list, refer to [Wrangler configuration](/workers/wrangler/configuration/#containers).
+For the complete field compatibility list, refer to [Programmatic configuration (`cloudflare.config.ts`)](/cf/projects/cloudflare-config/#attach-a-container) and [Wrangler configuration](/workers/wrangler/configuration/#containers).
 
 ### Instance size changes
 
-With the `durable_object` policy, you set the instance size with the `instance` option of `ctx.container.start()` instead of `instance_type` in Wrangler configuration. `instance` accepts `lite`, `standard-1`, `standard-2`, `standard-3`, and `standard-4`. If your existing application uses one of the following `instance_type` values, choose a replacement:
+With the `durable_object` policy, you set the instance size with the `instance` option of `ctx.container.start()` instead of `instanceType` (`instance_type` in Wrangler) in configuration. `instance` accepts `lite`, `basic`, `standard-1`, `standard-2`, `standard-3`, and `standard-4`. If your existing application uses one of the following legacy values, choose a replacement:
 
 - `dev`: Use `lite`.
 - `standard`: Use `standard-1`.
-- `basic`: Choose `lite` or `standard-1`. Custom instance types require at least 1 vCPU, so you cannot reproduce `basic` with a custom instance.
 
-Custom instance objects use camel case at runtime. Rename `memory_mib` to `memoryMib` and `disk_mb` to `diskMb`. Refer to [Choose an instance size at runtime](/containers/configuration/scheduling-policy/#choose-an-instance-size-at-runtime).
+Custom instance objects use camel case at runtime (`memoryMib` and `diskMb`), matching `cloudflare.config.ts`. If migrating from Wrangler configuration, rename `memory_mib` to `memoryMib` and `disk_mb` to `diskMb`. Refer to [Choose an instance size at runtime](/containers/configuration/scheduling-policy/#choose-an-instance-size-at-runtime).
+
+For custom instance minimums and maximums, refer to [Custom Instance Types](/containers/platform/limits/#custom-instance-types).
 
 ## Move the application
 
@@ -69,30 +72,69 @@ Custom instance objects use camel case at runtime. Rename `memory_mib` to `memor
 
 1. **Add a new Durable Object class and Container application.**
 
-   You cannot move the existing application by changing its `scheduling_policy` to `durable_object`, because the scheduling policy cannot be changed after creation. You also cannot reuse the existing Durable Object class, because each Durable Object namespace attaches to one Container application.
+   You cannot move the existing application by changing its scheduling policy to `durable_object` (`"durable-object"` in `cloudflare.config.ts`), because the scheduling policy cannot be changed after creation. You also cannot reuse the existing Durable Object class, because each Durable Object namespace attaches to one Container application.
 
    :::caution
-   Do not change `scheduling_policy` on the existing Container entry. `wrangler deploy` deploys the new Worker version before it configures the Container application. The deploy then fails with the new Worker code already live and no `durable_object` application behind it.
+   Do not change the scheduling policy on the existing Container entry. Deploying activates the new Worker version before it configures the Container application. The deploy then fails with the new Worker code already live and no `durable_object` application behind it.
    :::
 
-   Instead, add all of the following to the Wrangler configuration:
+   Instead, add a new SQLite-backed Durable Object class and a new Container entry using the `durable_object` scheduling policy with a different `name`, attached to the new class (and, in Wrangler, a Durable Object binding for the new class).
 
-   - A new SQLite-backed Durable Object class.
-   - A Durable Object binding for the new class.
-   - A new Container entry with `"scheduling_policy": "durable_object"`, a different `name`, and `class_name` set to the new class.
+   Leave the existing Container entry and Durable Object class unchanged so that you can route traffic back to them. Changing the existing entry's `name` or class can cause the CLI to create a new application instead of updating the existing one.
 
-   Leave the existing Container entry, Durable Object class, and binding unchanged so that you can route traffic back to them. Changing the existing entry's `name` or `class_name` can cause Wrangler to create a new application instead of updating the existing one.
+   The following example uses `exports`. If a Wrangler project uses the legacy `migrations` array, add a new migration with `new_sqlite_classes: ["DurableSandbox"]` instead.
 
-   The following example uses `exports`. If the Worker uses the legacy `migrations` array, add a new migration with `new_sqlite_classes: ["DurableSandbox"]` instead.
-
-   <WranglerConfig>
+   <WranglerConfig
+   	cfConfig={[
+   		'import { defineConfig, defineContainer, exports } from "cf/config";',
+   		'import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };',
+   		"",
+   		"// Existing application. Keep this entry unchanged.",
+   		"const sandbox = defineContainer({",
+   		'\tname: "sandbox",',
+   		'\timage: { dockerfile: "./container/Dockerfile" },',
+   		'\tinstanceType: "standard-2",',
+   		"\tmaxInstances: 10,",
+   		"});",
+   		"",
+   		"// Replacement application.",
+   		"const durableSandbox = defineContainer({",
+   		'\tname: "sandbox-durable-object",',
+   		'\tschedulingPolicy: "durable-object",',
+   		"\timages: {",
+   		"\t\tbase: {",
+   		'\t\t\tdockerfile: "./container/Dockerfile",',
+   		"\t\t},",
+   		"\t},",
+   		"});",
+   		"",
+   		"export default defineConfig({",
+   		"\tworker: {",
+   		'\t\tname: "sandbox-worker",',
+   		"\t\tentrypoint,",
+   		'\t\tcompatibilityDate: "$today",',
+   		"\t\texports: {",
+   		"\t\t\tSandbox: exports.durableObject({",
+   		'\t\t\t\tstorage: "sqlite",',
+   		"\t\t\t\tcontainer: sandbox,",
+   		"\t\t\t}),",
+   		"\t\t\tDurableSandbox: exports.durableObject({",
+   		'\t\t\t\tstorage: "sqlite",',
+   		"\t\t\t\tcontainer: durableSandbox,",
+   		"\t\t\t}),",
+   		"\t\t},",
+   		"\t},",
+   		"\tcontainers: [sandbox, durableSandbox],",
+   		"});",
+   	].join("\n")}
+   >
 
    ```jsonc
    {
        "name": "sandbox-worker",
        "main": "src/index.ts",
        "upload_source_maps": true,
-       "compatibility_date": "2026-09-29",
+       "compatibility_date": "$today",
        "containers": [
            // Existing application. Keep this entry unchanged.
            {
@@ -175,15 +217,18 @@ Custom instance objects use camel case at runtime. Rename `memory_mib` to `memor
 
    Deploy both applications:
 
-   <PackageManagers type="exec" pkg="wrangler" args="deploy" />
+   <PackageManagers type="exec" pkg="wrangler" args="deploy" cfCommand="cf deploy" />
 
-   Start a replacement Container without changing production routing, for example through a test-only route that uses the `DURABLE_SANDBOX` binding. Confirm that the image, instance size, environment, entrypoint, network access, and readiness behavior match the existing application.
+   Start a replacement Container without changing production routing, for example through a test-only route that uses the replacement Durable Object namespace. Confirm that the image, instance size, environment, entrypoint, network access, and readiness behavior match the existing application.
 
 4. **Cut traffic over to the replacement namespace.**
 
-   Update the Worker routing logic to resolve Container IDs through the replacement Durable Object binding. The same name resolves to a different Durable Object in each namespace. A Durable Object in the replacement namespace cannot access storage from the old namespace.
+   Update the Worker routing logic to resolve Container IDs through the replacement Durable Object namespace. The same name resolves to a different Durable Object in each namespace. A Durable Object in the replacement namespace cannot access storage from the old namespace.
 
-   Choose the binding per logical Container, not per request. If requests for the same name can reach both bindings, such as during a percentage-based rollout or a [gradual deployment](/workers/versions-and-deployments/gradual-deployments/), two Containers can run for one logical sandbox and their state can diverge. For example, record which namespace each sandbox uses and read that record when routing:
+   Choose the namespace per logical Container, not per request. If requests for the same name can reach both namespaces, such as during a percentage-based rollout or a [gradual deployment](/workers/versions-and-deployments/gradual-deployments/), two Containers can run for one logical sandbox and their state can diverge. For example, record which namespace each sandbox uses and read that record when routing:
+
+   <CliVariants>
+   <CliVariant cli="wrangler">
 
    ```ts
    // isMigrated() is application code that reads a per-sandbox record.
@@ -193,25 +238,49 @@ Custom instance objects use camel case at runtime. Rename `memory_mib` to `memor
    const sandbox = binding.getByName(sandboxName);
    ```
 
+   </CliVariant>
+   <CliVariant cli="cf">
+
+   ```ts
+   // isMigrated() is application code that reads a per-sandbox record.
+   const namespace = (await isMigrated(sandboxName))
+       ? ctx.exports.DurableSandbox
+       : ctx.exports.Sandbox;
+   const sandbox = namespace.getByName(sandboxName);
+   ```
+
+   </CliVariant>
+   </CliVariants>
+
    If Durable Object state must move, complete the application-specific transfer for each sandbox before routing it to the replacement namespace.
 
 5. **Observe the replacement application.**
 
-   Keep the old application, class, and binding during the observation period. To roll back, route traffic to the old Durable Object binding again.
+   Keep the old application and class during the observation period. To roll back, route traffic to the old Durable Object namespace again.
 
    Writes made after cutover stay in the replacement namespace. If the application accepts writes, plan how to reconcile that data before rolling back.
 
 6. **Delete the old Container application.**
 
-   After the rollback period, remove the old Container entry from the Wrangler configuration and the old routing path from the Worker code. Deploy the updated Worker. Keep the old Durable Object class and binding until you no longer need its stored data.
+   After the rollback period, remove the old Container entry from your configuration and the old routing path from the Worker code. Deploy the updated Worker. Keep the old Durable Object class until you no longer need its stored data.
 
-   Removing the entry from Wrangler configuration does not delete the existing Container application. List the applications and copy the old application ID:
+   Removing the entry from configuration does not delete the existing Container application. List the applications and copy the old application ID:
 
-   <PackageManagers type="exec" pkg="wrangler" args="containers list" />
+   <PackageManagers
+   	type="exec"
+   	pkg="wrangler"
+   	args="containers list"
+   	cfCommand="cf containers applications list"
+   />
 
    Delete the old application:
 
-   <PackageManagers type="exec" pkg="wrangler" args="containers delete <OLD_APPLICATION_ID>" />
+   <PackageManagers
+   	type="exec"
+   	pkg="wrangler"
+   	args="containers delete <OLD_APPLICATION_ID>"
+   	cfCommand="cf containers applications delete <OLD_APPLICATION_ID>"
+   />
 
    This command deletes the application and its Container instances.
 

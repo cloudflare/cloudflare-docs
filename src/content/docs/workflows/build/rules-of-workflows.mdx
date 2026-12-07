@@ -225,7 +225,7 @@ It is not recommended to write code with any side effects outside of steps, unle
 
 For example, a `console.log()` outside of workflow steps may cause the logs to print twice when the engine restarts.
 
-However, logic involving non-serializable resources, like a database connection, should be executed outside of steps. Operations outside of a `step.do` might be repeated more than once, due to the nature of the Workflows' instance lifecycle.
+However, you cannot return a non-serializable resource, such as a database client, from a step. Create the client outside of steps only if creating it makes no network requests. Otherwise, create it inside each step that uses it. Code outside of a `step.do` can run more than once for the same instance, so run your queries inside steps.
 
 :::note
 If you use [Hyperdrive](/hyperdrive/) in a Workflow, create a new connection inside each `step.do()` and run your queries in that same step. Do not reuse a Hyperdrive-backed connection across steps.
@@ -265,9 +265,10 @@ export class MyWorkflow extends WorkflowEntrypoint {
 			return Math.random();
 		});
 
-		// ✅ Good: calls that have no side effects can be done outside of steps
-		// For Hyperdrive, create the connection inside each step instead of here.
-		const db = createDBConnection(this.env.DB_URL, this.env.DB_TOKEN);
+		// ✅ Good: create a database client outside of steps only if creating it makes no network requests.
+		// Code outside of steps can run more than once. Run database queries inside a step.
+		// For Hyperdrive, create a new client inside each step instead of here.
+		const db = createDBClient(this.env.DB_URL, this.env.DB_TOKEN);
 
 		// ✅ Good: run functions with side effects inside of a step
 		// after running successfully will not run again
@@ -659,5 +660,5 @@ export class MyWorkflow extends WorkflowEntrypoint {
 
 ## Related resources
 
-- [Workers Best Practices](/workers/best-practices/workers-best-practices/): code patterns for request handling, observability, and security that apply to the Workers triggering your Workflows.
+- [Workers Best Practices](/workers/best-practices/): code patterns for request handling, observability, and security that apply to the Workers triggering your Workflows.
 - [Rules of Durable Objects](/durable-objects/best-practices/rules-of-durable-objects/): best practices for stateful, coordinated applications — useful when combining Durable Objects with Workflows.

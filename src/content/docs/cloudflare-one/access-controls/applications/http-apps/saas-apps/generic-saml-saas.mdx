@@ -10,7 +10,7 @@ sidebar:
   order: 1
 ---
 
-import { Render, Details } from "~/components";
+import { Details, Render, Steps, TabItem, Tabs } from "~/components";
 
 This page provides generic instructions for setting up a SaaS application in Cloudflare Access using the SAML authentication protocol.
 
@@ -28,6 +28,10 @@ Obtain the following URLs from your SaaS application account:
 
 ## 2. Add your application to Access
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
+<Steps>
 1. In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Zero Trust** > **Access controls** > **Applications**.
 
 2. Select **Create new application**.
@@ -48,10 +52,10 @@ Obtain the following URLs from your SaaS application account:
 
 10. Copy the **SSO endpoint**, **Access Entity ID or Issuer**, and **Public key**.
 
-:::note[IdP groups]
+    :::note[IdP groups]
 
-If you are using Okta, Microsoft Entra ID (formerly Azure AD), Google Workspace, or GitHub as your IdP, Access will automatically send a SAML attribute titled `groups` with all of the user's associated groups as attribute values.
-:::
+    If you are using Okta, Microsoft Entra ID (formerly Azure AD), Google Workspace, or GitHub as your IdP, Access will automatically send a SAML attribute titled `groups` with all of the user's associated groups as attribute values.
+    :::
 
 11. <Render file="access/add-access-policies" product="cloudflare-one" />
 
@@ -63,6 +67,56 @@ If you are using Okta, Microsoft Entra ID (formerly Azure AD), Google Workspace,
 	- <Render file="access/access-block-page" product="cloudflare-one" />
 
 14. Select **Create**.
+</Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Access: Apps and Policies Write** permission.
+
+<Steps>
+1. Create a JSON file that describes the application:
+
+   ```json title="saml-app.json"
+   {
+   	"name": "Example SAML app",
+   	"type": "saas",
+   	"saas_app": {
+   		"auth_type": "saml",
+   		"sp_entity_id": "https://app.example.com",
+   		"consumer_service_url": "https://app.example.com/sso/saml/acs",
+   		"name_id_format": "email",
+   		"custom_attributes": [
+   			{
+   				"name": "department",
+   				"name_format": "urn:oasis:names:tc:SAML:2.0:attrname-format:basic",
+   				"source": { "name": "department" }
+   			}
+   		]
+   	},
+   	"policies": [{ "id": "<POLICY_ID>", "precedence": 1 }],
+   	"allowed_idps": ["<IDP_ID>"],
+   	"app_launcher_visible": true
+   }
+   ```
+
+   - `sp_entity_id` and `consumer_service_url`: The **Entity ID** and **Assertion Consumer Service URL** obtained from your SaaS application account.
+   - `name_id_format`: The **Name ID Format** expected by your SaaS application, either `email` or `id`.
+   - `custom_attributes`: (Optional) Additional [SAML attribute statements](#saml-attributes). `source.name` is the name of the attribute in your identity provider.
+   - `policies`: The [reusable Access policies](/cloudflare-one/access-controls/policies/policy-management/) to apply. To find policy IDs, run `cf zero-trust access policies list`.
+   - `allowed_idps`: (Optional) The identity providers that users can log in with. To find their IDs, run `cf zero-trust identity-providers list`.
+
+2. Create the application with [`cf zero-trust access applications create`](/cloudflare-one/access-controls/cli-commands/#cf-zero-trust-access-applications-create):
+
+   ```sh
+   cf zero-trust access applications create --body @saml-app.json
+   ```
+
+3. Copy the `sso_endpoint`, `idp_entity_id` (**Access Entity ID or Issuer**), and `public_key` values from the `saas_app` object in the output. To get them again later, run `cf zero-trust access applications get <APP_ID>`.
+</Steps>
+
+</TabItem>
+</Tabs>
 
 ## 3. Configure SSO in your SaaS application
 

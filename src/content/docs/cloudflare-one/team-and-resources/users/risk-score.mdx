@@ -14,7 +14,7 @@ tags:
   - SentinelOne
 ---
 
-import { Render } from "~/components";
+import { Render, Steps, TabItem, Tabs } from "~/components";
 
 :::note
 
@@ -31,10 +31,49 @@ Cloudflare One assigns a risk score of Low, Medium, or High based on detections 
 
 To view a user's risk score:
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
+<Steps>
 1. In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Zero Trust** > **Teams & Resources**.
 2. Select **Users**.
 3. Select **Risk score** > **Risk scoring**.
 4. Select a user's name to view their instances of risk behaviors, if any. You can select an instance of a risk behavior to view the log associated with the detection.
+</Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Zero Trust: PII Read** permission.
+
+<Steps>
+1. List the users with a risk score, along with their highest risk level (`max_risk_level`) and number of risk events:
+
+   ```sh
+   cf zero-trust risk-scoring summary get
+   ```
+
+   Note the `user_id` of the user.
+
+2. Get the user's risk score and the risk events behind it with [`cf zero-trust risk-scoring get`](/cloudflare-one/team-and-resources/users/cli-commands/#cf-zero-trust-risk-scoring-get):
+
+   ```sh
+   cf zero-trust risk-scoring get <USER_ID>
+   ```
+
+   The `risk_level` field shows the user's current risk score. Each entry in `events` lists the risk behavior (`id` and `name`), its `risk_level`, and when it was detected.
+
+3. (Optional) To group the user's risk events by day and behavior, run:
+
+   ```sh
+   cf zero-trust risk-scoring event-clusters list --user-id <USER_ID>
+   ```
+
+   By default, this returns events from the last 7 days.
+</Steps>
+
+</TabItem>
+</Tabs>
 
 Users that have had their risk score [cleared](#clear-a-users-risk-score) will not appear in the table unless they trigger another risk behavior.
 
@@ -42,17 +81,83 @@ Users that have had their risk score [cleared](#clear-a-users-risk-score) will n
 
 If required, you can reset risk scores for specific users. Once reset, users will not appear in the associated risk table until they trigger another risk behavior.
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
+<Steps>
 1. In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Zero Trust** > **Teams & Resources**.
 2. Select **Risk score** > **Risk scoring**.
 3. Select the user you want to clear the risk score for.
 4. In **User risk overview**, select **Reset user risk**.
 5. Select **Confirm**.
+</Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Reset the user's risk score with [`cf zero-trust risk-scoring reset`](/cloudflare-one/team-and-resources/users/cli-commands/#cf-zero-trust-risk-scoring-reset). This requires an API token with **Zero Trust Write** permission.
+
+```sh
+cf zero-trust risk-scoring reset <USER_ID>
+```
+
+To find the user ID, run `cf zero-trust risk-scoring summary get`. Add `-f` to skip the confirmation prompt.
+
+</TabItem>
+</Tabs>
 
 ### Send risk score to Okta
 
 In addition to controls in Cloudflare One, Okta users can send risk scores to Okta to apply SSO-level policies.
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
 <Render file="send-risk-scores-okta" product="cloudflare-one" />
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+First, configure Cloudflare One to send user risk scores to Okta. This requires an API token with **Zero Trust Write** permission.
+
+<Steps>
+1. Set up the [Okta SSO integration](/cloudflare-one/integrations/identity-providers/okta/).
+
+2. Find the ID of your Okta integration:
+
+   ```sh
+   cf zero-trust identity-providers list
+   ```
+
+3. Create the risk score integration with [`cf zero-trust risk-scoring integrations create`](/cloudflare-one/team-and-resources/users/cli-commands/#cf-zero-trust-risk-scoring-integrations-create):
+
+   ```sh
+   cf zero-trust risk-scoring integrations create \
+     --integration-type Okta \
+     --tenant-url https://my-company.okta.com \
+     --reference-id <OKTA_IDP_ID>
+   ```
+
+   - `--tenant-url`: Your Okta domain. The domain must end in an Okta domain such as `.okta.com` or `.oktapreview.com`.
+   - `--reference-id`: The ID of your Okta integration in Cloudflare One.
+
+4. Copy the `well_known_url` value in the output.
+</Steps>
+
+Next, configure Okta to receive your risk scores.
+
+<Steps>
+1. On your Okta admin dashboard, go to **Security** > **Device Integrations**.
+2. Go to **Receive shared signals**, then select **Create stream**.
+3. Name your integration. In **Set up integration with**, choose _Well-known URL_.
+4. In **Well-known URL**, enter the `well_known_url` value.
+5. Select **Create**.
+</Steps>
+
+To stop sending risk scores to Okta, delete the integration with `cf zero-trust risk-scoring integrations delete <INTEGRATION_ID>`. To find the integration ID, run `cf zero-trust risk-scoring integrations list`.
+
+</TabItem>
+</Tabs>
 
 For more information on configuring user risk score within Okta, refer to the [Okta documentation](https://help.okta.com/oie/en-us/content/topics/itp/overview.htm).
 
@@ -72,6 +177,7 @@ By default, all predefined behaviors are disabled. When a behavior is enabled, C
 | Suspicious Security Domain Visited  | [Gateway DNS policies](/cloudflare-one/traffic-controls/dns-policies/)    | User visits a domain categorized as a security risk or security threat. Refer to [domain categories](/cloudflare-one/traffic-controls/domain-categories/) for the full list. Risk is elevated even if the traffic is blocked. | Evaluated per-request in milliseconds. |
 | High Risk Domain Visited | [Gateway DNS policies](/cloudflare-one/traffic-controls/dns-policies/)    | User visits a domain categorized as questionable content, violence, or CIPA. Refer to [domain categories](/cloudflare-one/traffic-controls/domain-categories/) for the full list. Risk is elevated even if the traffic is blocked. | Evaluated per-request in milliseconds. |
 | New Domain Visited with Rapidly Changing IPs | [Gateway DNS policies](/cloudflare-one/traffic-controls/dns-policies/) | User visits a domain where the returned IP address changes rapidly. Threat actors can use this pattern to make malicious infrastructure harder to track and take down. | Evaluated per-request in milliseconds. |
+| Periodic Beaconing Traffic | [Gateway HTTP policies](/cloudflare-one/traffic-controls/http-policies/) | User contacts the same destination more than 30 times in six hours at steady intervals from 10 seconds to about 12 minutes, while few other users contact it. Uses behavior only, without threat intelligence, categories, or reputation. Events are informational leads, not verdicts that a destination is a command-and-control (C2) server. Default risk level: Info. | Events usually arrive 3 to 6 hours after the six-hour window closes. A continuing beacon is reported once. |
 
 ## Manage risk behaviors
 
@@ -91,12 +197,46 @@ When a risk behavior is disabled, monitoring for future activity will cease. Pre
 
 You can change the risk level for a behavior at any time.
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
+<Steps>
 1. In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Zero Trust** > **Teams & Resources**.
 2. Go to **Users**.
 3. Select **Risk score** > **Risk behaviors**.
 2. Select the risk behavior you want to modify.
 3. In the drop-down menu, choose your desired risk level.
 4. Select **Save**.
+</Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Risk behaviors apply to every user in your account. Changing them requires an API token with **Zero Trust Write** permission.
+
+<Steps>
+1. List the risk behaviors and their current settings:
+
+   ```sh
+   cf zero-trust risk-scoring behaviours get
+   ```
+
+   Each key in the `behaviors` object is a behavior ID, for example `imp_travel` for **Impossible travel**.
+
+2. Change the behavior's risk level with [`cf zero-trust risk-scoring behaviours single update`](/cloudflare-one/team-and-resources/users/cli-commands/#cf-zero-trust-risk-scoring-behaviours-single-update):
+
+   ```sh
+   cf zero-trust risk-scoring behaviours single update imp_travel \
+     --enabled true \
+     --risk-level high
+   ```
+
+   - `--risk-level`: The new risk level: `info`, `low`, `medium`, or `high`.
+   - `--enabled`: Required. Pass `true` to keep the behavior turned on, or `false` to [disable it](#disable-risk-behaviors).
+</Steps>
+
+</TabItem>
+</Tabs>
 
 ## Use risk scores in Access policies
 
@@ -104,11 +244,36 @@ You can use risk scores to control access to applications protected by [Cloudfla
 
 To add a risk score requirement to an Access policy:
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
+<Steps>
 1. In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Zero Trust** > **Access controls** > **Policies**.
 2. Create a new policy or select an existing policy to edit.
 3. Add a rule with the _User Risk Score_ selector.
 4. For **Value**, select one or more risk levels (Low, Medium, High, or Unscored). The rule matches a user only when their current risk level is one of the selected values.
 5. Save the policy.
+</Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Add a `user_risk_score` rule to a policy's `--include`, `--exclude`, or `--require` rules. The rule matches a user only when their current risk level is one of the listed values: `low`, `medium`, `high`, or `unscored`. This requires an API token with **Access: Apps and Policies Write** permission.
+
+For example, to create the policy in the [following example](#example-block-high-risk-users) with [`cf zero-trust access policies create`](/cloudflare-one/access-controls/cli-commands/#cf-zero-trust-access-policies-create):
+
+```sh
+cf zero-trust access policies create \
+  --name "Block high-risk users" \
+  --decision allow \
+  --include '[{"email_domain": {"domain": "example.com"}}]' \
+  --exclude '[{"user_risk_score": {"user_risk_score": ["high"]}}]'
+```
+
+To add the rule to an existing policy, use `cf zero-trust access policies update`, which replaces the whole policy. Pass the policy's current settings along with the new rule.
+
+</TabItem>
+</Tabs>
 
 ### Example: Block high-risk users
 

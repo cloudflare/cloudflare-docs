@@ -11,6 +11,23 @@ import { Tabs, TabItem, APIRequest } from "~/components";
 | Content Categories | in       | _Questionable Content_, _Security Risks_, _Miscellaneous_, _Adult Themes_, _Gambling_ | Block  |
 
 </TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Create the policy with [`cf zero-trust gateway rules create`](/cloudflare-one/traffic-controls/cli-commands/#cf-zero-trust-gateway-rules-create):
+
+```sh
+cf zero-trust gateway rules create \
+  --name "All-HTTP-ContentCategories-Blocklist" \
+  --description "Block access to questionable content and potential security risks" \
+  --precedence 40 \
+  --enabled true \
+  --action block \
+  --filters http \
+  --traffic 'any(http.request.uri.content_category[*] in {17 85 87 102 157 135 138 180 162 32 169 177 128 15 115 119 124 141 161 2 67 125 133 99})'
+```
+
+</TabItem>
+
 <TabItem label="API">
 
 <APIRequest

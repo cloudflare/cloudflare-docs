@@ -10,6 +10,8 @@ tags:
   - Compliance
 ---
 
+import { Steps, TabItem, Tabs } from "~/components";
+
 Labels and templates define the classification metadata you can apply to sensitive content in Cloudflare DLP.
 
 Use the **Labels** tab to create and manage sensitivity schemas, sensitivity levels, data tag groups, and data tags. Use the **Templates** tab to review Cloudflare-managed starting points for sensitivity schemas and data tag groups.
@@ -35,6 +37,10 @@ Each schema contains one or more ordered levels. In custom DLP profiles, selecti
 
 When creating a sensitivity schema, you can either create a custom schema from scratch or start from a template.
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
+<Steps>
 1. In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Zero Trust** > **Data loss prevention** > **Data classification** > **Labels**.
 2. Select **Create labels**.
 3. In **Sensitivity schema**, choose one of the following:
@@ -43,6 +49,15 @@ When creating a sensitivity schema, you can either create a custom schema from s
 4. Enter or review the name and description.
 5. Add or update the sensitivity levels you want to include, in order.
 6. Select **Save**.
+</Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Use `cf zero-trust dlp sensitivity-groups` and `cf zero-trust dlp sensitivity-levels` to manage sensitivity schemas and levels. See [DLP CLI commands](/cloudflare-one/data-loss-prevention/cli-commands/#data-classification) for available operations.
+
+</TabItem>
+</Tabs>
 
 You can edit the resulting sensitivity schema after creation.
 
@@ -54,6 +69,10 @@ A data tag group contains related tags you can use to describe content beyond it
 
 When creating a data tag group, you can either create a custom group from scratch or start from a template.
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
+<Steps>
 1. In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Zero Trust** > **Data loss prevention** > **Data classification** > **Labels**.
 2. Select **Create labels**.
 3. In **Data tag group**, choose one of the following:
@@ -62,6 +81,15 @@ When creating a data tag group, you can either create a custom group from scratc
 4. Enter or review the name and description.
 5. Add or update the data tags you want to include.
 6. Select **Save**.
+</Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Use `cf zero-trust dlp data-tag-categories` and `cf zero-trust dlp data-tags` to manage data tag groups and tags. See [DLP CLI commands](/cloudflare-one/data-loss-prevention/cli-commands/#data-classification) for available operations.
+
+</TabItem>
+</Tabs>
 
 You can edit the resulting data tag group after creation.
 
@@ -78,11 +106,24 @@ You can start from a template in either of the following ways:
 
 ### Build from a template from the Templates tab
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
+<Steps>
 1. In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Zero Trust** > **Data loss prevention** > **Data classification** > **Templates**.
 2. Select a template to review its details.
 3. Select **Build with template**.
 4. Review and customize the resulting sensitivity schema or data tag group.
 5. Select **Save**.
+</Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+The CLI provides template-listing commands for sensitivity groups and data-tag categories. To create a resource, use the corresponding `cf zero-trust dlp sensitivity-groups` or `cf zero-trust dlp data-tag-categories` commands; the template-building dashboard flow is not exposed as a single CLI operation. See [DLP CLI commands](/cloudflare-one/data-loss-prevention/cli-commands/#data-classification).
+
+</TabItem>
+</Tabs>
 
 After you build from a template, the resulting object appears in the **Labels** tab and can be used in data classes and DLP profiles.
 

@@ -4,34 +4,49 @@
 
 ## Local development
 
-**Local simulations**: During local development, your Worker code always executes locally and bindings connect to locally simulated resources [by default](/workers/local-development/#remote-bindings). This is supported in [`wrangler dev`](/workers/wrangler/commands/general/#dev) and the [Cloudflare Vite plugin](/workers/vite-plugin/).
+**Local support**: During local development, your Worker code runs locally. Bindings use local resources by default where they support them. You can use local bindings in [`wrangler dev`](/workers/wrangler/commands/general/#dev) and the [Cloudflare Vite plugin](/workers/vite-plugin/).
 
-**Remote binding connections:**: Allows you to connect to remote resources on a [per-binding basis](/workers/local-development/#remote-bindings). This is supported in [`wrangler dev`](/workers/wrangler/commands/general/#dev) and the [Cloudflare Vite plugin](/workers/vite-plugin/).
+**Remote binding connections**: Allows you to connect to remote resources on a [per-binding basis](/workers/local-development/#remote-bindings). This is supported in [`wrangler dev`](/workers/wrangler/commands/general/#dev) and the [Cloudflare Vite plugin](/workers/vite-plugin/).
 
-| Binding                                 | Local simulations | Remote binding connections |
-| --------------------------------------- | :---------------: | :------------------------: |
-| **AI**                                  |        ❌         |             ✅             |
-| **Assets**                              |        ✅         |             ❌             |
-| **Analytics Engine**                    |        ✅         |             ✅             |
-| **Browser Run**                         |        ✅         |             ✅             |
-| **D1**                                  |        ✅         |             ✅             |
-| **Durable Objects**                     |        ✅         |          ❌ [^1]           |
-| **Containers**                          |        ✅         |             ❌             |
-| **Email Bindings**                      |        ✅         |             ✅             |
-| **Flagship**                            |        ✅         |             ✅             |
-| **Hyperdrive**                          |        ✅         |             ❌             |
-| **Images**                              |        ✅         |             ✅             |
-| **KV**                                  |        ✅         |             ✅             |
-| **Media Transformations**               |        ❌         |             ✅             |
-| **mTLS**                                |        ❌         |             ✅             |
-| **Queues**                              |        ✅         |             ✅             |
-| **R2**                                  |        ✅         |             ✅             |
-| **Rate Limiting**                       |        ✅         |             ❌             |
-| **Service Bindings (multiple Workers)** |        ✅         |             ✅             |
-| **Vectorize**                           |        ❌         |             ✅             |
-| **Workflows**                           |        ✅         |             ❌             |
+| Binding                                 | Local support | Remote binding connections |
+| --------------------------------------- | :-----------: | :------------------------: |
+| **AI**                                  |      ❌       |             ✅             |
+| **Assets**                              |      ✅       |             ❌             |
+| **Analytics Engine**                    |      ✅       |             ✅             |
+| **Browser Run**                         |    ✅ [^1]    |             ✅             |
+| **D1**                                  |      ✅       |             ✅             |
+| **Durable Objects**                     |      ✅       |          ❌ [^2]           |
+| **Containers**                          |      ✅       |             ❌             |
+| **Email Bindings**                      |    ✅ [^3]    |             ✅             |
+| **Flagship**                            |      ✅       |             ✅             |
+| **Hyperdrive**                          |    ✅ [^5]    |             ✅             |
+| **Images**                              |    ✅ [^4]    |             ✅             |
+| **KV**                                  |      ✅       |             ✅             |
+| **Media Transformations**               |      ❌       |             ✅             |
+| **mTLS**                                |      ❌       |             ✅             |
+| **Queues**                              |      ✅       |          ❌ [^6]           |
+| **R2**                                  |      ✅       |             ✅             |
+| **Rate Limiting**                       |      ✅       |             ❌             |
+| **Service Bindings (multiple Workers)** |      ✅       |             ✅             |
+| **Stream**                              |    ✅ [^7]    |             ✅             |
+| **Vectorize**                           |      ❌       |             ✅             |
+| **Workflows**                           |      ✅       |          ❌ [^2]           |
 
-[^1]: Refer to [Using remote resources with Durable Objects and Workflows](/workers/local-development/#using-remote-resources-with-durable-objects-and-workflows) for recommended workarounds.
+[^1]: Local development runs Puppeteer, Playwright, Chrome DevTools Protocol (CDP), and `.quickAction()` calls against local Chrome with [limited feature support](/browser-run/faq/#does-local-development-support-all-browser-run-features). Wrangler downloads Chrome on first use if it is not already cached. Set `remote: true` to use Cloudflare's managed Browser Run service.
+
+[^2]: Refer to [Using remote resources with Durable Objects and Workflows](/workers/local-development/#using-remote-resources-with-durable-objects-and-workflows) for recommended workarounds.
+
+[^3]: Local simulation logs outgoing emails and saves message content and attachments to local files without delivering them. Refer to [Test email sending locally](/email-service/observability/local-development/sending/).
+
+[^4]: Local simulation supports [image metadata and a subset of transformations](/images/optimization/binding/#interact-with-your-images-binding-locally). Set `remote: true` for the full Images API.
+
+[^5]: Set `localConnectionString` to connect directly to a database without Hyperdrive. Set `remote: true` to use your deployed configuration. Refer to [Hyperdrive local development](/hyperdrive/configuration/local-development/).
+
+[^6]: `remote: true` does not make Queue producer bindings send to deployed queues in local development. Messages stay in the [local Queues environment](/queues/configuration/local-development/).
+
+[^7]: Local simulation stores videos without transcoding them and does not support `createDirectUpload()`. Refer to [Stream binding local development](/stream/manage-video-library/bindings/#local-development) for other limitations.
+
+For automated tests that need to run offline without Cloudflare credentials, refer to [Offline and local binding support](/workers/testing/vitest-integration/#offline-and-local-binding-support).
 
 ## Remote development
 
@@ -59,5 +74,6 @@ Supported only in [`wrangler dev --remote`](/workers/wrangler/commands/general/#
 | **R2**                                  |         ✅         |
 | **Rate Limiting**                       |         ✅         |
 | **Service Bindings (multiple Workers)** |         ✅         |
+| **Stream**                              |         ✅         |
 | **Vectorize**                           |         ✅         |
 | **Workflows**                           |         ❌         |

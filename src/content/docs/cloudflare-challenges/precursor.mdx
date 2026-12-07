@@ -4,11 +4,13 @@ title: Precursor
 description: Client-side, session-based verification that continuously evaluates visitor behavior to identify automation.
 products:
   - cloudflare-challenges
+tags:
+  - CSP
 sidebar:
   order: 4
 ---
 
-import { DashButton, Steps } from "~/components";
+import { DashButton, GlossaryTooltip, Steps } from "~/components";
 
 Precursor is a client-side, session-based verification system. It continuously evaluates visitor behavior instead of relying on a single Challenge event. This helps detect automation that appears legitimate in individual requests but exhibits non-human patterns across a session.
 
@@ -89,6 +91,15 @@ axios.get("/api/search", {
 ```
 
 Turning off the interstitial for an API endpoint does not turn off Precursor on browser pages. Browser sessions continue to be evaluated according to the selected Precursor mode.
+
+## Content Security Policy
+
+If you have a <GlossaryTooltip term="content security policy (CSP)">Content Security Policy (CSP)</GlossaryTooltip>, you need to take additional steps to implement Precursor:
+
+- Allow scripts and connections to `/cdn-cgi/challenge-platform/` on your origin. For example, `script-src 'self'` allows the external script, and `connect-src 'self'` allows Precursor's requests.
+- For `nonce` script tags:
+  - If the `script-src` directive in your CSP response header includes a nonce, Cloudflare adds that nonce to the inline and external Precursor scripts it injects.
+  - If your CSP does not use `nonce` for script tags and Precursor is enabled, you may see a console error. We recommend adding a nonce to the `script-src` response header, which Cloudflare parses and applies to its injected scripts.
 
 ## Relationship to JavaScript Detections
 
