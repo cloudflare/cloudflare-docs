@@ -9,7 +9,14 @@ products:
   - realtime
 ---
 
-import { APIRequest, Steps, TabItem, Tabs } from "~/components";
+import {
+	APIRequest,
+	DashButton,
+	PackageManagers,
+	Steps,
+	TabItem,
+	Tabs,
+} from "~/components";
 
 Use this guide to connect incoming phone calls to a live RealtimeKit meeting on Cloudflare's global network using Session Initiation Protocol (SIP), the protocol voice providers use to start and end calls. Use it when you run meetings on RealtimeKit.
 
@@ -17,16 +24,98 @@ Your voice provider routes a phone number to the meeting's SIP address, and Real
 
 ## Before you start
 
-Create a [RealtimeKit app and API token](/realtime/realtimekit/quickstart/) with **Realtime** or **Realtime Admin** permission. Call the RealtimeKit meeting API from your backend. Meeting responses can contain the SIP password, so keep them out of browser clients and logs.
+- A [Cloudflare account](/fundamentals/account/create-account/).
+- Call the RealtimeKit meeting API from your backend. Meeting responses can contain the SIP password, so keep them out of browser clients and logs.
+
+## Create a RealtimeKit app
+
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Cloudflare CLI">
+
+Run the following command with the [Cloudflare CLI](/cf/):
+
+<PackageManagers
+	type="exec"
+	pkg="cf"
+	args="realtime kit apps create --name sip-meetings"
+/>
+
+The output includes the App ID at `data.app.id`:
+
+```json output
+{
+	"success": true,
+	"data": {
+		"app": {
+			"id": "<APP_ID>",
+			"name": "sip-meetings",
+			"created_at": "2026-12-01T19:43:29.973Z"
+		}
+	}
+}
+```
+
+</TabItem>
+<TabItem label="API">
+
+Send a `POST` request to the [Create an app](/api/resources/realtime_kit/subresources/apps/methods/post/) endpoint using a Cloudflare API token with **Realtime** or **Realtime Admin** permission:
+
+<APIRequest
+	method="POST"
+	path="/accounts/{account_id}/realtime/kit/apps"
+	json={{ name: "sip-meetings" }}
+/>
+
+The response includes the App ID at `data.app.id`:
+
+```json output
+{
+	"success": true,
+	"data": {
+		"app": {
+			"id": "<APP_ID>",
+			"name": "sip-meetings",
+			"created_at": "2026-12-01T19:43:29.973Z"
+		}
+	}
+}
+```
+
+</TabItem>
+<TabItem label="Dashboard">
+
+1. In the Cloudflare dashboard, go to **Realtime** > **RealtimeKit**.
+
+   <DashButton url="/?to=/:account/realtime/kit" />
+
+2. Select **Create App** and save the **App ID**.
+
+</TabItem>
+</Tabs>
+
+Save `data.app.id` as `APP_ID`. Apps created in the dashboard include default presets. If you create an app with `cf` or the API, create a [preset](/realtime/realtimekit/concepts/preset/) for browser or mobile participants so they can join the meeting.
 
 ## Turn on dial-in
 
-Send `enable_sip: true` from your backend when you create a new meeting or update an existing one:
+Turn on SIP dial-in when you create a new meeting or update an existing one.
 
-<Tabs>
-<TabItem label="New meeting">
+### New meeting
 
-Send `enable_sip: true` to the [Create a meeting](/api/resources/realtime_kit/subresources/meetings/methods/create/) endpoint.
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Cloudflare CLI">
+
+Run the following command with the [Cloudflare CLI](/cf/):
+
+<PackageManagers
+	type="exec"
+	pkg="cf"
+	args='realtime kit meetings create <APP_ID> --title "Support room" --enable-sip'
+/>
+
+</TabItem>
+<TabItem label="API">
+
+Send `enable_sip: true` to the [Create a meeting](/api/resources/realtime_kit/subresources/meetings/methods/create/) endpoint:
 
 <APIRequest
 	method="POST"
@@ -36,7 +125,23 @@ Send `enable_sip: true` to the [Create a meeting](/api/resources/realtime_kit/su
 />
 
 </TabItem>
-<TabItem label="Existing meeting">
+</Tabs>
+
+### Existing meeting
+
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Cloudflare CLI">
+
+Run the following command with the [Cloudflare CLI](/cf/):
+
+<PackageManagers
+	type="exec"
+	pkg="cf"
+	args="realtime kit meetings edit <MEETING_ID> --app-id <APP_ID> --enable-sip"
+/>
+
+</TabItem>
+<TabItem label="API">
 
 Send `enable_sip: true` to the [Update a meeting](/api/resources/realtime_kit/subresources/meetings/methods/update_meeting_by_id/) endpoint with `PATCH`. The meeting replacement operation (`PUT`) ignores `enable_sip`.
 
@@ -50,7 +155,7 @@ Send `enable_sip: true` to the [Update a meeting](/api/resources/realtime_kit/su
 </TabItem>
 </Tabs>
 
-Both endpoints return the meeting `id` and a `data.sip` object (trimmed to show the SIP fields):
+Both operations return the meeting `id` and a `data.sip` object (trimmed to show the SIP fields):
 
 ```json output
 {
@@ -137,7 +242,19 @@ Use this table to diagnose common dial-in problems:
 
 ## Turn off dial-in
 
-Send `enable_sip: false` in a `PATCH` request to remove the meeting's dial-in configuration:
+Set `enable_sip` to `false` to remove the meeting's dial-in configuration:
+
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Cloudflare CLI">
+
+<PackageManagers
+	type="exec"
+	pkg="cf"
+	args="realtime kit meetings edit <MEETING_ID> --app-id <APP_ID> --enable-sip=false"
+/>
+
+</TabItem>
+<TabItem label="API">
 
 <APIRequest
 	method="PATCH"
@@ -145,5 +262,8 @@ Send `enable_sip: false` in a `PATCH` request to remove the meeting's dial-in co
 	json={{ enable_sip: false }}
 	roles={false}
 />
+
+</TabItem>
+</Tabs>
 
 To disconnect a caller already in the meeting, remove that participant. If you turn dial-in on again later, RealtimeKit creates a new SIP address and new credentials. Update your voice provider before you share the phone number again.

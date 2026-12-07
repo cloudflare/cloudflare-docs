@@ -8,6 +8,14 @@ products:
   - realtime
 ---
 
+import {
+	APIRequest,
+	DashButton,
+	PackageManagers,
+	TabItem,
+	Tabs,
+} from "~/components";
+
 Use the Connection API to manage a Realtime SFU application's media resources. Your backend sends authenticated HTTPS requests, while endpoints exchange media and DataChannels with the SFU over WebRTC.
 
 Base URL:
@@ -24,9 +32,75 @@ To implement a connection, follow the [browser and backend recipes](/realtime/sf
 
 ## Create an application
 
-Create an SFU app in the dashboard or through the [Cloudflare account API](/api/resources/calls/subresources/sfu/methods/create/). App creation uses your Cloudflare account authorization. The Connection API uses the resulting SFU App ID and App Secret.
+App creation uses your Cloudflare account authorization. The Connection API uses the resulting SFU App ID (`uid`) and App Secret (`secret`).
 
-The [quickstart](/realtime/sfu/get-started/) shows this setup with a Worker backend.
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Cloudflare CLI">
+
+Run the following command with the [Cloudflare CLI](/cf/):
+
+<PackageManagers
+	type="exec"
+	pkg="cf"
+	args="realtime sfu apps create --name production"
+/>
+
+The output includes the App ID as `uid` and the App Secret as `secret`:
+
+```json output
+{
+	"uid": "<APP_ID>",
+	"name": "production",
+	"secret": "<APP_SECRET>",
+	"created": "2026-12-01T19:43:29.973241Z",
+	"modified": "2026-12-01T19:43:29.973241Z"
+}
+```
+
+</TabItem>
+<TabItem label="API">
+
+Send a `POST` request to the [Create a new app](/api/resources/calls/subresources/sfu/methods/create/) endpoint using a Cloudflare API token with **Realtime** or **Realtime Admin** permission:
+
+<APIRequest
+	path="/accounts/{account_id}/calls/apps"
+	method="POST"
+	json={{
+		name: "production",
+	}}
+/>
+
+The response includes the App ID as `uid` and the App Secret as `secret`:
+
+```json output
+{
+	"result": {
+		"uid": "<APP_ID>",
+		"name": "production",
+		"secret": "<APP_SECRET>",
+		"created": "2026-12-01T19:43:29.973241Z",
+		"modified": "2026-12-01T19:43:29.973241Z"
+	},
+	"success": true,
+	"errors": [],
+	"messages": []
+}
+```
+
+</TabItem>
+<TabItem label="Dashboard">
+
+1. In the Cloudflare dashboard, go to **Realtime** > **Serverless SFU**.
+
+   <DashButton url="/?to=/:account/realtime/sfu" />
+
+2. Create an SFU app.
+3. Save the **App ID** and **App Secret**. Cloudflare shows the secret only when you create the app.
+
+</TabItem>
+</Tabs>
+
+Store the App ID as `APP_ID` and the App Secret as `APP_SECRET` on your backend, for example as [Worker secrets](/workers/configuration/secrets/). Cloudflare returns the secret only when you create the app. The [quickstart](/realtime/sfu/get-started/) shows this setup with a Worker backend.
 
 ## Session and track operations
 
