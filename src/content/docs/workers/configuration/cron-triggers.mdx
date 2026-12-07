@@ -251,7 +251,7 @@ Your local development server exposes two endpoints for scheduled invocations. T
 
 #### Use the scheduled route
 
-Send a request to `/cdn-cgi/local/scheduled` to invoke a scheduled handler.
+Send a request to `/cdn-cgi/local/scheduled` to invoke a scheduled handler. This route is available by default in local development without passing `--test-scheduled`.
 
 ```sh
 curl "http://localhost:8787/cdn-cgi/local/scheduled"
@@ -285,6 +285,14 @@ Optionally, you can also pass a `time` query parameter to override `controller.s
 ```sh
 curl "http://localhost:8787/cdn-cgi/local/scheduled?cron=*+*+*+*+*&time=1745856238000"
 ```
+
+:::caution[Avoid /__scheduled with Static Assets SPA fallback]
+
+When a Worker uses [Workers Static Assets](/workers/static-assets/) with [single-page application fallback](/workers/static-assets/routing/single-page-application/) (`not_found_handling = "single-page-application"`), asset routing can intercept requests to the legacy `/__scheduled` route (even with `wrangler dev --test-scheduled`) and return `200 OK` HTML (`index.html`) without invoking your `scheduled()` handler.
+
+Use `/cdn-cgi/local/scheduled` instead, and verify the response body (for example, `ok`, or `outcome` with `?format=json`) and your development server logs to confirm that the `scheduled()` handler ran.
+
+:::
 
 #### Use the Local Explorer API
 
