@@ -1,6 +1,6 @@
 ---
 title: Device attributes
-description: Target devices in Gateway policies by operating system, hostname, serial number, device ID, hardware, or client version without posture checks.
+description: Target devices in Gateway policies by operating system, hostname, serial number, device ID, hardware, client version, or tags without posture checks.
 pcx_content_type: reference
 products:
   - gateway
@@ -11,13 +11,13 @@ sidebar:
 
 import { APIRequest, Render, Steps } from "~/components";
 
-Device attribute selectors let you target devices directly in Gateway policies. For example, apply a rule to Windows devices, a hostname, or a list of serial numbers without creating a device posture check.
+Device attribute selectors let you target devices directly in Gateway policies. For example, apply a rule to Windows devices, a hostname, a list of serial numbers, or a group of tagged devices without creating a device posture check.
 
 These selectors are available in [DNS](/cloudflare-one/traffic-controls/dns-policies/), [network](/cloudflare-one/traffic-controls/network-policies/), [HTTP](/cloudflare-one/traffic-controls/http-policies/), [resolver](/cloudflare-one/traffic-controls/resolver-policies/), and [egress](/cloudflare-one/traffic-controls/egress-policies/) policies. Egress policies require an Enterprise plan.
 
 ## Requirements
 
-Enroll devices in your Cloudflare One organization and send their traffic through the [Cloudflare One Client](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/). Gateway uses the device associated with the request and the attributes reported for that device. Available attributes vary by operating system and device.
+Enroll devices in your Cloudflare One organization and send their traffic through the [Cloudflare One Client](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/). Gateway uses the device associated with the request, its reported attributes, and its assigned tags. Available attributes vary by operating system and device.
 
 ## Selectors
 
@@ -31,16 +31,29 @@ For Device ID and Device Name, search for an enrolled device or enter a value ma
 
 The dashboard provides the following operators:
 
-| Selector                                                | Operators                                                             |
-| ------------------------------------------------------- | --------------------------------------------------------------------- |
-| Device OS, Device ID, Device Manufacturer, Device Model | is, is not, in, not in                                                |
-| Device Name                                             | is, is not, in, not in, matches regex, does not match regex           |
-| Device Serial Number                                    | is, is not, in, not in, in list, not in list                          |
-| Device OS nested version, Device Client Version         | is, is not, `<`, `<=`, `>`, `>=`, matches regex, does not match regex |
+| Selector                                                | Operators                                                                                   |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| Device OS, Device ID, Device Manufacturer, Device Model | is, is not, in, not in                                                                      |
+| Device Name                                             | is, is not, in, not in, matches regex, does not match regex                                 |
+| Device Serial Number                                    | is, is not, in, not in, in list, not in list                                                |
+| Device OS nested version, Device Client Version         | is, is not, `<`, `<=`, `>`, `>=`, matches regex, does not match regex                       |
+| Device Tag                                              | is, is not, in, not in, matches regex, does not match regex, key exists, key does not exist |
 
 Use **in** or **not in** for an inline set of values. Device Serial Number also supports reusable [lists](/cloudflare-one/reusable-components/lists/) with **in list** and **not in list**. The other selectors in this table do not support reusable lists. Serial number matching preserves case, leading zeroes, and whitespace.
 
 For API expressions, use `==` and `!=` for **is** and **is not**. Use `not(...)` to negate set membership or a regular expression. For example, `not(device.serial_number in $<LIST_UUID>)` matches serial numbers outside a list.
+
+### Device tags
+
+Assign key-value tags to devices to define groups such as `device-type=kiosk` or `location=warehouse`. For instructions, refer to [Tag devices](/cloudflare-one/team-and-resources/devices/#tag-devices).
+
+In the policy builder, select **Device Tag**, choose a tag key, and specify an operator and value. For example, this expression matches devices tagged `device-type=kiosk`:
+
+```txt
+device.tags["device-type"] == "kiosk"
+```
+
+Use **key exists** or **key does not exist** to check for a tag key regardless of its value. In API expressions, use `has_key(device.tags, "device-type")` or `not(has_key(device.tags, "device-type"))`.
 
 ### Operating systems and versions
 
@@ -119,7 +132,7 @@ With the API or Terraform, put device selectors in `identity`. Put destination a
 
 ## Choose attributes or posture checks
 
-Use device attributes for OS, hostname, serial number, physical-device ID, manufacturer, model, and client version. Use [device posture checks](/cloudflare-one/reusable-components/posture-checks/) for health signals such as disk encryption, firewall status, running processes, and endpoint security provider results. You can combine both in a Gateway policy.
+Use device attributes for OS, hostname, serial number, physical-device ID, manufacturer, model, client version, and assigned tags. Use [device posture checks](/cloudflare-one/reusable-components/posture-checks/) for health signals such as disk encryption, firewall status, running processes, and endpoint security provider results. You can combine both in a Gateway policy.
 
 Existing posture-based policies continue to use their configured checks. To replace a check used only to identify a device or OS, add the equivalent device attribute condition and verify matching before removing the posture condition. An OS version posture check can also contain OS-specific requirements, such as Linux distribution or Windows Update Build Revision. Review those requirements before replacing it.
 

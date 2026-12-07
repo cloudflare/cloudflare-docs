@@ -1,13 +1,13 @@
 ---
 title: Target devices directly in Gateway policies
-description: Match device attributes in Gateway policies without creating separate device posture checks.
+description: Match device attributes and tags in Gateway policies without creating separate device posture checks.
 products:
   - gateway
   - cloudflare-one
 date: 2026-12-08
 ---
 
-Cloudflare Gateway now lets you target devices by their reported attributes without creating a device posture check first. For example, apply a policy to Windows devices, bypass inspection for an Android application, or match a list of company serial numbers directly in the rule builder.
+Cloudflare Gateway now lets you target devices by their attributes and tags without creating a device posture check first. For example, apply a policy to Windows devices, bypass inspection for an Android application, or match a list of company serial numbers directly in the rule builder.
 
 The **Device attributes** group includes these selectors:
 
@@ -20,6 +20,9 @@ The **Device attributes** group includes these selectors:
 | Device Manufacturer   | Hardware manufacturer                                 |
 | Device Model          | Hardware model                                        |
 | Device Client Version | Cloudflare One Client version                         |
+| Device Tag            | Assigned tag keys and values                          |
+
+You can [assign key-value tags to devices](/cloudflare-one/team-and-resources/devices/#tag-devices), such as `device-type=kiosk`, and use **Device Tag** to target those groups in Gateway policies.
 
 These selectors work in DNS, network, HTTP, resolver, and egress policies for enrolled Cloudflare One Clients. Egress policies require an Enterprise plan. Select one **Device OS** and choose **Add version** to add version comparisons or ranges. Device ID and Device Name provide searchable device suggestions and support manual entry.
 
