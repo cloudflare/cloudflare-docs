@@ -26,13 +26,11 @@ You need:
 
 <Steps>
 
-1. Log in to the Twilio Console, go to **TwiML Bins**, and select **Create new TwiML Bin** or the **+** button.
+1. **Open the TwiML Bin editor.** Log in to the Twilio Console, go to **TwiML Bins**, and select **Create new TwiML Bin** or the **+** button. Twilio opens the new TwiML Bin editor.
 
-   Twilio opens the new TwiML Bin editor.
+2. **Name the TwiML Bin.** In **Friendly Name**, enter `Cloudflare dial-in`.
 
-2. In **Friendly Name**, enter `Cloudflare dial-in`.
-
-3. In the **TwiML** editor, replace the default contents with the following XML:
+3. **Paste the TwiML template.** In the **TwiML** editor, replace the default contents with the following XML:
 
    ```xml
    <?xml version="1.0" encoding="UTF-8"?>
@@ -43,19 +41,11 @@ You need:
    </Response>
    ```
 
-4. Replace `SIP_USERNAME` and `SIP_PASSWORD` in the `<Sip>` attributes with your `username` and `password` from Cloudflare.
+4. **Insert your SIP credentials.** Replace `SIP_USERNAME` and `SIP_PASSWORD` in the `<Sip>` attributes with your `username` and `password` from Cloudflare.
 
-5. Between the `<Sip>` tags, paste your full `sipUri` (for SFU) or `sip_uri` (for RealtimeKit), change the leading `sips:` to `sip:`, and append `;transport=tls`.
+5. **Format the SIP URI for Twilio.** Between the `<Sip>` tags, paste your full `sipUri` (for SFU) or `sip_uri` (for RealtimeKit), change the leading `sips:` to `sip:`, and append `;transport=tls`. For example, change `sips:SIP_USERNAME@sip.rtc.live.cloudflare.com` to `sip:SIP_USERNAME@sip.rtc.live.cloudflare.com;transport=tls`, and keep any destination parameter such as `;destination=support`. This format tells Twilio to send SIP signaling over Transport Layer Security (TLS) and audio over plain Real-time Transport Protocol (RTP), leaving Secure Real-time Transport Protocol (SRTP) off as Cloudflare requires. Refer to [Twilio SIP signaling](https://www.twilio.com/docs/voice/api/sip-interface). Confirm the editor shows **Valid TwiML**.
 
-   For example, if Cloudflare returns `sips:SIP_USERNAME@sip.rtc.live.cloudflare.com`, enter `sip:SIP_USERNAME@sip.rtc.live.cloudflare.com;transport=tls` between the `<Sip>` tags. Keep the generated username, host, and any destination parameter (for example, `;destination=support`) intact.
-
-   This address tells Twilio to use Transport Layer Security (TLS) for SIP signaling while sending audio over plain Real-time Transport Protocol (RTP). Leave Secure Real-time Transport Protocol (SRTP) off because Cloudflare accepts plain RTP audio only. Refer to [Twilio SIP signaling](https://www.twilio.com/docs/voice/api/sip-interface).
-
-   When the XML is well formed, the editor shows **Valid TwiML**.
-
-6. Save the TwiML Bin.
-
-   The saved bin appears under **TwiML Bins** as **Cloudflare dial-in**. Treat this bin as sensitive because anyone who can view its XML can read the SIP password.
+6. **Save the TwiML Bin.** Select **Save** so the bin appears under **TwiML Bins** as **Cloudflare dial-in**. Treat this bin as sensitive because anyone who can view its XML can read the SIP password.
 
 </Steps>
 
@@ -63,15 +53,11 @@ You need:
 
 <Steps>
 
-1. In the Twilio Console, go to **Phone Numbers** > **Manage** > **Active numbers** and select your voice number.
+1. **Open your Twilio voice number.** In the Twilio Console, go to **Phone Numbers** > **Manage** > **Active numbers** and select your voice number. Twilio opens the settings page for that phone number.
 
-   Twilio opens the settings page for that phone number.
+2. **Attach the TwiML Bin.** On the **Configure** tab, under **Voice Configuration**, find **A call comes in**, choose *TwiML Bin*, and select **Cloudflare dial-in**.
 
-2. On the **Configure** tab, under **Voice Configuration**, find **A call comes in**, choose *TwiML Bin*, and select **Cloudflare dial-in**.
-
-3. Save the phone number configuration.
-
-   Twilio now runs the **Cloudflare dial-in** TwiML Bin for incoming calls to this number. Refer to [Twilio's TwiML Bin setup guide](https://www.twilio.com/docs/serverless/twiml-bins/getting-started).
+3. **Save the phone number configuration.** Select **Save** so Twilio runs the **Cloudflare dial-in** TwiML Bin for incoming calls to this number. Refer to [Twilio's TwiML Bin setup guide](https://www.twilio.com/docs/serverless/twiml-bins/getting-started).
 
 </Steps>
 
@@ -81,15 +67,13 @@ For SFU apps, keep your backend webhook URL on your Cloudflare SIP configuration
 
 <Steps>
 
-1. Prepare the Cloudflare side to answer the call. For Realtime SFU, turn on your SIP configuration, start your webhook receiver, and get ready to [answer the test call](/realtime/sfu/features/sip/#answer-and-exchange-audio). For RealtimeKit, [join the meeting](/realtime/realtimekit/sip-dial-in/#test-a-call) from a browser or mobile client so the meeting has a live session.
+1. **Prepare Cloudflare to answer.** For Realtime SFU, turn on your SIP configuration, start your webhook receiver, and get ready to [answer the test call](/realtime/sfu/features/sip/#answer-and-exchange-audio). For RealtimeKit, [join the meeting](/realtime/realtimekit/sip-dial-in/#test-a-call) from a browser or mobile client so the meeting has a live session.
 
-2. Call your Twilio phone number from a phone.
+2. **Call your Twilio phone number.** Dial the number from a phone so Twilio dials your Cloudflare SIP address. For SFU, your webhook receiver receives `sip.incoming_call`. For RealtimeKit, the phone joins the meeting as an audio participant.
 
-   Twilio dials your Cloudflare SIP address. For SFU, your webhook receiver receives `sip.incoming_call`. For RealtimeKit, the phone joins the meeting as an audio participant.
+3. **Test phone-to-browser audio.** Speak into the phone and confirm the browser plays your voice.
 
-3. Speak into the phone and confirm the browser plays your voice.
-
-4. Unmute the browser microphone, speak into it, and confirm the phone plays your voice.
+4. **Test browser-to-phone audio.** Unmute the browser microphone, speak into it, and confirm the phone plays your voice.
 
 </Steps>
 

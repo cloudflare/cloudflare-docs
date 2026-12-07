@@ -24,6 +24,8 @@ import RealtimeSequenceDiagram from "~/components/realtime/sfu/RealtimeSequenceD
 
 Use this guide to connect incoming phone calls to Cloudflare's global network with Session Initiation Protocol (SIP), the protocol phone providers use to start and end calls. Use it when you want to exchange audio between phone callers and WebRTC clients on Realtime SFU.
 
+Realtime SFU accepts SIP connections natively over Cloudflare's global [Anycast](https://www.cloudflare.com/learning/cdn/glossary/anycast-network/) network, so you do not have to deploy regional SIP servers or pick a region. Bring a SIP provider for phone numbers and carrier routing, and Cloudflare handles SIP signaling, audio mixing, and WebRTC delivery.
+
 <RealtimeSequenceDiagram
 	ariaLabel="The SIP provider calls Realtime SFU. Realtime SFU sends an incoming call webhook to your backend. Your backend accepts the call with selected audio tracks, and Realtime SFU returns the caller's audio track."
 	participants={[
@@ -129,7 +131,7 @@ Store the App ID as `APP_ID` and the App Secret as `APP_SECRET` on your backend,
 
 <Steps>
 
-1. In a private terminal with `curl`, `jq`, and `openssl`, export your SFU credentials and webhook URL, then generate a 64-character hex signing secret.
+1. **Export your credentials and generate a signing secret.** In a private terminal with `curl`, `jq`, and `openssl`, export your SFU credentials and webhook URL, then generate a 64-character hex signing secret:
 
    ```sh
    export APP_ID="<APP_ID>"
@@ -140,7 +142,7 @@ Store the App ID as `APP_ID` and the App Secret as `APP_SECRET` on your backend,
 
    Save `SIP_SIGNING_SECRET` in your secret store. Your backend uses this 64-character value to verify webhook signatures from Cloudflare.
 
-2. Send a `POST` request to create a disabled SIP configuration. Run this command in a private terminal because the response includes the provider password.
+2. **Create a disabled SIP configuration.** Send a `POST` request in a private terminal because the response includes the provider password:
 
    ```sh
    jq -n '{
@@ -180,15 +182,11 @@ Store the App ID as `APP_ID` and the App Secret as `APP_SECRET` on your backend,
 
    Save `sipUri`, `username`, and `password` for your provider. Cloudflare returns `password` only when you create or rotate credentials.
 
-3. Deploy a webhook receiver at `WEBHOOK_URL`, such as the [Cloudflare Worker example](#answer-calls-in-a-worker) below, or build a custom handler by following [Receive SIP webhooks](/realtime/sfu/features/sip/webhooks/). Store `SIP_SIGNING_SECRET` on your backend keyed by `APP_ID` and the returned `id` (`SIP_CONFIG_ID`).
+3. **Deploy your webhook receiver.** Host a receiver at `WEBHOOK_URL`, such as the [Cloudflare Worker example](#answer-calls-in-a-worker) below, or build a custom handler by following [Receive SIP webhooks](/realtime/sfu/features/sip/webhooks/). Store `SIP_SIGNING_SECRET` on your backend keyed by `APP_ID` and the returned `id` (`SIP_CONFIG_ID`). Your receiver is ready when it verifies signed `POST` requests from Cloudflare and returns HTTP `204`. When a `sip.incoming_call` event arrives, the caller's phone keeps ringing until your backend accepts the call, rejects it, or the call times out.
 
-   Your receiver is ready when it verifies signed `POST` requests from Cloudflare and returns HTTP `204`. When a `sip.incoming_call` event arrives, the caller's phone keeps ringing until your backend accepts the call, rejects it, or the call times out.
+4. **Configure your SIP provider.** Set your provider to dial `sipUri` and authenticate with `username` and `password`, and confirm incoming calls for your phone number route to `sipUri`. For a complete provider setup, follow [Route a Twilio number to Cloudflare](/realtime/sfu/features/sip/twilio/).
 
-4. Configure your SIP provider to dial `sipUri` and authenticate with `username` and `password`.
-
-   Confirm your provider routes incoming calls for your phone number to `sipUri`. For a complete provider setup, follow [Route a Twilio number to Cloudflare](/realtime/sfu/features/sip/twilio/).
-
-5. Turn on the SIP configuration with a `PATCH` request. Set `SIP_CONFIG_ID` to the `id` from step 2 and `SIP_CONFIG_VERSION` to the `version` from step 2.
+5. **Turn on the SIP configuration.** Send a `PATCH` request with `SIP_CONFIG_ID` set to the `id` from step 2 and `SIP_CONFIG_VERSION` set to the `version` from step 2:
 
    ```sh
    export APP_ID="<APP_ID>"
@@ -212,13 +210,9 @@ Store the App ID as `APP_ID` and the App Secret as `APP_SECRET` on your backend,
 
 <Steps>
 
-1. Call your provider's phone number from a phone.
+1. **Call your provider's phone number.** Dial the number from a phone. Cloudflare sends a `sip.incoming_call` event with a `callId` to your webhook receiver, and the phone rings. Your backend normally has 30 seconds to accept or reject the call.
 
-   Cloudflare sends a `sip.incoming_call` event with a `callId` to your webhook receiver, and the phone rings. Your backend normally has 30 seconds to accept or reject the call.
-
-2. Accept the call from your backend with the browser microphone track in `initialMixConfig`. A mix is the combined audio stream Cloudflare sends to the caller from the tracks your backend selects.
-
-   Replace `<CALL_ID>`, `<PUBLISHER_SESSION_ID>`, and `<TRACK_NAME>` with the webhook `callId` and your browser publisher's `sessionId` and `trackName`.
+2. **Accept the call with an initial audio mix.** A mix is the combined audio stream Cloudflare sends to the caller from the tracks your backend selects. Replace `<CALL_ID>`, `<PUBLISHER_SESSION_ID>`, and `<TRACK_NAME>` with the webhook `callId` and your browser publisher's `sessionId` and `trackName`, then send the accept request:
 
    ```sh
    export APP_ID="<APP_ID>"
@@ -260,7 +254,7 @@ Store the App ID as `APP_ID` and the App Secret as `APP_SECRET` on your backend,
 
    To answer before a browser microphone is available, send `{}` as the request body. The caller can speak right away and hears silence until your backend [sets the audio mix](/realtime/sfu/features/sip/api/#change-what-the-caller-hears).
 
-3. Pass `callsIngress.sessionId` and `callsIngress.trackName` from the accept response to your authorized browser client. Have your backend request that remote track on the browser's SFU session (`POST https://rtc.live.cloudflare.com/v1/apps/<APP_ID>/sessions/<SUBSCRIBER_SESSION_ID>/tracks/new`):
+3. **Subscribe your browser client to the caller's track.** Pass `callsIngress.sessionId` and `callsIngress.trackName` from the accept response to your authorized browser client, then have your backend request that remote track on the browser's SFU session (`POST https://rtc.live.cloudflare.com/v1/apps/<APP_ID>/sessions/<SUBSCRIBER_SESSION_ID>/tracks/new`):
 
    ```json
    {
@@ -276,11 +270,9 @@ Store the App ID as `APP_ID` and the App Secret as `APP_SECRET` on your backend,
 
    Finish the WebRTC offer and answer exchange by following [Receive a published track](/realtime/sfu/get-started/connection-patterns/#receive-a-published-track). If your browser client filters WebRTC codecs, allow PCMA and PCMU so the browser can play the caller's G.711 audio. After subscription completes, the browser receives the caller's audio.
 
-4. Speak into the phone and confirm the browser plays your voice. Next, speak into the browser microphone and confirm the phone plays your voice.
+4. **Test two-way audio.** Speak into the phone and confirm the browser plays your voice. Next, speak into the browser microphone and confirm the phone plays your voice.
 
-5. Hang up the phone.
-
-   Cloudflare sends a `sip.call_ended` event to your backend. Stop playback in the browser and remove the caller from your app.
+5. **Hang up the phone.** End the call from the phone. Cloudflare sends a `sip.call_ended` event to your backend so your app can stop playback in the browser and remove the caller.
 
 </Steps>
 
@@ -323,7 +315,7 @@ For signature verification details, Node.js verification code, retry rules, and 
 
 ## How SIP routing works with Anycast
 
-`sip.rtc.live.cloudflare.com` uses Anycast, a routing method where Cloudflare announces the same IP address from many data centers so each connection reaches the nearest one.
+Cloudflare terminates SIP directly on Realtime SFU over [Anycast](https://www.cloudflare.com/learning/cdn/glossary/anycast-network/), a routing method where Cloudflare announces the same IP address from many data centers so each connection reaches the nearest one. You use one global SIP hostname (`sip.rtc.live.cloudflare.com`) instead of regional SIP endpoints.
 
 - **Signaling lands near your SIP provider, not the caller's phone.** Your caller connects to their phone carrier and your SIP provider first. Your SIP provider then sends the SIP `INVITE` to `sip.rtc.live.cloudflare.com`. Anycast routes that connection to the Cloudflare data center closest to your SIP provider's signaling servers.
 - **One Cloudflare server owns each call.** The server that accepts the authenticated `INVITE` becomes the call owner, runs the caller's audio mixer, and publishes the caller's audio track. Digest authentication works across Cloudflare servers, so an authenticated `INVITE` retry succeeds even if it lands at a different data center than the initial challenge.

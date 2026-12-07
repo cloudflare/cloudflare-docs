@@ -60,29 +60,17 @@ A `sip.call_ended` event uses the same base fields and can include a `reason` st
 
 <Steps>
 
-1. Read the raw request bytes before your web framework parses the JSON body.
+1. **Read the raw request bytes.** Buffer the unmodified request body before your web framework parses the JSON so signature verification checks the exact payload Cloudflare signed.
 
-   Keep these unmodified bytes in memory so signature verification checks the exact payload Cloudflare signed.
+2. **Look up the signing secret.** Parse a copy of the raw bytes as JSON to read `appId` and `sipConfigId`, then look up your stored `SIP_SIGNING_SECRET` for that app and configuration. Reject the request if your backend does not recognize `appId` or `sipConfigId`.
 
-2. Parse a copy of the raw bytes as JSON to read `appId` and `sipConfigId`, then look up your stored `SIP_SIGNING_SECRET` for that app and configuration.
+3. **Verify the signature.** [Check `Webhook-Signature`](#verify-the-signature) against the raw request bytes using that signing secret. Reject the request if signature verification returns `false`.
 
-   Reject the request if your backend does not recognize `appId` or `sipConfigId`.
+4. **Validate the event fields.** Check that `body.id` matches the `Webhook-Id` header, and validate `type`, `appId`, `sipConfigId`, and any `destination`. Continue only when every field matches an expected value.
 
-3. [Verify the signature](#verify-the-signature) against the raw request bytes using that signing secret.
+5. **Store the event and return HTTP `204`.** Save or queue the event once per event `id`, then return HTTP `204` to Cloudflare for both newly saved events and duplicate deliveries. If your storage or queue is temporarily unavailable, return HTTP `503` so Cloudflare retries delivery.
 
-   Reject the request if signature verification returns `false`.
-
-4. Check that `body.id` matches the `Webhook-Id` header, and validate `type`, `appId`, `sipConfigId`, and any `destination`.
-
-   Continue only when every field matches an expected value.
-
-5. Save or queue the event once per event `id`, then return HTTP `204` to Cloudflare.
-
-   Return HTTP `204` for both newly saved events and duplicate deliveries. If your storage or queue is temporarily unavailable, return HTTP `503` so Cloudflare retries delivery.
-
-6. Process the event promptly and call the [call control API](/realtime/sfu/features/sip/api/#control-a-call) to accept or reject a `sip.incoming_call`.
-
-   If events arrive out of order, keep an ended call closed. If the call's outcome is unclear, call `GET /calls/<CALL_ID>` to read the call state.
+6. **Control the call promptly.** Process the event and call the [call control API](/realtime/sfu/features/sip/api/#control-a-call) to accept or reject a `sip.incoming_call`. If events arrive out of order, keep an ended call closed. If the call's outcome is unclear, call `GET /calls/<CALL_ID>` to read the call state.
 
 </Steps>
 
