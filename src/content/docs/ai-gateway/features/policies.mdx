@@ -142,7 +142,7 @@ metadata.environment == "production"
 true
 ```
 
-`cf.user.*` fields are only available when the request is authenticated with [Cloudflare Access](/ai-gateway/configuration/cloudflare-access/). If you do not use Access, pass identity values in `cf-aig-metadata` and reference them with `metadata.<key>`. The `cf-aig-metadata` header must be a flat JSON object with up to five keys. AI Gateway ignores the header if it contains nested objects or arrays.
+`cf.user.*` fields are only available when the request is authenticated with [Cloudflare Access](/ai-gateway/configuration/cloudflare-access/). If you do not use Access, pass identity values in `cf-aig-metadata` and reference them with `metadata.<key>`. The `cf-aig-metadata` header must be a flat JSON object with up to 10 keys. AI Gateway ignores the header if it contains nested objects or arrays.
 
 ### IdP groups
 
