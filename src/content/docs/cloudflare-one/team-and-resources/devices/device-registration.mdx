@@ -10,7 +10,7 @@ tags:
   - REST API
 ---
 
-import { Render, TabItem, Tabs, APIRequest } from "~/components";
+import { APIRequest, Render, Steps, TabItem, Tabs } from "~/components";
 
 A device registration represents an individual session of the [Cloudflare One Client](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/) on a physical device, linking a user (or service token) and the device to your [Zero Trust organization](/cloudflare-one/setup/#2-create-a-zero-trust-organization). It is created the first time the [Cloudflare One Client](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/) authenticates on that device.
 
@@ -44,6 +44,29 @@ To review a device registration's status:
 2. Select the device and select **View details**.
 3. Scroll down to **Users** and find the user associated with the device.
 4. Review the status (such as `Active` or `Revoked`) of the device registration under **Status**.
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Zero Trust Read** permission (or **Zero Trust Write** to delete registrations and devices).
+
+<Steps>
+1. Find the device ID:
+
+   ```sh
+   cf zero-trust devices list --search "<DEVICE_NAME>" --active-registrations include
+   ```
+
+   The `active_registrations` field shows how many active device registrations are associated with each device. `--active-registrations include` also lists devices that have no active registrations.
+
+2. List all device registrations for the device, including revoked registrations, with [`cf zero-trust devices registrations list`](/cloudflare-one/team-and-resources/devices/cli-commands/#cf-zero-trust-devices-registrations-list):
+
+   ```sh
+   cf zero-trust devices registrations list --device-id <DEVICE_ID> --status all
+   ```
+
+   The `user` field shows who enrolled each registration. A `revoked_at` timestamp indicates that the registration has a [revoked status](#registration-status). If `revoked_at` is null or not present, the registration is active.
+</Steps>
 
 </TabItem>
 <TabItem label="API">
@@ -131,6 +154,29 @@ To delete a device registration:
 4. Select **Action** > _Delete access_.
 
 </TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+<Steps>
+1. Find the ID of the device registration. `--status all` includes revoked registrations:
+
+   ```sh
+   cf zero-trust devices registrations list --device-id <DEVICE_ID> --status all
+   ```
+
+2. Delete the registration with [`cf zero-trust devices registrations delete`](/cloudflare-one/team-and-resources/devices/cli-commands/#cf-zero-trust-devices-registrations-delete):
+
+   ```sh
+   cf zero-trust devices registrations delete <REGISTRATION_ID> --force
+   ```
+
+   To delete multiple registrations at once, use [`cf zero-trust devices registrations bulk-delete`](/cloudflare-one/team-and-resources/devices/cli-commands/#cf-zero-trust-devices-registrations-bulk-delete):
+
+   ```sh
+   cf zero-trust devices registrations bulk-delete --id <REGISTRATION_ID_1> <REGISTRATION_ID_2> --force
+   ```
+</Steps>
+
+</TabItem>
 <TabItem label="API">
 
 To delete a single device registration using the [API](/api/resources/zero_trust/subresources/devices/subresources/registrations/methods/delete/):
@@ -174,6 +220,10 @@ If a user re-authenticates while the device registration is revoked, a new devic
 3. To revoke access, select **Revoke access**. This revokes access for all associated registrations on the device.
 4. To unrevoke access, scroll down to the **Users** section and select one or more users using the checkbox. Select **Actions** > **Unrevoke access**.
 
+:::note
+`cf` does not yet support revoking or unrevoking device registrations. Use the dashboard or the API.
+:::
+
 ### Delete a device
 
 Deleting a device removes the physical device from your Cloudflare Zero Trust account. This action automatically deletes all associated device registrations.
@@ -188,9 +238,26 @@ If you delete a device record, but the Cloudflare One Client remains installed a
 
 To delete a device:
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
+<Steps>
 1. In Cloudflare One > **Teams & Resources** > **Devices**.
 2. Select the device and select **View details**.
 3. Select **Delete**.
+</Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Find the device ID with `cf zero-trust devices list --search "<DEVICE_NAME>" --active-registrations include`, then delete the device with [`cf zero-trust devices delete`](/cloudflare-one/team-and-resources/devices/cli-commands/#cf-zero-trust-devices-delete):
+
+```sh
+cf zero-trust devices delete <DEVICE_ID> --force
+```
+
+</TabItem>
+</Tabs>
 
 ## Device management
 

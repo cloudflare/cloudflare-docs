@@ -14,7 +14,7 @@ tags:
   - SentinelOne
 ---
 
-import { Render } from "~/components";
+import { Render, Steps, TabItem, Tabs } from "~/components";
 
 Cloudflare One can check if [SentinelOne](https://www.sentinelone.com/) is running on a device to determine if a request should be allowed to reach a protected resource.
 
@@ -32,6 +32,10 @@ Cloudflare One can check if [SentinelOne](https://www.sentinelone.com/) is runni
 
 ## Configure the SentinelOne check
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
+<Steps>
 1. In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Zero Trust** > **Reusable components** > **Posture checks**.
 
 2. Go to **Cloudflare One Client checks** and select **Add a check**.
@@ -48,5 +52,33 @@ Cloudflare One can check if [SentinelOne](https://www.sentinelone.com/) is runni
 
    4. **Signing certificate thumbprint (recommended)**: Enter the thumbprint of the publishing certificate used to sign the binary. This proves the binary came from SentinelOne and is the recommended way to validate the process.
    5. **SHA-256 (optional)**: Enter a SHA-256 value. This is used to validate the SHA256 signature of the binary and ensures the integrity of the binary file on the device. Note: do not fill out this field unless you strictly control updates to SentinelOne, as this will change between versions.
+</Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Zero Trust Write** permission.
+
+Create one SentinelOne check per operating system with [`cf zero-trust devices posture rules create`](/cloudflare-one/team-and-resources/devices/cli-commands/#cf-zero-trust-devices-posture-rules-create):
+
+```sh
+cf zero-trust devices posture rules create \
+  --name "SentinelOne on Windows" \
+  --type sentinelone \
+  --match '[{"platform":"windows"}]' \
+  --input-operating-system windows \
+  --input-path 'C:\Program Files\SentinelOne\Sentinel Agent <VERSION>\SentinelAgent.exe' \
+  --input-thumbprint <THUMBPRINT>
+```
+
+- `--match` and `--input-operating-system`: The operating system to run the check on. Set both to the same value.
+- `--input-path`: The full path to the SentinelOne process. Wrap paths that contain spaces or backslashes in single quotes.
+- `--input-thumbprint`: (Recommended) The signing certificate thumbprint of the binary.
+- `--input-sha256`: (Optional) The SHA-256 value of the binary. Only set this value if you strictly control SentinelOne updates.
+
+Note the `id` in the output to use the check in a [device posture policy](/cloudflare-one/reusable-components/posture-checks/#3-build-a-device-posture-policy).
+
+</TabItem>
+</Tabs>
 
 Next, go to **Insights** > **Logs** > **Posture logs** and verify that the SentinelOne check is returning the expected results.
