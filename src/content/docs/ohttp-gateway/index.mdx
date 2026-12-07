@@ -2,6 +2,8 @@
 title: Cloudflare OHTTP Gateway
 description: Implements an Oblivious HTTP gateway to decrypt IP-blinded OHTTP requests and let your app servers handle plain HTTP.
 pcx_content_type: overview
+sidebar:
+  order: 0
 products:
   - ohttp-gateway
 ---
@@ -14,24 +16,26 @@ Implements an Oblivious HTTP gateway ([RFC 9458](https://www.rfc-editor.org/rfc/
 
 </Description>
 
-Closed-beta
+Cloudflare OHTTP Gateway is a managed service deployed on Cloudflare’s global network. It implements the gateway part of the Oblivious HTTP (OHTTP) [IETF standard](https://www.rfc-editor.org/rfc/rfc9458.html), and supports both regular and [chunked OHTTP](https://datatracker.ietf.org/doc/draft-ietf-ohai-chunked-ohttp/). See [Cloudflare OHTTP Relay](/ohttp-relay/) for our managed OHTTP relay.
 
-Cloudflare OHTTP Gateway is a managed service deployed on Cloudflare’s global network. It implements the gateway part of the Oblivious HTTP (OHTTP) [IETF standard](https://www.rfc-editor.org/rfc/rfc9458.html), and supports both regular and [chunked OHTTP](https://datatracker.ietf.org/doc/draft-ietf-ohai-chunked-ohttp/). See Cloudflare OHTTP Relay for our managed OHTTP relay.
+---
 
 ## Availability
 
-Cloudflare OHTTP Gateway is currently in closed beta. If you are interested, [contact us ↗︎](https://www.cloudflare.com/lp/privacy-edge/).
+OHTTP Gateway is available as an add-on to all paid CDN plans (Pro, Business, and Enterprise).
+
+---
 
 ## Pricing
 
-OHTTP Gateway is available as a zone-specific add-on to paid CDN plans (Pro, Business, and Contract). Customers will be billed on requests.
+OHTTP Gateway is available as a zone-specific add-on to paid CDN plans (Pro, Business, and Enterprise). Customers will be billed on requests. OHTTP Gateway has a free tier of 1MM requests per month.
 
 **Limits**<br/>
 Customer usage should not exceed 1000 RPS per Gateway. Payloads (requests and responses) are restricted to 1MB for standard OHTTP and 5MB for chunked OHTTP, with each chunk capped at 16KB [per the RFC](https://datatracker.ietf.org/doc/draft-ietf-ohai-chunked-ohttp/).
 
-| Free tier | 1MM requests per month free |
-| :-- | :-- |
-| **Paid tier** | $5/MM requests |
+| Free tier     | 1MM requests per month free |
+| :------------ | :-------------------------- |
+| **Paid tier** | $5/MM requests              |
 
 Successful origin requests are billed as standard CDN requests.
 
@@ -43,20 +47,38 @@ If you are on an Enterprise CDN plan and receive 100MM requests per month to you
 
 - $5 x (100MM requests - 1MM requests free) = $495/month, plus any CDN fees for requests to your origin in your contract
 
+---
+
 ## Resources
 
-<Feature header="Get started" href="/ohttp-relay/get-started/" cta="Get started">
-Learn how to set up Cloudflare OHTTP Gateway for your application.
+<Feature
+	header="Get started"
+	href="/ohttp-gateway/get-started/"
+	cta="Get started"
+>
+	Learn how to set up Cloudflare OHTTP Gateway for your application.
 </Feature>
 
-<Feature header="Authentication" href="/ohttp-gateway/authentication/" cta="Learn more">
-Learn about how to protect your OHTTP Gateway from abuse.
+<Feature
+	header="Authentication"
+	href="/ohttp-gateway/reference/authentication/"
+	cta="Learn more"
+>
+	Learn about how to protect your OHTTP Gateway from abuse.
 </Feature>
 
-<Feature header="Legal" href="/ohttp-relay/reference/legal/" cta="Learn more">
-Learn about the different parties and data shared in Cloudflare OHTTP Gateway.
+<Feature
+	header="Privacy model"
+	href="/ohttp-gateway/reference/privacy-model/"
+	cta="Learn more"
+>
+	Learn about the different parties and data shared in Cloudflare OHTTP Gateway.
 </Feature>
 
-<Feature header="Metrics" href="/ohttp-relay/reference/metrics/" cta="Learn more">
-Learn about how to monitor OHTTP Gateway metrics.
+<Feature
+	header="Metrics"
+	href="/ohttp-gateway/reference/metrics/"
+	cta="Learn more"
+>
+	Learn about how to monitor OHTTP Gateway metrics.
 </Feature>

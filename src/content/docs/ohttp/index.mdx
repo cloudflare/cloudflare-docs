@@ -2,48 +2,54 @@
 title: Cloudflare Oblivious HTTP Suite
 description: Implements the Oblivious HTTP IETF standard to improve client privacy. Supports both regular and chunked OHTTP.
 pcx_content_type: overview
+tableOfContents: false
 products:
   - ohttp
 ---
 
-## Overview
+import { Description, Feature, RelatedProduct } from "~/components";
+
+<Description>
 
 Implements the [Oblivious HTTP IETF standard](https://www.rfc-editor.org/rfc/rfc9458.html) to improve client privacy. Supports both regular and [chunked OHTTP](https://datatracker.ietf.org/doc/draft-ietf-ohai-chunked-ohttp/).
+
+</Description>
 
 Oblivious HTTP is an [IETF standard](https://www.rfc-editor.org/rfc/rfc9458.html) that hides a client’s IP address when interacting with an application backend. OHTTP requests are encrypted using Hybrid Public Key Encryption (HPKE) at the client, then travel through two independently-operated hops: a relay and a gateway. An OHTTP relay blindly forwards encrypted requests in order to hide client identifiers from app servers. An OHTTP gateway decapsulates encrypted requests and encapsulates responses such that app servers can handle OHTTP requests as if they were plain HTTP.
 
 OHTTP has a “double-blind” privacy model: the relay sees only client identifiers, and the gateway and app server see only request contents. No party sees both. To preserve this privacy boundary, the relay and gateway must be independently operated.
 
-Cloudflare offers two options for developers looking to build OHTTP into their applications: Cloudflare OHTTP Relay (formerly Privacy Gateway) and Cloudflare OHTTP Gateway. Note that you must choose either the OHTTP Relay _or_ the OHTTP Gateway for a given request flow, never both: our Gateway will reject requests forwarded from a Cloudflare-operated Relay.
+Cloudflare offers two options for developers looking to build OHTTP into their applications: [Cloudflare OHTTP Relay](/ohttp-relay/) (formerly Privacy Gateway) and [Cloudflare OHTTP Gateway](/ohttp-gateway/). Note that you must choose either the [OHTTP Relay](/ohttp-relay/) _or_ the [OHTTP Gateway](/ohttp-gateway/) for a given request flow, never both: our Gateway will reject requests forwarded from a Cloudflare-operated Relay.
+
+---
 
 ## Availability
 
-The Cloudflare OHTTP Relay is currently enterprise-only.<br/>
-The Cloudflare OHTTP Gateway is in closed-beta.
+[OHTTP Relay](/ohttp-relay/) is currently in closed-beta.<br/>
+[OHTTP Gateway](/ohttp-gateway/) is available as an add-on to all paid CDN plans (Pro, Business, and Enterprise).
+
+---
 
 ## Privacy model
 
 OHTTP is designed to provide a “double-blind” privacy model:
 
-| Information | Relay | Gateway & app servers |
-| :-- | :-- | :-- |
-| Client IP address | Yes | No |
-| Destination server | Yes | Yes |
-| Request content | Encrypted | Yes |
+| Information        | Relay     | Gateway & app servers |
+| :----------------- | :-------- | :-------------------- |
+| Client IP address  | Yes       | No                    |
+| Destination server | Yes       | Yes                   |
+| Request content    | Encrypted | Yes                   |
 
 The Relay sees who the user is but not request contents. The Gateway sees request contents but not who is making the request.
+
+---
 
 ## Choosing the Relay v.s. Gateway
 
 You have two options for an OHTTP setup.
 
-### Third-party relay + Cloudflare OHTTP Gateway
-
-_Diagram_
-
-### Cloudflare OHTTP Relay + third-party gateway and application backend
-
-_Diagram_
+- Third-party relay + [Cloudflare OHTTP Gateway](/ohttp-gateway/)
+- [Cloudflare OHTTP Relay](/ohttp-relay/) + third-party gateway and application backend
 
 The right choice will depend on your privacy requirements and architecture. Here are a few things to consider.
 
@@ -51,23 +57,48 @@ The right choice will depend on your privacy requirements and architecture. Here
 
 **Are you receiving OHTTP from a third-party client and relay?** If so, the Gateway is likely the better choice.
 
-**Do you want to use a third party gateway?** If so, the Relay is likely the better choice.
+**Do you want to use a third party gateway or run your own?** If so, the Relay is likely the better choice.
 
-## Cloudflare OHTTP Gateway
+---
 
-Enable a turnkey OHTTP Gateway for your application.<br/>
-[Get started](/ohttp-gateway/get-started/)
+## [Cloudflare OHTTP Gateway](/ohttp-gateway/)
 
-## Cloudflare OHTTP Relay
+<Feature
+	header="Cloudflare OHTTP Gateway"
+	href="/ohttp-gateway/get-started/"
+	cta="Get started"
+>
+	Enable a turnkey [OHTTP Gateway](/ohttp-gateway/) for your application.
+</Feature>
 
-Send OHTTP requests through an IP-blinding relay.<br/>
-[Get started](/ohttp-relay/get-started/)
+---
 
-## Related Products
+## [Cloudflare OHTTP Relay](/ohttp-relay/)
 
-[Privacy Proxy](/privacy-proxy/)<br/>
-A MASQUE-based forward proxy that protects user privacy while preserving geolocation accuracy.<br/>
-[Get started](/privacy-proxy/)
+<Feature
+	header="Cloudflare OHTTP Relay"
+	href="/ohttp-relay/get-started/"
+	cta="Get started"
+>
+	Send OHTTP requests through an IP-blinding relay.
+</Feature>
 
-[WARP Client](/warp-client/)<br/>
-Cloudflare’s consumer VPN application that uses a similar privacy-preserving forward proxy.
+---
+
+## Related products
+
+<RelatedProduct
+	header="Privacy Proxy"
+	href="/privacy-proxy/"
+	product="privacy-proxy"
+>
+	A MASQUE-based forward proxy that protects user privacy while preserving
+	geolocation accuracy.
+	<br />
+	[Get started](/privacy-proxy/)
+</RelatedProduct>
+
+<RelatedProduct header="WARP Client" href="/warp-client/" product="warp-client">
+	Cloudflare’s consumer VPN application that uses a similar privacy-preserving
+	forward proxy.
+</RelatedProduct>

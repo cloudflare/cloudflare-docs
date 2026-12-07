@@ -2,6 +2,8 @@
 title: Cloudflare OHTTP Relay
 description: Implements an Oblivious HTTP relay to forward encrypted OHTTP requests and hide client IP addresses from application servers.
 pcx_content_type: overview
+sidebar:
+  order: 0
 head:
   - tag: title
     content: Overview
@@ -17,24 +19,34 @@ Implements an Oblivious HTTP relay ([RFC 9458](https://www.rfc-editor.org/rfc/rf
 
 </Description>
 
-Enterprise-only
+Cloudflare OHTTP Relay is a managed service deployed on Cloudflare’s global network. It implements the relay part of the Oblivious HTTP (OHTTP) [IETF standard](https://www.rfc-editor.org/rfc/rfc9458.html), and supports both regular and [chunked OHTTP](https://datatracker.ietf.org/doc/draft-ietf-ohai-chunked-ohttp/). See [Cloudflare OHTTP Gateway](/ohttp-gateway/) for our managed OHTTP gateway.
 
-Cloudflare OHTTP Gateway is a managed service deployed on Cloudflare’s global network. It implements the relay part of the Oblivious HTTP (OHTTP) [IETF standard](https://www.rfc-editor.org/rfc/rfc9458.html), and supports both regular and [chunked OHTTP](https://datatracker.ietf.org/doc/draft-ietf-ohai-chunked-ohttp/). See Cloudflare OHTTP Gateway for our managed OHTTP gateway.
+---
 
 ## Availability
 
 Cloudflare OHTTP Relay is currently in closed beta – available to select privacy-oriented companies and partners. If you are interested, [contact us ↗︎](https://www.cloudflare.com/lp/privacy-edge/).
 
+---
+
 ## Resources
 
-<Feature header="Get started" href="/ohttp-relay/get-started/" cta="Get started">
-Learn how to set up Cloudflare OHTTP Relay for your application.
+<Feature
+	header="Get started"
+	href="/ohttp-relay/get-started/"
+	cta="Get started"
+>
+	Learn how to set up Cloudflare OHTTP Relay for your application.
 </Feature>
 
 <Feature header="Legal" href="/ohttp-relay/reference/legal/" cta="Learn more">
-Learn about the different parties and data shared in Cloudflare OHTTP Relay.
+	Learn about the different parties and data shared in Cloudflare OHTTP Relay.
 </Feature>
 
-<Feature header="Metrics" href="/ohttp-relay/reference/metrics/" cta="Learn more">
-Learn about how to query Cloudflare OHTTP Relay metrics.
+<Feature
+	header="Metrics"
+	href="/ohttp-relay/reference/metrics/"
+	cta="Learn more"
+>
+	Learn about how to query Cloudflare OHTTP Relay metrics.
 </Feature>

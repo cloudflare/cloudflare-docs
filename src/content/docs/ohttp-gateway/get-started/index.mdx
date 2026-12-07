@@ -37,7 +37,7 @@ should return a 200 with a “Binary output can mess up your terminal” warning
 
 Configure your OHTTP relay to forward requests from clients onto your gateway. Your gateway URL will be [https://your-zone.com/.well-known/ohttp-gateway](https://your-zone.com/.well-known/ohttp-gateway).
 
-Note that the Cloudflare OHTTP Gateway will only accept requests forwarded from a non-Cloudflare relay, and will reject requests from a Cloudflare-run relay, like our managed OHTTP Relay or a relay run on Workers. This helps protect your OHTTP implementation’s separation of trust.
+Note that the Cloudflare OHTTP Gateway will only accept requests forwarded from a non-Cloudflare relay, and will reject requests from a Cloudflare-run relay, like our managed [OHTTP Relay](/ohttp-relay/) or a relay run on Workers. This helps protect your OHTTP implementation’s separation of trust.
 
 ## Step 3 - Configure your client
 

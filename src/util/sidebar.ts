@@ -353,7 +353,23 @@ function applyBadges(
 // Isolate learning paths + agent resources + external-app re-marking + badges.
 // Runs before nimbus-docs' overview-leaf pass, so group badges still see `indexHref`.
 export const docsSidebarTransform: SidebarTransform = async (ctx) => {
-	const isolated = isolateLearningPath(ctx.tree, ctx.currentSlug);
+	const ohttpSuite = ctx.tree.find(
+		(item): item is SidebarGroupItem =>
+			item.type === "group" && item.label === "OHTTP Suite",
+	);
+	const tree = ohttpSuite
+		? [
+				{
+					type: "link" as const,
+					label: "OHTTP Suite",
+					href: "/ohttp/",
+					isCurrent: ctx.currentSlug === "/ohttp",
+					order: ohttpSuite.order,
+				},
+				...ohttpSuite.children,
+			]
+		: ctx.tree;
+	const isolated = isolateLearningPath(tree, ctx.currentSlug);
 	const withAgentResources = await agentResourcesTransform({
 		...ctx,
 		tree: isolated,
