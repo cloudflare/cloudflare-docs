@@ -216,10 +216,12 @@ builds. For example, Astro 6 and later does not build with `cf` during the
 beta.
 
 :::caution[Wrangler projects]
-Do not run `cf init .`, `cf dev`, `cf build`, or `cf deploy` in a project that
-has a `wrangler.jsonc`, `wrangler.json`, or `wrangler.toml` file. The automatic
-setup ignores the Wrangler configuration and can produce a Worker that does not
-match it. To convert a Wrangler project, use `cf migrate` instead. Refer to
+Do not run `cf init .` in a project that has a `wrangler.jsonc`,
+`wrangler.json`, or `wrangler.toml` file. `cf init .` ignores the Wrangler
+configuration and can produce a Worker that does not match it. `cf dev`,
+`cf build`, and `cf deploy` detect the Wrangler file and offer to run
+`cf migrate` in a terminal, or stop without changing files in CI. To convert a
+Wrangler project, run `cf migrate`. Refer to
 [Migrate a Wrangler project](/cf/wrangler/migrate/).
 :::
 

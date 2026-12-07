@@ -71,9 +71,9 @@ queue, a cron trigger, a route, and a Durable Object:
 - Install the project's dependencies. With the Wrangler bundler, the Worker's
   package needs the latest release of Wrangler installed. `cf migrate` uses it to
   write `wrangler.config.ts`, and `cf dev`, `cf build`, and `cf deploy` run it.
-- Do not run `cf dev`, `cf build`, or `cf deploy` in the project first. In an
-  unmigrated project they
-  [write their own configuration or fail](/cf/wrangler/#unmigrated-projects).
+- Run `cf migrate --dry-run` before `cf dev`, `cf build`, or `cf deploy` if you
+  want to preview changes first. In an unmigrated Wrangler project, those
+  commands [offer to migrate or stop without changing files](/cf/wrangler/#unmigrated-projects).
 
 ## Preview the migration
 
@@ -648,10 +648,9 @@ Cannot migrate because <PATH>/cloudflare.config.ts already exists. Inspect and f
 ```
 
 If an earlier `cf migrate` run created the file, finish that migration. If
-`cf dev`, `cf build`, or `cf deploy` created it, undo their changes as
-described in
-[Run project commands only after you migrate](/cf/wrangler/#unmigrated-projects),
-then run `cf migrate`.
+`cf init .` or another tool created an empty or default `cloudflare.config.ts`,
+remove it before running `cf migrate`. Refer to
+[Run project commands only after you migrate](/cf/wrangler/#unmigrated-projects).
 
 ### Wrangler is missing or too old
 
@@ -681,14 +680,16 @@ Error: Migration incomplete. Resolve every cf migrate TODO in `cloudflare.config
 Resolve the [follow-up items](#resolve-follow-up-items), then delete the
 `throw` statement at the top of `cloudflare.config.ts`.
 
-### `cloudflare.config.ts` is required
+### Wrangler migration did not run
 
 ```txt output
-Error: cloudflare.config.ts is required when --experimental-new-config is enabled.
+Wrangler migration did not run. Run cf migrate <PATH> before trying again, or continue using Wrangler with your existing config.
 ```
 
-`cf dev`, `cf build`, or `cf deploy` ran in a Wrangler project that you have
-not migrated. Run `cf migrate`.
+`cf dev`, `cf build`, or `cf deploy` ran in a Wrangler project without
+`cloudflare.config.ts`, and migration was declined or could not prompt (for
+example, in CI). Run `cf migrate` to convert the project, or continue using
+Wrangler.
 
 ### Wrangler is not installed
 
