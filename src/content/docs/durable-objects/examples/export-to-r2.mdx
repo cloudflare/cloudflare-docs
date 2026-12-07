@@ -1,17 +1,19 @@
 ---
-summary: Export SQLite-backed Durable Object databases and archive them to Cloudflare R2 with completeness checks and manifests.
+summary: Archive SQLite-backed Durable Object database exports to Cloudflare R2 on a custom backup schedule, with completeness checks and manifests.
 pcx_content_type: example
 title: Archive Durable Object databases to R2
 sidebar:
   order: 11
-description: Patterns for archiving SQLite-backed Durable Object database exports to R2 using the Cloudflare CLI or REST API.
-reviewed: 2026-12-04
+description: Archive SQLite-backed Durable Object database exports to R2 on a custom backup schedule using the Cloudflare CLI or REST API.
+reviewed: 2026-12-07
 products:
   - durable-objects
   - r2
 ---
 
 [Durable Objects database export](/durable-objects/observability/export-database/) produces a standalone SQLite file (via `cf durable-objects export`) or a streamed ZIP archive (via the REST API) without waking the object. It does not include a built-in R2 destination or scheduler, so you combine it with an archival job to store snapshots in [Cloudflare R2](/r2/).
+
+Use this pattern for custom backup schedules, such as automatically archiving an object's database export to your R2 bucket every six hours. You configure the schedule, run the transfer, and authorize access to both the source Durable Object and the destination bucket.
 
 :::caution[Exporting to R2 is not a restore mechanism]
 
@@ -34,7 +36,13 @@ Whether you run the export from CI, a scheduled host job, or a backend service, 
 
 ## Pattern 1: Scheduled job with `cf` and R2 upload
 
-For trusted hosts, CI runners, or scheduled batch jobs, use `cf durable-objects export` to obtain a standalone SQLite file with the WAL already folded in, verify the structured output and SQLite integrity, then upload to R2 using a documented [R2 upload method](/r2/objects/upload-objects/):
+For trusted hosts, CI runners, or scheduled batch jobs, use `cf durable-objects export` to obtain a standalone SQLite file with the WAL already folded in, verify the structured output and SQLite integrity, then upload to R2 using a documented [R2 upload method](/r2/objects/upload-objects/).
+
+This example uses `wrangler r2 object put`, which supports uploads up to 300 MiB (314,572,800 bytes). This is an upload-command limit, not a Durable Object export limit. For larger files, use an S3-compatible tool such as `rclone` or an S3 SDK with multipart uploads.
+
+Configure authentication for both CLIs: [`cf` does not reuse a Wrangler login](/cf/get-started/#sign-in). The export requires Editor access to the Worker that implements the Durable Object. When using an API token for the Wrangler upload, grant [`Workers R2 Storage Write`](/r2/api/tokens/#permission-groups); Worker access alone does not grant R2 write permissions.
+
+Set `R2_JURISDICTION` to the destination bucket's [jurisdiction](/r2/reference/data-location/#jurisdictional-restrictions): `eu`, `us`, or `fedramp`. Leave it empty for a bucket without a jurisdictional restriction. This selects the R2 bucket's jurisdiction independently of the source Durable Object.
 
 ```sh
 #!/usr/bin/env bash
@@ -44,11 +52,12 @@ WORKER="my-worker"
 CLASS="ChatRoom"
 OBJECT_NAME="lobby"
 R2_BUCKET="do-archives"
+R2_JURISDICTION=""
 TIMESTAMP="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 WORKDIR="$(mktemp -d)"
 trap 'rm -rf "$WORKDIR"' EXIT
 
-OUT_FILE="${WORKDIR}/${OBJECT_NAME}.sqlite"
+OUT_FILE="${WORKDIR}/export.sqlite"
 META_FILE="${WORKDIR}/result.json"
 
 # 1. Export without waking the Durable Object (requires cf 1.0.0-rc.8+)
@@ -73,11 +82,16 @@ SHA256="$(sha256sum "$OUT_FILE" | awk '{print $1}')"
 R2_KEY="durable-objects/${WORKER}/${CLASS}/${OBJECT_NAME}/${TIMESTAMP}.sqlite"
 MANIFEST_KEY="durable-objects/${WORKER}/${CLASS}/${OBJECT_NAME}/${TIMESTAMP}.manifest.json"
 
+R2_UPLOAD_ARGS=(--remote)
+if [ -n "$R2_JURISDICTION" ]; then
+  R2_UPLOAD_ARGS+=(--jurisdiction "$R2_JURISDICTION")
+fi
+
 # 4. Upload the immutable SQLite snapshot to R2
 wrangler r2 object put "${R2_BUCKET}/${R2_KEY}" \
   --file="$OUT_FILE" \
   --content-type="application/vnd.sqlite3" \
-  --remote
+  "${R2_UPLOAD_ARGS[@]}"
 
 # 5. Write a manifest alongside the snapshot
 jq -n \
@@ -102,10 +116,34 @@ jq -n \
 wrangler r2 object put "${R2_BUCKET}/${MANIFEST_KEY}" \
   --file="${WORKDIR}/manifest.json" \
   --content-type="application/json" \
-  --remote
+  "${R2_UPLOAD_ARGS[@]}"
 ```
 
 Keep the original uploaded snapshot immutable if downstream analytics jobs modify a local working copy.
+
+### Configure a custom backup schedule
+
+Save the script as `/opt/do-archives/archive-do.sh` on your job runner. Make `cf`, `wrangler`, `jq`, `sqlite3`, and `sha256sum` available on the scheduled job's `PATH`.
+
+Configure `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` through your scheduler's protected environment or secret store, following the [authentication guidance for automation](/cf/get-started/#authenticate-automation). This script assumes the Durable Object and R2 bucket are in the same account, with a token authorized for both operations. Do not put credentials in the script or crontab.
+
+For example, on a host configured to use UTC, add this crontab entry to run every six hours:
+
+```txt
+0 */6 * * * /bin/bash /opt/do-archives/archive-do.sh
+```
+
+Prevent overlapping runs for the same object and alert on failed exports or uploads. Configure [R2 object lifecycle rules](/r2/buckets/object-lifecycles/) to expire archived files according to your retention policy.
+
+The schedule controls when you request an export, not the freshness of its contents. More frequent exports do not force recent writes into cold storage or establish a recovery point at the scheduled time. Use an external scheduler rather than adding an alarm to each source Durable Object solely to initiate these exports.
+
+### Deliver exports to a customer's bucket
+
+If you operate an archival service for customers, authorize source exports and destination uploads separately. Access to the source Worker does not authorize writes to a customer's R2 bucket.
+
+For an S3-compatible uploader, use customer-authorized [R2 credentials](/r2/api/tokens/) with **Object Read & Write** scoped to the destination bucket. Configure the destination account's endpoint and the bucket's jurisdiction. These bucket-scoped credentials are for the S3-compatible API, not a replacement for the Cloudflare API token used by `wrangler r2 object put` in this script.
+
+Keep credentials in a server-side secret store and support rotation and revocation. If the source and destination are in different accounts, adapt the upload step to use the destination account and its credentials. Automatic delivery is performed by your archival service; the export endpoint does not perform the R2 upload.
 
 ## Pattern 2: Archiving raw ZIP exports from the REST API
 
