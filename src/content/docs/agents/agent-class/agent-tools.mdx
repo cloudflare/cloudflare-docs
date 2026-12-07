@@ -153,6 +153,33 @@ export class Extractor extends Think<Env> {
 
 </TypeScriptExample>
 
+### Use Valibot or another schema library
+
+`agentTool()` accepts the AI SDK's flexible schema format for `inputSchema`. For Valibot, wrap the schema with `valibotSchema()` from `@ai-sdk/valibot` so the AI SDK receives both runtime validation and the JSON Schema the model needs. Use `@ai-sdk/valibot` v2 with AI SDK 6 and v3 with AI SDK 7; both require the `valibot` and `@valibot/to-json-schema` peer dependencies:
+
+<TypeScriptExample>
+
+```ts
+import { valibotSchema } from "@ai-sdk/valibot";
+import { agentTool } from "agents/agent-tools";
+import * as v from "valibot";
+
+const researchInput = valibotSchema(
+	v.object({
+		query: v.pipe(v.string(), v.minLength(3)),
+	}),
+);
+
+const research = agentTool(Researcher, {
+	description: "Research one topic in depth.",
+	inputSchema: researchInput,
+});
+```
+
+</TypeScriptExample>
+
+You can also provide a Zod schema, a Standard JSON Schema-compatible schema, or a raw JSON Schema wrapped with `jsonSchema()` from `ai`. A validation-only Standard Schema is not enough, because it does not provide the JSON Schema sent to the model.
+
 ## Run an agent tool imperatively
 
 Use `runAgentTool()` for deterministic workflows, scheduled work, HTTP handlers, or fan-out code.
@@ -229,7 +256,7 @@ export class Importer extends Think<Env> {
 
 Key behaviors:
 
-- **Durable completion.** Delivery survives eviction and deploys: a warm fast path delivers with low latency while the isolate is alive, and a self-scheduling reconcile backbone finalizes anything the fast path missed. Delivery is exactly-once on the happy path; under a crash it is at-least-once, so `onFinish` handlers must be idempotent.
+- **Durable completion.** Delivery survives eviction and deploys: while the isolate is alive, the parent follows the child's stream and delivers as soon as it ends, and after an eviction the run checks on the child on a cadence that starts at 5 seconds and rises to 2 minutes. Delivery is exactly-once on the happy path; under a crash it is at-least-once, so `onFinish` handlers must be idempotent.
 - **Give-up vs. finish are independent.** A budget give-up is delivered as `status: "interrupted"`, `reason: "budget-exceeded"`. Because `interrupted` is soft, a child that completes after the give-up still re-fires `onFinish` with the real result — a premature give-up never hides a late completion.
 - **Bounded.** Every detached run has an absolute `maxBudgetMs` ceiling (per-run, or the `detachedMaxBudgetMs` static option; default 24h). On expiry the parent gives up watching and tears the child down so an abandoned run cannot hold a `maxConcurrentAgentTools` slot forever.
 - **No inherited signal.** A detached run must outlive the spawning turn, so it does **not** inherit `options.signal`. Cancel it explicitly:
@@ -269,9 +296,45 @@ await this.runAgentTool(ResearchAgent, {
 
 Override `formatDetachedCompletion(run, result)` to customize the injected text, or return an empty string to suppress the notification for a given outcome. An explicit `onFinish` takes precedence over `notify`.
 
+A notification is a message in the chat. If it lands while a client tool call is waiting on its result, the tool result is still stored when it arrives, but the reply that asked for it is not continued. The model reads the result on the next turn. The agent emits `chat:continuation:dropped` with `reason: "moved_on"`. For details on this event, refer to [Diagnostics channels](/agents/runtime/observability/diagnostics-channels/).
+
 ### The `inspectAgentToolRun` contract
 
-A child's `inspectAgentToolRun(runId)` returns the run's current status snapshot, or `null`. **`null` does not mean "failed"** — it means the child has no record of that run _yet_. This is normal immediately after dispatch (the child may still be persisting its first row) and is also what a freshly-rehydrated child returns before it has lazily reconciled a stale `running` row. Callers — and the framework's own reconcile backbone — treat `null` as "not terminal, keep watching within budget", never as a terminal failure. Only a non-`null` inspection with a terminal `status` (`completed` / `error` / `aborted`) finalizes a run.
+A child's `inspectAgentToolRun(runId)` returns the run's current status snapshot, or `null`. **`null` does not mean "failed"** — it means the child has no record of that run _yet_. This is normal immediately after dispatch (the child may still be persisting its first row) and is also what a freshly-rehydrated child returns before it has lazily reconciled a stale `running` row. Callers — and the framework's own checks — treat `null` as "not terminal, keep watching within budget", never as a terminal failure. Only a non-`null` inspection with a terminal `status` (`completed` / `error` / `aborted`) finalizes a run.
+
+### Statuses a child run reports
+
+A child run is `running` until one of these statuses ends it:
+
+| Status      | When                                                                                                                                                                                                                                                                                                |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `completed` | The run's turn finished. `output` and `summary` are set.                                                                                                                                                                                                                                            |
+| `aborted`   | The parent canceled the run (`cancelAgentTool()`, or its `signal`), or the run's turn was stopped on the child: a client of the child canceled its request, or the child called `abortRequest()`, `abortAllRequests()`, or (`Think`) `cancelChat()`. The reason, when one was given, is in `error`. |
+| `error`     | The turn failed, its stream reported an error, the chat was cleared under it, or it was interrupted and could not be recovered.                                                                                                                                                                     |
+
+The first of these to happen is the one recorded. A run whose reply is cut off while chat recovery can still finish it (a dropped provider connection, a stall, or an eviction) stays `running` and takes the status of the recovered turn. A stop that lands while such a run waits for recovery ends it `aborted` and cancels the recovery: the stop is the outcome, and the cut-off reply is not reported as a completed run.
+
+While an awaited `runAgentTool()` follows a child, it also inspects the run once per `agentToolReattachNoProgressTimeoutMs` (default 120 seconds). When inspected, the child settles a run that has nothing left to finish it, so the parent does not wait on a run that will never end. A run the child reports as still running is followed further, however long its turn takes.
+
+### When the child's isolate resets under the parent
+
+An awaited `runAgentTool()` follows the child's run over a live stream. If the child's isolate resets or is evicted mid-run, that stream breaks. The parent does not report the broken stream as the run's result. It reconnects to the child, which wakes it, waits while the child's chat recovery finishes the turn, and returns the run's own status — the same status `inspectAgentToolRun()` returns.
+
+The parent stops waiting in these cases:
+
+| Case                                                                                                                                                                                    | What `runAgentTool()` returns                                                                                                                                                      |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The child forwards nothing for `agentToolReattachNoProgressTimeoutMs` (default 120 seconds)                                                                                             | `interrupted`, `reason: "no-progress"`, `childStillRunning: true`                                                                                                                  |
+| `agentToolReattachMaxWindowMs` is set and runs out                                                                                                                                      | `interrupted`, `reason: "window-exceeded"`; the child is canceled                                                                                                                  |
+| The child cannot recover the turn: chat recovery is off, or its attempts are used up                                                                                                    | `error`                                                                                                                                                                            |
+| The reset landed before the run's turn was under way: it was still waiting in the child's queue, or had started and was not yet registered for recovery. Nothing of the run was stored. | `error`. For a turn that was still waiting, the error text says so and says to run it again.                                                                                       |
+| The child's isolate went away under the call that starts the run, and the child has no such run                                                                                         | `error`, with the failure of that call                                                                                                                                             |
+| The child cannot be reached or inspected after the break                                                                                                                                | `error`                                                                                                                                                                            |
+| The parent's own isolate is reset                                                                                                                                                       | Nothing. The parent's recovery re-attaches to the run on its next start. Refer to [Interrupted runs and recovery](/agents/agent-class/agent-tools/#interrupted-runs-and-recovery). |
+
+`interrupted` is not the run's outcome. A later `runAgentTool()` with the same `runId` re-attaches and collects the result.
+
+`startAgentToolRun(input, { runId, signal })` on a child takes an `AbortSignal`. Aborting it cancels the run, as `cancelAgentToolRun(runId, reason)` does. An `AbortSignal` does not cross a Durable Object RPC call, so `signal` works only for a caller in the same isolate. A parent that reaches the child over RPC cancels with `cancelAgentToolRun()`.
 
 ## Report progress and milestones
 
@@ -389,6 +452,28 @@ Override `formatDetachedMilestone(run, milestone)` to customize the wording, or 
 
 The parent gives up on a detached run that goes silent for `detachedNoProgressBudgetMs` (default 1 hour; override per run with `detached: { noProgressBudgetMs }`). Silence is counted from the child's latest progress report or milestone, or from the start of the run if the child has not reported yet, so a child that never reports is given up on after that window too. The run then ends with `status: "interrupted"`, `reason: "no-progress"`, and the parent cancels the child. A child that keeps reporting is bounded only by the absolute `detachedMaxBudgetMs` ceiling, so a run is never given up on merely for being slow. Set `noProgressBudgetMs` to `0` or `Infinity` to turn off the resetting window for that run.
 
+### Deliver only progress and the final result
+
+By default, the parent forwards every chunk of the child's stream to its clients, and the child broadcasts the same chunks to its own connections. When nobody watches the child's text as it streams, pass `eventDelivery: "terminal"`:
+
+<TypeScriptExample>
+
+```ts
+export class Assistant extends Think<Env> {
+	async runResearch() {
+		const result = await this.runAgentTool(ResearchAgent, {
+			input: { query: "Durable Objects" },
+			eventDelivery: "terminal",
+		});
+		return result;
+	}
+}
+```
+
+</TypeScriptExample>
+
+With `eventDelivery: "terminal"`, the run still produces `started`, progress, milestone, and terminal (`finished`, `error`, `aborted`, or `interrupted`) events, and the result, summary, and output are unchanged. Ordinary child chunks are not forwarded to the parent's clients, are not replayed on reconnect, and are not broadcast by the child. The child still stores its conversation, so `getAgentToolChunks()` keeps working. A client that drills in to the child sees the stored conversation on connect and the final messages at the end, but no live text. Use the default `eventDelivery` for runs users watch. Detached runs accept `eventDelivery: "terminal"` too.
+
 ## Render child timelines in React
 
 `useAgentToolEvents()` is a headless hook. It subscribes to the existing parent connection, deduplicates replay/live races, applies child `UIMessageChunk` bodies to message parts, and groups sibling runs by parent tool call ID. Each run state carries `progress` and `milestones`, so a background-runs tray can render a live bar, phase, and milestone chips without drilling in.
@@ -416,6 +501,8 @@ for (const message of messages) {
 </TypeScriptExample>
 
 Imperative runs without a parent tool call are available as `agentTools.unboundRuns`.
+
+When a page connects, the parent sends each run again (that it started, the chunks its child stored, and how it ended), after the connection is open. For runs that are over, one connect receives at most 10,000 stored chunks in all, newest run first. A run whose chunks do not fit is shown with its status and summary, without streamed text and milestones; refer to [Drill in and gate access](/agents/agent-class/agent-tools/#drill-in-and-gate-access) to view the child's conversation. After three runs that did not fit, older runs are shown the same way. Nothing is deleted: you can read those chunks with `getAgentToolChunks()` on the child. That method returns one page per call, at most 16 MiB of chunk bodies and always at least one chunk. Pass the `sequence` of the last chunk as `afterSequence`, and repeat until a call returns no chunks. A run that is still running is always sent in full.
 
 ## Drill in and gate access
 
