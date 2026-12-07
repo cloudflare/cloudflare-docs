@@ -38,10 +38,15 @@ If you use RealtimeKit meetings, follow [Add phone dial-in to a meeting](/realti
 
 ## Before you start
 
-- Create an [SFU app](/realtime/sfu/get-started/). Save its `APP_ID` and `APP_SECRET` on your backend.
-- Expose a public HTTPS endpoint on your backend for call webhooks.
-- Choose a SIP provider that supports digest authentication, a challenge-response method that verifies a username and password without sending the password in plain text. Get a voice-capable phone number to accept calls from regular phones.
-- [Publish a browser microphone](/realtime/sfu/get-started/connection-patterns/#publish-audio-or-video) in the same SFU app to test two-way audio. Save its publisher `sessionId` and `trackName`. A track is a single audio or video stream published to an SFU session.
+- Create an [SFU app](/realtime/sfu/get-started/) and save its `APP_ID` and `APP_SECRET` on your backend. With the [Cloudflare CLI (`cf`)](/cf/), run the following command and read `uid` as `APP_ID` and the one-time `secret` as `APP_SECRET`:
+
+  ```sh
+  cf realtime sfu apps create --name "sip-app"
+  ```
+
+- Expose a public HTTPS endpoint on your backend for call webhooks. To deploy a Workers webhook receiver directly from the terminal, use `cf init` and `cf deploy` as shown in [Deploy your first Worker](/cf/get-started/first-worker/) with the [Cloudflare Workers receiver](/realtime/sfu/features/sip/webhooks/#cloudflare-workers-receiver).
+- Choose a SIP provider that supports digest authentication, a challenge-response method that verifies a username and password without sending the password in plain text. Get a voice-capable phone number to accept calls from regular phones. Because phone numbers and SIP trunks live outside Cloudflare, configure this provider outside `cf`.
+- To test two-way audio, publish an audio track in the same SFU app and save its publisher `sessionId` and `trackName`. A track is a single audio or video stream published to an SFU session. You can publish from a [browser microphone](/realtime/sfu/get-started/connection-patterns/#publish-audio-or-video) or a server-side [WebSocket audio adapter](/realtime/sfu/features/media-transport-adapters/websocket-adapter/#send-audio-into-the-sfu). To verify call answering and inbound caller audio first, accept with `{}` instead of an initial mix.
 
 ## Set up the dial-in address
 
