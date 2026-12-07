@@ -171,10 +171,10 @@ Returns `{ requestId, status, error?, reason? }` where `status` is `"completed"`
 | ------------- | ------------------------------------------------------------------------------------------------------------------------- |
 | `"completed"` | Turn ran to completion.                                                                                                   |
 | `"error"`     | Turn started but the stream reported an error. `error` contains the stream error message when available.                  |
-| `"skipped"`   | The chat was cleared before the turn started. `reason` is `"cleared"`.                                                    |
-| `"aborted"`   | The turn did not run to completion. `reason` is `"stopped"`. A clear while the turn streams ends it `aborted`. Partial assistant chunks are still persisted. |
+| `"skipped"`   | A clear landed before the turn was queued. `reason` is `"cleared"`.                                                       |
+| `"aborted"`   | A stop or a clear ended the turn before it completed. `reason` is `"stopped"`. A turn stopped while streaming keeps the assistant chunks streamed so far. A turn stopped while waiting, or ended by a clear, keeps nothing. |
 
-An `aborted` result carries `reason: "stopped"`: something stopped the turn (`options.signal`, `chat-request-cancel`, or `abortAllRequests()`). No reply will follow.
+An `aborted` result means something stopped the turn: `options.signal`, `chat-request-cancel`, `abortAllRequests()`, or a clear. No reply will follow.
 
 Think's `saveMessages()` and `continueLastTurn()` wait through [chat recovery](/agents/harnesses/think/recovery/). A turn cut off by a stalled or dropped stream resolves when recovery finishes: `completed`, or `error` if recovery gives up. It does not resolve `aborted`.
 
