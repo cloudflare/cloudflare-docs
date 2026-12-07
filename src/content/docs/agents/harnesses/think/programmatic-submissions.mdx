@@ -127,22 +127,22 @@ A `running` cancellation stops the turn, but work a tool had already started, su
 
 `waitForSubmission(submissionId)` resolves once the submission reaches `completed`, `aborted`, `skipped`, or `error`, after `onSubmissionStatus` has run for it. It returns immediately for a submission that has already finished and returns `null` for an unknown ID. An `error` status resolves rather than rejects, so read `status` and `error` from the result.
 
-From a Workflow step, with `agent` a stub for the Think agent:
+From a method on the agent:
 
 <TypeScriptExample>
 
 ```ts
-const { submissionId } = await agent.submitMessages([message], {
-	idempotencyKey: `${workflowName}:${instanceId}:${stepName}`,
+const { submissionId } = await this.submitMessages([message], {
+	idempotencyKey: `report:${reportId}`,
 });
-const settled = await agent.waitForSubmission(submissionId, {
+const settled = await this.waitForSubmission(submissionId, {
 	timeoutMs: 60_000,
 });
 if (!settled) {
 	throw new Error("Submission not found");
 }
 if (settled.status === "pending" || settled.status === "running") {
-	throw new Error("Still running; retry this step");
+	throw new Error("Submission still running");
 }
 ```
 
