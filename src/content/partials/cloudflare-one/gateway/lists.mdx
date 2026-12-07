@@ -46,10 +46,10 @@ Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth 
 1. Convert the CSV file to a JSON array of items. For example, with [`jq`](https://jqlang.org/):
 
    ```sh
-   jq -Rn '[inputs | select(length > 0) | split(",") | {value: .[0], description: .[1]}] | .[1:]' list-test.csv > list-test.json
+   jq -Rn '[inputs | select(length > 0) | split(",") | {value: .[0]} + (if (.[1] // "") != "" then {description: .[1]} else {} end)] | .[1:]' list-test.csv > list-test.json
    ```
 
-   This command skips the header row and assumes that descriptions do not contain commas.
+   This command skips the header row, adds a description only for entries that have one, and assumes that descriptions do not contain commas.
 
 2. Create the list with [`cf zero-trust gateway lists create`](/cloudflare-one/traffic-controls/cli-commands/#cf-zero-trust-gateway-lists-create):
 
