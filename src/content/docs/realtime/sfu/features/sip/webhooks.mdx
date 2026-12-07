@@ -13,7 +13,7 @@ import { Render, Steps } from "~/components";
 
 Use this guide to verify and handle signed Session Initiation Protocol (SIP) call webhooks from Cloudflare. Follow these steps when your backend controls incoming phone calls on Realtime SFU.
 
-SIP is the protocol phone providers use to start and end voice calls. For each call event, Cloudflare sends an HTTPS `POST` request to the webhook URL on your SIP configuration with `Content-Type: application/json`, `Webhook-Id`, `Webhook-Timestamp`, and `Webhook-Signature` headers. Use the event `id` to detect duplicate deliveries, and use `callId` to track one call across events.
+For each call event, Cloudflare sends an HTTPS `POST` request to the webhook URL on your SIP configuration with `Content-Type: application/json`, `Webhook-Id`, `Webhook-Timestamp`, and `Webhook-Signature` headers. Use the event `id` to detect duplicate deliveries, and use `callId` to track one call across events.
 
 ## Call events
 
