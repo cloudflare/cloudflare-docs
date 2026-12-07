@@ -70,6 +70,30 @@ export class ReportAgent extends DurableObject<Env> {
 
 </TypeScriptExample>
 
+### More than one Streams
+
+Give a second `Streams` a `name` to keep its streams apart from the first:
+
+<TypeScriptExample filename="src/index.ts">
+
+```ts
+import { DurableObject } from "cloudflare:workers";
+import { Lifecycle } from "agents/lifecycle";
+import { Streams } from "agents/streams";
+
+export class ReportAgent extends DurableObject<Env> {
+	readonly streams = new Streams();
+	readonly audit = new Streams({ name: "audit" });
+	readonly lifecycle = Lifecycle.install(this)
+		.use(this.streams)
+		.use(this.audit);
+}
+```
+
+</TypeScriptExample>
+
+Each instance has its own streams, stream IDs, and tags. `open()`, `read()`, `status()`, `list()`, and `delete()` see only their own. A name must start with a lowercase letter followed by up to 31 lowercase letters, digits, or hyphens. Two instances with the same name in one object throw at install. The unnamed `Streams` keeps its tables. The `name` option is experimental.
+
 ## Write chunks
 
 `open(id)` returns a `StreamWriter`:
