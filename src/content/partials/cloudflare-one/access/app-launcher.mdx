@@ -2,7 +2,7 @@
 {}
 ---
 
-import { GlossaryTooltip } from "~/components";
+import { GlossaryTooltip, Steps, TabItem, Tabs } from "~/components";
 
 With the Access App Launcher, users can open all applications that they have access to from a single dashboard.
 
@@ -18,6 +18,10 @@ By default, the App Launcher is disabled. To enable it, you must configure a pol
 
 To enable the App Launcher:
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
+<Steps>
 1. In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Zero Trust** > **Access controls** > **Access settings**.
 
 2. Under the **Manage your App Launcher** card, select **Manage**.
@@ -27,6 +31,47 @@ To enable the App Launcher:
 4. On the **Authentication** tab, choose the identity providers users can authenticate with.
 
 5. Select **Save**.
+</Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Access: Apps and Policies Write** permission.
+
+The App Launcher is an Access application of type `app_launcher`. Your account can only have one.
+
+<Steps>
+1. Check whether your account already has an App Launcher application:
+
+   ```sh
+   cf zero-trust access applications list --search app_launcher
+   ```
+
+   If an application with `"type": "app_launcher"` exists, update it with `cf zero-trust access applications update <APP_ID>` instead of creating a new one.
+
+2. Create a JSON file that describes the App Launcher. Replace `<TEAM_NAME>` with your [team name](/cloudflare-one/faq/getting-started-faq/#what-is-a-team-domainteam-name):
+
+   ```json title="app-launcher.json"
+   {
+   	"type": "app_launcher",
+   	"domain": "<TEAM_NAME>.cloudflareaccess.com",
+   	"policies": [{ "id": "<POLICY_ID>", "precedence": 1 }],
+   	"allowed_idps": ["<IDP_ID>"]
+   }
+   ```
+
+   - `policies`: The reusable policies that define who can access your App Launcher portal. These rules do not impact permissions for the applications secured behind Access.
+   - `allowed_idps`: (Optional) The identity providers users can authenticate with. If you omit this field, all of your identity providers are allowed.
+
+3. Create the application with [`cf zero-trust access applications create`](/cloudflare-one/access-controls/cli-commands/#cf-zero-trust-access-applications-create):
+
+   ```sh
+   cf zero-trust access applications create --body @app-launcher.json
+   ```
+</Steps>
+
+</TabItem>
+</Tabs>
 
 The App Launcher is now available at `<your-team-name>.cloudflareaccess.com`. You can always edit your App Launcher rules by going to **Access controls** > **Access settings**.
 
@@ -36,6 +81,10 @@ Tiles have a one-to-one relationship with each application you create in Access.
 
 To show an Access application in the App Launcher:
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
+<Steps>
 1.  In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Zero Trust** > **Access controls** > **Applications**.
 2.  Select an application and select **Edit**.
 3.  Go to **Experience settings**.
@@ -55,6 +104,39 @@ To show an Access application in the App Launcher:
 6.  In **Application domains**, choose a domain to use for the App Launcher link.
 
 7. (Optional) In **Tags**, add [custom tags](/cloudflare-one/reusable-components/tags/) so that users can more easily find the application in their App Launcher.
+</Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+<Steps>
+1. Save the application's current configuration to a file:
+
+   ```sh
+   cf zero-trust access applications get <APP_ID> > app.json
+   ```
+
+2. In `app.json`, set the App Launcher fields:
+
+   ```json title="app.json"
+   "app_launcher_visible": true,
+   "logo_url": "https://www.example.com/upload/logo.png",
+   "tags": ["Human Resources"],
+   ```
+
+   - `app_launcher_visible`: Corresponds to **Show application in App Launcher**. This setting does not impact the user's ability to reach the application.
+   - `logo_url`: (Optional) A custom logo served from an HTTPS endpoint.
+   - `tags`: (Optional) The names of [custom tags](/cloudflare-one/reusable-components/tags/) to show on the tile.
+
+3. Update the application with [`cf zero-trust access applications update`](/cloudflare-one/access-controls/cli-commands/#cf-zero-trust-access-applications-update):
+
+   ```sh
+   cf zero-trust access applications update <APP_ID> --body @app.json
+   ```
+</Steps>
+
+</TabItem>
+</Tabs>
 
 ## Customize App Launcher appearance
 
