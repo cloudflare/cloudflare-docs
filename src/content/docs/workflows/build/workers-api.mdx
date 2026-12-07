@@ -210,13 +210,19 @@ export type WorkflowStepConfig = {
 		backoff?: WorkflowBackoff;
 	};
 	timeout?: string | number;
+	concurrency?: string | string[];
 };
 ```
 
 - A `WorkflowStepConfig` is an optional argument to the `do` method of a `WorkflowStep` and defines properties that allow you to configure the retry behaviour of that step.
 - Set `retries.delay` to a fixed duration, or pass a `WorkflowDelayFunction` to calculate the next retry delay from the current step context and thrown error.
+- Set `concurrency` to the name of a [concurrency key](/workflows/build/concurrency-limits/#step-concurrency), or to an array of key names, to limit how many steps that reference the key run at the same time across your account.
 
-Refer to the [documentation on sleeping and retrying](/workflows/build/sleeping-and-retrying/) to learn more about how Workflows are retried.
+{/* TODO: when `@cloudflare/workers-types` and `wrangler types` include `concurrency` in `WorkflowStepConfig`, state those versions here and remove the TypeScript note from the step concurrency section of the Concurrency limits page. */}
+
+The published Workers types do not include `concurrency` yet. Until they do, [cast the step config](/workflows/build/concurrency-limits/#reference-a-key-from-a-step) to `WorkflowStepConfig` in TypeScript.
+
+Refer to the [documentation on sleeping and retrying](/workflows/build/sleeping-and-retrying/) to learn more about how Workflows are retried. Refer to [Step concurrency](/workflows/build/concurrency-limits/#step-concurrency) to learn how to create and reference concurrency keys.
 
 ## Rollback options
 
@@ -347,6 +353,8 @@ To cap how many instances of a single Workflow run at the same time, configure `
 </WranglerConfig>
 
 Instances above the limit are queued and start automatically as running instances finish. The limit cannot be higher than your account's [concurrency limit](/workflows/reference/limits/). Refer to [Concurrency limits](/workflows/build/concurrency-limits/#per-workflow-concurrency-limits) for how limits are applied, and how to change or remove them.
+
+To cap only the steps that call a shared resource, across every Workflow in your account, use [step concurrency](/workflows/build/concurrency-limits/#step-concurrency).
 
 ## Default instance retention
 
@@ -1160,7 +1168,7 @@ Details the status of a Workflow instance.
 ```ts
 type InstanceStatus = {
 	status:
-		| "queued" // means that instance is waiting to be started (see concurrency limits)
+		| "queued" // instance is waiting to be started or for a concurrency key (see concurrency limits)
 		| "running"
 		| "paused"
 		| "errored"
