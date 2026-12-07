@@ -11,7 +11,7 @@ products:
 
 import { Steps } from "~/components";
 
-Use this guide to route a Twilio phone number to Cloudflare's global network over Session Initiation Protocol (SIP) with a TwiML Bin. Follow these steps when you connect a Twilio voice number to a Realtime SFU (WebRTC) app or a RealtimeKit meeting.
+Use this guide to route a Twilio phone number to Cloudflare's global network over Session Initiation Protocol (SIP) with a TwiML Bin. Follow these steps when you connect a Twilio voice number to a Realtime SFU app or a RealtimeKit meeting.
 
 SIP is the protocol phone providers use to start and end voice calls. A TwiML Bin stores the XML instructions that Twilio runs when someone calls your number.
 
@@ -46,7 +46,9 @@ Keep your SIP address, username, and password from your [SFU SIP configuration](
 
 5. Between the `<Sip>` tags, paste your full `sipUri` (for SFU) or `sip_uri` (for RealtimeKit), change the leading `sips:` to `sip:`, and append `;transport=tls`.
 
-   Keep the generated username, host, and any destination parameter intact. This address tells Twilio to use Transport Layer Security (TLS) for SIP signaling while sending audio over plain Real-time Transport Protocol (RTP). Leave Secure Real-time Transport Protocol (SRTP) off because Cloudflare accepts plain RTP audio only. Refer to [Twilio SIP signaling](https://www.twilio.com/docs/voice/api/sip-interface).
+   For example, if Cloudflare returns `sips:SIP_USERNAME@sip.rtc.live.cloudflare.com`, enter `sip:SIP_USERNAME@sip.rtc.live.cloudflare.com;transport=tls` between the `<Sip>` tags. Keep the generated username, host, and any destination parameter (for example, `;destination=support`) intact.
+
+   This address tells Twilio to use Transport Layer Security (TLS) for SIP signaling while sending audio over plain Real-time Transport Protocol (RTP). Leave Secure Real-time Transport Protocol (SRTP) off because Cloudflare accepts plain RTP audio only. Refer to [Twilio SIP signaling](https://www.twilio.com/docs/voice/api/sip-interface).
 
    When the XML is well formed, the editor shows **Valid TwiML**.
 

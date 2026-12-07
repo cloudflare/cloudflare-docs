@@ -26,7 +26,7 @@ Send `enable_sip: true` from your backend when you create a new meeting or updat
 <Tabs>
 <TabItem label="New meeting">
 
-Send `enable_sip: true` when you create the meeting.
+Send `enable_sip: true` to the [Create a meeting](/api/resources/realtime_kit/subresources/meetings/methods/create/) endpoint.
 
 <APIRequest
 	method="POST"
@@ -35,12 +35,10 @@ Send `enable_sip: true` when you create the meeting.
 	roles={false}
 />
 
-The response returns the meeting `id` and a `data.sip` object with `sip_uri`, `username`, and `password`.
-
 </TabItem>
 <TabItem label="Existing meeting">
 
-Update the meeting with `PATCH`. The meeting replacement operation (`PUT`) ignores `enable_sip`.
+Send `enable_sip: true` to the [Update a meeting](/api/resources/realtime_kit/subresources/meetings/methods/update_meeting_by_id/) endpoint with `PATCH`. The meeting replacement operation (`PUT`) ignores `enable_sip`.
 
 <APIRequest
 	method="PATCH"
@@ -49,18 +47,33 @@ Update the meeting with `PATCH`. The meeting replacement operation (`PUT`) ignor
 	roles={false}
 />
 
-The response returns a `data.sip` object with `sip_uri`, `username`, and `password`.
-
 </TabItem>
 </Tabs>
+
+Both endpoints return the meeting `id` and a `data.sip` object (trimmed to show the SIP fields):
+
+```json output
+{
+	"success": true,
+	"data": {
+		"id": "<MEETING_ID>",
+		"title": "Support room",
+		"sip": {
+			"sip_uri": "sips:<SIP_USERNAME>@sip.rtc.live.cloudflare.com",
+			"username": "<SIP_USERNAME>",
+			"password": "<SIP_PASSWORD>"
+		}
+	}
+}
+```
 
 ## Connect your voice provider
 
 <Steps>
 
-1. Save the meeting `id` and the three values inside `data.sip` from the response: `sip_uri` (the SIP address to dial), `username` (the SIP digest authentication username), and `password` (the SIP digest authentication password).
+1. Save `data.id` and the three values inside `data.sip` from the response: `sip_uri` (the SIP address to dial), `username` (the SIP digest authentication username), and `password` (the SIP digest authentication password).
 
-   Digest authentication is a challenge-response method that lets your voice provider verify credentials without sending the password in plain text. Your backend can read these credentials again later with an authenticated `GET` request for the meeting. When dial-in is off, `data.sip` is `null`.
+   Digest authentication is a challenge-response method that lets your voice provider verify credentials without sending the password in plain text. Your backend can read these credentials again later with the [Get a meeting](/api/resources/realtime_kit/subresources/meetings/methods/get/) endpoint. When dial-in is off, `data.sip` is `null`.
 
 2. Configure your voice provider to route a voice-capable phone number to `sip_uri` and authenticate with `username` and `password`.
 

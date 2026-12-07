@@ -9,11 +9,11 @@ products:
   - realtime
 ---
 
-import { Steps } from "~/components";
+import { Steps, TypeScriptExample } from "~/components";
 
 Use this guide to verify and handle signed Session Initiation Protocol (SIP) call webhooks from Cloudflare. Follow these steps when your backend controls incoming phone calls on Realtime SFU.
 
-SIP is the protocol phone providers use to start and end voice calls. For each call event, Cloudflare sends an HTTPS `POST` request to the webhook URL on your SIP configuration. Use the event `id` to detect duplicate deliveries, and use `callId` to track one call across events.
+SIP is the protocol phone providers use to start and end voice calls. For each call event, Cloudflare sends an HTTPS `POST` request to the webhook URL on your SIP configuration with `Content-Type: application/json`, `Webhook-Id`, `Webhook-Timestamp`, and `Webhook-Signature` headers. Use the event `id` to detect duplicate deliveries, and use `callId` to track one call across events.
 
 ## Call events
 
@@ -25,7 +25,9 @@ Cloudflare sends three call event types:
 | `sip.call_connected` | Mark the call as connected. The SIP provider still needs to acknowledge the SIP answer.                                                           |
 | `sip.call_ended`     | Stop ringing or playback and release the caller's resources. Cloudflare can send this event even if nobody answered the call.                     |
 
-The following JSON shows a `sip.incoming_call` event. Cloudflare includes `destination` when the dialed SIP URI has a destination parameter. A `sip.call_ended` event can also include a `reason` field.
+Webhook payloads do not include caller ID (`sipFrom`) or dialed address (`sipTo`). To read those fields, call `GET /calls/<CALL_ID>` from your backend.
+
+The following JSON shows a `sip.incoming_call` event. Cloudflare includes `destination` when the dialed SIP URI has a destination parameter. A `sip.call_connected` event uses the same fields with `"type": "sip.call_connected"`:
 
 ```json
 {
@@ -36,6 +38,21 @@ The following JSON shows a `sip.incoming_call` event. Cloudflare includes `desti
 	"sipConfigId": "<SIP_CONFIG_ID>",
 	"callId": "<CALL_ID>",
 	"destination": "support"
+}
+```
+
+A `sip.call_ended` event uses the same base fields and can include a `reason` string:
+
+```json
+{
+	"id": "sip.call_ended:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+	"type": "sip.call_ended",
+	"createdAtMs": 1789910460000,
+	"appId": "<APP_ID>",
+	"sipConfigId": "<SIP_CONFIG_ID>",
+	"callId": "<CALL_ID>",
+	"destination": "support",
+	"reason": "caller_bye"
 }
 ```
 
@@ -71,7 +88,149 @@ The following JSON shows a `sip.incoming_call` event. Cloudflare includes `desti
 
 ### Verify the signature
 
-The following Node.js function verifies a Cloudflare SIP webhook signature and accepts timestamps within five minutes of the current time. Pass the request headers as a Web API `Headers` object, the raw request body as a `Buffer`, and your stored 64-character `SIP_SIGNING_SECRET` string.
+Pass the 64-character `SIP_SIGNING_SECRET` to HMAC-SHA256 as UTF-8 text, and hex-decode the digest from `Webhook-Signature`. Do not parse and reserialize the JSON before verification, because reserialization can change the signed bytes.
+
+#### Cloudflare Workers receiver
+
+The following Worker reads the raw request bytes, verifies the signature with Web Crypto within a five-minute timestamp window, returns HTTP `204` immediately, and accepts incoming calls in `ctx.waitUntil()`:
+
+<TypeScriptExample filename="src/index.ts">
+
+```ts
+interface Env {
+	APP_ID: string;
+	APP_SECRET: string;
+	SIP_CONFIG_ID: string;
+	SIP_SIGNING_SECRET: string;
+}
+
+interface SipWebhookEvent {
+	id: string;
+	type: "sip.incoming_call" | "sip.call_connected" | "sip.call_ended";
+	createdAtMs: number;
+	appId: string;
+	sipConfigId: string;
+	callId: string;
+	destination?: string;
+	reason?: string;
+}
+
+const encoder = new TextEncoder();
+
+function hexToBytes(hex: string): Uint8Array {
+	const bytes = new Uint8Array(hex.length / 2);
+	for (let i = 0; i < bytes.length; i++) {
+		bytes[i] = Number.parseInt(hex.slice(i * 2, i * 2 + 2), 16);
+	}
+	return bytes;
+}
+
+async function verifySipEvent(
+	headers: Headers,
+	rawBody: Uint8Array,
+	sipSigningSecret: string,
+): Promise<boolean> {
+	const id = headers.get("Webhook-Id");
+	const timestamp = headers.get("Webhook-Timestamp");
+	const signature = headers.get("Webhook-Signature");
+	if (
+		!id ||
+		!/^\d+$/.test(timestamp ?? "") ||
+		!/^v1=[0-9a-f]{64}$/.test(signature ?? "")
+	) {
+		return false;
+	}
+
+	const seconds = Number(timestamp);
+	if (
+		!Number.isSafeInteger(seconds) ||
+		Math.abs(Date.now() / 1000 - seconds) > 300
+	) {
+		return false;
+	}
+
+	const prefix = encoder.encode(`${id}.${timestamp}.`);
+	const payload = new Uint8Array(prefix.byteLength + rawBody.byteLength);
+	payload.set(prefix, 0);
+	payload.set(rawBody, prefix.byteLength);
+
+	const key = await crypto.subtle.importKey(
+		"raw",
+		encoder.encode(sipSigningSecret),
+		{ name: "HMAC", hash: "SHA-256" },
+		false,
+		["verify"],
+	);
+	return crypto.subtle.verify(
+		"HMAC",
+		key,
+		hexToBytes(signature.slice(3)),
+		payload,
+	);
+}
+
+export default {
+	async fetch(
+		request: Request,
+		env: Env,
+		ctx: ExecutionContext,
+	): Promise<Response> {
+		if (request.method !== "POST") {
+			return new Response(null, { status: 405 });
+		}
+
+		const rawBody = new Uint8Array(await request.arrayBuffer());
+		let event: SipWebhookEvent;
+		try {
+			event = JSON.parse(new TextDecoder().decode(rawBody)) as SipWebhookEvent;
+		} catch {
+			return new Response(null, { status: 400 });
+		}
+
+		if (
+			event?.appId !== env.APP_ID ||
+			event?.sipConfigId !== env.SIP_CONFIG_ID
+		) {
+			return new Response(null, { status: 401 });
+		}
+
+		const valid = await verifySipEvent(
+			request.headers,
+			rawBody,
+			env.SIP_SIGNING_SECRET,
+		);
+		if (!valid || event.id !== request.headers.get("Webhook-Id")) {
+			return new Response(null, { status: 401 });
+		}
+
+		if (event.type === "sip.incoming_call") {
+			ctx.waitUntil(
+				fetch(
+					`https://rtc.live.cloudflare.com/v1/apps/${env.APP_ID}/sip/calls/${event.callId}/accept`,
+					{
+						method: "POST",
+						headers: {
+							Authorization: `Bearer ${env.APP_SECRET}`,
+							"Content-Type": "application/json",
+						},
+						body: JSON.stringify({}),
+					},
+				),
+			);
+		}
+
+		return new Response(null, { status: 204 });
+	},
+};
+```
+
+</TypeScriptExample>
+
+In production, deduplicate events by `event.id` and read the `/accept` response to save `callsIngress.sessionId` and `callsIngress.trackName`.
+
+#### Node.js helper
+
+For a Node.js backend, pass the request headers as a Web API `Headers` object, the raw request body as a `Buffer`, and your stored 64-character `SIP_SIGNING_SECRET` string:
 
 ```javascript
 import { createHmac, timingSafeEqual } from "node:crypto";
@@ -102,11 +261,9 @@ export function verifySipEvent(headers, rawBody, sipSigningSecret) {
 }
 ```
 
-Pass the 64-character `SIP_SIGNING_SECRET` to HMAC-SHA256 as UTF-8 text, and hex-decode the digest from `Webhook-Signature`. Do not parse and reserialize the JSON before verification, because reserialization can change the signed bytes.
-
 ## Delivery retries
 
-Each delivery attempt has a five-second timeout, and Cloudflare makes up to three attempts within 20 seconds of the event's creation. Network errors, timeouts, and HTTP `408`, `429`, or `5xx` responses can trigger a retry. HTTP redirects stop delivery. Retries keep the same event `id` and JSON body, and can carry a new `Webhook-Timestamp` and `Webhook-Signature`.
+Each delivery attempt has a five-second timeout, and Cloudflare makes up to three attempts within 20 seconds of the event's creation. Any `2xx` response marks delivery complete. Network errors, timeouts, and HTTP `408`, `429`, or `5xx` responses can trigger a retry. HTTP redirects (`3xx`) and other `4xx` responses (such as `401` or `403`) stop delivery without retrying. Retries keep the same event `id` and JSON body, and can carry a new `Webhook-Timestamp` and `Webhook-Signature`.
 
 ## Rotate a signing secret
 

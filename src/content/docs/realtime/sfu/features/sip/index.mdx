@@ -75,7 +75,28 @@ If you use RealtimeKit meetings, follow [Add phone dial-in to a meeting](/realti
      --data-binary @-
    ```
 
-   Cloudflare returns JSON with `id`, `version`, `sipUri`, `username`, and `password`. Save `sipUri`, `username`, and `password` for your provider. Cloudflare returns `password` only when you create or rotate credentials.
+   Cloudflare returns HTTP `201` with this JSON shape:
+
+   ```json output
+   {
+     "id": "<SIP_CONFIG_ID>",
+     "appId": "<APP_ID>",
+     "name": "Support line",
+     "enabled": false,
+     "version": 1,
+     "createdAtMs": 1789910400000,
+     "updatedAtMs": 1789910400000,
+     "username": "<SIP_USERNAME>",
+     "sipUri": "sips:<SIP_USERNAME>@sip.rtc.live.cloudflare.com",
+     "webhook": {
+       "url": "https://example.com/webhooks/sip",
+       "signingSecretConfigured": true
+     },
+     "password": "<SIP_PASSWORD>"
+   }
+   ```
+
+   Save `sipUri`, `username`, and `password` for your provider. Cloudflare returns `password` only when you create or rotate credentials.
 
 3. Deploy your [SIP webhook receiver](/realtime/sfu/features/sip/webhooks/) at `WEBHOOK_URL`. Store `SIP_SIGNING_SECRET` on your backend keyed by `APP_ID` and the returned `id` (`SIP_CONFIG_ID`).
 
@@ -129,11 +150,49 @@ If you use RealtimeKit meetings, follow [Add phone dial-in to a meeting](/realti
      --data '{"initialMixConfig":{"inputs":[{"sessionId":"<PUBLISHER_SESSION_ID>","trackName":"<TRACK_NAME>"}]}}'
    ```
 
-   Cloudflare answers the call and returns `callsIngress.sessionId` and `callsIngress.trackName` for the caller's audio track. To answer before a browser microphone is available, send `{}` as the request body. The caller can speak right away and hears silence until your backend [sets the audio mix](/realtime/sfu/features/sip/api/#change-what-the-caller-hears).
+   Cloudflare answers the call and returns the call state, including `callsIngress.sessionId` and `callsIngress.trackName` for the caller's audio track:
 
-3. Pass `callsIngress.sessionId` and `callsIngress.trackName` from the accept response to your authorized browser client. Have the browser [subscribe to the remote track](/realtime/sfu/get-started/connection-patterns/#receive-a-published-track) from its own SFU session.
+   ```json output
+   {
+     "appId": "<APP_ID>",
+     "callId": "<CALL_ID>",
+     "sipConfigId": "<SIP_CONFIG_ID>",
+     "status": "SIP_CALL_STATUS_CONNECTED",
+     "sipFrom": "sip:+15551234567@example.com",
+     "sipTo": "sips:<SIP_USERNAME>@sip.rtc.live.cloudflare.com",
+     "createdAtMs": "1789910400000",
+     "desiredMixConfig": {
+       "inputs": [
+         { "sessionId": "<PUBLISHER_SESSION_ID>", "trackName": "<TRACK_NAME>" }
+       ]
+     },
+     "desiredMixRevision": "1",
+     "answeredAtMs": "1789910402000",
+     "connectedAtMs": "1789910402000",
+     "callsIngress": {
+       "sessionId": "<CALLER_SESSION_ID>",
+       "trackName": "<CALLER_TRACK_NAME>"
+     }
+   }
+   ```
 
-   If your browser client filters WebRTC codecs, allow PCMA and PCMU so the browser can play the caller's G.711 audio. After subscription completes, the browser receives the caller's audio.
+   To answer before a browser microphone is available, send `{}` as the request body. The caller can speak right away and hears silence until your backend [sets the audio mix](/realtime/sfu/features/sip/api/#change-what-the-caller-hears).
+
+3. Pass `callsIngress.sessionId` and `callsIngress.trackName` from the accept response to your authorized browser client. Have your backend request that remote track on the browser's SFU session (`POST https://rtc.live.cloudflare.com/v1/apps/<APP_ID>/sessions/<SUBSCRIBER_SESSION_ID>/tracks/new`):
+
+   ```json
+   {
+     "tracks": [
+       {
+         "location": "remote",
+         "sessionId": "<CALLER_SESSION_ID>",
+         "trackName": "<CALLER_TRACK_NAME>"
+       }
+     ]
+   }
+   ```
+
+   Finish the WebRTC offer and answer exchange by following [Receive a published track](/realtime/sfu/get-started/connection-patterns/#receive-a-published-track). If your browser client filters WebRTC codecs, allow PCMA and PCMU so the browser can play the caller's G.711 audio. After subscription completes, the browser receives the caller's audio.
 
 4. Speak into the phone and confirm the browser plays your voice. Next, speak into the browser microphone and confirm the phone plays your voice.
 
