@@ -148,7 +148,7 @@ Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth 
 
    Use printable characters without spaces or colons. Note the `id` in the output.
 
-2. Save the password to a file named `password.txt` so the value does not appear in your shell history. Then add the initial secret with [`cf zero-trust cws basic-auth-credentials secrets create`](/cloudflare-one/cloud-workload-security/cli-commands/#cf-zero-trust-cws-basic-auth-credentials-secrets-create):
+2. Save the password to a file named `password.txt` so the value does not appear in your shell history. `cf` sends the file contents exactly, so make sure the file does not end with a newline. Then add the initial secret with [`cf zero-trust cws basic-auth-credentials secrets create`](/cloudflare-one/cloud-workload-security/cli-commands/#cf-zero-trust-cws-basic-auth-credentials-secrets-create):
 
    ```sh
    cf zero-trust cws basic-auth-credentials secrets create <CREDENTIAL_ID> \
