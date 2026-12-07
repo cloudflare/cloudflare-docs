@@ -87,20 +87,22 @@ A Durable Object incurs charges only when it is **actively running in-memory**, 
 
 ## Shutdown behavior
 
-Durable Objects will occasionally shut down and objects are restarted, which will run your Durable Object class constructor. This can happen for various reasons, including:
+Durable Objects can shut down for several reasons, including:
 
 - Worker code updates that use an `immediate` code update strategy, or a `deferred` strategy that reaches its `max_delay`
 - Lack of requests to an object following the state transitions documented above
 - Cloudflare updates to the Workers runtime system
 - Workers runtime decisions on where to host objects
 
-When a Durable Object is shut down, the object instance is automatically restarted and new requests are routed to the new instance. In-flight requests are handled as follows:
+After a shutdown, the next request or event starts a new instance and runs the Durable Object class constructor. In-flight work is handled as follows:
 
-- **HTTP & RPC requests**: In-flight requests are allowed to finish if they do not access a Durable Object's storage.  If a request attempts to access a Durable Object's storage, it will be stopped immediately and return an error to maintain Durable Objects global uniqueness property. When the Worker runtime system is being updated, in-flight requests have up to 30 seconds to complete.
-- **WebSocket connections**: When a Durable Object shuts down, WebSocket connections are terminated automatically. This allows the new instance to take over the connection as soon as possible.
-- **Other invocations (email, cron)**: Other invocations are treated similarly to HTTP requests.
+- **HTTP and RPC requests**: During a graceful Workers runtime update, in-flight requests can continue while the old instance drains. Storage operations fail once the instance loses access to storage. A forced reset can interrupt requests even if they do not use storage.
+- **WebSocket connections**: A full shutdown closes WebSocket connections. Connections that use the [WebSocket Hibernation API](/durable-objects/best-practices/websockets/#durable-objects-hibernation-websocket-api) can stay open when an object adopts new code after hibernating. Clients should handle reconnects.
+- **Alarms**: Scheduled Durable Object [alarms](/durable-objects/api/alarms/) invoke the `alarm()` handler directly and provide at-least-once execution. The runtime can retry a failed invocation even if `alarm()` has already returned. Make your alarm handler idempotent.
 
-It is important to ensure that any services using Durable Objects are designed to handle the possibility of a Durable Object being shut down.
+[Cron Triggers](/workers/runtime-apis/handlers/scheduled/) (`scheduled()`) and [Email Workers](/email-service/api/route-emails/email-handler/) (`email()`) invoke a Worker entrypoint, not a Durable Object. If a `scheduled()` or `email()` handler calls a Durable Object, the Durable Object receives that call as an RPC or HTTP request.
+
+Design any services that use Durable Objects to handle unexpected shutdowns.
 
 ### Code updates
 
