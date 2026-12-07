@@ -25,9 +25,9 @@ Bot Fight Mode is a simple, free product that helps detect and mitigate bot traf
 
 ### Verified bots
 
-Cloudflare recognizes [verified bots](/bots/concepts/bot/verified-bots/), including Googlebot and Bingbot. Verified status does not automatically allow access to your domain.
+Cloudflare recognizes [verified bots](/bots/concepts/bot/verified-bots/), including Googlebot and Bingbot. Unlike Super Bot Fight Mode, Bot Fight Mode on Free plans does not provide a separate Verified bots setting or allow WAF Skip rules.
 
-For example, [AI bot policies](/bots/additional-configurations/block-ai-bots/) can block verified bots by behavior. To investigate blocked or challenged requests, refer to [Visibility](#visibility).
+Verified status also does not guarantee access to your domain: separate controls such as [AI Crawler and Agent access policies](/bots/additional-configurations/block-ai-bots/) can block verified bots by behavior. To inspect blocked or challenged requests across security features, refer to [Security Events](/waf/analytics/security-events/) or [Security Analytics](/waf/analytics/security-analytics/); to check whether Bot Fight Mode specifically challenged a request, refer to [Visibility](#visibility).
 
 ## Interaction with other app security features
 
