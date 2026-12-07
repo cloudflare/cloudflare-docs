@@ -6,7 +6,7 @@ entries:
   - publish_date: "2026-12-08"
     title: You can now call into Cloudflare's network with native SIP support
     description: |-
-      You can now connect phone calls directly to Cloudflare's global network over Session Initiation Protocol (SIP), now in beta, without running a separate SIP gateway.
+      You can connect phone calls directly to Cloudflare's global network over Session Initiation Protocol (SIP), now in beta, without running a separate SIP gateway.
 
       - [Realtime SFU](/realtime/sfu/features/sip/): manage dial-in addresses, receive signed call webhooks, answer calls, and choose which SFU audio tracks the caller hears.
       - [RealtimeKit](/realtime/realtimekit/sip-dial-in/): turn on `enable_sip: true` on a meeting with the Cloudflare CLI or REST API so phone callers join live meetings automatically.
