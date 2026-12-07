@@ -18,11 +18,13 @@ import {
 
 The storage backend of a Durable Object class cannot change after you deploy the class. To move an existing KV-backed class to SQLite storage, you create a new SQLite-backed class and copy each object's data into it.
 
-This guide shows how to copy data on first access, then sweep any remaining objects in the background. Your application stays online during the migration.
+This guide shows how to copy data on first access, then sweep any remaining objects in the background. Your application can continue serving other objects while each migrating object pauses writes for its data copy.
+
+Start with the [planning flow](#plan-your-migration) to choose a path based on your object inventory, available identifiers, and migration workload.
 
 ## Why start a migration
 
-Cloudflare is moving toward [SQLite as the storage backend for Durable Objects](/changelog/post/2026-07-09-restrict-new-kv-backed-namespaces/). KV-backed namespaces remain available for backward compatibility, but are not the target for new storage features and backend-specific platform improvements.
+Cloudflare recommends using [SQLite as the storage backend for Durable Objects](/changelog/post/2026-07-09-restrict-new-kv-backed-namespaces/). KV-backed namespaces remain available for backward compatibility, but are not the target for new storage features and backend-specific platform improvements.
 
 Plan a migration even if your application does not need SQL queries. Staying on the legacy KV backend means missing improvements built for SQLite-backed objects.
 
@@ -31,16 +33,15 @@ Plan a migration even if your application does not need SQL queries. Staying on 
 The benefits extend beyond the Storage API. Examples of improvements for SQLite-backed objects include:
 
 - **Runtime update reliability:** [Storage changes during runtime updates](/changelog/post/2026-11-19-durable-objects-runtime-update-reliability/) can reduce storage-related resets and WebSocket disconnects, especially for objects that write infrequently.
-- **Startup placement:** [Placement improvements for reactivated objects](/changelog/post/2026-11-09-durable-objects-reactivation-placement/) can reduce cold starts by starting an object on the machine that last ran it whenever possible.
 - **Storage visibility:** [Namespace-level total storage metrics](/changelog/post/2026-07-20-durable-objects-total-storage-metrics/) help you monitor storage growth and validate cleanup. This chart is available only for SQLite-backed namespaces.
 
 Deploying new Worker code does not change an existing object's storage backend. To benefit from SQLite-specific improvements, you must move its data to a SQLite-backed class.
 
 Performance and reliability benefits depend on your workload. Migration does not eliminate all resets or the need for WebSocket clients to reconnect.
 
-### Keep your key-value data model
+### Use a backward-compatible key-value API
 
-Moving to SQLite storage does not require rewriting your application around SQL tables. SQLite-backed objects support the [asynchronous key-value API](/durable-objects/api/sqlite-storage-api/#asynchronous-kv-api), including `get()`, `put()`, `delete()`, and `list()`.
+Moving to SQLite storage does not require rewriting your application around SQL tables. SQLite-backed objects provide a backward-compatible [asynchronous key-value API](/durable-objects/api/sqlite-storage-api/#asynchronous-kv-api), including `get()`, `put()`, `delete()`, and `list()`.
 
 You can migrate the storage backend while keeping a key-value data model. Adopt the synchronous key-value API or SQL queries separately when they suit your application. Review the storage limits and billing differences before moving production data.
 
@@ -59,9 +60,38 @@ SQLite-backed Durable Objects are the recommended storage backend for all new an
 - Relational queries with the [SQL API](/durable-objects/api/sqlite-storage-api/)
 - [Point-in-time recovery](/durable-objects/api/sqlite-storage-api/#pitr-point-in-time-recovery-api) for the last 30 days
 - A synchronous key-value API through `ctx.storage.kv`
-- Up to 10 GB of storage per object
+- No aggregate account or namespace storage cap on the Workers Paid plan
+
+SQLite-backed objects have a 10 GB per-object storage limit. This is a limit, not a capacity increase over the legacy KV backend. Check that each existing object fits before migrating it. Accounts on the Workers Free plan have a 5 GB total storage limit. Refer to [Storage limits](/durable-objects/platform/limits/#sqlite-backed-durable-objects-general-limits).
 
 For more information, refer to [Storage backends](/durable-objects/reference/durable-objects-migrations/#storage-backends).
+
+## Plan your migration
+
+Make these decisions before changing production routing. Your naming strategy and the number of objects are separate considerations: either naming strategy can support a large fleet.
+
+<Steps>
+
+1. Identify the information available for your legacy objects.
+
+   | Information available | Next action |
+   | --- | --- |
+   | Original application-level names | Follow [the original names path](#if-you-know-the-original-object-names). Associate each inventory ID with its name for the sweep. |
+   | Legacy IDs, but no original names | Follow [the legacy IDs path](#if-you-only-have-legacy-object-ids). Choose ID-derived destination names or a persisted ID mapping. |
+   | No complete object inventory | [List the existing objects](#inventory-existing-objects) first. Use your application records to recover known names, or follow the legacy IDs path for objects whose names are unavailable. |
+
+2. [Choose a migration approach](#choose-an-approach) based on how long your data must live. Drain short-lived objects if they can expire naturally. Use copy on first use with a background sweep for data that must be preserved.
+
+3. Choose how to run the sweep if you need to copy data.
+
+   | Migration workload | Execution plan |
+   | --- | --- |
+   | A known inventory that you can supervise in bounded runs | Run the [copy procedure](#migrate-with-copy-on-first-use) and sweep every remaining object. Persist outcomes and retry failures. |
+   | Many objects, or an inventory whose size is still unknown | Plan a [durable, multi-run sweep](#migrate-large-numbers-of-objects) with bounded concurrency, saved progress, and verification. |
+
+</Steps>
+
+There is no fixed object-count cutoff for a multi-run sweep. Use representative tests to determine how much work each run can finish safely. Also check [individual object size](#migrate-large-objects): many small objects need scheduling across the fleet, while one large object may need a resumable copy. Apply both sets of guidance when necessary.
 
 ## Before you begin
 
@@ -69,17 +99,59 @@ Review these considerations before you plan the migration.
 
 ### Object IDs change
 
-A Durable Object ID belongs to one class. The new class cannot reuse IDs from the old class. This guide derives each new ID from the old ID:
+A Durable Object ID belongs to one class. The new class cannot reuse IDs from the old class. Choose how to identify each destination object based on the information your application has.
+
+This guide uses two namespace bindings: `LEGACY_OBJECTS` for the existing KV-backed class and `SQLITE_OBJECTS` for the new SQLite-backed class. Use the same destination-selection strategy in request routing and the background sweep.
+
+#### If you know the original object names
+
+Use this path if your application can supply the original string passed to `idFromName()`, such as a room name or customer ID. Keep that application-level name and derive an ID separately in each namespace. Both calls use the same `name`, but return different IDs:
 
 <TypeScriptExample>
 
 ```ts
-const newId = env.ROOM_V2.idFromName(oldId.toString());
+const legacyId = env.LEGACY_OBJECTS.idFromName(name);
+const sqliteId = env.SQLITE_OBJECTS.idFromName(name);
 ```
 
 </TypeScriptExample>
 
-This mapping works for objects created with `idFromName()` and with `newUniqueId()`.
+The request-routing example in this guide uses this path. For the background sweep, associate each legacy ID with its original name using your application's records. Do not substitute the legacy ID string for `name`: that would select a different destination object.
+
+#### If you only have legacy object IDs
+
+Use this path if your objects were created with `newUniqueId()` or your application no longer has the original names. You cannot recover an original name from the ID string with `idFromString()`.
+
+One option is to use each legacy ID string as the new object's name. In this example, `legacyId` is the stored legacy ID string:
+
+<TypeScriptExample>
+
+```ts
+const sqliteId = env.SQLITE_OBJECTS.idFromName(legacyId);
+const stub = env.SQLITE_OBJECTS.get(sqliteId);
+await stub.ensureMigrated(legacyId);
+```
+
+</TypeScriptExample>
+
+This creates a deterministic destination without a separate lookup table. It does not reuse the old ID in the new namespace: the old ID string becomes the input name for a different ID. Keep using this legacy ID string to select the destination in both request routing and the background sweep, even after retiring the legacy class.
+
+Alternatively, persist a mapping from each legacy ID string to a new SQLite ID string. Store the mapping outside the legacy class and keep it available after cleanup. Resolve the mapped ID with `SQLITE_OBJECTS.idFromString()`. If you generate destinations with `newUniqueId()`, assign and persist each mapping once, and make concurrent requests and retries reuse that mapping rather than generate new destinations.
+
+### Inventory existing objects
+
+Before cutover, build an inventory of legacy objects and their destination names or IDs. Use the [list Durable Objects HTTP API](/api/resources/durable_objects/subresources/namespaces/subresources/objects/methods/list/) if your application does not track all existing objects. Runtime namespace bindings do not provide a `list()` method.
+
+```sh
+curl "https://api.cloudflare.com/client/v4/accounts/$ACCOUNT_ID/workers/durable_objects/namespaces/$NAMESPACE_ID/objects?limit=100" \
+  --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN"
+```
+
+Save the returned object IDs and pass `result_info.cursor` as the `cursor` query parameter for subsequent pages. Persist sweep progress so you can retry failed batches without restarting the inventory.
+
+For a multi-run inventory, save each page before advancing its cursor, and deduplicate entries by legacy ID. Track listing progress separately from migration progress: discovering an object does not mean its data has been copied. Keep these records outside the legacy class so they remain available after cleanup.
+
+The API returns object IDs and `hasStoredData`, not the original names passed to `idFromName()`. Reconstructing an ID with `idFromString()` does not recover its [name](/durable-objects/api/id/#name). If you [know the original object names](#if-you-know-the-original-object-names), join the returned IDs to your application's stored names. If you [only have legacy object IDs](#if-you-only-have-legacy-object-ids), use the legacy-ID-derived name or persisted mapping you selected for request routing. Choose the strategy before cutover so the sweep and live requests reach the same destination for each legacy object.
 
 ### Alarms do not move automatically
 
@@ -106,7 +178,15 @@ To use the drain approach, deploy the new class and route new IDs to it. Keep th
 
 ## Migrate with copy on first use
 
-This procedure uses an example KV-backed class named `Room`. The new SQLite-backed class is named `RoomV2`.
+This procedure uses a KV-backed class named `LegacyObject` and a new SQLite-backed class named `SQLiteObject`. These are generic example names. Keep your existing deployed class name and binding when adapting the examples; renaming that class is a separate operation. Keep your application's request and alarm handlers as well.
+
+The copy example uses string values. Replace the `string` type argument to `storage.list()` with your application's stored value type, and confirm that the export RPC can serialize it. Use an `Env` type generated from your Wrangler bindings.
+
+:::caution[Prepare a production migration protocol]
+
+These snippets illustrate the data copy and routing, not a complete production migration protocol. Before copying an object, stop or redirect all legacy writes, including in-flight requests, existing WebSocket connections, and alarms. Deploy that write-fencing logic before changing request routing. Test interrupted copies, retries, and alarm handoff before production cutover.
+
+:::
 
 <Steps>
 
@@ -114,31 +194,29 @@ This procedure uses an example KV-backed class named `Room`. The new SQLite-back
 
    <WranglerConfig>
 
-   ```toml
-   name = "my-worker"
-   main = "src/index.ts"
-   compatibility_date = "$today"
-
-   [[durable_objects.bindings]]
-   name = "ROOM"
-   class_name = "Room"
-
-   [[durable_objects.bindings]]
-   name = "ROOM_V2"
-   class_name = "RoomV2"
-
-   [[migrations]]
-   tag = "v1"
-   new_classes = ["Room"]
-
-   [[migrations]]
-   tag = "v2"
-   new_sqlite_classes = ["RoomV2"]
+   ```jsonc
+   {
+     "name": "my-worker",
+     "main": "src/index.ts",
+     "compatibility_date": "$today",
+     "durable_objects": {
+       "bindings": [
+         { "name": "LEGACY_OBJECTS", "class_name": "LegacyObject" },
+         { "name": "SQLITE_OBJECTS", "class_name": "SQLiteObject" }
+       ]
+     },
+     "exports": {
+       "LegacyObject": { "type": "durable-object", "storage": "legacy-kv" },
+       "SQLiteObject": { "type": "durable-object", "storage": "sqlite" }
+     }
+   }
    ```
 
    </WranglerConfig>
 
-   Do not edit existing migration tags. Add a new tag for the new class. If your Worker uses [`exports`](/durable-objects/reference/durable-objects-migrations/) instead of `migrations`, declare `RoomV2` with `storage` set to `sqlite`.
+   The [`exports` map](/durable-objects/reference/durable-objects-migrations/) declares the current class state, so this configuration does not need migration tags. `legacy-kv` preserves an existing namespace; it cannot create a new KV-backed namespace.
+
+   If your Worker uses the legacy `migrations` array, first [convert it to `exports`](/durable-objects/reference/durable-objects-migrations/#migrate-from-the-legacy-migrations-flow). Preserve every live class and its existing storage backend, and remove `migrations`: the two configuration flows cannot be combined. Legacy tags identify deployment steps that have already been applied; they are not needed after this conversion. Once deployed with `exports`, the Worker cannot return to `migrations`.
 
 2. Add export methods to the old class. These methods return data in pages and mark the object as migrated.
 
@@ -147,9 +225,9 @@ This procedure uses an example KV-backed class named `Room`. The new SQLite-back
    ```ts
    import { DurableObject } from "cloudflare:workers";
 
-   export class Room extends DurableObject {
+   export class LegacyObject extends DurableObject {
      async exportPage(startAfter?: string, limit = 100) {
-       const entries = await this.ctx.storage.list({ startAfter, limit });
+       const entries = await this.ctx.storage.list<string>({ startAfter, limit });
        const alarm =
          startAfter === undefined ? await this.ctx.storage.getAlarm() : null;
        return {
@@ -175,24 +253,26 @@ This procedure uses an example KV-backed class named `Room`. The new SQLite-back
 
    Update other methods on the old class to refuse work once `__migrated_at` is set. This prevents writes to stale data.
 
-3. Add a migration method to the new class. The method copies all data from the old object exactly once.
+3. Add a migration method to the new class. The method copies data from the legacy object before serving the destination object.
 
    <TypeScriptExample filename="src/index.ts">
 
    ```ts
    import { DurableObject } from "cloudflare:workers";
 
-   export class RoomV2 extends DurableObject<Env> {
+   export class SQLiteObject extends DurableObject<Env> {
      async ensureMigrated(legacyId: string) {
        await this.ctx.blockConcurrencyWhile(async () => {
          if (await this.ctx.storage.get("__migration_done")) return;
 
-         const old = this.env.ROOM.get(this.env.ROOM.idFromString(legacyId));
+         const legacy = this.env.LEGACY_OBJECTS.get(
+           this.env.LEGACY_OBJECTS.idFromString(legacyId),
+         );
          let startAfter: string | undefined;
          let alarm: number | null = null;
 
          while (true) {
-           const page = await old.exportPage(startAfter);
+           const page = await legacy.exportPage(startAfter);
            if (startAfter === undefined) alarm = page.alarm;
 
            for (let offset = 0; offset < page.entries.length; offset += 128) {
@@ -206,7 +286,7 @@ This procedure uses an example KV-backed class named `Room`. The new SQLite-back
 
          if (alarm !== null) await this.ctx.storage.setAlarm(alarm);
          await this.ctx.storage.put("__migration_done", true);
-         await old.markMigrated();
+         await legacy.markMigrated();
        });
      }
    }
@@ -214,18 +294,18 @@ This procedure uses an example KV-backed class named `Room`. The new SQLite-back
 
    </TypeScriptExample>
 
-4. Route every request through the new class. The Worker calls `ensureMigrated()` before it forwards the request.
+4. Route every request through the new class. This example follows the [original object names path](#if-you-know-the-original-object-names): derive both IDs from the same application-level name. The Worker calls `ensureMigrated()` before it forwards the request.
 
    <TypeScriptExample filename="src/index.ts">
 
    ```ts
    export default {
      async fetch(request, env): Promise<Response> {
-       const name = new URL(request.url).searchParams.get("room") ?? "lobby";
-       const oldId = env.ROOM.idFromName(name);
-       const stub = env.ROOM_V2.get(env.ROOM_V2.idFromName(oldId.toString()));
+       const name = new URL(request.url).searchParams.get("object") ?? "example-object";
+       const legacyId = env.LEGACY_OBJECTS.idFromName(name);
+       const stub = env.SQLITE_OBJECTS.get(env.SQLITE_OBJECTS.idFromName(name));
 
-       await stub.ensureMigrated(oldId.toString());
+       await stub.ensureMigrated(legacyId.toString());
        return stub.fetch(request);
      },
    } satisfies ExportedHandler<Env>;
@@ -233,41 +313,86 @@ This procedure uses an example KV-backed class named `Room`. The new SQLite-back
 
    </TypeScriptExample>
 
+   If you [only have legacy object IDs](#if-you-only-have-legacy-object-ids), use the legacy ID string your application already stores instead of deriving it from `name`. Select the destination with `SQLITE_OBJECTS.idFromName(legacyId)`, or resolve its ID from your persisted mapping. Pass the legacy ID string to `ensureMigrated()`, then forward the request as in the example.
+
 5. Deploy the Worker with a single deployment. Do not use a gradual deployment for this change. Mixed versions could write to both classes.
 
    <PackageManagers type="exec" pkg="wrangler" args="deploy" />
 
-6. Sweep the objects that no one accesses. Use a [Cron Trigger](/workers/configuration/cron-triggers/) or a [Workflow](/workflows/) to list objects in the old namespace and call `ensureMigrated()` for each one.
+6. Sweep the objects that no one accesses. Use a [Cron Trigger](/workers/configuration/cron-triggers/) or a [Workflow](/workflows/) to process the [inventory](#inventory-existing-objects) in small batches. For a fleet that needs multiple runs, follow [Migrate large numbers of objects](#migrate-large-numbers-of-objects).
 
-   To list objects, use the [list Durable Objects API](/api/resources/durable_objects/subresources/namespaces/subresources/objects/methods/list/):
+   Select each destination using the same strategy as request routing:
 
-   ```sh
-   curl "https://api.cloudflare.com/client/v4/accounts/$ACCOUNT_ID/workers/durable_objects/namespaces/$NAMESPACE_ID/objects" \
-     --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN"
+   - **Original names:** Look up the legacy object's original application-level name and select the destination with `SQLITE_OBJECTS.idFromName(name)`.
+   - **Legacy IDs only:** Use `SQLITE_OBJECTS.idFromName(legacyId)` if you chose ID-derived names. If you chose a persisted mapping, look up the SQLite ID and reconstruct it with `SQLITE_OBJECTS.idFromString()`.
+
+   For example, when using original names:
+
+   <TypeScriptExample>
+
+   ```ts
+   const stub = env.SQLITE_OBJECTS.get(env.SQLITE_OBJECTS.idFromName(name));
+   await stub.ensureMigrated(legacyId);
    ```
 
-   Process objects in small batches. Use the `cursor` value in the response to fetch the next page.
+   </TypeScriptExample>
+
+   Here, `legacyId` is the ID string from the inventory, and `name` comes from your application's stored records. For either path, pass the legacy ID string to the destination's `ensureMigrated()` method. Record each object's migration status and retry failures. Do not declare the sweep complete while any inventory entry lacks a destination or a successful copy.
 
 </Steps>
 
+### Migrate large numbers of objects
+
+Use a durable background job when you cannot supervise the entire inventory in a few bounded runs. Do not process the entire fleet in one Worker invocation or one Workflow step. The per-object copy snippets do not implement this scheduler or its recovery logic.
+
+<Steps>
+
+1. Test a representative group before changing production routing. Include objects with different data sizes, traffic levels, and alarms. Start the production sweep with a small group, then increase throughput only while application latency and errors remain acceptable.
+
+2. Create a durable work record for each legacy ID. Store its destination name or ID, migration status, attempt count, and last error. Distinguish pending, copying, verification, completed, and failed work. Preserve these records across scheduled runs and deployments.
+
+   Use the same destination-selection strategy for the sweep and live requests. If names are available for only part of the fleet, record the strategy for each object so both paths make the same choice.
+
+3. Process bounded batches with a concurrency limit. Claim work durably before dispatching it so overlapping sweep runs do not independently schedule the same object. Do not launch an unbounded `Promise.all()` over the inventory. Coordinate sweep work with copy-on-first-use requests through the per-object migration protocol.
+
+   Size batches against your measured copy times and [Workers limits](/workers/platform/limits/). For Workflow-based sweeps, partition work to stay within [Workflow limits](/workflows/reference/limits/). Keep migration progress in durable storage rather than only in memory.
+
+4. Retry transient failures with backoff and a retry limit. Keep exhausted failures visible for investigation instead of skipping them or marking them complete. Workflows supports [configurable step retries](/workflows/build/sleeping-and-retrying/), but retries do not make the copy protocol safe by themselves.
+
+   Make copy and finalization operations [idempotent](/workflows/build/rules-of-workflows/): repeating them must not overwrite newer application data or leave two active writers. Test recovery when the destination copy succeeds but marking the source as migrated fails. Reuse the same destination on every attempt, and verify source finalization rather than relying only on the destination's completion marker.
+
+5. Reconcile completion against the inventory. Ensure new objects are created only in SQLite before the final inventory pass, and resolve any additional legacy IDs discovered during reconciliation. Track completed, pending, and failed objects separately. Before recording completion, verify the copy and confirm that the legacy object can no longer write or run application alarms.
+
+   Include objects with no recent traffic. Do not retire the legacy class while any object lacks a destination, verified copy, or completed source handoff.
+
+</Steps>
+
+Monitor sweep throughput, application latency, errors, and storage growth. Reduce or pause the sweep when it affects live traffic. Budget for migration requests, compute, storage reads and writes, and both data copies during the rollback window. Review [Durable Objects pricing](/durable-objects/platform/pricing/) and the cost of your chosen background job before increasing throughput.
+
 ### Migrate large objects
 
-`blockConcurrencyWhile()` times out after 30 seconds. For objects with a lot of data, copy in several passes. Store the last copied key, then continue from that key on the next call. Values can be up to 128 KiB, so keep export pages small.
+Object size is independent of fleet size. Even a small inventory may contain an object that cannot finish copying in one call. `blockConcurrencyWhile()` [times out after 30 seconds](/durable-objects/api/state/#blockconcurrencywhile), so increasing a sweep batch or Workflow timeout does not extend this limit.
+
+For these objects, replace the single-call copy example with a resumable protocol. Copy bounded pages and persist the last successfully copied key and required alarm metadata. Advance the checkpoint only after the page is durably written, then resume from that checkpoint on the next call. Values can be up to 128 KiB, so choose page sizes by bytes as well as key count.
+
+Keep legacy writes fenced and prevent the destination from serving partial data between passes. Complete verification and source handoff before allowing normal writes or transferring application alarm ownership. Schedule continuation work separately from the application's alarm, and test interrupted copies and retries before production use.
 
 ## Verify the migration
 
 To confirm that the migration is complete, check these conditions:
 
 - The sweep finishes with no unmigrated objects.
+- The inventory is reconciled, including objects with no recent traffic, and new objects are created only in SQLite.
+- Every inventory entry has the expected destination, a verified copy, and a completed source handoff; no failed or in-progress work remains.
 - Every old object has `__migrated_at` set.
-- Key counts match between old and new objects for a sample.
+- Application key counts and values match between old and new objects for a sample, excluding migration metadata.
 - Alarms run on the new class only.
 
 ## Roll back
 
-Keep the old class and its data for at least 30 days. To roll back, route requests to the old class again. Clear `__migrated_at` on objects that must accept writes again.
+Keep the old class and its data for at least 30 days. Data written to the new class after cutover does not copy back automatically. Before routing requests back, pause writes and reconcile that data with the legacy class. Restore alarm ownership and clear `__migrated_at` only when legacy objects are ready to serve again.
 
-Data written to the new class after cutover does not copy back automatically. Plan a reverse copy if you need it.
+Make the routing change in a new deployment that retains both class declarations. A [Worker version rollback cannot cross an `exports` lifecycle change](/durable-objects/reference/durable-objects-migrations/#constraints-and-limitations).
 
 ## Clean up
 
@@ -275,8 +400,22 @@ After the rollback window ends, remove the old class:
 
 <Steps>
 
-1. Remove the `ensureMigrated()` call and the old binding from your Worker.
-2. Add a migration with `deleted_classes = ["Room"]` to your Wrangler configuration.
+1. Remove the `ensureMigrated()` call, the old binding, and the `LegacyObject` class export from your Worker code. Remove any bindings to the old class in other Workers as well.
+2. Replace the old class entry in `exports` with a [deleted tombstone](/durable-objects/reference/durable-objects-migrations/#delete-a-durable-object-class). Keep the SQLite class entry:
+
+   <WranglerConfig>
+
+   ```jsonc
+   {
+     "exports": {
+       "LegacyObject": { "type": "durable-object", "state": "deleted" },
+       "SQLiteObject": { "type": "durable-object", "storage": "sqlite" }
+     }
+   }
+   ```
+
+   </WranglerConfig>
+
 3. Deploy the Worker.
 
 </Steps>
