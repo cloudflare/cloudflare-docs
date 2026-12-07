@@ -187,19 +187,17 @@ Store the App ID as `APP_ID` and the App Secret as `APP_SECRET` on your backend,
 
 4. **Configure your SIP provider.** Set your provider to dial `sipUri` and authenticate with `username` and `password`, and confirm incoming calls for your phone number route to `sipUri`. For a complete provider setup, follow [Route a Twilio number to Cloudflare](/realtime/sfu/features/sip/twilio/).
 
-5. **Turn on the SIP configuration.** Send a `PATCH` request with `SIP_CONFIG_ID` set to the `id` from step 2 and `SIP_CONFIG_VERSION` set to the `version` from step 2:
+5. **Turn on the SIP configuration.** Send a `PATCH` request with `SIP_CONFIG_ID` set to the `id` from step 2:
 
    ```sh
    export APP_ID="<APP_ID>"
    export APP_SECRET="<APP_SECRET>"
    export SIP_CONFIG_ID="<SIP_CONFIG_ID>"
-   export SIP_CONFIG_VERSION="<SIP_CONFIG_VERSION>"
 
    curl --fail-with-body --request PATCH \
      "https://rtc.live.cloudflare.com/v1/apps/$APP_ID/sip/configs/$SIP_CONFIG_ID" \
      --header "Authorization: Bearer $APP_SECRET" \
      --header "Content-Type: application/json" \
-     --header "If-Match: \"$SIP_CONFIG_VERSION\"" \
      --data '{"enabled":true}'
    ```
 

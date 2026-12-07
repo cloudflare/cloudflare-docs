@@ -140,24 +140,21 @@ PATCH /configs/<SIP_CONFIG_ID>
 
 Send at least one of `name`, `enabled`, or `webhook`, and no unknown fields:
 
-| Parameter           | Type      | Required | Constraints                                                      |
-| ------------------- | --------- | -------- | ---------------------------------------------------------------- |
-| `If-Match` (header) | `string`  | Yes      | Quoted configuration `version`, for example `"1"`.               |
-| `name`              | `string`  | No       | 1 to 128 UTF-8 bytes.                                            |
-| `enabled`           | `boolean` | No       | Set `false` to reject new calls while active calls keep running. |
-| `webhook`           | `object`  | No       | Must include both `url` and `signingSecret`.                     |
+| Field     | Type      | Required | Constraints                                                      |
+| --------- | --------- | -------- | ---------------------------------------------------------------- |
+| `name`    | `string`  | No       | 1 to 128 UTF-8 bytes.                                            |
+| `enabled` | `boolean` | No       | Set `false` to reject new calls while active calls keep running. |
+| `webhook` | `object`  | No       | Must include both `url` and `signingSecret`.                     |
 
 ```sh
 export APP_ID="<APP_ID>"
 export APP_SECRET="<APP_SECRET>"
 export SIP_CONFIG_ID="<SIP_CONFIG_ID>"
-export SIP_CONFIG_VERSION="<SIP_CONFIG_VERSION>"
 
 curl --fail-with-body --request PATCH \
   "https://rtc.live.cloudflare.com/v1/apps/$APP_ID/sip/configs/$SIP_CONFIG_ID" \
   --header "Authorization: Bearer $APP_SECRET" \
   --header "Content-Type: application/json" \
-  --header "If-Match: \"$SIP_CONFIG_VERSION\"" \
   --data '{"enabled":true}'
 ```
 
