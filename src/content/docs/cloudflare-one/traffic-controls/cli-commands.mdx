@@ -1,0 +1,100 @@
+---
+pcx_content_type: reference
+title: Gateway CLI commands
+description: Manage Gateway policies, resources, and settings with the Cloudflare CLI (cf).
+sidebar:
+  order: 17
+products:
+  - cloudflare-one
+---
+
+import { CfCommand, CfNamespace } from "~/components";
+
+Use the [Cloudflare CLI (`cf`)](/cf/) to manage Gateway policies, resources, and settings. To get started, install `cf` and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Zero Trust Read** permission (or **Zero Trust Write** to make changes).
+
+:::note
+`cf zero-trust gateway` commands operate on remote Cloudflare resources only (`--local` is not supported).
+
+- `rules create` creates policies with `--enabled false` by default. Unlike the dashboard, which turns on new policies, you must pass `--enabled true` for the policy to take effect.
+- `rules update` replaces the whole policy. Pass the policy's current `--name`, `--action`, `--filters`, `--traffic`, `--identity`, `--device-posture`, `--enabled`, and rule settings along with your changes. Rule settings that you omit are removed.
+- Rule settings such as block page, [isolation](/cloudflare-one/remote-browser-isolation/isolation-policies/#policy-settings), egress, and resolver options are individual `--rule-settings-*` flags. To pass settings that do not have a flag, use `--body` with the full request body as JSON, for example `--body @policy.json`.
+- `lists update` replaces all list items when you pass `--items`. To add or remove individual items, use `lists edit` with `--append` and `--remove`.
+- `proxy-endpoints create` only exposes `--kind` as a flag. Pass the endpoint name and source IPs with `--body`.
+- `configurations update` and `logging update` replace the whole configuration. To change individual settings, use `configurations edit`, which replaces only the settings groups that you pass, such as `block_page` or `browser_isolation`. Pass every value in a group that you want to keep, and run `configurations get` or `logging get` first to review the current values.
+- Pass `-f` (`--force`) to `delete` commands to skip the confirmation prompt in scripts, CI, or coding agents.
+
+:::
+
+## `zero-trust gateway rules`
+
+Create and manage Gateway [DNS](/cloudflare-one/traffic-controls/dns-policies/), [network](/cloudflare-one/traffic-controls/network-policies/), [HTTP](/cloudflare-one/traffic-controls/http-policies/), [egress](/cloudflare-one/traffic-controls/egress-policies/), and [resolver](/cloudflare-one/traffic-controls/resolver-policies/) policies. Set the policy type with `--filters` (`dns`, `l4`, `http`, `egress`, or `dns_resolver`) and write the conditions as [wirefilter expressions](/cloudflare-one/traffic-controls/expression-syntax/) in `--traffic`, `--identity`, and `--device-posture`.
+
+<CfNamespace namespace="zero-trust gateway rules" headingLevel={3} />
+
+## `zero-trust gateway lists`
+
+Create and manage [lists](/cloudflare-one/reusable-components/lists/) of domains, URLs, IP addresses, emails, serial numbers, and other values that you can reference in policies as `$<LIST_ID>`. Pass list items as a JSON array, for example `--items '[{"value": "example.com"}]'` or `--items @items.json`.
+
+<CfNamespace namespace="zero-trust gateway lists" headingLevel={3} />
+
+## `zero-trust gateway locations`
+
+Create and manage [DNS locations](/cloudflare-one/traffic-controls/resolver-endpoints/) for networks and devices that send DNS queries to Gateway. `locations update` resets `--ecs-support` and `--dns64-enabled` to `false` and `--max-ttl-mode` to `inherit` if you omit them. Endpoint settings that you omit are kept.
+
+<CfNamespace namespace="zero-trust gateway locations" headingLevel={3} />
+
+## `zero-trust gateway dns-destination-ips`
+
+List the [DNS resolver IP](/cloudflare-one/traffic-controls/resolver-endpoints/dns-resolver-ips/) pairs that you can assign to a DNS location with `--dns-destination-ips-id`.
+
+<CfNamespace namespace="zero-trust gateway dns-destination-ips" headingLevel={3} />
+
+## `zero-trust gateway proxy-endpoints`
+
+Create and manage [proxy endpoints](/cloudflare-one/traffic-controls/proxy-endpoints/) that forward browser traffic to Gateway.
+
+<CfNamespace namespace="zero-trust gateway proxy-endpoints" headingLevel={3} />
+
+## `zero-trust gateway pacfiles`
+
+Create and manage [PAC files](/cloudflare-one/traffic-controls/proxy-endpoints/#create-a-pac-file) hosted by Cloudflare.
+
+<CfNamespace namespace="zero-trust gateway pacfiles" headingLevel={3} />
+
+## `zero-trust gateway certificates`
+
+Generate and manage [Cloudflare-managed root certificates](/cloudflare-one/team-and-resources/devices/user-side-certificates/) used for TLS decryption. New certificates are inactive until you run `certificates activate`. To save a certificate in PEM format, run `cf zero-trust gateway certificates get <CERTIFICATE_ID> | jq -r .certificate > certificate.pem`.
+
+<CfNamespace namespace="zero-trust gateway certificates" headingLevel={3} />
+
+## `zero-trust gateway configurations`
+
+Get and change account-level Gateway settings, such as [TLS decryption](/cloudflare-one/traffic-controls/http-policies/tls-decryption/), the [block page](/cloudflare-one/reusable-components/custom-pages/gateway-block-page/), [anti-virus scanning](/cloudflare-one/traffic-controls/http-policies/antivirus-scanning/), [Browser Isolation](/cloudflare-one/remote-browser-isolation/setup/), and [protocol detection](/cloudflare-one/traffic-controls/network-policies/protocol-detection/).
+
+<CfNamespace namespace="zero-trust gateway configurations" headingLevel={3} />
+
+## `zero-trust gateway logging`
+
+Get and change [Gateway activity logging](/cloudflare-one/insights/logs/dashboard-logs/gateway-logs/) settings, including which DNS, network, and HTTP events to log and whether to redact personally identifiable information (PII).
+
+<CfNamespace namespace="zero-trust gateway logging" headingLevel={3} />
+
+## `zero-trust gateway categories`
+
+List the [domain categories](/cloudflare-one/traffic-controls/domain-categories/) and their IDs. Use the IDs in `dns.content_category`, `dns.security_category`, `http.request.uri.content_category`, and `http.request.uri.security_category` expressions. Subcategories are nested under each category in the `subcategories` field.
+
+<CfNamespace namespace="zero-trust gateway categories" headingLevel={3} />
+
+## `zero-trust gateway app-types`
+
+List the [applications and application types](/cloudflare-one/traffic-controls/application-app-types/) and their IDs. Entries with an `application_type_id` field are applications (use their IDs in `app.ids` expressions). Entries without it are application types (use their IDs in `app.type.ids` expressions).
+
+<CfNamespace namespace="zero-trust gateway app-types" headingLevel={3} />
+
+## Zero Trust account
+
+Get information about the Zero Trust account for your Cloudflare account, or create a Zero Trust account for an existing Cloudflare account.
+
+<CfCommand command="zero-trust gateway list" headingLevel={3} />
+
+<CfCommand command="zero-trust gateway create" headingLevel={3} />
