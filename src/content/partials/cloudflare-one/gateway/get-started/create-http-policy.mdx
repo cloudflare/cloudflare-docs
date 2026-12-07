@@ -20,7 +20,7 @@ To create a new HTTP policy:
    	product="cloudflare-one"
    />
 
-   Cloudflare also recommends adding a policy to block [known threats](/cloudflare-one/traffic-controls/domain-categories/#security-categories) such as Command & Control, Botnet and Malware based on Cloudflare's threat intelligence:
+   Cloudflare also recommends adding a policy to block [known threats](/cloudflare-one/traffic-controls/domain-categories/#security-categories) such as Command & Control, Botnet, and Malware based on Cloudflare's threat intelligence:
 
    <Render
    	file="gateway/policies/block-security-categories"
@@ -54,7 +54,7 @@ Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth 
    - `--action off`: The **Do Not Inspect** action.
    - `--enabled true`: Turns on the policy. `cf` creates policies turned off unless you pass this flag.
 
-2. Cloudflare also recommends adding a policy to block [known threats](/cloudflare-one/traffic-controls/domain-categories/#security-categories) such as Command & Control, Botnet and Malware based on Cloudflare's threat intelligence:
+2. Cloudflare also recommends adding a policy to block [known threats](/cloudflare-one/traffic-controls/domain-categories/#security-categories) such as Command & Control, Botnet, and Malware based on Cloudflare's threat intelligence:
 
    ```sh
    cf zero-trust gateway rules create \
@@ -108,7 +108,7 @@ Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth 
 
    The API will respond with a summary of the policy and the result of your request.
 
-   Cloudflare also recommends adding a policy to block [known threats](/cloudflare-one/traffic-controls/domain-categories/#security-categories) such as Command & Control, Botnet and Malware based on Cloudflare's threat intelligence:
+   Cloudflare also recommends adding a policy to block [known threats](/cloudflare-one/traffic-controls/domain-categories/#security-categories) such as Command & Control, Botnet, and Malware based on Cloudflare's threat intelligence:
 
    <APIRequest
    	path="/accounts/{account_id}/gateway/rules"
