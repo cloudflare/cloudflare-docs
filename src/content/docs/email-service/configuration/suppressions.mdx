@@ -59,7 +59,7 @@ Deleting an entry permits future delivery attempts. Verify that the recipient sh
 
 ## Use the API
 
-The [account Email Sending suppression management REST API](/api/resources/email_sending/subresources/suppressions/) supports listing, adding, importing, updating, and deleting entries. Requests require an [API token](/fundamentals/api/get-started/create-token/) with the **Email Sending: Edit** permission.
+The [account Email Sending suppression management REST API](/api/resources/email_sending/subresources/suppressions/) supports listing, adding, importing, updating, and deleting entries. Create an [API token](/fundamentals/api/get-started/create-token/) with **Email Sending: Read** (or **Email Sending: Edit**) for `GET` requests, and **Email Sending: Edit** for `POST`, `PATCH`, and `DELETE` requests.
 
 API clients must use `read_only` to determine whether an entry is mutable. Do not infer mutability from the `reason` value.
 
