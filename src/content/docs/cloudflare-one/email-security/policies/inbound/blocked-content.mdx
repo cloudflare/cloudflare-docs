@@ -8,6 +8,8 @@ sidebar:
   order: 4
 ---
 
+import { Steps, TabItem, Tabs } from "~/components";
+
 Blocked content policies are only available on Enterprise plans and Enterprise + [PhishGuard](/cloudflare-one/email-security/phishguard/) plans.
 
 Email security allows you to configure blocked content policies. A blocked content policy marks all messages containing specific words or phrases with a malicious [disposition](/cloudflare-one/email-security/reference/dispositions-and-attributes/).
@@ -20,8 +22,12 @@ This is useful when your organization needs to block emails containing specific 
 
 ## Create a blocked content policy
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
 To create a blocked content policy:
 
+<Steps>
 1. Log in to [Cloudflare One](https://one.dash.cloudflare.com/).
 2. Select **Email security**.
 3. Select **Policies & rules**, then go to **Inbound** > **Blocked content**.
@@ -41,6 +47,38 @@ To create a blocked content policy:
    - **Review potential matches**: Displays a list of words that your pattern could match.
    - **Test specific content against your regular expression**: Enter a sample text and select **Test policy** to verify whether your policy catches the expected content.
 8. Select **Save**.
+</Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Cloud Email Security: Write** permission.
+
+<Steps>
+1. Create the policy with [`cf email-security content-policies create`](/cloudflare-one/email-security/cli-commands/#cf-email-security-content-policies-create):
+
+   ```sh
+   cf email-security content-policies create \
+     --name "Gift card scams" \
+     --pattern 'gift\s+cards?' \
+     --targets SUBJECT BODY \
+     --enabled true \
+     --notes "Block gift card requests"
+   ```
+
+   - `--targets`: The **Scope**. Use `SUBJECT`, `BODY`, or both.
+   - `--pattern`: The regular expression that defines the content to block.
+   - `--enabled`: **Activate policy**. Required.
+   - `--expires-at`: (Optional) The expiration date, as an RFC 3339 timestamp in the future.
+   - `--notes`: (Optional) **Note**.
+
+2. Note the `id` in the output. You need it to edit or delete the policy.
+</Steps>
+
+`cf` does not test a pattern against sample content. To review potential matches before you save the policy, use the dashboard.
+
+</TabItem>
+</Tabs>
 
 ### Allowed regex modifiers
 
@@ -66,23 +104,77 @@ When building your pattern, you can use the following regex modifiers:
 
 ## Edit a blocked content policy
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
 To edit a blocked content policy:
 
+<Steps>
 1. On the **Blocked content** page, select the policy you want to edit.
 2. Select the three dots > **Edit**.
 3. Edit the blocked content policy.
 4. Select **Save**.
+</Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+<Steps>
+1. Find the ID of the policy:
+
+   ```sh
+   cf email-security content-policies list
+   ```
+
+2. Update the policy with [`cf email-security content-policies edit`](/cloudflare-one/email-security/cli-commands/#cf-email-security-content-policies-edit). Pass only the options you want to change. For example, to turn off the policy:
+
+   ```sh
+   cf email-security content-policies edit <POLICY_ID> --enabled false
+   ```
+</Steps>
+
+</TabItem>
+</Tabs>
 
 ## Delete a blocked content policy
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
 To delete a blocked content policy:
 
+<Steps>
 1. On the **Blocked content** page, select the policy you want to delete.
 2. Select the three dots > **Delete**.
 3. On the pop-up message, select **Delete**.
+</Steps>
 
 To delete multiple blocked content policies at once:
 
+<Steps>
 1. On the **Blocked content** page, select the policies you want to delete.
 2. Select **Action**.
 3. Select **Delete**.
+</Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+To delete a blocked content policy, run [`cf email-security content-policies delete`](/cloudflare-one/email-security/cli-commands/#cf-email-security-content-policies-delete):
+
+```sh
+cf email-security content-policies delete <POLICY_ID>
+```
+
+To delete multiple policies at once, list their IDs in `--deletes`:
+
+```sh
+cf email-security content-policies bulk-apply \
+  --deletes '[{"id":"<POLICY_ID_1>"},{"id":"<POLICY_ID_2>"}]' \
+  --posts '[]' \
+  --patches '[]' \
+  --puts '[]'
+```
+
+</TabItem>
+</Tabs>
