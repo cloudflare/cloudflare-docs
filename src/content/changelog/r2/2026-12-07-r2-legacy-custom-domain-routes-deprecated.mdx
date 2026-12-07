@@ -12,14 +12,14 @@ The legacy R2 custom domain API routes under `/accounts/{account_id}/r2/buckets/
 
 Update the URL path from `/custom_domains` to `/domains/custom` for listing, attaching, and removing custom domains.
 
-The legacy attach route never enabled the domain. The replacement enables it unless you set `enabled`, so send `enabled: false` to keep the previous behavior:
+The replacement attach route also requires `enabled` and `zoneId` in the request body. The legacy route never enabled the domain, so send `enabled: false` to keep the previous behavior. If you sent `zoneTag`, send `zoneId` instead:
 
 <APIRequest
 	path="/accounts/{account_id}/r2/buckets/{bucket_name}/domains/custom"
 	method="POST"
 	json={{
 		domain: "assets.example.com",
-		zoneId: "$ZONE_ID",
+		zoneId: "<ZONE_ID>",
 		enabled: false,
 	}}
 />
