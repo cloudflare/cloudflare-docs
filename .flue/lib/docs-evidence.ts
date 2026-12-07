@@ -156,10 +156,7 @@ export function excerptPage(
 		/Last updated ([A-Z][a-z]{2} \d{1,2}, \d{4})/.exec(body)?.[1] ?? "";
 	const cleaned = body
 		.replace(/\[Skip to content\][^\n]*\n/, "")
-		.replace(
-			/> Documentation Index[\s\S]*?pages before exploring further\.\n/,
-			"",
-		)
+		.replace(/^> Documentation Index[^\n]*(?:\n>[^\n]*)*\n/m, "")
 		.replace(/^Last updated[^\n]*\n/m, "")
 		.replace(/^Was this helpful\?[\s\S]*$/m, "")
 		.replace(/```json\n\{"@context"[\s\S]*?```/g, "");

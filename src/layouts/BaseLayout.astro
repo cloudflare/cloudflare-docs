@@ -17,6 +17,10 @@ import Footer from "@/components/Footer.astro";
 import PageHead from "@/components/PageHead.astro";
 import type { PageMeta } from "@/components/PageHead.astro";
 import CliPreferenceRestore from "@/components/ui/cli-preference/CliPreferenceRestore.astro";
+import {
+	CF_CLI_AGENT_GUIDE_PATH,
+	shouldIncludeCfCliDirective,
+} from "~/util/agent-directive";
 import type { BasePageProps } from "@cloudflare/nimbus-docs/types";
 
 type Props = BasePageProps & {
@@ -61,6 +65,15 @@ const llmsIndexPath = productPrefix
 const llmsUrl = Astro.site
 	? new URL(llmsIndexPath, Astro.site).href
 	: llmsIndexPath;
+const cfCliGuideUrl = shouldIncludeCfCliDirective({
+	collection,
+	entryId,
+	pathname: Astro.url.pathname,
+})
+	? Astro.site
+		? new URL(CF_CLI_AGENT_GUIDE_PATH, Astro.site).href
+		: CF_CLI_AGENT_GUIDE_PATH
+	: undefined;
 ---
 
 <!doctype html>
@@ -165,7 +178,9 @@ const llmsUrl = Astro.site
 		>
 			Skip to content
 		</a>
-		{markdownUrl && !isHiddenVersion && <AgentDirective llmsUrl={llmsUrl} />}
+		{markdownUrl && !isHiddenVersion && (
+			<AgentDirective llmsUrl={llmsUrl} cfCliGuideUrl={cfCliGuideUrl} />
+		)}
 		<slot />
 		{footer !== false && <Footer />}
 

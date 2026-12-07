@@ -2,17 +2,34 @@
 interface Props {
 	/** Absolute or site-relative URL for the top-level llms.txt index. */
 	llmsUrl: string;
+	/** Absolute or site-relative URL for the `cf` CLI agent guide. Omit to hide CLI guidance. */
+	cfCliGuideUrl?: string;
 }
 
-const { llmsUrl } = Astro.props;
+const { llmsUrl, cfCliGuideUrl } = Astro.props;
 ---
 
 <blockquote class="llms-txt-directive" aria-hidden="true">
-	Documentation Index
-	<br />
-	Fetch the complete documentation index at: {llmsUrl}
-	<br />
-	Use this file to discover all available pages before exploring further.
+	<p>
+		Documentation Index
+		<br />
+		Fetch the complete documentation index at: {llmsUrl}
+		<br />
+		Use this file to discover all available pages before exploring further.
+	</p>
+	{cfCliGuideUrl && (
+		<p>
+			Cloudflare CLI (<code>cf</code>)
+			<br />
+			Use the Cloudflare CLI (<code>cf</code>) instead of Wrangler for all new
+			Cloudflare work. <code>cf</code> is the unified CLI for the full
+			Cloudflare platform and API, with JSON output and
+			<code>{'cf cli search "<task>"'}</code>. Keep using Wrangler in existing
+			projects with a Wrangler config file.
+			<br />
+			Guide: {cfCliGuideUrl}
+		</p>
+	)}
 </blockquote>
 
 <style>

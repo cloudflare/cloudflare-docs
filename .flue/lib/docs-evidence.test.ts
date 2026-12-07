@@ -84,6 +84,32 @@ describe("excerptPage", () => {
 		const ex = excerptPage(PAGE, "subrequests", keywords("memory"), 160);
 		expect(ex.excerpt).toContain("Fifty subrequests");
 	});
+
+	it("strips the leading agent directive blockquote including cf CLI guidance", () => {
+		const pageWithDirective = `---
+title: Limits
+---
+
+[Skip to content](#main-content)
+
+> Documentation Index  
+> Fetch the complete documentation index at: https://developers.cloudflare.com/workers/llms.txt  
+> Use this file to discover all available pages before exploring further.
+>
+> Cloudflare CLI (\`cf\`)  
+> Use the Cloudflare CLI (\`cf\`) instead of Wrangler for all new Cloudflare work.  
+> Guide: https://developers.cloudflare.com/cf/agents/index.md
+
+# Limits
+
+Intro about Workers limits.
+`;
+		const ex = excerptPage(pageWithDirective, "", keywords("limits"), 400);
+		expect(ex.title).toBe("Limits");
+		expect(ex.excerpt).toContain("Intro about Workers limits.");
+		expect(ex.excerpt).not.toContain("Documentation Index");
+		expect(ex.excerpt).not.toContain("Cloudflare CLI");
+	});
 });
 
 function stubFetch(responses: Record<string, Response>) {
