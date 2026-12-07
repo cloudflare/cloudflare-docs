@@ -1,6 +1,6 @@
 ---
 title: SIP API reference
-description: Look up Realtime SFU SIP configuration and call operations, credential rotation, audio mix limits, and retry behavior.
+description: Look up Realtime SFU SIP configuration routes, call control endpoints, call states, credential rotation, and audio mix rules.
 pcx_content_type: reference
 sidebar:
   label: SIP API
@@ -9,107 +9,413 @@ products:
   - realtime
 ---
 
-Use the SIP API from your backend to manage dial-in addresses and incoming calls. All paths on this page are relative to the app's SIP base URL.
+Use this reference to manage Session Initiation Protocol (SIP) dial-in addresses and control incoming phone calls to Realtime SFU from your backend. Use it when you already know the setup flow in [Receive SIP calls](/realtime/sfu/features/sip/) and need exact routes, request schemas, or error codes.
+
+All paths on this page are relative to your SFU app's SIP base URL:
 
 ```txt
-https://rtc.live.cloudflare.com/v1/apps/{appId}/sip
+https://rtc.live.cloudflare.com/v1/apps/<APP_ID>/sip
 ```
 
-Authenticate with `Authorization: Bearer <APP_SECRET>`. For requests with a JSON body, send `Content-Type: application/json`. To set up your first call, follow [Receive SIP calls](/realtime/sfu/features/sip/).
+Send `Authorization: Bearer <APP_SECRET>` on every request. For requests with a JSON body, also send `Content-Type: application/json`.
 
 ## Manage a dial-in address
 
-Each configuration has its own SIP URI, digest credentials, and HTTPS webhook. The default limit is 10 configurations per app, including inactive ones. Use the following configuration operations:
+Each SIP configuration defines a dial-in address (`sipUri`), digest authentication credentials (`username` and `password`), and an HTTPS webhook URL. By default, Cloudflare allows up to 10 configurations per app, including disabled ones.
 
-| Method and path                             | Request and result                                                                                                                                                                            |
-| ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `POST /configs`                             | Send `name` and `webhook: {url, signingSecret}` (a 64-character lowercase hex key). The optional `enabled` defaults to `false`. Save the returned `id`, `sipUri`, `username`, and `password`. |
-| `GET /configs`                              | Returns `configs`, `configCount`, and `maxConfigsPerApp`. Pass `nextCursor` as `cursor` for the next page. The default page size is 50. Use `limit` to request up to 100.                     |
-| `GET /configs/{id}`                         | Read the current version, address, username, and webhook metadata. Reads omit the password and signing key.                                                                                   |
-| `PATCH /configs/{id}`                       | Change `name`, `enabled`, or `webhook`. To change the webhook, supply both its HTTPS URL and signing key.                                                                                     |
-| `POST /configs/{id}/rotate-credentials`     | Issue a new password. The URI and username stay the same. Save the password from this response.                                                                                               |
-| `DELETE /configs/{id}/previous-credentials` | Revoke the previous password immediately during a rotation grace period.                                                                                                                      |
-| `DELETE /configs/{id}`                      | Remove the configuration and free its quota slot.                                                                                                                                             |
+| Operation                                                   | Endpoint                                               |
+| ----------------------------------------------------------- | ------------------------------------------------------ |
+| [Create a configuration](#create-a-configuration)           | `POST /configs`                                        |
+| [List configurations](#list-configurations)                 | `GET /configs`                                         |
+| [Get a configuration](#get-a-configuration)                 | `GET /configs/<SIP_CONFIG_ID>`                         |
+| [Update a configuration](#update-a-configuration)           | `PATCH /configs/<SIP_CONFIG_ID>`                       |
+| [Rotate credentials](#rotate-credentials)                   | `POST /configs/<SIP_CONFIG_ID>/rotate-credentials`     |
+| [Revoke previous credentials](#revoke-previous-credentials) | `DELETE /configs/<SIP_CONFIG_ID>/previous-credentials` |
+| [Delete a configuration](#delete-a-configuration)           | `DELETE /configs/<SIP_CONFIG_ID>`                      |
 
-If a configuration request times out or returns HTTP `504`, list configurations before trying again. If the configuration exists and you lost the password, rotate it.
+### Create a configuration
 
-If a request returns `403`, check that the app has SIP access. For `429` with `sip_config_limit_exceeded`, delete an unused configuration to free a slot.
+```txt
+POST /configs
+```
 
-### Rotate credentials
+| Field                   | Type      | Required | Constraints                                                                     |
+| ----------------------- | --------- | -------- | ------------------------------------------------------------------------------- |
+| `name`                  | `string`  | Yes      | 1 to 128 UTF-8 bytes.                                                           |
+| `enabled`               | `boolean` | No       | Defaults to `false`.                                                            |
+| `webhook.url`           | `string`  | Yes      | `https://` URL, 16 KB or shorter, with no embedded credentials or `#` fragment. |
+| `webhook.signingSecret` | `string`  | Yes      | 64 lowercase hexadecimal characters (`^[0-9a-f]{64}$`).                         |
 
-By default, rotation invalidates the old password immediately. To give your provider time to switch passwords, set `previousSecretTtlSeconds` when you rotate. For example, `{"previousSecretTtlSeconds":3600}` keeps the previous password valid for one hour. The maximum is seven days (`604800` seconds). Rotating again replaces the previous password.
+```sh
+export APP_ID="<APP_ID>"
+export APP_SECRET="<APP_SECRET>"
 
-### Turn off a dial-in address
-
-Setting `enabled` to `false` or deleting a configuration stops new calls. Existing calls can finish and still send events to their original webhook. To disconnect a caller, use the [terminate operation](#control-a-call).
-
-### Route calls within one configuration
-
-Append an optional destination to the returned address, for example `;destination=support`. Keep the generated username intact. Use one to 256 ASCII letters, digits, or characters from `._~-`. Cloudflare includes the value in the webhook and call state. Check it against the destinations your app serves before selecting a room or audio track.
-
-## Control a call
-
-Use the Cloudflare `callId` from the [signed webhook](/realtime/sfu/features/sip/webhooks/) for every call operation. Your provider's SIP Call-ID and Twilio's Call SID identify different resources. Use the following call operations:
-
-| Method and path                  | When to use it                                                                                                                                |
-| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /calls/{callId}`            | Read `status`, `sipFrom`, `sipTo`, and any `callsIngress` track. An ended call includes its termination details.                              |
-| `POST /calls/{callId}/accept`    | Answer a pending call. Send `{}` for silence or provide `initialMixConfig.inputs`. The response gives you the caller's SFU track.             |
-| `POST /calls/{callId}/reject`    | Decline a pending call, for example with `{"statusCode":486,"reason":"Busy Here"}`. The SIP status code must be an integer from 400 to 699.   |
-| `POST /calls/{callId}/mix`       | Replace the complete set of tracks a connected caller hears.                                                                                  |
-| `POST /calls/{callId}/terminate` | Hang up an accepted or connected call, for example with `{"reason":"agent_hangup"}`. Repeating this on an ended call returns its final state. |
-
-Reject and terminate reasons must be non-empty, single-line strings of up to 256 UTF-8 bytes.
-
-### Call states and timeouts
-
-Each call reports one of the following `status` values:
-
-| `status`                     | Meaning for your app                                                                                                                                          |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `SIP_CALL_STATUS_PENDING`    | The phone is ringing. Send a decision within the default 30-second window. A caller can cancel first.                                                         |
-| `SIP_CALL_STATUS_ACCEPTED`   | Cloudflare has accepted the call. Wait for `SIP_CALL_STATUS_CONNECTED` before changing the mix. A call can go directly from pending to connected.             |
-| `SIP_CALL_STATUS_CONNECTED`  | Cloudflare has answered. The provider has up to 32 seconds to acknowledge the SIP answer. A missing acknowledgment can still end the call with `ack_timeout`. |
-| `SIP_CALL_STATUS_TERMINATED` | Stop ringing and release resources. Check `terminatedReason` for details such as `caller_bye` or `pending_timeout`.                                           |
-
-If an accept, reject, or terminate request times out or returns HTTP `503`, read the call state before retrying the same decision. A competing decision or a caller who has already hung up can produce HTTP `409`.
-
-## Change what the caller hears
-
-After `sip.call_connected`, use `POST /calls/{callId}/mix` to change which tracks play on that phone. The call stays connected, and subscribers can keep using the caller's existing `callsIngress` track.
-
-For example, a browser microphone is already playing on the phone. A guest joins and publishes a microphone. To let the caller hear both people, send **both tracks**. Replace the example session IDs and track names with the values from those publishers.
-
-```bash
-curl --fail-with-body "https://rtc.live.cloudflare.com/v1/apps/$APP_ID/sip/calls/$CALL_ID/mix" \
+curl --fail-with-body --request POST \
+  "https://rtc.live.cloudflare.com/v1/apps/$APP_ID/sip/configs" \
   --header "Authorization: Bearer $APP_SECRET" \
   --header "Content-Type: application/json" \
   --data '{
-    "requestId": "add-guest-1",
-    "mixConfig": {
+    "name": "Support line",
+    "enabled": false,
+    "webhook": {
+      "url": "https://example.com/webhooks/sip",
+      "signingSecret": "<SIP_SIGNING_SECRET>"
+    }
+  }'
+```
+
+Cloudflare returns HTTP `201` with a one-time `password`:
+
+```json output
+{
+	"id": "<SIP_CONFIG_ID>",
+	"appId": "<APP_ID>",
+	"name": "Support line",
+	"enabled": false,
+	"version": 1,
+	"createdAtMs": 1789910400000,
+	"updatedAtMs": 1789910400000,
+	"username": "<SIP_USERNAME>",
+	"sipUri": "sips:<SIP_USERNAME>@sip.rtc.live.cloudflare.com",
+	"webhook": {
+		"url": "https://example.com/webhooks/sip",
+		"signingSecretConfigured": true
+	},
+	"password": "<SIP_PASSWORD>"
+}
+```
+
+If `POST /configs` times out or returns HTTP `504`, call `GET /configs` before retrying. If Cloudflare already created the configuration and you do not have `password`, rotate its credentials.
+
+### List configurations
+
+```txt
+GET /configs
+```
+
+| Query parameter | Type      | Default | Constraints                                   |
+| --------------- | --------- | ------- | --------------------------------------------- |
+| `limit`         | `integer` | `50`    | `1` to `100`.                                 |
+| `cursor`        | `string`  | None    | Pass `nextCursor` from the previous response. |
+
+Cloudflare returns HTTP `200` and omits `password` and `signingSecret`:
+
+```json output
+{
+	"configs": [
+		{
+			"id": "<SIP_CONFIG_ID>",
+			"appId": "<APP_ID>",
+			"name": "Support line",
+			"enabled": true,
+			"version": 2,
+			"createdAtMs": 1789910400000,
+			"updatedAtMs": 1789910450000,
+			"username": "<SIP_USERNAME>",
+			"sipUri": "sips:<SIP_USERNAME>@sip.rtc.live.cloudflare.com",
+			"webhook": {
+				"url": "https://example.com/webhooks/sip",
+				"signingSecretConfigured": true
+			}
+		}
+	],
+	"configCount": 1,
+	"maxConfigsPerApp": 10
+}
+```
+
+### Get a configuration
+
+```txt
+GET /configs/<SIP_CONFIG_ID>
+```
+
+Cloudflare returns HTTP `200` with one configuration object using the `POST /configs` shape without `password` or `signingSecret`.
+
+### Update a configuration
+
+```txt
+PATCH /configs/<SIP_CONFIG_ID>
+```
+
+Send at least one of `name`, `enabled`, or `webhook`, and no unknown fields:
+
+| Field     | Type      | Required | Constraints                                                      |
+| --------- | --------- | -------- | ---------------------------------------------------------------- |
+| `name`    | `string`  | No       | 1 to 128 UTF-8 bytes.                                            |
+| `enabled` | `boolean` | No       | Set `false` to reject new calls while active calls keep running. |
+| `webhook` | `object`  | No       | Must include both `url` and `signingSecret`.                     |
+
+```sh
+export APP_ID="<APP_ID>"
+export APP_SECRET="<APP_SECRET>"
+export SIP_CONFIG_ID="<SIP_CONFIG_ID>"
+
+curl --fail-with-body --request PATCH \
+  "https://rtc.live.cloudflare.com/v1/apps/$APP_ID/sip/configs/$SIP_CONFIG_ID" \
+  --header "Authorization: Bearer $APP_SECRET" \
+  --header "Content-Type: application/json" \
+  --data '{"enabled":true}'
+```
+
+Cloudflare returns HTTP `200` with the updated configuration metadata and an incremented `version`.
+
+### Rotate credentials
+
+```txt
+POST /configs/<SIP_CONFIG_ID>/rotate-credentials
+```
+
+| Field                      | Type      | Required | Constraints                                                                              |
+| -------------------------- | --------- | -------- | ---------------------------------------------------------------------------------------- |
+| `previousSecretTtlSeconds` | `integer` | No       | `0` to `604800` (seven days). Default `0` invalidates the previous password immediately. |
+
+```sh
+export APP_ID="<APP_ID>"
+export APP_SECRET="<APP_SECRET>"
+export SIP_CONFIG_ID="<SIP_CONFIG_ID>"
+
+curl --fail-with-body --request POST \
+  "https://rtc.live.cloudflare.com/v1/apps/$APP_ID/sip/configs/$SIP_CONFIG_ID/rotate-credentials" \
+  --header "Authorization: Bearer $APP_SECRET" \
+  --header "Content-Type: application/json" \
+  --data '{"previousSecretTtlSeconds":3600}'
+```
+
+Cloudflare keeps `sipUri` and `username` unchanged and returns HTTP `200` with the one-time new `password`. When `previousSecretTtlSeconds` is greater than zero, the response also includes `previousSecretExpiresAtMs` (a Unix timestamp in milliseconds). Rotating credentials again replaces the previous password.
+
+### Revoke previous credentials
+
+```txt
+DELETE /configs/<SIP_CONFIG_ID>/previous-credentials
+```
+
+Revokes the previous password early during a rotation grace period. Cloudflare returns HTTP `204` with no body.
+
+### Delete a configuration
+
+```txt
+DELETE /configs/<SIP_CONFIG_ID>
+```
+
+Removes the configuration and frees its quota slot. Cloudflare returns HTTP `204` with no body.
+
+When you disable or delete a configuration, Cloudflare rejects new calls to that SIP address. Active calls continue until they end, and Cloudflare keeps sending their events to the original webhook URL. To disconnect an active caller, call [`POST /calls/<CALL_ID>/terminate`](#end-a-call).
+
+### Route calls with a destination parameter
+
+Your SIP provider can append a `;destination=<VALUE>` parameter to `sipUri` while keeping the generated username intact:
+
+```txt
+sips:<SIP_USERNAME>@sip.rtc.live.cloudflare.com;destination=support
+```
+
+Use 1 to 256 ASCII letters, digits, or characters from `._~-`. Cloudflare includes `destination` in the webhook event and call state. Validate `destination` against the targets your app serves before you select a room or audio track (a single audio stream published to an SFU session).
+
+## Control a call
+
+Pass the Cloudflare `callId` from the [signed webhook](/realtime/sfu/features/sip/webhooks/) as `<CALL_ID>` for every call operation. Your SIP provider's Call-ID and Twilio's Call SID identify different resources and do not work here.
+
+| Operation                                             | Endpoint                          |
+| ----------------------------------------------------- | --------------------------------- |
+| [Get call state](#get-call-state)                     | `GET /calls/<CALL_ID>`            |
+| [Accept a call](#accept-a-call)                       | `POST /calls/<CALL_ID>/accept`    |
+| [Reject a call](#reject-a-call)                       | `POST /calls/<CALL_ID>/reject`    |
+| [Update the audio mix](#change-what-the-caller-hears) | `POST /calls/<CALL_ID>/mix`       |
+| [End a call](#end-a-call)                             | `POST /calls/<CALL_ID>/terminate` |
+
+### Get call state
+
+```txt
+GET /calls/<CALL_ID>
+```
+
+Cloudflare returns HTTP `200` with this call state shape. Every `POST /calls/<CALL_ID>/*` action returns the same JSON shape. Timestamp fields (`createdAtMs`, `answeredAtMs`, `connectedAtMs`, `terminatedAtMs`) and `desiredMixRevision` are strings, whereas config and webhook timestamps are numbers:
+
+```json output
+{
+	"appId": "<APP_ID>",
+	"callId": "<CALL_ID>",
+	"sipConfigId": "<SIP_CONFIG_ID>",
+	"destination": "support",
+	"status": "SIP_CALL_STATUS_CONNECTED",
+	"sipFrom": "sip:+15551234567@example.com",
+	"sipTo": "sips:<SIP_USERNAME>@sip.rtc.live.cloudflare.com",
+	"createdAtMs": "1789910400000",
+	"desiredMixConfig": {
+		"inputs": [
+			{ "sessionId": "<PUBLISHER_SESSION_ID>", "trackName": "<TRACK_NAME>" }
+		]
+	},
+	"desiredMixRevision": "1",
+	"answeredAtMs": "1789910402000",
+	"connectedAtMs": "1789910402000",
+	"callsIngress": {
+		"sessionId": "<CALLER_SESSION_ID>",
+		"trackName": "<CALLER_TRACK_NAME>"
+	}
+}
+```
+
+Ended calls also include `terminatedAtMs` and `terminatedReason`.
+
+`status` has one of four values:
+
+| `status`                     | Meaning for your backend                                                                                                                                                         |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SIP_CALL_STATUS_PENDING`    | The phone is ringing. Send an accept or reject decision within the default 30-second window. The caller can hang up before your backend responds.                                |
+| `SIP_CALL_STATUS_ACCEPTED`   | Cloudflare accepted the call and is setting up the audio path. Wait for `SIP_CALL_STATUS_CONNECTED` before changing the mix. A call can move directly from pending to connected. |
+| `SIP_CALL_STATUS_CONNECTED`  | Cloudflare answered the call. Your SIP provider has up to 32 seconds to acknowledge the SIP answer. A missing acknowledgment can still end the call with `ack_timeout`.          |
+| `SIP_CALL_STATUS_TERMINATED` | The call has ended. Have your backend stop ringing and release the caller's resources. Read `terminatedReason` for details such as `caller_bye` or `pending_timeout`.            |
+
+### Accept a call
+
+```txt
+POST /calls/<CALL_ID>/accept
+```
+
+| Field                     | Type    | Required | Constraints                                                                                                                                             |
+| ------------------------- | ------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `initialMixConfig.inputs` | `array` | No       | List of `{ sessionId, trackName }` tracks for the caller's audio mix (the combined audio stream Cloudflare sends to the caller). Send `{}` for silence. |
+
+```sh
+export APP_ID="<APP_ID>"
+export APP_SECRET="<APP_SECRET>"
+export CALL_ID="<CALL_ID>"
+
+curl --fail-with-body --request POST \
+  "https://rtc.live.cloudflare.com/v1/apps/$APP_ID/sip/calls/$CALL_ID/accept" \
+  --header "Authorization: Bearer $APP_SECRET" \
+  --header "Content-Type: application/json" \
+  --data '{
+    "initialMixConfig": {
       "inputs": [
-        {"sessionId": "browser-session", "trackName": "microphone"},
-        {"sessionId": "guest-session", "trackName": "microphone"}
+        { "sessionId": "<PUBLISHER_SESSION_ID>", "trackName": "<TRACK_NAME>" }
       ]
     }
   }'
 ```
 
-Omit a track to remove it. To send silence to the phone, send `"mixConfig": {"inputs": []}` with a new `requestId`.
+Cloudflare returns HTTP `200` with the connected call state, including `callsIngress.sessionId` and `callsIngress.trackName` for the caller's incoming audio track.
 
-Each mix can include up to 32 distinct tracks from the same SFU app. Each input must be a published audio track without variants, encoded as Opus, PCMA, or PCMU. Exclude the caller's own `callsIngress` track.
+### Reject a call
 
-### Handle the mix response
+```txt
+POST /calls/<CALL_ID>/reject
+```
 
-Send one update at a time per call. Use a new, non-blank `requestId` of up to 256 UTF-8 bytes for each change, and handle the response status as follows:
+Send both fields with no extra keys:
 
-| HTTP status                     | What your backend should do                                                                                                                                                                                   |
-| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `200`                           | Save the returned call state. Cloudflare installed the mix. A selected track plays audio when its publisher sends it.                                                                                         |
-| `400`                           | Check the input list and request ID. Duplicate tracks, the caller's own track, or reusing the current ID with different inputs can cause this error.                                                          |
-| `404`                           | Check the app ID and the Cloudflare call ID from the webhook.                                                                                                                                                 |
-| `409`                           | Read the call state. Wait if the call is still connecting, and stop updates if it ended. If a newer update replaced this one or you reused an older request ID, send a new update with the latest track list. |
-| `422` (`mix_attachment_failed`) | Cloudflare could not attach the requested tracks. The previous mix keeps playing. Check that the tracks are still published and supported, then submit a corrected mix with a new ID.                         |
-| `503` or a timeout              | Retry with the **same** request ID and inputs. The update may already have reached Cloudflare.                                                                                                                |
+| Field        | Type      | Required | Constraints                                         |
+| ------------ | --------- | -------- | --------------------------------------------------- |
+| `statusCode` | `integer` | Yes      | `400` to `699`.                                     |
+| `reason`     | `string`  | Yes      | Nonempty, single-line string up to 256 UTF-8 bytes. |
 
-`GET /calls/{callId}` reports the last requested `desiredMixConfig` and `desiredMixRevision`, even when installation failed or is unconfirmed. A `200` response to the mix request confirms installation.
+```sh
+export APP_ID="<APP_ID>"
+export APP_SECRET="<APP_SECRET>"
+export CALL_ID="<CALL_ID>"
+
+curl --fail-with-body --request POST \
+  "https://rtc.live.cloudflare.com/v1/apps/$APP_ID/sip/calls/$CALL_ID/reject" \
+  --header "Authorization: Bearer $APP_SECRET" \
+  --header "Content-Type: application/json" \
+  --data '{"statusCode":486,"reason":"Busy Here"}'
+```
+
+Cloudflare returns HTTP `200` with the terminated call state.
+
+### End a call
+
+```txt
+POST /calls/<CALL_ID>/terminate
+```
+
+Send `reason` with no extra keys:
+
+| Field    | Type     | Required | Constraints                                         |
+| -------- | -------- | -------- | --------------------------------------------------- |
+| `reason` | `string` | Yes      | Nonempty, single-line string up to 256 UTF-8 bytes. |
+
+```sh
+export APP_ID="<APP_ID>"
+export APP_SECRET="<APP_SECRET>"
+export CALL_ID="<CALL_ID>"
+
+curl --fail-with-body --request POST \
+  "https://rtc.live.cloudflare.com/v1/apps/$APP_ID/sip/calls/$CALL_ID/terminate" \
+  --header "Authorization: Bearer $APP_SECRET" \
+  --header "Content-Type: application/json" \
+  --data '{"reason":"agent_hangup"}'
+```
+
+Cloudflare returns HTTP `200` with the terminated call state. Repeating this request on an ended call returns its final state.
+
+If an accept, reject, or terminate request times out or returns HTTP `503`, call `GET /calls/<CALL_ID>` before retrying. Cloudflare returns HTTP `409` if another request already decided the call or the caller already hung up.
+
+## Change what the caller hears
+
+```txt
+POST /calls/<CALL_ID>/mix
+```
+
+After `sip.call_connected`, call `POST /calls/<CALL_ID>/mix` to replace the complete audio mix on a connected call while keeping the call connected and keeping `callsIngress` unchanged. Include every track the caller should keep hearing.
+
+| Field              | Type     | Required | Constraints                                                                                                                                                                                           |
+| ------------------ | -------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `requestId`        | `string` | Yes      | 1 to 256 bytes, unique per mix change. Reuse only when retrying the exact same `inputs` after a timeout or HTTP `503`.                                                                                |
+| `mixConfig.inputs` | `array`  | Yes      | Up to 32 distinct `{ sessionId, trackName }` audio tracks in the same SFU app (single track with no variants, Opus, PCMA, or PCMU, excluding the caller's own `callsIngress`). Send `[]` for silence. |
+
+```sh
+export APP_ID="<APP_ID>"
+export APP_SECRET="<APP_SECRET>"
+export CALL_ID="<CALL_ID>"
+
+curl --fail-with-body --request POST \
+  "https://rtc.live.cloudflare.com/v1/apps/$APP_ID/sip/calls/$CALL_ID/mix" \
+  --header "Authorization: Bearer $APP_SECRET" \
+  --header "Content-Type: application/json" \
+  --data '{
+    "requestId": "transfer-to-agent-2",
+    "mixConfig": {
+      "inputs": [
+        { "sessionId": "<PUBLISHER_SESSION_ID>", "trackName": "<TRACK_NAME>" }
+      ]
+    }
+  }'
+```
+
+Mix update rules:
+
+- Send one mix update at a time per call.
+- On a timeout or HTTP `503` (`outcome_unknown`), retry with the same `requestId` and `inputs` list.
+- Reusing a `requestId` with different `inputs` returns HTTP `400`.
+- Retrying an update that a newer update replaced returns HTTP `409`.
+- If Cloudflare cannot attach one or more requested tracks to the mixer, it returns HTTP `422` (`mix_attachment_failed`) and keeps the previous mix playing. Check that the tracks are still published and supported, then send a corrected mix with a new `requestId`.
+- `GET /calls/<CALL_ID>` reports the last requested `desiredMixConfig` and `desiredMixRevision` even if installation failed or is unconfirmed. A `200` response from `POST /calls/<CALL_ID>/mix` confirms installation. To verify audible sound on the phone, check that each selected publisher is sending audio.
+
+## Error responses
+
+SIP API errors return JSON with `errorCode` and `errorDescription`:
+
+```json output
+{
+	"errorCode": "invalid_state",
+	"errorDescription": "Call state conflicts with this action"
+}
+```
+
+| HTTP status | `errorCode`                        | Meaning and next action                                                                                             |
+| ----------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `400`       | `invalid_params`                   | Request body, field constraint, query parameter, or `CALL_ID` is invalid. Fix the input before retrying.            |
+| `401`       | `unauthorized`                     | The `Authorization: Bearer <APP_SECRET>` header is missing or invalid.                                              |
+| `403`       | `forbidden`                        | Your SFU app does not have SIP access.                                                                              |
+| `404`       | `not_found`                        | The app, SIP configuration, or call ID does not exist.                                                              |
+| `409`       | `invalid_state`, `conflict`        | Another decision already updated the call, the caller hung up, or a newer mix update replaced this one.             |
+| `413`       | `invalid_params`                   | The JSON request body exceeds the size limit.                                                                       |
+| `422`       | `mix_attachment_failed`            | Cloudflare could not attach one or more requested tracks to the call mixer. The previous mix keeps playing.         |
+| `429`       | `sip_config_limit_exceeded`        | The app reached `maxConfigsPerApp` (included in the response). Delete an unused configuration first.                |
+| `503`       | `backend_error`, `outcome_unknown` | The operation outcome is uncertain. Read the call or config state before retrying (or reuse `requestId` on `/mix`). |
+| `504`       | `outcome_unknown`                  | A configuration request timed out and might have succeeded. Call `GET /configs` before retrying.                    |
+
+For SIP quotas, timeouts, and protocol limits, refer to [SIP dial-in limits](/realtime/sfu/platform/limits/#sip-dial-in).

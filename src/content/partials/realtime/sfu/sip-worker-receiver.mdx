@@ -1,0 +1,151 @@
+---
+{}
+---
+
+import { TypeScriptExample } from "~/components";
+
+<TypeScriptExample filename="src/index.ts">
+
+```ts
+interface Env {
+	APP_ID: string;
+	APP_SECRET: string;
+	SIP_CONFIG_ID: string;
+	SIP_SIGNING_SECRET: string;
+}
+
+interface SipWebhookEvent {
+	id: string;
+	type: "sip.incoming_call" | "sip.call_connected" | "sip.call_ended";
+	createdAtMs: number;
+	appId: string;
+	sipConfigId: string;
+	callId: string;
+	destination?: string;
+	reason?: string;
+}
+
+const encoder = new TextEncoder();
+
+function hexToBytes(hex: string) {
+	const bytes = new Uint8Array(hex.length / 2);
+	for (let i = 0; i < bytes.length; i++) {
+		bytes[i] = Number.parseInt(hex.slice(i * 2, i * 2 + 2), 16);
+	}
+	return bytes;
+}
+
+async function verifySipEvent(
+	headers: Headers,
+	rawBody: Uint8Array,
+	sipSigningSecret: string,
+): Promise<boolean> {
+	const id = headers.get("Webhook-Id");
+	const timestamp = headers.get("Webhook-Timestamp");
+	const signature = headers.get("Webhook-Signature");
+	if (
+		!id ||
+		!timestamp ||
+		!signature ||
+		!/^\d+$/.test(timestamp) ||
+		!/^v1=[0-9a-f]{64}$/.test(signature)
+	) {
+		return false;
+	}
+
+	const seconds = Number(timestamp);
+	if (
+		!Number.isSafeInteger(seconds) ||
+		Math.abs(Date.now() / 1000 - seconds) > 300
+	) {
+		return false;
+	}
+
+	const prefix = encoder.encode(`${id}.${timestamp}.`);
+	const payload = new Uint8Array(prefix.byteLength + rawBody.byteLength);
+	payload.set(prefix, 0);
+	payload.set(rawBody, prefix.byteLength);
+
+	const key = await crypto.subtle.importKey(
+		"raw",
+		encoder.encode(sipSigningSecret),
+		{ name: "HMAC", hash: "SHA-256" },
+		false,
+		["verify"],
+	);
+	return crypto.subtle.verify(
+		"HMAC",
+		key,
+		hexToBytes(signature.slice(3)),
+		payload,
+	);
+}
+
+async function acceptCall(env: Env, callId: string): Promise<void> {
+	const response = await fetch(
+		`https://rtc.live.cloudflare.com/v1/apps/${env.APP_ID}/sip/calls/${callId}/accept`,
+		{
+			method: "POST",
+			headers: {
+				Authorization: `Bearer ${env.APP_SECRET}`,
+				"Content-Type": "application/json",
+			},
+			// Pass initialMixConfig.inputs here to play published SFU audio tracks to the caller.
+			body: JSON.stringify({}),
+		},
+	);
+	if (!response.ok) {
+		console.error(
+			"Failed to accept SIP call",
+			response.status,
+			await response.text(),
+		);
+		return;
+	}
+	await response.body?.cancel();
+}
+
+export default {
+	async fetch(
+		request: Request,
+		env: Env,
+		ctx: ExecutionContext,
+	): Promise<Response> {
+		if (request.method !== "POST") {
+			return new Response(null, { status: 405 });
+		}
+
+		const rawBody = new Uint8Array(await request.arrayBuffer());
+		let event: SipWebhookEvent;
+		try {
+			event = JSON.parse(new TextDecoder().decode(rawBody)) as SipWebhookEvent;
+		} catch {
+			return new Response(null, { status: 400 });
+		}
+
+		if (
+			event?.appId !== env.APP_ID ||
+			event?.sipConfigId !== env.SIP_CONFIG_ID
+		) {
+			return new Response(null, { status: 401 });
+		}
+
+		const valid = await verifySipEvent(
+			request.headers,
+			rawBody,
+			env.SIP_SIGNING_SECRET,
+		);
+		if (!valid || event.id !== request.headers.get("Webhook-Id")) {
+			return new Response(null, { status: 401 });
+		}
+
+		if (event.type === "sip.incoming_call") {
+			ctx.waitUntil(acceptCall(env, event.callId));
+		}
+
+		return new Response(null, { status: 204 });
+	},
+} satisfies ExportedHandler<Env>;
+```
+
+</TypeScriptExample>
