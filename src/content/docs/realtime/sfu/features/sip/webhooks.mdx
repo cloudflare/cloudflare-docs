@@ -1,6 +1,6 @@
 ---
 title: Receive SIP webhooks
-description: Verify signed SIP events, answer incoming calls before they time out, and handle duplicate or delayed webhook deliveries.
+description: Verify signed SIP call webhooks from Cloudflare, answer incoming calls before they time out, and handle retries and secret rotation.
 pcx_content_type: how-to
 sidebar:
   label: Webhooks
@@ -11,26 +11,30 @@ products:
 
 import { Steps } from "~/components";
 
-Cloudflare sends an HTTPS `POST` to the webhook URL on your SFU SIP configuration. Use the event `id` to detect duplicate deliveries and the `callId` to track one call across events.
+Use this guide to verify and handle signed Session Initiation Protocol (SIP) call webhooks from Cloudflare. Follow these steps when your own backend controls incoming calls in Realtime SFU.
+
+SIP is the protocol phone providers use to start and end voice calls. For each call event, Cloudflare sends an HTTPS `POST` request to the webhook URL on your SIP configuration. Use the event `id` to detect duplicate deliveries, and use `callId` to track one call across events.
 
 ## Call events
 
-| Event                | What your backend does                                                                                                                    |
-| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `sip.incoming_call`  | Look up the destination and send an [accept or reject request](/realtime/sfu/features/sip/api/#control-a-call) while the call is pending. |
-| `sip.call_connected` | Mark the call connected. The SIP provider still needs to acknowledge the answer.                                                          |
-| `sip.call_ended`     | Stop ringing or playing audio and release the caller's resources. This event can arrive even if nobody answered.                          |
+Cloudflare sends three call event types:
 
-An incoming event looks like this. The optional `destination` comes from the dialed SIP URI. An ended event can also include a `reason`.
+| Event                | What your backend does                                                                                                                            |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `sip.incoming_call`  | Look up the optional `destination`, then send an [accept or reject request](/realtime/sfu/features/sip/api/#control-a-call) while the call rings. |
+| `sip.call_connected` | Mark the call as connected. The SIP provider still needs to acknowledge the SIP answer.                                                           |
+| `sip.call_ended`     | Stop ringing or playback and release the caller's resources. Cloudflare can send this event even if nobody answered the call.                     |
+
+The following JSON shows a `sip.incoming_call` event. Cloudflare includes `destination` when the dialed SIP URI has a destination parameter. A `sip.call_ended` event can also include a `reason` field.
 
 ```json
 {
 	"id": "sip.incoming_call:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
 	"type": "sip.incoming_call",
 	"createdAtMs": 1789910400000,
-	"appId": "example-app",
-	"sipConfigId": "0123456789abcdef0123456789abcdef",
-	"callId": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+	"appId": "<APP_ID>",
+	"sipConfigId": "<SIP_CONFIG_ID>",
+	"callId": "<CALL_ID>",
 	"destination": "support"
 }
 ```
@@ -39,21 +43,40 @@ An incoming event looks like this. The optional `destination` comes from the dia
 
 <Steps>
 
-1. Read the original request bytes before your framework parses the JSON. Look up the signing key using the app and configuration IDs. Reject unknown configurations.
-2. [Verify the signature](#verify-the-signature) against the raw bytes. Check that `body.id` matches `Webhook-Id` and validate the event type, app, configuration, and any destination.
-3. Save or queue the event once per event ID. Return `204` for saved events and duplicates. If storage is temporarily unavailable, return `503` so Cloudflare can retry.
-4. Process the event promptly. Use the [call API](/realtime/sfu/features/sip/api/#control-a-call) to answer or reject an incoming call. If events arrive out of order, keep an ended call closed. Read the call state if the outcome is unclear.
+1. Read the raw request bytes before your web framework parses the JSON body.
+
+   Keep these unmodified bytes in memory so signature verification checks the exact payload Cloudflare signed.
+
+2. Parse a copy of the raw bytes as JSON to read `appId` and `sipConfigId`, then look up your stored `SIP_SIGNING_SECRET` for that app and configuration.
+
+   Reject the request if your backend does not recognize `appId` or `sipConfigId`.
+
+3. [Verify the signature](#verify-the-signature) against the raw request bytes using that signing secret.
+
+   Reject the request if signature verification returns `false`.
+
+4. Check that `body.id` matches the `Webhook-Id` header, and validate `type`, `appId`, `sipConfigId`, and any `destination`.
+
+   Continue only when every field matches an expected value.
+
+5. Save or queue the event once per event `id`, then return HTTP `204` to Cloudflare.
+
+   Return HTTP `204` for both newly saved events and duplicate deliveries. If your storage or queue is temporarily unavailable, return HTTP `503` so Cloudflare retries delivery.
+
+6. Process the event promptly and call the [call control API](/realtime/sfu/features/sip/api/#control-a-call) to accept or reject a `sip.incoming_call`.
+
+   If events arrive out of order, keep an ended call closed. If the call's outcome is unclear, call `GET /calls/<CALL_ID>` to read the call state.
 
 </Steps>
 
 ### Verify the signature
 
-This Node.js example accepts requests within five minutes of the signed timestamp. Pass the request headers as a Web API `Headers` object and the original body as a `Buffer`.
+The following Node.js function verifies a Cloudflare SIP webhook signature and accepts timestamps within five minutes of the current time. Pass the request headers as a Web API `Headers` object, the raw request body as a `Buffer`, and your stored 64-character `SIP_SIGNING_SECRET` string.
 
 ```javascript
 import { createHmac, timingSafeEqual } from "node:crypto";
 
-function verifySipEvent(headers, rawBody, signingKey) {
+export function verifySipEvent(headers, rawBody, sipSigningSecret) {
 	const id = headers.get("Webhook-Id");
 	const timestamp = headers.get("Webhook-Timestamp");
 	const signature = headers.get("Webhook-Signature");
@@ -71,7 +94,7 @@ function verifySipEvent(headers, rawBody, signingKey) {
 	)
 		return false;
 
-	const expected = createHmac("sha256", signingKey)
+	const expected = createHmac("sha256", sipSigningSecret)
 		.update(`${id}.${timestamp}.`)
 		.update(rawBody)
 		.digest();
@@ -79,12 +102,12 @@ function verifySipEvent(headers, rawBody, signingKey) {
 }
 ```
 
-Use the 64-character signing key as UTF-8 text and hex-decode the digest from `Webhook-Signature`. Parsing and reserializing the JSON can change the signed bytes.
+Pass the 64-character `SIP_SIGNING_SECRET` to HMAC-SHA256 as UTF-8 text, and hex-decode the digest from `Webhook-Signature`. Do not parse and reserialize the JSON before verification, because reserialization can change the signed bytes.
 
 ## Delivery retries
 
-Cloudflare allows five seconds per attempt and up to three attempts within 20 seconds of the event's creation. Network errors, timeouts, HTTP `408`, `429`, and `5xx` can trigger a retry. Redirects stop delivery. Retries preserve the event ID and body and can carry a new timestamp and signature.
+Each delivery attempt has a five-second timeout, and Cloudflare makes up to three attempts within 20 seconds of the event's creation. Network errors, timeouts, and HTTP `408`, `429`, or `5xx` responses can trigger a retry. HTTP redirects stop delivery. Retries keep the same event `id` and JSON body, and can carry a new `Webhook-Timestamp` and `Webhook-Signature`.
 
-## Rotate a signing key
+## Rotate a signing secret
 
-Each call keeps the URL and signing key in use when it arrived. When you change or delete a configuration, keep the old receiver and keys available until those calls have ended and their delivery windows have passed. If you rotate a key at the same URL, verify against the retained keys for that configuration.
+Cloudflare pins each call to the webhook URL and signing secret that were active when the call arrived. When you change or delete a SIP configuration, keep your old webhook receiver and signing secret available until active calls end and their delivery windows pass. If you rotate a signing secret without changing the URL, verify incoming signatures against both the current and retained secrets for that `SIP_CONFIG_ID`.
