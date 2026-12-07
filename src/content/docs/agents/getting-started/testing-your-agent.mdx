@@ -26,6 +26,8 @@ Before you write your first test, install the necessary packages:
 npm install vitest@^4.1.0 @cloudflare/vitest-plugin --save-dev
 ```
 
+Use `@cloudflare/vitest-plugin` 1.9.1 or later. Older local runtimes store about 2.2 MB per SQLite row and fail larger writes with `SQLITE_TOOBIG`, while Agents write rows up to 8 MB.
+
 Ensure that your `vitest.config.js` has the `cloudflareTest` plugin configured:
 
 ```js
