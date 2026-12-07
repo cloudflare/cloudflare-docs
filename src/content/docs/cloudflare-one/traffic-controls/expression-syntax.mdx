@@ -83,7 +83,7 @@ any(domains[*] == "example.com")
 
 The `[*]` notation indicates that the function should evaluate all elements in the array.
 
-The current Destination IP selector, `ip.dst`, is a single IP address. The legacy HTTP selector, `http.conn.dst_ip`, is an array. Both forms remain supported:
+The current Destination IP selector, `ip.dst`, is a single IP address. The legacy HTTP selector, `http.conn.dst_ip`, is an array that always contains exactly one element: the destination IP address. Both forms remain supported:
 
 | Selector    | Expression                                      |
 | ----------- | ----------------------------------------------- |
@@ -170,7 +170,7 @@ host == "internal.example.com" and identity.email matches ".*@company.com"
 
 ## Gateway versus Ruleset Engine
 
-The following table summarizes the key differences between the Rules language](/ruleset-engine/rules-language/) (supported by the Ruleset Engine) and Gateway policy expressions:
+Gateway and the [Ruleset Engine](/ruleset-engine/rules-language/) both use `ip.src` for the source IP address. The following table compares their fields and features:
 
 |                     | Ruleset Engine                                               | Gateway                                                        |
 | ------------------- | ------------------------------------------------------------ | -------------------------------------------------------------- |
