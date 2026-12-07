@@ -348,7 +348,7 @@ export class ChatAgent extends AIChatAgent {
 
 This setting only applies to `sendMessage()` submissions. Regenerations, tool continuations, approvals, clears, and programmatic `saveMessages()` calls keep their existing serialized behavior.
 
-A message that arrives while a turn runs waits until its own turn starts before it is stored. Each turn answers its own message, and the transcript reads `U1, A1, U2, A2`, never `U1, U2, A1`:
+A message that arrives while a turn runs waits until its own turn starts before it is stored. Each turn answers its own message, and the transcript reads `U1, A1, U2, A2` (user message, assistant reply, and so on), never `U1, U2, A1`:
 
 - `this.messages`, and the messages `onChatMessage` builds its request from, gain the waiting message only when its turn starts. The turn running now never sees it.
 - Every tab sees the message at once: the message list the agent sends ends with it and names it in `queuedMessageIds`. `useAgentChat` draws it after the reply that is streaming, and draws it once when it is stored. `setMessages` can hide a queued message in one tab, but does not withdraw it: stop its request to do that.
@@ -562,7 +562,7 @@ The `destroy()` method cancels any pending chat requests and cleans up stream st
 
 ### Request cancellation
 
-When a user selects "stop" in the chat UI, the client sends a `CF_AGENT_CHAT_REQUEST_CANCEL` message. The server propagates this to the `abortSignal` in `options`. While a tab waits for a tool continuation to start, it has no request ID for it yet, so it sends the cancel message with `continuation: true` in place of `id`, and the server stops the continuation that connection waits on:
+When a user selects "stop" in the chat UI, the client sends a `CF_AGENT_CHAT_REQUEST_CANCEL` message. The server propagates this to the `abortSignal` in `options`:
 
 <TypeScriptExample>
 
@@ -581,6 +581,8 @@ export class ChatAgent extends AIChatAgent {
 ```
 
 </TypeScriptExample>
+
+While a tab waits for a tool continuation to start, it has no request ID for it yet, so it sends the cancel message with `continuation: true` in place of `id`, and the server stops the continuation that connection waits on.
 
 :::caution
 If you do not pass `abortSignal` to `streamText`, the LLM call will continue running in the background even after the user cancels. Always forward it when possible.
@@ -603,13 +605,13 @@ A mid-stream Durable Object eviction permanently severs the LLM connection. Dura
 
 The fiber row survives in SQLite after an eviction. On the next activation, the framework detects the interrupted fiber. It reconstructs the partial response from buffered stream chunks and calls `onChatRecovery`.
 
-The same bounded recovery handles an `AIChatAgent` stream that fails while the agent stays up. If the response reader throws a platform transient error, such as `Network connection lost.`, the agent keeps the partial response and continues the reply instead of ending the turn with an error. If the error arrives before any response part, the agent runs the turn again. The agent calls `onChatRecovery` first, so returning `{ continue: false }` ends the turn with the error. Each repeated transient error waits longer before the next attempt (exponential, from 1 second up to 30 seconds) and counts against `maxAttempts`.
+The same bounded recovery handles an `AIChatAgent` stream that fails while the agent stays up. If the response reader throws a platform transient error, such as `Network connection lost.`, the agent keeps the partial response and continues the reply instead of ending the turn with an error. If the error arrives before any response part, the agent runs the turn again. The agent calls `onChatRecovery` first, so returning `{ continue: false }` ends the turn with the error. Each repeated transient error waits longer before the next attempt (exponential backoff with jitter, capped at 30 seconds) and counts against `maxAttempts`.
 
 A provider error that reaches the agent with its HTTP status `429`, `408`, `5xx`, or `529`, or an in-stream error that says the provider is overloaded, is recovered the same way. A `Retry-After` (or `retry-after-ms`) header from the provider is honored, up to 60 seconds. Other reader errors still end the turn.
 
 A provider error thrown from `onChatMessage` itself ends the turn and is not tried again, because the agent cannot know what your code had already done before it threw. Recovery applies to an error that fails the response stream. A platform transient error thrown from `onChatMessage`, such as a lost network connection, is still tried again.
 
-By default, `toUIMessageStreamResponse()` replaces a provider error with the text `An error occurred.`, so the agent cannot tell a rate limit from any other failure, and the turn ends. To have rate limits and provider outages recovered, let the provider error fail the stream:
+By default, `toUIMessageStreamResponse()` replaces a provider error with the text `An error occurred.`, so the agent cannot tell a rate limit from any other failure, and the turn ends. To have rate limits and provider outages recovered, let the provider error fail the stream. In `onChatMessage`, where `result` is the return value of `streamText()`:
 
 <TypeScriptExample>
 
@@ -642,8 +644,10 @@ Durable recovery is always on. Use `chatRecovery` only to tune recovery budgets 
 <TypeScriptExample>
 
 ```ts
+import type { ChatRecoveryConfig } from "@cloudflare/ai-chat";
+
 export class ChatAgent extends AIChatAgent {
-	override chatRecovery = {
+	override chatRecovery: ChatRecoveryConfig = {
 		maxAttempts: 10,
 		terminalMessage: "The assistant was interrupted and could not recover.",
 		// Primary stuck-turn bound. Resets on every progress-bearing attempt, so a
@@ -707,7 +711,7 @@ A progressing turn survives repeated interruptions as long as it stays within th
 - `interrupted_attempts_exceeded` — the turn's attempts kept dying before they finished, for example in a memory-limit reset on every run, until `maxInterruptedAttempts` of them had been interrupted.
 - `out_of_memory` — the alarm memory-limit circuit breaker sealed the recovery after repeated memory-limit resets.
 - `recovery_aborted` — your `shouldKeepRecovering` hook returned `false`.
-- `stable_timeout` — recovery attempts kept timing out waiting for stable state until the budget drained (extreme churn).
+- `stable_timeout` — no longer produced; kept for incidents recorded by earlier releases.
 
 :::tip
 The `maxRecoveryWork` default prevents a progressing turn from running forever. Increase it for long agentic turns. Use `shouldKeepRecovering` with durable token or cost data for a precise budget.
@@ -715,7 +719,7 @@ The `maxRecoveryWork` default prevents a progressing turn from running forever. 
 
 #### Recovery work units
 
-`maxRecoveryWork` and `ctx.work` count stored stream chunks, not tokens or messages. One unit is 10 chunks stored in a turn's stream log (rounded up per stream), whatever their type, or an explicit progress credit for output forwarded from a sub-agent.
+`maxRecoveryWork` and `ctx.work` count stored stream chunks, not tokens or messages. One unit is 10 chunks stored in a turn's stream log, whatever their type, rounded up. Output forwarded from a sub-agent the turn waits on also counts: each credit (at most one every five seconds) counts as one stored chunk.
 
 A stream written by an earlier release counts one unit per stored segment of up to 10 chunks, as it did then. Earlier releases also counted each tool call and tool result as a unit of its own, so a turn with many short tool calls now counts fewer units.
 
@@ -861,7 +865,7 @@ protected continueLastTurn(
 
 Recovery does not call `continueLastTurn()`, so an override of it does not change a recovery. `AIChatAgent` logs a one-time warning when a class overrides it. Call it yourself from scheduled callbacks or other entry points. The optional `body` parameter overrides the saved request body for this continuation. Pass `options.signal` to cancel the continuation while it is running.
 
-When the call is skipped, `status` is `"skipped"` and a skipped call changes nothing. `reason` is `"nothing-to-continue"` when there is no assistant message, and `"awaiting-client"` when the reply still waits on a client for a tool result or an approval. A clear that reaches the call also ends it `"skipped"`. For more information on pending client calls, refer to [When the user moves on without answering](#when-the-user-moves-on-without-answering).
+When the call is skipped, `status` is `"skipped"` and a skipped call changes nothing. `reason` is `"nothing-to-continue"` when the latest message is not an assistant message, and `"awaiting-client"` when the reply still waits on a client for a tool result or an approval. A clear that reaches the call also ends it `"skipped"`. For more information on pending client calls, refer to [When the user moves on without answering](#when-the-user-moves-on-without-answering).
 
 #### Stashing recovery data
 
@@ -902,11 +906,11 @@ The right strategy depends on whether the response continues server-side after d
 
 | Provider               | Strategy                                                     | Token cost |
 | ---------------------- | ------------------------------------------------------------ | ---------- |
-| Workers AI             | `continueLastTurn()` — the default continuation | Low        |
+| Workers AI             | Default (`{}`) — recovery continues the reply | Low        |
 | OpenAI (Responses API) | Retrieve completed response by ID — zero wasted tokens       | Zero       |
-| Anthropic              | Persist partial, send a synthetic user message to continue   | Medium     |
+| Anthropic              | Default (`{}`) — the continuation ends in a user message that asks the model to continue | Low        |
 
-How well a cut-off reply continues depends on the model. When measured, `claude-sonnet-5-5`, `gpt-6.2-astra`, and on Workers AI `@cf/zai-org/glm-5.3`, `@cf/deepseek-ai/deepseek-v4.1-flash-1017`, and `@cf/thinkingmachines/inkling-2-small` continued cleanly, while `@cf/qwen/qwen3.8-27b` often stopped early, returned an empty continuation, or started the reply again.
+How well a cut-off reply continues depends on the model. In Cloudflare's tests, `claude-sonnet-5-5`, `gpt-6.2-astra`, and on Workers AI `@cf/zai-org/glm-5.3`, `@cf/deepseek-ai/deepseek-v4.1-flash-1017`, and `@cf/thinkingmachines/inkling-2-small` continued cleanly, while `@cf/qwen/qwen3.8-27b` often stopped early, returned an empty continuation, or started the reply again.
 
 #### Recovering status on the client
 
@@ -989,7 +993,7 @@ Use `isToolContinuation` when your UI should distinguish a fresh user submit fro
 
 ### Settle sends when a turn ends
 
-`useAgentChat` takes an `onTurnEnd` option, `(event: ChatTurnEndEvent) => void`. An application that shows a send as pending before the server answers needs to know when that send is finished. `onTurnEnd` is called once for each chat request that ends, with the IDs of the user messages it carried and how it ended:
+`useAgentChat` takes an `onTurnEnd` option, `(event: ChatTurnEndEvent) => void`. An application that shows a send as pending before the server answers needs to know when that send is finished. `onTurnEnd` is called once for each chat request that ends, with the IDs of the user messages it carried and how it ended (`settlePendingSend` is your own function):
 
 <TypeScriptExample>
 
@@ -1011,7 +1015,7 @@ The event contains the following fields:
 
 - `requestId`: the transport ID of the request.
 - `messageIds`: the IDs the client minted for the user messages the request ended with. Absent when the request did not end with a user message, or when the server no longer has a record of it.
-- `outcome`: `"completed"`, `"error"`, `"aborted"` (stopped while it ran), or `"skipped"` (it never ran or kept nothing: a newer send superseded it, `messageConcurrency` dropped it, the chat was cleared, or `onChatMessage` returned no response).
+- `outcome`: `"completed"`, `"error"`, `"aborted"` (stopped, before or while it ran, or cleared while it ran), or `"skipped"` (it never ran or kept nothing: a newer send superseded it, `messageConcurrency` dropped it, the chat was cleared before it started, or `onChatMessage` returned no response).
 - `error`: the message when `outcome` is `"error"`.
 - `replay`: `true` when the outcome was replayed on reconnect rather than seen live.
 
@@ -1243,7 +1247,7 @@ For more patterns, refer to [Human-in-the-loop](/agents/concepts/agentic-pattern
 
 ### When the user moves on without answering
 
-A client tool call or an approval request stays pending until a client answers it. If the user sends a new message first, the next turn settles every unanswered call in the earlier replies as an error before it calls the model, including a call the user approved that never ran. Providers reject a request that holds a tool call with no result (`AI_MissingToolResultsError`), so the new message could not be answered otherwise.
+A client tool call or an approval request stays pending until a client answers it. If the user sends a new message first, the next turn settles every unanswered call in the earlier replies as an error before it calls the model, including a call the user approved that never ran. The AI SDK rejects a request that holds a tool call with no result (`AI_MissingToolResultsError`), so the new message could not be answered otherwise.
 
 The error text tells the model what is known:
 
@@ -1514,7 +1518,7 @@ const { messages } = useAgentChat({ agent, resume: false });
 
 `AIChatAgent` stores messages through [Sessions](/agents/runtime/capabilities/sessions/#storage). A message larger than one SQLite row value (7.9 MB of serialized JSON) is split across rows and read back byte for byte, so a large tool output is kept whole. Nothing is compacted or truncated, and there is no `metadata.compactedToolOutputs`.
 
-A single streamed chunk over 1.8 MB still reaches connected clients live, but is left out of stream replay, so a client that reconnects mid-stream gets the finished message instead of that chunk.
+A single streamed chunk larger than 1.9 MB of serialized JSON still reaches connected clients live, but is left out of stream replay, so a client that reconnects mid-stream gets the finished message instead of that chunk.
 
 ### Reconcile tool calls across transcript updates
 
@@ -1919,7 +1923,7 @@ A `CF_AGENT_USE_CHAT_RESPONSE` frame names its request by `id`. Terminal frames 
 
 The final `done` frame can also carry `outcome`: `"completed"`, `"error"`, `"aborted"`, or `"skipped"`. When it is absent, the request errored if that frame or an earlier frame for the request carried `error: true`, and completed otherwise. A recovered request keeps its ID: its reply goes on streaming under it, and it ends once.
 
-React applications should use [`onTurnEnd`](#settle-sends-when-a-turn-ends). Without React, read the frames directly:
+React applications should use [`onTurnEnd`](#settle-sends-when-a-turn-ends). Without React, read the frames directly. `agent` is a connection from `useAgent` or `AgentClient`, and `settlePendingSends` is your own function. The wire type also allows the outcome `"recovering"`, which only older Think releases sent, so the sample skips it:
 
 <TypeScriptExample>
 
