@@ -110,6 +110,29 @@ If your application is already publicly routable, a tunnel is not strictly requi
 
 Users can now connect to your self-hosted application after authenticating with Cloudflare Access.
 
+## Make specific paths public
+
+Use a public path override to make a path such as `/health` public without creating a second Access application with a Bypass policy. Configure the override on a public hostname in your existing self-hosted application. Requests that do not match the override are still subject to Access policies.
+
+:::caution
+Matching requests skip Access authentication and all Access policy checks. They do not fall through to a broader or catch-all Access application. Add overrides only for paths that are safe for anyone to reach.
+:::
+
+If **Manage public paths** is not visible, this feature is not available for your account.
+
+<Steps>
+
+1. In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Zero Trust** > **Access controls** > **Applications**.
+2. Open the menu for your self-hosted application and select **Edit**.
+3. Go to **Destinations**. Under **Public path overrides**, select **Manage public paths**.
+4. For the hostname you want to update, enter a pattern, then select **Add path pattern**. Use `/health` for an exact path or `/assets/*` to match paths under `/assets/`. A pattern does not include an implicit wildcard. To match both `/health` and `/health/`, add them separately.
+5. Select **Apply**, then select **Save** on the application. The override does not take effect until you save the application.
+6. In a private browser window, verify that the public path reaches your origin without an Access prompt and that a path outside the override still requires Access.
+
+</Steps>
+
+To restore Access protection for a path, remove its pattern in **Manage public paths**, select **Apply**, and save the application.
+
 ## Partial (CNAME) setup
 
 If your domain uses a [partial (`CNAME`) setup](/dns/zone-setups/partial-setup/), Cloudflare does not manage your DNS zone. You must manually create DNS records at your external provider after adding a published application route to your tunnel.
