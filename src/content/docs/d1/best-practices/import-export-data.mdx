@@ -156,6 +156,54 @@ npx wrangler d1 export <database_name> --remote --table=<table_name> --output=./
 - A running export will block other database requests.
 - Any numeric value in a column is affected by JavaScript's 52-bit precision for numbers. If you store a very large number (in `int64`), then retrieve the same value, the returned value may be less precise than your original number.
 
+## Export with the REST API
+
+Use the [D1 export API](/api/resources/d1/subresources/database/methods/export/) to export a database from a script or a scheduled backup, such as the [D1 backup Workflow](/workflows/examples/backup-d1/). `wrangler d1 export --remote` uses the same API.
+
+### API token permissions
+
+The export endpoint requires an API token with the **D1 Edit** permission. In the API, this permission group is named **D1 Write**. A token with only **D1 Read** fails with [error 10000](/d1/observability/debug-d1/#error-10000-and-token-permissions). Export requires write access because a running export blocks other requests to the database.
+
+| Step     | Request                                                   | Authentication                   |
+| -------- | --------------------------------------------------------- | -------------------------------- |
+| Start    | `POST .../export` with `output_format: "polling"`         | API token with **D1 Edit**       |
+| Poll     | `POST .../export` with `current_bookmark`                 | API token with **D1 Edit**       |
+| Download | `GET` the `signed_url` returned when the export completes | None. The URL is the credential. |
+
+The `signed_url` is valid for one hour. Anyone with the URL can download the export until it expires, so do not log or share it.
+
+API token policies apply to user, account, and zone resources. You cannot restrict a D1 permission to a single database. A token with **D1 Edit** can query, modify, and delete every D1 database in the accounts the token includes. To reduce risk, limit the token to one account, and add [client IP address filtering and a TTL](/fundamentals/api/how-to/restrict-tokens/).
+
+The export API has no dry-run mode. [Verifying a token](/api/resources/user/subresources/tokens/methods/verify/) confirms that the token is active, not that it can export. Because the permission applies to the whole account, you can test a token by exporting a small non-production database in the same account.
+
+### Run an export
+
+1. Start the export. Set `output_format` to `polling`:
+
+   ```bash
+   curl "https://api.cloudflare.com/client/v4/accounts/$ACCOUNT_ID/d1/database/$DATABASE_ID/export" \
+   	--request POST \
+   	--header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+   	--json '{ "output_format": "polling" }'
+   ```
+
+   Check `result.status` on every response, including the first. If it is `complete`, download the file as described in step 3. If it is `error`, stop and inspect `result.error`. If it is `active`, use `result.at_bookmark` to poll.
+
+2. Poll the export. Send the same request body with `current_bookmark` set to the `at_bookmark` value:
+
+   ```bash
+   curl "https://api.cloudflare.com/client/v4/accounts/$ACCOUNT_ID/d1/database/$DATABASE_ID/export" \
+   	--request POST \
+   	--header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+   	--json '{ "output_format": "polling", "current_bookmark": "<AT_BOOKMARK>" }'
+   ```
+
+   For each `active` response, send the returned `result.at_bookmark` as the next `current_bookmark`. Stop polling on `complete` or `error`.
+
+3. Download the file from `result.result.signed_url` within one hour. Do not send your API token with this request.
+
+While an export runs, the database cannot serve other queries. You must keep polling until the export finishes. If you stop polling, D1 cancels the export automatically. To cancel an export, stop polling. Schedule exports of large databases for periods of low traffic.
+
 ## Troubleshooting
 
 If you receive an error when trying to import an existing schema and/or dataset into D1:

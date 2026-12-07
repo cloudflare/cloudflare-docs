@@ -18,13 +18,7 @@ In this example, we implement a Workflow that runs on a schedule using the `sche
 
 When the Workflow is triggered, it fetches the REST API to initiate an export job for a specific database. Then it fetches the same endpoint to check if the backup job is ready and the SQL dump is available to download.
 
-As shown in this example, Workflows handles both the responses and failures, thereby removing the burden from the developer. Workflows retries the following steps:
-
-- API calls until it gets a successful response
-- Fetching the backup from the URL provided
-- Saving the file to [R2](/r2)
-
-The Workflow can run until the backup file is ready, handling all of the possible conditions until it is completed.
+The Workflow saves the bookmark after each active response. When the export completes, the Workflow streams the file to R2 in the same step. A terminal D1 export error stops the Workflow.
 
 This example provides simplified steps for backing up a [D1](/d1) database to help you understand the possibilities of Workflows. In every step, it uses the [default](/workflows/build/sleeping-and-retrying) sleeping and retrying configuration. In a real-world scenario, more steps and additional logic would likely be needed.
 
@@ -34,6 +28,7 @@ import {
 	WorkflowStep,
 	WorkflowEvent,
 } from "cloudflare:workers";
+import { NonRetryableError } from "cloudflare:workflows";
 
 // We are using R2 to store the D1 backup
 type Env = {
@@ -44,7 +39,13 @@ type Env = {
 	DATABASE_ID: string;
 };
 
-// Workflow logic
+type ExportResponse = {
+	result:
+		| { status: "active"; at_bookmark: string }
+		| { status: "error"; error: string }
+		| { status: "complete"; result: { filename: string; signed_url: string } };
+};
+
 export class backupWorkflow extends WorkflowEntrypoint<Env> {
 	async run(_event: WorkflowEvent<unknown>, step: WorkflowStep) {
 		const accountId = this.env.ACCOUNT_ID;
@@ -56,45 +57,39 @@ export class backupWorkflow extends WorkflowEntrypoint<Env> {
 		headers.append("Content-Type", "application/json");
 		headers.append("Authorization", `Bearer ${this.env.D1_REST_API_TOKEN}`);
 
-		const bookmark = await step.do(
-			`Starting backup for ${databaseId}`,
-			async () => {
-				const payload = { output_format: "polling" };
+		let bookmark: string | undefined;
+		for (let poll = 0; ; poll++) {
+			const nextBookmark: string | null = await step.do(
+				`Export ${databaseId}, request ${poll + 1}`,
+				async () => {
+					const res = await fetch(url, {
+						method,
+						headers,
+						body: JSON.stringify({
+							output_format: "polling",
+							current_bookmark: bookmark,
+						}),
+					});
+					if (!res.ok) throw new Error(`D1 export returned HTTP ${res.status}`);
 
-				const res = await fetch(url, {
-					method,
-					headers,
-					body: JSON.stringify(payload),
-				});
-				const { result } = (await res.json()) as any;
+					const { result } = await res.json<ExportResponse>();
+					if (result.status === "error") {
+						throw new NonRetryableError(result.error);
+					}
+					if (result.status === "active") {
+						return result.at_bookmark;
+					}
 
-				// If we don't get `at_bookmark` we throw to retry the step
-				if (!result?.at_bookmark) throw new Error("Missing `at_bookmark`");
-
-				return result.at_bookmark;
-			},
-		);
-
-		await step.do("Check backup status and store it on R2", async () => {
-			const payload = { current_bookmark: bookmark };
-
-			const res = await fetch(url, {
-				method,
-				headers,
-				body: JSON.stringify(payload),
-			});
-			const { result } = (await res.json()) as any;
-
-			// The endpoint sends `signed_url` when the backup is ready to download.
-			// If we don't get `signed_url` we throw to retry the step.
-			if (!result?.signed_url) throw new Error("Missing `signed_url`");
-
-			const dumpResponse = await fetch(result.signed_url);
-			if (!dumpResponse.ok) throw new Error("Failed to fetch dump file");
-
-			// Finally, stream the file directly to R2
-			await this.env.BACKUP_BUCKET.put(result.filename, dumpResponse.body);
-		});
+					const { signed_url, filename } = result.result;
+					const dump = await fetch(signed_url);
+					if (!dump.ok) throw new Error("Failed to fetch dump file");
+					await this.env.BACKUP_BUCKET.put(filename, dump.body);
+					return null;
+				},
+			);
+			if (nextBookmark === null) return;
+			bookmark = nextBookmark;
+		}
 	}
 }
 
@@ -115,7 +110,7 @@ Here is a minimal package.json:
 }
 ```
 
-Create `D1_REST_API_TOKEN` as a [secret](/workers/configuration/secrets/) with permission to export the target D1 database.
+Create an API token with the **D1 Edit** permission and store it in the `D1_REST_API_TOKEN` [Worker secret](/workers/configuration/secrets/). A token with only **D1 Read** cannot export a database. Refer to [D1 export API token permissions](/d1/best-practices/import-export-data/#api-token-permissions).
 
 Here is a [Wrangler configuration file](/workers/wrangler/configuration/):
 
