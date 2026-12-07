@@ -4,12 +4,12 @@ productName: Realtime
 productLink: "/realtime/"
 entries:
   - publish_date: "2026-12-08"
-    title: Native SIP dial-in for Realtime SFU and RealtimeKit (beta)
+    title: You can now call into Cloudflare's network with native SIP support
     description: |-
-      You can now connect incoming phone calls directly to Cloudflare's global network with native SIP dial-in (beta) on Realtime SFU and RealtimeKit, without running a separate SIP-to-WebRTC gateway or audio mixer.
+      You can now connect phone calls directly to Cloudflare's global network over Session Initiation Protocol (SIP) in beta, without running a separate SIP gateway.
 
-      - On [Realtime SFU](/realtime/sfu/features/sip/), your backend manages SIP configurations and controls calls through signed HTTPS webhooks and `/v1/apps/<APP_ID>/sip` endpoints. Cloudflare publishes the caller as an SFU audio track and mixes up to 32 selected tracks back to the phone.
-      - On [RealtimeKit](/realtime/realtimekit/sip-dial-in/), turn on `enable_sip: true` on a meeting via the Cloudflare CLI or REST API so phone callers join live meetings automatically as audio participants.
+      - [Realtime SFU](/realtime/sfu/features/sip/): manage dial-in addresses, receive signed call webhooks, answer calls, and choose which SFU audio tracks the caller hears.
+      - [RealtimeKit](/realtime/realtimekit/sip-dial-in/): turn on `enable_sip: true` on a meeting with the Cloudflare CLI or REST API so phone callers join live meetings automatically.
 
       Refer to the [announcement](/changelog/post/2026-12-08-realtime-sip-dial-in/), [SIP API reference](/realtime/sfu/features/sip/api/), and [SIP dial-in limits](/realtime/sfu/platform/limits/#sip-dial-in).
   - publish_date: "2026-09-30"
