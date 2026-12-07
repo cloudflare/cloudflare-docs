@@ -14,7 +14,7 @@ Use HTTP request logs to see which requests are failing, and set up a monitor to
   class="h-auto min-h-10 max-w-full whitespace-normal px-10 py-2 text-left [&>span:first-child]:flex-row-reverse"
   prompt={`I'm investigating 522 errors on my website. Use Cloudflare CLI (cf) to help me with two things:
 
-(1) Investigate failing requests using available sampled HTTP request data. If sampling limits the investigation, explain how Log Explorer provides fuller logging for future requests.
+(1) Investigate failing requests in Cloudflare Logs (https://developers.cloudflare.com/observability/logs/), starting with available sampled HTTP request data. If sampling limits the investigation, explain the options for capturing more complete HTTP request logs for future requests.
 
 (2) Prepare a SQL-based monitor for my website's 522 error rate. Distinguish visitor requests from Worker subrequests when calculating the rate.
 
