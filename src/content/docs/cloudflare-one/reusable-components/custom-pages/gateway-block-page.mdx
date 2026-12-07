@@ -119,6 +119,27 @@ To turn on the block page or override your global block page setting for an indi
 
 </Tabs>
 
+To set the block behavior with the [Cloudflare CLI (`cf`)](/cf/get-started/), pass these flags to [`cf zero-trust gateway rules create`](/cloudflare-one/traffic-controls/cli-commands/#cf-zero-trust-gateway-rules-create):
+
+- `--rule-settings-block-page-target-uri`: The URL to redirect blocked users to. Add `--rule-settings-block-page-include-context true` to pass context information as query parameters.
+- `--rule-settings-block-reason`: An additional message to show on your custom block page.
+- `--rule-settings-block-page-enabled true`: Required for DNS policies to modify the block behavior. HTTP policies ignore this flag.
+
+For example, to redirect users blocked by a DNS policy:
+
+```sh
+cf zero-trust gateway rules create \
+  --name "Block example.com" \
+  --action block \
+  --filters dns \
+  --traffic 'any(dns.domains[*] == "example.com")' \
+  --rule-settings-block-page-enabled true \
+  --rule-settings-block-page-target-uri https://blocked.example.com \
+  --enabled true
+```
+
+To change an existing policy, use `cf zero-trust gateway rules update`. This command replaces the whole policy, so include all of its existing settings.
+
 ## Limitations
 
 ### Certificate error
