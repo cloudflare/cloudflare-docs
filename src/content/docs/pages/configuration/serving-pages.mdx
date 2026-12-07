@@ -59,7 +59,9 @@ Pages will also serve Gzip and Brotli responses whenever possible.
 
 ## Asset retention
 
-Pages keeps a copy of each asset it serves in a cache in each data center, so pages that visitors already have open keep working after you deploy. Assets have a time-to-live (TTL) of one week but can also disappear at any time. After a new deployment, assets from earlier deployments can remain in that data center for up to one week.
+Pages keeps a copy of each file that visitors request from your deployment in a cache in each data center, so pages that visitors already have open keep working after you deploy. Pages retains copies per exact URL: a path with or without a trailing slash, or with a query string, counts separately. Pages does not retain copies of the [SPA fallback](#single-page-application-spa-rendering) or your custom `404` page.
+
+Assets have a time-to-live (TTL) of one week but can also disappear at any time. After a new deployment, assets from earlier deployments can remain in that data center for up to one week.
 
 When a path is not in your current deployment, Pages can serve the retained copy instead of a `404` or your [SPA fallback](#single-page-application-spa-rendering). This applies to every path in your project, including files you removed on purpose.
 
@@ -73,6 +75,8 @@ To stop a removed file from being reachable during this period:
 1. Create a [WAF custom rule](/waf/custom-rules/) on your custom domain that blocks requests to the path of the removed file.
 2. Keep the rule in place for seven days, then delete it.
 3. To check the result, request the path several times from at least two locations and confirm that you get your current `404` or fallback response.
+
+WAF custom rules apply only to custom domains. The file can still be reached through the project's `pages.dev` address during the seven days.
 
 :::caution
 
