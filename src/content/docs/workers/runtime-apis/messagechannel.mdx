@@ -22,7 +22,7 @@ port2.onmessage = (event) => {
 	console.log('Received message:', event.data);
 };
 
-port2.postMessage('Hello from port2!');
+port1.postMessage('Hello from port1!');
 ```
 
 Any value that can be used with the `structuredClone(...)` API can be sent over the port.
