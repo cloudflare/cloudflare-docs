@@ -87,6 +87,7 @@ Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth 
 
    ```sh
    cf zero-trust identity-providers create --body @github-idp.json
+   rm github-idp.json
    ```
 
 3. Note the `id` in the output. To authorize the GitHub permissions, open the identity provider in the [Cloudflare dashboard](https://dash.cloudflare.com/) and continue with the next step.

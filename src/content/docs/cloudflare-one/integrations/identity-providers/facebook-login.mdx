@@ -59,6 +59,7 @@ Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth 
 
    ```sh
    cf zero-trust identity-providers create --body @facebook-idp.json
+   rm facebook-idp.json
    ```
 
 3. Note the `id` in the output. Then continue with the next step in Facebook.

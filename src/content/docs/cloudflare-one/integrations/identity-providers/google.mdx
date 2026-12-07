@@ -89,6 +89,7 @@ Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth 
 
    ```sh
    cf zero-trust identity-providers create --body @google-idp.json
+   rm google-idp.json
    ```
 
 3. Note the `id` in the output.

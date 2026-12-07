@@ -83,6 +83,7 @@ Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth 
 
    ```sh
    cf zero-trust identity-providers create --body @linkedin-idp.json
+   rm linkedin-idp.json
    ```
 
 3. Note the `id` in the output. Then continue with the next step in LinkedIn.

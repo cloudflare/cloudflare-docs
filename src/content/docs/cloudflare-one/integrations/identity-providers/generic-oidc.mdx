@@ -90,6 +90,7 @@ Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth 
 
    ```sh
    cf zero-trust identity-providers create --body @oidc-idp.json
+   rm oidc-idp.json
    ```
 
 3. Note the `id` in the output. To enable SCIM, refer to [Synchronize users and groups](#synchronize-users-and-groups).

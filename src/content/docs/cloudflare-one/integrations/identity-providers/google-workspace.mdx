@@ -122,6 +122,7 @@ Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth 
 
    ```sh
    cf zero-trust identity-providers create --body @google-workspace-idp.json
+   rm google-workspace-idp.json
    ```
 
 3. Note the `id` in the output. To complete setup, open the identity provider in the [Cloudflare dashboard](https://dash.cloudflare.com/) and visit the generated link. The link prompts you to log in to your Google admin account and to authorize Cloudflare Access to view group information. If you are not the Google Workspace administrator, share the link with the administrator.
