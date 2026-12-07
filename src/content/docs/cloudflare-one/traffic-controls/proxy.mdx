@@ -150,9 +150,11 @@ cf zero-trust devices settings update \
 
 To review the current values, run `cf zero-trust devices settings get`.
 
-:::note
-`cf` does not yet support turning on the ICMP proxy. Use the dashboard.
-:::
+To turn on the ICMP proxy, run:
+
+```sh
+cf zero-trust connectivity-settings edit --icmp-proxy-enabled true
+```
 
 </TabItem>
 </Tabs>

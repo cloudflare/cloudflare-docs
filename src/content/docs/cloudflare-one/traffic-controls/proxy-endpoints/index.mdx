@@ -369,7 +369,7 @@ To create a hosted PAC file:
 
    The output includes the hosted PAC file `url`.
 
-3. To change the PAC file later, run `cf zero-trust gateway pacfiles update <PACFILE_ID> --name "<NAME>" --contents @proxy.pac`. `--contents` is required on every update.
+3. To change the PAC file later, run `cf zero-trust gateway pacfiles update <PACFILE_ID> --name "<NAME>" --description "<DESCRIPTION>" --contents @proxy.pac`. `update` replaces the PAC file, so `--name`, `--description`, and `--contents` are required on every update.
 </Steps>
 
 :::note
