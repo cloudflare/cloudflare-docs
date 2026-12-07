@@ -7,9 +7,9 @@ date: 2026-12-08
 publish_future_dated_entry: true
 ---
 
-You can now connect phone calls directly to Cloudflare's global network over Session Initiation Protocol (SIP) in beta. Point a phone number from a SIP provider such as Twilio at Cloudflare, and Cloudflare handles SIP signaling over [Anycast](https://www.cloudflare.com/learning/cdn/glossary/anycast-network/), audio mixing, and WebRTC delivery without a separate SIP gateway.
+You can now connect phone calls directly to Cloudflare's global network over Session Initiation Protocol (SIP), now in beta. This means you can point a phone number from a SIP provider (such as [Twilio](/realtime/sfu/features/sip/twilio/)) at Cloudflare, and Cloudflare handles SIP signaling over [Anycast](https://www.cloudflare.com/learning/cdn/glossary/anycast-network/), audio mixing, and WebRTC delivery without a separate SIP gateway.
 
-Route incoming phone calls into WebRTC with:
+You can route incoming phone calls into WebRTC apps with:
 
 - [Realtime SFU](/realtime/sfu/), a low-level WebRTC relay primitive for routing live audio, video, and DataChannels across Cloudflare's global network. Your backend creates dial-in addresses, receives signed call webhooks, decides when to answer, and chooses which SFU audio tracks the caller hears.
 - [RealtimeKit](/realtime/realtimekit/), high-level SDKs and prebuilt UI components for embedding audio and video into web and mobile apps. Set `enable_sip: true` on a meeting with the [Cloudflare CLI](/cf/) or REST API, and RealtimeKit answers calls and mixes meeting audio automatically.
