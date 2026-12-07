@@ -6,7 +6,7 @@ sidebar:
 description: Save and restore Container filesystems with the Durable Object scheduling policy.
 ---
 
-import { APIRequest, TypeScriptExample } from "~/components";
+import { APIRequest, TabItem, Tabs, TypeScriptExample } from "~/components";
 
 Snapshots let you save point-in-time filesystem state from a running [Container](/containers/). The examples on this page use the [Durable Object Container API](/containers/api/durable-object-container/).
 
@@ -71,15 +71,23 @@ export class MyDurableObject extends DurableObject {
 
 ## Manage snapshots
 
-Snapshots are not listed in the Cloudflare dashboard. The Container binding supports creating and restoring snapshots, but does not provide methods to list, inspect, or delete them. Use the [Cloudflare API](/api/resources/containers/subresources/snapshots/) to list, inspect, and delete snapshots for your account.
+Use the Cloudflare CLI (`cf`) or the [Cloudflare API](/api/resources/containers/subresources/snapshots/) to list, get, and delete the snapshots in your account. The [API token](/fundamentals/api/get-started/create-token/) needs the **Containers Read** permission to list or get snapshots, and the **Containers Write** permission to delete them.
 
-API tokens need the **Workers Containers Read** permission to list or get snapshots, and **Workers Containers Write** to delete them.
-
-A snapshot is stored in the same managed registry as the Container image it was created from. You cannot choose a different jurisdiction for a snapshot. For more information, refer to [Placement](/containers/concepts/placement/#jurisdiction). If your image is in a regional managed registry, pass the optional `jurisdiction` query parameter (`eu`, `fedramp`, or `us`) to any snapshot API endpoint. Omit `jurisdiction` to use the default managed registry.
+A snapshot is stored in the same managed registry as the Container image it was created from. You cannot choose a different jurisdiction for a snapshot. For more information, refer to [Placement](/containers/concepts/placement/#jurisdiction). If your image is in a regional managed registry, pass `--jurisdiction` in the CLI or the `jurisdiction` query parameter in the API (`eu`, `fedramp`, or `us`). Omit it to use the default managed registry.
 
 ### List snapshots
 
-To list snapshots in your account, send a `GET` request to `/accounts/{account_id}/containers/snapshots`:
+<Tabs syncKey="containersSnapshots">
+<TabItem label="Cloudflare CLI">
+
+Run [`cf containers snapshots list`](/workers/wrangler/commands/containers/#cf-containers-snapshots-list):
+
+```sh
+cf containers snapshots list
+```
+
+</TabItem>
+<TabItem label="API">
 
 <APIRequest
 	path="/accounts/{account_id}/containers/snapshots"
@@ -89,20 +97,21 @@ To list snapshots in your account, send a `GET` request to `/accounts/{account_i
 	}}
 />
 
-The endpoint supports the following query parameters:
+</TabItem>
+</Tabs>
 
-| Parameter        | Description                                                                                            |
-| ---------------- | ------------------------------------------------------------------------------------------------------ |
-| `application_id` | Filter results to snapshots created by a single Container application                                  |
-| `per_page`       | Maximum number of snapshots to return per page, from `1` to `1000` (defaults to `100`)                 |
-| `page_token`     | Opaque cursor from the `result_info.next_page_token` field of a previous response to get the next page |
-| `jurisdiction`   | Managed registry jurisdiction to query (`eu`, `fedramp`, or `us`)                                      |
+Snapshots are grouped by application, newest first within each application. A new snapshot can take up to a minute to appear in the list, and a deleted snapshot can take up to a minute to disappear. The CLI and API accept these options:
 
-Snapshots are grouped by application, newest first within each application. A new snapshot can take up to a minute to appear in the list, and a deleted snapshot can take up to a minute to disappear.
+| API parameter    | CLI flag           | Description                                                                                            |
+| ---------------- | ------------------ | ------------------------------------------------------------------------------------------------------ |
+| `application_id` | `--application-id` | Filter results to snapshots created by a single Container application                                  |
+| `per_page`       | `--per-page`       | Maximum number of snapshots to return per page, from `1` to `1000` (defaults to `100`)                 |
+| `page_token`     | `--page-token`     | Opaque cursor from the `result_info.next_page_token` field of a previous response to get the next page |
+| `jurisdiction`   | `--jurisdiction`   | Managed registry jurisdiction to query (`eu`, `fedramp`, or `us`)                                      |
 
 Each response returns a page of snapshot objects in `result` and pagination metadata in `result_info`:
 
-```json
+```json output
 {
 	"success": true,
 	"errors": [],
@@ -127,16 +136,27 @@ Each response returns a page of snapshot objects in `result` and pagination meta
 }
 ```
 
-If your account's snapshots are still being indexed, the API returns `503 Service Unavailable` with `SNAPSHOT_LIST_NOT_READY` and a `Retry-After` header. Wait for the indicated interval and retry the request.
-
 ### Get a snapshot
 
-To retrieve metadata for a single snapshot, send a `GET` request with its snapshot ID:
+<Tabs syncKey="containersSnapshots">
+<TabItem label="Cloudflare CLI">
+
+Run [`cf containers snapshots get`](/workers/wrangler/commands/containers/#cf-containers-snapshots-get) with the snapshot ID:
+
+```sh
+cf containers snapshots get <SNAPSHOT_ID>
+```
+
+</TabItem>
+<TabItem label="API">
 
 <APIRequest
 	path="/accounts/{account_id}/containers/snapshots/{snapshot_id}"
 	method="GET"
 />
+
+</TabItem>
+</Tabs>
 
 The response returns the snapshot object in `result`. If no snapshot matches that ID, the API returns `404 Not Found` with `SNAPSHOT_NOT_FOUND`.
 
@@ -146,16 +166,29 @@ The response returns the snapshot object in `result`. If no snapshot matches tha
 Deleting a snapshot permanently removes its stored filesystem data and cannot be undone. Running Containers that were already started from the snapshot continue to run, but future `ctx.container.start()` calls that reference the deleted snapshot will fail.
 :::
 
-To delete a snapshot, send a `DELETE` request with its snapshot ID:
+<Tabs syncKey="containersSnapshots">
+<TabItem label="Cloudflare CLI">
+
+Run [`cf containers snapshots delete`](/workers/wrangler/commands/containers/#cf-containers-snapshots-delete) with the snapshot ID. `cf` asks for confirmation before it deletes the snapshot. Pass `--force` to skip the prompt, for example in scripts.
+
+```sh
+cf containers snapshots delete <SNAPSHOT_ID>
+```
+
+</TabItem>
+<TabItem label="API">
 
 <APIRequest
 	path="/accounts/{account_id}/containers/snapshots/{snapshot_id}"
 	method="DELETE"
 />
 
-A successful deletion returns `200 OK` with the `id` of the deleted snapshot and `bytes_reclaimed` (the bytes removed from the registry, excluding data still shared by another snapshot or image):
+</TabItem>
+</Tabs>
 
-```json
+A successful deletion returns `200 OK` with the `id` of the deleted snapshot and `bytes_reclaimed` (the bytes removed from the registry):
+
+```json output
 {
 	"success": true,
 	"errors": [],
@@ -173,23 +206,6 @@ The API rejects the deletion with `409 Conflict` and leaves the snapshot unchang
 
 - `SNAPSHOT_HAS_CHILDREN`: other snapshots are built on top of this snapshot. The error includes their IDs in `child_ids`. Delete the child snapshots first, then delete the parent snapshot.
 - `SNAPSHOT_IN_USE`: a Container is currently loading data from this snapshot. The error includes an `expires_at` time. Retry after that time.
-
-### Use the Cloudflare CLI
-
-The [Cloudflare CLI](/cf/) (`cf`) wraps the same API endpoints. Update to the latest version of `cf`, then run:
-
-```sh
-# List snapshots, optionally for one application
-cf containers snapshots list --application-id <APPLICATION_ID>
-
-# Get a snapshot
-cf containers snapshots get <SNAPSHOT_ID>
-
-# Delete a snapshot
-cf containers snapshots delete <SNAPSHOT_ID>
-```
-
-`cf containers snapshots list` also accepts `--per-page` and `--page-token`. All three commands accept `--jurisdiction` (`eu`, `fedramp`, or `us`). `cf containers snapshots delete` asks for confirmation before it deletes the snapshot. Pass `--force` to skip the prompt, for example in scripts.
 
 For automatic expiration details, refer to [Understand retention](#understand-retention).
 
