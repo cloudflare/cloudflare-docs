@@ -11,8 +11,11 @@ products:
 
 import {
 	APIRequest,
+	CliVariant,
+	CliVariants,
 	DashButton,
 	PackageManagers,
+	Render,
 	Steps,
 	TabItem,
 	Tabs,
@@ -46,7 +49,7 @@ If you use RealtimeKit meetings, follow [Add phone dial-in to a meeting](/realti
 ## Before you start
 
 - A [Cloudflare account](/fundamentals/account/create-account/).
-- A public HTTPS endpoint on your backend for call webhooks. To deploy a Workers webhook receiver from the terminal, use `cf init` and `cf deploy` as shown in [Deploy your first Worker](/cf/get-started/first-worker/) with the [Cloudflare Workers receiver](/realtime/sfu/features/sip/webhooks/#cloudflare-workers-receiver).
+- A public HTTPS endpoint on your backend for call webhooks. To host the webhook handler on Cloudflare, deploy the [Worker example](#answer-calls-in-a-worker) below.
 - A SIP provider that supports digest authentication, a challenge-response method that verifies a username and password without sending the password in plain text, and a voice-capable phone number to accept calls from regular phones.
 - To test two-way audio, an audio track published in the same SFU app along with its publisher `sessionId` and `trackName`. A track is a single audio or video stream published to an SFU session. You can publish from a [browser microphone](/realtime/sfu/get-started/connection-patterns/#publish-audio-or-video) or a server-side [WebSocket audio adapter](/realtime/sfu/features/media-transport-adapters/websocket-adapter/#send-audio-into-the-sfu). To verify call answering and inbound caller audio first, accept with `{}` instead of an initial mix.
 
@@ -175,7 +178,7 @@ Store the App ID as `APP_ID` and the App Secret as `APP_SECRET` on your backend,
 
    Save `sipUri`, `username`, and `password` for your provider. Cloudflare returns `password` only when you create or rotate credentials.
 
-3. Deploy your [SIP webhook receiver](/realtime/sfu/features/sip/webhooks/) at `WEBHOOK_URL`. Store `SIP_SIGNING_SECRET` on your backend keyed by `APP_ID` and the returned `id` (`SIP_CONFIG_ID`).
+3. Deploy a webhook receiver at `WEBHOOK_URL`, such as the [Cloudflare Worker example](#answer-calls-in-a-worker) below, or build a custom handler by following [Receive SIP webhooks](/realtime/sfu/features/sip/webhooks/). Store `SIP_SIGNING_SECRET` on your backend keyed by `APP_ID` and the returned `id` (`SIP_CONFIG_ID`).
 
    Your receiver is ready when it verifies signed `POST` requests from Cloudflare and returns HTTP `204`. When a `sip.incoming_call` event arrives, the caller's phone keeps ringing until your backend accepts the call, rejects it, or the call times out.
 
@@ -278,6 +281,55 @@ Store the App ID as `APP_ID` and the App Secret as `APP_SECRET` on your backend,
    Cloudflare sends a `sip.call_ended` event to your backend. Stop playback in the browser and remove the caller from your app.
 
 </Steps>
+
+## Answer calls in a Worker
+
+The following Cloudflare Worker receives signed SIP webhooks, verifies `Webhook-Signature` with Web Crypto, returns HTTP `204` right away, and accepts incoming calls in `ctx.waitUntil()`:
+
+<Render file="sfu/sip-worker-receiver" product="realtime" />
+
+In production, deduplicate events by `event.id` and read the `/accept` response to save `callsIngress.sessionId` and `callsIngress.trackName`.
+
+Add your app and SIP configuration values as [Worker secrets](/workers/configuration/secrets/), then deploy:
+
+<CliVariants>
+<CliVariant cli="cf">
+
+```sh
+cf workers secrets update APP_ID --worker <WORKER_NAME>
+cf workers secrets update APP_SECRET --worker <WORKER_NAME>
+cf workers secrets update SIP_CONFIG_ID --worker <WORKER_NAME>
+cf workers secrets update SIP_SIGNING_SECRET --worker <WORKER_NAME>
+cf deploy
+```
+
+</CliVariant>
+<CliVariant cli="wrangler">
+
+```sh
+npx wrangler secret put APP_ID
+npx wrangler secret put APP_SECRET
+npx wrangler secret put SIP_CONFIG_ID
+npx wrangler secret put SIP_SIGNING_SECRET
+npx wrangler deploy
+```
+
+</CliVariant>
+</CliVariants>
+
+For signature verification details, Node.js verification code, retry rules, and signing-secret rotation, refer to [Receive SIP webhooks](/realtime/sfu/features/sip/webhooks/).
+
+## How SIP routing works with Anycast
+
+`sip.rtc.live.cloudflare.com` uses Anycast, a routing method where Cloudflare announces the same IP address from many data centers so each connection reaches the nearest one.
+
+- **Signaling lands near your SIP provider, not the caller's phone.** Your caller connects to their phone carrier and your SIP provider first. Your SIP provider then sends the SIP `INVITE` to `sip.rtc.live.cloudflare.com`. Anycast routes that connection to the Cloudflare data center closest to your SIP provider's signaling servers.
+- **One Cloudflare server owns each call.** The server that accepts the authenticated `INVITE` becomes the call owner, runs the caller's audio mixer, and publishes the caller's audio track. Digest authentication works across Cloudflare servers, so an authenticated `INVITE` retry succeeds even if it lands at a different data center than the initial challenge.
+- **Media switches to unicast UDP on that owning server.** When Cloudflare answers the call, the owning server allocates a unicast IPv4 address (an address belonging to one specific server) and an ephemeral UDP port, then returns them in the Session Description Protocol (SDP) answer. Your SIP provider exchanges Real-time Transport Protocol (RTP) audio directly with that server over unicast UDP. Cloudflare accepts inbound RTP only from the IP address in your provider's SDP offer and locks onto the UDP port of the first valid audio packet.
+- **Mid-call SIP messages can still arrive over Anycast.** Cloudflare's `200 OK` answer sets `sip.rtc.live.cloudflare.com` as the `Contact` address. If your provider sends a later `ACK` or `BYE` to a different Cloudflare data center, Cloudflare identifies the call from its SIP dialog headers and forwards the message internally to the owning server.
+- **WebRTC participants connect from anywhere.** Cloudflare routes the caller's audio track and the return mix tracks over Cloudflare's global network between the owning server and WebRTC participants in other data centers.
+
+To keep latency low, configure your SIP provider to send SIP signaling and RTP media from a region close to your callers when your provider supports regional routing.
 
 ## Limitations
 
