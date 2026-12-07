@@ -287,7 +287,7 @@ cf zero-trust gateway rules create \
   --enabled true \
   --action block \
   --filters dns \
-  --traffic 'not(any(dns.domains[*] in $<LIST_UUID>)) and any(dns.domains[*] matches ".*okta.*\|.*cloudflare.*\|.*mfa.*\|.sso.*")'
+  --traffic 'not(any(dns.domains[*] in $<LIST_UUID>)) and any(dns.domains[*] matches ".*okta.*|.*cloudflare.*|.*mfa.*|.sso.*")'
 ```
 
 To get the IDs of your lists, run `cf zero-trust gateway lists list`.
@@ -307,7 +307,7 @@ To get the IDs of your lists, run `cf zero-trust gateway lists list`.
 		action: "block",
 		filters: ["dns"],
 		traffic:
-			'not(any(dns.domains[*] in $<LIST_UUID>)) and any(dns.domains[*] matches ".*okta.*\\|.*cloudflare.*\\|.*mfa.*\\|.sso.*")',
+			'not(any(dns.domains[*] in $<LIST_UUID>)) and any(dns.domains[*] matches ".*okta.*|.*cloudflare.*|.*mfa.*|.sso.*")',
 		identity: "",
 	}}
 />
