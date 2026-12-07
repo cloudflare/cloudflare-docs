@@ -240,10 +240,11 @@ To delete a policy, open the policy and select **Delete**.
      --description "Remove public access and notify the SIEM" \
      --enabled false \
      --applies-to-all-integrations true \
+     --actions-remediation-types '[{"remediation_type_id":"<REMEDIATION_TYPE_ID>"}]' \
      --actions-webhook-configs '[{"webhook_config_id":"<WEBHOOK_ID>"}]'
    ```
 
-   If you omit `--description`, the description is cleared. You cannot change a policy's finding type.
+   If you omit `--description` or an action, it is removed from the policy. If the policy applies to specific integrations, also pass `--applies-to-all-integrations false` and the current `--integration-ids`. You cannot change a policy's finding type.
 </Steps>
 
 To delete a policy, run [`cf zero-trust casb policies delete`](/cloudflare-one/cloud-and-saas-findings/cli-commands/#cf-zero-trust-casb-policies-delete):
