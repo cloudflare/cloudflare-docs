@@ -262,7 +262,23 @@ To turn on SAML assertion encryption:
 
    The output includes the certificate set ID (`uid`) and the certificate in PEM format (`current_certificate.public_certificate`). If the identity provider already has an encryption certificate, the command returns the existing certificate.
 
-3. In your identity provider, upload the Cloudflare encryption certificate and turn on assertion encryption. Refer to your IdP documentation for the exact configuration steps.
+3. Save the current configuration of the identity provider to a file:
+
+   ```sh
+   cf zero-trust identity-providers get <IDP_ID> > idp.json
+   ```
+
+4. In `idp.json`, set `config.enable_encryption` to `true` and `saml_certificate_set_id` to the `uid` from step 2.
+
+5. Turn on encryption with [`cf zero-trust identity-providers update`](/cloudflare-one/integrations/identity-providers/cli-commands/#cf-zero-trust-identity-providers-update):
+
+   ```sh
+   cf zero-trust identity-providers update <IDP_ID> --body @idp.json
+   ```
+
+   `update` replaces the whole identity provider, so keep all other fields from the `get` output.
+
+6. In your identity provider, upload the Cloudflare encryption certificate and turn on assertion encryption. Refer to your IdP documentation for the exact configuration steps.
 </Steps>
 
 </TabItem> </Tabs>

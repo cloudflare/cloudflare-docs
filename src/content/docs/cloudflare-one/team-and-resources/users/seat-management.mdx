@@ -63,7 +63,8 @@ Revoke the user's sessions with [`cf zero-trust access users revoke`](/cloudflar
 cf zero-trust access users revoke --email user@example.com
 ```
 
-- `--email` or `--user-uid`: The user to revoke. To find a user ID, run `cf zero-trust access users list --email user@example.com`.
+- `--email`: The email of the user to revoke.
+- `--user-uid`: (Optional) The user's ID. To find it, run `cf zero-trust access users list --email user@example.com`.
 - `--devices`: (Optional) Set to `true` to also revoke all devices associated with the user.
 - `--warp-session-reauth`: (Optional) Set to `true` to require the user to re-authenticate to the Cloudflare One Client for Gateway policies that enforce a client session duration.
 
