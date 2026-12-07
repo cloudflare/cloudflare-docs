@@ -107,10 +107,13 @@ Each [DNS location](/cloudflare-one/traffic-controls/resolver-endpoints/) can ov
    cf zero-trust gateway locations update <LOCATION_ID> \
      --name "<LOCATION_NAME>" \
      --networks '[{"network":"<SOURCE_NETWORK>"}]' \
+     --ecs-support <ECS_SUPPORT> \
+     --dns64-enabled <DNS64_ENABLED> \
      --max-ttl-mode override \
      --max-ttl-ttl-secs 3600
    ```
 
+   - `--networks`, `--ecs-support`, and `--dns64-enabled`: The location's current `networks`, `ecs_support`, and `dns64_enabled` values from step 1 (`true` or `false` for the last two).
    - `--max-ttl-mode`: `inherit`, `disabled`, or `override`.
    - `--max-ttl-ttl-secs`: The custom TTL value in seconds. Required for `override`, and must be omitted for `inherit` and `disabled`.
 
