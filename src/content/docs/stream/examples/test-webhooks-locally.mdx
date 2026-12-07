@@ -138,7 +138,7 @@ Set the tunnel URL as your webhook notification URL. The response includes a `se
 <CliVariant cli="cf">
 
 ```sh
-cf stream webhooks update --notification-url "https://example-words-here.trycloudflare.com"
+cf stream webhooks replace --notification-url "https://example-words-here.trycloudflare.com"
 ```
 
 </CliVariant>
@@ -394,7 +394,7 @@ Copy the new `secret` from the API response and set it as a secret on your deplo
 When you are done testing locally, update the webhook subscription to point to your Worker's production URL:
 
 ```sh
-cf stream webhooks update --notification-url "https://stream-webhook-handler.<YOUR_SUBDOMAIN>.workers.dev"
+cf stream webhooks replace --notification-url "https://stream-webhook-handler.<YOUR_SUBDOMAIN>.workers.dev"
 ```
 
 Save the new `secret` from the response to an uncommitted secrets file (for example, `.env.production` with `WEBHOOK_SECRET=<SECRET>`) and pass it to `cf deploy`:
