@@ -23,7 +23,7 @@ On every turn, Think merges tools from multiple sources. Later sources override 
 5. **Skill tools** — `activate_skill`, `read_skill_resource`, `run_skill_script` (from `getSkills()`, refer to [Agent Skills](/agents/skills/))
 6. **MCP tools** — from connected MCP servers when `includeMcpTools` is `true`
 7. **Client tools** — from the browser (refer to [Client tools](/agents/harnesses/think/client-tools/))
-8. **`beforeTurn` tools** — `tools` returned from `beforeTurn` for that turn (not advised; refer to [Per-turn tool overrides](#per-turn-tool-overrides))
+8. **`beforeTurn` tools** — `tools` returned from `beforeTurn` for that turn, from `@cloudflare/think` 0.25.1 (not advised. Refer to [Per-turn tool overrides](#per-turn-tool-overrides).)
 
 Tools belong to the agent running the turn. For parent-child orchestration, use [Agents as tools](/agents/agent-class/agent-tools/) instead of passing one-off tools through `chat()`.
 

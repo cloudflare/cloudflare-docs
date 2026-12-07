@@ -7,13 +7,11 @@ products:
 date: 2026-12-09
 ---
 
-import { TypeScriptExample } from "~/components";
+import { PackageManagers, TypeScriptExample } from "~/components";
 
-Agents SDK v0.35.1 and later adds `ai.decision(modelId, options?)` (alias `ai.decisionModel()`) to [`createAI`](/agents/models/ai-sdk/). It returns an AI SDK `DecisionModelV4` so `experimental_decide` can ask [Workers AI decision models](/workers-ai/concepts/decision-models/) — [`@cf/cloudflare/clef`](/workers-ai/models/clef/) and [`@cf/cloudflare/clef-flash`](/workers-ai/models/clef-flash/) — typed questions about one shared state. This API is experimental, as the AI SDK's decision API is, and may change in a minor release.
+Agents SDK v0.35.1 adds `ai.decision(modelId, options?)` (alias `ai.decisionModel()`) to [`createAI`](/agents/models/ai-sdk/). It returns an AI SDK `Experimental_DecisionModelV4` so `experimental_decide` can ask [Workers AI decision models](/workers-ai/concepts/decision-models/) — [`@cf/cloudflare/clef`](/workers-ai/models/clef/) and [`@cf/cloudflare/clef-flash`](/workers-ai/models/clef-flash/) — typed questions about one shared state. This API is experimental, as the AI SDK's decision API is, and may change in a minor release.
 
-```sh
-npm i agents@latest ai@latest @ai-sdk/provider@latest
-```
+<PackageManagers pkg="agents@latest ai@latest @ai-sdk/provider@latest" />
 
 `ai.decision()` requires `ai@7.0.133` or later and `@ai-sdk/provider@4.0.22` or later (Agents SDK v0.35.1 raises its optional peer dependency on `@ai-sdk/provider` to `^4.0.22` for `Experimental_DecisionModelV4`). Earlier versions of `ai` pass the state through unconverted (which throws a `TypeError`) or lack `experimental_decide` altogether. `experimental_evaluate`, the older name, calls the same model and requires the same versions.
 

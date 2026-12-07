@@ -533,7 +533,7 @@ Model-specific settings go under `providerOptions.cloudflare`:
 | Speech        | `text`, `voice` (as `speaker`), `outputFormat` (as `encoding`) | None                                                       |
 | Transcription | `audio`, `mediaType`                                                                      | `language`, `task`, `initialPrompt`, `prefix`, `vadFilter` |
 | Reranking     | `query`, `documents`, `topN` (as `top_k`)                                                 | None                                                       |
-| Decision | `state`, `questions` | None |
+| Decision (v0.35.1 and later) | `state`, `questions` | None |
 
 An option a model does not take is listed in the result's `warnings` instead of being sent. For example, `flux-1-schnell` takes only a prompt and `steps`, Aura speech models take their language from the model id, such as `@cf/deepgram/aura-2-es`, and `@cf/deepgram/nova-3` takes `language` but not the Whisper-only transcription options. Image generation makes one image per request, so `generateImage` with a larger `n` sends parallel requests.
 
@@ -551,9 +551,9 @@ These methods take Workers AI `@cf/` ids only, including in `fallback`. To route
 
 ### Decide with Clef
 
-In Agents SDK v0.35.1 and later, `ai.decision(modelId, options?)` (alias `ai.decisionModel()`) answers typed questions about one shared state with Clef through the AI SDK's `experimental_decide` and returns a `DecisionModelV4`. It is experimental, as the AI SDK's decision API is, and may change in a minor release.
+In Agents SDK v0.35.1 and later, `ai.decision(modelId, options?)` (alias `ai.decisionModel()`) answers typed questions about one shared state with Clef through the AI SDK's `experimental_decide` and returns an `Experimental_DecisionModelV4`. It is experimental, as the AI SDK's decision API is, and may change in a minor release.
 
-Supported models (`CloudflareDecisionModelId`, exported from `agents/models/ai-sdk`) are [`@cf/cloudflare/clef`](/workers-ai/models/clef/) and [`@cf/cloudflare/clef-flash`](/workers-ai/models/clef-flash/). For background on how these models work, refer to [Decision models](/workers-ai/concepts/decision-models/).
+The known model ids (`CloudflareDecisionModelId`, exported from `agents/models/ai-sdk`) are [`@cf/cloudflare/clef`](/workers-ai/models/clef/) and [`@cf/cloudflare/clef-flash`](/workers-ai/models/clef-flash/). For background on how these models work, refer to [Decision models](/workers-ai/concepts/decision-models/).
 
 ```ts
 import { experimental_decide as decide } from "ai";
@@ -581,10 +581,11 @@ answers.urgent.probability; // P(yes), sent to Clef as a `noul` question
 
 `ai.decision()` requires `ai@7.0.133` or later with `@ai-sdk/provider@4.0.22` or later. Earlier versions of `ai` either pass the state through unconverted (which throws a `TypeError`) or lack `experimental_decide` altogether. `experimental_evaluate`, the older name, calls the same model and requires the same versions.
 
-- **Question types**: Clef answers `boolean`, `choice`, and `score` questions. A `boolean` question is sent to Clef as a `noul` question, and its answer's `probability` is P(yes). Every question requires non-empty `instructions`. The AI SDK allows a question without them, but `ai.decision()` throws a `TypeError` before any request.
-- **State**: Pass text, JSON, or a list of parts. Text and JSON parts become Clef's `state`, and multiple parts become an array. Up to four PNG, JPEG, or WebP images go beside the state as inline bytes. The AI SDK fetches an image given by URL first, and from `ai@7.0.172` it does so only when you pass `experimental_download`. A part Clef cannot read throws before any request rather than being dropped: a non-image file, an unsupported image type such as GIF, more than four images, or a URL image that was not downloaded.
-- **Results**: `answers` use the AI SDK's shape, with probabilities and scores rounded to four decimals. Each answer's `confidence` (and, for a score, its `legend`) is in `providerMetadata.cloudflare.answers`. `maxOutputTokens` and `reasoning` are not sent and come back in `warnings`.
-- **Options**: Gateway options and per-call `providerOptions` apply as for the other modalities. A `fallback` leg is a Workers AI id, for example `ai.decision("@cf/cloudflare/clef", { fallback: ["@cf/cloudflare/clef-flash"] })`.
+- **Question types.** Clef answers `boolean`, `choice`, and `score` questions. A `boolean` question is sent to Clef as a `noul` question, and its answer's `probability` is P(yes). Every question requires non-empty `instructions`. The AI SDK allows a question without them, but `ai.decision()` throws a `TypeError` before any request.
+- **State.** Pass text, JSON, or a list of parts. Text and JSON parts become Clef's `state`, and multiple parts become an array.
+- **Images in state.** Up to four PNG, JPEG, or WebP images go beside the state as inline bytes. The AI SDK fetches an image given by URL first, and from `ai@7.0.172` it does so only when you pass `experimental_download`. A part Clef cannot read throws before any request rather than being dropped: a non-image file, an unsupported image type such as GIF, more than four images, or a URL image that was not downloaded.
+- **Results.** `answers` use the AI SDK's shape, with probabilities and scores rounded to four decimals. Each answer's `confidence` (and, for a score, its `legend`) is in `providerMetadata.cloudflare.answers`. `maxOutputTokens` and `reasoning` are not sent and come back in `warnings`.
+- **Options.** Gateway options and per-call `providerOptions` apply as for the other modalities. A `fallback` leg is a Workers AI id, for example `ai.decision("@cf/cloudflare/clef", { fallback: ["@cf/cloudflare/clef-flash"] })`.
 
 ## Use a provider registry
 

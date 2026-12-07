@@ -1159,10 +1159,10 @@ const { addToolApprovalResponse } = useAgentChat({
 
 The model calls the tool, the user approves, the page runs it, and the reply continues once with the result.
 
-- **Declaring the tool**: Declaring the tool in `tools` with only a `description` is enough. A declared tool without `execute` is not sent to the server as a client tool schema.
-- **Undeclared tools**: An approved tool that the page did not declare is treated as the server's. `onToolCall` does not run for it, and the server runs it when the reply continues.
-- **Single-tab execution**: Only the tab that sent the approval runs the call. Another open tab that sees the approval does not run it.
-- **Continuation and streaming state**: The approval itself does not ask the server to continue (`autoContinue` is `false` for it). While the tool runs, `isStreaming` is `true`, and the reply continues once when the page's result arrives (with `autoContinueAfterToolResult`, default `true`).
+- **Declaring the tool** — Declaring the tool in `tools` with only a `description` is enough. A declared tool without `execute` is not sent to the server as a client tool schema.
+- **Undeclared tools** — `onToolCall` does not run for an approved tool that the page did not declare. The hook leaves it to the server, which runs it when the reply continues if it has an `execute`. Declare in `tools` every approval tool the page runs.
+- **Single-tab execution** — Only the tab that sent the approval runs the call. Another open tab that sees the approval does not run it.
+- **Continuation and streaming state** — The approval message itself does not ask the server to continue. While the tool runs, `isStreaming` is `true`, and the reply continues once when the page's result arrives (with `autoContinueAfterToolResult`, default `true`).
 
 #### Custom denial messages with `addToolOutput`
 
