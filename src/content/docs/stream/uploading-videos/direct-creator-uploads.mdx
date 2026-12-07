@@ -9,7 +9,7 @@ products:
   - stream
 ---
 
-import { TabItem, Tabs, WranglerConfig } from "~/components";
+import { TabItem, Tabs } from "~/components";
 
 Direct creator uploads let your end users upload videos directly to Cloudflare Stream without exposing your API token to clients. You can implement direct creator uploads using either a [basic POST request](#basic-post-request) or the [tus protocol](#direct-creator-uploads-with-tus-protocol). Use this chart to decide which method to use:
 
@@ -104,33 +104,7 @@ export default {
 } satisfies ExportedHandler<{ STREAM: StreamBinding }>;
 ```
 
-<WranglerConfig
-	cfConfig={`import { bindings, defineConfig } from "cf/config";
-import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
-
-export default defineConfig({
-	worker: {
-		name: "my-worker",
-		compatibilityDate: "$today",
-		entrypoint,
-		env: {
-			STREAM: bindings.stream(),
-		},
-	},
-});`}
->
-
-```jsonc
-{
-	"stream": {
-		"binding": "STREAM",
-	},
-}
-```
-
-</WranglerConfig>
-
-For more information, refer to the [Workers Stream binding API reference](/stream/manage-video-library/bindings/).
+Configure the `STREAM` binding as shown in the [Workers Stream binding API reference](/stream/manage-video-library/bindings/#setup).
 
 </TabItem>
 </Tabs>

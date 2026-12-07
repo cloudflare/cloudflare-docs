@@ -351,7 +351,7 @@ To make remote usage explicit and suppress the Wrangler warning, set `remote: tr
 </CliVariant>
 <CliVariant cli="cf">
 
-To use the binding with `cf dev`, set `dev: { remote: true }` on the binding in `cloudflare.config.ts`:
+To make remote usage explicit, set `dev: { remote: true }` on the binding in `cloudflare.config.ts`:
 
 </CliVariant>
 </CliVariants>
@@ -394,7 +394,7 @@ The Media Transformations binding uses a remote resource even if you omit `remot
 </CliVariant>
 <CliVariant cli="cf">
 
-There is no local simulation for the Media Transformations binding. If you omit `dev: { remote: true }`, the binding does not work in `cf dev`.
+The Media Transformations binding uses a remote resource even if you omit `dev: { remote: true }` because the binding has no local simulation.
 
 </CliVariant>
 </CliVariants>

@@ -138,7 +138,7 @@ Set the tunnel URL as your webhook notification URL. The response includes a `se
 <CliVariant cli="cf">
 
 ```sh
-cf stream webhooks update --body '{"notificationUrl":"https://example-words-here.trycloudflare.com"}'
+cf stream webhooks update --notification-url "https://example-words-here.trycloudflare.com"
 ```
 
 </CliVariant>
@@ -318,9 +318,40 @@ export default {
 
 ## 6. Start the local dev server
 
+<CliVariants>
+<CliVariant cli="wrangler">
+
 In a separate terminal (keep the tunnel running), start the Worker locally:
 
-<PackageManagers type="exec" pkg="wrangler" args="dev" cfCommand="cf dev" />
+<PackageManagers type="exec" pkg="wrangler" args="dev" />
+
+</CliVariant>
+<CliVariant cli="cf">
+
+Vite blocks requests from non-local hostnames by default. Add your Quick Tunnel hostname to `server.allowedHosts` in `vite.config.ts` so requests from the tunnel reach `cf dev`:
+
+```ts title="vite.config.ts"
+import { cloudflare } from "@cloudflare/vite-plugin";
+import { defineConfig } from "vite-plus";
+
+export default defineConfig({
+	plugins: [cloudflare()],
+	server: {
+		allowedHosts: ["example-words-here.trycloudflare.com"],
+	},
+});
+```
+
+Replace `example-words-here.trycloudflare.com` with your tunnel hostname (without `https://`). If you restart the tunnel, update this hostname.
+
+In a separate terminal (keep the tunnel running), start the Worker locally:
+
+```sh
+cf dev
+```
+
+</CliVariant>
+</CliVariants>
 
 The local dev server loads `WEBHOOK_SECRET` from your `.dev.vars` file automatically.
 
@@ -363,7 +394,7 @@ Copy the new `secret` from the API response and set it as a secret on your deplo
 When you are done testing locally, update the webhook subscription to point to your Worker's production URL:
 
 ```sh
-cf stream webhooks update --body '{"notificationUrl":"https://stream-webhook-handler.<YOUR_SUBDOMAIN>.workers.dev"}'
+cf stream webhooks update --notification-url "https://stream-webhook-handler.<YOUR_SUBDOMAIN>.workers.dev"
 ```
 
 Save the new `secret` from the response to an uncommitted secrets file (for example, `.env.production` with `WEBHOOK_SECRET=<SECRET>`) and pass it to `cf deploy`:
