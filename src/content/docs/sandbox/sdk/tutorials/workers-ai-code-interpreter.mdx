@@ -14,7 +14,13 @@ head:
     content: "Code interpreter with Workers AI (Sandbox SDK 0.x)"
 ---
 
-import { Render, PackageManagers, WranglerConfig } from "~/components";
+import {
+	CliVariant,
+	CliVariants,
+	PackageManagers,
+	Render,
+	WranglerConfig,
+} from "~/components";
 
 <Render
 	file="sdk-0x-note"
@@ -103,7 +109,22 @@ async function handleAIRequest(input: string, env: Env): Promise<string> {
 
 ## 3. Check your configuration
 
-The template's `wrangler.jsonc` already configures Workers AI, Containers, and Durable Objects. If you use `cf`, replace `wrangler.jsonc` with `cloudflare.config.ts`:
+<CliVariants>
+<CliVariant cli="wrangler">
+
+The template's `wrangler.jsonc` already configures Workers AI, Containers, and Durable Objects:
+
+</CliVariant>
+<CliVariant cli="cf">
+
+The template uses Wrangler by default. Install `cf` as a dev dependency so `cloudflare.config.ts` can import `cf/config`:
+
+<PackageManagers pkg="cf" dev />
+
+Then replace `wrangler.jsonc` with `cloudflare.config.ts`:
+
+</CliVariant>
+</CliVariants>
 
 <WranglerConfig
 	cfConfig={`import { bindings, defineConfig, defineContainer, exports } from "cf/config";

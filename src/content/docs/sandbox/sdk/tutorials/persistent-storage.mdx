@@ -73,7 +73,22 @@ cd data-pipeline
 
 ## 2. Configure R2 binding
 
-The template includes a `wrangler.jsonc` file. If you use Wrangler, add the `r2_buckets` binding to `wrangler.jsonc` while keeping the template's `containers` and `migrations` entries. If you use `cf`, replace `wrangler.jsonc` with `cloudflare.config.ts`:
+<CliVariants>
+<CliVariant cli="wrangler">
+
+The template includes a `wrangler.jsonc` file. Add the `r2_buckets` binding to `wrangler.jsonc` while keeping the template's `containers` and `migrations` entries:
+
+</CliVariant>
+<CliVariant cli="cf">
+
+The template uses Wrangler by default. Install `cf` as a dev dependency so `cloudflare.config.ts` can import `cf/config`:
+
+<PackageManagers pkg="cf" dev />
+
+Then replace `wrangler.jsonc` with `cloudflare.config.ts`:
+
+</CliVariant>
+</CliVariants>
 
 <WranglerConfig
 	cfConfig={`import { bindings, defineConfig, defineContainer, exports } from "cf/config";
