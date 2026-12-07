@@ -250,7 +250,7 @@ The Cloudflare One Client checks the IP profiles from top to bottom as they appe
 
 ## Verify device IPs
 
-### Via the dashboard or `cf`
+### Via the dashboard
 
 To check the virtual IP addresses assigned to a specific device registration:
 
@@ -281,6 +281,8 @@ To check the virtual IP addresses assigned to a specific device registration:
    ```sh
    cf zero-trust devices registrations list --device-id <DEVICE_ID> --status all
    ```
+
+   These fields are returned when you sign in with `cf auth login`. API token authentication does not currently return device IPs.
 </Steps>
 
 </TabItem>
