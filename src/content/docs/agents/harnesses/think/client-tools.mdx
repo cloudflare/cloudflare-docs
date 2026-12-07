@@ -110,6 +110,8 @@ Tools can require user approval before execution. This works for both server-sid
 
 ### Server-side approval
 
+Use `needsApproval` in the tool definition:
+
 <TypeScriptExample>
 
 ```ts
@@ -150,6 +152,8 @@ export class MyAgent extends Think<Env> {
 
 </TypeScriptExample>
 
+When `needsApproval` returns `true`:
+
 1. Think sends the tool call to the client with a pending approval state.
 2. The conversation pauses.
 3. The client shows an approval UI and sends `CF_AGENT_TOOL_APPROVAL` (approve or deny).
@@ -158,7 +162,7 @@ export class MyAgent extends Think<Env> {
 
 ### Handling approvals on the client
 
-A tool call that waits for approval is a tool part in the `approval-requested` state. Render your approval UI from it, and answer with `addToolApprovalResponse`, passing the part's approval id:
+A tool call that waits for approval is a tool part in the `approval-requested` state. Render your approval UI from it, and answer with `addToolApprovalResponse`, passing the part's approval ID:
 
 ```tsx
 const { messages, sendMessage, addToolApprovalResponse } = useAgentChat({

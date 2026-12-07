@@ -63,7 +63,7 @@ Each task must define exactly one of `prompt` or `handler`. Prompt tasks create 
 
 Declared tasks are armed on the agent that declares them, a sub-agent included: each sub-agent arms its own, and its root wakes it when one is due. To run a schedule once for many sub-agents, declare the task on the root.
 
-Each task is one durable job holding its next occurrence. Static declarations reconcile on startup. A changed schedule, timezone, or `retry` re-arms the task from now; a changed prompt, handler, or `metadata` keeps the pending occurrence. If `getScheduledTasks()` reads product-owned data that can change while the Durable Object is live, call `internal_reconcileScheduledTasks()` after updating that data. The task `retry` option retries the prompt or handler action before the failure goes to `onError()`. The next occurrence is still scheduled after the action succeeds or exhausts its retries, so failed occurrences do not block future runs.
+Each task is one durable job holding its next occurrence. Static declarations reconcile on startup. A changed schedule, timezone, or `retry` re-arms the task from now. A changed prompt, handler, or `metadata` keeps the pending occurrence. If `getScheduledTasks()` reads product-owned data that can change while the Durable Object is live, call `internal_reconcileScheduledTasks()` after updating that data. The task `retry` option retries the prompt or handler action before the failure goes to `onError()`. The next occurrence is still scheduled after the action succeeds or exhausts its retries, so failed occurrences do not block future runs.
 
 ## When to use a workflow instead
 

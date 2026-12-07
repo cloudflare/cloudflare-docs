@@ -54,14 +54,14 @@ return Response.json({
 
 ## Submission statuses
 
-| Status      | Meaning                                 |
-| ----------- | --------------------------------------- |
-| `pending`   | Accepted and waiting for its turn       |
-| `running`   | Claimed by the agent and executing      |
-| `completed` | The Think turn completed successfully   |
-| `aborted`   | The submission was cancelled            |
-| `skipped`   | Turn state was reset before it finished |
-| `error`     | Execution failed or recovery was unsafe |
+| Status      | Meaning                                        |
+| ----------- | ---------------------------------------------- |
+| `pending`   | Accepted and waiting for its turn              |
+| `running`   | Claimed by the agent and executing             |
+| `completed` | The Think turn completed successfully          |
+| `aborted`   | The submission was cancelled                   |
+| `skipped`   | Turn state was reset before it finished        |
+| `error`     | Execution failed or recovery was unsafe        |
 
 ## Idempotent retries
 
@@ -115,11 +115,11 @@ Use `cancelSubmission(submissionId)` for durable cancellation across Worker and 
 
 `cancelSubmission()` reports what it did, so a caller does not need a separate inspection to find out:
 
-| Outcome            | Meaning                                                                                                                                                                                                                                                                                            |
-| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `cancelled`        | The submission is now `aborted`. `previousStatus` is `pending` when it was removed before its turn started, or `running` when its turn had been claimed and was signalled to abort. `messagesApplied` says whether any of its messages reached the conversation. `submission` holds the new state. |
-| `already_terminal` | The submission had already finished. `submission` holds its final state, unchanged.                                                                                                                                                                                                                |
-| `not_found`        | No submission has this ID.                                                                                                                                                                                                                                                                         |
+| `outcome`          | Meaning                                                                                                                                                                                                                                                                                           |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `cancelled`        | The submission is now `aborted`. `previousStatus` is `pending` when it was removed before its turn started, or `running` when its turn had been claimed and was signaled to abort. `messagesApplied` says whether any of its messages reached the conversation. `submission` holds the new state. |
+| `already_terminal` | The submission had already finished. `submission` holds its final state, unchanged.                                                                                                                                                                                                               |
+| `not_found`        | No submission has this ID.                                                                                                                                                                                                                                                                        |
 
 A `running` cancellation stops the turn, but work a tool had already started, such as an external request, may still finish.
 
@@ -127,13 +127,15 @@ A `running` cancellation stops the turn, but work a tool had already started, su
 
 `waitForSubmission(submissionId)` resolves once the submission reaches `completed`, `aborted`, `skipped`, or `error`, after `onSubmissionStatus` has run for it. It returns immediately for a submission that has already finished and returns `null` for an unknown ID. An `error` status resolves rather than rejects, so read `status` and `error` from the result.
 
+From a Workflow step, with `agent` a stub for the Think agent:
+
 <TypeScriptExample>
 
 ```ts
-const { submissionId } = await this.submitMessages([message], {
+const { submissionId } = await agent.submitMessages([message], {
 	idempotencyKey: `${workflowName}:${instanceId}:${stepName}`,
 });
-const settled = await this.waitForSubmission(submissionId, {
+const settled = await agent.waitForSubmission(submissionId, {
 	timeoutMs: 60_000,
 });
 if (!settled) {
@@ -148,7 +150,7 @@ if (settled.status === "pending" || settled.status === "running") {
 
 With `timeoutMs`, the call returns the submission as it is when the time runs out, still `pending` or `running`, or `null` if it was deleted. The wait is held in the agent's memory, so it rejects if the agent restarts. The submission itself is durable, so call `waitForSubmission()` again to keep waiting.
 
-Do not call `waitForSubmission()` from `onSubmissionStatus`. The submission settles only after that hook returns, so the call throws.
+Do not call `waitForSubmission()` from `onSubmissionStatus`. The submission settles only after that hook returns, so the call throws. It also throws when called from inside one of this agent's running turns, such as a tool's `execute`, for a submission that has not finished, because that submission runs only after the turn ends.
 
 ## Session behavior
 

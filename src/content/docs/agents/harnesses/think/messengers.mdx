@@ -114,9 +114,9 @@ In multi-user channels (group chats, rooms, threads that are not direct messages
 Ada Lovelace: summarize this
 ```
 
-The default label is the author cascade `fullName || userName || userId`. **Direct messages never get a speaker prefix**, even if a label would resolve — a DM is already a one-to-one conversation, so the extra name is noise.
+The default label is the author cascade `fullName || userName || userId`. **Direct messages never get a speaker prefix**, even if a label would resolve — a direct message (DM) is already a one-to-one conversation, so the extra name is noise.
 
-Customize this with `channelSpeakerLabel` on the messenger definition. The option accepts a formatter only; return `null` or an empty string to suppress the prefix for that author.
+Customize this with `channelSpeakerLabel` on the messenger definition. The option accepts a formatter only. Return `null` or an empty string to suppress the prefix for that author.
 
 <TypeScriptExample>
 
@@ -131,7 +131,7 @@ telegramMessenger({
 
 </TypeScriptExample>
 
-Action events (button presses) are labelled the same way as regular messages: they get a speaker prefix in channels so the model can attribute interactive clicks, and no prefix in DMs. Returning `null` or an empty string from `channelSpeakerLabel` suppresses the channel label as well.
+Action events (button presses) are labeled the same way as regular messages: they get a speaker prefix in channels so the model can attribute interactive clicks, and no prefix in DMs. Returning `null` or an empty string from `channelSpeakerLabel` suppresses the channel label as well.
 
 ## Message bursts
 
@@ -156,7 +156,7 @@ A burst counts as a mention when any of its messages mentions the bot, in a subs
 
 ### Change the concurrency strategy
 
-Set `messengerConcurrency` to use another Chat SDK concurrency strategy. It defaults to `DEFAULT_MESSENGER_CONCURRENCY`, which is `{ strategy: "burst", debounceMs: 600 }`. One setting covers every messenger on the agent, and it must be a class field, because the runtime reads it before `onStart` runs.
+Set `messengerConcurrency` to use another Chat SDK concurrency strategy. It defaults to `DEFAULT_MESSENGER_CONCURRENCY`, which uses the `"burst"` strategy with `debounceMs: 600` and a 30-minute `queueEntryTtlMs`. One setting covers every messenger on the agent, and it must be a class field, because the runtime reads it before `onStart` runs.
 
 <TypeScriptExample>
 
@@ -223,7 +223,7 @@ Messenger state is backed by `agents/chat-sdk`. Export `ThinkMessengerStateAgent
 
 Think replies with the streamed `chat()` path. The root agent starts an idempotent managed fiber, resolves the conversation target, calls `target.chat(message, callback)`, and lets the provider delivery policy post or edit visible messages.
 
-While the model is working, Think shows the provider's typing indicator and re-sends it every 4 seconds until the reply's first text is posted (set the messenger's `delivery.typingRefreshMs` to change that; `0` sends it once). A provider that fails to show the indicator does not stop the reply. On providers with native streaming, the reply streams in place. On providers without it, Think posts the reply once the first text arrives and edits that message as the rest streams in. It never posts a `...` placeholder first, so notification previews (for example, in Slack) show the start of the actual reply. Replies delivered by recovery after a restart behave the same way.
+While the model is working, Think shows the provider's typing indicator and re-sends it every 4 seconds until the reply's first text is posted. Set the messenger's `delivery.typingRefreshMs` to change the interval, or `0` to send it once. A provider that fails to show the indicator does not stop the reply. On providers with native streaming, the reply streams in place. On providers without it, Think posts the reply once the first text arrives and edits that message as the rest streams in. It never posts a `...` placeholder first, so notification previews (for example, in Slack) show the start of the actual reply. Replies delivered by recovery after a restart behave the same way.
 
 Recovery snapshots store only serializable event and Chat SDK thread data. If a restart happens before streaming starts, Think can replay the answer. If a restart happens after streaming starts, Think posts the configured interruption message instead of risking a duplicate partial answer.
 

@@ -167,17 +167,16 @@ async saveMessages(
 
 Returns `{ requestId, status, error?, reason? }` where `status` is `"completed"`, `"error"`, `"skipped"`, or `"aborted"`.
 
-| `status`      | When                                                                                                       |
-| ------------- | ---------------------------------------------------------------------------------------------------------- |
-| `"completed"` | Turn ran to completion.                                                                                    |
-| `"error"`     | Turn started but the stream reported an error. `error` contains the stream error message when available.   |
-| `"skipped"`   | The chat was cleared (`chat-clear`) before the turn finished, whether it was waiting or already streaming. |
-| `"aborted"`   | The turn did not run to completion. `reason` says why. Partial assistant chunks are still persisted.       |
+| `status`      | When                                                                                                                      |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `"completed"` | Turn ran to completion.                                                                                                   |
+| `"error"`     | Turn started but the stream reported an error. `error` contains the stream error message when available.                  |
+| `"skipped"`   | The chat was cleared before the turn started. `reason` is `"cleared"`.                                                    |
+| `"aborted"`   | The turn did not run to completion. `reason` is `"stopped"`. A clear while the turn streams ends it `aborted`. Partial assistant chunks are still persisted. |
 
-An `aborted` result carries a `reason`:
+An `aborted` result carries `reason: "stopped"`: something stopped the turn (`options.signal`, `chat-request-cancel`, or `abortAllRequests()`). No reply will follow.
 
-- `"stopped"`: something stopped the turn (`options.signal`, `chat-request-cancel`, or `abortAllRequests()`). No reply will follow.
-- `"interrupted"`: the reply was cut off, for example by a stalled or dropped provider stream, and handed to [chat recovery](/agents/harnesses/think/recovery/). Nobody stopped it, and the reply may still arrive, because recovery continues or retries the turn on its own. Do not treat it as a user cancel.
+Think's `saveMessages()` and `continueLastTurn()` wait through [chat recovery](/agents/harnesses/think/recovery/). A turn cut off by a stalled or dropped stream resolves when recovery finishes: `completed`, or `error` if recovery gives up. It does not resolve `aborted`.
 
 Pass `options.signal` to cancel a programmatic turn from the Durable Object that starts it. `AbortSignal` cannot cross Durable Object RPC boundaries, and the signal is not persisted across hibernation.
 
@@ -275,7 +274,7 @@ protected async continueLastTurn(
 ): Promise<SaveMessagesResult>
 ```
 
-Returns `status: "skipped"` with `reason: "nothing-to-continue"` if the last message is not an assistant message, and with `reason: "awaiting-client"` if the reply still waits on a client for a tool result or an approval. In that case nothing changes, and the client's answer starts the continuation. The optional `body` parameter overrides the stored body for this continuation. Pass `options.signal` to cancel the continuation while it is running.
+Returns `status: "skipped"` with `reason: "nothing-to-continue"` if the last message is not an assistant message, and with `reason: "awaiting-client"` if the reply still waits on a client for a tool result or an approval. With `awaiting-client`, nothing changes, and the client's answer starts the continuation. The optional `body` parameter overrides the stored body for this continuation. Pass `options.signal` to cancel the continuation while it is running.
 
 ## abortRequest and abortAllRequests
 
