@@ -253,7 +253,7 @@ function handleZarazConsentAPIReady() {
   const country = rawCountry.trim().toUpperCase()
   const isEUCountry = euFlag === "1"
   const isAdditionalCountry = ["IS", "LI", "NO", "GB", "CH"].includes(country)
-  const isKnownEUFlag = euFlag === "0" || euFlag === "1"
+  const isKnownEUFlag = ["1", "0", "false", ""].includes(euFlag)
   const isUnknownLocation =
     !isKnownEUFlag ||
     !/^[A-Z]{2}$/.test(country) ||
