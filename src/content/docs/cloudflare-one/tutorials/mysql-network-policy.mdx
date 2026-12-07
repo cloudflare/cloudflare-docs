@@ -49,7 +49,7 @@ The application and (optional) DNS server are now connected to Cloudflare.
 <Tabs syncKey="dashPlusAPI">
 <TabItem label="Dashboard">
 
-1. Go to **Traffic controls** > **Network policies**.
+1. Go to **Traffic controls** > **Firewall policies** > **Network**.
 2. Add a [network policy](/cloudflare-one/traffic-controls/network-policies/) that targets the private IP address and the port of the MySQL database (port 3306 by default). The following example allows access to the database to the users that enrolled into the Cloudflare One Client using an `@example.com` email address. The network policies can also take into consideration [device posture checks](/cloudflare-one/reusable-components/posture-checks/).
 
 | Selector         | Operator      | Value           | Logic | Action |
