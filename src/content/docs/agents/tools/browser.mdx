@@ -479,6 +479,8 @@ A persistent browser's recording spans every turn and every scope that shares th
 
 ## Your own code on the browser
 
+Your application can use the same browser as the model. It can listen to CDP events, and it can run its own code on each tab the model works in. To use the APIs in this section, make sure you have [Agents SDK v0.35.0](https://github.com/cloudflare/agents/releases/tag/agents%400.35.0) or later installed.
+
 ### Listen for CDP events
 
 From your application (not the model), call `await this.browser.connect({ scope })` to resolve the browser and open a raw CDP connection to it. It returns an object whose `cdp` property is a `CdpConnection`. `scope` works the same way as in `browser.session()`. Omit it for the default scope. Closing the connection with `cdp.disconnect()` does not close the browser.
@@ -526,7 +528,7 @@ try {
 
 </TypeScriptExample>
 
-Commands and events are typed from the [`devtools-protocol`](https://www.npmjs.com/package/devtools-protocol) package. `send()` checks a command's parameters, requires the ones the protocol requires, and resolves with its typed result. Any other command name takes any object and resolves with `unknown`. Because `send()` is now typed, TypeScript reports a missing required parameter or a misspelled field on protocol commands that it accepted before. A handler for `Page.frameNavigated` receives that event's typed `params`, and so do `waitFor()` and its `predicate`. Any other event name, such as Browser Run's `Cloudflare.handoffComplete`, also works, with untyped `params`. A `CdpEventHandler` with no type argument handles any event.
+Commands and events are typed from the [`devtools-protocol`](https://www.npmjs.com/package/devtools-protocol) package. `send()` checks a command's parameters, requires the ones the protocol requires, and resolves with its typed result. Any other command name takes any object and resolves with `unknown`. Since Agents SDK v0.35.0, TypeScript reports a missing required parameter or a misspelled field on protocol commands that earlier versions accepted. A handler for `Page.frameNavigated` receives that event's typed `params`, and so do `waitFor()` and its `predicate`. Any other event name, such as Browser Run's `Cloudflare.handoffComplete`, also works, with untyped `params`. A `CdpEventHandler` with no type argument handles any event, so one handler can listen for several.
 
 Without `sessionId`, a listener hears the event from every CDP session on the connection and from the browser itself. Pass `sessionId: null` to hear browser-level events only. Browser Run sends `Cloudflare.handoffComplete` once at the browser level and once per attached session, so listen for it with `sessionId: null` to hear it once.
 
@@ -534,7 +536,7 @@ Handlers run synchronously as each event arrives, so code awaiting a command's r
 
 ### The host connection
 
-Each browser session (every `browserTool` call and every `browser.session()`) opens a second CDP connection beside the model's, for the host. Model code cannot see, address, or detach it. A raw `browser.connect()` connection does not open one.
+Each browser session (every `browserTool` call and every `browser.session()`) opens a second CDP connection beside the model's, for the host (your application). Model code cannot see, address, or detach it. A raw `browser.connect()` connection does not open one.
 
 The host connection follows the tabs the session works in (page targets only): the scope's tab when the session starts, and each tab the model attaches to. The model's first command to each tab waits for the host connection to be ready there, for at most about 250 ms, so it hears the first navigation. Later commands do not wait.
 
@@ -544,7 +546,7 @@ Opening the host connection costs about one round trip per session. If it cannot
 
 An unanswered `alert()`, `confirm()`, or `prompt()` blocks every later command in its tab, so the SDK answers JavaScript dialogs on the host connection as soon as they open. This behavior is always on, with no option to turn it off.
 
-The SDK accepts `alert` and `beforeunload`, and dismisses `confirm` and `prompt`, so the host never says yes for the model. The model receives a notice for each dialog saying what was asked and how it was answered. To answer yes, model code overrides the dialog in the page before the step that opens it, for example with `window.confirm = () => true` or `window.prompt = () => "answer"`.
+The SDK accepts `alert` and `beforeunload`, and dismisses `confirm` and `prompt`, so the host never says yes for the model. The model receives a notice for each dialog, up to five, saying what was asked and how it was answered, and then a count of the rest. To answer yes, model code overrides the dialog in the page before the step that opens it, for example with `window.confirm = () => true` or `window.prompt = () => "answer"`.
 
 A dialog that opened before the host could answer it cannot be answered later and leaves its tab blocked. The model is told to reload or navigate that tab when a command to it times out, and again when the session closes if the tab still does not respond.
 
@@ -559,12 +561,14 @@ import { DurableObject } from "cloudflare:workers";
 import { Browser, browserRun } from "agents/browser";
 
 export class BrowserAssistant extends DurableObject<Env> {
+	// Harness and lifecycle as in the Pi Durable example.
+
 	browser = new Browser({
 		provider: browserRun(this.env.BROWSER),
 		hostObserver: async (tab) => {
 			let failed = 0;
 			tab.on("Network.loadingFailed", ({ params }) => {
-				// Chrome also reports requests the page cancelled, by navigating away, say.
+				// Chrome also reports requests the page canceled, for example by navigating away.
 				if (!params.canceled) failed++;
 			});
 			tab.on("Page.frameNavigated", ({ params }) => {
@@ -595,8 +599,8 @@ export class BrowserAssistant extends DurableObject<Env> {
 - The model's first command to the tab waits for the SDK's setup and your hook's promise together, for at most about 250 ms. After that the model goes ahead, your hook keeps running, and a warning is logged.
 - A hook or cleanup that throws or rejects is logged and never fails the run. A `tab.waitFor()` still pending when the session closes rejects if your hook awaits it, and one that nothing awaits is not an unhandled rejection.
 - When the session closes, the SDK finishes its own work, runs the cleanups with the connection still open for at most about one second in all, then closes the connection and collects the notices. A cleanup returned after that second is not run. Listeners end with the connection.
-- `tab.notify(sentence)` adds a sentence to the notices the model gets when the session closes (`report.notices` from `session.close()`, and the tool's `notice`), after the SDK's own. A session keeps up to 10, each cut to 500 characters. The model reads them as the host speaking, so quote any text the page controls. Anything else the hook learns, it writes to your agent's storage, state, or logs itself.
-- The SDK answers each dialog before your hook hears it. Your hook can listen to `Page.javascriptDialogOpening`, but must not answer dialogs because `Page.handleJavaScriptDialog` then fails with `"No dialog is showing"`. Do not send `Page.disable` on the tab either, because dialog answering uses the same CDP session.
+- `tab.notify(sentence)` adds a sentence to the notices the model gets when the session closes (`report.notices` from `session.close()`, and the tool's `notice`), after the SDK's own. A session keeps up to 10, each cut to 500 characters. The model reads them as the host speaking, so quote any text the page controls. To keep anything else the hook learns, write it to your agent's storage, state, or logs from the hook.
+- The SDK answers each dialog before your hook hears it. Your hook can listen to `Page.javascriptDialogOpening`, but must not answer dialogs. The SDK has already answered, so `Page.handleJavaScriptDialog` fails with `"No dialog is showing"`. Do not send `Page.disable` on the tab either, because dialog answering uses the same CDP session.
 - The hook runs in every session, on every tab the model uses. A hook that enables Network makes your Durable Object parse an event for every request. A hook that changes what the page does can break it: `Fetch.enable` without answering each `Fetch.requestPaused` hangs every request in the tab.
 
 :::caution
@@ -631,7 +635,7 @@ The browser API also follows these rules:
 The model cannot send these commands:
 
 - `Browser.close`, `Browser.crash`, and `Browser.crashGpuProcess`, because your application owns the browser. To close a tab, the model sends `Target.closeTarget`.
-- `Cloudflare.getLiveView` and `Cloudflare.handoff`.
+- `Cloudflare.getLiveView` and `Cloudflare.handoff`, because your application owns the browser's Live View links.
 - `Target.sendMessageToTarget` and `Target.exposeDevToolsProtocol`, which could otherwise send the other refused commands.
 - `Fetch.enable` and `Network.setRequestInterception`. Model code never receives the events it would have to answer, so every request it intercepted would hang the tab. To block URLs, the model sends `Network.setBlockedURLs`. To add request headers, it sends `Network.setExtraHTTPHeaders`.
 
