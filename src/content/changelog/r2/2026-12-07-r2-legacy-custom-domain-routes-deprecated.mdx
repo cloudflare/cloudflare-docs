@@ -1,0 +1,29 @@
+---
+title: Legacy R2 custom domain API routes deprecated
+description: "The legacy R2 /custom_domains API routes are deprecated and will be removed on June 30, 2027. Migrate to the /domains/custom routes."
+date: 2026-12-07
+---
+
+import { APIRequest } from "~/components";
+
+The legacy R2 custom domain API routes under `/accounts/{account_id}/r2/buckets/{bucket_name}/custom_domains` are deprecated and will stop working on June 30, 2027. The [R2 custom domains API](/api/resources/r2/subresources/buckets/subresources/domains/subresources/custom/) under `/domains/custom` replaces them. It also returns whether each domain is enabled and lets you set TLS options.
+
+## What you need to do
+
+Update the URL path from `/custom_domains` to `/domains/custom` for listing, attaching, and removing custom domains.
+
+The legacy attach route never enabled the domain. The replacement enables it unless you set `enabled`, so send `enabled: false` to keep the previous behavior:
+
+<APIRequest
+	path="/accounts/{account_id}/r2/buckets/{bucket_name}/domains/custom"
+	method="POST"
+	json={{
+		domain: "assets.example.com",
+		zoneId: "$ZONE_ID",
+		enabled: false,
+	}}
+/>
+
+Responses from the legacy routes now include a `Deprecation` header and a `Link` header that points to the replacement endpoint.
+
+For the full list of affected endpoints, refer to [API deprecations](/fundamentals/api/reference/deprecations/). To set up a custom domain for a bucket, refer to [Public buckets](/r2/buckets/public-buckets/#custom-domains).
