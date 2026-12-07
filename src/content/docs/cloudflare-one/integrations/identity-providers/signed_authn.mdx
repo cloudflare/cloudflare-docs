@@ -69,7 +69,10 @@ Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth 
 
 </TabItem>
 </Tabs>
-5. Go to this URL to find the certificate:
+
+Then configure your IdP to verify the signed requests:
+
+1. Go to this URL to find the certificate:
 
    ```txt
    https://<your-team-name>.cloudflareaccess.com/cdn-cgi/access/public-cert
@@ -88,4 +91,4 @@ Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth 
    - **Certificate subject distinguished name**
    - **Public certificate**
 
-6. Configure your IdP to verify SAML authentication request signatures using the public certificate from the previous step. The exact configuration depends on your IdP.
+2. Configure your IdP to verify SAML authentication request signatures using the public certificate from the previous step. The exact configuration depends on your IdP.
