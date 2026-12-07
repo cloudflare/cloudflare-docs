@@ -387,7 +387,7 @@ Override `formatDetachedMilestone(run, milestone)` to customize the wording, or 
 
 ### Resetting no-progress budget for detached runs
 
-Once a detached child has reported at least one signal, the reconcile backbone gives up if the run then goes silent for `detachedNoProgressBudgetMs` (default 1 hour; per-run override via `detached: { noProgressBudgetMs }`). This surfaces as `status: "interrupted"`, `reason: "no-progress"`. A child that never reports is bounded only by the absolute `detachedMaxBudgetMs` ceiling — a run is never given up on merely for being slow. Set `noProgressBudgetMs` to `0` or `Infinity` to disable the resetting window for a run.
+The parent gives up on a detached run that goes silent for `detachedNoProgressBudgetMs` (default 1 hour; override per run with `detached: { noProgressBudgetMs }`). Silence is counted from the child's latest progress report or milestone, or from the start of the run if the child has not reported yet, so a child that never reports is given up on after that window too. The run then ends with `status: "interrupted"`, `reason: "no-progress"`, and the parent cancels the child. A child that keeps reporting is bounded only by the absolute `detachedMaxBudgetMs` ceiling, so a run is never given up on merely for being slow. Set `noProgressBudgetMs` to `0` or `Infinity` to turn off the resetting window for that run.
 
 ## Render child timelines in React
 
