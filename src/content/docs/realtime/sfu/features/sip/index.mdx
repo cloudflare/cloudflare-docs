@@ -333,15 +333,9 @@ For signature verification details, Node.js verification code, retry rules, and 
 
 To keep latency low, configure your SIP provider to send SIP signaling and RTP media from a region close to your callers when your provider supports regional routing.
 
-## Limitations
-
-- Cloudflare accepts incoming calls only and does not place outbound calls.
-- Keypad presses, called Dual-Tone Multi-Frequency (DTMF), and call transfers (`REFER`) return SIP `405`.
-- Audio uses G.711 only and travels unencrypted without Secure Real-time Transport Protocol (SRTP). Signaling uses Transport Layer Security (TLS) over TCP only.
-- Active calls end when Cloudflare releases a new version of the SFU.
-
 ## Next steps
 
+- Review quotas, timeouts, and protocol constraints in [SIP dial-in limits](/realtime/sfu/platform/limits/#sip-dial-in).
 - Implement signature verification and retry handling in [Receive SIP webhooks](/realtime/sfu/features/sip/webhooks/).
 - Connect a Twilio voice number with [Route a Twilio number to Cloudflare](/realtime/sfu/features/sip/twilio/).
 - Manage credentials, reject calls, update the audio mix, or end calls with the [SIP API reference](/realtime/sfu/features/sip/api/).

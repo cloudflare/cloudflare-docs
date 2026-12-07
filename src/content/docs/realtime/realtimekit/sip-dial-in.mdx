@@ -236,12 +236,7 @@ Use this table to diagnose common dial-in problems:
 | The call ends after other people leave                | RealtimeKit ends the call if nobody else is in the meeting for 60 seconds. Other phone callers, recorders, livestreamers, and people in the waiting room do not count as another participant.                                                                                                                                                                             |
 | The provider repeatedly receives SIP `401`            | Have your backend send a `GET` request for the meeting to read the current `data.sip` credentials, then update your provider. Confirm the phone number points to this meeting's full `sip_uri`.                                                                                                                                                                           |
 
-## Limitations
-
-- Cloudflare accepts incoming calls only and does not place outbound calls.
-- Keypad presses, called Dual-Tone Multi-Frequency (DTMF), and call transfers (`REFER`) return SIP `405`.
-- Audio uses G.711 only and travels unencrypted without Secure Real-time Transport Protocol (SRTP). Signaling uses Transport Layer Security (TLS) over TCP only.
-- Active calls end when Cloudflare releases a new version of the SFU.
+For SIP protocol, codec, and deployment limits, refer to [SIP dial-in limits](/realtime/sfu/platform/limits/#sip-dial-in).
 
 ## Turn off dial-in
 

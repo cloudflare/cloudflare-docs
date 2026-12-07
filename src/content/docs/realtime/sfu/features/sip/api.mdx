@@ -421,4 +421,4 @@ SIP API errors return JSON with `errorCode` and `errorDescription`:
 | `503`       | `backend_error`, `outcome_unknown` | The operation outcome is uncertain. Read the call or config state before retrying (or reuse `requestId` on `/mix`). |
 | `504`       | `outcome_unknown`                  | A configuration request timed out and might have succeeded. Call `GET /configs` before retrying.                    |
 
-For protocol and deployment limits, refer to [SIP limitations](/realtime/sfu/features/sip/#limitations).
+For SIP quotas, timeouts, and protocol limits, refer to [SIP dial-in limits](/realtime/sfu/platform/limits/#sip-dial-in).
