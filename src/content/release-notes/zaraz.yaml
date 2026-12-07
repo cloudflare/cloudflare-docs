@@ -3,7 +3,7 @@ link: "/zaraz/changelog/"
 productName: Zaraz
 productLink: "/zaraz/"
 entries:
-  - publish_date: "2026-11-25"
+  - publish_date: "2026-12-09"
     description: |
       * **Cloudflare RUM**: You can now add Cloudflare Real User Monitoring (RUM) from the Zaraz tool catalog.
   - publish_date: "2025-02-11"
