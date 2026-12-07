@@ -31,7 +31,7 @@ Wrangler was built for Workers and a subset of developer platform resources. `cf
 
 ### Built on Vite and Rolldown
 
-`cf` integrates with the [Cloudflare Vite plugin](/workers/vite-plugin/) powered by Vite and Rolldown. New projects and supported frameworks get fast builds, hot module replacement (HMR), and full Vite ecosystem compatibility out of the box. For existing plain Worker projects that do not use Vite yet, `cf` continues to support Wrangler's bundler so you can migrate without changing your build pipeline.
+`cf` integrates with the [Cloudflare Vite plugin](/workers/vite-plugin/) powered by Vite and Rolldown. New projects and supported frameworks get fast builds, hot module replacement (HMR), and full Vite ecosystem compatibility by default. For existing plain Worker projects that do not use Vite yet, `cf` continues to support Wrangler's bundler so you can migrate without changing your build pipeline.
 
 ### Typed, programmatic configuration with `cloudflare.config.ts`
 
@@ -53,11 +53,11 @@ export default defineConfig(({ mode, isPreview }) => {
 			name: isStaging ? "api-staging" : "api",
 			entrypoint,
 			compatibilityDate: "2026-12-08",
-			bindings: {
+			env: {
 				DB: bindings.d1({
 					id: isStaging ? "<STAGING_DB_ID>" : "<PROD_DB_ID>",
 				}),
-				LOG_LEVEL: isPreview ? "debug" : "info",
+				LOG_LEVEL: bindings.text(isPreview ? "debug" : "info"),
 			},
 		},
 	};
