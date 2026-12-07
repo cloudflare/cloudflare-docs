@@ -79,7 +79,7 @@ To retrieve the API URL, determine your Tanium Gateway root endpoint:
 Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Zero Trust Write** permission.
 
 <Steps>
-1. Save the Tanium **Client Secret** to a file named `client-secret.txt` so the value does not appear in your shell history. Then add the service provider with [`cf zero-trust devices posture integrations create`](/cloudflare-one/team-and-resources/devices/cli-commands/#cf-zero-trust-devices-posture-integrations-create):
+1. Save the Tanium **Client Secret** to a file named `client-secret.txt` so the value does not appear in your shell history. `cf` sends the file contents exactly, so make sure the file does not end with a newline. Then add the service provider with [`cf zero-trust devices posture integrations create`](/cloudflare-one/team-and-resources/devices/cli-commands/#cf-zero-trust-devices-posture-integrations-create):
 
    ```sh
    cf zero-trust devices posture integrations create \
