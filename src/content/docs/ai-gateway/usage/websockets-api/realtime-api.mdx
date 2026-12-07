@@ -39,25 +39,39 @@ Provider specific API Keys can also be alternatively configured on AI Gateway us
 import WebSocket from "ws";
 
 const url =
-	"wss://gateway.ai.cloudflare.com/v1/<account_id>/<gateway>/openai?model=gpt-4o-realtime-preview-2024-12-17";
-const ws = new WebSocket(url, {
+	"wss://gateway.ai.cloudflare.com/v1/<account_id>/<gateway>/openai?model=gpt-realtime-2.1";
+const ws = new WebSocket(url, ["realtime"], {
 	headers: {
-		"cf-aig-authorization": process.env.CLOUDFLARE_API_KEY,
+		"cf-aig-authorization": "Bearer " + process.env.CLOUDFLARE_API_TOKEN,
 		Authorization: "Bearer " + process.env.OPENAI_API_KEY,
-		"OpenAI-Beta": "realtime=v1",
 	},
 });
 
-ws.on("open", () => console.log("Connected to server."));
-ws.on("message", (message) => console.log(JSON.parse(message.toString())));
-
-ws.send(
-	JSON.stringify({
-		type: "response.create",
-		response: { modalities: ["text"], instructions: "Tell me a joke" },
-	}),
-);
+ws.on("message", (message) => {
+	const event = JSON.parse(message.toString());
+	if (event.type === "session.created") {
+		ws.send(
+			JSON.stringify({
+				type: "response.create",
+				response: {
+					output_modalities: ["text"],
+					instructions: "Tell me a joke",
+				},
+			}),
+		);
+	}
+	if (event.type === "response.output_text.delta") {
+		process.stdout.write(event.delta);
+	}
+	if (event.type === "response.done") {
+		ws.close();
+	}
+});
 ```
+
+:::note
+Include the `realtime` subprotocol when you connect, and wait for the `session.created` event before you send messages. AI Gateway opens the connection to OpenAI after your connection opens, so messages sent earlier fail.
+:::
 
 ### OpenAI Responses API
 
