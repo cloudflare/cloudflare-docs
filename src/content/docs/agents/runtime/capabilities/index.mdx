@@ -119,12 +119,12 @@ Pass what a capability needs, such as callbacks or another capability, to its co
 
 These capabilities ship with the `agents` package and are stable:
 
-| Capability                                                             | Import              | What it does                                                            |
-| ---------------------------------------------------------------------- | ------------------- | ----------------------------------------------------------------------- |
-| [`WebSockets`](/agents/runtime/capabilities/websockets/)               | `agents/websockets` | Accepts WebSocket connections from `useAgent` and other clients         |
-| [`State`](/agents/runtime/capabilities/state/)                         | `agents/state`      | Stores one validated value and syncs it to clients through `WebSockets` |
-| [`Scheduler`](/agents/runtime/capabilities/scheduler/)                 | `agents/schedules`  | Runs callbacks after a delay, at a date, on a cron, or on an interval   |
-| [`MCPClientManager`](/agents/runtime/capabilities/mcp-client-manager/) | `agents/mcp/client` | Connects to MCP servers and keeps the connections across restarts       |
+| Capability                                                             | Import              | What it does                                                                                  |
+| ---------------------------------------------------------------------- | ------------------- | --------------------------------------------------------------------------------------------- |
+| [`WebSockets`](/agents/runtime/capabilities/websockets/)               | `agents/websockets` | Accepts WebSocket connections from `useAgent` and other clients                               |
+| [`State`](/agents/runtime/capabilities/state/)                         | `agents/state`      | Stores one validated value and syncs it to clients through `WebSockets`                       |
+| [`Scheduler`](/agents/runtime/capabilities/scheduler/)                 | `agents/schedules`  | Runs callbacks after a delay, at a date, on a cron, or on an interval                         |
+| [`MCPClientManager`](/agents/runtime/capabilities/mcp-client-manager/) | `agents/mcp/client` | Connects to MCP servers and keeps the connections across restarts                             |
 
 These capabilities are experimental. Their APIs may change between releases:
 

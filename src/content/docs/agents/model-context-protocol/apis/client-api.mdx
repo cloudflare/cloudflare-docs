@@ -183,7 +183,7 @@ The client checks MCP server URLs before connecting to prevent Server-Side Reque
 
 - URLs that are not `http` or `https`, or that carry a username or password
 - Private and reserved IPv4 ranges: `0.0.0.0/8`, `10.0.0.0/8`, `100.64.0.0/10` (carrier-grade NAT), `169.254.0.0/16` (link-local, including cloud metadata), `172.16.0.0/12`, `192.0.0.0/24`, `192.168.0.0/16`, `198.18.0.0/15`, and `224.0.0.0/3` (multicast and reserved)
-- The same IPv4 ranges written as IPv6: IPv4-mapped, IPv4-compatible, NAT64 `64:ff9b::/96`, and 6to4 `2002::/16`
+- The same IPv4 ranges written as IPv6: IPv4-mapped, NAT64 `64:ff9b::/96`, and 6to4 `2002::/16`. IPv4-compatible addresses (`::/96`) are all refused.
 - IPv6 unspecified (`::`), unique-local (`fc00::/7`), link-local (`fe80::/10`), site-local (`fec0::/10`), and multicast (`ff00::/8`)
 - Names ending in `.internal`
 

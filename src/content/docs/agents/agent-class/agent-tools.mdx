@@ -155,7 +155,7 @@ export class Extractor extends Think<Env> {
 
 ### Use Valibot or another schema library
 
-`agentTool()` accepts the AI SDK's flexible schema format for `inputSchema`. For Valibot, wrap the schema with `valibotSchema()` from `@ai-sdk/valibot` so the AI SDK receives both runtime validation and the JSON Schema the model needs. Use `@ai-sdk/valibot` v2 with AI SDK 6 and v3 with AI SDK 7; both require the `valibot` and `@valibot/to-json-schema` peer dependencies:
+`agentTool()` accepts the AI SDK's flexible schema format for `inputSchema`. For Valibot, wrap the schema with `valibotSchema()` from `@ai-sdk/valibot` so the AI SDK receives both runtime validation and the JSON Schema the model needs. Use `@ai-sdk/valibot` v2 with AI SDK 6 and v3 with AI SDK 7. Both require the `valibot` and `@valibot/to-json-schema` peer dependencies:
 
 <TypeScriptExample>
 
@@ -450,7 +450,7 @@ Override `formatDetachedMilestone(run, milestone)` to customize the wording, or 
 
 ### Resetting no-progress budget for detached runs
 
-The parent gives up on a detached run that goes silent for `detachedNoProgressBudgetMs` (default 1 hour; override per run with `detached: { noProgressBudgetMs }`). Silence is counted from the child's latest progress report or milestone, or from the start of the run if the child has not reported yet, so a child that never reports is given up on after that window too. The run then ends with `status: "interrupted"`, `reason: "no-progress"`, and the parent cancels the child. A child that keeps reporting is bounded only by the absolute `detachedMaxBudgetMs` ceiling, so a run is never given up on merely for being slow. Set `noProgressBudgetMs` to `0` or `Infinity` to turn off the resetting window for that run.
+The parent gives up on a detached run that goes silent for `detachedNoProgressBudgetMs` (default 1 hour). Override it per run with `detached: { noProgressBudgetMs }`. Silence is counted from the child's latest progress report or milestone, or from the start of the run if the child has not reported yet, so a child that never reports is given up on after that window too. The run then ends with `status: "interrupted"`, `reason: "no-progress"`, and the parent cancels the child. A child that keeps reporting is bounded only by the absolute `detachedMaxBudgetMs` ceiling, so a run is never given up on merely for being slow. Set `noProgressBudgetMs` to `0` or `Infinity` to turn off the resetting window for that run.
 
 ### Deliver only progress and the final result
 
@@ -502,7 +502,7 @@ for (const message of messages) {
 
 Imperative runs without a parent tool call are available as `agentTools.unboundRuns`.
 
-When a page connects, the parent sends each run again (that it started, the chunks its child stored, and how it ended), after the connection is open. For runs that are over, one connect receives at most 10,000 stored chunks in all, newest run first. A run whose chunks do not fit is shown with its status and summary, without streamed text and milestones; refer to [Drill in and gate access](/agents/agent-class/agent-tools/#drill-in-and-gate-access) to view the child's conversation. After three runs that did not fit, older runs are shown the same way. Nothing is deleted: you can read those chunks with `getAgentToolChunks()` on the child. That method returns one page per call, at most 16 MiB of chunk bodies and always at least one chunk. Pass the `sequence` of the last chunk as `afterSequence`, and repeat until a call returns no chunks. A run that is still running is always sent in full.
+When a page connects, the parent sends it each run again: that the run started, the chunks its child stored, and how the run ended. This happens after the connection is open. For runs that are over, one connect receives at most 10,000 stored chunks in all, newest run first. A run whose chunks do not fit is shown with its status and summary, without streamed text and milestones. To view the child's conversation, refer to [Drill in and gate access](/agents/agent-class/agent-tools/#drill-in-and-gate-access). After three runs that did not fit, older runs are shown the same way. Nothing is deleted: you can read those chunks with `getAgentToolChunks()` on the child. That method returns one page per call, at most 16 MiB of chunk bodies and always at least one chunk. Pass the `sequence` of the last chunk as `afterSequence`, and repeat until a call returns no chunks. A run that is still running is always sent in full.
 
 ## Drill in and gate access
 
