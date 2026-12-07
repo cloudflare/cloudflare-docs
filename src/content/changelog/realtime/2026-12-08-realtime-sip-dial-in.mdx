@@ -1,120 +1,24 @@
 ---
 title: You can now call into Cloudflare's network with native SIP support
-description: Connect incoming phone calls directly to Realtime SFU and RealtimeKit meetings over Cloudflare's global Anycast network using native SIP dial-in (beta).
+description: Connect incoming phone calls directly to Realtime SFU and RealtimeKit meetings over Cloudflare's global network using native SIP dial-in (beta).
 products:
   - realtime
 date: 2026-12-08
 publish_future_dated_entry: true
 ---
 
-import {
-	APIRequest,
-	PackageManagers,
-	Steps,
-	TabItem,
-	Tabs,
-} from "~/components";
+You can now connect incoming phone calls directly to Cloudflare's global network with native Session Initiation Protocol (SIP) dial-in in beta on [Cloudflare Realtime](/realtime/). Connect a phone number from a SIP provider such as Twilio, and Cloudflare handles SIP signaling over [Anycast](https://www.cloudflare.com/learning/cdn/glossary/anycast-network/), audio mixing, and WebRTC delivery without a separate SIP gateway.
 
-You can now connect incoming phone calls directly to Cloudflare's global network with native Session Initiation Protocol (SIP) dial-in in beta on [Cloudflare Realtime](/realtime/).
+SIP dial-in works across both Realtime products:
 
-If you build voice apps, AI voice agents, customer support lines, or browser and mobile meetings, phone callers can join live WebRTC audio without you running a separate SIP gateway or audio mixer. Your SIP provider supplies phone numbers and carrier routing, and Cloudflare handles SIP signaling, audio mixing, and WebRTC delivery.
+- [Realtime SFU](/realtime/sfu/) is a low-level WebRTC relay primitive for routing live audio, video, and DataChannels across Cloudflare's global network. Your backend creates dial-in addresses, receives signed call webhooks, decides when to answer, and picks up to 32 SFU audio tracks to mix back to the caller.
+- [RealtimeKit](/realtime/realtimekit/) provides high-level SDKs and UI components for embedding audio and video into web and mobile apps. Set `enable_sip: true` on a meeting with the [Cloudflare CLI](/cf/) or REST API, and RealtimeKit answers calls and mixes meeting audio automatically.
 
-Native SIP dial-in is available in beta for both Cloudflare Realtime products:
-
-- [Realtime SFU](/realtime/sfu/) is a low-level WebRTC relay primitive that forwards live audio, video, and DataChannels across Cloudflare's global network. With SIP dial-in on Realtime SFU, your backend manages dial-in addresses and controls every call through signed HTTPS webhooks and HTTP endpoints under `https://rtc.live.cloudflare.com/v1/apps/<APP_ID>/sip`. Cloudflare publishes each caller as an SFU audio track and mixes up to 32 SFU audio tracks that your backend selects back to the phone.
-- [RealtimeKit](/realtime/realtimekit/) provides high-level SDKs and prebuilt UI components for embedding audio and video into web and mobile apps. Turn on `enable_sip: true` on a meeting with the [Cloudflare CLI](/cf/) or the [RealtimeKit REST API](/api/resources/realtime_kit/subresources/meetings/methods/post/), and RealtimeKit answers incoming calls automatically, joins the caller as an audio participant, and mixes meeting audio with no webhook backend to build.
+Previously, connecting phone calls to Cloudflare Realtime meant running your own SIP-to-WebRTC gateway and audio mixer. During beta, native SIP supports inbound dial-in calls over TLS signaling and plain G.711 RTP audio (`PCMA` or `PCMU`).
 
 ## Get started
 
-Choose RealtimeKit when you want meeting management and audio mixing handled for you, or choose Realtime SFU when your backend needs direct control over call admission and audio tracks.
-
-<Tabs>
-<TabItem label="RealtimeKit">
-
-You need a Cloudflare account, a [RealtimeKit app](/realtime/realtimekit/sip-dial-in/#create-a-realtimekit-app), and a voice provider with a voice-capable phone number.
-
-Create a meeting with dial-in turned on using the Cloudflare CLI:
-
-<PackageManagers
-	type="exec"
-	pkg="cf"
-	args='realtime kit meetings create <APP_ID> --title "Support room" --enable-sip'
-/>
-
-Or call the RealtimeKit REST API from your backend:
-
-<APIRequest
-	method="POST"
-	path="/accounts/{account_id}/realtime/kit/{app_id}/meetings"
-	json={{ title: "Support room", enable_sip: true }}
-	roles={false}
-/>
-
-The response returns `data.sip.sip_uri`, `data.sip.username`, and `data.sip.password`. Point your voice provider's phone number to `sip_uri` with those credentials, join the meeting from a browser or mobile client so a live session is active, and dial the number.
-
-</TabItem>
-<TabItem label="Realtime SFU">
-
-You need a Cloudflare account, an [SFU app](/realtime/sfu/features/sip/#create-an-sfu-app) (`APP_ID` and `APP_SECRET`), a public HTTPS webhook endpoint (`WEBHOOK_URL`), a 64-character hex signing secret (`SIP_SIGNING_SECRET`), and a SIP provider that supports digest authentication. Export those variables in a private terminal before running the commands below.
-
-<Steps>
-
-1. **Create a disabled SIP configuration.** Run this request from your backend or a private terminal because the response includes the SIP password:
-
-   ```sh
-   jq -n '{
-     name: "Support line",
-     enabled: false,
-     webhook: {
-       url: env.WEBHOOK_URL,
-       signingSecret: env.SIP_SIGNING_SECRET
-     }
-   }' | curl --fail-with-body --request POST \
-     "https://rtc.live.cloudflare.com/v1/apps/$APP_ID/sip/configs" \
-     --header "Authorization: Bearer $APP_SECRET" \
-     --header "Content-Type: application/json" \
-     --data-binary @-
-   ```
-
-2. **Deploy your webhook receiver and connect your provider.** Host a receiver at `WEBHOOK_URL` (a ready-to-deploy Cloudflare Worker example is in [Receive SIP calls](/realtime/sfu/features/sip/#answer-calls-in-a-worker)), point your SIP provider to the returned `sipUri` with `username` and `password`, and turn on the configuration with `PATCH /configs/<SIP_CONFIG_ID>`.
-
-3. **Accept incoming calls.** When Cloudflare sends a signed `sip.incoming_call` webhook with `callId`, accept the call from your backend and pass the SFU audio tracks the caller should hear:
-
-   ```sh
-   curl --fail-with-body --request POST \
-     "https://rtc.live.cloudflare.com/v1/apps/$APP_ID/sip/calls/$CALL_ID/accept" \
-     --header "Authorization: Bearer $APP_SECRET" \
-     --header "Content-Type: application/json" \
-     --data '{"initialMixConfig":{"inputs":[{"sessionId":"<PUBLISHER_SESSION_ID>","trackName":"<TRACK_NAME>"}]}}'
-   ```
-
-   Cloudflare answers the call and returns `callsIngress.sessionId` and `callsIngress.trackName` so WebRTC clients can subscribe to the caller's audio.
-
-</Steps>
-
-</TabItem>
-</Tabs>
-
-## What changed
-
-Previously, connecting telephone callers to Cloudflare Realtime required running your own SIP-to-WebRTC gateway and audio mixer (such as FreeSWITCH, Asterisk, or a custom media server) to terminate SIP, bridge RTP audio, and publish tracks into Realtime SFU. Terminating SIP natively inside Realtime SFU removes that extra media hop and lets your SIP provider dial one global hostname (`sip.rtc.live.cloudflare.com`).
-
-## Routing and beta constraints
-
-Cloudflare announces `sip.rtc.live.cloudflare.com` over [Anycast](https://www.cloudflare.com/learning/cdn/glossary/anycast-network/), so incoming SIP signaling lands at the Cloudflare data center closest to your SIP provider. The server that accepts the authenticated `INVITE` owns the call, allocates a unicast IPv4 address and UDP port for RTP audio, runs the caller's mixer, and routes media over Cloudflare's network to WebRTC participants anywhere.
-
-Current beta constraints:
-
-- Cloudflare accepts incoming dial-in calls only and does not place outbound calls.
-- Signaling requires TLS with SIP digest authentication, and audio uses plain G.711 RTP (PCMA or PCMU at 8 kHz) without SRTP.
-- Keypad tones (DTMF) and call transfers (`REFER`) return SIP `405`.
-- A caller's mix holds up to 32 audio tracks, and active calls end when Cloudflare releases a new version of the SFU.
-- On RealtimeKit, incoming calls require an active live meeting session (otherwise RealtimeKit returns SIP `480`) and end after 60 seconds if no non-phone participant remains in the meeting.
-
-## Learn more
-
-- [Receive SIP calls on Realtime SFU](/realtime/sfu/features/sip/): full setup guide, Cloudflare Worker webhook receiver, and Anycast SIP routing details
-- [Add phone dial-in to a RealtimeKit meeting](/realtime/realtimekit/sip-dial-in/): turn dial-in on or off, connect a voice provider, and troubleshoot calls
-- [Route a Twilio number to Cloudflare](/realtime/sfu/features/sip/twilio/): TwiML Bin setup and settings for other SIP providers
-- [SIP API reference](/realtime/sfu/features/sip/api/) and [Receive SIP webhooks](/realtime/sfu/features/sip/webhooks/): endpoints, schemas, signature verification, and secret rotation
-- [SIP dial-in limits](/realtime/sfu/platform/limits/#sip-dial-in): quotas, timeouts, and codec requirements
+- [Add phone dial-in to a RealtimeKit meeting](/realtime/realtimekit/sip-dial-in/): turn on `enable_sip` with the Cloudflare CLI or REST API and connect your voice provider.
+- [Receive SIP calls on Realtime SFU](/realtime/sfu/features/sip/): create a SIP configuration, deploy the Cloudflare Worker webhook example, and control calls from your backend.
+- [Route a Twilio number to Cloudflare](/realtime/sfu/features/sip/twilio/): configure a TwiML Bin or check requirements for another SIP provider.
+- [SIP API reference](/realtime/sfu/features/sip/api/) and [SIP dial-in limits](/realtime/sfu/platform/limits/#sip-dial-in): endpoints, webhooks, beta quotas, and codec constraints.
