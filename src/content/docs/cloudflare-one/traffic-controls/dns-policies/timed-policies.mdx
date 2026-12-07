@@ -53,11 +53,11 @@ cf zero-trust gateway rules create \
   --action allow \
   --filters dns \
   --traffic 'any(dns.content_category[*] in {99})' \
-  --expiration-expires-at "2026-12-31T17:00:00Z" \
+  --expiration-expires-at "<END_TIME>" \
   --expiration-duration 360
 ```
 
-- `--expiration-expires-at`: The **Exact end date**, as an ISO 8601 timestamp in UTC. `cf` requires this flag whenever you set an expiration.
+- `--expiration-expires-at`: The **Exact end date**, as an ISO 8601 timestamp in UTC (for example, `2027-06-30T17:00:00Z`). `cf` requires this flag whenever you set an expiration.
 - `--expiration-duration`: (Optional) The **Duration** in minutes. Gateway uses this value when you reset the policy's duration.
 
 To add an expiration to an existing policy, use `cf zero-trust gateway rules update` with the same flags. `rules update` replaces the whole policy, so also pass the policy's current settings.
