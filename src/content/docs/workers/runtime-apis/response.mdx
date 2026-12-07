@@ -81,45 +81,41 @@ Valid options for the `options` object include:
 
 ## Methods
 
+### Static methods
+
+Call these methods directly on the `Response` constructor rather than on a `Response` instance:
+
+* `Response.json(data, init?)` : `Response`
+
+  * Creates a new `Response` with a JSON-serialized payload (`data`) and a `Content-Type: application/json` header unless overridden in the optional `init` object.
+
+* `Response.redirect(url, status?)` : `Response`
+
+  * Creates a new redirect `Response` pointing to `url` with an optional redirect `status` code (defaults to `302`).
+
 ### Instance methods
 
+Call these methods on an instance of `Response`. `Response` also implements the [`Body`](https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API/Using_Fetch#body) mixin of the [Fetch API](https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API), which provides the asynchronous body-reading methods:
 
+* `clone()` : `Response`
 
-* `clone()` : Response
+  * Creates a clone of the `Response` object.
 
-  * Creates a clone of a [`Response`](#response) object.
+* `arrayBuffer()` : `Promise<ArrayBuffer>`
 
-* `json()` : Response
+  * Reads the `Response` stream to completion and returns a promise that resolves with an [`ArrayBuffer`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/ArrayBuffer).
 
-  * Creates a new response with a JSON-serialized payload.
+* `formData()` : `Promise<FormData>`
 
-* `redirect()` : Response
+  * Reads the `Response` stream to completion and returns a promise that resolves with a [`FormData`](https://developer.mozilla.org/en-US/docs/Web/API/FormData) object.
 
-  * Creates a new response with a different URL.
+* `json()` : `Promise<unknown>`
 
+  * Reads the `Response` stream to completion and returns a promise that resolves with the result of parsing the body text as [JSON](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/JSON). Unlike the static `Response.json()` method, this instance method parses an existing response body and does not construct a new `Response`.
 
+* `text()` : `Promise<string>`
 
-### Additional instance methods
-
-`Response` implements the [`Body`](https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API/Using_Fetch#body) mixin of the [Fetch API](https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API), and therefore `Response` instances additionally have the following methods available:
-
-
-
-* <code>arrayBuffer()</code> : Promise\<ArrayBuffer>
-
-  * Takes a [`Response`](#response) stream, reads it to completion, and returns a promise that resolves with an [`ArrayBuffer`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/ArrayBuffer).
-
-* <code>formData()</code> : Promise\<FormData>
-
-  * Takes a [`Response`](#response) stream, reads it to completion, and returns a promise that resolves with a [`FormData`](https://developer.mozilla.org/en-US/docs/Web/API/FormData) object.
-
-* <code>json()</code> : Promise\<JSON>
-
-  * Takes a [`Response`](#response) stream, reads it to completion, and returns a promise that resolves with the result of parsing the body text as [`JSON`](https://developer.mozilla.org/en-US/docs/Web/).
-
-* <code>text()</code> : Promise\<USVString>
-
-  * Takes a [`Response`](#response) stream, reads it to completion, and returns a promise that resolves with a [`USVString`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String) (text).
+  * Reads the `Response` stream to completion and returns a promise that resolves with a [`USVString`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String) (text).
 
 
 
