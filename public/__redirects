@@ -3120,6 +3120,7 @@
 /workers/tutorials/postgres/ /hyperdrive/examples/connect-to-postgres/ 301
 /workers/tutorials/mysql/ /hyperdrive/examples/connect-to-mysql/ 301
 /workers/tutorials/using-prisma-postgres-with-workers/ /workers/databases/third-party-integrations/prisma-postgres/ 301
+/flagship/reference/wrangler-commands/ /flagship/reference/cli-commands/ 301
 
 # ============================================================================
 # DYNAMIC REDIRECTS
