@@ -30,7 +30,7 @@ chooses credentials, accounts, and zones.
 
 Install `cf` globally so the command is available in every directory:
 
-<PackageManagers type="add" pkg="cf" global />
+<PackageManagers type="add" pkg="cf" global managers={["npm", "yarn", "pnpm"]} />
 
 The package installs two commands that run the same CLI: `cf` and
 `cloudflare`. Use `cloudflare` if another tool named `cf` is already on your
@@ -54,7 +54,7 @@ to the latest release. Pass a release tag or exact version (such as
 the package manager command without running it. You can also update a global
 installation directly with your package manager:
 
-<PackageManagers type="add" pkg="cf@latest" global />
+<PackageManagers type="add" pkg="cf@latest" global managers={["npm", "yarn", "pnpm"]} />
 
 A project can also add `cf` as a development dependency. Inside that project,
 the global `cf` command runs the version installed in the project, so

@@ -43,7 +43,7 @@ Mandatory mappings (do not use bare fences for these):
 
 - Workers JS/TS → `TypeScriptExample` (type-only snippets → plain `ts` fence)
 - Wrangler config → `WranglerConfig` (TOML or JSON input, `$today` for `compatibility_date`)
-- Package install/exec → `PackageManagers`
+- Package install/exec → `PackageManagers` (for `cf` installs, pass `managers={["npm", "yarn", "pnpm"]}` because `cf` does not support Bun)
 - Multi-step procedure → `Steps`
 - Dashboard navigation step → `DashButton`
 
