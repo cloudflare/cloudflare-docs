@@ -1664,13 +1664,13 @@ Configuration for SSH access to a Container instance through Wrangler. SSH confi
 The following options are available:
 
 - `enabled` <Type text="boolean" /> <MetaInfo text="optional" />
-  - Whether SSH through Wrangler is enabled. Defaults to `true`. Set to `false` to disable SSH access.
+  - Whether `wrangler containers ssh` can connect. Defaults to `true`. Set to `false` to turn off shell and SSH access.
 - `port` <Type text="number" /> <MetaInfo text="optional" />
-  - The port for the SSH service to run on. Defaults to `22`.
+  - The port for the SSH service to run on. Defaults to `22`. Only [OpenSSH connections](/containers/guides/ssh/#connect-with-openssh) use it.
 
 ### Authorized keys
 
-An authorized key is a public key that can be used to SSH into a Container.
+An authorized key is a public key that can be used to [connect to a Container with OpenSSH](/containers/guides/ssh/#connect-with-openssh). A shell opened with `wrangler containers ssh` does not need one.
 
 The following are properties of a key:
 

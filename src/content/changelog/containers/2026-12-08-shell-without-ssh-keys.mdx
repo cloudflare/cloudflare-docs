@@ -1,0 +1,23 @@
+---
+title: Open a shell in a container from the Cloudflare CLI or Wrangler without SSH keys
+description: cf containers ssh and wrangler containers ssh no longer need SSH keys or a local OpenSSH install for Containers that use the durable_object scheduling policy.
+products:
+  - containers
+date: 2026-12-08
+---
+
+[`cf containers ssh`](/workers/wrangler/commands/containers/#cf-containers-ssh) in the [Cloudflare CLI](/cf/) and [`wrangler containers ssh`](/workers/wrangler/commands/containers/#containers-ssh) now open a shell in a running Container without SSH keys. You no longer need to add a public key to `authorizedKeys` (`authorized_keys` in Wrangler) or install OpenSSH locally. This works for Containers that use the [`durable_object` scheduling policy](/containers/configuration/scheduling-policy/).
+
+```sh
+cf containers ssh <INSTANCE_ID>
+```
+
+To run a command, pass it after `--`. `cf` and Wrangler allocate a terminal when their standard input and standard output are terminals. They exit with the exit code of the remote command.
+
+```sh
+cf containers ssh <INSTANCE_ID> -- ls /
+```
+
+Containers in a jurisdiction and Containers that use the `default` scheduling policy keep the [OpenSSH connection](/containers/guides/ssh/#connect-with-openssh), which needs SSH keys. Port forwarding and SFTP need OpenSSH with `cf` or Wrangler as the `ProxyCommand`.
+
+For more information, refer to [SSH](/containers/guides/ssh/).
