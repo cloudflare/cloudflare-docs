@@ -21,23 +21,33 @@ To install or update to `cf` 1.0:
 
 If you already have a recent release candidate installed, you can update in place with `cf self-update`.
 
-## What `cf` does that Wrangler cannot
+## One CLI for all of Cloudflare, built for humans and coding agents
 
-Wrangler was built for Workers and a subset of developer platform resources. `cf` covers the entire Cloudflare platform and modernizes how Workers projects are configured, built, and deployed.
+Wrangler covered Workers and a subset of developer platform products. `cf` covers the entire Cloudflare platform with more than 2,900 commands generated from the Cloudflare API schema across DNS, zones, Zero Trust, WAF, R2, D1, KV, Workers, and other Cloudflare products through one consistent interface.
 
-### The entire public Cloudflare API
+Every API command writes structured JSON to standard output and sends prompts, progress, and pagination metadata to standard error, so commands work the same way interactively, in shell pipelines, and with [coding agents](/cf/agents/). Every API command also supports `--dry-run` to preview requests before sending them.
 
-`cf` includes more than 2,900 commands generated from the Cloudflare API schema. You can manage DNS records, zones, Zero Trust policies, R2, D1, KV, Workers, and other Cloudflare products from one CLI. Every API command outputs JSON on standard output and writes prompts and progress to standard error, so commands work the same way interactively, in scripts, and with coding agents.
+Neither you nor your agent needs to memorize thousands of commands or switch to a browser to look up flags:
 
-### Built on Vite and Rolldown
+```sh
+# Find the right command locally from a plain-language task (no login required)
+cf cli search "create a DNS record"
 
-`cf` integrates with the [Cloudflare Vite plugin](/workers/vite-plugin/) powered by Vite and Rolldown. New projects and supported frameworks get fast builds, hot module replacement (HMR), and full Vite ecosystem compatibility by default. For existing plain Worker projects that do not use Vite yet, `cf` continues to support Wrangler's bundler so you can migrate without changing your build pipeline.
+# Inspect the exact API path, parameters, and body fields for a generated command
+cf schema dns records create
 
-### Typed, programmatic configuration with `cloudflare.config.ts`
+# Search live Cloudflare documentation from the terminal
+cf docs search "proxy a DNS record"
 
-Switching from `wrangler.jsonc` or `wrangler.toml` to [`cloudflare.config.ts`](/cf/projects/cloudflare-config/) is the biggest change you will see in your repository when you migrate, and it unlocks capabilities static configuration files cannot provide:
+# Pipe structured JSON directly to jq
+cf zones list | jq -r '.[].name'
+```
 
-- **Editor autocomplete and type checking:** Invalid fields, typos, and mismatched options are caught in your editor before you deploy.
+## Typed, programmatic configuration with `cloudflare.config.ts`
+
+Moving from `wrangler.jsonc` or `wrangler.toml` to [`cloudflare.config.ts`](/cf/projects/cloudflare-config/) is the biggest change you will see in your repository when you migrate, and it unlocks capabilities static configuration files cannot provide:
+
+- **Type-checked for both editors and agents:** Autocomplete and TypeScript validation catch invalid fields, typos, and mismatched options in your editor, and through your coding agent's language server, before you deploy.
 - **Inferred binding types:** Importing your Worker entrypoint with `with { type: "cf-worker" }` connects your configuration directly to your Worker types.
 - **Real TypeScript logic:** Use imports, helper functions, environment variables, and async values instead of maintaining separate config files or custom templating scripts.
 - **Modes instead of duplicated `env` blocks:** Branch on `mode` and `isPreview` inside a single function to handle staging, production, and Preview overrides cleanly.
@@ -53,6 +63,7 @@ export default defineConfig(({ mode, isPreview }) => {
 			name: isStaging ? "api-staging" : "api",
 			entrypoint,
 			compatibilityDate: "2026-12-08",
+			// Inferred in your Worker as env.DB: D1Database and env.LOG_LEVEL: "debug" | "info"
 			env: {
 				DB: bindings.d1({
 					id: isStaging ? "<STAGING_DB_ID>" : "<PROD_DB_ID>",
@@ -64,18 +75,24 @@ export default defineConfig(({ mode, isPreview }) => {
 });
 ```
 
-### Command and documentation search from the terminal
+## Build and deploy Workers with Vite, Vite+, and Build Output v1
 
-You do not need to memorize thousands of commands or switch to a browser to look up flags:
+`cf` connects project creation, local development, builds, and deploys without requiring existing projects to rewrite their build pipeline on day one:
 
-- `cf cli search "<TASK>"` finds matching commands locally from a plain-language description, without credentials.
-- `cf schema <COMMAND>` prints the exact API request path, parameters, and body fields a command sends.
-- `cf docs search "<QUERY>"` searches Cloudflare documentation directly from the terminal.
+- **Vite and Rolldown by default:** `cf` integrates with the [Cloudflare Vite plugin](/workers/vite-plugin/) powered by Vite and Rolldown, with hot module replacement (HMR), automatic type generation, and Vite ecosystem compatibility. Existing plain Worker projects that do not use Vite yet continue to build through Wrangler's bundler during migration.
+- **Project scaffolding with `cf init`:** Running `cf init my-worker` scaffolds a Worker using [Vite+](/workers/vite-plugin/vite-plus/) (combining Vite, formatting, linting, type checking, and tests that run in the Workers runtime). Running `cf init .` in an existing app detects supported frameworks and configures them for Cloudflare automatically.
+- **Decoupled builds with Build Output v1:** `cf build` writes a standardized artifact to `.cloudflare/output/v1/` that `cf deploy`, `cf previews deploy`, `cf workers versions create`, and `cf workers triggers deploy` consume with `--prebuilt`, so CI pipelines can build once and deploy the exact same artifact.
 
-### Project scaffolding and Build Output v1
+```sh
+cf init my-worker
+cd my-worker
+cf dev
 
-- **`cf init`** creates new Worker projects configured with Vite+, including formatting, checks, and tests that run in the Workers runtime, or configures existing framework projects automatically.
-- **Build Output v1** separates building from deploying. `cf build` writes a standardized artifact to `.cloudflare/output/v1/` that `cf deploy`, `cf previews deploy`, `cf workers versions create`, and `cf workers triggers deploy` consume with `--prebuilt`, so CI pipelines can build once and deploy the exact same artifact.
+# In CI: build once, validate without credentials, then deploy the exact artifact
+cf build
+cf deploy --prebuilt --dry-run
+cf deploy --prebuilt
+```
 
 ## Migrate an existing Wrangler project
 
@@ -102,7 +119,7 @@ Migrate this project from Wrangler to the Cloudflare CLI (cf):
 
 ## New Cloudflare API documentation
 
-Alongside `cf` 1.0, we have launched new [Cloudflare API documentation](/api/). The new API reference loads faster and documents the corresponding `cf` CLI command directly alongside every API endpoint, so you can copy and run commands without translating HTTP requests by hand.
+Alongside `cf` 1.0, Cloudflare has launched [new Cloudflare API documentation](/changelog/post/2026-12-08-new-api-docs/). The updated [API reference](/api/) loads faster and documents the corresponding `cf` CLI command alongside every API endpoint.
 
 ## Upgrade from a release candidate or beta
 
