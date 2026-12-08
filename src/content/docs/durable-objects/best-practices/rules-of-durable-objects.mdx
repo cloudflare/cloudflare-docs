@@ -1536,6 +1536,57 @@ export default {
 
 This pattern does not scale. As traffic increases, the single Durable Object becomes a chokepoint. Instead, identify natural coordination boundaries in your application (per user, per room, per document) and create separate Durable Objects for each.
 
+### Do not unconditionally schedule alarms in `onHibernate`
+
+Scheduling an alarm on every [`onHibernate`](/durable-objects/api/base/#onhibernate) invocation causes an infinite wake-and-hibernate loop: the alarm wakes the object, the object goes idle again, `onHibernate` runs and sets another alarm, and the cycle repeats. Only schedule an alarm from `onHibernate` when there is genuinely unfinished work to retry, and clear that condition once the work succeeds:
+
+<TypeScriptExample filename="index.ts">
+```ts
+import { DurableObject } from "cloudflare:workers";
+import { onHibernate } from "cloudflare:durable-objects";
+
+// 🔴 Bad: Schedules an alarm on every hibernation, waking the object forever
+export class LoopingObject extends DurableObject<Env> {
+	async [onHibernate]() {
+		await this.ctx.storage.setAlarm(Date.now() + 30_000);
+	}
+}
+
+// ✅ Good: Only schedules a retry alarm when an external flush fails
+export class FlushOnHibernateObject extends DurableObject<Env> {
+	private pendingEvents: string[] = [];
+
+	async [onHibernate]() {
+		if (this.pendingEvents.length === 0) {
+			return;
+		}
+		try {
+			await this.flushToExternalStore(this.pendingEvents);
+			this.pendingEvents = [];
+		} catch {
+			await this.ctx.storage.put("retryEvents", this.pendingEvents);
+			const existingAlarm = await this.ctx.storage.getAlarm();
+			if (existingAlarm === null) {
+				await this.ctx.storage.setAlarm(Date.now() + 60_000);
+			}
+		}
+	}
+
+	async alarm() {
+		const events = await this.ctx.storage.get<string[]>("retryEvents");
+		if (events && events.length > 0) {
+			await this.flushToExternalStore(events);
+			await this.ctx.storage.delete("retryEvents");
+		}
+	}
+
+	private async flushToExternalStore(events: string[]) {
+		// Send events to an external service
+	}
+}
+```
+</TypeScriptExample>
+
 ## Testing and class lifecycle
 
 ### Test with Vitest and plan for class lifecycle changes

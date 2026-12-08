@@ -140,9 +140,11 @@ SQLite storage operations such as `sql.exec()` are synchronous, while key-value 
 
 - The runtime reads the handler once after the constructor returns.
 - The hook has a 10-second wall-clock limit, including any asynchronous cleanup. The runtime awaits the returned promise within this limit.
+- Exceeding the 10-second wall-clock limit while awaiting asynchronous work cancels remaining work and flushes storage writes made so far. Exceeding the CPU time limit during unyielding synchronous work aborts the Durable Object and discards uncommitted writes from that turn, matching how regular Durable Object requests behave when they exceed CPU limits.
 - New requests wait for the hook and the final storage flush before reaching a new instance. Keep cleanup short to reduce request delays. The hook's 10-second limit does not bound the total request delay.
-- Do not call the Durable Object's own stub from inside the hook. Awaiting such a call stalls cleanup until the hook times out. Call a local helper method instead.
-- When the hook finishes, throws, or times out, the runtime cancels remaining pending work and flushes storage writes. A failed flush can prevent writes from completing and causes waiting requests to fail.
+- Do not call the Durable Object's own stub or unconditionally call `this.ctx.storage.setAlarm()` from inside the hook. Awaiting a self-call stalls cleanup until the hook times out; an unawaited self-call or unconditional alarm wakes the object again in a loop. Call a local helper method instead, and only schedule an alarm conditionally when deferred work needs to be retried.
+- Pending background work such as `waitUntil()` tasks or timers keeps the object from becoming idle, so `onHibernate` does not run while it is pending or if the object is evicted before it completes.
+- When the hook finishes, throws, or hits the wall-clock limit, the runtime cancels remaining pending work and flushes storage writes. A failed flush can prevent writes from completing and causes waiting requests to fail.
 - The symbol is not exposed on a Durable Object stub, so callers cannot invoke it over RPC. For the complete contract, refer to [`onHibernate`](/durable-objects/api/base/#onhibernate).
 
 For an example that combines regular checkpoints with a final checkpoint during idle eviction, refer to [Design for unexpected shutdowns](/durable-objects/best-practices/rules-of-durable-objects/#design-for-unexpected-shutdowns).
