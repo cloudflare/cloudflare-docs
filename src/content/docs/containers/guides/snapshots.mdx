@@ -71,7 +71,7 @@ export class MyDurableObject extends DurableObject {
 
 ## Manage snapshots
 
-Use the Cloudflare CLI (`cf`) or the [Cloudflare API](/api/resources/containers/subresources/snapshots/) to list, get, and delete the snapshots in your account. The [API token](/fundamentals/api/get-started/create-token/) needs the **Containers Read** permission to list or get snapshots, and the **Containers Write** permission to delete them.
+Use the Cloudflare CLI (`cf`) or the [Cloudflare API](/api/containers/snapshots/) to list, get, and delete the snapshots in your account. The [API token](/fundamentals/api/get-started/create-token/) needs the **Containers Read** permission to list or get snapshots, and the **Containers Write** permission to delete them.
 
 A snapshot is stored in the same managed registry as the Container image it was created from. You cannot choose a different jurisdiction for a snapshot. For more information, refer to [Placement](/containers/concepts/placement/#jurisdiction). If your image is in a regional managed registry, pass `--jurisdiction` in the CLI or the `jurisdiction` query parameter in the API (`eu`, `fedramp`, or `us`). Omit it to use the default managed registry.
 
@@ -217,7 +217,7 @@ You cannot set a custom time-to-live yet.
 
 ## Related resources
 
-- [Containers Snapshots API](/api/resources/containers/subresources/snapshots/) - Full REST API reference for listing, inspecting, and deleting snapshots
+- [Containers Snapshots API](/api/containers/snapshots/) - Full REST API reference for listing, inspecting, and deleting snapshots
 - [Scheduling Policies](/containers/configuration/scheduling-policy/) - Choose how Container instances are configured and updated
 - [Durable Object Container API](/containers/api/durable-object-container/) - Full `ctx.container` API reference
 - [Lifecycle of a Container](/containers/concepts/architecture/) - Understand startup, sleep, and shutdown behavior
