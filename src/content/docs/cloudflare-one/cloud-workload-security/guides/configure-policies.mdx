@@ -125,12 +125,12 @@ A policy filter selects the requests that run its Rego check. The Rego source mu
    cf zero-trust cws policies create \
      --name "r2-read-only" \
      --filter 'application.name == "Cloudflare" and application.service == "r2"' \
-     --rego-source @r2-read-only.rego \
+     --rego-source="$(cat r2-read-only.rego)" \
      --entrypoint valid
    ```
 
    - `--filter`: The Wirefilter expression that selects the requests that run the Rego check.
-   - `--rego-source`: The Rego source, or `@` followed by the path to a file.
+   - `--rego-source`: The Rego source text.
    - `--entrypoint`: The rule that determines whether a request passes. Use `valid`. Required.
 
 3. Note the `id` in the output. You need it to add the policy to a policy set.
@@ -184,7 +184,7 @@ The policy filter still applies within the policy set's workload scope. A worklo
    ```sh
    cf zero-trust cws policy-sets create \
      --name "r2-guardrails" \
-     --policies @policies.json \
+     --policies "$(cat policies.json)" \
      --include-workload-ids <WORKLOAD_ID>
    ```
 

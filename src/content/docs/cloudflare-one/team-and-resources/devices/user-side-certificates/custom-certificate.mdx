@@ -135,17 +135,17 @@ You can upload a single root certificate or a full certificate chain. When uploa
 Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Zero Trust Write** and **SSL and Certificates Write** permissions.
 
 <Steps>
-1. Upload the certificate and private key with `cf ssl mtls-certificates create`:
+1. Upload the certificate and private key with `cf ssl mtls-certificates create`. Replace `custom-root-cert.pem` and `custom-root-private-key.pem` with your PEM file paths:
 
    ```sh
    cf ssl mtls-certificates create \
      --name "Custom Gateway root CA" \
      --ca true \
-     --certificates @<CUSTOM-ROOT-CERT>.pem \
-     --private-key @<CUSTOM-ROOT-PRIVATE-KEY>.pem
+     --certificates="$(cat custom-root-cert.pem)" \
+     --private-key="$(cat custom-root-private-key.pem)"
    ```
 
-   Pass the PEM files with the `@` prefix. If uploading a certificate chain, the certificate file must contain the root certificate first, followed by any intermediate certificates. Note the `id` in the output.
+   If uploading a certificate chain, the certificate file must contain the root certificate first, followed by any intermediate certificates. Note the `id` in the output.
 
 2. Deploy the certificate across the Cloudflare global network with [`cf zero-trust gateway certificates activate`](/cloudflare-one/traffic-controls/cli-commands/#cf-zero-trust-gateway-certificates-activate):
 

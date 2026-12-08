@@ -41,10 +41,10 @@ You can get your `ACCOUNT_ID` by going to [Workers & Pages on the dashboard](/fu
 </TabItem>
 <TabItem label="Cloudflare CLI (cf)">
 
-Repeat `--files` with an `@` prefix for each local file you want to convert:
+Pass the paths of the local files you want to convert to `--files`:
 
 ```sh
-cf ai to-markdown --files @cat.jpeg --files @somatosensory.pdf
+cf ai to-markdown --files cat.jpeg somatosensory.pdf
 ```
 
 To pass custom `conversionOptions`, use the REST API or the [Workers binding](/workers-ai/features/markdown-conversion/usage/binding/).

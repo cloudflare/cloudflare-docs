@@ -85,7 +85,7 @@ Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth 
    cf zero-trust devices posture integrations create \
      --name "Tanium" \
      --type tanium_s2s \
-     --integration-config-client-secret @client-secret.txt \
+     --integration-config-client-secret="$(cat client-secret.txt)" \
      --integration-config-api-url "<REST_API_URL>" \
      --interval 1h
    rm client-secret.txt

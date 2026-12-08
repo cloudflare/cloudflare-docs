@@ -82,12 +82,12 @@ Use the instance CA to verify the database server with Transport Layer Security 
 
 <Steps>
 
-1. Upload the CA certificate to your Cloudflare account. Prefix the file path with `@` so `cf` reads the PEM file contents:
+1. Upload the CA certificate to your Cloudflare account. Pass the PEM file contents to `--certificates`:
 
    ```sh
    cf ssl mtls-certificates create \
      --ca \
-     --certificates @postgres-ca.pem \
+     --certificates="$(cat postgres-ca.pem)" \
      --name clickhouse-postgres-ca
    ```
 

@@ -151,7 +151,7 @@ Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth 
 2. Add the identity provider with [`cf zero-trust identity-providers create`](/cloudflare-one/integrations/identity-providers/cli-commands/#cf-zero-trust-identity-providers-create):
 
    ```sh
-   cf zero-trust identity-providers create --body @entra-id-idp.json
+   cf zero-trust identity-providers create --body "$(cat entra-id-idp.json)"
    rm entra-id-idp.json
    ```
 
@@ -288,7 +288,7 @@ The Microsoft Entra ID integration allows you to synchronize IdP groups and auto
 3. Update the identity provider with [`cf zero-trust identity-providers update`](/cloudflare-one/integrations/identity-providers/cli-commands/#cf-zero-trust-identity-providers-update):
 
    ```sh
-   cf zero-trust identity-providers update <IDP_ID> --body @idp.json
+   cf zero-trust identity-providers update <IDP_ID> --body "$(cat idp.json)"
    ```
 
 4. In the output, copy the `scim_base_url` (**SCIM Endpoint**) and `secret` (**SCIM Secret**) values from `scim_config`. You will need to enter these values into Entra ID. The secret is only shown when SCIM is first turned on. To regenerate the secret later, use the dashboard.

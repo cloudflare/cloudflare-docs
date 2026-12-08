@@ -119,7 +119,7 @@ Your account must have a [Zero Trust subscription](/cloudflare-one/setup/#2-crea
    cf zero-trust cws policies create \
      --name restrict-r2-public-access \
      --filter 'application.name == "Cloudflare" and application.service == "r2" and application.operation == "r2-put-bucket-public-policy"' \
-     --rego-source @cf-r2-no-public-access.rego \
+     --rego-source="$(cat cf-r2-no-public-access.rego)" \
      --entrypoint valid
    ```
 

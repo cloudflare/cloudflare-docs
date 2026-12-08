@@ -99,7 +99,7 @@ Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth 
 4. Update the identity provider with [`cf zero-trust identity-providers update`](/cloudflare-one/integrations/identity-providers/cli-commands/#cf-zero-trust-identity-providers-update):
 
    ```sh
-   cf zero-trust identity-providers update <IDP_ID> --body @entra-id.json
+   cf zero-trust identity-providers update <IDP_ID> --body "$(cat entra-id.json)"
    ```
 
    Access validates the Conditional Access configuration with Entra ID when you save. If the update returns `conditional_access_invalid_config`, check the [API permission](#add-api-permission-in-entra-id) that you added in Entra ID.

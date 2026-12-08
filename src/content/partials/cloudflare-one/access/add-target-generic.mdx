@@ -58,7 +58,7 @@ cf zero-trust access targets create \
 - `--ip-ipv4-virtual-network-id` and `--ip-ipv6-virtual-network-id`: (Optional) The [virtual network](/cloudflare-one/networks/connectors/cloudflare-tunnel/private-net/cloudflared/tunnel-virtual-networks/) where the resource is located. If you omit these options, the target uses your default virtual network.
 - `--tags`: (Optional) Key-value tags for the target. Each key can only appear once on a target.
 
-To add many targets at once, pass a JSON array of targets to `cf zero-trust access targets bulk-create --body @targets.json`.
+To add many targets at once, pass a JSON array of targets to `cf zero-trust access targets bulk-create --body "$(cat targets.json)"`.
 
 </TabItem>
 <TabItem label="API">

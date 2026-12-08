@@ -176,7 +176,7 @@ To configure MFA for an application:
 3. Update the application:
 
    ```sh
-   cf zero-trust access applications update <APP_ID> --body @app.json
+   cf zero-trust access applications update <APP_ID> --body "$(cat app.json)"
    ```
 </Steps>
 

@@ -229,7 +229,7 @@ CREATE INDEX idx_comments_post_slug ON comments (post_slug);
 1. Run the schema against your local database first (`cf d1` targets remote by default, so pass `--local` with `cf d1 raw`):
 
    ```sh
-   cf d1 raw <YOUR_DATABASE_ID> --sql @schemas/schema.sql --local
+   cf d1 raw <YOUR_DATABASE_ID> --sql "$(cat schemas/schema.sql)" --local
    ```
 
 2. Verify the table was created locally:
@@ -241,7 +241,7 @@ CREATE INDEX idx_comments_post_slug ON comments (post_slug);
 3. Once you are satisfied with the schema, apply it to your remote (production) database:
 
    ```sh
-   cf d1 query <YOUR_DATABASE_ID> --sql @schemas/schema.sql
+   cf d1 query <YOUR_DATABASE_ID> --sql "$(cat schemas/schema.sql)"
    ```
 
 </Steps>

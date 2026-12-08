@@ -78,7 +78,7 @@ Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth 
      --application GOOGLE_CLOUD_PLATFORM \
      --auth-method google_cloud_platform_service_account \
      --use-cases casb \
-     --credentials @credentials.json
+     --credentials "$(cat credentials.json)"
    rm credentials.json
    ```
 
