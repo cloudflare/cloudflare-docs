@@ -45,7 +45,7 @@ cf zones list | jq -r '.[].name'
 
 ## Typed, programmatic configuration with `cloudflare.config.ts`
 
-Moving from `wrangler.jsonc` or `wrangler.toml` to [`cloudflare.config.ts`](/cf/projects/cloudflare-config/) is the biggest change you will see in your repository when you migrate, and it unlocks capabilities static configuration files cannot provide:
+Moving from `wrangler.jsonc` or `wrangler.toml` to [`cloudflare.config.ts`](/cf/projects/cloudflare-config/) is the biggest change in your repository — and the biggest win:
 
 - **Type-checked for both editors and agents:** Autocomplete and TypeScript validation catch invalid fields, typos, and mismatched options in your editor, and through your coding agent's language server, before you deploy.
 - **Inferred binding types:** Importing your Worker entrypoint with `with { type: "cf-worker" }` connects your configuration directly to your Worker types.
@@ -79,7 +79,7 @@ export default defineConfig(({ mode, isPreview }) => {
 
 `cf` connects project creation, local development, builds, and deploys without requiring existing projects to rewrite their build pipeline on day one:
 
-- **Vite and Rolldown by default:** `cf` integrates with the [Cloudflare Vite plugin](/workers/vite-plugin/) powered by Vite and Rolldown, with hot module replacement (HMR), automatic type generation, and Vite ecosystem compatibility. Existing plain Worker projects that do not use Vite yet continue to build through Wrangler's bundler during migration.
+- **Vite and Rolldown by default:** `cf` integrates with the [Cloudflare Vite plugin](/workers/vite-plugin/) 2.0 (also generally available), powered by [Vite 8](https://vite.dev/blog/announcing-vite8) and its Rust-based Rolldown bundler (10–30× faster than Rollup in [Rolldown's benchmarks](https://github.com/rolldown/benchmarks)). Projects get hot module replacement (HMR), automatic type generation, and Vite ecosystem compatibility with no Wrangler dependency. Existing plain Worker projects that do not use Vite yet continue to build through Wrangler's bundler during migration.
 - **Project scaffolding with `cf init`:** Running `cf init my-worker` scaffolds a Worker using [Vite+](/workers/vite-plugin/vite-plus/) (combining Vite, formatting, linting, type checking, and tests that run in the Workers runtime). Running `cf init .` in an existing app detects supported frameworks and configures them for Cloudflare automatically.
 - **Decoupled builds with Build Output v1:** `cf build` writes a standardized artifact to `.cloudflare/output/v1/` that `cf deploy`, `cf previews deploy`, `cf workers versions create`, and `cf workers triggers deploy` consume with `--prebuilt`, so CI pipelines can build once and deploy the exact same artifact.
 
