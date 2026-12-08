@@ -11,7 +11,7 @@ tags:
   - Authentication
 ---
 
-import { GlossaryTooltip, Render } from "~/components";
+import { GlossaryTooltip, Render, Steps, TabItem, Tabs } from "~/components";
 
 A user session determines how long a user can access an Access application without re-authenticating.
 
@@ -45,10 +45,31 @@ The global session duration determines how often Cloudflare Access prompts the u
 
 To set the global session duration:
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
+<Steps>
 1. In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Zero Trust** > **Access controls** > **Access settings**.
 2. Under **Set your global session duration**, select **Edit**,
 3. Select the desired timeout duration from the dropdown menu.
 4. Select **Save**.
+</Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Access: Organizations, Identity Providers, and Groups Write** permission.
+
+Set the global session duration with [`cf zero-trust organization edit`](/cloudflare-one/access-controls/cli-commands/#cf-zero-trust-organization-edit):
+
+```sh
+cf zero-trust organization edit --session-duration 24h
+```
+
+Use a value between 15 minutes and one month, for example `30m`, `12h`, or `168h`.
+
+</TabItem>
+</Tabs>
 
 The user will be required to re-authenticate with the IdP after this period of time.
 
@@ -60,10 +81,33 @@ By default, the policy session duration is equal to the [application session dur
 
 To set the policy session duration:
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
+<Steps>
 1. In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Zero Trust** > **Access controls** > **Policies**.
 2. Choose a policy and select **Edit**.
 3. Select a **Session Duration** from the dropdown menu.
 4. Save the policy.
+</Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Update the policy with [`cf zero-trust access policies update`](/cloudflare-one/access-controls/cli-commands/#cf-zero-trust-access-policies-update) and a new `--session-duration`, for example `30m` or `24h`. The update replaces the whole policy, so first run `cf zero-trust access policies get <POLICY_ID>` and pass the policy's current name, decision, and rules:
+
+```sh
+cf zero-trust access policies update <POLICY_ID> \
+  --name "Contractors" \
+  --decision allow \
+  --include '[{"email_domain":{"domain":"contractor.example.com"}}]' \
+  --session-duration 24h
+```
+
+To use the application session duration, omit `--session-duration`.
+
+</TabItem>
+</Tabs>
 
 Users who match this policy will be issued an application token with this expiration time.
 
@@ -73,10 +117,37 @@ The application session duration is the default [policy session duration](#polic
 
 To set the application session duration:
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
+<Steps>
 1. In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Zero Trust** > **Access controls** > **Applications**.
 2. Choose an application and select **Edit**.
 3. Select a **Session Duration** from the dropdown menu.
 4. Save the application.
+</Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+<Steps>
+1. Save the application's current configuration to a file:
+
+   ```sh
+   cf zero-trust access applications get <APP_ID> > app.json
+   ```
+
+2. In `app.json`, set `session_duration` to the new value, for example `"session_duration": "168h"`. Use `0s` for an immediate timeout.
+
+3. Update the application:
+
+   ```sh
+   cf zero-trust access applications update <APP_ID> --body @app.json
+   ```
+</Steps>
+
+</TabItem>
+</Tabs>
 
 Users who match a policy configured with a _Same as application session timeout_ duration will be issued an application token with this expiration time.
 
@@ -107,9 +178,28 @@ By default, failed Cloudflare One Client authentication requests return a `302` 
 
 To enable this behavior:
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
+<Steps>
 1. In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Zero Trust** > **Access controls** > **Access settings**.
 2. Under **Cloudflare One Client authentication**, ensure that **Enable authentication using the Cloudflare One Client session** is turned on.
 3. Turn on **Return 401 response for non-browser traffic**.
+</Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Turn on the setting with `cf zero-trust organization edit`. Cloudflare One Client authentication must also be turned on:
+
+```sh
+cf zero-trust organization edit \
+  --allow-authenticate-via-warp true \
+  --warp-auth-non-browser-401 true
+```
+
+</TabItem>
+</Tabs>
 
 You can also set `warp_auth_non_browser_401` to `true` using the [Update your Zero Trust organization](/api/resources/zero_trust/subresources/organizations/methods/update/) API.
 
@@ -164,9 +254,28 @@ Access provides two options for revoking user sessions: per-application and per-
 
 To immediately terminate all active sessions for a specific application:
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
+<Steps>
 1. In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Zero Trust** > **Access controls** > **Applications**.
 2. Locate the application for which you would like to revoke active sessions and select **Edit**.
 3. Select **Revoke existing tokens**.
+</Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Revoke all application tokens with [`cf zero-trust access applications revoke-tokens`](/cloudflare-one/access-controls/cli-commands/#cf-zero-trust-access-applications-revoke-tokens):
+
+```sh
+cf zero-trust access applications revoke-tokens <APP_ID> --force
+```
+
+To find the application ID, run `cf zero-trust access applications list --name "<APP_NAME>"`.
+
+</TabItem>
+</Tabs>
 
 Unless there are changes to rules in the policy, users can start a new session if their profile in your identity provider is still active.
 
@@ -176,10 +285,32 @@ Access can immediately revoke a single user session across all applications in y
 
 If you want to permanently revoke a user's access:
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
+<Steps>
 1. Disable their account in your identity provider so that they cannot authenticate.
 2. In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Zero Trust** > **Team & Resources** > **Users**.
 3. Select the checkbox next to the user you want to revoke.
 4. Select **Action** > **Revoke**.
+</Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+<Steps>
+1. Disable their account in your identity provider so that they cannot authenticate.
+2. Revoke the user's sessions with [`cf zero-trust access users revoke`](/cloudflare-one/access-controls/cli-commands/#cf-zero-trust-access-users-revoke):
+
+   ```sh
+   cf zero-trust access users revoke --email user@example.com --force
+   ```
+
+   To also revoke the user's registered devices, add `--devices true`.
+</Steps>
+
+</TabItem>
+</Tabs>
 
 The user will no longer be able to log in to any application protected by Access. The user will still count towards your seat subscription until you [remove the user](/cloudflare-one/team-and-resources/users/seat-management) from your account.
 
@@ -197,6 +328,20 @@ To log out of Access, the end user can visit either of the following URLs:
 This action [revokes the user's session](#per-user) across all applications. Access will immediately clear the authorization cookie from the user's browser, and all previously issued tokens will stop being accepted in 20-30 seconds. The only difference between these two URLs is which domain the authorization cookie is deleted from. For example, going to `<your-application-domain>/cdn-cgi/access/logout` will remove the application cookie and make the logout action feel more instantaneous.
 
 You can use these URLs to create custom logout buttons or links directly within your application.
+
+:::note[Redirect after logout]
+
+To redirect users after logout, append the `returnTo` query parameter to either logout URL. For example, to redirect to `https://app.example.com/signed-out`:
+
+```txt
+https://<your-team-name>.cloudflareaccess.com/cdn-cgi/access/logout?returnTo=https%3A%2F%2Fapp.example.com%2Fsigned-out
+```
+
+Use your team domain or an application domain in the same Access account as the destination. Access validates the destination and rejects unrelated domains, such as `?returnTo=google.com`, with a `400` response (`Invalid redirect URL`).
+
+URL-encode the destination, especially if it contains query parameters. If you omit the scheme, Access uses `https://`.
+
+:::
 
 :::note
 

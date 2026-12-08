@@ -1,9 +1,10 @@
 {
 	"model_id": "meta/muse-spark-open",
-	"provider_id": "meta",
 	"name": "Muse Spark Open",
 	"description": "Muse Spark Open is Meta's open-weights reasoning model for coding and agentic workflows. It supports native image understanding and function calling, and is served through Fireworks serverless inference.",
 	"task": "Text Generation",
+	"author": "meta",
+	"modality": "text-generation",
 	"tags": [
 		"LLM",
 		"Coding",
@@ -445,12 +446,12 @@
 		"Architecture": "Sparse Mixture of Experts",
 		"Function Calling": "Yes",
 		"Parameters": "816B total",
-		"Vision": "Yes",
-		"fedrampAvailable": "true"
+		"Vision": "Yes"
 	},
 	"request_formats": [
 		"chat-completions"
 	],
+	"provider_id": "meta",
 	"providers": null,
 	"provider_details": [
 		{
@@ -462,7 +463,46 @@
 			}
 		}
 	],
+	"model_providers": [
+		{
+			"provider": "fireworks",
+			"pricing": {
+				"input_tokens": 1.25,
+				"input_cached_tokens": 0.15,
+				"output_tokens": 4.25
+			},
+			"rates": [
+				{
+					"key": null,
+					"label": null,
+					"description": null,
+					"rates": [
+						{
+							"key": "input_tokens",
+							"label": "Input",
+							"unit": "per_1m_tokens",
+							"value": 1.25
+						},
+						{
+							"key": "input_cached_tokens",
+							"label": "Cached input",
+							"unit": "per_1m_tokens",
+							"value": 0.15
+						},
+						{
+							"key": "output_tokens",
+							"label": "Output",
+							"unit": "per_1m_tokens",
+							"value": 4.25
+						}
+					]
+				}
+			],
+			"byok_only": false
+		}
+	],
 	"banner": null,
+	"pinned": false,
 	"created_at": "2026-10-17 00:35:40",
 	"schema": {
 		"input": {

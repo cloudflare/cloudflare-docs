@@ -10,7 +10,7 @@ tags:
   - Posture
 ---
 
-import { Render } from "~/components";
+import { Render, Steps, TabItem, Tabs } from "~/components";
 
 Cloudflare One allows you to build Zero Trust rules based on device serial numbers. You can create these rules so that access to applications is granted only to users connecting from company devices.
 
@@ -29,6 +29,10 @@ Cloudflare One allows you to build Zero Trust rules based on device serial numbe
 
 To create rules based on device serial numbers, you first need to create a [Gateway List](/cloudflare-one/reusable-components/lists/) of numbers.
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
+<Steps>
 1. In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Zero Trust** > **Reusable components** > **Lists**.
 
 2. Select **Create manual list** or **Upload CSV**. For larger teams, we recommend uploading a CSV or using Cloudflare's [API endpoint](/api/resources/zero_trust/subresources/gateway/subresources/lists/methods/list/).
@@ -40,6 +44,26 @@ To create rules based on device serial numbers, you first need to create a [Gate
 5. Enter the serial numbers of the devices your team manages, or upload your CSV file.
 
 6. Select **Save**.
+</Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Zero Trust Write** permission.
+
+Create a list of type `SERIAL` with [`cf zero-trust gateway lists create`](/cloudflare-one/traffic-controls/cli-commands/#cf-zero-trust-gateway-lists-create):
+
+```sh
+cf zero-trust gateway lists create \
+  --name "Corporate devices" \
+  --type SERIAL \
+  --items '[{"value":"<SERIAL_NUMBER_1>"},{"value":"<SERIAL_NUMBER_2>"}]'
+```
+
+For larger teams, put the items in a JSON file and pass it with `--items @serial-numbers.json`.
+
+</TabItem>
+</Tabs>
 
 You can now create an [Access policy](/cloudflare-one/access-controls/policies/) or a Gateway [network policy](/cloudflare-one/traffic-controls/network-policies/common-policies/#enforce-device-posture) that checks if the device presents a serial number on your list. In Access, the serial number check will appear as a _Device Posture - Serial Number List_ selector. In Gateway, your serial number list will appear in the **Value** dropdown when you choose the [Passed Device Posture Check](/cloudflare-one/traffic-controls/network-policies/#device-posture) selector.
 

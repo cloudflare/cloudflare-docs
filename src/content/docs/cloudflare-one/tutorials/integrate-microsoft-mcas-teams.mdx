@@ -12,6 +12,8 @@ tags:
   - Microsoft
 ---
 
+import { Steps, TabItem, Tabs } from "~/components";
+
 Many security teams rely on Microsoft MCAS (Microsoft Cloud App Security), Microsoft's CASB solution, to identify and block threats on the Internet, as well as allow or block access to cloud applications. This tutorial covers how to integrate MCAS with Cloudflare Zero Trust, and create Gateway HTTP policies to ensure visibility and control over data.
 
 Microsoft provides an MCAS API endpoint to allow queries to see which applications have been marked as blocked or allowed. With an MCAS API call, you can manage a URL category that contains the blocked URLs returned by the API query, and use the output to create a Hostname List that can be used by Gateway HTTP policies to block them.
@@ -67,24 +69,81 @@ curl -v "https://<MCAS API URL>/api/discovery_block_scripts/?format=120&type=all
 
 ## Adding a hostname list in Cloudflare One
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
+<Steps>
 1. In [Cloudflare One](https://one.dash.cloudflare.com), go to **Reusable components** > **Lists**
 2. Select **Upload CSV**. Even though the hostname list is not in CSV format, it will work with no issues.
 3. Add a name for the list, specify _Hostnames_ as the list type, and give it a description.
 4. Drag and drop your MCAS output file created via the API call, or you can select **Select a file**.
 5. Select **Create**. You will see the list of hostnames that have been added to the list.
 6. Save the list.
+</Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Zero Trust Write** permission.
+
+<Steps>
+1. Convert the MCAS output file from step 4 to a JSON array of list items, for example with `jq`:
+
+   ```sh
+   jq -R -s 'split("\n") | map(select(length > 0) | {value: .})' mcas.csv > mcas.json
+   ```
+
+2. Create the list with [`cf zero-trust gateway lists create`](/cloudflare-one/traffic-controls/cli-commands/#cf-zero-trust-gateway-lists-create):
+
+   ```sh
+   cf zero-trust gateway lists create \
+     --name "MCAS blocked hostnames" \
+     --description "Hostnames blocked by MCAS" \
+     --type DOMAIN \
+     --items @mcas.json
+   ```
+
+   `--type DOMAIN` creates a _Hostnames_ list.
+
+3. Note the `id` in the output. You need it to reference the list in a Gateway policy.
+</Steps>
+
+</TabItem>
+</Tabs>
 
 Your list is now ready to be referenced by Gateway HTTP policies.
 
 ## Creating an HTTP policy
 
-1. Go to **Traffic policies** > **Traffic policies** > **HTTP**.
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
+<Steps>
+1. Go to **Traffic controls** > **Firewall policies** > **HTTP**.
 2. Select **Add a policy**.
 3. Create the following policy.
 
    | Selector | Operator | Value                | Action |
    | -------- | -------- | -------------------- | ------ |
    | Host     | in list  | \<NEW_HOSTNAME_LIST> | Block  |
+</Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Create the policy with [`cf zero-trust gateway rules create`](/cloudflare-one/traffic-controls/cli-commands/#cf-zero-trust-gateway-rules-create). Replace `<LIST_ID>` with the `id` of the list:
+
+```sh
+cf zero-trust gateway rules create \
+  --name "Block MCAS banned applications" \
+  --action block \
+  --filters http \
+  --traffic 'http.request.host in $<LIST_ID>' \
+  --enabled true
+```
+
+</TabItem>
+</Tabs>
 
 Now when trying to visit one of the MCAS defined sites, the user will be blocked.
 

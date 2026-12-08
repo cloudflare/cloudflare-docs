@@ -226,7 +226,7 @@ export class ChatAgent extends AIChatAgent {
 ```ts
 export class ChatAgent extends AIChatAgent {
 	async onChatMessage(_onFinish, options) {
-		const { timezone, userId } = options?.body ?? {};
+		const { timezone, locale } = options?.body ?? {};
 		// Use these values in your LLM call or business logic
 
 		// options.requestId — unique identifier for this chat request,
@@ -246,6 +246,12 @@ export class ChatAgent extends AIChatAgent {
 ### `this.messages`
 
 The current conversation history, loaded from SQLite. This is an array of `UIMessage` objects from the AI SDK. Messages are automatically persisted after each interaction.
+
+:::caution[Client-supplied history]
+On a chat submission, `AIChatAgent` saves the history the client sends before it calls `onChatMessage()`. Setting `syncMessagesToServer: false` keeps `setMessages()` local, but it does not prevent the client from submitting history.
+
+Treat `options.body` as untrusted input, not as proof of identity. [Authenticate the caller and check access to the specific conversation](/agents/runtime/routing/authentication/) before your Worker forwards HTTP requests or WebSocket upgrades.
+:::
 
 ### `maxPersistedMessages`
 
@@ -1135,7 +1141,7 @@ const { messages, sendMessage } = useAgentChat({
 	agent,
 	body: {
 		timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-		userId: currentUser.id,
+		locale: navigator.language,
 	},
 });
 ```
@@ -1148,7 +1154,7 @@ For dynamic values, use a function:
 
 ```ts
 body: () => ({
-	token: getAuthToken(),
+	locale: navigator.language,
 	timestamp: Date.now(),
 });
 ```
@@ -1162,7 +1168,7 @@ Access these fields on the server:
 ```ts
 export class ChatAgent extends AIChatAgent {
 	async onChatMessage(_onFinish, options) {
-		const { timezone, userId } = options?.body ?? {};
+		const { timezone, locale } = options?.body ?? {};
 		// ...
 	}
 }

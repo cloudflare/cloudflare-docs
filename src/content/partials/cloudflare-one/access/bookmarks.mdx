@@ -3,17 +3,23 @@
 
 ---
 
+import { Steps, TabItem, Tabs } from "~/components";
+
 With Cloudflare One, you can show applications on the [App Launcher](/cloudflare-one/access-controls/access-settings/app-launcher/) even if those applications are not secured behind Access. This way, users can access all the applications they need to work, all in one place — regardless of whether those applications are protected by Access.
 
 Links to applications not protected by Access can be added as bookmarks. You can assign [Access policies](/cloudflare-one/access-controls/policies/) to control which users see the bookmark in the App Launcher. Users who do not match an Allow policy will not see the bookmark tile. Unlike policies for other Access application types, bookmark policies only affect visibility in the App Launcher and do not control access to the destination URL.
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
+<Steps>
 1. In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Zero Trust** > **Access controls** > **Applications**.
 
 2. Select **Create new application** > **Bookmarks**.
 
 3. Name your application.
 
-4. Enter your **Application URL**, for example `https://mybookmark.com`.
+4. Enter your **Application URL**, for example `https://app.example.com`.
 
 5. (Optional) To restrict who can see the bookmark, select an existing policy or create a new one. If you do not add any policies, the bookmark is visible to all users in your organization.
    - To use an existing policy, select **Select existing policies** and choose the policies you want to apply. Refer to [supported policies](#supported-policies) for policy limitations.
@@ -31,6 +37,41 @@ Links to applications not protected by Access can be added as bookmarks. You can
    :::
 
 9. Select **Save**.
+</Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Access: Apps and Policies Write** permission.
+
+<Steps>
+1. Create a JSON file that describes the bookmark:
+
+   ```json title="bookmark.json"
+   {
+   	"name": "My bookmark",
+   	"type": "bookmark",
+   	"domain": "https://app.example.com",
+   	"app_launcher_visible": true,
+   	"logo_url": "https://www.example.com/upload/logo.png",
+   	"policies": [{ "id": "<POLICY_ID>", "precedence": 1 }]
+   }
+   ```
+
+   - `domain`: The **Application URL**.
+   - `policies`: (Optional) The reusable policies that control who can see the bookmark. If you omit this field, the bookmark is visible to all users in your organization. To find policy IDs, run `cf zero-trust access policies list`.
+   - `app_launcher_visible`: Corresponds to **App Launcher visibility**.
+   - `logo_url`: (Optional) A custom logo served from an HTTPS endpoint.
+
+2. Create the bookmark with [`cf zero-trust access applications create`](/cloudflare-one/access-controls/cli-commands/#cf-zero-trust-access-applications-create):
+
+   ```sh
+   cf zero-trust access applications create --body @bookmark.json
+   ```
+</Steps>
+
+</TabItem>
+</Tabs>
 
 The application will show up on the Applications page labeled as `BOOKMARK`. You can always edit or delete your bookmarks, as you would any other application.
 

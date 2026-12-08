@@ -1,54 +1,91 @@
 ---
 pcx_content_type: reference
 title: Local Development
-description: Learn how to run Container-enabled Workers locally with `wrangler dev` and `vite dev`.
+description: Run Container-enabled Workers locally and test raw TCP and gRPC traffic with cf or Wrangler.
 sidebar:
   order: 2
 products:
   - containers
 ---
 
+import { CliVariant, CliVariants, WranglerConfig } from "~/components";
+
+<CliVariants>
+<CliVariant cli="wrangler">
+
 You can run both your container and your Worker locally by running [`npx wrangler dev`](/workers/wrangler/commands/workers/#dev) (or `vite dev` for Vite projects using the [Cloudflare Vite plugin](/workers/vite-plugin/)) in your project's directory.
 
-To develop Container-enabled Workers locally, you will need to first ensure that a
-Docker compatible CLI tool and Engine are installed. For instance, you could use [Docker Desktop](https://docs.docker.com/desktop/) or [Colima](https://github.com/abiosoft/colima).
+To develop Container-enabled Workers locally, you will need to first ensure that a Docker-compatible CLI tool and engine are installed. For instance, you could use [Docker Desktop](https://docs.docker.com/desktop/) or [Colima](https://github.com/abiosoft/colima).
 
 Containers that use the [Durable Object scheduling policy](/containers/configuration/scheduling-policy/#use-the-durable-object-scheduling-policy) require Wrangler 4.136.0 or later for local development. To run the [`cloudflare/debian-trixie` managed image](/containers/guides/image-management/#use-the-cloudflare-managed-image) locally, use Wrangler 4.141.0 or later.
 
-When you start a dev session, your container image will be built or downloaded. If your
-[Wrangler configuration](/workers/wrangler/configuration/#containers) sets
-the `image` attribute to a local path, the image will be built using the local Dockerfile.
-If the `image` attribute is set to an image reference, the image will be pulled from the referenced registry, such as the Cloudflare Registry, Docker Hub, Amazon ECR, or Google Artifact Registry.
+When you start a dev session, your container image will be built or downloaded. If your [Wrangler configuration](/workers/wrangler/configuration/#containers) sets the `image` attribute to a local path, the image will be built using the local Dockerfile. If the `image` attribute is set to an image reference, the image will be pulled from the referenced registry, such as the Cloudflare Registry, Docker Hub, Amazon ECR, or Google Artifact Registry.
+
+</CliVariant>
+<CliVariant cli="cf">
+
+You can run both your container and your Worker locally by running [`cf dev`](/cf/projects/#start-development) in your project's directory.
+
+To develop Container-enabled Workers locally, ensure that a Docker-compatible CLI tool and engine are installed and running, such as [Docker Desktop](https://docs.docker.com/desktop/) or [Colima](https://github.com/abiosoft/colima).
+
+When you start a dev session, your container image is built or downloaded. If your [`cloudflare.config.ts`](/cf/projects/cloudflare-config/#attach-a-container) configures a `dockerfile` path, the image is built using the local Dockerfile. If it configures a registry `reference`, the image is pulled from the referenced registry.
+
+</CliVariant>
+</CliVariants>
 
 :::note
 With `wrangler dev`, image references from the Cloudflare Registry, Docker Hub, Amazon ECR, and Google Artifact Registry are supported in local development.
 
-With `vite dev`, image references from external registries such as Docker Hub, Amazon ECR, and Google Artifact Registry are supported, but `vite dev` cannot pull directly from the Cloudflare Registry.
+With `cf dev` (Vite) and `vite dev`, image references from external registries such as Docker Hub, Amazon ECR, and Google Artifact Registry are supported, but Vite cannot pull directly from the Cloudflare Registry.
 
 If you use a private Docker Hub, Amazon ECR, or Google Artifact Registry image in local development, authenticate to that registry locally, for example with `docker login`.
 
-As a workaround for Cloudflare Registry images, point `vite dev` at a local Dockerfile that uses `FROM <IMAGE_REFERENCE>`. Docker then pulls the base image during the local build.
+As a workaround for Cloudflare Registry images in Vite projects, point your container configuration at a local Dockerfile that uses `FROM <IMAGE_REFERENCE>`. Docker then pulls the base image during the local build.
 :::
 
-Container instances will be launched locally when your Worker code calls to create
-a new container. Requests will then automatically be routed to the correct locally-running container.
+Container instances will be launched locally when your Worker code calls to create a new container. Requests will then automatically be routed to the correct locally-running container.
 
-When the dev session ends, all associated container instances should be stopped, but
-local images are not removed, so that they can be reused in subsequent builds.
+## Test TCP and gRPC locally
+
+To receive raw TCP connections locally, export a [`connect()` handler](/workers/runtime-apis/handlers/connect/) and configure a TCP listener:
+
+<WranglerConfig
+	cfConfig={`import { defineConfig, triggers } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "my-container-worker",
+		entrypoint,
+		compatibilityDate: "$today",
+		triggers: [triggers.connect({ protocol: "tcp", port: 8788 })],
+	},
+});`}
+>
+```jsonc
+{
+	"connect": [{ "protocol": "tcp", "port": 8788 }],
+}
+```
+</WranglerConfig>
+
+Connect TCP or gRPC clients to `localhost:8788`. The port comes from this configuration; exporting the handler alone does not create a listener.
+
+Refer to [Bidirectional gRPC with Workers and Containers](/containers/examples/bidirectional-grpc/) for a complete local development workflow.
+
+When the dev session ends, all associated container instances should be stopped, but local images are not removed, so that they can be reused in subsequent builds.
 
 :::note
 If your Worker app creates many container instances, your local machine may not be able to run as many containers concurrently as is possible when you deploy to Cloudflare.
 
-Also, `max_instances` configuration option does not apply during local development.
+Also, `maxInstances` (`max_instances` in Wrangler) does not apply during local development.
 
-Additionally, if you regularly rebuild containers locally, you may want to clear
-out old container images (using `docker image prune` or similar) to reduce disk used.
-
+Additionally, if you regularly rebuild containers locally, you may want to clear out old container images (using `docker image prune` or similar) to reduce disk used.
 :::
 
 ## FUSE support
 
-Miniflare automatically grants local containers the Docker privileges required for Filesystem in Userspace (FUSE). This applies to `wrangler dev`, the Cloudflare Vite plugin, and direct Miniflare use.
+Miniflare automatically grants local containers the Docker privileges required for Filesystem in Userspace (FUSE). This applies to `cf dev`, `wrangler dev`, the Cloudflare Vite plugin, and direct Miniflare use.
 
 Miniflare grants these privileges when the local Docker daemon runs inside a virtual machine (VM). This includes Docker engines on macOS and through Windows Subsystem for Linux (WSL). On Linux, Miniflare grants the privileges for local rootless Docker when `/dev/fuse` is available.
 
@@ -56,38 +93,15 @@ Rootful Docker on Linux does not support FUSE by default during local developmen
 
 ## Iterating on Container code
 
-When you develop with Wrangler or Vite, your Worker's code is automatically reloaded each time you save a change,
-but code running within the container is not.
+When you develop with `cf dev`, Wrangler, or Vite, your Worker's code is automatically reloaded each time you save a change, but code running within the container is not.
 
-To rebuild your container with new code changes, you can hit the `[r]` key on your keyboard, which
-triggers a rebuild. Container instances will then be restarted with the newly built images.
+To rebuild your container with new code changes, you can hit the `[r]` key on your keyboard, which triggers a rebuild. Container instances will then be restarted with the newly built images.
 
-You may prefer to set up your own code watchers and reloading mechanisms, or mount a local directory
-into the local container images to sync code changes. This can be done, but there is no built-in
-mechanism for doing so, and best-practices will depend on the languages and frameworks
-you are using in your container code.
+You may prefer to set up your own code watchers and reloading mechanisms, or mount a local directory into the local container images to sync code changes. This can be done, but there is no built-in mechanism for doing so, and best-practices will depend on the languages and frameworks you are using in your container code.
 
 ## Differences after you deploy
 
-Local development runs your container in Docker. A deployed container that uses the [Durable Object scheduling policy](/containers/configuration/scheduling-policy/#use-the-durable-object-scheduling-policy) differs from a local container in the following ways. Code that works locally can fail after you deploy.
-
-{/* Remove this section when the deployed hostname fits in a DNS label and /etc/hosts lists it. */}
-
-### The hostname is longer than a DNS label
-
-The hostname of a container is the name it uses for itself, which the `hostname` command prints. Nothing routes traffic to it. In a deployed container, the hostname is 64 characters, one more than a DNS label allows. `/etc/hosts` does not list it, so it does not resolve. Locally, the hostname is the 12-character Docker container ID, and `/etc/hosts` lists it. Code that looks up its own hostname can fail after you deploy.
-
-For example, `python3 -m http.server` and other servers built on the Python `http.server` module, such as `wsgiref`, exit on startup with this error:
-
-```txt
-UnicodeEncodeError: 'idna' codec can't encode characters in position 0-63: label too long
-```
-
-To serve files with Python, use `socketserver`, which does not look up the hostname:
-
-```sh
-python3 -c 'import http.server as h, socketserver as s; s.ThreadingTCPServer(("", 8000), h.SimpleHTTPRequestHandler).serve_forever()'
-```
+Local development runs your container in Docker. A deployed container that uses the [Durable Object scheduling policy](/containers/configuration/scheduling-policy/#use-the-durable-object-scheduling-policy) grants Linux capabilities differently from a local container. Code that works locally can fail after you deploy.
 
 ### Other Linux users keep root capabilities
 
@@ -109,7 +123,7 @@ Retry until the port becomes available.
 
 ### Socket configuration - `internal error`
 
-If you see an opaque `internal error` when attempting to connect to your container, you may need to set the `DOCKER_HOST` environment variable to the socket path your container engine is listening on. Wrangler or Vite will attempt to automatically find the correct socket to use to communicate with your container engine, but if that does not work, you may have to set this environment variable to the appropriate socket path.
+If you see an opaque `internal error` when attempting to connect to your container, you may need to set the `DOCKER_HOST` environment variable to the socket path your container engine is listening on. `cf`, Wrangler, and Vite will attempt to automatically find the correct socket to use to communicate with your container engine, but if that does not work, you may have to set this environment variable to the appropriate socket path.
 
 ### SSL errors with the Cloudflare One Client or a VPN
 
@@ -117,7 +131,7 @@ If you are running the Cloudflare One Client or a VPN that performs TLS inspecti
 
 To resolve this, you can either:
 
-- Disable the Cloudflare One Client or your VPN while running `wrangler dev` or `wrangler deploy`, then re-enable it afterwards.
+- Disable the Cloudflare One Client or your VPN while running `cf dev`, `cf deploy`, `wrangler dev`, or `wrangler deploy`, then re-enable it afterwards.
 - Add the certificate to your Docker build context. The Cloudflare One Client exposes its certificate via the `NODE_EXTRA_CA_CERTS` and `SSL_CERT_FILE` environment variables on your host machine. You can pass the certificate into your Docker build as an environment variable, so that it is available during the build without being baked into the final image.
 
   ```dockerfile
@@ -133,4 +147,4 @@ To resolve this, you can either:
   This snippet will store the certificate into the image. Depending on whether your production environment needs the certificate, you may choose to do this only during development or use it in production too.
   :::
 
-  Wrangler invokes Docker automatically when you run `wrangler dev` or `wrangler deploy`, so if you need to pass build secrets, you will need to build and push the image manually using `wrangler containers push`.
+  `cf` and Wrangler invoke Docker automatically when you run `dev` or `deploy`, so if you need to pass build secrets, build and push the image manually using `cf containers push --tag <IMAGE>:<TAG>` or `wrangler containers push <IMAGE>:<TAG>`.

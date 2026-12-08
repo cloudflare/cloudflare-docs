@@ -27,6 +27,8 @@ Currently, public buckets do not let you list the bucket contents at the root of
 
 :::
 
+To test public object access on your machine, use the [local public bucket endpoint](/r2/local-development/#serve-objects-publicly). It does not require enabling public access on a deployed bucket.
+
 ## Custom domains
 
 ### Caching
@@ -59,6 +61,20 @@ Disable public access to your [`r2.dev` subdomain](#disable-public-development-u
 ### Minimum TLS Version & Cipher Suites
 
 To customise the minimum TLS version or cipher suites of a custom hostname of an R2 bucket, you can issue an API call to edit [R2 custom domain settings](/api/resources/r2/subresources/buckets/subresources/domains/subresources/custom/methods/update/). You will need to add the optional `minTLS` and `ciphers` parameters to the request body. For a list of the cipher suites you can specify, refer to [Supported cipher suites](/ssl/edge-certificates/additional-options/cipher-suites/supported-cipher-suites/).
+
+### HTTP protocol support
+
+R2 custom domains support HTTP/1.1 and HTTP/2. R2 enables HTTP/2
+by default when you connect a custom domain.
+
+Turning off the zone-level **HTTP/2** setting does not turn off
+HTTP/2 for R2 custom domains.
+
+Turning on the zone-level **HTTP/3** setting does not enable
+HTTP/3 for R2 custom domains.
+
+The R2 dashboard and public R2 API do not provide a setting
+to turn HTTP/2 on or off.
 
 ## Add your domain to Cloudflare
 

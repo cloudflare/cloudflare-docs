@@ -116,11 +116,28 @@ By default, DNS requests that Gateway sends to your custom resolvers use shared 
 
 ### Enable dedicated egress on a resolver policy
 
-1. In the [Cloudflare One dashboard](https://dash.cloudflare.com/one), go to **Traffic policies** > **Resolver policies**.
+1. In the [Cloudflare One dashboard](https://dash.cloudflare.com/one), go to **Traffic controls** > **Resolver policies**.
 2. Create or edit a resolver policy that uses custom DNS resolvers.
 3. Under the custom resolver configuration, turn on **Use dedicated egress IPs for DNS requests to custom resolvers**.
 4. Select a **Primary IPv4**, **IPv6**, and optionally a **Secondary IPv4** address from the available dedicated egress IPs.
 5. Save the policy.
+
+### Cloudflare CLI (cf) configuration
+
+To configure dedicated egress on a resolver policy with the [Cloudflare CLI (`cf`)](/cf/), add the `--rule-settings-egress-*` flags to [`cf zero-trust gateway rules create`](/cloudflare-one/traffic-controls/cli-commands/#cf-zero-trust-gateway-rules-create) or `rules update`:
+
+```sh
+cf zero-trust gateway rules create \
+  --name "Resolve example.com with dedicated egress" \
+  --enabled true \
+  --action resolve \
+  --filters dns_resolver \
+  --traffic 'any(dns.domains[*] in {"example.com"})' \
+  --rule-settings-dns-resolvers-ipv4 '[{"ip": "198.51.100.1"}]' \
+  --rule-settings-egress-ipv4 <PRIMARY_IPV4> \
+  --rule-settings-egress-ipv6 <IPV6_RANGE> \
+  --rule-settings-egress-ipv4-fallback <SECONDARY_IPV4>
+```
 
 ### API configuration
 

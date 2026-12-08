@@ -10,6 +10,8 @@ sidebar:
   order: 1
 ---
 
+import { Steps, TabItem, Tabs } from "~/components";
+
 Cloudflare Gateway gives you multiple ways to safely handle your employees' personally identifiable information (PII) in activity logs:
 
 - **Redact PII** (default) — PII is stored in logs but hidden from view. Only the Super Administrator and users with the [Cloudflare Zero Trust PII role](/cloudflare-one/roles-permissions/#cloudflare-zero-trust-pii) can view redacted PII. The underlying data is preserved — redaction only controls who can see it.
@@ -41,5 +43,40 @@ Changes to this setting do not affect PII already stored in previous logs.
 
 To turn on the setting to exclude PII:
 
-1. In [Cloudflare One](https://one.dash.cloudflare.com/), go to **Traffic policies** > **Traffic settings**.
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
+<Steps>
+1. In [Cloudflare One](https://one.dash.cloudflare.com/), go to **Traffic controls** > **Traffic settings**.
 2. In **Traffic logging**, turn on **Exclude personally identifiable information (PII) from logs**.
+</Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Zero Trust Write** permission.
+
+<Steps>
+1. Get your current logging settings:
+
+   ```sh
+   cf zero-trust gateway logging get
+   ```
+
+2. Turn on the setting with [`cf zero-trust gateway logging update`](/cloudflare-one/traffic-controls/cli-commands/#cf-zero-trust-gateway-logging-update). The **Exclude personally identifiable information (PII) from logs** setting corresponds to `--redact-pii`. `logging update` replaces all logging settings, so pass your current `settings_by_rule_type` values from step 1 along with `--redact-pii true`:
+
+   ```sh
+   cf zero-trust gateway logging update \
+     --redact-pii true \
+     --settings-by-rule-type-dns-log-all <CURRENT_DNS_LOG_ALL> \
+     --settings-by-rule-type-dns-log-blocks <CURRENT_DNS_LOG_BLOCKS> \
+     --settings-by-rule-type-l4-log-all <CURRENT_L4_LOG_ALL> \
+     --settings-by-rule-type-l4-log-blocks <CURRENT_L4_LOG_BLOCKS> \
+     --settings-by-rule-type-http-log-all <CURRENT_HTTP_LOG_ALL> \
+     --settings-by-rule-type-http-log-blocks <CURRENT_HTTP_LOG_BLOCKS>
+   ```
+</Steps>
+
+</TabItem>
+</Tabs>
+

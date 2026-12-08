@@ -1,9 +1,10 @@
 {
 	"model_id": "elevenlabs/eleven-v3",
-	"provider_id": "elevenlabs",
 	"name": "Eleven v3",
 	"description": "ElevenLabs' latest text-to-speech model for highly expressive, natural speech generation with advanced voice control.",
 	"task": "Text-to-Speech",
+	"author": "elevenlabs",
+	"modality": "text-to-speech",
 	"tags": [
 		"Text-to-Speech",
 		"Audio Generation",
@@ -64,6 +65,7 @@
 		"Voices": "Supports ElevenLabs voice IDs"
 	},
 	"request_formats": null,
+	"provider_id": "elevenlabs",
 	"providers": null,
 	"provider_details": [
 		{
@@ -73,7 +75,32 @@
 			}
 		}
 	],
+	"model_providers": [
+		{
+			"provider": "elevenlabs",
+			"pricing": {
+				"input_characters": 0.0001
+			},
+			"rates": [
+				{
+					"key": null,
+					"label": null,
+					"description": null,
+					"rates": [
+						{
+							"key": "input_characters",
+							"label": "Per character",
+							"unit": null,
+							"value": 0.0001
+						}
+					]
+				}
+			],
+			"byok_only": false
+		}
+	],
 	"banner": null,
+	"pinned": false,
 	"created_at": "2026-07-24 20:20:34",
 	"schema": {
 		"input": {

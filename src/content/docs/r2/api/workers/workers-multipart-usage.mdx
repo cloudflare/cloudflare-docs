@@ -162,7 +162,7 @@ export default {
             );
 
             try {
-              multipartUpload.abort();
+              await multipartUpload.abort();
             } catch (error: any) {
               return new Response(error.message, { status: 400 });
             }

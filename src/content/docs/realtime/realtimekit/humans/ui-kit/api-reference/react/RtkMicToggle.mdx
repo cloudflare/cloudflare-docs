@@ -22,6 +22,7 @@ A button which toggles your microphone.
 
 | Property | Type | Required | Default | Description |
 |----------|------|----------|---------|-------------|
+| `hideDeviceSelectionMenu` | `boolean` | ✅ | - | Hides the audio device menu, for setup and preview controls. |
 | `iconPack` | `IconPack` | ❌ | `defaultIconPack` | Icon pack |
 | `meeting` | `Meeting` | ✅ | - | Meeting object |
 | `size` | `Size` | ✅ | - | Size |
@@ -48,9 +49,9 @@ import { RtkMicToggle } from '@cloudflare/realtimekit-react-ui';
 function MyComponent() {
   return (
     <RtkMicToggle
+      hideDeviceSelectionMenu={true}
       meeting={meeting}
       size="md"
-      variant="button"
     />
   );
 }

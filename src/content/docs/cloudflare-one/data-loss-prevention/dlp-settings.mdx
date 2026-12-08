@@ -9,6 +9,8 @@ products:
 description: Configure account-level DLP settings.
 ---
 
+import { Steps, TabItem, Tabs } from "~/components";
+
 DLP settings allow you to configure account-level settings that apply across all DLP profiles and policies. These settings are located in **Zero Trust** > **Data loss prevention** > **DLP settings** in the [Cloudflare dashboard](https://dash.cloudflare.com/).
 
 ## Optical Character Recognition (OCR)
@@ -19,8 +21,21 @@ OCR supports scanning `.jpg`/`.jpeg` and `.png` files between 4 KB and 1 MB in s
 
 To turn on OCR:
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
+<Steps>
 1. In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Zero Trust** > **Data loss prevention** > **DLP settings**.
 2. Turn on **Optical Character Recognition (OCR)**.
+</Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Use `cf zero-trust dlp settings get` to inspect account-level settings and `cf zero-trust dlp settings edit` to update them. Refer to [DLP CLI commands](/cloudflare-one/data-loss-prevention/cli-commands/#account-settings-validators-and-limits) for options. Verify the resulting setting in your account before relying on OCR behavior.
+
+</TabItem>
+</Tabs>
 
 ## AI context analysis
 
@@ -34,10 +49,23 @@ DLP redacts any matched text, then converts the surrounding context into a vecto
 
 To turn on AI context analysis:
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
+<Steps>
 1. In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Zero Trust** > **Data loss prevention** > **DLP settings**.
 2. Turn on **AI context analysis**.
 3. [Add the profile](/cloudflare-one/data-loss-prevention/dlp-policies/#2-create-a-dlp-policy) to a DLP policy.
 4. When configuring the DLP policy, turn on [payload logging](/cloudflare-one/data-loss-prevention/dlp-policies/logging-options/#log-the-payload-of-matched-rules).
+</Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Use `cf zero-trust dlp settings edit` to change account-level AI context analysis settings. The linked Gateway policy and payload-logging steps remain dashboard workflows in this draft; the DLP CLI namespaces inspected did not expose equivalent commands for those steps. See [DLP CLI commands](/cloudflare-one/data-loss-prevention/cli-commands/).
+
+</TabItem>
+</Tabs>
 
 AI context analysis results will appear in the payload section of your [DLP logs](/cloudflare-one/data-loss-prevention/dlp-policies/#4-view-dlp-logs). To improve future detections of sensitive data, you need to [report false and true positives](/cloudflare-one/data-loss-prevention/dlp-policies/logging-options/#report-false-and-true-positives-to-ai-context-analysis).
 
@@ -49,13 +77,26 @@ Before you begin logging DLP payloads, you will need to set a DLP payload encryp
 
 You will generate two keys: a public key (uploaded to Cloudflare to encrypt log data) and a private key (kept by you to decrypt log data later).
 
-To generate a public/private key pair in the command line, refer to [Generate a key pair](/waf/managed-rules/payload-logging/command-line/generate-key-pair/).
+To generate a public/private key pair in the command line, refer to [Generate a key pair](/waf/payload-logging/command-line/generate-key-pair/).
 
 ### Upload the public key to Cloudflare
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
+<Steps>
 1. In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Zero Trust** > **Data loss prevention** > **DLP settings**.
 2. In the **DLP Payload Encryption public key** field, paste your public key.
 3. Select **Save**.
+</Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Use `cf zero-trust dlp settings edit --payload-logging-public-key <base64-public-key>` to set the DLP payload encryption public key. The CLI help describes this as a base64-encoded public key; never provide your private key. See [DLP CLI commands](/cloudflare-one/data-loss-prevention/cli-commands/#account-settings-validators-and-limits) for the generated command reference.
+
+</TabItem>
+</Tabs>
 
 :::note
 The matching private key is required to view logs. If you lose your private key, you will need to [generate](#generate-a-key-pair) and [upload](#upload-the-public-key-to-cloudflare) a new public key. The payload of new requests will be encrypted with the new public key. Previously logged data encrypted with the old key will be permanently unreadable.
@@ -67,12 +108,25 @@ You can control how sensitive data appears in your DLP payload logs by selecting
 
 To configure payload log masking:
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
+<Steps>
 1. In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Zero Trust** > **Data loss prevention** > **DLP settings**.
 2. Go to the **Payload log masking** card.
 3. Choose one of the following masking levels:
    - **Full Mask (default):** Masks the match while preserving character count and visual formatting. For example, a Social Security Number appears as `***-**-****`.
    - **Partial Mask:** Reveals 25% of the matched content while masking the remainder. For example, `***-**-6789`.
    - **Clear Text:** Stores the full, unmasked match for detailed investigation. For example, `123-45-6789`.
+</Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Use `cf zero-trust dlp settings edit --payload-logging-masking-level <level>` to set the account-level masking behavior. The supported values in `cf` v1.0.0-rc.7 are `full`, `partial`, `clear`, and `default`. See [DLP CLI commands](/cloudflare-one/data-loss-prevention/cli-commands/#account-settings-validators-and-limits).
+
+</TabItem>
+</Tabs>
 
 :::note
 The masking level is applied at detection time, before the payload is encrypted. Your team will see the selected format when they decrypt the log with your private key.
@@ -90,8 +144,21 @@ Profile-level OCR and AI context analysis settings will be deprecated in a futur
 
 To migrate:
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
+<Steps>
 1. In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Zero Trust** > **Data loss prevention** > **DLP settings**.
 2. Turn on **Optical Character Recognition (OCR)** and/or **AI context analysis** as needed.
 3. Go to **Zero Trust** > **Data loss prevention** > **Profiles**.
 4. For each profile with OCR or AI context analysis enabled, edit the profile and turn off the profile-level settings.
 5. Select **Save profile**.
+</Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+For account-level settings, `cf zero-trust dlp settings edit` exposes `--ocr` and `--ai-context-analysis`. Custom profile create/update exposes `--ocr-enabled` and `--ai-context-enabled`. These flags are shown in `cf` v1.0.0-rc.7 help; see [DLP CLI commands](/cloudflare-one/data-loss-prevention/cli-commands/).
+
+</TabItem>
+</Tabs>

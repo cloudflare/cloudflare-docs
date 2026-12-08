@@ -10,7 +10,7 @@ tags:
   - Debugging
 ---
 
-import { Details, Render } from "~/components";
+import { Details, Render, Steps, TabItem, Tabs } from "~/components";
 
 <Render file="dex/pcaps-run-availability" product="cloudflare-one" />
 
@@ -18,15 +18,102 @@ Remote captures allow administrators to collect packet captures (PCAPs) and Clou
 
 ## Start a remote capture
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
 <Render file="dex/pcaps-run" product="cloudflare-one" />
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Cloudflare DEX Write** permission.
+
+Devices must be actively connected to the Internet for remote captures to run.
+
+<Steps>
+1. Find the device ID and user email of each device that you want to run a capture on, and confirm that `eligible` is `true`:
+
+   ```sh
+   cf zero-trust dex commands eligible-devices list --page 1 --per-page 50 --search "<DEVICE_NAME>"
+   ```
+
+2. Create a JSON file that lists the captures to run. Each entry targets one device. The following example runs a packet capture and a diagnostic log on the same device:
+
+   ```json title="commands.json"
+   [
+   	{
+   		"device_id": "<DEVICE_ID>",
+   		"user_email": "<USER_EMAIL>",
+   		"type": "pcap",
+   		"args": { "time-limit-min": 5, "max-file-size-mb": 50 }
+   	},
+   	{
+   		"device_id": "<DEVICE_ID>",
+   		"user_email": "<USER_EMAIL>",
+   		"type": "warp-diag",
+   		"args": { "test-all-routes": false }
+   	}
+   ]
+   ```
+
+   Set `type` and its optional `args` for each capture:
+
+   - `pcap`: Packet captures for traffic outside of the WARP tunnel (default network interface) and inside of the WARP tunnel ([virtual interface](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/configure/route-traffic/client-architecture/#ip-traffic)).
+     - `time-limit-min`: Capture duration in minutes.
+     - `max-file-size-mb`: Maximum capture size in MB. Captures larger than this value are not uploaded.
+     - `packet-size-bytes`: Number of bytes saved per packet. Defaults to `160`.
+   - `warp-diag`: A [Cloudflare One Client diagnostic log](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/troubleshooting/diagnostic-logs/#warp-diag-logs) of the past 96 hours.
+     - `test-all-routes`: Set to `true` to include a routing test for all IPs and domains in your [Split Tunnel configuration](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/configure/route-traffic/split-tunnels/). This extends the time for diagnostics to run and may temporarily impact device performance.
+
+   For capture limits, refer to [Limitations](#limitations).
+
+3. Start the captures with [`cf zero-trust dex commands create`](/cloudflare-one/insights/dex/cli-commands/#cf-zero-trust-dex-commands-create):
+
+   ```sh
+   cf zero-trust dex commands create --commands @commands.json
+   ```
+
+   The output lists one command `id` per capture, each with a `status` of `PENDING_EXEC`.
+</Steps>
+
+DEX sends capture requests to the configured devices. If the Cloudflare One Client is disconnected, the capture times out after 10 minutes. To check how many captures your account can still run, use `cf zero-trust dex commands quota get`.
+
+</TabItem>
+</Tabs>
 
 ## Check remote capture status
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
 <Render file="dex/pcaps-check" product="cloudflare-one" />
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+List recent captures and review the `status` of each command:
+
+```sh
+cf zero-trust dex commands list --page 1 --per-page 20
+```
+
+To filter the list, add `--device-id <DEVICE_ID>` or `--command-type` (`pcap` or `warp-diag`). The `status` field displays one of the following values:
+
+- `SUCCESS`: The capture is complete and ready for [download](#download-remote-captures).
+- `PENDING_EXEC`: The capture has been sent to the device and has not finished running.
+- `PENDING_UPLOAD`: The capture is complete but not yet ready for download.
+- `FAILED`: The capture has either timed out or encountered an error. To retry the capture, check the Cloudflare One Client version and [connectivity status](/cloudflare-one/insights/dex/monitoring/#fleet-status), then start a [new capture](#start-a-remote-capture).
+
+</TabItem>
+</Tabs>
 
 ## Download remote captures
 
 <Render file="dex/pcaps-download" product="cloudflare-one" />
+
+:::note
+`cf` does not yet support downloading remote captures. Download captures from the dashboard.
+:::
 
 ### Device PCAP contents
 

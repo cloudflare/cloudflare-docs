@@ -8,23 +8,65 @@ products:
   - containers
 ---
 
-import { WranglerConfig } from "~/components";
+import { CliVariant, CliVariants, WranglerConfig } from "~/components";
+
+<CliVariants>
+<CliVariant cli="wrangler">
 
 Anyone with write access to a Container can SSH into it with Wrangler as long as a matching public key is listed in `authorized_keys`.
 
 SSH does not expose a publicly accessible port on the Container. The only way to connect is through Wrangler with [`wrangler containers ssh`](/workers/wrangler/commands/containers/#containers-ssh), which authenticates against your Cloudflare account.
 
+</CliVariant>
+<CliVariant cli="cf">
+
+Anyone with write access to a Container can SSH into it with `cf` as long as a matching public key is listed in `authorizedKeys`.
+
+SSH does not expose a publicly accessible port on the Container. The only way to connect is through the Cloudflare CLI with [`cf containers ssh`](/workers/wrangler/commands/containers/#cf-containers-ssh), which authenticates against your Cloudflare account.
+
+</CliVariant>
+</CliVariants>
+
 ## Configure SSH
 
-SSH can be configured in your [Container's configuration](/workers/wrangler/configuration/#containers) with the `ssh` and `authorized_keys` properties. Only the `ssh-ed25519` key type is supported.
+SSH can be configured in your [Container configuration](/containers/configuration/wrangler/) with the `ssh` and `authorizedKeys` (`authorized_keys` in Wrangler) properties. Only the `ssh-ed25519` key type is supported.
 
-The `ssh.enabled` property only controls whether you can SSH into a Container through Wrangler. It defaults to `true`. Set it to `false` to disable SSH access completely.
+The `ssh.enabled` property only controls whether you can SSH into a Container through `cf` or Wrangler. It defaults to `true`. Set it to `false` to disable SSH access completely.
 
-## Connect with Wrangler
+## Connect over SSH
 
-To SSH into a Container with Wrangler, add an `ssh-ed25519` public key to `authorized_keys` in your Container configuration. The following example shows a basic configuration:
+To SSH into a Container, add an `ssh-ed25519` public key to your Container configuration. The following example shows a basic configuration:
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { defineConfig, defineContainer, exports } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+const myContainer = defineContainer({
+	name: "my-container",
+	image: { dockerfile: "./Dockerfile" },
+	authorizedKeys: [
+		{
+			name: "<NAME>",
+			publicKey: "<YOUR_PUBLIC_KEY_HERE>",
+		},
+	],
+});
+
+export default defineConfig({
+	worker: {
+		name: "my-container-worker",
+		entrypoint,
+		compatibilityDate: "$today",
+		exports: {
+			MyContainer: exports.durableObject({
+				storage: "sqlite",
+				container: myContainer,
+			}),
+		},
+	},
+	containers: [myContainer],
+});`}
+>
 
 ```jsonc
 {
@@ -44,6 +86,9 @@ To SSH into a Container with Wrangler, add an `ssh-ed25519` public key to `autho
 
 </WranglerConfig>
 
+<CliVariants>
+<CliVariant cli="wrangler">
+
 For more information on configuring SSH, refer to [SSH configuration](/workers/wrangler/configuration/#ssh).
 
 Find the instance ID for your Container by running [`wrangler containers instances`](/workers/wrangler/commands/containers/#containers-instances) or in the [Cloudflare dashboard](https://dash.cloudflare.com/?to=/:account/workers/containers).
@@ -62,7 +107,34 @@ To run a command instead of the default shell, pass it after `--`. For interacti
 wrangler containers ssh <INSTANCE_ID> --tty -- top
 ```
 
+</CliVariant>
+<CliVariant cli="cf">
+
+For more information on Container options in `cloudflare.config.ts`, refer to [Attach a Container](/cf/projects/cloudflare-config/#attach-a-container).
+
+Find the instance ID for your Container by running [`cf containers applications instances list --application-id <APPLICATION_ID>`](/workers/wrangler/commands/containers/#cf-containers-applications-instances-list) (find the application ID with `cf containers applications list`) or in the [Cloudflare dashboard](https://dash.cloudflare.com/?to=/:account/workers/containers).
+The instance you want to SSH into must be running.
+SSH will not start a stopped Container, and an active SSH connection alone will not keep a Container alive.
+
+Once SSH is configured and the Container is running, open the SSH connection with:
+
+```sh
+cf containers ssh <INSTANCE_ID>
+```
+
+To run a command instead of the default shell, pass it after `--`. For interactive commands, such as `top`, also pass `--tty` to allocate a terminal:
+
+```sh
+cf containers ssh <INSTANCE_ID> --tty -- top
+```
+
+</CliVariant>
+</CliVariants>
+
 ## Use as SSH proxy
+
+<CliVariants>
+<CliVariant cli="wrangler">
 
 You can use `wrangler containers ssh` as an OpenSSH `ProxyCommand`. This lets your local SSH client connect through Wrangler.
 
@@ -71,6 +143,20 @@ ssh -o ProxyCommand="wrangler containers ssh %h" cloudchamber@<INSTANCE_ID>
 ```
 
 When used this way, Wrangler pipes standard input and output to the SSH server in the running Container. You can also pass `--stdio` to force this mode.
+
+</CliVariant>
+<CliVariant cli="cf">
+
+You can use `cf containers ssh` as an OpenSSH `ProxyCommand`. This lets your local SSH client connect through `cf`.
+
+```sh
+ssh -o ProxyCommand="cf containers ssh %h" cloudchamber@<INSTANCE_ID>
+```
+
+When used this way, `cf` pipes standard input and output to the SSH server in the running Container. You can also pass `--stdio` to force this mode.
+
+</CliVariant>
+</CliVariants>
 
 ## Process visibility
 

@@ -8,7 +8,7 @@ tags:
 description: Learn how to integrate PingOne as a SAML identity provider with Cloudflare One.
 ---
 
-import { GlossaryTooltip } from "~/components";
+import { GlossaryTooltip, Steps, TabItem, Tabs } from "~/components";
 
 The PingOne cloud platform from PingIdentity provides SSO identity management. Cloudflare Access supports PingOne as a SAML identity provider.
 
@@ -53,6 +53,11 @@ The PingOne cloud platform from PingIdentity provides SSO identity management. C
 
 ### 2. Add PingOne to Cloudflare One
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
+<Steps>
+
 1. In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Zero Trust** > **Integrations** > **Identity providers**.
 
 2. Under **Your identity providers**, select **Add new identity provider**.
@@ -66,5 +71,46 @@ The PingOne cloud platform from PingIdentity provides SSO identity management. C
 6. (Optional) Under **Optional configurations**, configure [additional SAML options](/cloudflare-one/integrations/identity-providers/generic-saml/#optional-configurations).
 
 7. Select **Save**.
+
+</Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Access: Organizations, Identity Providers, and Groups Write** permission.
+
+<Steps>
+1. Create a JSON file with the values that you obtained from your PingOne XML metadata file:
+
+   ```json title="pingone-saml-idp.json"
+   {
+   	"name": "PingOne SAML",
+   	"type": "saml",
+   	"config": {
+   		"sso_target_url": "<SINGLE_SIGN_ON_URL>",
+   		"issuer_url": "<ISSUER_ID>",
+   		"idp_public_certs": [
+   			"-----BEGIN CERTIFICATE-----\n<CERTIFICATE>\n-----END CERTIFICATE-----"
+   		]
+   	}
+   }
+   ```
+
+   - `sso_target_url`: The single sign-on URL (`SingleSignOnService` location) from the metadata file.
+   - `issuer_url`: The `entityID` from the metadata file.
+   - `idp_public_certs`: The signing certificate (`X509Certificate`) from the metadata file, in PEM format with line breaks escaped as `\n`.
+   - (Optional) To configure [additional SAML options](/cloudflare-one/integrations/identity-providers/generic-saml/#optional-configurations), add fields such as `sign_request`, `email_attribute_name`, `attributes`, and `header_attributes` to `config`.
+
+2. Add the identity provider with [`cf zero-trust identity-providers create`](/cloudflare-one/integrations/identity-providers/cli-commands/#cf-zero-trust-identity-providers-create):
+
+   ```sh
+   cf zero-trust identity-providers create --body @pingone-saml-idp.json
+   ```
+
+3. Note the `id` in the output. To enable SCIM, refer to [Synchronize users and groups](/cloudflare-one/integrations/identity-providers/generic-saml/#synchronize-users-and-groups).
+</Steps>
+
+</TabItem>
+</Tabs>
 
 You can now [test your connection](/cloudflare-one/integrations/identity-providers/#test-idps-in-cloudflare-one) and create [Access policies](/cloudflare-one/access-controls/policies/) based on the configured login method and SAML attributes.
