@@ -58,127 +58,22 @@ This creates a `my-sandbox` directory with everything you need:
 cd my-sandbox
 ```
 
-## 2. Explore the template
+<CliVariants>
+<CliVariant cli="wrangler">
 
-The template provides a minimal Worker that demonstrates core sandbox capabilities:
+The template's `wrangler.jsonc` already configures Containers and Durable Objects:
 
-```typescript
-import { getSandbox, proxyToSandbox, type Sandbox } from "@cloudflare/sandbox";
+</CliVariant>
+<CliVariant cli="cf">
 
-export { Sandbox } from "@cloudflare/sandbox";
+The template uses Wrangler by default. Install `cf` as a dev dependency so `cloudflare.config.ts` can import `cf/config`:
 
-type Env = {
-	Sandbox: DurableObjectNamespace<Sandbox>;
-};
+<PackageManagers pkg="cf" dev />
 
-export default {
-	async fetch(request: Request, env: Env): Promise<Response> {
-		const url = new URL(request.url);
+Then replace `wrangler.jsonc` with `cloudflare.config.ts`:
 
-		// Get or create a sandbox instance. For user-facing apps,
-		// derive this ID from the authenticated user.
-		const sandbox = getSandbox(env.Sandbox, "my-sandbox");
-
-		// Execute Python code
-		if (url.pathname === "/run") {
-			const result = await sandbox.exec('python3 -c "print(2 + 2)"');
-			return Response.json({
-				output: result.stdout,
-				error: result.stderr,
-				exitCode: result.exitCode,
-				success: result.success,
-			});
-		}
-
-		// Work with files
-		if (url.pathname === "/file") {
-			await sandbox.writeFile("/workspace/hello.txt", "Hello, Sandbox!");
-			const file = await sandbox.readFile("/workspace/hello.txt");
-			return Response.json({
-				content: file.content,
-			});
-		}
-
-		return new Response("Try /run or /file");
-	},
-};
-```
-
-**Key concepts**:
-
-- `getSandbox()` - Gets or creates a sandbox instance by ID. Use a stable ID to reconnect to the same sandbox. In user-facing apps, scope IDs to a single user.
-- `sandbox.exec()` - Execute shell commands in the sandbox and capture stdout, stderr, and exit codes.
-- `sandbox.writeFile()` / `readFile()` - Write and read files in the sandbox filesystem.
-
-## 3. Test locally
-
-Start the development server:
-
-```sh
-npm run dev
-# If you expect to have multiple sandbox instances, you can increase `max_instances`.
-```
-
-:::note
-First run builds the Docker container (2-3 minutes). Subsequent runs are much faster due to caching.
-:::
-
-Test the endpoints:
-
-```sh
-# Execute Python code
-curl http://localhost:8787/run
-
-# File operations
-curl http://localhost:8787/file
-```
-
-You should see JSON responses with the command output and file contents.
-
-## 4. Deploy to production
-
-Deploy your Worker and container:
-
-<PackageManagers
-	type="exec"
-	pkg="wrangler"
-	args="deploy"
-	cfCommand="cf deploy"
-/>
-
-This will:
-
-1. Build your container image using Docker
-2. Push it to Cloudflare's Container Registry
-3. Deploy your Worker globally
-
-:::caution[Wait for provisioning]
-After the first deployment, wait several minutes before you expect sandbox requests to succeed. The Worker deploys immediately, but the container image still has to provision.
-:::
-
-Check deployment status:
-
-<PackageManagers
-	type="exec"
-	pkg="wrangler"
-	args="containers list"
-	cfCommand="cf containers applications list"
-/>
-
-## 5. Test your deployment
-
-Visit your Worker URL (shown in deploy output):
-
-```sh
-# Replace with your actual URL
-curl https://my-sandbox.YOUR_SUBDOMAIN.workers.dev/run
-```
-
-Your sandbox is now deployed and can execute code in isolated containers.
-
-## Understanding the configuration
-
-Your Worker configuration connects the container image, Durable Object class, and storage together:
+</CliVariant>
+</CliVariants>
 
 <WranglerConfig
 	cfConfig={`import { bindings, defineConfig, defineContainer, exports } from "cf/config";
@@ -244,6 +139,162 @@ export default defineConfig({
 ```
 
 </WranglerConfig>
+
+## 2. Explore the template
+
+The template provides a minimal Worker that demonstrates core sandbox capabilities:
+
+```typescript
+import { getSandbox, proxyToSandbox, type Sandbox } from "@cloudflare/sandbox";
+
+export { Sandbox } from "@cloudflare/sandbox";
+
+type Env = {
+	Sandbox: DurableObjectNamespace<Sandbox>;
+};
+
+export default {
+	async fetch(request: Request, env: Env): Promise<Response> {
+		const url = new URL(request.url);
+
+		// Get or create a sandbox instance. For user-facing apps,
+		// derive this ID from the authenticated user.
+		const sandbox = getSandbox(env.Sandbox, "my-sandbox");
+
+		// Execute Python code
+		if (url.pathname === "/run") {
+			const result = await sandbox.exec('python3 -c "print(2 + 2)"');
+			return Response.json({
+				output: result.stdout,
+				error: result.stderr,
+				exitCode: result.exitCode,
+				success: result.success,
+			});
+		}
+
+		// Work with files
+		if (url.pathname === "/file") {
+			await sandbox.writeFile("/workspace/hello.txt", "Hello, Sandbox!");
+			const file = await sandbox.readFile("/workspace/hello.txt");
+			return Response.json({
+				content: file.content,
+			});
+		}
+
+		return new Response("Try /run or /file");
+	},
+};
+```
+
+**Key concepts**:
+
+- `getSandbox()` - Gets or creates a sandbox instance by ID. Use a stable ID to reconnect to the same sandbox. In user-facing apps, scope IDs to a single user.
+- `sandbox.exec()` - Execute shell commands in the sandbox and capture stdout, stderr, and exit codes.
+- `sandbox.writeFile()` / `readFile()` - Write and read files in the sandbox filesystem.
+
+## 3. Test locally
+
+<CliVariants>
+<CliVariant cli="wrangler">
+
+Start the development server:
+
+```sh
+npm run dev
+# If you expect to have multiple sandbox instances, you can increase `max_instances`.
+```
+
+</CliVariant>
+<CliVariant cli="cf">
+
+Start the development server:
+
+```sh
+cf dev
+```
+
+</CliVariant>
+</CliVariants>
+
+:::note
+First run builds the Docker container (2-3 minutes). Subsequent runs are much faster due to caching.
+:::
+
+<CliVariants>
+<CliVariant cli="wrangler">
+
+Test the endpoints at the URL Wrangler prints. The default is `http://localhost:8787`:
+
+```sh
+# Execute Python code
+curl http://localhost:8787/run
+
+# File operations
+curl http://localhost:8787/file
+```
+
+</CliVariant>
+<CliVariant cli="cf">
+
+Test the endpoints at the URL `cf dev` prints. The default is `http://localhost:5173`:
+
+```sh
+# Execute Python code
+curl http://localhost:5173/run
+
+# File operations
+curl http://localhost:5173/file
+```
+
+</CliVariant>
+</CliVariants>
+
+You should see JSON responses with the command output and file contents.
+
+## 4. Deploy to production
+
+Deploy your Worker and container:
+
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="deploy"
+	cfCommand="cf deploy"
+/>
+
+This will:
+
+1. Build your container image using Docker
+2. Push it to Cloudflare's Container Registry
+3. Deploy your Worker globally
+
+:::caution[Wait for provisioning]
+After the first deployment, wait several minutes before you expect sandbox requests to succeed. The Worker deploys immediately, but the container image still has to provision.
+:::
+
+Check deployment status:
+
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="containers list"
+	cfCommand="cf containers applications list"
+/>
+
+## 5. Test your deployment
+
+Visit your Worker URL (shown in deploy output):
+
+```sh
+# Replace with your actual URL
+curl https://my-sandbox.YOUR_SUBDOMAIN.workers.dev/run
+```
+
+Your sandbox is now deployed and can execute code in isolated containers.
+
+## Understanding the configuration
+
+The configuration from [step 1](#1-create-a-new-project) connects the container image, Durable Object class, and storage together:
 
 <CliVariants>
 <CliVariant cli="wrangler">
