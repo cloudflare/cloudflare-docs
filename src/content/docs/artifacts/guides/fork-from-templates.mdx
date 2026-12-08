@@ -41,10 +41,12 @@ export ARTIFACTS_API="https://api.cloudflare.com/client/v4/accounts/$ACCOUNT_ID/
 
 Keep templates in their own namespace, for example `templates`, separate from customer repos. Create one repo per template and push its files with Git, or [import](/artifacts/guides/import-repositories/) it from a public HTTPS remote.
 
-When you publish a new version of a template, record the commit hash. Customers fork that hash, not a branch name, so a later push to the template does not change what new customers get until you update the recorded hash.
+When you publish a new version of a template, record the commit hash. Customers fork that hash, not a branch name, so a later push to the template does not change what new customers get until you update the recorded hash. You can read the commit hash with a [read-scoped repo token](/artifacts/guides/authentication/) and the template's Artifacts remote URL (returned in the `remote` field when you create or fetch the repo):
 
 ```sh
-git ls-remote "$TEMPLATE_REMOTE" refs/heads/main
+export TEMPLATE_REMOTE="https://$ACCOUNT_ID.artifacts.cloudflare.net/git/templates/storefront.git"
+export TEMPLATE_TOKEN="<YOUR_TEMPLATE_READ_TOKEN>"
+git -c http.extraHeader="Authorization: Bearer $TEMPLATE_TOKEN" ls-remote "$TEMPLATE_REMOTE" refs/heads/main
 ```
 
 You can also read the latest commit from a Worker with [`log()`](/artifacts/api/workers-binding/#logopts).

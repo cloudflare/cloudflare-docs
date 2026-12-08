@@ -3,7 +3,7 @@ title: Fork a repo at one commit with shallow fork
 description: Shallow fork copies one commit's files into a new Artifacts repo with no history, so platforms can give each customer a clean copy of a template.
 products:
   - artifacts
-date: 2026-11-13
+date: 2026-12-08
 ---
 
 [Artifacts](/artifacts/) now supports [**shallow fork**](/artifacts/api/rest-api/#shallow-fork-a-repo), which copies the files of one commit into a new repo without any history.
@@ -15,7 +15,7 @@ The new repo starts with a single commit. Nothing else from the source is copied
 For example, here is how to create a customer's repo from the latest version of a `storefront` template. First create an empty repo named `site-123`, then shallow fork the template commit into it:
 
 ```bash
-curl --request POST "$ARTIFACTS_API/customers/repos/site-123/shallow-fork" \
+curl --request POST "https://api.cloudflare.com/client/v4/accounts/$ACCOUNT_ID/artifacts/namespaces/customers/repos/site-123/shallow-fork" \
 	--header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
 	--header "Content-Type: application/json" \
 	--data '{
