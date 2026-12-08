@@ -132,6 +132,8 @@ The factory runs inside the object's startup, before any session is used, and ag
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `harness`  | Required. Receives `{ storage, context, onWake }` and returns Pi's `Harness`, usually from `Harness.open()`. Pass `onWake` on to `Harness.open()`.                                                                 |
 | `defaults` | What a new session starts with: `model`, a Pi AI `Model` such as `ai("@cf/...")`, `thinkingLevel`, and `maxTurns`, the most tool rounds one run takes. Change one session's model later with `session.setModel()`. |
+| `agentName` | The agent's name in traces (`gen_ai.agent.name`) for this object's sessions. Defaults to the object's class name. A subagent is named after the tool that started it. Name a kind of agent, never an ID or a title a customer chose, because backends group by the name. |
+| `tracing` | Experimental. Traces Pi's runs as OpenTelemetry spans. Refer to [Trace runs](#trace-runs). |
 
 Without a model, a session's prompts end unanswered until you set one. A run that reaches `maxTurns` runs that round's tools, then ends unanswered with reason `turn_limit`. Like the other defaults, `maxTurns` applies to new sessions only. Changing it does not change sessions that already exist. Without it, a run takes as many tool rounds as the model asks for.
 
@@ -537,6 +539,81 @@ return { kind: "sleep", signals: [SubmissionSettled.key("answered")] };
 ```
 
 When the child's input settles, Pi delivers the settled record to the call in the same commit, and the tool runs again with it. Because the call owns the child, aborting the parent session stops the child too, and a rerun before the tool park was stored finds the same child instead of creating another. The `requestId` makes a rerun find the same submission. If the task to notify has ended or does not exist, the input still settles as usual. `session.submit()` and `session.continue()` take the same `notify` option, for a child session that your own code created.
+
+## Trace runs
+
+:::note
+Pi tracing is experimental.
+:::
+
+Tracing uses `@earendil-works/pi-telemetry`, an optional peer dependency of `agents` at `~1.8.0`. `@earendil-works/pi-durable` 1.8.0 depends on it, so installing the Pi packages already brings it in.
+
+Set `tracing` to send Pi's runs to an OpenTelemetry backend as [GenAI spans](https://opentelemetry.io/docs/specs/semconv/gen-ai/), and pass the factory's options through `instrument`. With `tracing` set, `instrument` also adds tracing's telemetry and its extension to the options:
+
+<TypeScriptExample>
+
+```ts
+harness = new PiHarness({
+	harness: ({ storage, context, instrument }) =>
+		Harness.open(
+			storage,
+			instrument({ models, registry: this.registry }),
+			context,
+		),
+	defaults: { model },
+	tracing: { exporter: this.env.OTLP },
+});
+```
+
+</TypeScriptExample>
+
+`exporter` is required. It is the `otlp` binding (`this.env.OTLP`), or any object with its `ingest()` method (the `OTLPSink` type from `agents/observability/pi`), such as `memoryExporter()` from `agents/observability/pi` in tests. If `tracing` is set but the factory does not use `instrument`, nothing is traced, and the harness logs a warning.
+
+Each run is one `invoke_agent` span, with a `chat` span for each model request and an `execute_tool` span for each tool call. A subagent's run nests under the tool call that started it, or under the tool call that created the task that sent it input. A run that an eviction or a crash interrupts keeps its trace: the object that resumes it continues the same spans. Token usage and cost are on the `chat` spans. The harness sends spans in the background and flushes them as each step of its job ends, so you do not call `flush()`.
+
+The agent's name in traces (`gen_ai.agent.name`) is the object's class name. Set the harness's top-level `agentName` option (a string on `PiHarness`, not inside `tracing`) to change it. A subagent is named after the tool that started it. Name a kind of agent, never an ID or a title a customer chose, because observability backends group runs by the name.
+
+The harness fills in two defaults from the object, and `tracing` can override either:
+
+| Option           | Default                                                                                                               |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `agentId`        | The object's name, as `gen_ai.agent.id`.                                                                              |
+| `conversationId` | Pi's session ID for each conversation, so each session of the object has its own. Also accepts a function of the run. |
+
+Content is off by default. Spans carry IDs, names, models, usage, timings, and statuses, and no messages, instructions, tool definitions, tool arguments or results, or error text. Set `content: true` to record all of it, or turn on one kind at a time: `messages`, `systemInstructions`, `tools` (full definitions; tool names are always recorded), `toolCalls`, and `errors`. A kind set on its own overrides `content`, so `tracing: { exporter: this.env.OTLP, content: true, errors: false }` records everything except error text. Each takes `true`, `false`, or a function that is called as spans are written. `attributes` (a function of the run) adds attributes to every span of a run. Return IDs, never content. A span too large for the backend keeps only tool names, then drops messages from the middle, keeping the first and the newest. Refer to the `PiTracingOptions` type in `agents/observability/pi` for the full list of options.
+
+Spans get their timings, usage, and status from Pi's telemetry, and their content from a Pi extension named `agents.tracing`. `instrument` adds it last, after your extensions, so it records requests as they were sent. It is also added to `settings.extensions` when you set that list. A conversation that selects its own extensions (an `extensions` array in its agent state) must list `agents.tracing`, or its spans have no content. Do not name an extension of your own `agents.tracing`, because tracing's extension replaces it.
+
+### Trace a Harness you open yourself
+
+Use `piTracing()` from `agents/observability/pi` to trace a Pi `Harness` opened without `PiHarness`. Pass the options through `tracing.instrument()`, call `tracing.observe(harness)` on every harness you open with tracing (`PiHarness` does this for you), and flush after the work with `waitUntil(tracing.flush())`:
+
+<TypeScriptExample>
+
+```ts
+import { piTracing } from "agents/observability/pi";
+
+const tracing = piTracing({
+	exporter: this.env.OTLP,
+	agentId: this.ctx.id.toString(),
+});
+
+const harness = await Harness.open(
+	storage,
+	tracing.instrument({ models, registry }),
+	context,
+);
+tracing.observe(harness);
+
+// After the request or alarm that ran Pi's work:
+this.ctx.waitUntil(tracing.flush());
+```
+
+</TypeScriptExample>
+
+With `piTracing()` directly, `agentName` is a `piTracing()` option (a string, or a function of the run). It defaults to the tool's name for a subagent and to `"pi"` otherwise. One `piTracing()` can serve any number of harnesses.
+
+Tracing never fails or slows Pi. A failed export is reported through the `onError` option (by default, a line on `console.warn`) and dropped, not retried.
 
 ## Recovery
 
