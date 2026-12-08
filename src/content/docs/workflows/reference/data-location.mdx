@@ -80,9 +80,9 @@ const instance = await env.MY_WORKFLOW.create({
 
 :::caution
 
-Location hints are a best-effort placement preference, not a guarantee or compliance control. Unlike [jurisdictions](#restrict-workflows-to-a-jurisdiction), Workflows may create the instance in a nearby data center selected to minimize latency from the hinted region.
+Location hints are a best-effort placement preference evaluated when the instance is created, not a guarantee or compliance control. Unlike [jurisdictions](#restrict-workflows-to-a-jurisdiction), Workflows may create the instance in a nearby data center selected to minimize latency from the hinted region. Once created, an instance stays in that location for its lifetime.
 
-If the Workflow has a `jurisdiction` configured, `locationHint` is ignored. [Local development](/workflows/build/local-development/) also ignores `locationHint`.
+If the Workflow has a `jurisdiction` configured, `locationHint` is ignored. [Local development](/workflows/build/local-development/) validates `locationHint` values (in Wrangler 4.171.0 and later) but ignores them for placement.
 
 :::
 

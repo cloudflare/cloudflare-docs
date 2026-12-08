@@ -21,7 +21,7 @@ Connecting to a PostgreSQL or MySQL database? Use [Hyperdrive](/hyperdrive/), wh
 
 Outbound TCP connections from `connect()` use dynamic Cloudflare egress IP addresses that are not part of [Cloudflare's published IP ranges](https://www.cloudflare.com/ips/) and can vary by data center and over time. [Dedicated CDN Egress IPs](/smart-shield/configuration/dedicated-egress-ips/other-products/#connect) are not used for `connect()` requests.
 
-If your upstream service enforces an IP allowlist or runs in a private network, use [Hyperdrive](/hyperdrive/) for PostgreSQL and MySQL databases, or [Workers VPC](/workers-vpc/configuration/vpc-networks/) for raw TCP connections over a Cloudflare Tunnel, Cloudflare Mesh, or Cloudflare WAN on-ramp.
+If your upstream service enforces an IP allowlist or runs in a private network, use [Hyperdrive](/hyperdrive/) for PostgreSQL and MySQL databases, or [Workers VPC Networks](/workers-vpc/configuration/vpc-networks/) — through a Cloudflare Tunnel, Cloudflare Mesh, or Cloudflare WAN on-ramp for private destinations, or through [Cloudflare Gateway](/workers-vpc/configuration/vpc-networks/#egress-to-the-public-internet) (with [dedicated egress IPs](/workers-vpc/configuration/vpc-networks/#use-dedicated-egress-ips)) for public destinations. Note that `connect()` on a Workers VPC Network binding currently supports plaintext TCP only (`secureTransport: "on"` and `startTls()` are not supported).
 :::
 
 ## `connect()`
@@ -119,7 +119,7 @@ export default {
   * This promise is resolved when the socket is closed and is rejected if the socket encounters an error.
 
 * `close()` `Promise<void>`
-  * Closes the TCP socket. Both the readable and writable streams are forcibly closed. If the connection is still opening, `close()` waits for the pending connection attempt to complete or fail before resolving.
+  * Closes the TCP socket. Both the readable and writable streams are forcibly closed. If the connection is still opening, `close()` waits for the pending connection attempt to complete or fail before settling.
 
 * <code>startTls()</code> : Socket
   * Upgrades an insecure socket to a secure one that uses TLS, returning a new [Socket](/workers/runtime-apis/tcp-sockets/#socket). Note that in order to call `startTls()`, you must set [`secureTransport`](/workers/runtime-apis/tcp-sockets/#socketoptions) to `starttls` when initially calling `connect()` to create the socket.
@@ -193,7 +193,7 @@ const reader = socket.readable.getReader(); // This fails
 
 :::note[Pending connection attempts]
 
-Calling `close()` before the TCP connection finishes opening does not cancel the in-flight connection handshake early. `close()` waits for `socket.opened` to resolve or reject before closing the streams and resolving. If you enforce an application-level connection timeout, attach error handlers to `socket.opened` and `socket.closed` so a later connection failure does not become an unhandled promise rejection.
+Calling `close()` before the TCP connection finishes opening does not cancel the in-flight connection handshake early. `close()` waits for `socket.opened` to resolve or reject before closing the streams and settling. If you enforce an application-level connection timeout (for example, with `Promise.race()`), handle rejections on any promises chained from `socket.opened`, `socket.closed`, `close()`, or pending stream reads and writes so a later connection failure does not surface as an unhandled rejection.
 :::
 
 ## Considerations
@@ -218,11 +218,12 @@ Workers returns this error whenever the outbound TCP proxy cannot establish the 
 - **Upstream connection refused**: The remote host rejected the TCP connection, or an upstream IP allowlist blocked Cloudflare's outbound egress IP address.
 - **DNS lookup failure or timeout**: The destination hostname could not be resolved.
 - **Destination unreachable or unroutable**: No network route was available to the target host.
+- **TLS handshake failure (`secureTransport: "on"`)**: The initial TLS handshake with the remote host failed, for example due to an untrusted or expired certificate, a hostname mismatch (such as connecting by IP address instead of DNS hostname), or an incompatible TLS version.
 
 To troubleshoot this error:
 
 - If you connect to port `80` or `443` to make HTTP requests, use [`fetch()`](/workers/runtime-apis/fetch/) instead.
-- If your server enforces an IP allowlist or firewall rules, test whether connections succeed from one region and fail from another. Outbound `connect()` connections use dynamic egress IP addresses that are not part of [Cloudflare's published IP ranges](https://www.cloudflare.com/ips/). For private or allowlisted destinations, use [Hyperdrive](/hyperdrive/) (for PostgreSQL and MySQL) or [Workers VPC](/workers-vpc/configuration/vpc-networks/).
+- If your server enforces an IP allowlist or firewall rules, test whether connections succeed from one region and fail from another. Outbound `connect()` connections use dynamic egress IP addresses that are not part of [Cloudflare's published IP ranges](https://www.cloudflare.com/ips/). For private or allowlisted destinations, use [Hyperdrive](/hyperdrive/) (for PostgreSQL and MySQL) or [Workers VPC Networks](/workers-vpc/configuration/vpc-networks/) (note that `connect()` on a VPC Network binding currently supports plaintext TCP only).
 - If you connect with [`node:net`](/workers/runtime-apis/nodejs/net/), the runtime maps these underlying proxy failure reasons to standard Node.js error codes (`ECONNREFUSED`, `ETIMEDOUT`, `ENOTFOUND`, `EHOSTUNREACH`) when available.
 
 ### `TCP Loop detected`
