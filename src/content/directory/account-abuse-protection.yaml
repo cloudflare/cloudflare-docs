@@ -4,3 +4,10 @@ name: Account Abuse Protection
 entry:
   title: Account Abuse Protection
   url: /bots/account-abuse-protection/
+  group: Application security
+  show: false
+
+meta:
+  title: Cloudflare Account Abuse Protection docs
+  description: Detect and investigate account abuse on login and registration endpoints.
+  author: "@cloudflare"
