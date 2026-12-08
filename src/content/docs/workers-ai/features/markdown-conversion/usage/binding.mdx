@@ -10,11 +10,25 @@ products:
 
 import { WranglerConfig, Type, TypeScriptExample } from "~/components";
 
-Cloudflare’s serverless platform allows you to run code at the edge to build full-stack applications with [Workers](/workers/). A [binding](/workers/runtime-apis/bindings/) enables your Worker or Pages Function to interact with resources on the Cloudflare Developer Platform.
+Cloudflare’s serverless platform allows you to run code at the edge to build full-stack applications with [Workers](/workers/). A [binding](/workers/runtime-apis/bindings/) enables your Worker to interact with resources on the Cloudflare Developer Platform.
 
-To use our Markdown Conversion service directly from your Workers, create an AI binding either in the Cloudflare dashboard (refer to [Workers AI bindings](/workers-ai/configuration/bindings/) for instructions), or by updating your [Wrangler file](/workers/wrangler/configuration/). Add the following to your Wrangler file:
+To use our Markdown Conversion service directly from your Workers, create an AI binding either in the Cloudflare dashboard (refer to [Workers AI bindings](/workers-ai/configuration/bindings/) for instructions), or by updating your Worker configuration file ([`cloudflare.config.ts`](/cf/projects/cloudflare-config/) or your [Wrangler configuration file](/workers/wrangler/configuration/)). Add the `AI` binding to your configuration:
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "my-worker",
+		entrypoint,
+		compatibilityDate: "$today",
+		env: {
+			AI: bindings.ai({ dev: { remote: true } }), // Available in your Worker on env.AI
+		},
+	},
+});`}
+>
 
 ```toml
 [ai]
