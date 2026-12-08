@@ -1,19 +1,20 @@
 ---
-title: Agents SDK now supports Pi 1.8
-description: Agents SDK v0.35.0 moves PiHarness to Pi 1.8 for bug fixes. After you upgrade, you cannot go back to Agents SDK 0.34 and Pi 1.6.
+title: Agents SDK now supports Pi 1.8 and OpenCode 2.4
+description: Agents SDK v0.35.0 runs PiHarness on Pi 1.8 and the OpenCode harness on OpenCode 2.4, with bug fixes and faster storage queries for Pi.
 products:
   - agents
 date: 2026-12-08
 ---
 
-Agents SDK v0.35.0 upgrades [`PiHarness`](/agents/harnesses/pi/) to Pi 1.8. For `PiHarness`, Pi 1.7 and 1.8 bring bug fixes and a small speed-up to Pi's storage queries. For everything that changed, refer to the [Pi Durable 1.8.0 changelog](https://github.com/earendil-works/pi/blob/v1.8.0/packages/durable/CHANGELOG.md#180---2026-12-03), the [Pi AI changelog](https://github.com/earendil-works/pi/blob/v1.8.0/packages/ai/CHANGELOG.md#180---2026-12-03), and the [Agents SDK v0.35.0 release notes](https://github.com/cloudflare/agents/releases/tag/agents%400.35.0).
+Agents SDK v0.35.0 upgrades [`PiHarness`](/agents/harnesses/pi/) to Pi 1.8 and the [OpenCode harness](/agents/harnesses/opencode/) to OpenCode 2.4. For `PiHarness`, Pi 1.7 and 1.8 bring bug fixes and a small speed-up to Pi's storage queries. For everything that changed, refer to the [Pi Durable 1.8.0 changelog](https://github.com/earendil-works/pi/blob/v1.8.0/packages/durable/CHANGELOG.md#180---2026-12-03), the [Pi AI changelog](https://github.com/earendil-works/pi/blob/v1.8.0/packages/ai/CHANGELOG.md#180---2026-12-03), and the [Agents SDK v0.35.0 release notes](https://github.com/cloudflare/agents/releases/tag/agents%400.35.0).
 
 ## Before you upgrade
 
 - **Install Pi at `~1.8.0`.** `agents` 0.35.0 needs `@earendil-works/pi-durable`, `@earendil-works/pi-ai`, `@earendil-works/pi-schema`, and `@earendil-works/chord` at `~1.8.0`.
 - **You cannot go back to Agents SDK 0.34.** The first time a Durable Object starts on Pi 1.8, Pi changes the format of the session data it stores in that object. Pi 1.6 cannot open the new format. If you then deploy a version of your Worker on Agents SDK 0.34, which uses Pi 1.6, those objects fail to start. To fix a bad deploy, deploy a fix on Agents SDK 0.35.0 instead of rolling back.
+- **Try the upgrade on a [Worker Preview](/workers/previews/) first.** Each Preview gets its own Durable Object namespace and storage, so your production objects stay on the old format. Deploy your current version to a Preview and use it, then deploy the upgrade to the same Preview. Storage persists across deployments in a Preview, so this tests the change on objects that already have data. If your code reads the Durable Object binding from `env`, also [declare the binding for Previews](/workers/previews/resources/#use-an-env-binding).
 - **An `operationId` cannot be empty.** Pi 1.8 refuses an empty `operationId`, or one with a lone surrogate or a NUL character, with a `StorageRequestError`. Pi 1.6 accepted all three. If an object already stores an `operationId` with a lone surrogate or a NUL character, Pi 1.8 cannot change it to the new format, and that object fails to start on Agents SDK 0.35.0.
-- **If you use the [OpenCode harness](/agents/harnesses/opencode/).** Update `@opencode/sdk` and `@opencode/plugin` to 2.2.3 or a later 2.x release. On OpenCode 2.4.0 or later, set `config: { automations: false }`. When your models come from `this.ai.plugin`, set `models: { fetch: false, snapshot: false }`. OpenCode changes its stored tables the first time it starts on the new version, and that change cannot be undone, so do not roll back to an earlier OpenCode version.
+- **If you use the OpenCode harness.** Update `@opencode/sdk` and `@opencode/plugin` to 2.2.3 or a later 2.x release. On OpenCode 2.4.0 or later, set `config: { automations: false }`. When your models come from `this.ai.plugin`, set `models: { fetch: false, snapshot: false }`. OpenCode changes its stored tables the first time it starts on the new version, and that change cannot be undone, so do not roll back to an earlier OpenCode version.
 - **If you use `@cloudflare/ai-chat` or `@cloudflare/think`.** Upgrade them together with `agents`. `@cloudflare/ai-chat` 0.12.4 and `@cloudflare/think` 0.25.0 need `agents` 0.35.0 or later. An agent updates its stored data the first time it starts on the new release, and rolling back afterwards is not supported.
 
 An existing `harness` factory that passes `onWake` to `Harness.open()` needs no changes on 0.35.0. For the current API, refer to [Pi](/agents/harnesses/pi/).
