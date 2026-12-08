@@ -71,20 +71,17 @@ read `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
 
 `cf dev`, `cf build`, and `cf deploy` read `cloudflare.config.ts`. They do not
 read `wrangler.jsonc` or `wrangler.toml` directly. In a Wrangler project that
-does not yet have `cloudflare.config.ts`, these commands check for a Wrangler
-configuration file before running automatic configuration:
+does not yet have `cloudflare.config.ts`, these commands, along with
+`cf init .`, check for a Wrangler configuration file before running automatic
+configuration:
 
 - **In a terminal with one Wrangler configuration file**: `cf` asks whether to
   run `cf migrate` before continuing.
 - **If you decline, or in CI and other non-interactive runs**: `cf` stops
-  without changing any files and prints `Wrangler migration did not run.` with
-  the `cf migrate` command to run.
+  without changing any files and instructs you to run `cf migrate` first.
 - **If multiple Wrangler configuration files exist**: `cf` stops without
-  changing any files and asks you to pass the exact path to `cf migrate`.
-
-`cf init .` does not run this check and writes a new `cloudflare.config.ts`
-that ignores your Wrangler configuration. Do not run `cf init .` in an
-unmigrated Wrangler project.
+  changing any files and asks you to choose one with
+  `cf migrate --wrangler-config <file>`.
 
 To preview changes before converting a project, run `cf migrate --dry-run`
 first. Refer to [Migrate a Wrangler project](/cf/wrangler/migrate/).
@@ -101,9 +98,10 @@ Migrate a project when you want to:
 
 `cf migrate` reads the Wrangler configuration file and writes
 `cloudflare.config.ts` beside it. It converts bindings, routes, triggers, and
-environments, and adds `cf` to the project as a development dependency. It
-keeps Wrangler's bundler unless the project already uses the Cloudflare Vite
-plugin, so you do not need to adopt Vite to migrate.
+environments, adds `cf` to the project as a development dependency, and runs
+project setup when it detects a framework. For plain Worker projects without a
+detected framework, it keeps Wrangler's bundler unless the project already uses
+the Cloudflare Vite plugin, so you do not need to adopt Vite to migrate.
 
 Preview the changes, then run the migration:
 
