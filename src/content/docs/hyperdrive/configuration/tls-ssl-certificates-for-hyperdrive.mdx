@@ -71,7 +71,15 @@ cf ssl mtls-certificates create \
   --name <CUSTOM_NAME_FOR_CA_CERT>
 ```
 
-Copy the certificate `id` from the JSON response for the next step.
+Copy the certificate `id` from the JSON response, then enable the certificate for Hyperdrive:
+
+```sh
+cf hyperdrive mtls bind \
+  --mtls-certificate-id <YOUR_CA_CERT_ID> \
+  --enabled
+```
+
+To disable a certificate later (after removing it from any Hyperdrive configurations that reference it), run the same command with `--enabled=false`.
 
 </CliVariant>
 </CliVariants>
@@ -201,7 +209,15 @@ cf ssl mtls-certificates create \
   --name <CUSTOM_NAME_FOR_CLIENT_CERTIFICATE>
 ```
 
-Copy the certificate `id` from the JSON response for the next step.
+Copy the certificate `id` from the JSON response, then enable the certificate for Hyperdrive:
+
+```sh
+cf hyperdrive mtls bind \
+  --mtls-certificate-id <YOUR_CLIENT_CERT_PAIR_ID> \
+  --enabled
+```
+
+To disable a certificate later (after removing it from any Hyperdrive configurations that reference it), run the same command with `--enabled=false`.
 
 </CliVariant>
 </CliVariants>
