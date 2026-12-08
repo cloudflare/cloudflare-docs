@@ -93,6 +93,7 @@
 
 # artifacts
 /artifacts/guides/namespaces/ /artifacts/concepts/namespaces/ 301
+/artifacts/api/wrangler/ /artifacts/api/cli-commands/ 301
 
 # homepage
 /cloudflare-one/identity/ /cloudflare-one/integrations/identity-providers/ 301
@@ -540,6 +541,8 @@
 /ai-search/configuration/public-endpoint/ /ai-search/configuration/retrieval/public-endpoint/ 301
 /ai-search/configuration/embed-search-snippets/ /ai-search/configuration/retrieval/public-endpoint/embed-search-snippets/ 301
 /ai-search/configuration/retrieval/embed-search-snippets/ /ai-search/configuration/retrieval/public-endpoint/embed-search-snippets/ 301
+/ai-search/wrangler-commands/ /ai-search/cli-commands/ 301
+/ai-search/get-started/wrangler/ /ai-search/get-started/cli/ 301
 
 # bots
 /bots/attribution-business-insights/ /bots/business-insights/ 301
@@ -585,7 +588,7 @@
 /browser-rendering/platform/puppeteer/ /browser-run/puppeteer/ 301
 /browser-rendering/platform/playwright/ /browser-run/playwright/ 301
 /browser-rendering/platform/playwright-mcp/ /browser-run/playwright/playwright-mcp/ 301
-/browser-rendering/platform/wrangler/ /browser-run/reference/wrangler/ 301
+/browser-rendering/platform/wrangler/ /browser-run/reference/configuration/ 301
 /browser-rendering/platform/limits/ /browser-run/limits/ 301
 /browser-rendering/platform/pricing/ /browser-run/pricing/ 301
 /browser-rendering/platform/browser-close-reasons/ /browser-run/reference/browser-close-reasons/ 301
@@ -596,6 +599,8 @@
 /browser-rendering/workers-bindings/ /browser-run/get-started/#browser-sessions 301
 /browser-rendering/how-to/browser-rendering-with-do/ /browser-run/how-to/browser-run-with-do/ 301
 /browser-run/how-to/ai/ /browser-run/quick-actions/json-endpoint/ 301
+/browser-run/reference/wrangler-commands/ /browser-run/reference/cli-commands/ 301
+/browser-run/reference/wrangler/ /browser-run/reference/configuration/ 301
 
 # byoip
 /byoip/about/dynamic-advertisement/ /byoip/concepts/dynamic-advertisement/ 301
@@ -828,6 +833,7 @@
 # Workers VPC IA rework
 /workers-vpc/reference/limits/ /workers-vpc/platform/limits/ 301
 /workers-vpc/reference/pricing/ /workers-vpc/platform/pricing/ 301
+/workers-vpc/reference/wrangler-commands/ /workers-vpc/reference/cli-commands/ 301
 # Sandbox
 /sandbox/platform/beta-info/ /sandbox/sdk/platform/ 301
 /sandbox/guides/openai-agents-sdk/ /sandbox/sdk/tutorials/openai-agents/ 301
@@ -895,7 +901,10 @@
 /d1/reference/client-api/ /d1/worker-api/ 301
 /d1/reference/environments/ /d1/configuration/environments/ 301
 /d1/reference/metrics-analytics/ /d1/observability/metrics-analytics/ 301
-/d1/reference/wrangler-commands/ /d1/wrangler-commands/ 301
+/d1/reference/wrangler-commands/ /d1/cli-commands/ 301
+/d1/wrangler-commands/ /d1/cli-commands/ 301
+/d1/tutorials/import-to-d1-with-rest-api/ /d1/best-practices/import-export-data/#import-using-the-rest-api 301
+/d1/examples/d1-and-remix/ /d1/examples/ 301
 /d1/how-to/ /d1/best-practices/ 301
 /d1/how-to/query-databases/ /d1/best-practices/query-d1/ 301
 /d1/how-to/using-indexes/ /d1/best-practices/use-indexes/ 301
@@ -2199,6 +2208,7 @@
 
 
 # r2
+/r2/reference/wrangler-commands/ /r2/reference/cli-commands/ 301
 /r2/get-started/local-development/ /r2/local-development/ 301
 /r2/platform/s3-compatibility/api/ /r2/api/s3/api/ 301
 /r2/platform/s3-compatibility/tokens/ /r2/api/tokens/ 301
@@ -2718,6 +2728,7 @@
 # workflows
 /workflows/get-started/cli-quick-start/ /workflows/get-started/guide/ 301
 /workflows/reference/storage-options/ /workers/platform/storage-options/ 301
+/workflows/reference/wrangler-commands/ /workflows/reference/cli-commands/ 301
 /workflows/tutorials/ /workflows/examples 301
 # workers KV
 /kv/platform/environments/ /kv/reference/environments/ 301
@@ -2743,6 +2754,7 @@
 /vectorize/configuration/ /vectorize/best-practices/ 301
 /vectorize/examples/langchain/ https://js.langchain.com/v0.1/docs/integrations/vectorstores/cloudflare_vectorize/ 301
 /vectorize/examples/rag/ /reference-architecture/diagrams/ai/ai-rag/ 301
+/vectorize/reference/wrangler-commands/ /vectorize/reference/cli-commands/ 301
 
 # version management
 /version-management/reference/available-settings/ /version-management/reference/available-configurations/ 301
@@ -2791,6 +2803,7 @@
 /hyperdrive/examples/connect-to-mysql/aws-rds-aurora/ /hyperdrive/examples/connect-to-mysql/mysql-database-providers/aws-rds-aurora/ 301
 /hyperdrive/reference/supported-databases/ /hyperdrive/reference/supported-databases-and-features/ 301
 /hyperdrive/configuration/connect-to-postgres/ /hyperdrive/examples/connect-to-postgres/ 301
+/hyperdrive/reference/wrangler-commands/ /hyperdrive/reference/cli-commands/ 301
 
 # zaraz
 /zaraz/advanced/block-zaraz/ /zaraz/advanced/load-selectively/ 301
@@ -3110,6 +3123,7 @@
 /workers/tutorials/postgres/ /hyperdrive/examples/connect-to-postgres/ 301
 /workers/tutorials/mysql/ /hyperdrive/examples/connect-to-mysql/ 301
 /workers/tutorials/using-prisma-postgres-with-workers/ /workers/databases/third-party-integrations/prisma-postgres/ 301
+/flagship/reference/wrangler-commands/ /flagship/reference/cli-commands/ 301
 
 # ============================================================================
 # DYNAMIC REDIRECTS

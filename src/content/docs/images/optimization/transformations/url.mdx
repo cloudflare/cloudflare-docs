@@ -8,7 +8,14 @@ products:
   - images
 ---
 
-import { DashButton, AnchorHeading, Steps, WranglerConfig } from "~/components";
+import {
+	AnchorHeading,
+	CliVariant,
+	CliVariants,
+	DashButton,
+	Steps,
+	WranglerConfig,
+} from "~/components";
 
 Use transformation URLs to optimize images from any origin. [Optimization parameters](/images/optimization/features) tell Images how to process an image, such as setting its [quality](/images/optimization/features/#quality), [format](/images/optimization/features/#format), and [size](/images/optimization/features/#width), and other options.
 
@@ -150,17 +157,43 @@ allowed_origins = [
 
 </WranglerConfig>
 
-Run `wrangler deploy` or `cf deploy` to apply them to the deployed Worker. For local development, run `wrangler dev` or `cf dev`.
+<CliVariants>
+<CliVariant cli="wrangler">
+
+Run `wrangler deploy` to apply them to the deployed Worker. For local development, run `wrangler dev`.
 
 Named Wrangler environments do not inherit `images.url_transformations`.
 
 [Version URLs](/workers/versions-and-deployments/version-urls/) support the URL interface using the Worker's deployed settings, rather than version-specific settings. `wrangler versions upload` does not update `images.url_transformations`.
 
+</CliVariant>
+<CliVariant cli="cf">
+
+Run `cf deploy` to apply them to the deployed Worker. For local development, run `cf dev`.
+
+[Version URLs](/workers/versions-and-deployments/version-urls/) support the URL interface using the Worker's deployed settings, rather than version-specific settings. Uploading a version with `cf workers versions create` does not update `worker.images.urlTransformations`.
+
+</CliVariant>
+</CliVariants>
+
 ### Local development
+
+<CliVariants>
+<CliVariant cli="wrangler">
 
 You can use the URL interface in local development through [Wrangler](/workers/wrangler/), the command-line interface for Workers. Usage in local development does not incur billable usage.
 
 Set `images.url_transformations.enabled` to `true` to enable URLs locally.
+
+</CliVariant>
+<CliVariant cli="cf">
+
+You can use the URL interface in local development through the [Cloudflare CLI (`cf`)](/cf/). Usage in local development does not incur billable usage.
+
+Set `worker.images.urlTransformations.enabled` to `true` in `cloudflare.config.ts` to enable URLs locally.
+
+</CliVariant>
+</CliVariants>
 
 In local development, transformation URLs always accept relative sources; any allowed origins are additional.
 

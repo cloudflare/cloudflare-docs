@@ -24,6 +24,8 @@ We recommend you add the following network policies to build an Internet and Saa
 
 For additional commonly used network policy examples, refer to [Common network policies](/cloudflare-one/traffic-controls/network-policies/common-policies/). For more information on building network policies, refer to [Network policies](/cloudflare-one/traffic-controls/network-policies/).
 
+Some policies on this page include a **Cloudflare CLI (cf)** tab. To use it, install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Zero Trust Write** permission.
+
 ## Quarantined-Users-NET-Restricted-Access
 
 <Render file="zero-trust/blocklist-restricted-users" product="learning-paths" />
@@ -91,12 +93,12 @@ Restrict access for devices where baseline posture checks have not passed. If po
 
 <TabItem label="Dashboard">
 
-| Selector                     | Operator    | Value                               | Logic | Action |
-| ---------------------------- | ----------- | ----------------------------------- | ----- | ------ |
-| Destination IP               | not in list | _Posture-Fail-IPAllowlist_          | Or    | Block  |
-| SNI                          | not in list | _Posture-Fail-HostAllowlist_        | Or    |        |
-| SNI Domain                   | not in list | _Posture-Fail-DomainAllowlist_      | And   |        |
-| Passed Device Posture Checks | not in      | _Windows 10 or higher (OS version)_ |       |        |
+| Selector                     | Operator    | Value                          | Logic | Action |
+| ---------------------------- | ----------- | ------------------------------ | ----- | ------ |
+| Destination IP               | not in list | _Posture-Fail-IPAllowlist_     | Or    | Block  |
+| SNI                          | not in list | _Posture-Fail-HostAllowlist_   | Or    |        |
+| SNI Domain                   | not in list | _Posture-Fail-DomainAllowlist_ | And   |        |
+| Passed Device Posture Checks | not in      | _Disk encryption_              |       |        |
 
 </TabItem>
 
@@ -141,7 +143,7 @@ resource "cloudflare_zero_trust_gateway_policy" "posture_fail_net_restricted_acc
 </TabItem>
 </Tabs>
 
-You can add a number of Cloudflare One Client device posture checks as needed, such as [Disk encryption](/cloudflare-one/reusable-components/posture-checks/client-checks/disk-encryption/) and [Domain joined](/cloudflare-one/reusable-components/posture-checks/client-checks/domain-joined/). For more information on device posture checks, refer to [Enforce device posture](/cloudflare-one/reusable-components/posture-checks/).
+To match an OS or OS version directly, use [device attribute selectors](/cloudflare-one/traffic-controls/device-attributes/). You can add Cloudflare One Client device posture checks for health requirements, such as [Disk encryption](/cloudflare-one/reusable-components/posture-checks/client-checks/disk-encryption/) and [Domain joined](/cloudflare-one/reusable-components/posture-checks/client-checks/domain-joined/). For more information on device posture checks, refer to [Enforce device posture](/cloudflare-one/reusable-components/posture-checks/).
 
 ## FinanceUsers-NET-HTTPS-FinanceServers (example)
 

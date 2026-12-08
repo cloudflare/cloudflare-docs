@@ -8,7 +8,7 @@ products:
   - r2
 ---
 
-import {DashButton} from "~/components";
+import { DashButton, PackageManagers } from "~/components";
 
 [Cross-Origin Resource Sharing (CORS)](https://developer.mozilla.org/en-US/docs/Web/HTTP/CORS) is a standardized method that prevents domain X from accessing the resources of domain Y. It does so by using special headers in HTTP responses from domain Y, that allow your browser to verify that domain Y permits domain X to access these resources.
 
@@ -93,36 +93,42 @@ If you set a CORS policy on a bucket that is already serving traffic using a cus
 
 Your policy displays on the **Settings** page for your bucket.
 
-## Add CORS policies via Wrangler CLI
+## Add CORS policies via CLI
 
-You can configure CORS rules using the [Wrangler CLI](/r2/reference/wrangler-commands/).
+You can configure CORS rules using the [Cloudflare CLI (`cf`) or Wrangler](/r2/reference/cli-commands/).
 
 1. Create a JSON file with your CORS configuration:
 
-```json title="cors.json"
-{
-  "rules": [
-    {
-      "allowed": {
-        "origins": ["https://example.com"],
-        "methods": ["GET"]
-      }
-    }
-  ]
-}
-```
+   ```json title="cors.json"
+   {
+     "rules": [
+       {
+         "allowed": {
+           "origins": ["https://example.com"],
+           "methods": ["GET"]
+         }
+       }
+     ]
+   }
+   ```
 
 2. Apply the CORS policy to your bucket:
 
-```sh
-npx wrangler r2 bucket cors set <BUCKET_NAME> --file cors.json
-```
+   <PackageManagers
+   	type="exec"
+   	pkg="wrangler"
+   	args="r2 bucket cors set <BUCKET_NAME> --file cors.json"
+    cfCommand={'cf r2 buckets cors replace <BUCKET_NAME> --body "$(cat cors.json)"'}
+   />
 
 3. Verify the CORS policy was applied:
 
-```sh
-npx wrangler r2 bucket cors list <BUCKET_NAME>
-```
+   <PackageManagers
+   	type="exec"
+   	pkg="wrangler"
+   	args="r2 bucket cors list <BUCKET_NAME>"
+   	cfCommand="cf r2 buckets cors get <BUCKET_NAME>"
+   />
 
 ## Response headers
 

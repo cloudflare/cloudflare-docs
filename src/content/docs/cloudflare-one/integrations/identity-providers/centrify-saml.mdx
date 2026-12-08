@@ -8,7 +8,7 @@ tags:
 description: Learn how to integrate Centrify as a SAML identity provider with Cloudflare One.
 ---
 
-import { Render } from "~/components";
+import { Render, Steps, TabItem, Tabs } from "~/components";
 
 Use Centrify as a SAML identity provider for Cloudflare Access.
 
@@ -52,6 +52,11 @@ Use Centrify as a SAML identity provider for Cloudflare Access.
 
 ### 2. Add Centrify to Cloudflare One
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
+<Steps>
+
 1. In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Zero Trust** > **Integrations** > **Identity providers**.
 2. Under **Your identity providers**, select **Add new identity provider**.
 3. Select **SAML**.
@@ -59,6 +64,47 @@ Use Centrify as a SAML identity provider for Cloudflare Access.
 5. (Optional) To enable SCIM, refer to [Synchronize users and groups](/cloudflare-one/integrations/identity-providers/generic-saml/#synchronize-users-and-groups).
 6. (Optional) Under **Optional configurations**, configure [additional SAML options](/cloudflare-one/integrations/identity-providers/generic-saml/#optional-configurations).
 7. Select **Save**.
+
+</Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Access: Organizations, Identity Providers, and Groups Write** permission.
+
+<Steps>
+1. Create a JSON file with the values that you obtained from Centrify:
+
+   ```json title="centrify-saml-idp.json"
+   {
+   	"name": "Centrify SAML",
+   	"type": "saml",
+   	"config": {
+   		"sso_target_url": "https://<TENANT_ID>.my.centrify.com/applogin/appKey/<APP_KEY>/customerId/<TENANT_ID>",
+   		"issuer_url": "https://<TENANT_ID>.my.centrify.com/<APP_KEY>",
+   		"idp_public_certs": [
+   			"-----BEGIN CERTIFICATE-----\n<CERTIFICATE>\n-----END CERTIFICATE-----"
+   		]
+   	}
+   }
+   ```
+
+   - `sso_target_url`: The single sign-on URL from Centrify.
+   - `issuer_url`: The IdP entity ID or issuer URL from Centrify.
+   - `idp_public_certs`: The signing certificate from Centrify, in PEM format with line breaks escaped as `\n`.
+   - (Optional) To configure [additional SAML options](/cloudflare-one/integrations/identity-providers/generic-saml/#optional-configurations), add fields such as `sign_request`, `email_attribute_name`, `attributes`, and `header_attributes` to `config`.
+
+2. Add the identity provider with [`cf zero-trust identity-providers create`](/cloudflare-one/integrations/identity-providers/cli-commands/#cf-zero-trust-identity-providers-create):
+
+   ```sh
+   cf zero-trust identity-providers create --body "$(cat centrify-saml-idp.json)"
+   ```
+
+3. Note the `id` in the output. To enable SCIM, refer to [Synchronize users and groups](/cloudflare-one/integrations/identity-providers/generic-saml/#synchronize-users-and-groups).
+</Steps>
+
+</TabItem>
+</Tabs>
 
 To test that your connection is working, go to **Integrations** > **Identity providers** and select **Test** next to the identity provider you want to test.
 

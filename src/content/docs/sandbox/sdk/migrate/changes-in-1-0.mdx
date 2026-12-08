@@ -31,7 +31,7 @@ Each 0.x feature moves to one of three places, depending on which part of 0.x di
 
 - The `Sandbox` class handles lifetime, preview URLs, tunnels, backups, and process tracking. In 1.0, these become code in your Durable Object class, which keeps any records it needs in its own storage.
 - The SDK server runs commands, sessions, and file calls. In 1.0, these become `exec()` calls, or calls to the `Files` class, which runs the `sandbox-shim` helper through `exec()`.
-- Wrangler configuration and class properties set the image, Internet access, and outbound rules. In 1.0, these become options to `start()` and outbound handlers that your class registers.
+- Worker configuration and class properties set the image, Internet access, and outbound rules. In 1.0, these become options to `start()` and outbound handlers that your class registers.
 
 Some 0.x features have no equivalent. For each 0.x API and its replacement, refer to the [API map](/sandbox/sdk/migrate/api-map/).
 

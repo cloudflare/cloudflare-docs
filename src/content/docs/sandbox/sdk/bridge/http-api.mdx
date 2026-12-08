@@ -190,9 +190,24 @@ The WebSocket carries binary frames for terminal I/O and JSON text frames for co
 | `POST` | `/v1/pool/prime` | Start the warm pool alarm loop. |
 | `POST` | `/v1/pool/shutdown-prewarmed` | Stop all idle warm containers. |
 
-The warm pool pre-starts sandbox containers so new sessions boot instantly. Configure it with environment variables in `wrangler.jsonc`:
+The warm pool pre-starts sandbox containers so new sessions boot instantly. Configure it with environment variables in your Worker configuration:
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "cloudflare-sandbox-bridge",
+		entrypoint,
+		compatibilityDate: "$today",
+		env: {
+			WARM_POOL_TARGET: bindings.text("3"),
+			WARM_POOL_REFRESH_INTERVAL: bindings.text("10000"),
+		},
+	},
+});`}
+>
 
 ```toml
 [vars]

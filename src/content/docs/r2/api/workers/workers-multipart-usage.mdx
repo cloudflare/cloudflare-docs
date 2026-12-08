@@ -26,7 +26,7 @@ In this example, each request is routed based on the HTTP method and the action 
 
 The following example Worker includes any new information about the state of the multipart upload in the response to each request. For the request which creates the multipart upload, the `uploadId` is returned. For requests uploading a part, the part number and `etag` are returned. In turn, the client keeps track of this state, and includes the uploadId in subsequent requests, and the `etag` and part number of each part when completing a multipart upload.
 
-import { Tabs, TabItem } from "~/components";
+import { PackageManagers, TabItem, Tabs } from "~/components";
 
 Add the following code to your project's `index.ts` file and replace `MY_BUCKET` with your bucket's name:
 
@@ -285,7 +285,14 @@ class Default(WorkerEntrypoint):
 ```
 </TabItem> </Tabs>
 
-After you have updated your Worker with the above code, run `npx wrangler deploy`.
+After you have updated your Worker with the example code, deploy it:
+
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="deploy"
+	cfCommand="cf deploy"
+/>
 
 You can now use this Worker to perform multipart uploads. You can either send requests from your existing application to this Worker to perform uploads or use a script to upload files through this Worker.
 

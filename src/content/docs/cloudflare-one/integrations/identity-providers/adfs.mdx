@@ -9,7 +9,7 @@ tags:
 description: Integrate Active Directory with Cloudflare One for secure identity management.
 ---
 
-import { GlossaryTooltip, Render } from "~/components";
+import { GlossaryTooltip, Render, Steps, TabItem, Tabs } from "~/components";
 
 :::caution
 Microsoft recommends migrating your Active Directory Federation Service (AD FS) SSO to Microsoft Entra ID. For more information, refer to [Microsoft Learn](https://learn.microsoft.com/windows-server/identity/ad-fs/ad-fs-overview).
@@ -139,6 +139,11 @@ Set-ADFSRelyingPartyTrust -TargetName "Name of RPT Display Name" -SamlResponseSi
 
 To enable Cloudflare One to accept the claims and assertions sent from AD FS, follow these steps:
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
+<Steps>
+
 1. In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Zero Trust** > **Integrations** > **Identity providers**.
 2. Under **Your identity providers**, select **Add new identity provider**.
 3. Select **SAML**.
@@ -164,6 +169,46 @@ To enable Cloudflare One to accept the claims and assertions sent from AD FS, fo
    There can be no spaces or return characters in the text field.
 
 8. Select **Save**.
+
+</Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Access: Organizations, Identity Providers, and Groups Write** permission.
+
+<Steps>
+1. Create a JSON file with the values that you obtained from AD FS:
+
+   ```json title="adfs-idp.json"
+   {
+   	"name": "AD FS",
+   	"type": "saml",
+   	"config": {
+   		"sso_target_url": "https://<ADFS_HOSTNAME>/adfs/ls/",
+   		"issuer_url": "<ADFS_FEDERATION_SERVICE_IDENTIFIER>",
+   		"idp_public_certs": [
+   			"-----BEGIN CERTIFICATE-----\n<CERTIFICATE>\n-----END CERTIFICATE-----"
+   		]
+   	}
+   }
+   ```
+
+   - `sso_target_url`: The default AD FS sign-in endpoint, `https://<ADFS_HOSTNAME>/adfs/ls/`.
+   - `issuer_url`: Your AD FS federation service identifier, as returned by `(Get-AdfsProperties).Identifier`. Do not use the Cloudflare callback URL.
+   - `idp_public_certs`: The exported AD FS certificate, in PEM format with line breaks escaped as `\n`.
+
+2. Add the identity provider with [`cf zero-trust identity-providers create`](/cloudflare-one/integrations/identity-providers/cli-commands/#cf-zero-trust-identity-providers-create):
+
+   ```sh
+   cf zero-trust identity-providers create --body "$(cat adfs-idp.json)"
+   ```
+
+3. Note the `id` in the output.
+</Steps>
+
+</TabItem>
+</Tabs>
 
 To test that your connection is working, go to **Integrations** > **Identity providers** and select **Test** next to the identity provider you want to test.
 

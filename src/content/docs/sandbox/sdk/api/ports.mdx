@@ -131,7 +131,7 @@ const frontend = await sandbox.exposePort(5173, {
 </TypeScriptExample>
 
 :::note[Local development]
-When using `wrangler dev`, you must add `EXPOSE` directives to your Dockerfile for each port. See [Expose Services guide](/sandbox/sdk/guides/expose-services/#local-development) for details.
+When developing locally (`cf dev` or `wrangler dev`), you must add `EXPOSE` directives to your Dockerfile for each port. Refer to the [Expose Services guide](/sandbox/sdk/guides/expose-services/#local-development) for details.
 :::
 
 ## Custom Tokens for Stable URLs

@@ -9,7 +9,7 @@ tags:
   - SSO
 ---
 
-import { Render } from "~/components";
+import { Render, Steps, TabItem, Tabs } from "~/components";
 
 The PingOne cloud platform from PingIdentity provides SSO identity management. Cloudflare Access supports PingOne as an OIDC identity provider.
 
@@ -37,6 +37,11 @@ The PingOne cloud platform from PingIdentity provides SSO identity management. C
 
 ### 2. Add PingOne to Cloudflare One
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
+<Steps>
+
 1. In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Zero Trust** > **Integrations** > **Identity providers**.
 2. Under **Your identity providers**, select **Add new identity provider**.
 3. Select **PingOne**.
@@ -45,6 +50,46 @@ The PingOne cloud platform from PingIdentity provides SSO identity management. C
 6. (Optional) To enable SCIM, refer to [Synchronize users and groups](/cloudflare-one/integrations/identity-providers/generic-oidc/#synchronize-users-and-groups).
 7. (Optional) Under **Optional configurations**, enter [custom OIDC claims](/cloudflare-one/integrations/identity-providers/generic-oidc/#custom-oidc-claims) that you wish to add to your users' identity.
 8. Select **Save**.
+
+</Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Access: Organizations, Identity Providers, and Groups Write** permission.
+
+<Steps>
+1. Create a JSON file with the values that you obtained from PingOne:
+
+   ```json title="pingone-idp.json"
+   {
+   	"name": "PingOne",
+   	"type": "pingone",
+   	"config": {
+   		"client_id": "<CLIENT_ID>",
+   		"client_secret": "<CLIENT_SECRET>",
+   		"ping_env_id": "<ENVIRONMENT_ID>",
+   		"pkce_enabled": false
+   	}
+   }
+   ```
+
+   - `ping_env_id`: The PingOne **Environment ID**.
+   - `pkce_enabled`: (Optional) Set to `true` to perform [Proof Key for Code Exchange (PKCE)](https://www.oauth.com/oauth2-servers/pkce/) on all login attempts.
+   - `claims`: (Optional) [Custom OIDC claims](/cloudflare-one/integrations/identity-providers/generic-oidc/#custom-oidc-claims) that you wish to add to your users' identity.
+
+2. Add the identity provider with [`cf zero-trust identity-providers create`](/cloudflare-one/integrations/identity-providers/cli-commands/#cf-zero-trust-identity-providers-create):
+
+   ```sh
+   cf zero-trust identity-providers create --body "$(cat pingone-idp.json)"
+   rm pingone-idp.json
+   ```
+
+3. Note the `id` in the output. To enable SCIM, refer to [Synchronize users and groups](/cloudflare-one/integrations/identity-providers/generic-oidc/#synchronize-users-and-groups).
+</Steps>
+
+</TabItem>
+</Tabs>
 
 You can now [test your connection](/cloudflare-one/integrations/identity-providers/#test-idps-in-cloudflare-one) and create [Access policies](/cloudflare-one/access-controls/policies/) based on the configured login method.
 
@@ -57,7 +102,7 @@ You can now [test your connection](/cloudflare-one/integrations/identity-provide
 		"client_secret": "<your client secret>",
 		"ping_env_id": "<your ping environment id>"
 	},
-	"type": "ping",
+	"type": "pingone",
 	"name": "my example idp"
 }
 ```

@@ -1,26 +1,46 @@
 ---
 title: How to
 pcx_content_type: how-to
-description: Create, update, duplicate, and delete secrets using the dashboard, API, or Wrangler.
+description: Create, update, duplicate, and delete secrets using the dashboard, CLI, or API.
 products:
   - secrets-store
 sidebar:
   order: 2
 ---
 
-import { Tabs, TabItem, APIRequest, DashButton } from "~/components";
+import {
+	APIRequest,
+	CliVariant,
+	CliVariants,
+	DashButton,
+	PackageManagers,
+	TabItem,
+	Tabs,
+} from "~/components";
 
 Refer to the sections below to learn about common actions you might want to take when managing your data in Secrets Store.
 
 You must have a [Super Administrator or Secrets Store Admin role](/secrets-store/access-control/) within your Cloudflare account.
 
-## Manage via Wrangler
+## Manage via CLI
 
-[Wrangler](/workers/wrangler/) is a command-line interface (CLI) that allows you to manage [Cloudflare Workers](/workers/) projects. Refer to [Wrangler commands](/workers/wrangler/commands/secrets-store/#secrets-store-secret) for guidance on how to use it with Secrets Store.
+<CliVariants>
+<CliVariant cli="wrangler">
+
+[Wrangler](/workers/wrangler/) is a command-line interface (CLI) that allows you to manage [Cloudflare Workers](/workers/) projects. By default, Wrangler targets local development state; append `--remote` to manage production secrets. Refer to [CLI commands](/secrets-store/cli-commands/#secrets-store-secret) for guidance on how to use it with Secrets Store.
+
+</CliVariant>
+<CliVariant cli="cf">
+
+The [Cloudflare CLI (`cf`)](/cf/) manages remote Secrets Store secrets from the command line by default (no `--remote` flag required). Sign in with `cf auth login`, list your account stores with `cf secrets-store stores list` to get your `<STORE_ID>`, and list secrets with `cf secrets-store secrets list --store-id <STORE_ID>` to get a `<SECRET_ID>`. Refer to [CLI commands](/secrets-store/cli-commands/) for the full command list.
+
+</CliVariant>
+</CliVariants>
 
 ## Create a secret
 
-<Tabs syncKey="dashPlusAPI"> <TabItem label="Dashboard">
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
 
 1. In the Cloudflare dashboard, go to the **Secrets Store** page.
 
@@ -31,7 +51,40 @@ You must have a [Super Administrator or Secrets Store Admin role](/secrets-store
 4. (Optional) Select **Add additional secret** to create more than one secret at a time.
 5. Select **Save** to confirm.
 
-</TabItem> <TabItem label="API">
+</TabItem>
+<TabItem label="CLI">
+
+<CliVariants>
+<CliVariant cli="wrangler">
+
+Find your store ID in the [Secrets Store page](https://dash.cloudflare.com/?to=/:account/secrets-store) or run `npx wrangler secrets-store store list --remote`. A secret `name` cannot contain spaces.
+
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="secrets-store secret create <STORE_ID> --name <MY_SECRET_NAME> --scopes workers --remote"
+/>
+
+Wrangler prompts for the secret value interactively so the value does not appear in shell history. Omit `--remote` to create a local development secret.
+
+</CliVariant>
+<CliVariant cli="cf">
+
+Find your store ID in the [Secrets Store page](https://dash.cloudflare.com/?to=/:account/secrets-store) or run `cf secrets-store stores list`. A secret `name` cannot contain spaces.
+
+Pass a JSON array of secret objects (`name`, `value`, `scopes`, and optional `comment`) via `--body` using a temporary file so secret values do not appear in shell history (refer to [CLI commands](/secrets-store/cli-commands/#cf-secrets-store-secrets-create) for the full `secrets.json` format and cleanup steps):
+
+```sh
+cf secrets-store secrets create <STORE_ID> --body "$(cat secrets.json)"
+```
+
+Add more objects to the JSON array to create multiple secrets in a single request.
+
+</CliVariant>
+</CliVariants>
+
+</TabItem>
+<TabItem label="API">
 
 :::note
 A secret `name` cannot contain spaces. Refer to [Secrets Store API](/api/resources/secrets_store/) for the full API documentation.
@@ -56,13 +109,15 @@ A secret `name` cannot contain spaces. Refer to [Secrets Store API](/api/resourc
 ]}
 />
 
-</TabItem> </Tabs>
+</TabItem>
+</Tabs>
 
 ## Duplicate a secret
 
 Duplicate a secret to keep the same secret value but change name, scope, or comments.
 
-<Tabs syncKey="dashPlusAPI"> <TabItem label="Dashboard">
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
 
 1. In the Cloudflare dashboard, go to the **Secrets Store** page.
 
@@ -73,7 +128,36 @@ Duplicate a secret to keep the same secret value but change name, scope, or comm
 4. Edit the **Secret name**, **Permission scope**, or **Comment**, according to your needs.
 5. Select **Save** to confirm.
 
-</TabItem> <TabItem label="API">
+</TabItem>
+<TabItem label="CLI">
+
+<CliVariants>
+<CliVariant cli="wrangler">
+
+Find your store ID with `npx wrangler secrets-store store list --remote` and your secret ID with `npx wrangler secrets-store secret list <STORE_ID> --remote`. A secret `name` cannot contain spaces.
+
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args='secrets-store secret duplicate <STORE_ID> --secret-id <SECRET_ID> --name <NEW_DUPLICATE_NAME> --scopes workers --comment "<COMMENT>" --remote'
+/>
+
+</CliVariant>
+<CliVariant cli="cf">
+
+Find your store ID with `cf secrets-store stores list` and your secret ID with `cf secrets-store secrets list --store-id <STORE_ID>`. A secret `name` cannot contain spaces.
+
+```sh
+cf secrets-store secrets duplicate <SECRET_ID> --store-id <STORE_ID> --name <NEW_DUPLICATE_NAME> --scopes workers --comment "<COMMENT>"
+```
+
+Pass `--scopes` with at least one valid scope, and repeat `--scopes` to grant multiple scopes (for example, `--scopes workers --scopes ai_gateway`).
+
+</CliVariant>
+</CliVariants>
+
+</TabItem>
+<TabItem label="API">
 
 :::note
 A secret `name` cannot contain spaces. Refer to [Secrets Store API](/api/resources/secrets_store/) for the full API documentation.
@@ -90,7 +174,8 @@ curl https://api.cloudflare.com/client/v4/accounts/$ACCOUNT_ID/secrets_store/sto
 }'
 ```
 
-</TabItem> </Tabs>
+</TabItem>
+</Tabs>
 
 ## Edit a secret
 
@@ -102,7 +187,8 @@ This action will cause the replacement in all services using the secret.
 
 You can also edit the secret **Permission scope** and **Comment**.
 
-<Tabs syncKey="dashPlusAPI"> <TabItem label="Dashboard">
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
 
 1. In the Cloudflare dashboard, go to the **Secrets Store** page.
 
@@ -112,7 +198,51 @@ You can also edit the secret **Permission scope** and **Comment**.
 3. Select the three dots next to the secret and choose **Edit**.
 4. Edit the available fields according to your needs and select **Save** to confirm.
 
-</TabItem> <TabItem label="API">
+</TabItem>
+<TabItem label="CLI">
+
+<CliVariants>
+<CliVariant cli="wrangler">
+
+Find your store ID with `npx wrangler secrets-store store list --remote` and your secret ID with `npx wrangler secrets-store secret list <STORE_ID> --remote`. Omit `--value` to enter the updated secret value at the interactive prompt instead of passing it on the command line:
+
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args='secrets-store secret update <STORE_ID> --secret-id <SECRET_ID> --scopes workers --comment "<NEW_COMMENT>" --remote'
+/>
+
+</CliVariant>
+<CliVariant cli="cf">
+
+`cf secrets-store secrets edit` sends a `PATCH` request, so fields you omit remain unchanged.
+
+To update the secret value without placing it in shell history, write the updated fields to a temporary JSON file, pass `--body "$(cat secret-update.json)"`, and remove the file:
+
+```json title="secret-update.json"
+{
+	"value": "<NEW_SECRET_VALUE>",
+	"scopes": ["workers"],
+	"comment": "<NEW_COMMENT>"
+}
+```
+
+```sh
+cf secrets-store secrets edit <SECRET_ID> --store-id <STORE_ID> --body "$(cat secret-update.json)"
+rm secret-update.json
+```
+
+To update only non-sensitive metadata such as scopes or comments, pass flags directly (repeat `--scopes` for multiple scopes):
+
+```sh
+cf secrets-store secrets edit <SECRET_ID> --store-id <STORE_ID> --scopes workers --comment "<NEW_COMMENT>"
+```
+
+</CliVariant>
+</CliVariants>
+
+</TabItem>
+<TabItem label="API">
 
 Refer to [Secrets Store API](/api/resources/secrets_store/) for the full API documentation.
 
@@ -128,7 +258,8 @@ https://api.cloudflare.com/client/v4/accounts/$ACCOUNT_ID/secrets_store/stores/$
 }'
 ```
 
-</TabItem> </Tabs>
+</TabItem>
+</Tabs>
 
 ## Delete a secret
 
@@ -136,7 +267,8 @@ https://api.cloudflare.com/client/v4/accounts/$ACCOUNT_ID/secrets_store/stores/$
 Before deleting a secret, make sure it is not deployed in your [Workers applications](https://dash.cloudflare.com/?to=/:account/workers-and-pages/) or [AI gateways](https://dash.cloudflare.com/?to=/:account/ai/ai-gateway).
 :::
 
-<Tabs syncKey="dashPlusAPI"> <TabItem label="Dashboard">
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
 
 1. In the Cloudflare dashboard, go to the **Secrets Store** page.
 
@@ -146,7 +278,42 @@ Before deleting a secret, make sure it is not deployed in your [Workers applicat
 3. Select the three dots next to the secret and choose **Delete**.
 4. Type in the secret name and select **Delete** to confirm.
 
-</TabItem> <TabItem label="API">
+</TabItem>
+<TabItem label="CLI">
+
+<CliVariants>
+<CliVariant cli="wrangler">
+
+To delete a secret, run:
+
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="secrets-store secret delete <STORE_ID> --secret-id <SECRET_ID> --remote"
+/>
+
+</CliVariant>
+<CliVariant cli="cf">
+
+To delete a single secret, run:
+
+```sh
+cf secrets-store secrets delete <SECRET_ID> --store-id <STORE_ID>
+```
+
+To delete multiple secrets in one request, use `cf secrets-store secrets bulk-delete` and repeat `--ids`:
+
+```sh
+cf secrets-store secrets bulk-delete --store-id <STORE_ID> --ids <SECRET_ID_1> --ids <SECRET_ID_2>
+```
+
+Pass `-f` (`--force`) to either command to skip the confirmation prompt in scripts or CI.
+
+</CliVariant>
+</CliVariants>
+
+</TabItem>
+<TabItem label="API">
 
 Refer to [Secrets Store API](/api/resources/secrets_store/) for the full API documentation.
 
@@ -155,4 +322,5 @@ Refer to [Secrets Store API](/api/resources/secrets_store/) for the full API doc
 	method="DELETE"
 />
 
-</TabItem> </Tabs>
+</TabItem>
+</Tabs>

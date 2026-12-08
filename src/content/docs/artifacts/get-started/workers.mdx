@@ -12,6 +12,8 @@ products:
 ---
 
 import {
+	CliVariant,
+	CliVariants,
 	LinkCard,
 	PackageManagers,
 	Render,
@@ -32,21 +34,36 @@ Start by reading [Namespaces](/artifacts/concepts/namespaces/), then choose the 
 
 <Render file="agent-setup" product="artifacts" />
 
-To set up Artifacts manually, follow the steps below.
+To set up Artifacts manually, complete the following steps.
 
 ## Prerequisites
 
 <Render file="prereqs" product="workers" />
 
-You also need:
+<CliVariants>
+<CliVariant cli="wrangler">
 
-- Wrangler installed. You do not need Cloudflare credentials to develop with Artifacts locally. Authenticate Wrangler before you deploy or use a remote binding. For local OAuth authentication or CI setup, refer to [`wrangler login`](/workers/wrangler/commands/general/#login) and [Running Wrangler in CI/CD](/workers/ci-cd/).
+You also need Wrangler installed. You do not need Cloudflare credentials to develop with Artifacts locally. Authenticate Wrangler before you deploy or use a remote binding. For local OAuth authentication or CI setup, refer to [`wrangler login`](/workers/wrangler/commands/general/#login) and [Running Wrangler in CI/CD](/workers/ci-cd/).
+
+</CliVariant>
+<CliVariant cli="cf">
+
+You also need the [Cloudflare CLI (`cf`)](/cf/) installed. You do not need Cloudflare credentials to develop with Artifacts locally. Authenticate `cf` with `cf auth login` or set `CLOUDFLARE_API_TOKEN` before you deploy or use a remote binding. For details, refer to [Sign in](/cf/get-started/#sign-in) and [Use cf in CI](/cf/ci/).
+
+</CliVariant>
+</CliVariants>
+
+In addition, make sure you have:
+
 - Access to Artifacts on the [Workers Paid plan](/artifacts/platform/pricing/) for the deployment step.
 - A namespace name, for example `default`.
 - Git 2.32 or newer installed on your development machine and available on `PATH`. The local simulator checks the Git version at startup.
 - `jq`, if you want to extract response fields automatically.
 
 ## 1. Create a Worker project
+
+<CliVariants>
+<CliVariant cli="wrangler">
 
 <Steps>
 
@@ -75,11 +92,52 @@ You also need:
 
 </Steps>
 
+</CliVariant>
+<CliVariant cli="cf">
+
+<Steps>
+
+1. Create a new Worker project with `cf init`:
+
+   ```sh
+   cf init artifacts-worker
+   ```
+
+2. Move into the project directory:
+
+   ```sh
+   cd artifacts-worker
+   ```
+
+</Steps>
+
+</CliVariant>
+</CliVariants>
+
 ## 2. Add the Artifacts binding
 
-Open your Wrangler config file and add the Artifacts binding:
+Open your Worker configuration file and add the Artifacts binding:
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`
+import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "artifacts-worker",
+		entrypoint,
+		compatibilityDate: "$today",
+		env: {
+			ARTIFACTS: bindings.artifacts({
+				namespace: "default",
+				// To use deployed Artifacts during local development, set dev: { remote: true }.
+			}),
+		},
+	},
+});
+`}
+>
 
 ```toml title="wrangler.toml"
 name = "artifacts-worker"
@@ -95,13 +153,24 @@ namespace = "default"
 
 </WranglerConfig>
 
-This exposes Artifacts as `env.ARTIFACTS` inside your Worker. During local development, an omitted `remote` setting uses local storage. Set `remote = true` only if you want to use deployed Artifacts. Local and deployed repos do not synchronize. For prerequisites, persistence, and migration from implicit remote bindings, refer to [Local development](/artifacts/guides/local-development/).
+This exposes Artifacts as `env.ARTIFACTS` inside your Worker. During local development, omitting `remote` (or `dev.remote` in `cloudflare.config.ts`) uses local storage. Set `remote = true` (or `dev: { remote: true }`) only if you want to use deployed Artifacts. Local and deployed repos do not synchronize. For prerequisites, persistence, and migration from implicit remote bindings, refer to [Local development](/artifacts/guides/local-development/).
 
 If you are using TypeScript, regenerate your local binding types:
 
-<PackageManagers type="exec" pkg="wrangler" args="types" />
+<PackageManagers type="exec" pkg="wrangler" args="types" cfCommand="cf workers types" />
+
+<CliVariants>
+<CliVariant cli="wrangler">
 
 Wrangler adds an `Artifacts` type to your generated `worker-configuration.d.ts` file.
+
+</CliVariant>
+<CliVariant cli="cf">
+
+`cf` adds an `Artifacts` type to your generated `.cloudflare/types/index.d.ts` file. In a `cf init` project, the Cloudflare Vite plugin also updates this file during `cf dev` and `cf build`.
+
+</CliVariant>
+</CliVariants>
 
 ## 3. Write your Worker
 
@@ -111,12 +180,14 @@ Replace `src/index.ts` with the following code:
 
 ```ts
 export default {
-	async fetch(request, env) {
+	async fetch(request, env): Promise<Response> {
 		const url = new URL(request.url);
 
 		if (request.method === "POST" && url.pathname === "/repos") {
 			// Read the repo name from the request body so the route is reusable.
-			const body = await request.json().catch(() => ({}));
+			const body = (await request.json().catch(() => ({}))) as {
+				name?: string;
+			};
 
 			const repoName = body.name ?? "starter-repo";
 
@@ -135,7 +206,7 @@ export default {
 			headers: { Allow: "POST" },
 		});
 	},
-};
+} satisfies ExportedHandler<Env>;
 ```
 
 </TypeScriptExample>
@@ -152,11 +223,14 @@ For the demo, the Worker returns the initial write token. In production, mint sh
 
 Start local development:
 
-<PackageManagers type="exec" pkg="wrangler" args="dev" />
+<PackageManagers type="exec" pkg="wrangler" args="dev" cfCommand="cf dev" />
 
 Then, open a second terminal and send a request to your Worker to create a new Artifacts repo:
 
-<Tabs>
+<CliVariants>
+<CliVariant cli="wrangler">
+
+<Tabs syncKey="artifactsInvoke">
 	<TabItem label="Manual">
 
 ```bash
@@ -165,28 +239,6 @@ curl http://localhost:8787/repos \
   --data '{
     "name": "starter-repo"
   }'
-```
-
-Your Worker will call `env.ARTIFACTS.create()` and return three values you will need for Git operations:
-
-
-```json
-{
-	"name": "starter-repo",
-	"remote": "http://127.0.0.1:<PORT>/git/default/starter-repo.git",
-	"token": "<REPO_TOKEN>"
-}
-```
-- `name`: the repo name. Must be unique within the namespace.
-- `remote`: the local Git URL. Use the returned port rather than copying the placeholder. A deployed Worker instead returns an HTTPS URL for your account.
-- `token`: a repo-scoped credential for Git operations. Keep its full value private.
-
-Copy the `remote` and `token` values into local shell variables:
-
-```sh
-export ARTIFACTS_REMOTE="<PASTE_REMOTE_FROM_RESPONSE>"
-read -rs ARTIFACTS_TOKEN # Paste the token without saving it in your shell history.
-printf '\n'
 ```
 
 	</TabItem>
@@ -202,8 +254,63 @@ export ARTIFACTS_TOKEN=$(printf '%s' "$RESPONSE" | jq -r '.token')
 ```
 
 	</TabItem>
-
 </Tabs>
+
+</CliVariant>
+<CliVariant cli="cf">
+
+The Vite dev server defaults to `http://localhost:5173`. If `cf dev` prints a different port, substitute that URL:
+
+<Tabs syncKey="artifactsInvoke">
+	<TabItem label="Manual">
+
+```bash
+curl http://localhost:5173/repos \
+  --header "Content-Type: application/json" \
+  --data '{
+    "name": "starter-repo"
+  }'
+```
+
+	</TabItem>
+	<TabItem label="jq">
+
+```bash
+RESPONSE=$(curl --silent http://localhost:5173/repos \
+  --header "Content-Type: application/json" \
+  --data '{"name":"starter-repo"}')
+
+export ARTIFACTS_REMOTE=$(printf '%s' "$RESPONSE" | jq -r '.remote')
+export ARTIFACTS_TOKEN=$(printf '%s' "$RESPONSE" | jq -r '.token')
+```
+
+	</TabItem>
+</Tabs>
+
+</CliVariant>
+</CliVariants>
+
+Your Worker calls `env.ARTIFACTS.create()` and returns three values you need for Git operations:
+
+```json
+{
+	"name": "starter-repo",
+	"remote": "http://127.0.0.1:<PORT>/git/default/starter-repo.git",
+	"token": "<REPO_TOKEN>"
+}
+```
+
+- `name`: the repo name. Must be unique within the namespace.
+- `remote`: the local Git URL. Use the returned port rather than copying the placeholder. A deployed Worker instead returns an HTTPS URL for your account.
+- `token`: a repo-scoped credential for Git operations. Keep its full value private.
+
+If you used the **Manual** command, copy the `remote` and `token` values into local shell variables:
+
+```sh
+export ARTIFACTS_REMOTE="<PASTE_REMOTE_FROM_RESPONSE>"
+read -rs ARTIFACTS_TOKEN # Paste the token without saving it in your shell history.
+printf '\n'
+```
 
 ## 5. Push your first commit with git
 
@@ -246,11 +353,11 @@ Switch back to your Worker project directory:
 cd artifacts-worker
 ```
 
-Deploy the Worker so you can create repos without running `wrangler dev`:
+Deploy the Worker so you can create repos without running a local dev server:
 
-<PackageManagers type="exec" pkg="wrangler" args="deploy" />
+<PackageManagers type="exec" pkg="wrangler" args="deploy" cfCommand="cf deploy" />
 
-Wrangler prints your `workers.dev` URL. Use the same `curl` request against that URL to create additional repos from production.
+The CLI prints your `workers.dev` URL. Use the same `curl` request against that URL to create additional repos from production.
 
 ## Next steps
 

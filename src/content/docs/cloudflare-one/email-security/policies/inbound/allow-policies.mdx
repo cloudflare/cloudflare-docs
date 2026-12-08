@@ -8,7 +8,7 @@ sidebar:
   order: 1
 ---
 
-import { Example, Details } from "~/components";
+import { Details, Example, Steps, TabItem, Tabs } from "~/components";
 
 Email security allows you to configure allow policies. An allow policy exempts messages that match certain patterns from normal detection scanning.
 
@@ -217,8 +217,12 @@ Below you can find a list of known services you can add when configuring an Acce
 
 ## Configure allow policies
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
 To configure allow policies:
 
+<Steps>
 1. Log in to [Cloudflare One](https://one.dash.cloudflare.com/).
 2. Select **Email security**.
 3. Select **Policies & rules**, then go to **Inbound** > **Allow policies**.
@@ -243,6 +247,51 @@ To configure allow policies:
    - After the selected date passes, the policy expires and no longer applies.
    - The expiration option is available to all Email security customers, regardless of plan.
 7. Select **Save**.
+</Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Cloud Email Security: Write** permission.
+
+<Steps>
+1. Create the allow policy with [`cf email-security allow-policies create`](/cloudflare-one/email-security/cli-commands/#cf-email-security-allow-policies-create):
+
+   ```sh
+   cf email-security allow-policies create \
+     --pattern "example.com" \
+     --pattern-type DOMAIN \
+     --is-regex false \
+     --is-acceptable-sender true \
+     --is-trusted-sender false \
+     --is-exempt-recipient false \
+     --verify-sender true \
+     --expires-at 2027-12-31T23:59:59Z \
+     --comments "Marketing platform"
+   ```
+
+   - `--pattern-type`: The **Rule type**. Use `EMAIL`, `DOMAIN`, or `IP`.
+   - `--is-regex`: Set to `true` if `--pattern` is a regular expression.
+   - `--is-acceptable-sender`, `--is-trusted-sender`, `--is-exempt-recipient`: The **Action**. Set one of these options to `true` for **Accept sender**, **Trust sender**, or **Exempt recipient**, and the others to `false`. All three options are required.
+   - `--verify-sender`: **Sender verification**. Required.
+   - `--expires-at`: (Optional) **Expires at**, as an RFC 3339 timestamp in the future.
+   - `--comments`: (Optional) **Notes**.
+
+2. Note the `id` in the output. You need it to edit or delete the policy.
+</Steps>
+
+To create many allow policies at once, as you would with a CSV upload, use [`cf email-security allow-policies bulk-apply`](/cloudflare-one/email-security/cli-commands/#cf-email-security-allow-policies-bulk-apply). `--posts` takes a JSON array of policies with the same fields as `create`, in `snake_case`, for example `"pattern_type": "DOMAIN"`. `bulk-apply` also requires `--patches`, `--puts`, and `--deletes`, so pass an empty array for each one you do not use:
+
+```sh
+cf email-security allow-policies bulk-apply \
+  --posts "$(cat policies.json)" \
+  --patches '[]' \
+  --puts '[]' \
+  --deletes '[]'
+```
+
+</TabItem>
+</Tabs>
 
 <Details header="Allow policy configuration use cases">
 
@@ -308,35 +357,112 @@ whale@notaphish.com, EMAIL, false, true, true, false, true, 2036-12-31, not a ph
 
 ## Export allow policies
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
 To export all allow policies:
 
+<Steps>
 1. On the **Allow policies** page, select **Value(s)**. Selecting **Value(s)** will select all allow policies.
 2. Select **Export to CSV**.
+</Steps>
 
 To export specific allow policies:
 
+<Steps>
 1. On the **Allow policies** page, select the allow policies you want to export.
 2. Select **Export to CSV**.
+</Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+To list your allow policies, run [`cf email-security allow-policies list`](/cloudflare-one/email-security/cli-commands/#cf-email-security-allow-policies-list):
+
+```sh
+cf email-security allow-policies list --per-page 1000
+```
+
+To filter the list, add options such as `--pattern-type EMAIL`, `--is-trusted-sender true`, or `--search "<TERM>"`. `cf` returns allow policies as JSON. It does not export them to CSV.
+
+</TabItem>
+</Tabs>
 
 ## Edit allow policy
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
 To edit an allow policy:
 
+<Steps>
 1. On the **Allow policies** page, select the allow policy you want to edit.
 2. Select the three dots > **Edit**.
 3. Edit the allow policy.
 4. Select **Save**.
+</Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+<Steps>
+1. Find the ID of the allow policy:
+
+   ```sh
+   cf email-security allow-policies list --search "<PATTERN>"
+   ```
+
+2. Update the policy with [`cf email-security allow-policies edit`](/cloudflare-one/email-security/cli-commands/#cf-email-security-allow-policies-edit). Pass only the options you want to change:
+
+   ```sh
+   cf email-security allow-policies edit <POLICY_ID> \
+     --verify-sender true \
+     --comments "Updated notes"
+   ```
+</Steps>
+
+</TabItem>
+</Tabs>
 
 ## Delete allow policy
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
 To delete an allow policy:
 
+<Steps>
 1. On the **Allow policies** page, select the allow policy you want to delete.
 2. Select the three dots > **Delete**.
 3. On the pop-up message, select **Delete**.
+</Steps>
 
 To delete multiple allow policies at once:
 
+<Steps>
 1. On the **Allow policies** page, select the allow policies you want to delete.
 2. Select **Action**.
 3. Select **Delete**.
+</Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+To delete an allow policy, run [`cf email-security allow-policies delete`](/cloudflare-one/email-security/cli-commands/#cf-email-security-allow-policies-delete):
+
+```sh
+cf email-security allow-policies delete <POLICY_ID>
+```
+
+To delete multiple allow policies at once, list their IDs in `--deletes`:
+
+```sh
+cf email-security allow-policies bulk-apply \
+  --deletes '[{"id":"<POLICY_ID_1>"},{"id":"<POLICY_ID_2>"}]' \
+  --posts '[]' \
+  --patches '[]' \
+  --puts '[]'
+```
+
+</TabItem>
+</Tabs>

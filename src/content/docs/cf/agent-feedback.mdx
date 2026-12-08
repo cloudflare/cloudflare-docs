@@ -58,7 +58,7 @@ cf feedback send \
   --message "The deploy output did not identify the selected environment. I checked the dashboard to confirm."
 ```
 
-To send a JSON report from a file, run `cf feedback send --body @feedback.json`.
+To send a saved JSON report, run `cf feedback send --body "$(cat feedback.json)"`.
 For example, the following report describes a CLI search issue. Replace the
 sample `submission_id` with a new UUID before sending.
 

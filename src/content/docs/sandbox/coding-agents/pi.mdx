@@ -46,9 +46,49 @@ Run the [Pi](https://github.com/earendil-works/pi) coding agent in a Linux sandb
 
    The image pins the version, because the flags and event format of Pi can change between releases.
 
-2. In `wrangler.jsonc`, set `MODEL` to a model ID from the `cloudflare-ai-gateway` provider in Pi:
+2. In your Worker configuration, set `MODEL` to a model ID from the `cloudflare-ai-gateway` provider in Pi:
 
-   <WranglerConfig>
+   <WranglerConfig
+   	cfConfig={[
+   		'import { bindings, defineConfig, defineContainer, exports } from "cf/config";',
+   		'import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };',
+   		"",
+   		"const agentSandbox = defineContainer({",
+   		'\tname: "sandbox-coding-agent-agentsandbox",',
+   		'\tschedulingPolicy: "durable-object",',
+   		"\timages: {",
+   		"\t\tagent: {",
+   		'\t\t\tdockerfile: "./Dockerfile",',
+   		"\t\t},",
+   		"\t},",
+   		"});",
+   		"",
+   		"export default defineConfig({",
+   		"\tworker: {",
+   		'\t\tname: "sandbox-coding-agent",',
+   		"\t\tentrypoint,",
+   		'\t\tcompatibilityDate: "$today",',
+   		'\t\tcompatibilityFlags: ["nodejs_compat"],',
+   		"\t\tobservability: {",
+   		"\t\t\tenabled: true,",
+   		"\t\t},",
+   		"\t\tenv: {",
+   		'\t\t\tAI_GATEWAY_ACCOUNT_ID: bindings.text("<ACCOUNT_ID>"),',
+   		'\t\t\tAI_GATEWAY_ID: bindings.text("default"),',
+   		'\t\t\tMODEL: bindings.text("claude-sonnet-5"),',
+   		"\t\t\tAI_GATEWAY_TOKEN: bindings.secret(),",
+   		"\t\t},",
+   		"\t\texports: {",
+   		"\t\t\tAgentSandbox: exports.durableObject({",
+   		'\t\t\t\tstorage: "sqlite",',
+   		"\t\t\t\tcontainer: agentSandbox,",
+   		"\t\t\t}),",
+   		"\t\t},",
+   		"\t},",
+   		"\tcontainers: [agentSandbox],",
+   		"});",
+   	].join("\n")}
+   >
 
    ```jsonc
    {
@@ -189,7 +229,12 @@ Run the [Pi](https://github.com/earendil-works/pi) coding agent in a Linux sandb
 
 6. Deploy your Worker:
 
-   <PackageManagers type="exec" pkg="wrangler" args="deploy" />
+   <PackageManagers
+   	type="exec"
+   	pkg="wrangler"
+   	args="deploy"
+   	cfCommand="cf deploy"
+   />
 
    The `AI_GATEWAY_TOKEN` secret from the tutorial stays in place. A running container keeps the image it started with, so use a new sandbox name for Pi.
 

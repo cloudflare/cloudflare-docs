@@ -3,7 +3,12 @@ title: Connect to a private database
 pcx_content_type: example
 ---
 
-import { Render, CliVariant, CliVariants } from "~/components";
+import {
+	CliVariant,
+	CliVariants,
+	PackageManagers,
+	Render,
+} from "~/components";
 
 This example demonstrates how to query a private PostgreSQL database from a Worker using [Workers VPC](/workers-vpc/) and [Hyperdrive](/hyperdrive/). The Worker connects to a database that is not exposed to the public Internet, with Hyperdrive providing connection pooling and query acceleration.
 
@@ -63,7 +68,10 @@ If your database uses a certificate signed by a private certificate authority (C
 
 ## 3. Create a Hyperdrive configuration
 
-Use the `--service-id` flag to point Hyperdrive at the VPC Service you created:
+Point Hyperdrive at the VPC Service you created:
+
+<CliVariants>
+<CliVariant cli="wrangler">
 
 ```sh
 npx wrangler hyperdrive create my-vpc-database \
@@ -73,6 +81,22 @@ npx wrangler hyperdrive create my-vpc-database \
   --password <DATABASE_PASSWORD> \
   --scheme postgresql
 ```
+
+</CliVariant>
+<CliVariant cli="cf">
+
+```sh
+cf hyperdrive create \
+  --name my-vpc-database \
+  --origin-service-id <YOUR_VPC_SERVICE_ID> \
+  --origin-database <DATABASE_NAME> \
+  --origin-user <DATABASE_USER> \
+  --origin-password <DATABASE_PASSWORD> \
+  --origin-scheme postgresql
+```
+
+</CliVariant>
+</CliVariants>
 
 Replace `<YOUR_VPC_SERVICE_ID>` with the service ID from step 2, and provide your database name, user, and password.
 
@@ -90,9 +114,12 @@ The command outputs a Hyperdrive configuration ID. Copy this for the next step.
 
 Deploy your Worker:
 
-```sh
-npx wrangler deploy
-```
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="deploy"
+	cfCommand="cf deploy"
+/>
 
 Send a request to verify the connection:
 

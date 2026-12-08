@@ -8,7 +8,7 @@ sidebar:
 description: Shed traffic from an at-risk pool automatically based on endpoint-reported load, or manually by a fixed percentage, before endpoints fail.
 ---
 
-import { APIRequest, DashButton, Details, Steps, TabItem, Tabs } from "~/components";
+import { APIRequest, Badge, DashButton, Details, Steps, TabItem, Tabs } from "~/components";
 
 Use load shedding to prevent an at-risk endpoint from [becoming unhealthy](/load-balancing/understand-basics/health-details/) and starting the failover process. Once you configure load shedding on a pool, Cloudflare diverts a share of traffic to other pools according to your load shedding settings and the load balancer's [steering policy](/load-balancing/understand-basics/traffic-steering/steering-policies/).
 
@@ -16,10 +16,14 @@ Cloudflare Load Balancing supports two load shedding modes. A pool uses one mode
 
 | Mode | How the shed percentage is set | Sheds existing sessions | Supported shedding policies | Configuration |
 | --- | --- | --- | --- | --- |
-| [Dynamic](#dynamic-load-shedding) | Automatically adjusted from endpoint-reported load | No | Random | API |
+| [Dynamic](#dynamic-load-shedding) (beta) | Automatically adjusted from endpoint-reported load | No | Random | API |
 | [Static](#static-load-shedding) | Fixed percentage set manually | Optional (`session_percent`) | Random, IP hash | Dashboard, API |
 
-## Dynamic load shedding
+## Dynamic load shedding <Badge text="Beta" variant="caution" />
+
+:::note
+Dynamic load shedding is in beta.
+:::
 
 Dynamic load shedding lets your endpoints tell Cloudflare when they are under load. Each endpoint reports its current load in the `CF-Origin-Load-Factor` header of its health monitor responses. When a pool's load passes a target you set, Cloudflare sheds a share of that pool's traffic to the next pool and adjusts the shed percentage as reported load rises and falls.
 

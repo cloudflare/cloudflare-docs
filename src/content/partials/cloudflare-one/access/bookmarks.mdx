@@ -19,7 +19,7 @@ Links to applications not protected by Access can be added as bookmarks. You can
 
 3. Name your application.
 
-4. Enter your **Application URL**, for example `https://mybookmark.com`.
+4. Enter your **Application URL**, for example `https://app.example.com`.
 
 5. (Optional) To restrict who can see the bookmark, select an existing policy or create a new one. If you do not add any policies, the bookmark is visible to all users in your organization.
    - To use an existing policy, select **Select existing policies** and choose the policies you want to apply. Refer to [supported policies](#supported-policies) for policy limitations.
@@ -51,7 +51,7 @@ Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth 
    {
    	"name": "My bookmark",
    	"type": "bookmark",
-   	"domain": "https://mybookmark.com",
+   	"domain": "https://app.example.com",
    	"app_launcher_visible": true,
    	"logo_url": "https://www.example.com/upload/logo.png",
    	"policies": [{ "id": "<POLICY_ID>", "precedence": 1 }]
@@ -66,7 +66,7 @@ Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth 
 2. Create the bookmark with [`cf zero-trust access applications create`](/cloudflare-one/access-controls/cli-commands/#cf-zero-trust-access-applications-create):
 
    ```sh
-   cf zero-trust access applications create --body @bookmark.json
+   cf zero-trust access applications create --body "$(cat bookmark.json)"
    ```
 </Steps>
 

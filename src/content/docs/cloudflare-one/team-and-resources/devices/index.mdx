@@ -12,4 +12,12 @@ import { DirectoryListing, Render } from "~/components";
 
 Configure devices to send DNS queries to Cloudflare, or proxy all traffic leaving the device through Cloudflare's network.
 
+You can also manage devices, device registrations, posture checks, and managed networks with the [Cloudflare CLI (`cf`)](/cf/). To manage devices from a terminal, a script, or a coding agent, refer to [Device CLI commands](/cloudflare-one/team-and-resources/devices/cli-commands/).
+
 <DirectoryListing />
+
+## Tag devices
+
+You can assign key-value tags to devices, such as `device-type=kiosk` or `location=warehouse`. Manage tags in the **Tags** column of the device list or on the device details page. The dashboard does not allow editing tags on multi-user devices or Mesh nodes.
+
+Use the [Device Tag selector](/cloudflare-one/traffic-controls/device-attributes/#device-tags) in Gateway policies to target devices by tag without creating a posture check.

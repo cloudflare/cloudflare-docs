@@ -186,7 +186,7 @@ To authenticate using a single header:
 3. Update the application with the edited file:
 
    ```sh
-   cf zero-trust access applications update <APP_ID> --body @app.json
+   cf zero-trust access applications update <APP_ID> --body "$(cat app.json)"
    ```
 
 4. Add the header to any HTTP request. For example,

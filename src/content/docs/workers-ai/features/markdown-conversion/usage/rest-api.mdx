@@ -8,17 +8,20 @@ products:
   - workers-ai
 ---
 
-import { Type, MetaInfo } from "~/components";
+import { MetaInfo, TabItem, Tabs, Type } from "~/components";
 
-You can also use the Markdown Conversion REST API to convert your documents into Markdown.
+You can also use the Markdown Conversion REST API or the [Cloudflare CLI (`cf`)](/cf/get-started/) to convert your documents into Markdown.
 
 ## Prerequisite: Get Workers AI API token
 
-To use the Markdown Conversion service via the REST API, you need an API token with permissions for the [Workers AI](/workers-ai/) REST API. Refer to [Get started with the Workers AI REST API](/workers-ai/get-started/rest-api/) for instructions on obtaining an API token with the correct permissions.
+To use the Markdown Conversion service via the REST API, you need an API token with permissions for the [Workers AI](/workers-ai/) REST API. Refer to [Get started with the Workers AI REST API](/workers-ai/get-started/rest-api/) for instructions on obtaining an API token with the correct permissions. If you use `cf`, sign in with `cf auth login` instead.
 
 ## Transform
 
-This endpoint lets you convert any file given to us into markdown.
+This endpoint lets you convert any file given to us into Markdown.
+
+<Tabs syncKey="restApiOrCf">
+<TabItem label="REST API">
 
 ```bash
 curl https://api.cloudflare.com/client/v4/accounts/{ACCOUNT_ID}/ai/tomarkdown \
@@ -34,6 +37,20 @@ curl https://api.cloudflare.com/client/v4/accounts/{ACCOUNT_ID}/ai/tomarkdown \
 You can get your `ACCOUNT_ID` by going to [Workers & Pages on the dashboard](/fundamentals/account/find-account-and-zone-ids/#find-account-id-workers-and-pages).
 
 :::
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Pass the paths of the local files you want to convert to `--files`:
+
+```sh
+cf ai to-markdown --files cat.jpeg somatosensory.pdf
+```
+
+To pass custom `conversionOptions`, use the REST API or the [Workers binding](/workers-ai/features/markdown-conversion/usage/binding/).
+
+</TabItem>
+</Tabs>
 
 ### Parameters
 
@@ -74,6 +91,9 @@ Options that allow you to control how your files are converted. Refer to [Conver
 
 This endpoint lets you programmatically retrieve the full set of rich formats that are supported for conversion.
 
+<Tabs syncKey="restApiOrCf">
+<TabItem label="REST API">
+
 ```bash
 curl https://api.cloudflare.com/client/v4/accounts/{ACCOUNT_ID}/ai/tomarkdown/supported \
   -H 'Authorization: Bearer {API_TOKEN}'
@@ -84,6 +104,16 @@ curl https://api.cloudflare.com/client/v4/accounts/{ACCOUNT_ID}/ai/tomarkdown/su
 You can get your `ACCOUNT_ID` by going to [Workers & Pages on the dashboard](/fundamentals/account/find-account-and-zone-ids/#find-account-id-workers-and-pages).
 
 :::
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+```sh
+cf ai list-markdown-supported-formats
+```
+
+</TabItem>
+</Tabs>
 
 ### Response
 

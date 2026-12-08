@@ -63,7 +63,7 @@ Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth 
    ```sh
    cf zero-trust cws rego-modules create \
      --name "bucket-rules" \
-     --rego-source @bucket-rules.rego
+     --rego-source="$(cat bucket-rules.rego)"
    ```
 
    CWS derives the package path from the source.
@@ -134,7 +134,7 @@ Metadata stores reusable JSON values. An import path such as `metadata.bucket_ru
 2. Create the metadata with [`cf zero-trust cws rego-metadata create`](/cloudflare-one/cloud-workload-security/cli-commands/#cf-zero-trust-cws-rego-metadata-create):
 
    ```sh
-   cf zero-trust cws rego-metadata create --body @bucket-rules-metadata.json
+   cf zero-trust cws rego-metadata create --body "$(cat bucket-rules-metadata.json)"
    ```
 </Steps>
 
@@ -203,7 +203,7 @@ Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth 
    ```sh
    cf zero-trust cws tenant-structures nodes bulk-apply \
      --structure-id <STRUCTURE_ID> \
-     --creates @nodes.json \
+     --creates "$(cat nodes.json)" \
      --updates '[]' \
      --deletes '[]'
    ```

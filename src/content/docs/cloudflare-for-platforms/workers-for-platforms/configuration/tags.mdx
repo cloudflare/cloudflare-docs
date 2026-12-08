@@ -26,6 +26,48 @@ You can set a maximum of eight tags per script. Avoid special characters like `,
 
 You can also search and filter Workers by tags in the namespace view.
 
+## Manage tags with the Cloudflare CLI (cf)
+
+Use the [Cloudflare CLI (`cf`)](/cf/) to inspect, replace, and delete tags on user Workers in a dispatch namespace, or to list Workers matching a tag filter.
+
+### List script tags
+
+```sh
+cf workers-for-platforms dispatch-namespaces scripts tags list \
+  --dispatch-namespace <NAMESPACE_NAME> \
+  --script-name <SCRIPT_NAME>
+```
+
+### Replace script tags
+
+`tags update` replaces all tags on the script and removes any existing tags omitted from `--body`. To keep existing tags, run `tags list` first and include the existing tags in the array:
+
+```sh
+cf workers-for-platforms dispatch-namespaces scripts tags update <SCRIPT_NAME> \
+  --dispatch-namespace <NAMESPACE_NAME> \
+  --body '["customer-123", "production"]'
+```
+
+### Delete a tag
+
+```sh
+cf workers-for-platforms dispatch-namespaces scripts tags delete <TAG> \
+  --dispatch-namespace <NAMESPACE_NAME> \
+  --script-name <SCRIPT_NAME>
+```
+
+### Filter scripts by tag
+
+Use `tag:yes` to include or `tag:no` to exclude scripts matching a tag:
+
+```sh
+cf workers-for-platforms dispatch-namespaces scripts list \
+  --dispatch-namespace <NAMESPACE_NAME> \
+  --tags "production:yes"
+```
+
+To add a single tag without replacing existing tags, or to bulk-delete all Workers matching a tag filter, refer to [Tags API reference](#tags-api-reference).
+
 ## Tags API reference
 
 For complete API documentation, refer to [Workers for Platforms API](/api/resources/workers_for_platforms/subresources/dispatch/subresources/namespaces/subresources/scripts/subresources/tags/).
