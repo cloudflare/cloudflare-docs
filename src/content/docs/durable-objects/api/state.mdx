@@ -8,7 +8,14 @@ products:
   - durable-objects
 ---
 
-import { Tabs, TabItem, GlossaryTooltip, Type, MetaInfo } from "~/components";
+import {
+	Tabs,
+	TabItem,
+	GlossaryTooltip,
+	Type,
+	MetaInfo,
+	TypeScriptExample,
+} from "~/components";
 
 ## Description
 
@@ -79,7 +86,7 @@ Contains loopback bindings to the Worker's own top-level exports. This has exact
 
 `waitUntil` is available on `DurableObjectState` for API compatibility with [Workers Runtime APIs](/workers/runtime-apis/context/#waituntil).
 
-:::note[`waitUntil` can prevent eviction]
+:::note[waitUntil can prevent eviction]
 
 A promise passed to `waitUntil` prevents eviction until it settles or for up to 15 minutes, whichever comes first. This lets work continue after the client disconnects. It does not affect when a request or RPC completes. For more information, refer to [Lifecycle of a Durable Object](/durable-objects/concepts/durable-object-lifecycle/).
 :::
@@ -94,62 +101,55 @@ A promise passed to `waitUntil` prevents eviction until it settles or for up to 
 
 ### `blockConcurrencyWhile`
 
-`blockConcurrencyWhile` executes an async callback while blocking any other events from being delivered to the Durable Object until the callback completes. This method guarantees ordering and prevents concurrent requests. All events that were not explicitly initiated as part of the callback itself will be blocked. Once the callback completes, all other events will be delivered.
+`blockConcurrencyWhile()` prevents unrelated events from reaching the Durable Object instance until its callback finishes. The callback can still await work it starts. Awaiting a promise started outside the callback, or calling back into the same Durable Object, deadlocks until the 30-second timeout expires.
 
-- `blockConcurrencyWhile` is commonly used within the constructor of the Durable Object class to enforce initialization to occur before any requests are delivered.
-- Another use case is executing `async` operations based on the current state of the Durable Object and using `blockConcurrencyWhile` to prevent that state from changing while yielding the event loop.
-- If the callback throws an exception, the object will be terminated and reset. This ensures that the object cannot be left stuck in an uninitialized state if something fails unexpectedly.
-- To avoid this behavior, enclose the body of your callback in a `try...catch` block to ensure it cannot throw an exception.
+If the callback throws, rejects, or does not finish within 30 seconds, the runtime resets the instance. Catching an error outside `blockConcurrencyWhile()` does not prevent the reset. Catch an error inside the callback only if the instance can safely continue.
 
-To help mitigate deadlocks there is a 30 second timeout applied when executing the callback. If this timeout is exceeded, the Durable Object will be reset. It is best practice to have the callback do as little work as possible to improve overall request throughput to the Durable Object.
+:::caution[When to use blockConcurrencyWhile]
 
-:::note[When to use `blockConcurrencyWhile`]
+Use `blockConcurrencyWhile()` for short constructor initialization that needs to await local storage. The constructor runs for each new instance, including after eviction or reset. Synchronous SQLite initialization (`ctx.storage.sql.exec()` or `ctx.storage.kv`) in the constructor does not need `blockConcurrencyWhile()`.
 
-Use `blockConcurrencyWhile` in the constructor to run schema migrations or initialize state before any requests are processed. This ensures your Durable Object is fully ready before handling traffic.
-
-For regular request handling, you rarely need `blockConcurrencyWhile`. SQLite storage operations are synchronous and do not yield the event loop, so they execute atomically without it. For asynchronous KV storage operations, input gates already prevent other requests from interleaving during storage calls.
-
-Reserve `blockConcurrencyWhile` outside the constructor for cases where you make external async calls (such as `fetch()`) and cannot tolerate state changes while the event loop yields.
+Avoid it during regular request handling. Keep external I/O, such as `fetch()`, R2, or Workers KV, outside the callback so other events do not have to wait on the external service. For alternatives, refer to [Avoid race conditions with non-storage I/O](/durable-objects/best-practices/rules-of-durable-objects/#avoid-race-conditions-with-non-storage-io).
 
 :::
 
-<Tabs>
+<Tabs syncKey="workersExamples">
 
-<TabItem label="JavaScript" icon="seti:javascript">
+<TypeScriptExample omitTabs={true}>
+```ts
+import { DurableObject } from "cloudflare:workers";
 
-```js
-// Durable Object
 export class MyDurableObject extends DurableObject {
-	initialized = false;
+	value = 0;
 
-	constructor(ctx, env) {
+	constructor(ctx: DurableObjectState, env: Env) {
 		super(ctx, env);
 
-		// blockConcurrencyWhile will ensure that initialized will always be true
+		// Ensure value is loaded from storage before any requests are handled
 		this.ctx.blockConcurrencyWhile(async () => {
-			this.initialized = true;
+			this.value = (await this.ctx.storage.get<number>("value")) ?? 0;
 		});
 	}
-  ...
 }
 ```
-
-</TabItem>
+</TypeScriptExample>
 
 <TabItem label="Python" icon="seti:python">
 
 ```python
-# Durable Object
+from workers import DurableObject
+
 class MyDurableObject(DurableObject):
 	def __init__(self, ctx, env):
 		super().__init__(ctx, env)
-		self.initialized = False
+		self.value = 0
 
-		# blockConcurrencyWhile will ensure that initialized will always be true
-		async def set_initialized():
-			self.initialized = True
-		self.ctx.blockConcurrencyWhile(set_initialized)
-	# ...
+		# Ensure value is loaded from storage before any requests are handled
+		async def load_value():
+			stored = await self.ctx.storage.get("value")
+			self.value = stored if stored is not None else 0
+
+		self.ctx.blockConcurrencyWhile(load_value)
 ```
 
 </TabItem>
@@ -170,6 +170,8 @@ class MyDurableObject(DurableObject):
 
 `acceptWebSocket` adds a WebSocket to the set of WebSockets attached to the Durable Object. Once called, any incoming messages will be delivered by calling the Durable Object's `webSocketMessage` handler, and `webSocketClose` will be invoked upon disconnect. After calling `acceptWebSocket`, the WebSocket is accepted and its `send` and `close` methods can be used.
 
+If `webSocketMessage()` waits on external I/O (such as `fetch()` or R2) and nothing holds the input gate closed, the instance can start handling another message, close event, or error event before the first handler resumes, even on the same WebSocket. It can also handle requests, RPC calls, and alarms during the wait. To serialize work for one connection across asynchronous I/O, refer to [Avoid race conditions with non-storage I/O](/durable-objects/best-practices/rules-of-durable-objects/#avoid-race-conditions-with-non-storage-io).
+
 The [WebSocket Hibernation API](/durable-objects/best-practices/websockets/#durable-objects-hibernation-websocket-api) takes the place of the standard [WebSockets API](/workers/runtime-apis/websockets/). Therefore, `ws.accept` must not have been called separately and `ws.addEventListener` method will not receive events as they will instead be delivered to the Durable Object.
 
 The WebSocket Hibernation API permits a maximum of 32,768 WebSocket connections per Durable Object, but the CPU and memory usage of a given workload may further limit the practical number of simultaneous connections.
@@ -189,7 +191,7 @@ The WebSocket Hibernation API permits a maximum of 32,768 WebSocket connections 
 
 `getWebSockets` returns an `Array<WebSocket>` which is the set of WebSockets attached to the Durable Object. An optional tag argument can be used to filter the list according to tags supplied when calling [`DurableObjectState::acceptWebSocket`](/durable-objects/api/state/#acceptwebsocket).
 
-:::note[`waitUntil` is not necessary]
+:::note[waitUntil is not necessary]
 
 Disconnected WebSockets are not returned by this method, but `getWebSockets` may still return WebSockets even after `ws.close` has been called. For example, if the server-side WebSocket sends a close, but does not receive one back (and has not detected a disconnect from the client), then the connection is in the `CLOSING` readyState. The client might send more messages, so the WebSocket is technically not disconnected.
 
@@ -225,7 +227,7 @@ With the [`web_socket_auto_reply_to_close`](/workers/configuration/compatibility
 
 `getWebSocketAutoResponse` returns the `WebSocketRequestResponsePair` object last set by [`DurableObjectState::setWebSocketAutoResponse`](/durable-objects/api/state/#setwebsocketautoresponse), or null if not auto-response has been set.
 
-:::note[inspect `WebSocketRequestResponsePair`]
+:::note[inspect WebSocketRequestResponsePair]
 
 `WebSocketRequestResponsePair` can be inspected further by calling `getRequest` and `getResponse` methods.
 

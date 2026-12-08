@@ -8,7 +8,16 @@ products:
   - durable-objects
 ---
 
-import { Render, Type, MetaInfo, GlossaryTooltip, TypeScriptExample, Details, Tabs, TabItem } from "~/components";
+import {
+	Render,
+	Type,
+	MetaInfo,
+	GlossaryTooltip,
+	TypeScriptExample,
+	Details,
+	Tabs,
+	TabItem,
+} from "~/components";
 
 :::note
 This page documents the storage API for the newer SQLite-backed Durable Objects.
@@ -69,7 +78,11 @@ class Counter(DurableObject):
 
 </Tabs>
 
-JavaScript is a single-threaded and event-driven programming language. This means that JavaScript runtimes, by default, allow requests to interleave with each other which can lead to concurrency bugs. The Durable Objects runtime uses a combination of <GlossaryTooltip term="input gate">input gates</GlossaryTooltip> and <GlossaryTooltip term="output gate">output gates</GlossaryTooltip> to avoid this type of concurrency bug when performing storage operations. Learn more in our [blog post](https://blog.cloudflare.com/durable-objects-easy-fast-correct-choose-three/).
+A Durable Object runs JavaScript on a single thread, but requests can still interleave. While one request waits for an asynchronous operation, another can run. Without concurrency controls, two requests to the counter could read the same value and both write the same incremented value, losing one increment.
+
+The Durable Objects runtime uses <GlossaryTooltip term="input gate">input gates</GlossaryTooltip> and <GlossaryTooltip term="output gate">output gates</GlossaryTooltip> to protect storage operations. Synchronous SQLite calls (`ctx.storage.sql.exec()` and `ctx.storage.kv`) do not yield to other events. By default, the input gate also prevents other events from interleaving across asynchronous `ctx.storage` key-value and alarm operations (such as `get()`, `list()`, `put()`, and `delete()`) unless you pass `allowConcurrency: true`. For more on how the two gates work together, refer to [Durable Objects: Easy, Fast, Correct — Choose three](https://blog.cloudflare.com/durable-objects-easy-fast-correct-choose-three/).
+
+Waiting for external I/O (such as `fetch()`, R2, Workers KV, or Queues) does not hold the input gate closed. Neither do `ctx.storage.sync()` or the [PITR bookmark methods](/durable-objects/api/sqlite-storage-api/#pitr-point-in-time-recovery-api). Unless something else holds the input gate closed, the instance can handle other events while it waits. For an example that guards a SQLite write across a `fetch()`, refer to [Avoid race conditions with non-storage I/O](/durable-objects/best-practices/rules-of-durable-objects/#avoid-race-conditions-with-non-storage-io).
 
 ## SQL API
 
@@ -136,7 +149,11 @@ class MyDurableObject(DurableObject):
 - When writing data, every row update of an index counts as an additional row. However, indexes may be beneficial for read-heavy use cases. Refer to [Index for SQLite Durable Objects](/durable-objects/best-practices/access-durable-objects-storage/#indexes-in-sqlite).
 - Writing data to [SQLite virtual tables](https://www.sqlite.org/vtab.html) also counts towards rows written.
 
-<Render file="d1-do-supported-sqlite-extensions" product="d1" params={{ product: "Durable Objects support" }}/>
+<Render
+	file="d1-do-supported-sqlite-extensions"
+	product="d1"
+	params={{ product: "Durable Objects support" }}
+/>
 
 ### `exec`
 
@@ -161,7 +178,10 @@ For predictable behavior, fully consume cursors synchronously before the next `a
 ```ts
 // ✅ Safe: cursor is fully consumed before any await
 const rows = this.ctx.storage.sql.exec("SELECT * FROM users").toArray();
-const result = await fetch("https://example.com", { method: "POST", body: JSON.stringify(rows) });
+const result = await fetch("https://example.com", {
+	method: "POST",
+	body: JSON.stringify(rows),
+});
 ```
 
 ```ts
@@ -172,6 +192,7 @@ await fetch("https://example.com/notify");
 // including uncommitted data from a later implicit transaction.
 const rows = cursor.toArray();
 ```
+
 :::
 
 `SqlStorageCursor` supports the following methods:
@@ -236,7 +257,9 @@ print(cursor.toArray())  # prints [{ artistid: 456, artistname: 'Bob' },{ artist
 - Any numeric value in a column is affected by JavaScript's 52-bit precision for numbers. If you store a very large number (in `int64`), then retrieve the same value, the returned value may be less precise than your original number.
 
 :::note[SQL transactions]
-Note that `sql.exec()` cannot execute transaction-related statements like `BEGIN TRANSACTION` or `SAVEPOINT`. Instead, use the [`ctx.storage.transaction()`](/durable-objects/api/sqlite-storage-api/#transaction) or [`ctx.storage.transactionSync()`](/durable-objects/api/sqlite-storage-api/#transactionsync) APIs to start a transaction, and then execute SQL queries in your callback.
+`sql.exec()` cannot execute transaction-related statements like `BEGIN TRANSACTION` or `SAVEPOINT`. Use [`ctx.storage.transactionSync()`](/durable-objects/api/sqlite-storage-api/#transactionsync) to run several synchronous statements that must roll back together.
+
+If your transaction needs to await a storage API, use [`ctx.storage.transaction()`](/durable-objects/api/sqlite-storage-api/#transaction). It holds the input gate closed while the callback runs and resets the instance if it times out after 30 seconds, so keep external I/O outside the transaction.
 :::
 
 #### Examples
@@ -349,6 +372,6 @@ ctx.storage.onNextSessionRestoreBookmark(bookmark)
 
 ## Related resources
 
-- [Durable Objects: Easy, Fast, Correct  Choose Three](https://blog.cloudflare.com/durable-objects-easy-fast-correct-choose-three/)
+- [Durable Objects: Easy, Fast, Correct — Choose three](https://blog.cloudflare.com/durable-objects-easy-fast-correct-choose-three/)
 - [Zero-latency SQLite storage in every Durable Object blog](https://blog.cloudflare.com/sqlite-in-durable-objects/)
 - [WebSockets API](/durable-objects/best-practices/websockets/)
