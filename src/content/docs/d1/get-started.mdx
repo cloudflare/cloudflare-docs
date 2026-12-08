@@ -447,7 +447,7 @@ After adding the D1 binding to `cloudflare.config.ts`, create a `schema.sql` fil
 2. Initialize your local development database first by running `cf d1 raw` with `--local` and the SQL from `schema.sql`:
 
 	```sh
-	cf d1 raw <DATABASE_ID> --sql "$(cat schema.sql)" --local
+	cf d1 raw <DATABASE_ID> --sql="$(cat schema.sql)" --local
 	```
 
 	:::note
@@ -704,7 +704,7 @@ Before deploying your Worker to production, run `schema.sql` against your remote
 1. Create tables and add entries to your remote database with `schema.sql`:
 
 	```sh
-	cf d1 query <DATABASE_ID> --sql "$(cat schema.sql)"
+	cf d1 query <DATABASE_ID> --sql="$(cat schema.sql)"
 	```
 
 2. Validate the data is in your remote database:

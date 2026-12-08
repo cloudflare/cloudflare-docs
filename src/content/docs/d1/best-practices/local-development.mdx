@@ -144,7 +144,7 @@ cf d1 raw <DATABASE_ID> --sql "CREATE TABLE IF NOT EXISTS users (user_id INTEGER
 ```
 
 ```sh
-cf d1 raw <DATABASE_ID> --sql "$(cat schema.sql)" --local
+cf d1 raw <DATABASE_ID> --sql="$(cat schema.sql)" --local
 ```
 
 To apply [D1 migrations](/d1/reference/migrations/) to your local database:

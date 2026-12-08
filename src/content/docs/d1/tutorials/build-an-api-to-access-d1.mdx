@@ -433,7 +433,7 @@ To create a table in your newly created database:
    <CliVariant cli="cf">
 
    ```sh frame="none"
-   cf d1 raw <DATABASE_ID> --sql "$(cat schemas/schema.sql)" --local
+   cf d1 raw <DATABASE_ID> --sql="$(cat schemas/schema.sql)" --local
    ```
 
    Upon successful execution, a new table is added to your local database (`cf d1` targets remote by default, so pass `--local` with `cf d1 raw` for local development state). To connect local development to your remote database instead, set `dev: { remote: true }` on `bindings.d1()`. For more information, refer to [Remote bindings](/workers/local-development/#remote-bindings).
@@ -661,7 +661,7 @@ Now that everything is working as expected, deploy the API to the Cloudflare net
 1. Add the table to your remote (production) database (without `--local`, `cf d1 query` targets your remote database by default):
 
     ```sh frame="none"
-    cf d1 query <DATABASE_ID> --sql "$(cat schemas/schema.sql)"
+    cf d1 query <DATABASE_ID> --sql="$(cat schemas/schema.sql)"
     ```
 
     You should now be able to view the table in the [Cloudflare dashboard > **Storage & Databases** > **D1**](https://dash.cloudflare.com/?to=/:account/workers/d1/).
