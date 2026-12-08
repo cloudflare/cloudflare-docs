@@ -48,7 +48,7 @@ Install `agents` with Pi Durable, Pi AI, Pi Schema, and Chord:
 
 <Render file="pi-install" product="agents" />
 
-Agents SDK 0.35.0 supports Pi 1.8. After you upgrade, you cannot go back to an earlier Pi. The first time a Durable Object starts on Pi 1.8, Pi changes the format of the session data it stores in that object. Pi 1.6 and Pi 1.7 cannot open the new format. If you then deploy an Agents SDK version that uses an earlier Pi, those objects fail to start. To fix a bad deploy, deploy a fix on Agents SDK 0.35.0 or later instead of rolling back.
+Agents SDK 0.35 uses Pi 1.8. After you upgrade, you cannot go back to an earlier Pi. The first time a Durable Object starts on Pi 1.8, Pi changes the format of the session data it stores in that object. Pi 1.6 and Pi 1.7 cannot open the new format. If you then deploy an Agents SDK version that uses an earlier Pi, those objects fail to start. To fix a bad deploy, deploy a fix on Agents SDK 0.35.0 or later instead of rolling back.
 
 The `agents/models/pi-ai` entry point supports AI Gateway and Workers AI models, so you can get started with Cloudflare models right away or use your existing Pi AI provider. The examples on this page use Workers AI through the `AI` binding and the [Pi AI model provider](/agents/models/pi-ai/). Add the binding and a SQLite-backed Durable Object to your Wrangler configuration:
 
