@@ -42,7 +42,17 @@ Confirm the installation:
 cf --version
 ```
 
-To update `cf` later, install the latest release:
+To update an existing `cf` installation later, run:
+
+```sh
+cf self-update
+```
+
+`cf self-update` detects the package manager that installed `cf` and updates it
+to the latest release. Pass a release tag or exact version (such as
+`cf self-update 1.2.3`) to install a specific release, or `--dry-run` to preview
+the package manager command without running it. You can also update a global
+installation directly with your package manager:
 
 <PackageManagers type="add" pkg="cf@latest" global />
 
