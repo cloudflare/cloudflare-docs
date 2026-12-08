@@ -93,6 +93,7 @@
 
 # artifacts
 /artifacts/guides/namespaces/ /artifacts/concepts/namespaces/ 301
+/artifacts/api/wrangler/ /artifacts/api/cli-commands/ 301
 
 # homepage
 /cloudflare-one/identity/ /cloudflare-one/integrations/identity-providers/ 301
