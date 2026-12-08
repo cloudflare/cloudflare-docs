@@ -8,10 +8,10 @@ date: 2026-12-04
 
 You can now export one [SQLite-backed Durable Object's](/durable-objects/best-practices/access-durable-objects-storage/#create-sqlite-backed-durable-object-class) stored database without waking the object or running its application code. Inspect application tables locally without deploying a debugging endpoint.
 
-With [Cloudflare CLI](/cf/) (`cf`) `1.0.0-rc.8` or later, specify the Worker, Durable Object class, and the object name passed to [`getByName()`](/durable-objects/api/namespace/#getbyname):
+With a version of the [Cloudflare CLI](/cf/) (`cf`) that supports named export flags, specify the Worker, Durable Object class, and the object name passed to [`getByName()`](/durable-objects/api/namespace/#getbyname):
 
 ```sh
-cf durable-objects export my-worker ChatRoom lobby
+cf durable-objects export --worker my-worker --class ChatRoom --name lobby
 ```
 
 The command writes `lobby.sqlite` to the current directory, which opens in any SQLite client. Pass `--output` to choose the file name, `--id` with an existing 64-character hex ID for objects created with [`newUniqueId()`](/durable-objects/api/namespace/#newuniqueid), `--jurisdiction` (`eu`, `us`, or `fedramp`) for named objects in a [jurisdiction](/durable-objects/reference/data-location/#restrict-durable-objects-to-a-jurisdiction), or `--namespace-id` to target a namespace directly. Changing the local file does not change the object, and this feature does not add file import or restore.

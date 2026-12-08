@@ -33,7 +33,7 @@ SQLite-backed Durable Objects that also use the [key-value Storage API](/durable
 ## Prerequisites and permissions
 
 - **Permissions:** You need at least `Editor` access to the Worker that implements the Durable Object (the same requirement as [Data Studio](/durable-objects/observability/data-studio/)). Refer to [Durable Objects roles and permissions](/workers/authorization/durable-objects/).
-- **CLI version:** To use `cf durable-objects export`, install [Cloudflare CLI](/cf/) (`cf`) `1.0.0-rc.8` or later. You can also call the REST API endpoint directly with any HTTP client.
+- **CLI version:** `cf durable-objects export` was introduced in [Cloudflare CLI](/cf/) (`cf`) `1.0.0-rc.8`. The examples on this page require a release that supports `--worker`, `--class`, and `--name`. Run `cf durable-objects export --help` to check which options your version supports. You can also call the REST API endpoint directly with any HTTP client.
 
 ## Export with the Cloudflare CLI
 
@@ -41,10 +41,10 @@ SQLite-backed Durable Objects that also use the [key-value Storage API](/durable
 
 ### Export by Worker, class, and name
 
-For objects addressed with [`getByName()`](/durable-objects/api/namespace/#getbyname) or [`idFromName()`](/durable-objects/api/namespace/#idfromname), pass the Worker name, Durable Object class name, and object name:
+For objects addressed with [`getByName()`](/durable-objects/api/namespace/#getbyname) or [`idFromName()`](/durable-objects/api/namespace/#idfromname), pass the Worker name with `--worker`, the class name with `--class`, and the object name with `--name`:
 
 ```sh
-cf durable-objects export my-worker ChatRoom lobby
+cf durable-objects export --worker my-worker --class ChatRoom --name lobby
 ```
 
 By default, this writes `lobby.sqlite` to the current directory. Open it with any SQLite client:
@@ -57,10 +57,11 @@ Modifying the local `.sqlite` file does not change the live Durable Object.
 
 ### Export by unique ID
 
-For objects created with [`newUniqueId()`](/durable-objects/api/namespace/#newuniqueid) (or when you already have the object's 64-character hexadecimal ID), pass `--id` instead of a name:
+For objects created with [`newUniqueId()`](/durable-objects/api/namespace/#newuniqueid) (or when you already have the object's 64-character hexadecimal ID), pass `--id` instead of `--name`:
 
 ```sh
-cf durable-objects export my-worker ChatRoom --id 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+cf durable-objects export --worker my-worker --class ChatRoom \
+  --id 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
 ```
 
 ### Export objects in a jurisdiction
@@ -68,28 +69,30 @@ cf durable-objects export my-worker ChatRoom --id 0123456789abcdef0123456789abcd
 For named objects restricted to a [jurisdiction](/durable-objects/reference/data-location/#restrict-durable-objects-to-a-jurisdiction), pass `--jurisdiction`:
 
 ```sh
-cf durable-objects export my-worker ChatRoom lobby --jurisdiction eu
+cf durable-objects export --worker my-worker --class ChatRoom --name lobby --jurisdiction eu
 ```
 
 `cf durable-objects export` accepts `--jurisdiction eu`, `--jurisdiction us`, `--jurisdiction fedramp`, or `--jurisdiction none` (the default). `--jurisdiction` cannot be combined with `--id`, because a Durable Object ID already encodes its jurisdiction.
 
 ### Target by namespace ID and choose an output path
 
-If a Worker and class match more than one namespace, or you already have the namespace ID, pass `--namespace-id` instead of the Worker and class names. Use `--output` (`-o`) to choose the destination file path, or `--dry-run` to inspect the resolved request without downloading:
+If a Worker and class match more than one namespace, or you already have the namespace ID, pass `--namespace-id` instead of `--worker` and `--class`. Use `--output` (`-o`) to choose the destination file path, or `--dry-run` to inspect the resolved request without downloading:
 
 ```sh
-cf durable-objects export --namespace-id 0123456789abcdef0123456789abcdef lobby --output ./exports/lobby.sqlite
+cf durable-objects export --namespace-id 0123456789abcdef0123456789abcdef \
+  --name lobby --output ./exports/lobby.sqlite
 ```
 
 ### CLI options
 
 | Option | Description |
 | --- | --- |
-| `<worker> <class>` | Worker name and Durable Object class name. Required unless `--namespace-id` is set. |
-| `<name>` | Exact, case-sensitive object name passed to `getByName()` or `idFromName()`. Required unless `--id` is set. |
-| `--id <hex>` | The object's 64-character hex ID. Mutually exclusive with `<name>` and `--jurisdiction`. |
+| `--worker <worker>` | Worker that defines the Durable Object class. Required with `--class` unless `--namespace-id` is set. |
+| `--class <class>` | Durable Object class name. Required with `--worker` unless `--namespace-id` is set. |
+| `--name <name>` | Exact, case-sensitive object name passed to `getByName()` or `idFromName()`. Required unless `--id` is set. |
+| `--id <hex>` | The object's 64-character hex ID. Mutually exclusive with `--name` and `--jurisdiction`. |
 | `--jurisdiction <value>` | Jurisdiction for name-based lookup: `eu`, `us`, `fedramp`, or `none` (default). |
-| `--namespace-id <id>` | 32-character hex Durable Object namespace ID, replacing `<worker> <class>`. |
+| `--namespace-id <id>` | 32-character hex Durable Object namespace ID. Use instead of `--worker` and `--class`. |
 | `--output`, `-o <file>` | Destination path. Defaults to `<name or id>.sqlite` in the current directory (characters outside `A-Z`, `a-z`, `0-9`, `_`, `.`, and `-` are replaced with `_`). |
 | `--dry-run` | Validate arguments and print the API request without executing. |
 
