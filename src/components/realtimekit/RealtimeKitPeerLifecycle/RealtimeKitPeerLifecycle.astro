@@ -1,0 +1,364 @@
+---
+// Peer lifecycle diagram for RealtimeKit sessions. Each card shows the screen
+// the peer sees and, in its header, the matching `meeting.self.roomState`
+// value. Drawn as inline SVG so it renders with the page and follows the
+// docs theme. Visual language matches RealtimeKitArchitecture.
+
+type Card = {
+	x: number;
+	y: number;
+	w: number;
+	state: string;
+	title: string;
+	variant?: "accent" | "end";
+};
+
+const H = 56;
+const HEAD = 20;
+const R = 8;
+
+const cards: Card[] = [
+	{ x: 10, y: 128, w: 120, state: "init", title: "Setup screen" },
+	{ x: 186, y: 240, w: 120, state: "waitlisted", title: "Waiting screen" },
+	{
+		x: 362,
+		y: 128,
+		w: 120,
+		state: "joined",
+		title: "Meeting (Stage)",
+		variant: "accent",
+	},
+	{ x: 362, y: 16, w: 120, state: "disconnected", title: "Disconnected" },
+	{
+		x: 535,
+		y: 16,
+		w: 130,
+		state: "failed",
+		title: "Reconnect failed",
+		variant: "end",
+	},
+	{
+		x: 535,
+		y: 128,
+		w: 130,
+		state: "kicked · left · ended",
+		title: "Ended screen",
+		variant: "end",
+	},
+	{
+		x: 535,
+		y: 240,
+		w: 130,
+		state: "rejected",
+		title: "Ended screen",
+		variant: "end",
+	},
+];
+
+const headPath = ({ x, y, w }: Card) =>
+	`M${x} ${y + HEAD}V${y + R}Q${x} ${y} ${x + R} ${y}H${x + w - R}Q${x + w} ${y} ${x + w} ${y + R}V${y + HEAD}Z`;
+
+// Arrows: polyline points, with an optional pill label.
+type Arrow = {
+	d: string;
+	label?: { text: string; x: number; y: number; anchor?: "start" | "end" };
+};
+
+const arrows: Arrow[] = [
+	{ d: "M130 156H358", label: { text: "join()", x: 246, y: 156 } },
+	{
+		d: "M70 184V268H182",
+		label: { text: "waiting room on", x: 128, y: 268 },
+	},
+	{
+		d: "M306 256H400V188",
+		label: { text: "host accepts", x: 408, y: 222, anchor: "start" },
+	},
+	{ d: "M306 280H531", label: { text: "host rejects", x: 462, y: 280 } },
+	{ d: "M482 156H531" },
+	{ d: "M482 44H531" },
+	{
+		d: "M402 128V76",
+		label: { text: "network drops", x: 394, y: 102, anchor: "end" },
+	},
+	{
+		d: "M442 72V124",
+		label: { text: "reconnects", x: 450, y: 102, anchor: "start" },
+	},
+];
+
+// Approximate mono glyph width at 9px for sizing pills.
+const pillWidth = (text: string) => Math.round(text.length * 5.45 + 12);
+const pillX = (l: NonNullable<Arrow["label"]>) => {
+	const w = pillWidth(l.text);
+	if (l.anchor === "start") return l.x;
+	if (l.anchor === "end") return l.x - w;
+	return l.x - w / 2;
+};
+---
+
+<figure
+	class="rtk-lifecycle not-content"
+	aria-labelledby="rtk-lifecycle-caption"
+>
+	<div class="rtkl-stage">
+		<div class="rtkl-scroll">
+			<svg
+				viewBox="0 -20 680 340"
+				role="img"
+				aria-labelledby="rtk-lifecycle-title rtk-lifecycle-desc"
+			>
+				<title id="rtk-lifecycle-title">Lifecycle of a peer in a session</title>
+				<desc id="rtk-lifecycle-desc">
+					A peer starts on the Setup screen (init). Calling join() moves them to
+					the Meeting (joined), or to the Waiting screen (waitlisted) when the
+					waiting room is on. From the waitlist, the host accepts them into the
+					meeting or rejects them (rejected). In the meeting, a network drop
+					moves them to disconnected, and they return to joined when they
+					reconnect, or to failed when reconnecting gives up. Being rejected,
+					kicked, leaving, or the meeting ending shows the Ended screen.
+				</desc>
+				<defs>
+					<marker
+						id="rtkl-arrow"
+						viewBox="0 0 10 10"
+						refX="9"
+						refY="5"
+						markerWidth="7"
+						markerHeight="7"
+						orient="auto-start-reverse"
+					>
+						<path class="rtkl-arrowhead" d="M1 1.5 9 5 1 8.5Z"></path>
+					</marker>
+				</defs>
+
+				<rect
+					class="rtkl-boundary"
+					x="522"
+					y="-2"
+					width="156"
+					height="314"
+					rx="12"
+				></rect>
+				<g class="rtkl-boundary-label">
+					<rect x="534" y="-10" width="86" height="16" rx="8"></rect>
+					<text x="577" y="1.5" text-anchor="middle">
+						session ends
+					</text>
+				</g>
+
+				{arrows.map((a) => (
+					<path class="rtkl-edge" d={a.d} marker-end="url(#rtkl-arrow)" />
+				))}
+
+				{cards.map((c) => (
+					<g class:list={["rtkl-card", c.variant && `rtkl-card--${c.variant}`]}>
+						<rect
+							class="rtkl-card-bg"
+							x={c.x}
+							y={c.y}
+							width={c.w}
+							height={H}
+							rx={R}
+						/>
+						<path class="rtkl-card-head" d={headPath(c)} />
+						<line
+							class="rtkl-card-rule"
+							x1={c.x}
+							x2={c.x + c.w}
+							y1={c.y + HEAD}
+							y2={c.y + HEAD}
+						/>
+						<rect
+							class="rtkl-card-border"
+							x={c.x}
+							y={c.y}
+							width={c.w}
+							height={H}
+							rx={R}
+						/>
+						<text class="rtkl-card-state" x={c.x + 9} y={c.y + 13.5}>
+							{c.state}
+						</text>
+						<text class="rtkl-card-title" x={c.x + 10} y={c.y + HEAD + 23}>
+							{c.title}
+						</text>
+					</g>
+				))}
+
+				{arrows
+					.filter((a) => a.label)
+					.map(({ label }) => (
+						<g class="rtkl-pill">
+							<rect
+								x={pillX(label!)}
+								y={label!.y - 8}
+								width={pillWidth(label!.text)}
+								height="16"
+								rx="8"
+							/>
+							<text
+								x={pillX(label!) + pillWidth(label!.text) / 2}
+								y={label!.y + 3}
+							>
+								{label!.text}
+							</text>
+						</g>
+					))}
+			</svg>
+		</div>
+	</div>
+
+	<figcaption id="rtk-lifecycle-caption">
+		Bold text is what the peer sees in UI Kit. The small label above it is the
+		value of <code>meeting.self.roomState</code> at that point. A peer who
+		reaches a card in the "session ends" box has left the meeting.
+	</figcaption>
+</figure>
+
+<style>
+	.rtk-lifecycle {
+		--rtkl-panel: #fbfbfb;
+		--rtkl-dot: rgb(0 0 0 / 8%);
+		--rtkl-card: #ffffff;
+		--rtkl-head: #f4f4f5;
+		--rtkl-border: #e3e3e6;
+		--rtkl-line: #a8a8b0;
+		--rtkl-text: #1a1a1c;
+		--rtkl-muted: #8a8a90;
+		--rtkl-accent: #f6821f;
+		--rtkl-accent-soft: rgb(246 130 31 / 14%);
+
+		min-width: 0;
+		max-width: 100%;
+		margin: 1.5rem 0;
+	}
+
+	:root[data-theme="dark"] .rtk-lifecycle {
+		--rtkl-panel: #121213;
+		--rtkl-dot: rgb(255 255 255 / 9%);
+		--rtkl-card: #1b1b1d;
+		--rtkl-head: #242427;
+		--rtkl-border: #38383c;
+		--rtkl-line: #6a6a72;
+		--rtkl-text: #f3f3f5;
+		--rtkl-muted: #9a9aa2;
+	}
+
+	.rtkl-stage {
+		box-sizing: border-box;
+		width: 100%;
+		padding: 1.5rem 1rem;
+		border: 1px solid var(--rtkl-border);
+		border-radius: 0.75rem;
+		background:
+			radial-gradient(circle, var(--rtkl-dot) 1px, transparent 1px),
+			var(--rtkl-panel);
+		background-size: 16px 16px;
+	}
+
+	/* Keep text legible on phones: scroll the diagram instead of shrinking it. */
+	.rtkl-scroll {
+		overflow-x: auto;
+	}
+
+	.rtkl-scroll svg {
+		display: block;
+		width: 100%;
+		min-width: 560px;
+		max-width: 720px;
+		height: auto;
+		margin: 0 auto;
+		font-family: inherit;
+	}
+
+	.rtkl-edge {
+		fill: none;
+		stroke: var(--rtkl-line);
+		stroke-width: 1.5;
+		stroke-linejoin: round;
+	}
+
+	.rtkl-arrowhead {
+		fill: var(--rtkl-line);
+	}
+
+	.rtkl-boundary {
+		fill: none;
+		stroke: var(--rtkl-border);
+		stroke-dasharray: 4 3;
+	}
+
+	.rtkl-boundary-label rect,
+	.rtkl-pill rect {
+		fill: var(--rtkl-head);
+		stroke: var(--rtkl-border);
+	}
+
+	.rtkl-boundary-label rect {
+		fill: var(--rtkl-panel);
+	}
+
+	.rtkl-boundary-label text,
+	.rtkl-pill text,
+	.rtkl-card-state {
+		fill: var(--rtkl-muted);
+		font-family:
+			ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+		font-size: 9px;
+	}
+
+	.rtkl-pill text {
+		text-anchor: middle;
+	}
+
+	.rtkl-card-bg {
+		fill: var(--rtkl-card);
+	}
+
+	.rtkl-card-head {
+		fill: var(--rtkl-head);
+	}
+
+	.rtkl-card-rule,
+	.rtkl-card-border {
+		fill: none;
+		stroke: var(--rtkl-border);
+	}
+
+	.rtkl-card-title {
+		fill: var(--rtkl-text);
+		font-size: 12.5px;
+		font-weight: 600;
+	}
+
+	.rtkl-card--accent .rtkl-card-bg {
+		fill: color-mix(in srgb, var(--rtkl-accent) 8%, var(--rtkl-card));
+	}
+
+	.rtkl-card--accent .rtkl-card-head {
+		fill: var(--rtkl-accent-soft);
+	}
+
+	.rtkl-card--accent .rtkl-card-rule,
+	.rtkl-card--accent .rtkl-card-border {
+		stroke: var(--rtkl-accent);
+	}
+
+	.rtkl-card--accent .rtkl-card-state {
+		fill: var(--rtkl-accent);
+	}
+
+	figcaption {
+		max-width: 42rem;
+		margin: 0.65rem auto 0;
+		color: var(--rtkl-muted);
+		font-size: 0.75rem;
+		line-height: 1.5;
+		text-align: center;
+	}
+
+	figcaption code {
+		font-size: 0.6875rem;
+	}
+</style>
