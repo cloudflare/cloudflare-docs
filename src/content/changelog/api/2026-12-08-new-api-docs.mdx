@@ -1,0 +1,21 @@
+---
+title: New Cloudflare API documentation with Cloudflare CLI (cf) commands first
+description: The new Cloudflare API documentation loads faster and puts Cloudflare CLI (cf) commands first on every API endpoint, showing that the entire Cloudflare API is available through cf.
+products:
+  - cf
+date: 2026-12-08
+---
+
+Cloudflare has launched new [Cloudflare API documentation](/api/). The updated API reference loads faster across thousands of endpoints and puts the matching [Cloudflare CLI (`cf`)](/cf/) command first on every endpoint, so you and your coding agent can run any documented API operation directly from the terminal.
+
+![Create DNS Record page in the new Cloudflare API documentation showing cf CLI selected first with the cf dns records create command alongside response examples](~/assets/images/api/new-api-docs-create-dns-record.png)
+
+## What changed
+
+- **`cf` CLI commands first on every endpoint:** Every API endpoint opens with its matching `cf` command selected by default alongside `curl`, TypeScript, Python, Go, and Terraform examples. Because every endpoint in the reference has a corresponding `cf` command, everything you can do with the Cloudflare API is available through `cf` without translating HTTP requests by hand.
+- **Generated from the same OpenAPI schema:** Endpoint parameters, request bodies, and `cf` command flags come from the same Cloudflare API schema, keeping the API reference and the CLI in sync as new endpoints ship.
+- **Faster navigation and page loads:** Browse, filter the sidebar, and open large API product references with lower latency, plus one-click **Copy page** and **View as Markdown** actions on every endpoint.
+
+## Get started
+
+Explore the new [Cloudflare API documentation](/api/) or install [`cf` 1.0](/cf/) to run any documented endpoint from your terminal.
