@@ -82,15 +82,15 @@ export class CI extends CIWorkflow {
 		// Install once, then run independent checks from the shared snapshot.
 		const deps: CiRunnerResult = await ci.runner({
 			name: "install",
-			command: "bun install --frozen-lockfile",
-			cache: { inputs: ["package.json", "bun.lock"] },
+			command: "pnpm install --frozen-lockfile",
+			cache: { inputs: ["package.json", "pnpm-lock.yaml"] },
 		});
 
 		await Promise.all([
-			deps.runner({ name: "lint", command: "bun run lint" }),
-			deps.runner({ name: "test", command: "bun run test" }),
-			deps.runner({ name: "typecheck", command: "bun run typecheck" }),
-			deps.runner({ name: "build", command: "bun run build" }),
+			deps.runner({ name: "lint", command: "pnpm run lint" }),
+			deps.runner({ name: "test", command: "pnpm run test" }),
+			deps.runner({ name: "typecheck", command: "pnpm run typecheck" }),
+			deps.runner({ name: "build", command: "pnpm run build" }),
 		]);
 
 		await deps.runner({
@@ -109,12 +109,12 @@ export class CI extends CIWorkflow {
 <CliVariants>
 <CliVariant cli="wrangler">
 
-For Wrangler projects, replace `cf deploy` in the `deploy` runner with `wrangler deploy` (or `bun wrangler deploy`).
+For Wrangler projects, replace `cf deploy` in the `deploy` runner with `wrangler deploy`.
 
 </CliVariant>
 <CliVariant cli="cf">
 
-For `cloudflare.config.ts` projects, run `cf deploy` (or `npx cf deploy`) on Node.js. Do not invoke `cf` through Bun, which cannot load `cloudflare.config.ts`.
+For `cloudflare.config.ts` projects, run `cf deploy` (or `npx cf deploy`) on Node.js.
 
 </CliVariant>
 </CliVariants>
