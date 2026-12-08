@@ -8,15 +8,42 @@ products:
   - workers
 ---
 
-import { DashButton, Steps, WranglerConfig } from "~/components";
+import {
+	CliVariant,
+	CliVariants,
+	DashButton,
+	Steps,
+	WranglerConfig,
+} from "~/components";
 
 Previews support the same [Workers Observability](/workers/observability/) features as production — [logs](/workers/observability/logs/workers-logs/), [traces](/workers/observability/traces/), [metrics](/workers/observability/metrics-and-analytics/), [profiles](/workers/observability/profiling-in-production/), and [Tail Workers](/workers/observability/logs/tail-workers/) — configured independently so your Preview telemetry stays separate.
 
 ## Logs and traces
 
-Enable logs and traces for Previews in your `previews` block. These settings are independent from production, so you can run full sampling on a Preview without affecting production telemetry.
+Enable logs and traces for Previews using `isPreview` in `cloudflare.config.ts` or in the `previews` block of your Wrangler configuration. These settings are independent from production, so you can run full sampling on a Preview without affecting production telemetry.
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig(({ isPreview }) => ({
+	worker: {
+		name: "my-worker",
+		entrypoint,
+		compatibilityDate: "$today",
+		observability: isPreview
+			? {
+					enabled: true,
+					logs: { enabled: true, invocationLogs: true, persist: true },
+					traces: { enabled: true, headSamplingRate: 1, persist: true },
+				}
+			: {
+					enabled: true,
+					logs: { enabled: true, invocationLogs: true },
+				},
+	},
+}));`}
+>
 
 ```jsonc
 {
@@ -50,7 +77,19 @@ Once enabled, Preview logs and traces appear in the Cloudflare dashboard under t
 
 [Tail Workers](/workers/observability/logs/tail-workers/) receive execution metadata from your Worker — request URLs, response status codes, console logs, and errors. You can configure a Tail Worker destination for production, for Previews, or both.
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "my-worker",
+		entrypoint,
+		compatibilityDate: "$today",
+		tailConsumers: [{ worker: "my-tail-sink" }],
+	},
+});`}
+>
 
 ```jsonc
 {
@@ -69,8 +108,8 @@ Once enabled, Preview logs and traces appear in the Cloudflare dashboard under t
 
 When you deploy a Preview with `npx wrangler preview --json`, the output confirms whether Tail Worker destinations are attached. You can also configure Tail Worker destinations per Preview in the dashboard under **Settings > Observability > Tail Worker**.
 
-:::note[Tail Workers vs. `wrangler tail`]
-A **Tail Worker** is a configured destination that receives execution events. [`wrangler tail`](/workers/wrangler/commands/workers/#tail) is a CLI command for live-tailing. `wrangler tail` does not currently support Previews — use a Tail Worker destination or [Logpush](/workers/observability/logs/logpush/) instead.
+:::note[Tail Workers vs. live tailing]
+A **Tail Worker** is a configured destination that receives execution events. [`wrangler tail`](/workers/wrangler/commands/workers/#tail) and `cf observability tail` are CLI commands for live-tailing. Live tailing does not currently support Previews — use a Tail Worker destination or [Logpush](/workers/observability/logs/logpush/) instead.
 :::
 
 ## Metrics
@@ -143,9 +182,9 @@ To profile a Durable Object instance on the Preview, go to **Durable Objects**, 
 [Install `cf` and sign in](/cf/get-started/), then capture a CPU profile for 5 seconds from a Preview deployment. Pass `latest` or a specific deployment ID:
 
 ```sh
-cf previews deployments profile "$DEPLOYMENT_ID" \
+cf workers previews deployments profile "$DEPLOYMENT_ID" \
   --worker my-worker \
-  --preview my-preview \
+  --preview-id my-preview \
   --duration-ms 5000 \
   --profile-type cpu > preview-cpu.pprof
 ```
@@ -180,6 +219,9 @@ Preview observability shows what happened inside the Worker. [Browser Run](/brow
 
 Include a debug ID in the URL or request headers so the browser traffic can be correlated with the Preview's logs and traces in Workers Observability.
 
+<CliVariants>
+<CliVariant cli="wrangler">
+
 ```sh
 # Deploy the Preview
 npx wrangler preview --name my-feature
@@ -187,6 +229,20 @@ npx wrangler preview --name my-feature
 # Capture a screenshot of the Preview URL
 curl "https://YOUR_BROWSER_RUN_WORKER.workers.dev/screenshot?url=https://my-feature-my-worker.subdomain.workers.dev&debugId=review-123"
 ```
+
+</CliVariant>
+<CliVariant cli="cf">
+
+```sh
+# Deploy the Preview
+cf previews deploy --preview-name my-feature
+
+# Capture a screenshot of the Preview URL
+curl "https://YOUR_BROWSER_RUN_WORKER.workers.dev/screenshot?url=https://my-feature-my-worker.subdomain.workers.dev&debugId=review-123"
+```
+
+</CliVariant>
+</CliVariants>
 
 Browser Run is not required — you can also use curl, Playwright, integration tests, or any other tool to send traffic to the Preview URL. Browser Run is useful when you want the review artifact to include what a browser actually rendered.
 
