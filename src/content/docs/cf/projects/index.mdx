@@ -104,17 +104,16 @@ the list of changes, refer to
 [Start from an existing project](/cf/get-started/first-worker/#start-from-an-existing-project).
 
 :::caution[Wrangler projects]
-Automatic configuration does not read Wrangler configuration files. In a project
-that has `wrangler.jsonc`, `wrangler.json`, or `wrangler.toml` but no
-`cloudflare.config.ts`, do not run `cf init .`, `cf dev`, `cf build`,
-`cf deploy`, or another command that builds.
+In a project that has `wrangler.jsonc`, `wrangler.json`, or `wrangler.toml`
+without `cloudflare.config.ts`, `cf dev`, `cf build`, `cf deploy`, and the
+other build commands do not fall back to framework setup. In a terminal with a
+single Wrangler configuration file, `cf` asks whether to run `cf migrate`
+first. If you decline, if multiple Wrangler configuration files exist, or in
+CI and other non-interactive runs, `cf` stops without modifying any files.
 
-In a framework or static-assets project, `cf` writes a new
-`cloudflare.config.ts` that ignores the Wrangler configuration, including its
-entrypoint and bindings. In a Worker project without a detected framework, the
-command fails with an error such as
-`cloudflare.config.ts is required when --experimental-new-config is enabled.`
-Convert the project with `cf migrate` first. Refer to
+Do not run `cf init .` in an unmigrated Wrangler project: it runs automatic
+configuration without migrating the Wrangler file. Convert the project with
+`cf migrate` first. Refer to
 [Migrate a Wrangler project](/cf/wrangler/migrate/).
 :::
 

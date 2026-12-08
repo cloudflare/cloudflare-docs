@@ -12,8 +12,6 @@ products:
   - workers
 ---
 
-import { Steps } from "~/components";
-
 If you build with [Wrangler](/workers/wrangler/), most of what you know carries
 over to `cf`. This page explains what changes, how to use `cf` next to an
 existing Wrangler project, and when to migrate the project itself.
@@ -72,36 +70,24 @@ read `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
 ## Run project commands only after you migrate {/* unmigrated-projects */}
 
 `cf dev`, `cf build`, and `cf deploy` read `cloudflare.config.ts`. They do not
-read `wrangler.jsonc` or `wrangler.toml`. In a Wrangler project that you have
-not migrated, the result depends on the project:
+read `wrangler.jsonc` or `wrangler.toml` directly. In a Wrangler project that
+does not yet have `cloudflare.config.ts`, these commands check for a Wrangler
+configuration file before running automatic configuration:
 
-| Project                                                            | Result                                                                                                                                                                                                                                                                   |
-| ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| A Worker without a framework or static assets                      | The command fails with `cloudflare.config.ts is required when --experimental-new-config is enabled.` and a stack trace.                                                                                                                                                  |
-| A Worker that uses the Cloudflare Vite plugin                      | Automatic configuration writes a new `cloudflare.config.ts` for a single-page application, without your entrypoint or bindings. In a project without `index.html`, `cf build` fails with `Cannot resolve entry module index.html`, and `cf dev` returns `404` responses. |
-| A Worker with a static assets directory that contains `index.html` | Automatic configuration treats the project as a static site and writes `cloudflare.config.ts` and `wrangler.config.ts`. `cf build` succeeds, but the result is a static assets Worker named after `package.json`, without your Worker code or bindings.                  |
+- **In a terminal with one Wrangler configuration file**: `cf` asks whether to
+  run `cf migrate` before continuing.
+- **If you decline, or in CI and other non-interactive runs**: `cf` stops
+  without changing any files and prints `Wrangler migration did not run.` with
+  the `cf migrate` command to run.
+- **If multiple Wrangler configuration files exist**: `cf` stops without
+  changing any files and asks you to pass the exact path to `cf migrate`.
 
-When automatic configuration runs, it also changes `package.json`, including
-the `deploy` script. It can also change the lockfile, `.gitignore`, and
-`vite.config.ts`. Without a terminal, such as in CI, it makes these changes
-without asking for confirmation.
+`cf init .` does not run this check and writes a new `cloudflare.config.ts`
+that ignores your Wrangler configuration. Do not run `cf init .` in an
+unmigrated Wrangler project.
 
-:::caution
-Do not run `cf dev`, `cf build`, or `cf deploy` in a Wrangler project,
-including from CI, until you have run `cf migrate`.
-:::
-
-If one of these commands already ran in the project, undo its changes before
-you migrate:
-
-<Steps>
-1. Run `git status` to list the changed and new files.
-2. Restore each changed file, for example with `git restore package.json`.
-3. Delete each new file that `git status` lists, such as
-   `cloudflare.config.ts`, `wrangler.config.ts`, and the `.cloudflare/`
-   directory.
-4. Run `cf migrate`. It does not run while `cloudflare.config.ts` exists.
-</Steps>
+To preview changes before converting a project, run `cf migrate --dry-run`
+first. Refer to [Migrate a Wrangler project](/cf/wrangler/migrate/).
 
 ## When to migrate
 

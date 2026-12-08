@@ -85,9 +85,9 @@ environment variables instead:
 
 | Variable                | Purpose                                                                                                                                                       |
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `CLOUDFLARE_API_TOKEN`  | Authenticates API requests. Takes priority over any stored login.                                                                                             |
-| `CLOUDFLARE_ACCOUNT_ID` | Selects the account. Without it, `cf` uses `accountId` from `cloudflare.config.ts`, then prompts you to choose if the token can access more than one account. |
-| `CLOUDFLARE_ZONE_ID`    | Selects a zone for zone-level commands when you do not pass `--zone`.                                                                                         |
+| `CLOUDFLARE_API_TOKEN`  | Authenticates API requests. Takes priority over any stored login.                                                                                                                                                                                    |
+| `CLOUDFLARE_ACCOUNT_ID` | Selects the account. Without it, `cf` uses `accountId` from `cloudflare.config.ts`, then prompts you to choose if the token can access more than one account. For Build Output deploys, a value that differs from the recorded `accountId` fails. |
+| `CLOUDFLARE_ZONE_ID`    | Selects a zone for zone-level commands when you do not pass `--zone`.                                                                                                                                                                                |
 
 If the token can access more than one account and no account is set, the
 command fails instead of prompting:
@@ -108,8 +108,11 @@ In CI, `cf` replaces account names with `(redacted)`. To fix the error, set
 For scripts on your own machine, `cf` commands that call the Cloudflare API
 can also read these variables from `.env` and `.env.local` files in the current
 directory, and from `.env.<MODE>` and `.env.<MODE>.local` when you pass
-`--mode`. Variables already set in the environment take priority. For
-details, refer to
+`--mode`. Build Output deploys (`cf deploy`, `cf previews deploy`,
+`cf workers versions create`, and `cf workers triggers deploy`) also load
+`.env.<MODE>` and `.env.<MODE>.local` for the mode recorded in Build Output
+when you omit `--mode`. Variables already set in the environment take priority.
+For details, refer to
 [Load credentials from a .env file](/cf/get-started/#load-credentials-from-a-env-file).
 
 :::caution
@@ -157,8 +160,9 @@ automatic configuration changes, refer to
 [Automatic configuration](/cf/projects/#automatic-configuration).
 
 :::caution
-Automatic configuration does not read Wrangler configuration files. In a
-Wrangler project, run `cf migrate` before you use `cf` in CI. Refer to
+In a Wrangler project without `cloudflare.config.ts`, `cf` stops in CI instead
+of running automatic configuration. Run `cf migrate` locally and commit the
+result before you use `cf` in CI. Refer to
 [Migrate a Wrangler project](/cf/wrangler/migrate/).
 :::
 
