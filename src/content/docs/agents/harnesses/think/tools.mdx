@@ -155,7 +155,7 @@ Think 0.24 and later need `@cloudflare/computer` 0.10. Upgrade both together. In
 
 ### Upgrade from `@cloudflare/shell`
 
-Earlier versions of Think used a `Workspace` from `@cloudflare/shell`, which is now deprecated. Computer stores files in different tables, and Think does not move your data. To keep an existing workspace, copy its files with the script in [Migrating from `@cloudflare/shell` to `@cloudflare/computer`](https://github.com/cloudflare/agents/blob/main/docs/shell/migrating-to-computer.md).
+Earlier versions of Think used a `Workspace` from `@cloudflare/shell`, which is deprecated on npm (its last release is 0.5.0) and has been removed from the `cloudflare/agents` repository. Computer stores files in different tables, and Think does not move your data. To keep an existing workspace, copy its files with the script in [Migrating from `@cloudflare/shell` to `@cloudflare/computer`](https://github.com/cloudflare/agents/blob/main/docs/shell/migrating-to-computer.md).
 
 The upgrade also changes the tools:
 
@@ -637,6 +637,8 @@ export class MyAgent extends Think<Env> {
 </TypeScriptExample>
 
 Extension tools are namespaced — a `math` extension with an `add` tool becomes `math_add` in the model's tool set.
+
+`permissions.network` lists the hosts an extension may fetch: `api.example.com` matches that host only, and `*.example.com` matches its subdomains. An empty list, or none, means no network access. To enforce the list, re-export `HostBridgeLoopback` from your Worker entry with `export { HostBridgeLoopback } from "@cloudflare/think/extensions";`. Every request the extension makes then goes through it, and a request to an unlisted host or to a private or local address gets a `403`. Without the re-export, the list is not enforced: an extension with any host listed can reach every host, and Think logs a warning.
 
 ### LLM-driven extensions
 
