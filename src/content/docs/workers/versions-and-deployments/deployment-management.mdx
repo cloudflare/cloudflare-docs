@@ -9,11 +9,16 @@ sidebar:
   order: 1
 ---
 
-import { DashButton, PackageManagers } from "~/components";
+import {
+	CliVariant,
+	CliVariants,
+	DashButton,
+	PackageManagers,
+} from "~/components";
 
 By default, these operations create a version and deploy it to 100% of traffic:
 
-- [`wrangler deploy`](/workers/wrangler/commands/workers/#deploy)
+- [`cf deploy`](/cf/projects/#deploy) and [`wrangler deploy`](/workers/wrangler/commands/workers/#deploy)
 - [Workers Builds](/workers/ci-cd/builds/)
 - The [Workers Script Upload API](/api/resources/workers/subresources/scripts/methods/update/)
 
@@ -23,7 +28,10 @@ Deployment changes take up to a few seconds to reach every location on the netwo
 
 ## Upload a version without deploying
 
-### Via Wrangler
+### Via the CLI {/* via-wrangler */}
+
+<CliVariants>
+<CliVariant cli="wrangler">
 
 Use the [`wrangler versions upload`](/workers/wrangler/commands/workers/#versions-upload) command:
 
@@ -36,6 +44,22 @@ Wrangler versions before 3.73.0 require you to specify a `--x-versions` flag.
 :::note
 To apply changes to a Worker's triggers ([routes, domains](/workers/configuration/routing/), or [cron triggers](/workers/configuration/cron-triggers/)), use the [`wrangler triggers deploy`](/workers/wrangler/commands/workers/#triggers-deploy) command.
 :::
+
+</CliVariant>
+<CliVariant cli="cf">
+
+Use [`cf workers versions create`](/cf/projects/#upload-a-version):
+
+```sh
+cf workers versions create
+```
+
+:::note
+To apply changes to a Worker's triggers ([routes, domains](/workers/configuration/routing/), or [cron triggers](/workers/configuration/cron-triggers/)) without uploading a new version, use [`cf workers triggers deploy`](/cf/projects/#deploy-triggers).
+:::
+
+</CliVariant>
+</CliVariants>
 
 ### Via the Cloudflare dashboard
 
@@ -56,13 +80,33 @@ Once you have uploaded a version, you can create a deployment that routes traffi
 
 Uploading a version does not add it to a deployment. To test it on your production hostname with a [version override](/workers/versions-and-deployments/version-overrides/), add it to the deployment. You can set it to 0% of traffic. You can also turn on a [Version URL](/workers/versions-and-deployments/version-urls/) to access the uploaded version separately.
 
-### Via Wrangler
+### Via the CLI {/* via-wrangler-1 */}
+
+<CliVariants>
+<CliVariant cli="wrangler">
 
 Use the [`wrangler versions deploy`](/workers/wrangler/commands/workers/#versions-deploy) command and follow the interactive prompts to select the version and set it to 100%:
 
 <PackageManagers type="exec" pkg="wrangler" args="versions deploy" />
 
 You can also set the traffic percentage to less than 100% to start a [gradual deployment](/workers/versions-and-deployments/gradual-deployments/).
+
+</CliVariant>
+<CliVariant cli="cf">
+
+Use `cf workers deployments create` with the version ID printed by `cf workers versions create` (or from `cf workers versions list --worker <WORKER_NAME>`):
+
+```sh
+cf workers deployments create \
+	--worker <WORKER_NAME> \
+	--strategy percentage \
+	--versions '[{"version_id":"<VERSION_ID>","percentage":100}]'
+```
+
+You can also split percentages across two versions totaling 100 to start a [gradual deployment](/workers/versions-and-deployments/gradual-deployments/).
+
+</CliVariant>
+</CliVariants>
 
 ### Via the Cloudflare dashboard
 
@@ -95,14 +139,14 @@ You can only create a deployment with the last 100 uploaded versions of your Wor
 
 ### First upload
 
-You must use [C3](/workers/get-started/guide/#1-create-a-new-worker-project) or [`wrangler deploy`](/workers/wrangler/commands/workers/#deploy) the first time you create a new Workers project. Using [`wrangler versions upload`](/workers/wrangler/commands/workers/#versions-upload) the first time you upload a Worker will fail.
+You must run [`cf deploy`](/cf/projects/#deploy) or [`wrangler deploy`](/workers/wrangler/commands/workers/#deploy) (or deploy via [C3](/workers/get-started/guide/#1-create-a-new-worker-project)) the first time you create a new Workers project. Uploading a version with `cf workers versions create` or `wrangler versions upload` before the Worker exists will fail.
 
 ### Service worker syntax
 
-Service worker syntax is not supported for versions that are uploaded through [`wrangler versions upload`](/workers/wrangler/commands/workers/#versions-upload). You must use ES modules format.
+Service worker syntax is not supported for versions uploaded through `cf workers versions create` or [`wrangler versions upload`](/workers/wrangler/commands/workers/#versions-upload). You must use ES modules format.
 
 Refer to [Migrate from Service Workers to ES modules](/workers/reference/migrate-to-module-workers/#advantages-of-migrating) to learn how to migrate your Workers from the service worker format to the ES modules format.
 
 ### Durable Object migrations
 
-Uploading a version that changes Durable Object class lifecycle is not supported. This applies to both the declarative [`exports`](/durable-objects/reference/durable-objects-migrations/) field and the legacy [`migrations`](/durable-objects/reference/durable-object-class-migrations-legacy/) array - any change that creates, deletes, renames, or transfers a Durable Object class must be applied through [`wrangler deploy`](/workers/wrangler/commands/workers/#deploy).
+Uploading a version that changes Durable Object class lifecycle is not supported. This applies to both the declarative [`exports`](/durable-objects/reference/durable-objects-migrations/) field and the legacy [`migrations`](/durable-objects/reference/durable-object-class-migrations-legacy/) array — any change that creates, deletes, renames, or transfers a Durable Object class must be applied through `cf deploy` or [`wrangler deploy`](/workers/wrangler/commands/workers/#deploy).
