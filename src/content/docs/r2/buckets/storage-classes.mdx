@@ -53,7 +53,11 @@ For objects stored in Infrequent Access storage, you will be charged for the obj
 
 ## Set default storage class for buckets
 
-By setting the default storage class for a bucket, all objects uploaded into the bucket will automatically be assigned the selected storage class unless otherwise specified. Default storage class can be changed after bucket creation in the Dashboard.
+By setting the default storage class for a bucket, all objects uploaded into the bucket will automatically be assigned the selected storage class unless otherwise specified. You can change the default storage class after bucket creation in the dashboard or with the [Cloudflare CLI (`cf`)](/r2/reference/cli-commands/#cf-r2-buckets-edit):
+
+```sh
+cf r2 buckets edit <BUCKET_NAME> --cf-r2-storage-class InfrequentAccess
+```
 
 To learn more about creating R2 buckets, refer to [Create new buckets](/r2/buckets/create-buckets/).
 

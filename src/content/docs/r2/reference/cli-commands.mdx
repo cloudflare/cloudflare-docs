@@ -1,0 +1,48 @@
+---
+pcx_content_type: navigation
+title: CLI commands
+description: Cloudflare CLI (cf) and Wrangler commands for managing R2 buckets, objects, temporary credentials, and migrations.
+sidebar:
+  order: 7
+products:
+  - r2
+---
+
+import { CfNamespace, Render, TabItem, Tabs } from "~/components";
+
+<Tabs syncKey="cli">
+<TabItem label="Cloudflare CLI (cf)">
+
+R2 commands in the [Cloudflare CLI (`cf`)](/cf/) manage buckets, objects, temporary credentials, and Super Slurper migrations from the command line. Commands operate on remote R2 resources by default. Pass `--local` to `cf r2 objects` commands to target local development state instead.
+
+## `r2 buckets`
+
+Create and configure R2 buckets, including CORS, custom and managed domains, event notifications, lifecycle rules, bucket locks, local uploads, Sippy, and background jobs.
+
+<CfNamespace namespace="r2 buckets" headingLevel={3} />
+
+## `r2 objects`
+
+Upload, download, list, and delete objects in an R2 bucket.
+
+<CfNamespace namespace="r2 objects" headingLevel={3} />
+
+## `r2 temporary-credentials`
+
+Generate short-lived S3-compatible credentials scoped to a bucket and permitted operations.
+
+<CfNamespace namespace="r2 temporary-credentials" headingLevel={3} />
+
+## `r2 super-slurper`
+
+Run connectivity prechecks and manage [Super Slurper](/r2/data-migration/super-slurper/) bulk migration jobs.
+
+<CfNamespace namespace="r2 super-slurper" headingLevel={3} />
+
+</TabItem>
+<TabItem label="Wrangler">
+
+<Render file="wrangler-commands/r2" product="workers" />
+
+</TabItem>
+</Tabs>
