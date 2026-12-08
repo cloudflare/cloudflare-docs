@@ -79,7 +79,7 @@ export default defineConfig(({ mode, isPreview }) => {
 
 `cf` connects project creation, local development, builds, and deploys without requiring existing projects to rewrite their build pipeline on day one:
 
-- **Vite and Rolldown by default:** `cf` integrates with the [Cloudflare Vite plugin](/workers/vite-plugin/) 2.0 (also generally available), powered by [Vite 8](https://vite.dev/blog/announcing-vite8) and its Rust-based Rolldown bundler (10–30× faster than Rollup in [Rolldown's benchmarks](https://github.com/rolldown/benchmarks)). Projects get hot module replacement (HMR), automatic type generation, and Vite ecosystem compatibility with no dependency on Wrangler. If your existing Worker doesn't use Vite, `cf` uses Wrangler's bundler (esbuild) to build it, so that it's built using the same tools you already use.
+- **Vite and Rolldown by default:** `cf` integrates with the [Cloudflare Vite plugin](/workers/vite-plugin/) 2.0 (also generally available), powered by [Vite 8](https://vite.dev/blog/announcing-vite8) and its Rust-based Rolldown bundler (10–30× faster than Rollup in [Rolldown's benchmarks](https://github.com/rolldown/benchmarks)). Projects get hot module replacement (HMR), automatic type generation, and Vite ecosystem compatibility with no dependency on Wrangler. If your existing Worker does not use Vite, `cf` uses Wrangler's bundler (esbuild) to build it, so that it is built using the same tools you already use.
 - **Project scaffolding with `cf init`:** Running `cf init my-worker` scaffolds a Worker using [Vite+](/workers/vite-plugin/vite-plus/) (combining Vite, formatting, linting, type checking, and tests that run in the Workers runtime). Running `cf init .` in an existing app detects supported frameworks and configures them for Cloudflare automatically.
 - **Faster CI — build once, then deploy without rebuilding:** `cf build` writes a standardized build output artifact to `.cloudflare/output/v1/` that `cf deploy`, `cf previews deploy`, `cf workers versions create`, and `cf workers triggers deploy` consume with `--prebuilt`. This lets CI pipelines build once and deploy the exact same artifact.
 
@@ -121,7 +121,7 @@ Migrate this project from Wrangler to the Cloudflare CLI (cf):
 
 ## New Cloudflare API documentation
 
-Alongside `cf` 1.0, Cloudflare has launched [new Cloudflare API documentation](/changelog/post/2026-12-08-new-api-docs/). The updated [API reference](/api/) loads faster and documents the corresponding `cf` CLI command alongside every API endpoint.
+Alongside `cf` 1.0, Cloudflare has launched new [Cloudflare API documentation](/api/). The updated API reference loads faster and documents the corresponding `cf` CLI command alongside every API endpoint.
 
 ## Upgrade from a release candidate or beta
 
