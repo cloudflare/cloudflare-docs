@@ -154,6 +154,7 @@ See `.agents/references/style-guide.md` for the full rules. Quick reference:
 | Workers code             | Must use `TypeScriptExample`, not bare `js`/`ts` fences. Type-only snippets use a plain `ts` fence                |
 | Config blocks            | Must use `WranglerConfig`; use `$today` for `compatibility_date`                                                  |
 | Package install commands | Must use `PackageManagers`, not bare `sh` fences                                                                  |
+| CLI coverage             | New or changed Wrangler content must include a verified `cf` equivalent, with `cf` first — see `references/cli-coverage.md` |
 | Code block languages     | Lowercase, from the supported set — see `.agents/references/style-guide.md`                                       |
 | Internal links           | Root-relative paths, trailing slash, no file extensions, no full `developers.cloudflare.com` URLs                 |
 | Frontmatter              | `title` and `description` required; `pcx_content_type` must be a valid value                                      |
@@ -172,6 +173,7 @@ See `.agents/references/style-guide.md` for the full rules. Quick reference:
 | Inaccurate or unsubstantiated claims                            | Missing features outside the PR scope                |
 | Security or safety issues in examples                           | Minor wording differences that do not change meaning |
 | Scope creep (changes to files outside the PR intent)            |                                                      |
+| New or changed Wrangler-only content with no `cf` equivalent    |                                                      |
 
 ### 4. Prioritize
 
@@ -192,6 +194,7 @@ These principles are derived from recurring review feedback on this repo:
 - **Qualify scope.** "Bindings provide direct access to Cloudflare services like R2, KV, and D1" is better than "Bindings provide direct access to Cloudflare services" (which implies all services).
 - **Code examples must be safe to copy.** Treat every code block as something a developer will paste into production. Examples must handle errors, use correct types, and follow current best practices.
 - **Use the right component.** Workers code should use `TypeScriptExample`. Config should use `WranglerConfig` with `$today` for compatibility dates. Package install commands should use `PackageManagers`.
+- **Cover the Cloudflare CLI first.** A change that adds or edits Wrangler commands, config or workflows must also cover `cf` and `cloudflare.config.ts`, with `cf` as the most prominent path. Use the review checklist in `references/cli-coverage.md`.
 - **Keep changes in scope.** If a review uncovers issues in files outside the PR, note them but do not fix them in the same PR.
 - **Research before asserting.** If uncertain whether an API, flag, or behavior is correct, look it up in the types, schema, or docs before flagging.
 
