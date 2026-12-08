@@ -1,6 +1,6 @@
 import { defineCollection, reference } from "astro:content";
 import { z } from "astro/zod";
-import { file, glob } from "astro/loaders";
+import { glob } from "astro/loaders";
 import {
 	docsCollection,
 	partialsCollection,
@@ -16,6 +16,10 @@ import { productAvailabilityCollectionConfig } from "~/content/collections/produ
 import { granularControlApplicationsCollectionConfig } from "~/content/collections/granular-control-applications";
 import { mcpServersCollectionConfig } from "~/content/collections/mcp-servers";
 import { skillsManifestCollectionConfig } from "~/content/collections/skills-manifest";
+import {
+	catalogModelsLoader,
+	catalogProvidersLoader,
+} from "~/content/collections/catalog-models";
 
 // Extend the default docs schema with the CF-specific frontmatter keys the
 // content uses. The schema is permissive — these fields just need to validate
@@ -408,18 +412,14 @@ export const collections = {
 			schema: z.any().optional(),
 		}),
 	}),
-	// Unified AI model catalog — one JSON per model. Id is the filename
-	// (e.g. `openai-tts-1`); the per-model URL slug is the `model_id`
-	// (e.g. `openai/tts-1`), NOT the filename. The resolver-read fields are
-	// declared (so JSON validates and reads never go `undefined`) and the object
-	// is `.looseObject()` so heavy/extra fields (full examples, code_snippets,
-	// raw_response, etc.) carry through untyped.
+	// Unified AI model catalog, fetched from middlecache at build. Id is derived
+	// from the `model_id` (e.g. `openai-tts-1`); the per-model URL slug is the
+	// `model_id` itself (e.g. `openai/tts-1`). The resolver-read fields are
+	// declared (so entries validate and reads never go `undefined`) and the
+	// object is `.looseObject()` so heavy/extra fields (full examples,
+	// code_snippets, raw_response, etc.) carry through untyped.
 	"catalog-models": defineCollection({
-		loader: glob({
-			pattern: "*.json",
-			base: "./src/content/catalog-models",
-			generateId: ({ entry }) => entry.replace(/\.json$/, ""),
-		}),
+		loader: catalogModelsLoader,
 		schema: z.looseObject({
 			// Identification
 			model_id: z.string(),
@@ -502,10 +502,9 @@ export const collections = {
 		}),
 	}),
 	// Provider catalog (`/ai/catalog/providers`): display names and icons for
-	// the provider IDs in `model_providers`. Written by
-	// `bin/fetch-catalog-models.ts`.
+	// the provider IDs in `model_providers`. Fetched from middlecache at build.
 	"catalog-providers": defineCollection({
-		loader: file("src/content/catalog-providers/providers.json"),
+		loader: catalogProvidersLoader,
 		schema: z.looseObject({
 			id: z.string(),
 			name: z.string(),

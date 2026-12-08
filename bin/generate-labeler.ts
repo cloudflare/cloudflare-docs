@@ -49,7 +49,6 @@ const productRoots: Record<string, string[]> = {
 
 // Collection folders that map wholesale to a single product.
 const collectionGlobs: Record<string, string[]> = {
-	"ai-gateway": ["src/content/catalog-models/**"],
 	"ruleset-engine": ["src/content/fields/**"],
 	workers: ["src/content/compatibility-flags/**"],
 	"workers-ai": ["src/content/workers-ai-models/**"],
@@ -318,7 +317,7 @@ async function main() {
 #   src/content/release-notes/{slug}.yaml release notes
 #   src/content/changelog/**              changelog entries (product:changelog)
 #   src/content/changelog/{slug}/**       per-product changelog entries
-#   src/content/{workers-ai-models,compatibility-flags,fields,catalog-models}
+#   src/content/{workers-ai-models,compatibility-flags,fields}
 #
 # Regenerate with: pnpm run generate:labeler
 #
