@@ -199,7 +199,7 @@ Use the server address printed in your terminal. The examples use Wrangler's def
 </CliVariant>
 <CliVariant cli="cf">
 
-Use the server address printed in your terminal. Vite-based projects created with `cf init` default to `http://localhost:5173`; substitute your actual address in HTTP requests and S3 client configuration.
+Use the server address printed in your terminal. Vite-based projects created with `cf init` default to `http://localhost:5173`. Substitute your actual address in HTTP requests and S3 client configuration.
 
 </CliVariant>
 </CliVariants>
@@ -487,7 +487,7 @@ The bucket is served at the following path on the development server:
 /cdn-cgi/local/r2/s3
 ```
 
-Use the address printed by your development server for the endpoint origin. The examples below use `http://localhost:8787`; Vite and `cf dev` default to `http://localhost:5173`.
+Use the address printed by your development server for the endpoint origin. The examples in this section use `http://localhost:8787`. Vite and `cf dev` default to `http://localhost:5173`.
 
 Set the client's region to `auto` and turn on path-style addressing, so that the client appends the bucket to the endpoint. As with the public endpoint, the bucket is addressed by its configured bucket name (`name` or `bucket_name`), or by the binding name when no bucket name is set.
 

@@ -55,7 +55,7 @@ export default defineConfig({
 
 </WranglerConfig>
 
-In `cloudflare.config.ts`, omitting `name` lets `cf deploy` automatically provision a bucket on first deploy; pass `{ name: "<YOUR_BUCKET_NAME>" }` to bind an existing bucket. In a Wrangler configuration file, update `binding` to a valid JavaScript variable identifier and `bucket_name` to the name of your R2 bucket.
+In `cloudflare.config.ts`, omitting `name` lets `cf deploy` automatically provision a bucket on first deploy. Pass `{ name: "<YOUR_BUCKET_NAME>" }` to bind an existing bucket. In a Wrangler configuration file, update `binding` to a valid JavaScript variable identifier and `bucket_name` to the name of your R2 bucket.
 
 Within your Worker, your bucket binding is now available under the `MY_BUCKET` variable and you can begin interacting with it using the [bucket methods](#bucket-method-definitions) described below.
 

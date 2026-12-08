@@ -830,7 +830,7 @@ Use [Wrangler](/workers/wrangler/install-and-update/) to upload objects. Run the
 wrangler r2 object put test-bucket/image.png --file=image.png --content-type=image/png --remote
 ```
 
-Set `Content-Type` explicitly when the serving application relies on stored MIME metadata. You can also set `Content-Disposition`, `Cache-Control`, and other HTTP metadata through optional flags. When serving the object from a Worker, use [`writeHttpMetadata()`](/r2/api/workers/workers-api-reference/#r2object-definition) to copy stored HTTP metadata to the response. For directories, use the [rclone bulk upload example](#rclone). Wrangler v4 operates on local development storage by default; pass `--remote` to upload to your remote bucket.
+Set `Content-Type` explicitly when the serving application relies on stored MIME metadata. You can also set `Content-Disposition`, `Cache-Control`, and other HTTP metadata through optional flags. When serving the object from a Worker, use [`writeHttpMetadata()`](/r2/api/workers/workers-api-reference/#r2object-definition) to copy stored HTTP metadata to the response. For directories, use the [rclone bulk upload example](#rclone). Wrangler v4 operates on local development storage by default. Pass `--remote` to upload to your remote bucket.
 
 </CliVariant>
 <CliVariant cli="cf">
@@ -847,7 +847,7 @@ Use the [Cloudflare CLI (`cf`)](/cf/get-started/) to upload objects with [`cf r2
 cf r2 objects put image.png --bucket-name test-bucket --file image.png
 ```
 
-You can set the MIME type with `--content-type` and override the bucket's default storage class with `--cf-r2-storage-class`. Commands operate on your remote bucket by default; pass `--local` to upload to local development storage instead.
+You can set the MIME type with `--content-type` and override the bucket's default storage class with `--cf-r2-storage-class`. Commands operate on your remote bucket by default. Pass `--local` to upload to local development storage instead.
 
 </CliVariant>
 </CliVariants>

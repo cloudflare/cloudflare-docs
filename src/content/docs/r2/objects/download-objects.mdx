@@ -121,7 +121,7 @@ Use [Wrangler](/workers/wrangler/install-and-update/) to download objects. Run t
 wrangler r2 object get test-bucket/image.png
 ```
 
-The file will be downloaded into the current working directory. You can also use the `--file` flag to set a new name for the object as it is downloaded, and the `--pipe` flag to pipe the download to standard output (stdout). Wrangler v4 operates on local development storage by default; pass `--remote` to download from your remote bucket.
+The file will be downloaded into the current working directory. You can also use the `--file` flag to set a new name for the object as it is downloaded, and the `--pipe` flag to pipe the download to standard output (stdout). Wrangler v4 operates on local development storage by default. Pass `--remote` to download from your remote bucket.
 
 </CliVariant>
 <CliVariant cli="cf">
@@ -132,7 +132,7 @@ Use the [Cloudflare CLI (`cf`)](/cf/get-started/) to download objects with [`cf 
 cf r2 objects get image.png --bucket-name test-bucket > image.png
 ```
 
-`cf r2 objects get` writes raw object bytes to standard output (stdout), so redirect the output to save the object to a file, or pass `--text` to decode a UTF-8 text object in your terminal. Commands operate on your remote bucket by default; pass `--local` to read from local development storage instead.
+`cf r2 objects get` writes raw object bytes to standard output (stdout), so redirect the output to save the object to a file, or pass `--text` to decode a UTF-8 text object in your terminal. Commands operate on your remote bucket by default. Pass `--local` to read from local development storage instead.
 
 </CliVariant>
 </CliVariants>

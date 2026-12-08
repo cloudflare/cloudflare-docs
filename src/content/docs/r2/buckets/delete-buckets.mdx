@@ -92,7 +92,10 @@ After the bucket is empty, clear the lifecycle rules (or restore your saved rule
 cf r2 buckets lifecycle replace <BUCKET_NAME> --rules '[]'
 ```
 
-Alternatively, if the bucket has no [event notifications](/r2/buckets/event-notifications/) configured (the API rejects the request with HTTP `409` while event notifications exist), submit a background delete job with [`cf r2 buckets jobs create`](/r2/reference/cli-commands/#cf-r2-buckets-jobs-create) and poll its status with [`cf r2 buckets jobs get`](/r2/reference/cli-commands/#cf-r2-buckets-jobs-get):
+Alternatively, submit a background delete job with [`cf r2 buckets jobs create`](/r2/reference/cli-commands/#cf-r2-buckets-jobs-create) and poll its status with [`cf r2 buckets jobs get`](/r2/reference/cli-commands/#cf-r2-buckets-jobs-get). Before you submit the job:
+
+- Remove any [event notifications](/r2/buckets/event-notifications/) from the bucket. The API rejects the request with HTTP `409` while event notifications exist.
+- Abort any active [multipart uploads](/r2/objects/upload-objects/#multipart-upload). A job that completes synchronously does not abort them.
 
 ```sh
 cf r2 buckets jobs create <BUCKET_NAME> --job-type prefixDelete --prefix ""

@@ -141,7 +141,7 @@ export default defineConfig({
 
 </WranglerConfig>
 
-In `cloudflare.config.ts`, omitting `name` lets `cf deploy` automatically provision a bucket on first deploy; pass `{ name: "<YOUR_BUCKET_NAME>" }` if you created a named bucket in [step 2](#2-create-your-bucket). In a Wrangler configuration file, update `binding` to a valid JavaScript variable identifier and `bucket_name` to the `<YOUR_BUCKET_NAME>` you created in [step 2](#2-create-your-bucket).
+In `cloudflare.config.ts`, omitting `name` lets `cf deploy` automatically provision a bucket on first deploy. Pass `{ name: "<YOUR_BUCKET_NAME>" }` if you created a named bucket in [step 2](#2-create-your-bucket). In a Wrangler configuration file, update `binding` to a valid JavaScript variable identifier and `bucket_name` to the `<YOUR_BUCKET_NAME>` you created in [step 2](#2-create-your-bucket).
 
 For more detailed information on configuring your Worker (for example, if you are using [jurisdictions](/r2/reference/data-location/#jurisdictional-restrictions)), refer to the [Cloudflare CLI configuration reference](/cf/projects/cloudflare-config/) or the [Wrangler Configuration documentation](/workers/wrangler/configuration/).
 
@@ -157,7 +157,7 @@ If you want R2 operations during development to target a real R2 bucket, set `de
 
 :::
 
-An R2 bucket is able to READ, LIST, WRITE, and DELETE objects. You can see an example of all operations below using the Module Worker syntax. Add the following snippet into your project's entrypoint file (`src/index.ts` or `src/index.js`):
+An R2 bucket is able to READ, LIST, WRITE, and DELETE objects. The following example shows all four operations using the Module Worker syntax. Add the snippet to your project's entrypoint file (`src/index.ts` or `src/index.js`):
 
 <Tabs> <TabItem label="TypeScript" icon="seti:typescript">
 ```ts
