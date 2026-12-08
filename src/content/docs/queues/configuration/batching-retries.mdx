@@ -193,12 +193,6 @@ await env.YOUR_QUEUE.sendBatch(messages, delaySeconds=0)
 <CliVariants>
 <CliVariant cli="wrangler">
 
-:::note
-
-Configuring delivery and retry delays via the `wrangler` CLI or when [developing locally](/queues/configuration/local-development/) requires `wrangler` version `3.38.0` or greater. Use `npx wrangler@latest` to always use the latest version of `wrangler`.
-
-:::
-
 You can also configure a default, global delay on a per-queue basis by passing `--delivery-delay-secs` when creating a queue via the `wrangler` CLI:
 
 ```sh
@@ -209,14 +203,11 @@ npx wrangler queues create $QUEUE-NAME --delivery-delay-secs=300
 </CliVariant>
 <CliVariant cli="cf">
 
-You can also configure a default, global delay on a per-queue basis with `cf`. Create the queue first, then pass its queue ID to `cf queues edit` with `--settings-delivery-delay`:
+You can also configure a default, global delay on a per-queue basis by passing `--settings-delivery-delay` when creating a queue with `cf`:
 
 ```sh
-# Create the queue
-cf queues create --queue-name <QUEUE_NAME>
-
 # Delay all messages by 5 minutes as a default
-cf queues edit <QUEUE_ID> --settings-delivery-delay 300
+cf queues create --queue-name <QUEUE_NAME> --settings-delivery-delay 300
 ```
 
 </CliVariant>
@@ -302,7 +293,51 @@ npx wrangler@latest queues consumer http add $QUEUE-NAME --retry-delay-secs=60
 
 Delays can also be configured in the [Wrangler configuration file](/workers/wrangler/configuration/#queues) with the `delivery_delay` setting for producers (when sending) and/or the `retry_delay` setting (when retrying) per consumer:
 
-<WranglerConfig>
+</CliVariant>
+<CliVariant cli="cf">
+
+Delays can be configured via `cf`. Pass the queue ID returned by `cf queues create` or `cf queues list`:
+
+```sh
+# Push-based consumers
+# Delay any messages that are retried by 60 seconds (1 minute) by default.
+cf queues consumers create <QUEUE_ID> --type worker --script-name <WORKER_NAME> --settings-retry-delay 60
+
+# Pull-based consumers
+# Delay any messages that are retried by 60 seconds (1 minute) by default.
+cf queues consumers create <QUEUE_ID> --type http_pull --settings-retry-delay 60
+```
+
+Delays can also be configured in [`cloudflare.config.ts`](/cf/projects/cloudflare-config/) with `deliveryDelay` on `bindings.queue()` (when sending) and `retryDelay` on `triggers.queue()` (when retrying):
+
+</CliVariant>
+</CliVariants>
+
+<WranglerConfig
+	cfConfig={`
+import { bindings, defineConfig, triggers } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "my-worker",
+		entrypoint,
+		env: {
+			MY_QUEUE: bindings.queue({
+				name: "<QUEUE-NAME>",
+				deliveryDelay: 60, // delay every message delivery by 1 minute
+			}),
+		},
+		triggers: [
+			triggers.queue({
+				name: "my-queue",
+				retryDelay: 300, // delay any retried message by 5 minutes before re-attempting delivery
+			}),
+		],
+	},
+});
+`}
+>
 
 ```jsonc
 {
@@ -326,53 +361,7 @@ Delays can also be configured in the [Wrangler configuration file](/workers/wran
 
 </WranglerConfig>
 
-If you use both the `wrangler` CLI and the [Wrangler configuration file](/workers/wrangler/configuration/) to change the settings associated with a queue or a queue consumer, the most recent configuration change takes effect.
-
-</CliVariant>
-<CliVariant cli="cf">
-
-Delays can be configured via `cf`. Pass the queue ID returned by `cf queues create` or `cf queues list`:
-
-```sh
-# Push-based consumers
-# Delay any messages that are retried by 60 seconds (1 minute) by default.
-cf queues consumers create <QUEUE_ID> --type worker --script-name <WORKER_NAME> --settings-retry-delay 60
-
-# Pull-based consumers
-# Delay any messages that are retried by 60 seconds (1 minute) by default.
-cf queues consumers create <QUEUE_ID> --type http_pull --settings-retry-delay 60
-```
-
-Delays can also be configured in [`cloudflare.config.ts`](/cf/projects/cloudflare-config/) with `deliveryDelay` on `bindings.queue()` (when sending) and `retryDelay` on `triggers.queue()` (when retrying):
-
-```ts title="cloudflare.config.ts"
-import { bindings, defineConfig, triggers } from "cf/config";
-import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
-
-export default defineConfig({
-	worker: {
-		name: "my-worker",
-		entrypoint,
-		env: {
-			MY_QUEUE: bindings.queue({
-				name: "<QUEUE-NAME>",
-				deliveryDelay: 60, // delay every message delivery by 1 minute
-			}),
-		},
-		triggers: [
-			triggers.queue({
-				name: "my-queue",
-				retryDelay: 300, // delay any retried message by 5 minutes before re-attempting delivery
-			}),
-		],
-	},
-});
-```
-
-If you use both `cf queues` commands and [`cloudflare.config.ts`](/cf/projects/cloudflare-config/) to change the settings associated with a queue or a queue consumer, the most recent configuration change takes effect.
-
-</CliVariant>
-</CliVariants>
+If you use both CLI commands and your Worker configuration file to change the settings associated with a queue or a queue consumer, the most recent configuration change takes effect.
 
 Refer to the [Queues REST API documentation](/api/resources/queues/subresources/consumers/methods/get/) to learn how to configure message delays and retry delays programmatically.
 
