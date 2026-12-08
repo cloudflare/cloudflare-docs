@@ -22,6 +22,7 @@ A button which toggles your microphone.
 
 | Property | Type | Required | Default | Description |
 |----------|------|----------|---------|-------------|
+| `hideDeviceSelectionMenu` | `boolean` | ✅ | - | Hides the audio device menu, for setup and preview controls. |
 | `iconPack` | `IconPack` | ❌ | `defaultIconPack` | Icon pack |
 | `meeting` | `Meeting` | ✅ | - | Meeting object |
 | `size` | `Size` | ✅ | - | Size |
@@ -42,9 +43,9 @@ A button which toggles your microphone.
 ```html
 <!-- component.html -->
 <rtk-mic-toggle
+ [hideDeviceSelectionMenu]="true"
  [meeting]="meeting"
- size="md"
- variant="button">
+ size="md">
 </rtk-mic-toggle>
 ```
 

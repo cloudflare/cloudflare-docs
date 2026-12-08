@@ -30,13 +30,16 @@ Browser Run executes the submitted function in an isolated Worker connected to t
 
 To compare custom scripts with Quick Actions and other Browser Sessions methods, such as CDP, refer to [Get started](/browser-run/get-started/).
 
-You can call both script endpoints in two ways:
+You can call both script endpoints in three ways:
 
 - **REST API**: [create a custom API Token](/fundamentals/api/get-started/create-token/) with `Browser Run - Edit` permission.
 - **Workers binding**: call `env.BROWSER.script()` from a [Cloudflare Worker](/workers/). No API token is needed. Refer to [Use the browser binding](#use-the-browser-binding).
+- **Cloudflare CLI (`cf`)**: run custom scripts from your terminal with [`cf browser-run script`](/browser-run/reference/cli-commands/#browser-run-script).
 
 :::note
 The response of both `/script` and `/script/<sessionId>` includes the `X-Browser-Ms-Used` header, which reports the cumulative browser time since the session began. Refer to [Pricing](/browser-run/pricing/).
+
+It also includes the `cf-browser-script-library` header, which names the runner library and the version the script ran with, such as `@cloudflare/playwright@1.4.0` or `@cloudflare/puppeteer@2.0.0`, or `cdp` when you omit `library`. Browser Run sets it on the responses of a run, including `408` and `422`, and discards any value your script returns for it.
 :::
 
 ## Endpoint
@@ -225,9 +228,23 @@ In the Python SDK, the body `timeout` field is named `api_timeout`.
 
 ## Use the browser binding
 
-From a [Worker](/workers/), configure a [browser binding](/browser-run/reference/wrangler/#bindings) and call `script()` directly. No API token is needed when using the binding.
+From a [Worker](/workers/), configure a [browser binding](/browser-run/reference/configuration/#bindings) and call `script()` directly. No API token is needed when using the binding.
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "browser-script-example",
+		entrypoint,
+		compatibilityDate: "$today",
+		env: {
+			BROWSER: bindings.browser(),
+		},
+	},
+});`}
+>
 
 ```toml
 name = "browser-script-example"
@@ -288,7 +305,7 @@ export default {
 To run a script on [Kitesurf](/browser-run/kitesurf/), pass `browser: "kitesurf"`. The same restrictions as [`?browser=kitesurf`](#run-a-script-on-kitesurf) apply, and an unsupported option returns a `400` response.
 
 :::caution
-`script()` is not supported in local development mode. When developing locally with `wrangler dev`, use `npx wrangler dev --remote` or set `"remote": true` in your browser binding configuration.
+`script()` is not supported in local development mode. When developing locally with `cf dev`, set `dev: { remote: true }` on `bindings.browser()` in `cloudflare.config.ts`. When developing with `wrangler dev`, run `npx wrangler dev --remote` or set `"remote": true` in your browser binding configuration.
 :::
 
 ## Try scripts in the dashboard
@@ -372,7 +389,7 @@ Both endpoints turn your function's return value into a response:
 | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
 | JSON-serializable value                              | `200` with `{ "success": true, "result": <value> }`                                                                                   |
 | `null` or `undefined`                                | `200` with `{ "success": true, "result": null }`                                                                                      |
-| A `Response` with a JSON body                        | `200` with `{ "success": true, "result": <body> }`. Browser Run replaces the status your script set with `200` but keeps its headers. |
+| A `Response` with a JSON body                        | `200` with `{ "success": true, "result": <body> }`. Browser Run replaces the status your script set with `200` but keeps its headers, except the ones Browser Run sets itself. |
 | `ArrayBuffer`, typed array, or a non-JSON `Response` | Returned as is, with its own content type (`application/octet-stream` for binary values) and status.                                  |
 
 A non-2xx response is treated as an error and rewritten to the [error format](#errors-and-timeouts). To report an application-level failure from your script, return a JSON value that describes it.
@@ -412,18 +429,17 @@ Errors use the standard error format:
 
 | Status | Endpoint                   | Meaning                                                                                                                                                                                                                                             |
 | ------ | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `400`  | Both                       | Invalid JSON or request parameters, such as an unsupported `library`, an out-of-range `timeout` or `keep_alive`, an unknown body field, or an invalid `targetId`. With `browser=kitesurf`, also an [unsupported option](#run-a-script-on-kitesurf). |
+| `400`  | Both                       | Invalid JSON or request parameters, such as an unsupported `library`, an out-of-range `timeout` or `keep_alive`, an unknown body field, or an invalid `targetId`. With `browser=kitesurf`, also an [unsupported option](#run-a-script-on-kitesurf), or Kitesurf not being available in the environment. |
 | `401`  | Both                       | Authentication or account identification is missing.                                                                                                                                                                                                |
 | `404`  | `/script/<sessionId>`      | The session does not exist or `targetId` is not an open page in the session.                                                                                                                                                                        |
 | `404`  | `/script`                  | The new browser has no page to run in.                                                                                                                                                                                                              |
 | `408`  | Both                       | The script exceeded its `timeout`.                                                                                                                                                                                                                  |
 | `410`  | `/script/<sessionId>`      | The session has already been closed.                                                                                                                                                                                                                |
 | `413`  | Both                       | The request body exceeds 10 MiB.                                                                                                                                                                                                                    |
-| `422`  | Both                       | The submitted function failed to compile, threw while running, or awaited a promise that can never resolve (for example, an event that was never emitted). Bound such waits with a timeout.                                                         |
+| `422`  | Both                       | The submitted function failed to compile, threw while running, or awaited a promise that can never resolve (for example, an event that was never emitted). Bound such waits with a timeout. Also returned when the script returns a `Response` with a JSON content type whose body is not valid JSON, and for the same failures on `/script?browser=kitesurf`. |
 | `429`  | `/script`                  | The account reached a Browser Run session rate, browser-time, or concurrency limit. Use the `Retry-After` header, if present, before retrying.                                                                                                      |
-| `500`  | Both                       | An unexpected execution or service failure.                                                                                                                                                                                                         |
-| `502`  | `/script?browser=kitesurf` | The Kitesurf script execution failed.                                                                                                                                                                                                               |
-| `503`  | `/script`                  | No browser was available to acquire, or Kitesurf is not available.                                                                                                                                                                                  |
+| `500`  | Both                       | An unexpected execution or service failure, including a Kitesurf runner that could not be loaded.                                                                                                                                                   |
+| `503`  | `/script`                  | No browser was available to acquire.                                                                                                                                                                                                                |
 
 The `timeout` field caps the whole script run, not counting browser acquisition time. CDP commands also have an internal upper bound, so a command that never receives a reply fails instead of hanging indefinitely.
 

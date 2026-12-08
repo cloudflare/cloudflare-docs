@@ -3,6 +3,8 @@
 	"name": "MiMo-V2.6-Pro",
 	"description": "Xiaomi MiMo-V2.6-Pro is a reasoning model served by PrimaLabs. It thinks before it answers, supports tool calling and prompt caching, and has a context window of about 1M tokens through an OpenAI-compatible Chat Completions API.",
 	"task": "Text Generation",
+	"author": "xiaomi",
+	"modality": "text-generation",
 	"tags": [
 		"LLM",
 		"Reasoning",
@@ -747,7 +749,8 @@
 						}
 					]
 				}
-			]
+			],
+			"byok_only": false
 		}
 	],
 	"banner": null,

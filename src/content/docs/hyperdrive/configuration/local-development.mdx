@@ -1,6 +1,6 @@
 ---
 title: Local development
-description: Develop and test Hyperdrive-connected Workers locally using Wrangler.
+description: Develop and test Hyperdrive-connected Workers locally using the Cloudflare CLI (cf) or Wrangler.
 pcx_content_type: concept
 sidebar:
   order: 6
@@ -9,7 +9,10 @@ products:
   - workers
 ---
 
-import { WranglerConfig } from "~/components";
+import { CliVariant, CliVariants, WranglerConfig } from "~/components";
+
+<CliVariants>
+<CliVariant cli="wrangler">
 
 You can use [Wrangler](/workers/wrangler/install-and-update/) to develop and test Workers that use Hyperdrive:
 
@@ -17,24 +20,38 @@ You can use [Wrangler](/workers/wrangler/install-and-update/) to develop and tes
 - **`wrangler dev` with `remote: true` on the binding**: Runs your Worker locally and connects through your deployed Hyperdrive configuration.
 - **`wrangler dev --remote`**: Runs your Worker on Cloudflare and uses your deployed Hyperdrive configuration.
 
-## Use `wrangler dev`
+</CliVariant>
+<CliVariant cli="cf">
 
-To connect directly to a database without using your deployed Hyperdrive configuration, set `localConnectionString` and omit `remote: true`.
+You can use the [Cloudflare CLI (`cf`)](/cf/projects/#start-development) to develop and test Workers that use Hyperdrive:
 
-The `localConnectionString` works with both local and remote databases:
+- **`cf dev` with `dev.connectionString`** (or `CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_<BINDING_NAME>`): Runs your Worker locally (by default at `http://localhost:5173`) and connects directly to a database without Hyperdrive.
+- **`cf dev` with `dev: { remote: true }`**: Runs your Worker locally and connects through your deployed Hyperdrive configuration.
+
+</CliVariant>
+</CliVariants>
+
+## Connect directly during local development
+
+To connect directly to a database without using your deployed Hyperdrive configuration, set a local connection string and omit remote binding mode.
+
+Local connection strings work with both local and remote databases:
 
 - **Local databases**: Connect to a database instance running on your machine (for example, `postgres://user:password@localhost:5432/database`)
 - **Remote databases**: Connect directly to remote databases over TLS (for example, `postgres://user:password@remote-host.example.com:5432/database?sslmode=require` or `mysql://user:password@remote-host.example.com:3306/database?sslMode=required`). You must specify the SSL/TLS mode if required.
 
 :::note
 
-When using `localConnectionString`, Hyperdrive's connection pooling and query caching do not take effect. Your Worker connects directly to the database without going through Hyperdrive.
+When connecting directly with a local connection string, Hyperdrive's connection pooling and query caching do not take effect. Your Worker connects directly to the database without going through Hyperdrive.
 
 :::
 
 ### Configure with environment variable
 
-The recommended approach is to use an environment variable to avoid committing credentials to source control:
+The recommended approach is to use an environment variable to avoid committing credentials to source control. The environment variable format is `CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_<BINDING_NAME>`, where `<BINDING_NAME>` is the name of the binding assigned to your Hyperdrive configuration.
+
+<CliVariants>
+<CliVariant cli="wrangler">
 
 ```sh
 # Your configured Hyperdrive binding is "HYPERDRIVE"
@@ -42,29 +59,72 @@ export CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE="postgres://user
 npx wrangler dev
 ```
 
-The environment variable format is `CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_<BINDING_NAME>`, where `<BINDING_NAME>` is the name of the binding assigned to your Hyperdrive in your [Wrangler configuration file](/workers/wrangler/configuration/).
-
-To unset an environment variable: `unset CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_<BINDING_NAME>`
-
-For example, to set the connection string for a local database:
+For a local database:
 
 ```sh
 export CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE="postgres://user:password@localhost:5432/databasename"
 npx wrangler dev
 ```
 
-### Configure in Wrangler configuration file
+</CliVariant>
+<CliVariant cli="cf">
 
-Alternatively, you can set `localConnectionString` in your [Wrangler configuration file](/workers/wrangler/configuration/):
+`cf dev` reads `CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_<BINDING_NAME>` from your shell environment or a `.env` file (not `.dev.vars`):
 
-<WranglerConfig>
+```sh
+# Your configured Hyperdrive binding is "HYPERDRIVE"
+export CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE="postgres://user:password@your-database-host:5432/database"
+cf dev
+```
+
+For a local database:
+
+```sh
+export CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE="postgres://user:password@localhost:5432/databasename"
+cf dev
+```
+
+</CliVariant>
+</CliVariants>
+
+To unset the environment variable:
+
+```sh
+unset CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_<BINDING_NAME>
+```
+
+### Configure in your Worker configuration file
+
+Alternatively, set the local connection string in your Worker configuration file (`dev.connectionString` in [`cloudflare.config.ts`](/cf/projects/cloudflare-config/) or `localConnectionString` in your [Wrangler configuration file](/workers/wrangler/configuration/)):
+
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "my-worker",
+		entrypoint,
+		compatibilityDate: "$today",
+		env: {
+			HYPERDRIVE: bindings.hyperdrive({
+				id: "<YOUR_HYPERDRIVE_ID>",
+				dev: {
+					connectionString:
+						"postgres://user:password@localhost:5432/databasename",
+				},
+			}),
+		},
+	},
+});`}
+>
 
 ```jsonc
 {
 	"hyperdrive": [
 		{
 			"binding": "HYPERDRIVE",
-			"id": "c020574a-5623-407b-be0c-cd192bab9545",
+			"id": "<YOUR_HYPERDRIVE_ID>",
 			"localConnectionString": "postgres://user:password@localhost:5432/databasename"
 		}
 	]
@@ -73,23 +133,53 @@ Alternatively, you can set `localConnectionString` in your [Wrangler configurati
 
 </WranglerConfig>
 
-If both an environment variable and `localConnectionString` in the Wrangler configuration file are set, the environment variable takes precedence.
+If both the environment variable and the configuration file field are set, the environment variable takes precedence.
 
-## Use `wrangler dev` with a remote binding
+## Use a remote binding {/* use-wrangler-dev-with-a-remote-binding */}
+
+<CliVariants>
+<CliVariant cli="wrangler">
 
 Use Wrangler 4.152.0 or later. Set `remote: true` on the Hyperdrive binding in your Wrangler configuration, then run `wrangler dev`:
 
-<WranglerConfig>
+</CliVariant>
+<CliVariant cli="cf">
+
+Set `dev: { remote: true }` on `bindings.hyperdrive()` in [`cloudflare.config.ts`](/cf/projects/cloudflare-config/), then run `cf dev`:
+
+</CliVariant>
+</CliVariants>
+
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "my-worker",
+		entrypoint,
+		compatibilityDate: "$today",
+		env: {
+			HYPERDRIVE: bindings.hyperdrive({
+				id: "<YOUR_HYPERDRIVE_ID>",
+				dev: {
+					remote: true,
+				},
+			}),
+		},
+	},
+});`}
+>
 
 ```jsonc
 {
 	"hyperdrive": [
 		{
 			"binding": "HYPERDRIVE",
-			"id": "your-hyperdrive-id",
-			"remote": true,
-		},
-	],
+			"id": "<YOUR_HYPERDRIVE_ID>",
+			"remote": true
+		}
+	]
 }
 ```
 
@@ -97,7 +187,10 @@ Use Wrangler 4.152.0 or later. Set `remote: true` on the Hyperdrive binding in y
 
 With a [remote binding](/workers/local-development/#remote-bindings), your Worker runs locally, but queries use the connection pooling and caching settings from your deployed Hyperdrive configuration. Use a test configuration to avoid writing to your production database.
 
-## Use `wrangler dev --remote`
+## Remote development
+
+<CliVariants>
+<CliVariant cli="wrangler">
 
 When you run `wrangler dev --remote`, your Worker runs in Cloudflare's network and uses your deployed Hyperdrive configuration. This means:
 
@@ -117,9 +210,9 @@ Configure your Hyperdrive binding in `wrangler.jsonc`:
 	"hyperdrive": [
 		{
 			"binding": "HYPERDRIVE",
-			"id": "your-hyperdrive-id",
-		},
-	],
+			"id": "<YOUR_HYPERDRIVE_ID>"
+		}
+	]
 }
 ```
 
@@ -145,8 +238,20 @@ Use `wrangler dev --remote` with caution. Since your Worker runs in Cloudflare's
 
 Refer to the [`wrangler dev` documentation](/workers/wrangler/commands/general/#dev) to learn more about how to configure a local development session.
 
+</CliVariant>
+<CliVariant cli="cf">
+
+`cf dev` runs your Worker locally and does not have a `--remote` flag to execute the Worker remotely on Cloudflare. To test your Worker locally against a deployed Hyperdrive configuration (with connection pooling and query caching active), configure `dev: { remote: true }` on `bindings.hyperdrive()`. Refer to [Use a remote binding](#use-wrangler-dev-with-a-remote-binding).
+
+To test your Worker running inside Cloudflare's network before deploying to production, deploy a [Worker Preview](/cf/projects/#deploy-a-preview) with `cf previews deploy`.
+
+For more information, refer to [Develop, build, and deploy](/cf/projects/#start-development).
+
+</CliVariant>
+</CliVariants>
+
 ## Related resources
 
-- Use [`wrangler dev`](/workers/wrangler/commands/general/#dev) to run your Worker and Hyperdrive locally and debug issues before deploying.
+- Use [`cf dev`](/cf/projects/#start-development) or [`wrangler dev`](/workers/wrangler/commands/general/#dev) to run your Worker and Hyperdrive locally and debug issues before deploying.
 - Learn [how Hyperdrive works](/hyperdrive/concepts/how-hyperdrive-works/).
 - Understand how to [configure query caching in Hyperdrive](/hyperdrive/concepts/query-caching/).

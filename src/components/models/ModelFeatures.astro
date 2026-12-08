@@ -8,6 +8,7 @@
 import { Badge } from "~/components/ui/badge";
 import {
 	activeModelPromotion,
+	buildProviderTable,
 	formatModelPricing,
 	formatModelReasoning,
 	formatPromotionEnd,
@@ -30,7 +31,10 @@ for (const { property_id, value } of model.propertiesList) {
 }
 
 const isCatalog = model.dataSource === "catalog";
-const catalogPricing = isCatalog ? formatModelPricing(model.pricing) : [];
+// The Providers table shows every provider's prices, so it replaces this row.
+const hasProviderPrices = buildProviderTable(model.providers ?? []).hasPrices;
+const catalogPricing =
+	isCatalog && !hasProviderPrices ? formatModelPricing(model.pricing) : [];
 
 // `requestFormats` lives on the resolved model (catalog-only) rather than the
 // properties array because Property.value is string-only. Identifiers like

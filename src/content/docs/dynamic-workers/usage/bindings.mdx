@@ -165,7 +165,47 @@ To pass resources like a [KV](/kv/) namespace or [R2](/r2/) bucket to a Dynamic 
 
 ### Example: Scoping a KV namespace per customer
 
-First, bind the KV namespace to your loader Worker. Then in your loader Worker, export a class that uses the KV binding and defines the methods Dynamic Workers can call:
+First, bind the Worker Loader and KV namespace to your loader Worker:
+
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "my-loader",
+		entrypoint,
+		compatibilityDate: "$today",
+		env: {
+			LOADER: bindings.workerLoader(),
+			MY_KV: bindings.kv(),
+		},
+	},
+});`}
+>
+
+```jsonc
+{
+	"name": "my-loader",
+	"main": "src/index.ts",
+	"compatibility_date": "$today",
+	"worker_loaders": [
+		{
+			"binding": "LOADER",
+		},
+	],
+	"kv_namespaces": [
+		{
+			"binding": "MY_KV",
+			"id": "<KV_NAMESPACE_ID>",
+		},
+	],
+}
+```
+
+</WranglerConfig>
+
+Then in your loader Worker, export a class that uses the KV binding and defines the methods Dynamic Workers can call:
 
 ```ts
 import { WorkerEntrypoint } from "cloudflare:workers";

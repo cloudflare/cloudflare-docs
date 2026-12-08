@@ -14,7 +14,7 @@ products:
 reviewed: 2026-09-24
 ---
 
-import { PackageManagers, Steps } from "~/components";
+import { PackageManagers, Steps, TypeScriptExample } from "~/components";
 
 An alarm in the Durable Object saves a Container snapshot of an idle sandbox and stops it. While the sandbox is in use, the alarm also saves checkpoints. The next request starts the sandbox from the last snapshot.
 
@@ -173,16 +173,22 @@ Container snapshots are in public beta. Features and behavior may change.
 
 5. Add routes to your Worker that run a command in a named sandbox and return its state:
 
-   ```ts title="src/index.ts"
+   <TypeScriptExample filename="src/index.ts">
+
+   ```ts
    export default {
-   	async fetch(request: Request, env: Env): Promise<Response> {
+   	async fetch(
+   		request: Request,
+   		_env: Env,
+   		ctx: ExecutionContext,
+   	): Promise<Response> {
    		const url = new URL(request.url);
    		const match = /^\/sandboxes\/([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)$/.exec(url.pathname);
    		if (!match) {
    			return new Response("Not found", { status: 404 });
    		}
 
-   		const sandbox = env.MY_CONTAINER.getByName(match[1]);
+   		const sandbox = ctx.exports.MyContainer.getByName(match[1]);
    		if (request.method === "GET") {
    			return Response.json(await sandbox.status());
    		}
@@ -193,13 +199,20 @@ Container snapshots are in public beta. Features and behavior may change.
    };
    ```
 
+   </TypeScriptExample>
+
    Snapshots can contain credentials or other sensitive files written in the sandbox. Authenticate callers first, and give each user their own sandbox name. For more information, refer to [Sandbox security](/sandbox/concepts/security/#the-sandbox-name-decides-what-a-request-reaches).
 
 6. Deploy the Worker:
 
-   <PackageManagers type="exec" pkg="wrangler" args="deploy" />
+   <PackageManagers
+   	type="exec"
+   	pkg="wrangler"
+   	args="deploy"
+   	cfCommand="cf deploy"
+   />
 
-7. Write a file in the sandbox named `ada`. Replace the example hostname with the `workers.dev` URL that Wrangler prints:
+7. Write a file in the sandbox named `ada`. Replace the example hostname with the `workers.dev` URL printed by the deploy command:
 
    ```sh
    curl https://<YOUR_WORKER>.<YOUR_SUBDOMAIN>.workers.dev/sandboxes/ada --json '{"argv":["sh","-c","mkdir -p /workspace && echo hello > /workspace/notes.txt"]}'

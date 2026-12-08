@@ -109,14 +109,16 @@ For a walkthrough that finds, creates, and deletes a resource, refer to
 
 ## Set up shell completion
 
-Add completion to your shell profile, then restart your shell:
+Write the completion script to `cf`'s configuration directory, then follow the
+printed instruction to load it from your shell profile and restart your shell:
 
 ```sh
-cf complete zsh >> ~/.zshrc
+cf complete zsh --install
 ```
 
-`cf complete` also supports `bash`, `fish`, and `powershell`. Run
-`cf complete --help` for the bash and fish equivalents.
+`--install` writes a static script file that your shell sources on startup
+without running `cf` each time. `cf complete` supports `bash`, `zsh`, `fish`,
+and `powershell`. Run `cf complete --help` for examples.
 
 ## Credential order
 
@@ -140,6 +142,12 @@ When a command needs an account, `cf` selects one in this order:
 2. The `accountId` field in the default export of `cloudflare.config.ts`.
 3. The only account your credentials can access. If there are several, `cf`
    asks you to choose one.
+
+For commands that deploy Build Output (`cf deploy`, `cf previews deploy`,
+`cf workers versions create`, and `cf workers triggers deploy`), `cf` uses the
+`accountId` recorded in Build Output. Setting `CLOUDFLARE_ACCOUNT_ID` to a
+different account from the recorded `accountId` fails with an error before any
+API requests are sent.
 
 When your credentials can access several accounts and neither the environment
 nor `cloudflare.config.ts` sets one, `cf` asks each time it runs.
@@ -234,9 +242,12 @@ CLOUDFLARE_ACCOUNT_ID=<ACCOUNT_ID>
 the same variable in an earlier one. Variables already set in your environment
 override every file.
 
-Commands run with `--local` do not read the file. `cf deploy`,
+Commands run with `--local` do not read `.env` files. `cf deploy`,
 `cf previews deploy`, `cf workers versions create`, and
-`cf workers triggers deploy` read it only after the build finishes.
+`cf workers triggers deploy` read them after the build finishes, and also load
+`.env.<MODE>` and `.env.<MODE>.local` for the mode recorded in Build Output
+when you omit `--mode` (for example, `.env.production` for a default Vite
+build, or `.env.staging` for a `--prebuilt` staging build).
 
 :::caution
 Do not commit API tokens to version control. Check that `.gitignore` excludes

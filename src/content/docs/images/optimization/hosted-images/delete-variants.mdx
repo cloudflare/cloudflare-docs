@@ -10,7 +10,7 @@ products:
 
 import { DashButton } from "~/components";
 
-You can delete variants via the Images dashboard or API. The only variant you cannot delete is public.
+You can delete variants via the Images dashboard, the [Cloudflare CLI (`cf`)](/cf/), or the API. The only variant you cannot delete is public.
 
 :::caution
 
@@ -27,6 +27,14 @@ Deleting a variant is a global action that will affect other images that contain
 2. Select the **Delivery** tab.
 
 3. Find the variant you want to remove and select **Delete**.
+
+## Delete variants via the Cloudflare CLI (`cf`)
+
+Run `cf images variants delete` with the variant name:
+
+```sh
+cf images variants delete <VARIANT_NAME>
+```
 
 ## Delete variants via the API
 

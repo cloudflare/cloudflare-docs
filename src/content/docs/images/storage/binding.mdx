@@ -11,17 +11,20 @@ products:
 ---
 
 import {
-	WranglerConfig,
-	TypeScriptExample,
-	Type,
+	CliVariant,
+	CliVariants,
 	MetaInfo,
+	PackageManagers,
+	Type,
+	TypeScriptExample,
+	WranglerConfig,
 } from "~/components";
 
 A [binding](/workers/runtime-apis/bindings/) connects your [Worker](/workers/) to external resources on the Developer Platform, like [Images](/images/), [R2 buckets](/r2/buckets/), or [KV namespaces](/kv/concepts/kv-namespaces/).
 
 When managing hosted images, the Images binding lets your Worker upload, list, retrieve, update, and delete hosted images without calling the REST API directly. The `hosted` namespace exposes storage and management operations. This binding can also be used to [optimize hosted images](/images/optimization/binding/).
 
-Bindings can be configured in the Cloudflare dashboard for your Worker or in the Wrangler configuration file in your project's directory.
+Bindings can be configured in the Cloudflare dashboard for your Worker, in your Wrangler configuration file, or in [`cloudflare.config.ts`](/cf/projects/cloudflare-config/).
 
 :::note[Billing]
 
@@ -31,9 +34,34 @@ Hosted image operations require a [paid Images plan with storage](/images/pricin
 
 ## Setup
 
+<CliVariants>
+<CliVariant cli="wrangler">
+
 To bind Images to your Worker, add the following to your Wrangler configuration file:
 
-<WranglerConfig>
+</CliVariant>
+<CliVariant cli="cf">
+
+To bind Images to your Worker, add `bindings.images()` to `worker.env` in `cloudflare.config.ts`:
+
+</CliVariant>
+</CliVariants>
+
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "my-worker",
+		compatibilityDate: "$today",
+		entrypoint,
+		env: {
+			IMAGES: bindings.images(), // available in your Worker on env.IMAGES
+		},
+	},
+});`}
+>
 
 ```jsonc
 {
@@ -450,9 +478,53 @@ You may want to wrap operations that can throw in a `try...catch` block.
 
 ## Local development
 
-When you run `wrangler dev`, operations for managing hosted images are served by a local mock that stores images in an embedded KV namespace. The mock supports every method documented on this page, so you can develop and test your Worker offline.
+When you run `wrangler dev` or `cf dev`, operations for managing hosted images are served by a local mock that stores images in an embedded KV namespace. The mock supports every method documented on this page, so you can develop and test your Worker offline.
 
-The mock is only suitable for local development. To exercise the real Images service from your local environment, run `wrangler dev --remote`.
+The mock is only suitable for local development.
+
+<CliVariants>
+<CliVariant cli="wrangler">
+
+To exercise the real Images service from your local environment, set `remote: true` on the Images binding in your Wrangler configuration file (or run `wrangler dev --remote`):
+
+</CliVariant>
+<CliVariant cli="cf">
+
+To exercise the real Images service from your local environment, set `dev: { remote: true }` on `bindings.images()` in `cloudflare.config.ts`:
+
+</CliVariant>
+</CliVariants>
+
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "my-worker",
+		compatibilityDate: "$today",
+		entrypoint,
+		env: {
+			IMAGES: bindings.images({ dev: { remote: true } }),
+		},
+	},
+});`}
+>
+
+```jsonc
+{
+	"images": {
+		"binding": "IMAGES",
+		"remote": true,
+	},
+}
+```
+
+</WranglerConfig>
+
+Then start the local development server:
+
+<PackageManagers type="exec" pkg="wrangler" args="dev" cfCommand="cf dev" />
 
 ## Related resources
 

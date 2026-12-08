@@ -2,21 +2,41 @@
 {}
 ---
 
-import { WranglerConfig } from "~/components";
+import { CliVariant, CliVariants, WranglerConfig } from "~/components";
 
-To use AI Search with Workers, you must create an AI Search binding. You create bindings by updating your [Wrangler configuration](/workers/wrangler/configuration/). AI Search provides two types of bindings:
+To use AI Search with Workers, add an AI Search binding to your Worker configuration ([`cloudflare.config.ts`](/cf/projects/cloudflare-config/) or your [Wrangler configuration](/workers/wrangler/configuration/)). AI Search provides two types of bindings:
 
-- Namespace binding: `ai_search_namespaces`
-- Instance binding: `ai_search`
+- Namespace binding (`bindings.aiSearchNamespace()` in `cloudflare.config.ts`, `ai_search_namespaces` in Wrangler)
+- Instance binding (`bindings.aiSearch()` in `cloudflare.config.ts`, `ai_search` in Wrangler)
+
+:::note
+AI Search bindings require a compatibility date of `2026-03-27` or later.
+:::
 
 ### Namespace binding
 
 Access all instances within a [namespace](/ai-search/concepts/namespaces/). You can get, create, list, and delete instances at runtime.
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "my-worker",
+		entrypoint,
+		compatibilityDate: "$today",
+		env: {
+			AI_SEARCH: bindings.aiSearchNamespace({
+				namespace: "my-namespace",
+			}),
+		},
+	},
+});`}
+>
 
 ```toml
-compatibility_date = "2026-03-27"
+compatibility_date = "$today"
 
 [[ai_search_namespaces]]
 binding = "AI_SEARCH"
@@ -25,20 +45,50 @@ namespace = "my-namespace"
 
 </WranglerConfig>
 
+<CliVariants>
+<CliVariant cli="wrangler">
+
 | Field       | Type    | Required | Description                                                                                                                                                                                    |
 | ----------- | ------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `binding`   | string  | Yes      | The variable name available on `env`. For example, `"AI_SEARCH"` makes it accessible as `env.AI_SEARCH`.                                                                                       |
 | `namespace` | string  | Yes      | The [namespace](/ai-search/concepts/namespaces/) to bind to. A `default` namespace is created automatically for every account. If the namespace does not exist, Wrangler creates it on deploy. |
 | `remote`    | boolean | No       | Set to `true` for local development with `wrangler dev`.                                                                                                                                       |
 
+</CliVariant>
+<CliVariant cli="cf">
+
+| Option       | Type    | Required | Description                                                                                                                                              |
+| ------------ | ------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `namespace`  | string  | Yes      | The [namespace](/ai-search/concepts/namespaces/) to bind to. A `default` namespace exists for every account. The namespace must exist at deploy time.    |
+| `dev.remote` | boolean | No       | Set to `true` (`dev: { remote: true }`) to proxy requests to your remote AI Search namespace during local development with `cf dev`.                     |
+
+</CliVariant>
+</CliVariants>
+
 ### Instance binding
 
 Bind directly to a single instance in the `default` namespace. Use this when you know which instance you need at deploy time.
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "my-worker",
+		entrypoint,
+		compatibilityDate: "$today",
+		env: {
+			MY_SEARCH: bindings.aiSearch({
+				name: "my-instance",
+			}),
+		},
+	},
+});`}
+>
 
 ```toml
-compatibility_date = "2026-03-27"
+compatibility_date = "$today"
 
 [[ai_search]]
 binding = "MY_SEARCH"
@@ -47,8 +97,22 @@ instance_name = "my-instance"
 
 </WranglerConfig>
 
+<CliVariants>
+<CliVariant cli="wrangler">
+
 | Field           | Type    | Required | Description                                                                                              |
 | --------------- | ------- | -------- | -------------------------------------------------------------------------------------------------------- |
 | `binding`       | string  | Yes      | The variable name available on `env`. For example, `"MY_SEARCH"` makes it accessible as `env.MY_SEARCH`. |
 | `instance_name` | string  | Yes      | The name of the AI Search instance. Must exist in the default namespace at deploy time.                  |
 | `remote`        | boolean | No       | Set to `true` for local development with `wrangler dev`.                                                 |
+
+</CliVariant>
+<CliVariant cli="cf">
+
+| Option       | Type    | Required | Description                                                                                                                          |
+| ------------ | ------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `name`       | string  | Yes      | The name of the AI Search instance. Must exist in the `default` namespace at deploy time.                                            |
+| `dev.remote` | boolean | No       | Set to `true` (`dev: { remote: true }`) to proxy requests to your remote AI Search instance during local development with `cf dev`.  |
+
+</CliVariant>
+</CliVariants>

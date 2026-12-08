@@ -3,6 +3,8 @@
 	"name": "Z-Image Turbo",
 	"description": "Z-Image Turbo is Tongyi-MAI's 6B-parameter distilled text-to-image model, served by Pruna. It generates photorealistic images in about 8 steps, renders English and Chinese text well, and supports custom sizes up to 2048\u00d72048.",
 	"task": "Text-to-Image",
+	"author": "pruna",
+	"modality": "text-to-image",
 	"tags": [
 		"Text-to-Image",
 		"Image Generation"
@@ -147,7 +149,8 @@
 						}
 					]
 				}
-			]
+			],
+			"byok_only": false
 		}
 	],
 	"banner": null,

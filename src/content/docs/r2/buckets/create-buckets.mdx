@@ -1,30 +1,45 @@
 ---
 pcx_content_type: how-to
 title: Create new buckets
-description: Create R2 buckets using the Cloudflare dashboard or Wrangler CLI.
+description: Create R2 buckets using the Cloudflare dashboard, Cloudflare CLI (cf), or Wrangler.
 sidebar:
   order: 1
 products:
   - r2
 ---
 
-You can create a bucket from the Cloudflare dashboard or using Wrangler.
+import { CliVariant, CliVariants } from "~/components";
+
+You can create a bucket from the Cloudflare dashboard, the [Cloudflare CLI (`cf`)](/cf/), or Wrangler.
 
 :::note
 
-Wrangler is [a command-line tool](/workers/wrangler/install-and-update/) for building with Cloudflare's developer products, including R2.
-
-The R2 support in Wrangler allows you to manage buckets and perform basic operations against objects in your buckets. For more advanced use-cases, including bulk uploads or mirroring files from legacy object storage providers, we recommend [rclone](/r2/examples/rclone/) or an [S3-compatible](/r2/api/s3/) tool of your choice.
+The [Cloudflare CLI (`cf`)](/cf/get-started/) and [Wrangler](/workers/wrangler/install-and-update/) manage R2 buckets and perform basic object operations. For bulk uploads, directory syncing, or mirroring files from other object storage providers, use [rclone](/r2/examples/rclone/) or another [S3-compatible](/r2/api/s3/) tool.
 
 :::
 
-## Bucket-Level Operations
+## Bucket-level operations
+
+<CliVariants>
+<CliVariant cli="wrangler">
 
 Create a bucket with the [`r2 bucket create`](/workers/wrangler/commands/r2/#r2-bucket-create) command:
 
 ```sh
 wrangler r2 bucket create your-bucket-name
 ```
+
+</CliVariant>
+<CliVariant cli="cf">
+
+Create a bucket with the [`cf r2 buckets create`](/r2/reference/cli-commands/#cf-r2-buckets-create) command:
+
+```sh
+cf r2 buckets create --name your-bucket-name
+```
+
+</CliVariant>
+</CliVariants>
 
 :::note
 
@@ -36,11 +51,26 @@ The placeholder text is only for the example.
 
 :::
 
+<CliVariants>
+<CliVariant cli="wrangler">
+
 List buckets in the current account with the [`r2 bucket list`](/workers/wrangler/commands/r2/#r2-bucket-list) command:
 
 ```sh
 wrangler r2 bucket list
 ```
+
+</CliVariant>
+<CliVariant cli="cf">
+
+List buckets in the current account with the [`cf r2 buckets list`](/r2/reference/cli-commands/#cf-r2-buckets-list) command:
+
+```sh
+cf r2 buckets list
+```
+
+</CliVariant>
+</CliVariants>
 
 To delete a bucket, you must first empty it and then delete it. For detailed instructions, refer to [Delete buckets](/r2/buckets/delete-buckets/).
 

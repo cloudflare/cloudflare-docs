@@ -3,6 +3,8 @@
 	"name": "RMBG 3.0",
 	"description": "Bria's RMBG 3.0 removes the background from an image and returns a PNG cutout with a transparent background, with cleaner edges than RMBG 2.0 on hair, fur, glass, smoke and other fine or see-through detail. In Bria's blind test on 234 hard images it gave the best or tied-best cutout on 185, more than Photoroom, remove.bg, Ideogram, BiRefNet or RMBG 2.0. It is trained only on licensed data and takes a few seconds per image; for speed and high volume use bria/remove-background (RMBG 2.0).",
 	"task": "Image-to-Image",
+	"author": "bria",
+	"modality": "image-to-image",
 	"tags": [
 		"Image Editing",
 		"Image-to-Image",
@@ -143,7 +145,8 @@
 						}
 					]
 				}
-			]
+			],
+			"byok_only": false
 		}
 	],
 	"banner": null,

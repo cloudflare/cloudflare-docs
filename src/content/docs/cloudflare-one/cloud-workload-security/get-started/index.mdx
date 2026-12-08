@@ -69,6 +69,9 @@ Your account must have a [Zero Trust subscription](/cloudflare-one/setup/#2-crea
 
 2. ### Create the guardrail policy
 
+   <Tabs syncKey="dashPlusAPI">
+   <TabItem label="Dashboard">
+
    In the Cloudflare dashboard, select your account and go to **Cloud Workload Security** > **Policies**.
 
    <DashButton url="/?to=/:account/one/cloud-workload-security/policies" />
@@ -93,7 +96,42 @@ Your account must have a [Zero Trust subscription](/cloudflare-one/setup/#2-crea
 
    Select **Add policy** to save it.
 
+   </TabItem>
+   <TabItem label="Cloudflare CLI (cf)">
+
+   Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Cloud Workload Security Write** permission.
+
+   Save the Rego source to a file named `cf-r2-no-public-access.rego`:
+
+   ```txt title="cf-r2-no-public-access.rego"
+   package policy.cf_r2_no_public_access
+
+   default valid := false
+
+   valid if {
+     input.http.request.body.enabled == false
+   }
+   ```
+
+   The policy permits the selected operation only when the request turns off public access. Create the policy with [`cf zero-trust cws policies create`](/cloudflare-one/cloud-workload-security/cli-commands/#cf-zero-trust-cws-policies-create):
+
+   ```sh
+   cf zero-trust cws policies create \
+     --name restrict-r2-public-access \
+     --filter 'application.name == "Cloudflare" and application.service == "r2" and application.operation == "r2-put-bucket-public-policy"' \
+     --rego-source @cf-r2-no-public-access.rego \
+     --entrypoint valid
+   ```
+
+   Note the `id` in the output.
+
+   </TabItem>
+   </Tabs>
+
 3. ### Create a policy set
+
+   <Tabs syncKey="dashPlusAPI">
+   <TabItem label="Dashboard">
 
    Go to **Cloud Workload Security** > **Policy sets**.
 
@@ -103,7 +141,26 @@ Your account must have a [Zero Trust subscription](/cloudflare-one/setup/#2-crea
 
    Turn on **Enforce** for the policy. Leave **Workloads** empty for this walkthrough, then select **Add policy set**.
 
+   </TabItem>
+   <TabItem label="Cloudflare CLI (cf)">
+
+   Create the policy set with [`cf zero-trust cws policy-sets create`](/cloudflare-one/cloud-workload-security/cli-commands/#cf-zero-trust-cws-policy-sets-create). Replace `<POLICY_ID>` with the `id` of the policy, and set `enforce` to `true` to turn on **Enforce**:
+
+   ```sh
+   cf zero-trust cws policy-sets create \
+     --name r2-private-buckets \
+     --policies '[{"policy_id":"<POLICY_ID>","enforce":true}]'
+   ```
+
+   Note the `id` in the output.
+
+   </TabItem>
+   </Tabs>
+
 4. ### Create a deployment
+
+   <Tabs syncKey="dashPlusAPI">
+   <TabItem label="Dashboard">
 
    Go to **Cloud Workload Security** > **Deployments**.
 
@@ -112,6 +169,26 @@ Your account must have a [Zero Trust subscription](/cloudflare-one/setup/#2-crea
    Select **Add deployment** and name it `cws-r2-test`. In **Policy sets**, select **Attach policy set**, choose `r2-private-buckets`, and select **Attach policy sets**.
 
    In **Deployment settings**, choose *Default allow* for **Default mode**. This permits requests outside the guardrail's filter. Select **Add deployment** to save it.
+
+   </TabItem>
+   <TabItem label="Cloudflare CLI (cf)">
+
+   Create the deployment with [`cf zero-trust cws deployments create`](/cloudflare-one/cloud-workload-security/cli-commands/#cf-zero-trust-cws-deployments-create). Replace `<POLICY_SET_ID>` with the `id` of the policy set:
+
+   ```sh
+   cf zero-trust cws deployments create \
+     --name cws-r2-test \
+     --policy-set-ids <POLICY_SET_ID> \
+     --default-mode ALLOW \
+     --basic-auth-credential-ids
+   ```
+
+   `--default-mode ALLOW` corresponds to *Default allow*. `--basic-auth-credential-ids` is required. Pass it without a value to attach no credentials.
+
+   The `id` in the output is the deployment ID.
+
+   </TabItem>
+   </Tabs>
 
    Open the deployment and copy its **ID**. Also copy your [Cloudflare Account ID](/fundamentals/account/find-account-and-zone-ids/).
 
@@ -241,13 +318,13 @@ Your account must have a [Zero Trust subscription](/cloudflare-one/setup/#2-crea
     First, confirm the policy permits turning off public access:
 
     ```sh
-    cf r2 buckets domains managed update cws-r2-guardrails-demo --enabled false
+    cf r2 buckets domains managed replace cws-r2-guardrails-demo --enabled false
     ```
 
     This request should succeed. Then attempt to turn on public access:
 
     ```sh
-    cf r2 buckets domains managed update cws-r2-guardrails-demo --enabled true
+    cf r2 buckets domains managed replace cws-r2-guardrails-demo --enabled true
     ```
 
     The request should fail with HTTP status `403` and a `CWS.Error` response. Check the managed-domain result again to confirm public access remains off.

@@ -8,7 +8,7 @@ products:
   - cloudflare-for-platforms
 ---
 
-import { Render, PackageManagers, WranglerConfig } from "~/components";
+import { WranglerConfig } from "~/components";
 
 Test changes to your [dynamic dispatch Worker](/cloudflare-for-platforms/workers-for-platforms/how-workers-for-platforms-works/#dynamic-dispatch-worker) by running the dynamic dispatch Worker locally but connecting it to user Workers that have been deployed to Cloudflare.
 
@@ -24,9 +24,26 @@ This is helpful when:
 
 ### How to use remote dispatch namespaces
 
-In the dynamic dispatch Worker's Wrangler file, configure the [dispatch namespace binding](/workers/wrangler/configuration/#dispatch-namespace-bindings-workers-for-platforms) to connect to the remote namespace by setting [`remote = true`](/workers/local-development/#remote-bindings):
+In the dynamic dispatch Worker's configuration file, configure the [dispatch namespace binding](/workers/wrangler/configuration/#dispatch-namespace-bindings-workers-for-platforms) to connect to the remote namespace by setting [`remote`](/workers/local-development/#remote-bindings) (`dev: { remote: true }` in [`cloudflare.config.ts`](/cf/projects/cloudflare-config/), or `"remote": true` in Wrangler):
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "dispatch-worker",
+		entrypoint,
+		compatibilityDate: "$today",
+		env: {
+			DISPATCH_NAMESPACE: bindings.dispatchNamespace({
+				namespace: "production",
+				dev: { remote: true },
+			}),
+		},
+	},
+});`}
+>
 ```jsonc title="wrangler.jsonc"
 {
   "dispatch_namespaces": [
@@ -40,6 +57,6 @@ In the dynamic dispatch Worker's Wrangler file, configure the [dispatch namespac
 ```
 </WranglerConfig>
 
-This tells your dispatch Worker that's running locally to connect to the remote `production` namespace. When you run `wrangler dev`, your Dispatch Worker will route requests to the User Workers deployed in that namespace.
+This tells your dispatch Worker that's running locally to connect to the remote `production` namespace. When you run `cf dev` or `wrangler dev`, your Dispatch Worker will route requests to the User Workers deployed in that namespace.
 
 For more information about remote bindings during local development, refer to [remote bindings documentation](/workers/local-development/#remote-bindings).

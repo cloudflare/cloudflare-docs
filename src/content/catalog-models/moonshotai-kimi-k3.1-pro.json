@@ -3,6 +3,8 @@
 	"name": "Kimi K3.1 Pro",
 	"description": "Kimi K3.1 Pro is Moonshot's flagship model for long-horizon coding and end-to-end knowledge work, and the first model in the K3.1 series. A post-trained version of Kimi K3 with substantially larger post-training compute, it offers native visual understanding, always-on reasoning, and a 1M-token context window, with gains in coding, 3D creation, and financial research.",
 	"task": "Text Generation",
+	"author": "moonshotai",
+	"modality": "text-generation",
 	"tags": [
 		"LLM",
 		"Coding",
@@ -8401,13 +8403,75 @@
 	"model_providers": [
 		{
 			"provider": "moonshot",
-			"ordinal": 0,
-			"pricing": null
+			"pricing": {
+				"input_tokens": 2,
+				"output_tokens": 10,
+				"input_cached_tokens": 0.2
+			},
+			"rates": [
+				{
+					"key": null,
+					"label": null,
+					"description": null,
+					"rates": [
+						{
+							"key": "input_tokens",
+							"label": "input_tokens",
+							"unit": "per_1m_tokens",
+							"value": 2
+						},
+						{
+							"key": "input_cached_tokens",
+							"label": "input_cached_tokens",
+							"unit": "per_1m_tokens",
+							"value": 0.2
+						},
+						{
+							"key": "output_tokens",
+							"label": "output_tokens",
+							"unit": "per_1m_tokens",
+							"value": 10
+						}
+					]
+				}
+			],
+			"byok_only": false
 		},
 		{
 			"provider": "primalabs",
-			"ordinal": 1,
-			"pricing": null
+			"pricing": {
+				"input_tokens": 1.8,
+				"output_tokens": 9,
+				"input_cached_tokens": 0.18
+			},
+			"rates": [
+				{
+					"key": null,
+					"label": null,
+					"description": null,
+					"rates": [
+						{
+							"key": "input_tokens",
+							"label": "input_tokens",
+							"unit": "per_1m_tokens",
+							"value": 1.8
+						},
+						{
+							"key": "input_cached_tokens",
+							"label": "input_cached_tokens",
+							"unit": "per_1m_tokens",
+							"value": 0.18
+						},
+						{
+							"key": "output_tokens",
+							"label": "output_tokens",
+							"unit": "per_1m_tokens",
+							"value": 9
+						}
+					]
+				}
+			],
+			"byok_only": false
 		}
 	],
 	"banner": null,

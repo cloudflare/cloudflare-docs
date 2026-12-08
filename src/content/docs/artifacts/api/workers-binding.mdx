@@ -12,6 +12,8 @@ products:
 ---
 
 import {
+	CliVariant,
+	CliVariants,
 	LinkCard,
 	MetaInfo,
 	Type,
@@ -25,9 +27,28 @@ Review [Namespaces](/artifacts/concepts/namespaces/) first, then choose the name
 
 ## Configure the binding
 
-Add the Artifacts binding to your Wrangler config file:
+Add the Artifacts binding to your Worker configuration:
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`
+import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "artifacts-worker",
+		entrypoint,
+		compatibilityDate: "$today",
+		env: {
+			ARTIFACTS: bindings.artifacts({
+				namespace: "default", // replace with your Artifacts namespace
+				// Set dev: { remote: true } to use deployed Artifacts during local development.
+			}),
+		},
+	},
+});
+`}
+>
 
 ```toml title="wrangler.toml"
 [[artifacts]]
@@ -38,6 +59,9 @@ namespace = "default" # replace with your Artifacts namespace
 
 </WranglerConfig>
 
+<CliVariants>
+<CliVariant cli="wrangler">
+
 After you run `npx wrangler types`, your Worker environment looks like this:
 
 ```ts
@@ -46,9 +70,9 @@ export interface Env {
 }
 ```
 
-Wrangler generates the `Artifacts` type for consumers and binds it directly in your environment. In local development, omitting `remote` or setting `remote = false` uses the local simulator. Set `remote = true` to reach the deployed service. For the local Git prerequisite, storage boundaries, and setup instructions, refer to [Local development](/artifacts/guides/local-development/).
+Wrangler generates the `Artifacts` type for consumers and binds it directly in your environment.
 
-:::note
+:::note[When types are missing]
 
 Make sure to update to Wrangler 4.145.0 or later before generating Artifacts binding types or using Blob-returning methods with a remote binding in local development.
 
@@ -58,6 +82,34 @@ npx wrangler types
 ```
 
 :::
+
+</CliVariant>
+<CliVariant cli="cf">
+
+After you run `cf workers types` (or start `cf dev` in a Vite project), `.cloudflare/types/index.d.ts` infers the binding on the global `Env` interface from `cloudflare.config.ts`:
+
+```ts
+interface Env {
+	ARTIFACTS: Artifacts;
+}
+```
+
+`cf` generates the `Artifacts` type and binds it in your Worker environment.
+
+:::note[When types are missing]
+
+Make sure `.cloudflare/types` is listed in the `include` array of your `tsconfig.json`, update `cf` to the latest version, and regenerate types:
+
+```sh
+cf workers types
+```
+
+:::
+
+</CliVariant>
+</CliVariants>
+
+In local development, omitting `remote` or setting it to `false` uses the local simulator, and setting it to `true` reaches the deployed service (`dev: { remote }` in `cloudflare.config.ts`). For the local Git prerequisite, storage boundaries, and setup instructions, refer to [Local development](/artifacts/guides/local-development/).
 
 ## Namespace methods
 
@@ -477,7 +529,18 @@ This example omits authentication so it can focus on the binding surface. In pro
 
 ## Generated types
 
+<CliVariants>
+<CliVariant cli="wrangler">
+
 Run `npx wrangler types` in your own project and treat the generated `worker-configuration.d.ts` file as the source of truth for the Artifacts binding types in that environment.
+
+</CliVariant>
+<CliVariant cli="cf">
+
+Run `cf workers types` in your project and treat the generated `.cloudflare/types/index.d.ts` file as the source of truth for the Artifacts binding types in that environment. Projects using the Cloudflare Vite plugin also update this file during `cf dev` and `cf build`.
+
+</CliVariant>
+</CliVariants>
 
 ## Next steps
 

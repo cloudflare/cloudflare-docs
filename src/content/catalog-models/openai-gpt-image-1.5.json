@@ -1,9 +1,10 @@
 {
 	"model_id": "openai/gpt-image-1.5",
-	"provider_id": "openai",
 	"name": "GPT Image 1.5",
 	"description": "OpenAI's image generation model that creates and edits images from text prompts, supporting multiple quality levels and output sizes.",
 	"task": "Text-to-Image",
+	"author": "openai",
+	"modality": "text-to-image",
 	"tags": [
 		"Image Generation",
 		"Image Editing",
@@ -14,7 +15,10 @@
 	"schema_version": "1.0.0",
 	"pricing": {
 		"Input tokens (per 1M)": 5,
+		"Input image tokens (per 1M)": 8,
 		"Cached input tokens (per 1M)": 1.25,
+		"Cached input image tokens (per 1M)": 2,
+		"Output image tokens (per 1M)": 32,
 		"Output tokens (per 1M)": 10
 	},
 	"examples": [
@@ -189,22 +193,85 @@
 	"metadata": {
 		"Image Editing": "Yes",
 		"Quality": "low, medium, high, auto",
-		"Sizes": "256x256 to 1792x1024",
-		"Styles": "vivid, natural"
+		"Sizes": "1024x1024, 1536x1024, 1024x1536, auto"
 	},
 	"request_formats": null,
+	"provider_id": "openai",
 	"providers": null,
 	"provider_details": [
 		{
 			"id": "openai",
 			"pricing": {
 				"input_tokens": 5,
+				"input_image_tokens": 8,
 				"input_cached_tokens": 1.25,
+				"input_cached_image_tokens": 2,
+				"output_image_tokens": 32,
 				"output_tokens": 10
 			}
 		}
 	],
+	"model_providers": [
+		{
+			"provider": "openai",
+			"pricing": {
+				"input_tokens": 5,
+				"input_image_tokens": 8,
+				"input_cached_tokens": 1.25,
+				"input_cached_image_tokens": 2,
+				"output_image_tokens": 32,
+				"output_tokens": 10
+			},
+			"rates": [
+				{
+					"key": null,
+					"label": null,
+					"description": null,
+					"rates": [
+						{
+							"key": "input_cached_image_tokens",
+							"label": "Cached input image",
+							"unit": "per_1m_tokens",
+							"value": 2
+						},
+						{
+							"key": "input_cached_tokens",
+							"label": "Cached input",
+							"unit": "per_1m_tokens",
+							"value": 1.25
+						},
+						{
+							"key": "input_image_tokens",
+							"label": "Input image",
+							"unit": "per_1m_tokens",
+							"value": 8
+						},
+						{
+							"key": "input_tokens",
+							"label": "Input",
+							"unit": "per_1m_tokens",
+							"value": 5
+						},
+						{
+							"key": "output_image_tokens",
+							"label": "Output image",
+							"unit": "per_1m_tokens",
+							"value": 32
+						},
+						{
+							"key": "output_tokens",
+							"label": "Output",
+							"unit": "per_1m_tokens",
+							"value": 10
+						}
+					]
+				}
+			],
+			"byok_only": false
+		}
+	],
 	"banner": null,
+	"pinned": false,
 	"created_at": "2026-05-22 17:53:38",
 	"schema": {
 		"input": {
@@ -237,9 +304,12 @@
 					"description": "Size of the generated image",
 					"type": "string",
 					"enum": [
+						"1024x1024",
+						"1536x1024",
+						"1024x1536",
+						"auto",
 						"256x256",
 						"512x512",
-						"1024x1024",
 						"1792x1024",
 						"1024x1792"
 					]
@@ -250,6 +320,46 @@
 					"enum": [
 						"vivid",
 						"natural"
+					]
+				},
+				"background": {
+					"description": "Background transparency setting. Use transparent for images with no background, opaque for a solid background, or auto to let the model decide.",
+					"type": "string",
+					"enum": [
+						"transparent",
+						"opaque",
+						"auto"
+					]
+				},
+				"output_format": {
+					"description": "Output format for the generated image",
+					"type": "string",
+					"enum": [
+						"png",
+						"webp",
+						"jpeg"
+					]
+				},
+				"moderation": {
+					"description": "Content moderation level. Use low for less restrictive filtering, or auto for the default.",
+					"type": "string",
+					"enum": [
+						"auto",
+						"low"
+					]
+				},
+				"output_compression": {
+					"description": "Compression level from 0 to 100 for webp and jpeg output",
+					"type": "integer",
+					"minimum": 0,
+					"maximum": 100
+				},
+				"input_fidelity": {
+					"description": "How closely to match the style and features of the input images. Applies only to image editing.",
+					"type": "string",
+					"enum": [
+						"low",
+						"high"
 					]
 				}
 			},

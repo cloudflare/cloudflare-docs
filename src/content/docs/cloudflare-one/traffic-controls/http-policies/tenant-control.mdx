@@ -69,13 +69,35 @@ Dynamic variables require an active identity session. If Gateway cannot resolve 
 
 To create an HTTP policy with header operations:
 
-1. In the [Cloudflare One dashboard](https://dash.cloudflare.com/one), go to **Traffic policies** > **Firewall policies** > **HTTP**.
+1. In the [Cloudflare One dashboard](https://dash.cloudflare.com/one), go to **Traffic controls** > **Firewall policies** > **HTTP**.
 2. Select **Add a policy**.
 3. Build an expression to match the traffic you want to modify.
 4. In **Action**, select _Allow_.
 5. Under **Modify request headers**, select **Add** or **Overwrite** to add or overwrite headers, or select **Remove** to delete a header.
 6. For Add and Overwrite operations, enter the header name and value. To use a dynamic variable, enter the `@{...}` syntax in the value field, or select the `{}` button to see the list of available values. For Remove operations, enter only the header name.
 7. Save your policy.
+
+### Cloudflare CLI (cf)
+
+Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Zero Trust Write** permission.
+
+To create an HTTP policy with header operations, run [`cf zero-trust gateway rules create`](/cloudflare-one/traffic-controls/cli-commands/#cf-zero-trust-gateway-rules-create) with the `allow` action and the `--rule-settings-add-headers`, `--rule-settings-set-headers`, and `--rule-settings-delete-headers` flags:
+
+```sh
+cf zero-trust gateway rules create \
+  --name "Forward identity headers" \
+  --enabled true \
+  --action allow \
+  --filters http \
+  --traffic 'any(http.request.domains[*] in {"app.example.com"})' \
+  --rule-settings-add-headers '{"X-User-Email": ["@{identity.email}"], "X-User-Groups": ["@{identity.groups}"]}' \
+  --rule-settings-set-headers '{"X-Forwarded-User": ["@{identity.email}"]}' \
+  --rule-settings-delete-headers X-Debug-Token X-Internal-Only
+```
+
+- `--rule-settings-add-headers` and `--rule-settings-set-headers`: The **Add** and **Overwrite** operations, as a JSON object that maps each header name to a list of values, or `@path/to/file.json`.
+- `--rule-settings-delete-headers`: The **Remove** operations, as one or more header names separated by spaces.
+- `--enabled true`: Turns on the policy. `cf` creates policies turned off unless you pass this flag.
 
 ### API
 

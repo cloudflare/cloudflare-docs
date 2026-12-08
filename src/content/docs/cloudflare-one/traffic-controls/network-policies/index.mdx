@@ -208,6 +208,8 @@ Gateway will only log successful override connections in your [network logs](/cl
 
 ## Selectors
 
+Use the [shared selector names](/cloudflare-one/traffic-controls/expression-syntax/#selector-names) when creating or updating expressions. Existing expressions using legacy names remain supported.
+
 Gateway matches network traffic against the following selectors, or criteria.
 
 ### Access Infrastructure Target
@@ -238,14 +240,14 @@ Whether the current session is running inside [Remote Browser Isolation](/cloudf
 
 | UI name           | API example               |
 | ----------------- | ------------------------- |
-| Browser Isolation | `net.is_isolated == true` |
+| Browser Isolation | `is_isolated == true` |
 
 ### Content Categories
 
 <Render
 	file="gateway/selectors/net-http-content-categories"
 	product="cloudflare-one"
-	params={{ APIendpoint: "net.fqdn.content_category" }}
+	params={{ APIendpoint: "content_categories" }}
 />
 
 ### Destination Continent
@@ -269,7 +271,7 @@ Whether the current session is running inside [Remote Browser Isolation](/cloudf
 <Render
 	file="gateway/selectors/destination-ip"
 	product="cloudflare-one"
-	params={{ APIendpoint: "net.dst.ip" }}
+	params={{ APIendpoint: "ip.dst" }}
 />
 
 ### Destination Port
@@ -293,7 +295,7 @@ The inferred network protocol based on Cloudflare's [protocol detection](/cloudf
 <Render file="gateway/selectors/protocol" product="cloudflare-one" />
 
 :::note
-To enable Gateway filtering on TCP and UDP, go to **Traffic policies** > **Traffic settings** > **Allow Secure Web Gateway to proxy traffic**. Network policies apply to all enabled protocols unless you use the **Protocol** selector within a policy.
+To enable Gateway filtering on TCP and UDP, go to **Traffic controls** > **Traffic settings** > **Allow Secure Web Gateway to proxy traffic**. Network policies apply to all enabled protocols unless you use the **Protocol** selector within a policy.
 :::
 
 ### Proxy Endpoint
@@ -305,7 +307,7 @@ To enable Gateway filtering on TCP and UDP, go to **Traffic policies** > **Traff
 <Render
 	file="gateway/selectors/security-risks"
 	product="cloudflare-one"
-	params={{ APIendpoint: "net.fqdn.security_category" }}
+	params={{ APIendpoint: "security_categories" }}
 />
 
 ### SNI
@@ -341,7 +343,7 @@ The country of the user making the request. <Render file="gateway/selectors/sour
 <Render
 	file="gateway/selectors/source-internal-ip"
 	product="cloudflare-one"
-	params={{ one: "network", two: "net.src.internal_src_ip" }}
+	params={{ one: "network", two: "ip.src_internal" }}
 />
 
 ### Source IP
@@ -349,7 +351,7 @@ The country of the user making the request. <Render file="gateway/selectors/sour
 <Render
 	file="gateway/selectors/source-ip"
 	product="cloudflare-one"
-	params={{ APIendpoint: "net.src.ip" }}
+	params={{ APIendpoint: "ip.src" }}
 />
 
 ### Source Port
@@ -362,7 +364,7 @@ The method used to off-ramp traffic from Cloudflare. Use this selector to apply 
 
 | UI name             | API example                      |
 | ------------------- | -------------------------------- |
-| Traffic Destination | `net.offramp.type == "internet"` |
+| Traffic Destination | `offramp.type == "internet"` |
 
 Available values: `internet` (Internet), `cloudflare_wan` (Cloudflare WAN), `cloudflare_tunnel` (Cloudflare Tunnel), `device_client` (Cloudflare One Client), `mesh` (Mesh).
 
@@ -372,7 +374,7 @@ The method used to on-ramp traffic to Cloudflare. Use this selector to apply pol
 
 | UI name        | API example                          |
 | -------------- | ------------------------------------ |
-| Traffic Source  | `net.onramp.type == "device_client"` |
+| Traffic Source  | `onramp.type == "device_client"` |
 
 Available values: `device_client` (Device client), `mesh` (Mesh), `cloudflare_wan` (Cloudflare WAN), `clientless_rdp` (Clientless RDP), `proxy_endpoint` (Proxy endpoint), `agentless_biso` (Clientless Browser Isolation), `mcp_portal` (MCP portal).
 
@@ -385,7 +387,7 @@ Available values: `device_client` (Device client), `mesh` (Mesh), `cloudflare_wa
 <Render
 	file="gateway/selectors/virtual-network"
 	product="cloudflare-one"
-	params={{ one: "net.vnet_id" }}
+	params={{ one: "vnet.id" }}
 />
 
 ## Comparison operators

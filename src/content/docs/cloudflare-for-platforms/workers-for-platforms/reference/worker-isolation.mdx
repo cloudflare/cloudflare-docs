@@ -33,7 +33,15 @@ In trusted mode:
 In trusted mode, Workers can potentially access cached responses from other Workers in the namespace. Only enable this if you control all Worker code or have appropriate cache key isolation strategies.
 ::: 
 
-To convert a namespace from untrusted to trusted:
+To create a new dispatch namespace in trusted mode with the [Cloudflare CLI (`cf`)](/cf/):
+
+```sh
+cf workers-for-platforms dispatch-namespaces create \
+  --name <NAMESPACE_NAME> \
+  --trusted-workers
+```
+
+To convert an existing namespace from untrusted to trusted:
 ```bash
 curl -X PUT "https://api.cloudflare.com/client/v4/accounts/{account_id}/workers/dispatch/namespaces/{namespace_name}" \
   -H "Authorization: Bearer {api_token}" \

@@ -3,6 +3,8 @@
 	"name": "MiniMax Speech 2.6 Turbo",
 	"description": "MiniMax Speech 2.6 Turbo is a fast, lower-cost multilingual text-to-speech model with emotion control (including fluent and whisper styles) and support for cloned and designed voices.",
 	"task": "Text-to-Speech",
+	"author": "minimax",
+	"modality": "text-to-speech",
 	"tags": [
 		"TTS",
 		"Speech Synthesis",
@@ -194,7 +196,8 @@
 						}
 					]
 				}
-			]
+			],
+			"byok_only": false
 		}
 	],
 	"banner": null,

@@ -9,7 +9,7 @@ sidebar:
   label: Self-hosted public application
 ---
 
-import { Render, Stream } from "~/components";
+import { Render, Steps, Stream, TabItem, Tabs } from "~/components";
 
 You can securely publish internal tools and applications by adding Cloudflare Access as an authentication layer between the end user and your origin server.
 
@@ -32,10 +32,67 @@ If your domain uses a [partial (`CNAME`) setup](/dns/zone-setups/partial-setup/)
 	thumbnail="https://pub-d9bf66e086fb4b639107aa52105b49dd.r2.dev/tunnel%203_%20set%20up%20access.png"
 />
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
 <Render
 	file="access/self-hosted-app/generic-public-app"
 	product="cloudflare-one"
 />
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Access: Apps and Policies Write** permission.
+
+<Steps>
+1. Find the ID of the [reusable Access policy](/cloudflare-one/access-controls/policies/policy-management/#create-a-policy) that you want to apply to the application:
+
+   ```sh
+   cf zero-trust access policies list
+   ```
+
+2. (Optional) To limit the [identity providers](/cloudflare-one/integrations/identity-providers/) that users can log in with, find their IDs:
+
+   ```sh
+   cf zero-trust identity-providers list
+   ```
+
+3. Create a JSON file that describes the application:
+
+   ```json title="app.json"
+   {
+   	"name": "Internal wiki",
+   	"type": "self_hosted",
+   	"destinations": [{ "type": "public", "uri": "wiki.example.com" }],
+   	"policies": [{ "id": "<POLICY_ID>", "precedence": 1 }],
+   	"allowed_idps": ["<IDP_ID>"],
+   	"auto_redirect_to_identity": true,
+   	"session_duration": "24h",
+   	"app_launcher_visible": true
+   }
+   ```
+
+   - `destinations`: The public hostnames and paths that the application protects, for example `wiki.example.com/admin`. The hostname must belong to a domain in your Cloudflare account. To add more hostnames, add more `public` entries.
+   - `policies`: The reusable policies to apply, in order of precedence.
+   - `allowed_idps`: The identity providers that users can log in with. If you omit this field, all of your identity providers are allowed.
+   - `auto_redirect_to_identity`: Corresponds to **Apply instant authentication**. Requires exactly one identity provider in `allowed_idps`.
+   - `session_duration`: How long the [application token](/cloudflare-one/access-controls/access-settings/session-management/#application-session-duration) is valid.
+   - `app_launcher_visible`: Whether the application appears in the [App Launcher](/cloudflare-one/access-controls/access-settings/app-launcher/).
+
+4. Create the application with [`cf zero-trust access applications create`](/cloudflare-one/access-controls/cli-commands/#cf-zero-trust-access-applications-create):
+
+   ```sh
+   cf zero-trust access applications create --body @app.json
+   ```
+
+5. Note the `id` and `aud` in the output. You need the `aud` tag to [validate the Access token](#3-validate-the-access-token).
+</Steps>
+
+To change the application later, run `cf zero-trust access applications update <APP_ID> --body @app.json`. The update replaces the whole application, so the file must include every setting that you want to keep.
+
+</TabItem>
+</Tabs>
 
 ## 2. Connect your origin to Cloudflare
 

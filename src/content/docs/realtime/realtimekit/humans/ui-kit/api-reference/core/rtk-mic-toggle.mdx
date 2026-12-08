@@ -22,6 +22,7 @@ A button which toggles your microphone.
 
 | Property | Type | Required | Default | Description |
 |----------|------|----------|---------|-------------|
+| `hideDeviceSelectionMenu` | `boolean` | ✅ | - | Hides the audio device menu, for setup and preview controls. |
 | `iconPack` | `IconPack` | ❌ | `defaultIconPack` | Icon pack |
 | `meeting` | `Meeting` | ✅ | - | Meeting object |
 | `size` | `Size` | ✅ | - | Size |
@@ -51,5 +52,6 @@ A button which toggles your microphone.
   const el = document.querySelector("rtk-mic-toggle");
 
   el.meeting = meeting;
+  el.hideDeviceSelectionMenu = true;
 </script>
 ```

@@ -8,7 +8,7 @@ sidebar:
   order: 2
 ---
 
-import { DashButton, Steps } from "~/components";
+import { DashButton, Steps, TabItem, Tabs } from "~/components";
 
 Domain access control lists (ACLs) control which destinations a deployment can reach. Use the Basic Auth page to manage credentials and their secrets. To understand how these controls relate to request policies, refer to [Request Validation](/cloudflare-one/cloud-workload-security/concepts/request-validation/).
 
@@ -17,6 +17,9 @@ You need access to manage Cloud Workload Security in your account.
 ## Create a domain ACL
 
 A domain ACL contains domain-specific actions and a default action. The default action applies when no domain entry matches.
+
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
 
 <Steps>
 1. In the Cloudflare dashboard, select your account and go to **Cloud Workload Security** > **Traffic scope** > **Domain ACLs**.
@@ -32,9 +35,36 @@ A domain ACL contains domain-specific actions and a default action. The default 
 5. Select **Add a domain ACL** to save the list.
 </Steps>
 
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Cloud Workload Security Write** permission.
+
+<Steps>
+1. Create the domain ACL with [`cf zero-trust cws domain-acls create`](/cloudflare-one/cloud-workload-security/cli-commands/#cf-zero-trust-cws-domain-acls-create):
+
+   ```sh
+   cf zero-trust cws domain-acls create \
+     --name "block-example-api" \
+     --default-action ALLOW \
+     --entries '[{"domain":"api.example.com","action":"BLOCK"}]'
+   ```
+
+   - `--default-action`: **Default action**. `ALLOW` or `BLOCK`.
+   - `--entries`: **Domains**. Each entry has a `domain` and an `action` of `ALLOW` or `BLOCK`. Each domain can appear only once. Required.
+
+2. Note the `id` in the output. You need it to attach the domain ACL to a deployment.
+</Steps>
+
+</TabItem>
+</Tabs>
+
 Use `example.com` for an exact domain match. Use `.example.com` to match the parent domain and its subdomains.
 
 ## Attach a domain ACL
+
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
 
 <Steps>
 1. In the Cloudflare dashboard, go to **Cloud Workload Security** > **Deployments** and open the deployment.
@@ -46,6 +76,41 @@ Use `example.com` for an exact domain match. Use `.example.com` to match the par
 3. After the proxy refreshes its configuration, test an allowed destination and a blocked destination through it.
 </Steps>
 
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+[`cf zero-trust cws deployments update`](/cloudflare-one/cloud-workload-security/cli-commands/#cf-zero-trust-cws-deployments-update) replaces the whole deployment, so you must pass its current settings along with your changes.
+
+<Steps>
+1. Get the current settings of the deployment:
+
+   ```sh
+   cf zero-trust cws deployments get <DEPLOYMENT_ID>
+   ```
+
+2. Update the deployment with its current values from step 1, and set `--domain-acl-id`:
+
+   ```sh
+   cf zero-trust cws deployments update <DEPLOYMENT_ID> \
+     --name "<NAME>" \
+     --description "<DESCRIPTION>" \
+     --policy-set-ids <POLICY_SET_ID> \
+     --default-mode <DEFAULT_MODE> \
+     --basic-auth-credential-ids <CREDENTIAL_ID> \
+     --domain-acl-id <DOMAIN_ACL_ID> \
+     --on-error-action <ON_ERROR_ACTION> \
+     --rego-raise-error <REGO_RAISE_ERROR> \
+     --tags '{"<KEY>":"<VALUE>"}'
+   ```
+
+   Omitted `--description` and `--tags` values are cleared, and omitted `--on-error-action` and `--rego-raise-error` values reset to `BLOCK` and `true`. To detach the domain ACL, omit `--domain-acl-id`.
+
+3. After the proxy refreshes its configuration, test an allowed destination and a blocked destination through it.
+</Steps>
+
+</TabItem>
+</Tabs>
+
 An ACL allow decision permits the connection. CWS policies can still block API requests on that connection.
 
 To detach the list, select **None** in **Domain ACL** and select **Save**. Detach an ACL from its deployments before deleting it.
@@ -53,6 +118,9 @@ To detach the list, select **None** in **Domain ACL** and select **Save**. Detac
 ## Create a Basic Auth credential
 
 Basic Auth credentials are separate from the Cloudflare API token used in your proxy configuration.
+
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
 
 <Steps>
 1. In the Cloudflare dashboard, go to **Cloud Workload Security** > **Traffic scope** > **Credentials** > **Basic Auth**.
@@ -66,11 +134,44 @@ Basic Auth credentials are separate from the Cloudflare API token used in your p
 4. In the dialog, select **Add a secret**, then select **Create credential** to save the credential and its initial secret.
 </Steps>
 
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Cloud Workload Security Write** permission.
+
+<Steps>
+1. Create the credential with [`cf zero-trust cws basic-auth-credentials create`](/cloudflare-one/cloud-workload-security/cli-commands/#cf-zero-trust-cws-basic-auth-credentials-create):
+
+   ```sh
+   cf zero-trust cws basic-auth-credentials create --username ci-runner
+   ```
+
+   Use printable characters without spaces or colons. Note the `id` in the output.
+
+2. Save the password to a file named `password.txt` so the value does not appear in your shell history. `cf` sends the file contents exactly, so make sure the file does not end with a newline. Then add the initial secret with [`cf zero-trust cws basic-auth-credentials secrets create`](/cloudflare-one/cloud-workload-security/cli-commands/#cf-zero-trust-cws-basic-auth-credentials-secrets-create):
+
+   ```sh
+   cf zero-trust cws basic-auth-credentials secrets create <CREDENTIAL_ID> \
+     --password @password.txt \
+     --expires-at 2027-01-01T00:00:00Z
+   rm password.txt
+   ```
+
+   - `--password`: The password, up to 72 bytes, read from `password.txt`. The password is stored as a one-way hash and is never returned.
+   - `--expires-at`: (Optional) **Expiration**, as an RFC 3339 timestamp.
+</Steps>
+
+</TabItem>
+</Tabs>
+
 The username is read-only after creation. Open the credential to manage its secrets.
 
 ## Rotate a secret
 
 Use this procedure for a credential your clients already use.
+
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
 
 <Steps>
 1. In **Basic Auth**, open the credential.
@@ -81,5 +182,35 @@ Use this procedure for a credential your clients already use.
 
 4. For the old secret, select **Delete** and confirm the deletion.
 </Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+<Steps>
+1. Save the new password to `password.txt`, then add a new secret to the credential:
+
+   ```sh
+   cf zero-trust cws basic-auth-credentials secrets create <CREDENTIAL_ID> \
+     --password @password.txt
+   rm password.txt
+   ```
+
+2. Allow the deployment configuration to refresh before updating clients to use the new password. Verify requests from those clients before deleting the old secret.
+
+3. Find the `id` of the old secret:
+
+   ```sh
+   cf zero-trust cws basic-auth-credentials secrets list --credential-id <CREDENTIAL_ID>
+   ```
+
+4. Delete the old secret with [`cf zero-trust cws basic-auth-credentials secrets delete`](/cloudflare-one/cloud-workload-security/cli-commands/#cf-zero-trust-cws-basic-auth-credentials-secrets-delete):
+
+   ```sh
+   cf zero-trust cws basic-auth-credentials secrets delete <SECRET_ID> --credential-id <CREDENTIAL_ID>
+   ```
+</Steps>
+
+</TabItem>
+</Tabs>
 
 The secret list displays creation and expiration information. It does not display stored passwords.

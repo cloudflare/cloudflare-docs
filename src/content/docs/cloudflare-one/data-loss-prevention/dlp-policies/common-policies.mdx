@@ -14,13 +14,16 @@ tags:
   - Logging
 ---
 
-import { GlossaryTooltip, Render } from "~/components";
+import { GlossaryTooltip, Render, Steps, TabItem, Tabs } from "~/components";
 
 The following DLP policies are commonly used to secure sensitive data in uploaded and downloaded files. They are built as [Gateway HTTP policies](/cloudflare-one/traffic-controls/http-policies/) using the [DLP Profile](/cloudflare-one/traffic-controls/http-policies/#dlp-profile) selector.
 
 Before using these policies, complete the [prerequisites for scanning HTTP traffic](/cloudflare-one/data-loss-prevention/dlp-policies/#prerequisites).
 
 ## Log uploads/downloads
+
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
 
 When you want to monitor where sensitive data is going before enforcing blocks, use the **Allow** action. In a Gateway HTTP policy, all matches — including Allow — are recorded in your [HTTP request logs](/cloudflare-one/data-loss-prevention/dlp-policies/#4-view-dlp-logs). This gives you visibility into sensitive data transfers without disrupting users.
 
@@ -31,13 +34,35 @@ The following example logs any upload or download that matches your enabled [Fin
 | DLP Profile        | in       | _Financial Information_ | And   | Allow  |
 | Content Categories | in       | _File Sharing_          |       |        |
 
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Use `cf zero-trust gateway rules create` to create a Gateway rule. The exact DLP Profile and Content Categories selector expression for this example still needs live verification; do not copy an untested expression into a production account. See [Gateway HTTP policy commands](/cloudflare-one/data-loss-prevention/cli-commands/#gateway-http-policies).
+
+</TabItem>
+</Tabs>
+
 ## Block file types
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
 <Render file="gateway/policies/block-file-types" product="cloudflare-one" />
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Use `cf zero-trust gateway rules create` to create a Gateway rule. Confirm the file-type selector syntax and DLP Profile condition with the Gateway rule command help and test in a non-production account before using the rule. See [Gateway HTTP policy commands](/cloudflare-one/data-loss-prevention/cli-commands/#gateway-http-policies).
+
+</TabItem>
+</Tabs>
 
 For more information on what file formats DLP can scan, refer to [Supported file types](/cloudflare-one/data-loss-prevention/#supported-file-types).
 
 ## Block uploads/downloads for specific users
+
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
 
 You can configure access on a per-user or group basis by adding [identity-based conditions](/cloudflare-one/traffic-controls/identity-selectors/) to your policies. These selectors match against user attributes from your configured identity provider.
 
@@ -49,10 +74,22 @@ The following example blocks only contractors from uploading/downloading Financi
 | Content Categories | in       | _File Sharing_          | And   |        |
 | User Group Names   | in       | _Contractors_           |       |        |
 
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Use `cf zero-trust gateway rules create` to create a Gateway rule. Verify the DLP profile, content-category, and identity selector expressions in a test account first. See [Gateway HTTP policy commands](/cloudflare-one/data-loss-prevention/cli-commands/#gateway-http-policies).
+
+</TabItem>
+</Tabs>
+
 ## Exclude Android applications
 
 Many Android applications (such as Google Drive) use <GlossaryTooltip term="certificate pinning" link="/ssl/reference/certificate-pinning/">certificate pinning</GlossaryTooltip>, which is incompatible with Gateway TLS decryption. These applications verify they are connecting directly to their own servers and will reject Gateway's inspection certificate. If needed, you can create a [Do Not Inspect policy](/cloudflare-one/traffic-controls/http-policies/#do-not-inspect) so that the app can continue to function on Android:
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
+<Steps>
 1. Set up an [OS version device posture check](/cloudflare-one/reusable-components/posture-checks/client-checks/os-version/) that checks for the Android operating system.
 
 2. Create the following HTTP policy in Gateway:
@@ -61,6 +98,15 @@ Many Android applications (such as Google Drive) use <GlossaryTooltip term="cert
    | ---------------------------- | -------- | -------------------- | ----- | -------------- |
    | Application                  | in       | _Google Drive_       | And   | Do Not Inspect |
    | Passed Device Posture Checks | in       | _OS Version Android_ |       |                |
+</Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Use `cf zero-trust gateway rules create` to manage Gateway rules. The DLP CLI command reference does not verify the expression syntax for this Do Not Inspect policy; confirm the posture-check and application selector expressions in a test account before applying the rule.
+
+</TabItem>
+</Tabs>
 
 Android users can now use the app, but the app traffic will bypass Gateway inspection entirely — including DLP scanning, HTTP logging, and antivirus scanning.
 
@@ -68,6 +114,10 @@ Android users can now use the app, but the app traffic will bypass Gateway inspe
 
 In your [DLP logs](/cloudflare-one/data-loss-prevention/dlp-policies/#4-view-dlp-logs), you may find that certain sites routinely trigger DLP detections that do not represent actual data loss (false positives). To exempt these sites from DLP scanning:
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
+<Steps>
 1. [Create a list](/cloudflare-one/reusable-components/lists/) of hostnames or URLs.
 
 2. Exclude the list from your DLP policy using the `not in list` operator, which references the list you created in step 1:
@@ -77,3 +127,12 @@ In your [DLP logs](/cloudflare-one/data-loss-prevention/dlp-policies/#4-view-dlp
    | DLP Profile | in          | _Financial Information_ | And   | Block  |
    | Application | in          | _Google Drive_          | And   |        |
    | Domain      | not in list | _Do not DLP - SSN_      |       |        |
+</Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Use `cf zero-trust gateway rules create` to manage Gateway rules. Confirm the list and DLP selector expressions using CLI help and a test account before deploying this policy. See [Gateway HTTP policy commands](/cloudflare-one/data-loss-prevention/cli-commands/#gateway-http-policies).
+
+</TabItem>
+</Tabs>

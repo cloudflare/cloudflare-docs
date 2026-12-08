@@ -4,7 +4,24 @@
 
 import { WranglerConfig } from "~/components";
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "hyperdrive-example",
+		entrypoint,
+		// Dates on or after 2026-08-04 enable nodejs_compat by default
+		compatibilityDate: "$today",
+		env: {
+			HYPERDRIVE: bindings.hyperdrive({
+				id: "<YOUR_HYPERDRIVE_ID>",
+			}),
+		},
+	},
+});`}
+>
 
 ```jsonc
 {
@@ -16,7 +33,7 @@ import { WranglerConfig } from "~/components";
 	"hyperdrive": [
 		{
 			"binding": "HYPERDRIVE",
-			"id": "<your-hyperdrive-id-here>"
+			"id": "<YOUR_HYPERDRIVE_ID>"
 		}
 	]
 }

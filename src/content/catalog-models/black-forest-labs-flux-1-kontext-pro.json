@@ -1,9 +1,10 @@
 {
 	"model_id": "black-forest-labs/flux-1-kontext-pro",
-	"provider_id": "black-forest-labs",
 	"name": "FLUX.1 Kontext [pro]",
 	"description": "FLUX.1 Kontext [pro] creates and edits images from text prompts with strong character and style consistency.",
 	"task": "Text-to-Image",
+	"author": "black-forest-labs",
+	"modality": "text-to-image",
 	"tags": [
 		"Image Generation",
 		"Image Editing",
@@ -96,6 +97,7 @@
 		"Pricing": "$0.04 per image"
 	},
 	"request_formats": null,
+	"provider_id": "black-forest-labs",
 	"providers": null,
 	"provider_details": [
 		{
@@ -105,7 +107,32 @@
 			}
 		}
 	],
+	"model_providers": [
+		{
+			"provider": "black-forest-labs",
+			"pricing": {
+				"output_image_count": 0.04
+			},
+			"rates": [
+				{
+					"key": null,
+					"label": null,
+					"description": null,
+					"rates": [
+						{
+							"key": "output_image_count",
+							"label": "Per image",
+							"unit": null,
+							"value": 0.04
+						}
+					]
+				}
+			],
+			"byok_only": false
+		}
+	],
 	"banner": null,
+	"pinned": false,
 	"created_at": "2026-08-19 20:42:08",
 	"schema": {
 		"input": {

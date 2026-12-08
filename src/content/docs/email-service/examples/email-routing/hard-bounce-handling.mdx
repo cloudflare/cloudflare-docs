@@ -19,8 +19,9 @@ Hard bounces occur when an email cannot be delivered due to permanent reasons:
 
 - Invalid email address: The email address does not exist
 - Domain does not exist: The domain name is invalid or expired
-- Mailbox full: The recipient's mailbox has exceeded storage limits
 - Email blocked: The recipient's server permanently rejects emails
+
+Temporary delivery failures (soft bounces) — such as a full mailbox (`452 4.2.2`), a temporarily unavailable server, or rate limiting — should be retried rather than permanently suppressed. Refer to [Email deliverability](/email-service/concepts/deliverability/#bounces) and [Suppressions](/email-service/concepts/suppressions/#soft-bounces) for details.
 
 ## Configure bindings
 

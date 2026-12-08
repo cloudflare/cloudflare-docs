@@ -30,6 +30,7 @@ Configure your Wrangler file with the email binding:
 ```jsonc
 {
 	"name": "email-sending-worker",
+	"main": "src/index.js",
 	"compatibility_date": "$today",
 	"send_email": [{ "name": "EMAIL" }],
 }
@@ -50,6 +51,7 @@ Set `remote: true` on the email binding in your Wrangler configuration:
 ```jsonc
 {
 	"name": "email-sending-worker",
+	"main": "src/index.js",
 	"compatibility_date": "$today",
 	"send_email": [
 		{
@@ -74,7 +76,9 @@ When running `wrangler dev` without remote bindings, the email binding is simula
 
 ## Basic sending worker
 
-```javascript
+Save the following Worker code to `src/index.js`:
+
+```javascript title="src/index.js"
 export default {
 	async fetch(request, env, ctx) {
 		if (request.method !== "POST") {

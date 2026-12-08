@@ -8,7 +8,12 @@ products:
   - r2
 ---
 
-import { WranglerConfig, DashButton } from "~/components";
+import {
+	CliVariant,
+	CliVariants,
+	DashButton,
+	WranglerConfig,
+} from "~/components";
 
 Learn how the location of data stored in R2 is determined and about the different available inputs that control the physical location where objects in your buckets are stored.
 
@@ -33,6 +38,29 @@ You can choose to automatically create your bucket in the closest available regi
 3. Enter a name for the bucket.
 4. Under **Location**, leave _None_ selected for automatic selection or choose a region from the list.
 5. Select **Create bucket** to complete the bucket creation process.
+
+### Set hints via CLI
+
+<CliVariants>
+<CliVariant cli="wrangler">
+
+Pass `--location` to [`wrangler r2 bucket create`](/workers/wrangler/commands/r2/#r2-bucket-create):
+
+```sh
+npx wrangler r2 bucket create <YOUR_BUCKET_NAME> --location wnam
+```
+
+</CliVariant>
+<CliVariant cli="cf">
+
+Pass `--location-hint` to [`cf r2 buckets create`](/r2/reference/cli-commands/#cf-r2-buckets-create):
+
+```sh
+cf r2 buckets create --name <YOUR_BUCKET_NAME> --location-hint wnam
+```
+
+</CliVariant>
+</CliVariants>
 
 ### Set hints via the S3 API
 
@@ -84,11 +112,51 @@ Use Jurisdictional Restrictions when you need to ensure data is stored and proce
 4. Under **Location**, select **Specify jurisdiction** and choose a jurisdiction from the list.
 5. Select **Create bucket** to complete the bucket creation process.
 
-### Using jurisdictions from Workers
+### Set jurisdiction via CLI
 
-To access R2 buckets that belong to a jurisdiction from [Workers](/workers/), you will need to specify the jurisdiction as well as the bucket name as part of your [bindings](/r2/api/workers/workers-api-usage/#3-bind-your-bucket-to-a-worker) in your [Wrangler configuration file](/workers/wrangler/configuration/):
+<CliVariants>
+<CliVariant cli="wrangler">
 
-<WranglerConfig>
+Pass `--jurisdiction` to [`wrangler r2 bucket create`](/workers/wrangler/commands/r2/#r2-bucket-create):
+
+```sh
+npx wrangler r2 bucket create <YOUR_BUCKET_NAME> --jurisdiction eu
+```
+
+</CliVariant>
+<CliVariant cli="cf">
+
+Pass `--cf-r2-jurisdiction` to [`cf r2 buckets create`](/r2/reference/cli-commands/#cf-r2-buckets-create):
+
+```sh
+cf r2 buckets create --name <YOUR_BUCKET_NAME> --cf-r2-jurisdiction eu
+```
+
+</CliVariant>
+</CliVariants>
+
+### Use jurisdictions from Workers
+
+To access R2 buckets that belong to a jurisdiction from [Workers](/workers/), specify the jurisdiction as well as the bucket name in your [binding](/r2/api/workers/workers-api-usage/#3-bind-your-bucket-to-a-worker) configuration:
+
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "my-worker",
+		entrypoint,
+		compatibilityDate: "$today",
+		env: {
+			MY_BUCKET: bindings.r2({
+				name: "<YOUR_BUCKET_NAME>",
+				jurisdiction: "<JURISDICTION>",
+			}),
+		},
+	},
+});`}
+>
 
 ```jsonc
 {

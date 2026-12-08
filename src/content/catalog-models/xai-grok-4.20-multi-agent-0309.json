@@ -1,9 +1,10 @@
 {
 	"model_id": "xai/grok-4.20-multi-agent-0309",
-	"provider_id": "xai",
 	"name": "Grok 4.20 Multi-Agent",
 	"description": "xAI's Grok 4.20 multi-agent model with a 2M-token context window. Multiple agents collaborate in parallel to perform deep research tasks, with function calling, structured outputs, and reasoning capabilities.",
 	"task": "Text Generation",
+	"author": "xai",
+	"modality": "text-generation",
 	"tags": [
 		"LLM",
 		"Agentic",
@@ -671,12 +672,12 @@
 	"metadata": {
 		"API": "Responses",
 		"Architecture": "Transformer",
-		"Tool Use": "Yes",
-		"fedrampAvailable": "true"
+		"Tool Use": "Yes"
 	},
 	"request_formats": [
 		"responses"
 	],
+	"provider_id": "xai",
 	"providers": null,
 	"provider_details": [
 		{
@@ -688,7 +689,46 @@
 			}
 		}
 	],
+	"model_providers": [
+		{
+			"provider": "xai",
+			"pricing": {
+				"input_tokens": 2,
+				"output_tokens": 6,
+				"input_cached_tokens": 0.2
+			},
+			"rates": [
+				{
+					"key": null,
+					"label": null,
+					"description": null,
+					"rates": [
+						{
+							"key": "input_tokens",
+							"label": "Input",
+							"unit": "per_1m_tokens",
+							"value": 2
+						},
+						{
+							"key": "input_cached_tokens",
+							"label": "Cached input",
+							"unit": "per_1m_tokens",
+							"value": 0.2
+						},
+						{
+							"key": "output_tokens",
+							"label": "Output",
+							"unit": "per_1m_tokens",
+							"value": 6
+						}
+					]
+				}
+			],
+			"byok_only": false
+		}
+	],
 	"banner": null,
+	"pinned": false,
 	"created_at": "2026-05-22 17:54:02",
 	"schema": {
 		"input": {

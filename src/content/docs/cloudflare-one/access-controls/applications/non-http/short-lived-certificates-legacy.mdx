@@ -11,7 +11,7 @@ sidebar:
   label: Short-lived certificates (legacy)
 ---
 
-import { Render } from "~/components";
+import { Render, Steps, TabItem, Tabs } from "~/components";
 
 :::note
 Not recommended for new deployments. We recommend using [Access for Infrastructure](/cloudflare-one/networks/connectors/cloudflare-tunnel/use-cases/ssh/ssh-infrastructure-access/) to configure short-lived certificates for SSH.
@@ -40,6 +40,10 @@ Cloudflare Access will take the identity from a token and, using short-lived cer
 
 ## 3. Generate a short-lived certificate public key
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
+<Steps>
 1. In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Zero Trust** > **Access controls** > **Service credentials** > **SSH**.
 
 2. Select **Add a certificate**.
@@ -51,6 +55,31 @@ Cloudflare Access will take the identity from a token and, using short-lived cer
 5. Select the short-lived certificate for your application.
 
 6. Copy its **CA public key**. You can return to copy this public key at any time.
+</Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Access: Apps and Policies Write** permission.
+
+<Steps>
+1. Find the ID of the Access application that represents your SSH server:
+
+   ```sh
+   cf zero-trust access applications list --name "<APP_NAME>"
+   ```
+
+2. Generate the certificate with [`cf zero-trust access applications short-lived-certificates create`](/cloudflare-one/access-controls/cli-commands/#cf-zero-trust-access-applications-short-lived-certificates-create):
+
+   ```sh
+   cf zero-trust access applications short-lived-certificates create <APP_ID>
+   ```
+
+3. Copy the `public_key` value in the output. To get it again later, run `cf zero-trust access applications short-lived-certificates get <APP_ID>`.
+</Steps>
+
+</TabItem>
+</Tabs>
 
 ## 4. Save your public key
 
@@ -76,6 +105,12 @@ To save time, you can use the following cloudflared command to print the require
 
 ```sh
 cloudflared access ssh-config --hostname vm.example.com --short-lived-cert
+```
+
+If you use the [Cloudflare CLI (`cf`)](/cf/), [`cf access ssh-config`](/cloudflare-one/access-controls/cli-commands/#cf-access-ssh-config) runs the same `cloudflared` command and prints the same configuration:
+
+```sh
+cf access ssh-config --hostname vm.example.com --short-lived-cert
 ```
 
 If you prefer to configure manually, this is an example of the generated SSH config:

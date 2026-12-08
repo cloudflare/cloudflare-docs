@@ -3,6 +3,8 @@
 	"name": "Kling v2.6",
 	"description": "Kling v2.6 generates cinematic 5- or 10-second videos with synchronized audio from text prompts or a base64-encoded starting image. It supports 16:9, 9:16, and 1:1 aspect ratios, with optional negative prompts and standard or pro quality modes.",
 	"task": "Text-to-Video",
+	"author": "kwaivgi",
+	"modality": "text-to-video",
 	"tags": [
 		"Video Generation",
 		"Text-to-Video",
@@ -125,7 +127,8 @@
 						}
 					]
 				}
-			]
+			],
+			"byok_only": false
 		}
 	],
 	"banner": null,

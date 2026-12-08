@@ -9,18 +9,61 @@ sidebar:
 description: Learn how to use Cloudflare Workers AI to interact with KV storage, enabling persistent data handling with embedded function calling in a few lines of code.
 ---
 
+import {
+	CliVariant,
+	CliVariants,
+	TypeScriptExample,
+	WranglerConfig,
+} from "~/components";
+
 Interacting with persistent storage to retrieve or store information enables powerful use cases.
 
 In this example we show how embedded function calling can interact with other resources on the Cloudflare Developer Platform with a few lines of code.
+
 ## Prerequisites
 
 For this example to work, you need to provision a [KV](/kv/) namespace first. To do so, follow the [KV - Get started](/kv/get-started/) guide.
 
-Importantly, your Wrangler file must be updated to include the `KV` binding definition to your respective namespace.
+Update your Worker configuration file to include both the `AI` and `KV` bindings:
+
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "my-worker",
+		entrypoint,
+		compatibilityDate: "$today",
+		env: {
+			AI: bindings.ai({ dev: { remote: true } }),
+			KV: bindings.kv(),
+		},
+	},
+});`}
+>
+
+```jsonc
+{
+	"ai": {
+		"binding": "AI"
+	},
+	"kv_namespaces": [
+		{
+			"binding": "KV",
+			"id": "<NAMESPACE_ID>"
+		}
+	]
+}
+```
+
+</WranglerConfig>
 
 ## Worker code
 
-```ts title="Embedded function calling example with KV API"
+<TypeScriptExample filename="src/index.ts">
+
+```ts
 import { runWithTools } from "@cloudflare/ai-utils";
 
 type Env = {
@@ -79,10 +122,30 @@ export default {
 } satisfies ExportedHandler<Env>;
 ```
 
+</TypeScriptExample>
+
 ## Verify results
 
-To verify the results, run the following command
+To verify the results locally, run the following command:
+
+<CliVariants>
+<CliVariant cli="wrangler">
 
 ```sh
 npx wrangler kv key get banana --binding KV --local
 ```
+
+</CliVariant>
+<CliVariant cli="cf">
+
+List your local namespaces to find the namespace ID, then read the key from local development state:
+
+```sh
+cf kv namespaces list --local
+cf kv keys get banana --namespace-id <NAMESPACE_ID> --text --local
+```
+
+`cf` operates on remote Cloudflare resources by default, so pass `--local` to read from your local development state and `--text` to decode the value as UTF-8 text.
+
+</CliVariant>
+</CliVariants>

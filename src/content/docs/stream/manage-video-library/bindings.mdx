@@ -7,7 +7,14 @@ sidebar:
   order: 1
 ---
 
-import { WranglerConfig, TypeScriptExample, Type, MetaInfo } from "~/components";
+import {
+	CliVariant,
+	CliVariants,
+	MetaInfo,
+	Type,
+	TypeScriptExample,
+	WranglerConfig,
+} from "~/components";
 
 A [binding](/workers/runtime-apis/bindings/) connects your [Worker](/workers/) to external resources on the Developer Platform, like [Stream](/stream/), [R2 buckets](/r2/buckets/), or [KV namespaces](/kv/concepts/kv-namespaces/).
 
@@ -23,9 +30,34 @@ For example, when you use Stream within Workers, you can:
 
 The Stream binding is enabled on a per-Worker basis.
 
+<CliVariants>
+<CliVariant cli="wrangler">
+
 To bind Stream to your Worker, add the following to the end of your Wrangler configuration file:
 
-<WranglerConfig>
+</CliVariant>
+<CliVariant cli="cf">
+
+To bind Stream to your Worker, add `bindings.stream()` to `worker.env` in [`cloudflare.config.ts`](/cf/projects/cloudflare-config/):
+
+</CliVariant>
+</CliVariants>
+
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "my-worker",
+		compatibilityDate: "$today",
+		entrypoint,
+		env: {
+			STREAM: bindings.stream(), // available in your Worker on env.STREAM
+		},
+	},
+});`}
+>
 
 ```json
 {
@@ -37,7 +69,18 @@ To bind Stream to your Worker, add the following to the end of your Wrangler con
 
 </WranglerConfig>
 
+<CliVariants>
+<CliVariant cli="wrangler">
+
 For more detailed information on configuring your Worker, refer to the [Wrangler Configuration documentation](/workers/wrangler/configuration/).
+
+</CliVariant>
+<CliVariant cli="cf">
+
+For more information on configuring your Worker, refer to the [`cloudflare.config.ts` documentation](/cf/projects/cloudflare-config/).
+
+</CliVariant>
+</CliVariants>
 
 ## Methods
 
@@ -65,7 +108,7 @@ Throws: `BadRequestError`, `QuotaReachedError`, `MaxFileSizeError`, `RateLimited
 
 Create a basic direct upload URL for client-side uploads without an API key. Returns `Promise<`[`StreamDirectUpload`](#streamdirectupload)`>` with `uploadURL` and `id`.
 
-_This method does not currently support files over 200MB._ For larger direct uploads, refer to the [API request for provisioning a TUS endpoint](http://localhost:1111/stream/uploading-videos/direct-creator-uploads/#direct-creator-uploads-with-tus-protocol)._
+_This method does not currently support files over 200MB._ For larger direct uploads, refer to the [API request for provisioning a TUS endpoint](/stream/uploading-videos/direct-creator-uploads/#direct-creator-uploads-with-tus-protocol).
 
 - `params` (required): A [`StreamDirectUploadCreateParams`](#streamdirectuploadcreateparams) object with the following properties:
   - `maxDurationSeconds` (required): Maximum duration of the uploaded video in seconds.
@@ -77,6 +120,19 @@ _This method does not currently support files over 200MB._ For larger direct upl
   - `thumbnailTimestampPct` (optional): Thumbnail timestamp as a percentage (0.0 to 1.0).
   - `scheduledDeletion` (optional): ISO 8601 timestamp for scheduled deletion.
   - `watermark` (optional): ID of a watermark profile to apply.
+
+#### `clip(videoId, params)`
+
+Create a new video from a time range of an existing video. Returns `Promise<`[`StreamVideo`](#streamvideo)`>`. The new video's `clippedFromId` is set to `videoId`.
+
+- `videoId` (required): The ID of the source video.
+- `params` (required): A [`StreamClipParams`](#streamclipparams) object with the following properties:
+  - `startTimeSeconds` (required): Where the clip starts in the source video, in whole seconds.
+  - `endTimeSeconds` (required): Where the clip ends in the source video, in whole seconds. Must be greater than `startTimeSeconds` and no later than the end of the source video.
+
+To clip a live stream recording, use [live instant clipping](/stream/stream-live/live-instant-clipping/) instead.
+
+Throws: `NotFoundError` if the source video is not found. `BadRequestError` if the time range is invalid, extends past the end of the source video, or the source video is a live stream recording. Also `QuotaReachedError`, `RateLimitedError`, `InternalError`.
 
 #### `videos.list(params?)`
 
@@ -114,9 +170,19 @@ Update video metadata. Returns `Promise<`[`StreamVideo`](#streamvideo)`>`.
 
 Delete a video and its copies. Returns `Promise<void>`.
 
-#### `generateToken()`
+#### `generateToken(options?)`
 
-Create a signed URL token for a video. Returns `Promise<string>`.
+Create a [signed URL token](/stream/viewing-videos/securing-your-stream/) for a video. Returns `Promise<string>`.
+
+- `options` (optional): A [`StreamSignedTokenOptions`](#streamsignedtokenoptions) object with the following properties:
+  - `signingKey`: A [`StreamSigningKey`](#streamsigningkey) (`{ id, pem }`) to sign the token with. If you omit it, Stream signs the token with a key it manages for the account.
+  - `expiresAt`: When the token expires, as a `Date` or a Unix timestamp in seconds. Must be in the future and no more than 24 hours from now. Defaults to one hour from now.
+  - `notBefore`: When the token becomes valid, as a `Date` or a Unix timestamp in seconds. Must be earlier than `expiresAt`. Defaults to one hour ago.
+  - `downloadable`: Whether the token also grants access to the video's MP4 downloads. Defaults to `false`.
+  - `accessRules`: An array of [`StreamAccessRule`](#streamaccessrule) objects that allow or block viewers by IP address or country. Stream checks the rules in order and applies the first one that matches.
+  - `flags`: A [`StreamSignedTokenFlags`](#streamsignedtokenflags) object. Set `original: true` to serve the original video without transformations.
+
+Throws: `NotFoundError` if the video is not found. `BadRequestError` if the options are invalid, for example if `expiresAt` is in the past or more than 24 hours away, `notBefore` is not before `expiresAt`, or the signing key is not found or does not belong to the account. `InternalError` if the token cannot be signed.
 
 #### `downloads`
 
@@ -133,6 +199,7 @@ Namespace for caption operations on a video.
 - `upload(language, input)`: Upload a caption file for a BCP 47 language tag. `input` is a `ReadableStream`. Returns `Promise<`[`StreamCaption`](#streamcaption)`>`.
 - `generate(language)`: Generate captions via AI for a BCP 47 language tag. Returns `Promise<`[`StreamCaption`](#streamcaption)`>`.
 - `list(language?)`: List captions, optionally filtered by language. Returns `Promise<`[`StreamCaption`](#streamcaption)`[]>`.
+- `get(language)`: Get the WebVTT file for a caption track. Returns `Promise<ReadableStream>`. Throws `NotFoundError` if the video has no caption for this language or a generated caption has not finished, and `BadRequestError` if `language` is not a valid BCP 47 tag.
 - `delete(language)`: Delete captions for a language. Returns `Promise<void>`.
 
 ### Watermark methods
@@ -288,6 +355,48 @@ export default {
 
 </TypeScriptExample>
 
+### Generate a restricted signed URL token
+
+This token expires in 30 minutes, also grants access to MP4 downloads, and blocks viewers outside the United States.
+
+<TypeScriptExample>
+
+```ts
+export default {
+	async fetch(request, env) {
+		const token = await env.STREAM.video("VIDEO_ID").generateToken({
+			expiresAt: new Date(Date.now() + 30 * 60 * 1000),
+			downloadable: true,
+			accessRules: [
+				{ type: "ip.geoip.country", action: "allow", country: ["US"] },
+				{ type: "any", action: "block" },
+			],
+		});
+		return Response.json({ token });
+	},
+};
+```
+
+</TypeScriptExample>
+
+### Clip a video
+
+<TypeScriptExample>
+
+```ts
+export default {
+	async fetch(request, env) {
+		const clip = await env.STREAM.clip("VIDEO_ID", {
+			startTimeSeconds: 10,
+			endTimeSeconds: 40,
+		});
+		return Response.json(clip);
+	},
+};
+```
+
+</TypeScriptExample>
+
 ### Upload captions
 
 <TypeScriptExample>
@@ -333,6 +442,23 @@ export default {
 		const captions = await video.captions.list();
 		await video.captions.delete("en");
 		return Response.json(captions);
+	},
+};
+```
+
+</TypeScriptExample>
+
+### Serve a caption file
+
+<TypeScriptExample>
+
+```ts
+export default {
+	async fetch(request, env) {
+		const vtt = await env.STREAM.video("VIDEO_ID").captions.get("en");
+		return new Response(vtt, {
+			headers: { "Content-Type": "text/vtt" },
+		});
 	},
 };
 ```
@@ -607,6 +733,72 @@ Represents a caption or subtitle track for a video.
 - `status` <Type text="'ready' | 'inprogress' | 'error'" /> <MetaInfo text="optional" />
 
   - The status of a generated caption.
+
+### StreamClipParams
+
+The time range to clip from a source video.
+
+- `startTimeSeconds` <Type text="number" />
+
+  - Where the clip starts in the source video, in whole seconds.
+
+- `endTimeSeconds` <Type text="number" />
+
+  - Where the clip ends in the source video, in whole seconds. Must be greater than `startTimeSeconds` and no later than the end of the source video.
+
+### StreamSignedTokenOptions
+
+Options for a signed URL token.
+
+- `signingKey` <Type text="StreamSigningKey" /> <MetaInfo text="optional" />
+
+  - The signing key to sign the token with. If you omit it, Stream signs the token with a key it manages for the account. Refer to [StreamSigningKey](#streamsigningkey).
+
+- `expiresAt` <Type text="Date | number" /> <MetaInfo text="optional" />
+
+  - When the token expires, as a `Date` or a Unix timestamp in seconds. Must be in the future and no more than 24 hours from now. Defaults to one hour from now.
+
+- `notBefore` <Type text="Date | number" /> <MetaInfo text="optional" />
+
+  - When the token becomes valid, as a `Date` or a Unix timestamp in seconds. Must be earlier than `expiresAt`. Defaults to one hour ago.
+
+- `downloadable` <Type text="boolean" /> <MetaInfo text="optional" />
+
+  - Whether the token also grants access to the video's MP4 downloads. Defaults to `false`.
+
+- `accessRules` <Type text="StreamAccessRule[]" /> <MetaInfo text="optional" />
+
+  - Rules that allow or block viewers by IP address or country. Stream checks the rules in order and applies the first one that matches. Refer to [StreamAccessRule](#streamaccessrule).
+
+- `flags` <Type text="StreamSignedTokenFlags" /> <MetaInfo text="optional" />
+
+  - Additional flags for the token. Refer to [StreamSignedTokenFlags](#streamsignedtokenflags).
+
+### StreamSigningKey
+
+A [signing key](/stream/viewing-videos/securing-your-stream/#option-3-using-a-signing-key-to-create-signed-tokens) to sign a token with.
+
+- `id` <Type text="string" />
+
+  - The ID of the signing key.
+
+- `pem` <Type text="string" />
+
+  - The base64-encoded private key, in PEM format.
+
+### StreamSignedTokenFlags
+
+- `original` <Type text="boolean" /> <MetaInfo text="optional" />
+
+  - Whether the token serves the original video without transformations. Defaults to `false`.
+
+### StreamAccessRule
+
+A rule that allows or blocks viewers. Every rule has an `action` of `allow` or `block`, and one of the following `type` values:
+
+- `any`: Matches every request. Use it as the last rule to set a default action.
+- `ip.src`: Matches requests from the IPv4 or IPv6 addresses or CIDR ranges in `ip` <Type text="string[]" />.
+- `ip.geoip.country`: Matches requests from the two-letter ISO 3166-1 alpha-2 country codes in `country` <Type text="string[]" />.
 
 ### StreamDownloadGetResponse
 
@@ -886,6 +1078,33 @@ Parameters for creating a watermark profile.
 - `position` <Type text="StreamWatermarkPosition" /> <MetaInfo text="optional" />
 
   - The location of the image. Refer to [StreamWatermarkPosition](#streamwatermarkposition).
+
+## Local development
+
+During local development with [`wrangler dev`](/workers/wrangler/commands/general/#dev), the [Cloudflare Vite plugin](/workers/vite-plugin/), or the [Vitest integration](/workers/testing/vitest-integration/), the Stream binding uses a local simulation by default. Videos, captions, downloads, and watermark profiles are stored on disk with your other [local data](/workers/local-development/local-data/), and the binding validates inputs and throws the same errors as production.
+
+The local simulation has the following limitations:
+
+- `createDirectUpload()` is not supported and throws a `BadRequestError`.
+- Videos are not transcoded. The `preview` URL serves the uploaded file from your local server, and `hlsPlaybackUrl`, `dashPlaybackUrl`, and `thumbnail` are placeholder URLs.
+- `clip()` cannot trim video, so the clip stores a copy of the full source file. Uploaded videos have no duration locally, so `endTimeSeconds` is only checked against the end of the source when the source is itself a clip.
+- `captions.generate()` creates a placeholder WebVTT file instead of a transcript.
+- `generateToken()` returns tokens with the same header and claims as production tokens, but they are not cryptographically signed. Do not use them outside local development.
+
+To use your real Stream account instead, set `remote: true` on the binding to use a [remote binding](/workers/local-development/#remote-bindings):
+
+<WranglerConfig>
+
+```json
+{
+	"stream": {
+		"binding": "STREAM",
+		"remote": true
+	}
+}
+```
+
+</WranglerConfig>
 
 ## Error handling
 

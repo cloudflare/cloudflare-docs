@@ -1,9 +1,10 @@
 {
 	"model_id": "bytedance/seedream-4.5",
-	"provider_id": "bytedance",
 	"name": "Seedream 4.5",
 	"description": "Seedream 4.5 builds on 4.0 with multi-reference image support, batch generation, and sequential image generation.",
 	"task": "Text-to-Image",
+	"author": "bytedance",
+	"modality": "text-to-image",
 	"tags": [
 		"Image Generation",
 		"Multi-Reference",
@@ -220,6 +221,7 @@
 		"Sequential Generation": "Yes"
 	},
 	"request_formats": null,
+	"provider_id": "bytedance",
 	"providers": null,
 	"provider_details": [
 		{
@@ -229,7 +231,32 @@
 			}
 		}
 	],
+	"model_providers": [
+		{
+			"provider": "bytedance",
+			"pricing": {
+				"output_image_count": 0.04
+			},
+			"rates": [
+				{
+					"key": null,
+					"label": null,
+					"description": null,
+					"rates": [
+						{
+							"key": "output_image_count",
+							"label": "Per image",
+							"unit": null,
+							"value": 0.04
+						}
+					]
+				}
+			],
+			"byok_only": false
+		}
+	],
 	"banner": null,
+	"pinned": false,
 	"created_at": "2026-05-22 17:53:06",
 	"schema": {
 		"input": {

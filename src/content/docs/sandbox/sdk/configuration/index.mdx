@@ -15,17 +15,17 @@ import { LinkTitleCard, CardGrid, Render } from "~/components";
 
 <Render file="sdk-0x-note" product="sandbox" params={{ href: "/sandbox/", title: "Sandboxes" }} />
 
-Configure your Sandbox SDK deployment with Wrangler, customize container images, and manage environment variables.
+Configure your Sandbox SDK deployment with `cloudflare.config.ts` or Wrangler, customize container images, and manage environment variables.
 
 <CardGrid>
 
 <LinkTitleCard
-	title="Wrangler configuration"
+	title="Worker configuration"
 	href="/sandbox/sdk/configuration/wrangler/"
 	icon="puzzle"
 >
-	Configure Durable Objects bindings, container images, and Worker settings in
-	wrangler.jsonc.
+	Configure Durable Objects exports, bindings, container images, and Worker
+	settings in cloudflare.config.ts or wrangler.jsonc.
 </LinkTitleCard>
 
 <LinkTitleCard
