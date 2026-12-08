@@ -150,9 +150,63 @@ To export only D1 table data:
 npx wrangler d1 export <database_name> --remote --table=<table_name> --output=./data.sql --no-schema
 ```
 
+### Export specific tables with an allowlist
+
+Pass `--table` multiple times to export an explicit allowlist of tables (this corresponds to `dump_options.tables` on the [D1 export API](/api/resources/d1/subresources/database/methods/export/)).
+
+When seeding a [local development](/d1/best-practices/local-development/) database, select only the tables you need. Omit tables that contain sensitive production data, such as sessions, API tokens, or personally identifiable information (PII). To export standard tables from a database that also uses virtual tables, omit both the virtual tables and their shadow tables.
+
+The export does not automatically include foreign key dependencies, indexes, triggers, or views. If a selected table references a table you omit, make sure the target database already contains the referenced table and rows. Recreate any omitted indexes, triggers, or views your application needs.
+
+For example, if `posts` references `categories`, export both tables to restore them into an empty database:
+
+```sh
+npx wrangler d1 export <DATABASE_NAME> --remote --output=dev-seed.sql --table=posts --table=categories
+```
+
+You can then import the exported file into your local development database:
+
+```sh
+npx wrangler d1 execute <DATABASE_NAME> --local --file=dev-seed.sql
+```
+
+:::note[Export scoping limitations]
+
+`wrangler d1 export` supports explicit table allowlists (`--table`), `--no-schema`, and `--no-data`. It does not support `--exclude-table` or row-level filters such as a `WHERE` clause. When you export data, the export includes every row in each selected table.
+
+To build an allowlist in a script, run [`PRAGMA table_list`](/d1/sql-api/sql-statements/#pragma-table_list). Keep only tables you created in the `main` schema with `type = 'table'`, then filter out any tables you want to exclude. Unlike `sqlite_schema`, `PRAGMA table_list` identifies virtual and shadow tables separately. Pass the remaining names as repeated `--table` flags. If no names remain, stop without running the export: omitting `--table` exports all tables.
+
+:::
+
+### Export a D1 database with virtual tables
+
+Standard D1 exports use the default `d1` compatibility mode and do not support virtual tables, such as full-text search tables created with the SQLite [FTS5 module](https://www.sqlite.org/fts5.html) or spatial index tables created with the `R*Tree` module.
+
+The following table compares the two `compatibility` modes supported by `wrangler d1 export` and the [D1 export API](/api/resources/d1/subresources/database/methods/export/):
+
+| Compatibility mode | Intended target | Virtual tables | Importable into D1 |
+| --- | --- | --- | --- |
+| `d1` (default) | D1 (remote or `--local`) | Not supported | Yes, if the target has any required tables and rows the export omits |
+| `sqlite3_cli_only` | Local `sqlite3` CLI | Supported (for example, FTS5 and `R*Tree`) | No |
+
+To include virtual tables in a dump for the `sqlite3` CLI, pass `--remote` and `--compatibility=sqlite3_cli_only` to `wrangler d1 export`. You can also set `dump_options.compatibility` to `sqlite3_cli_only` on the [D1 export API](/api/resources/d1/subresources/database/methods/export/). This mode includes both schema and data. You cannot combine it with `--no-schema` or `--no-data` in Wrangler.
+
+```sh
+npx wrangler d1 export <DATABASE_NAME> --remote --compatibility=sqlite3_cli_only --output=./sqlite-cli-dump.sql
+```
+
+To restore data into D1 (remote or `--local`) with `wrangler d1 execute --file`, keep the default `d1` compatibility mode and [export only standard tables](#export-specific-tables-with-an-allowlist). After importing, recreate virtual tables and repopulate them from data you still have. A standard export does not back up data you store only in a virtual table.
+
+:::caution[SQLite CLI exports cannot be imported into D1]
+
+A `sqlite3_cli_only` export matches the SQL output of `sqlite3 .dump`, including `BEGIN TRANSACTION` and `COMMIT`. For virtual tables, the dump uses `PRAGMA writable_schema` to write definitions directly to `sqlite_schema` and includes rows from the shadow tables. D1 does not allow direct writes to `sqlite_schema`. You cannot restore this format directly into D1 with `wrangler d1 execute --file`.
+
+:::
+
 ### Known limitations
 
-- Export is not supported for virtual tables, including databases with virtual tables. D1 supports virtual tables for full-text search using SQLite's [FTS5 module](https://www.sqlite.org/fts5.html). As a workaround, delete any virtual tables, export, and then recreate virtual tables.
+- Standard D1 exports (the default `d1` compatibility mode) do not support virtual tables, such as SQLite [FTS5](https://www.sqlite.org/fts5.html) or `R*Tree` tables. Use `--compatibility=sqlite3_cli_only` for a local `sqlite3` CLI dump (which cannot be imported back into D1), or pass repeated `--table` flags to export only standard tables. Refer to [Export a D1 database with virtual tables](#export-a-d1-database-with-virtual-tables).
+- `wrangler d1 export` supports explicit table allowlists (`--table`), `--no-schema`, and `--no-data`. It does not support `--exclude-table` flags or row-level filters.
 - A running export will block other database requests.
 - Any numeric value in a column is affected by JavaScript's 52-bit precision for numbers. If you store a very large number (in `int64`), then retrieve the same value, the returned value may be less precise than your original number.
 
