@@ -128,10 +128,10 @@ The factory runs inside the object's startup, before any session is used, and ag
 
 ## Options
 
-| Option     | Description                                                                                                                                                                                                        |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Option     | Description                                                                                                                                                                                                                                    |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `harness`  | Required. Receives `{ storage, context, instrument, onWake }` and returns Pi's `Harness`, usually from `Harness.open()`. Pass the options through `instrument`, which adds `onWake`. Passing `onWake` to `Harness.open()` yourself also works. |
-| `defaults` | What a new session starts with: `model`, a Pi AI `Model` such as `ai("@cf/...")`, `thinkingLevel`, and `maxTurns`, the most tool rounds one run takes. Change one session's model later with `session.setModel()`. |
+| `defaults` | What a new session starts with: `model`, a Pi AI `Model` such as `ai("@cf/...")`, `thinkingLevel`, and `maxTurns`, the most tool rounds one run takes. Change one session's model later with `session.setModel()`.                             |
 
 Without a model, a session's prompts end unanswered until you set one. A run that reaches `maxTurns` runs that round's tools, then ends unanswered with reason `turn_limit`. Like the other defaults, `maxTurns` applies to new sessions only. Changing it does not change sessions that already exist. Without it, a run takes as many tool rounds as the model asks for.
 
@@ -255,21 +255,21 @@ const all = await this.harness.sessions.list();
 // Each session's id, busy state, and parent, if it is a fork.
 ```
 
-| Method                      | Description                                                                                           |
-| --------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Method                      | Description                                                                                                                                                                             |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `submit(input, options)`    | Durably submit input with `operationId`, `whenBusy`, `whenIdle`, `onAbort`, `entry`, or `notify`. Returns a receipt.                                                                    |
 | `continue(options)`         | Start a run on the transcript as it is, without a new message. Only an idle session takes one. Takes `operationId` and `notify`.                                                        |
-| `prompt(input, options)`    | Submit and wait for the answer and the updated transcript.                                            |
-| `steer(input)`              | Submit with `whenBusy: "steer"`.                                                                      |
-| `wait(operationId, signal)` | Wait for an operation. Aborting `signal` stops the wait, not the work.                                |
+| `prompt(input, options)`    | Submit and wait for the answer and the updated transcript.                                                                                                                              |
+| `steer(input)`              | Submit with `whenBusy: "steer"`.                                                                                                                                                        |
+| `wait(operationId, signal)` | Wait for an operation. Aborting `signal` stops the wait, not the work.                                                                                                                  |
 | `abort(operationId)`        | Withdraw a queued operation, or abort the run it joined. With no id, abort everything in the session and withdraw its queued inputs, apart from those submitted with `onAbort: "keep"`. |
-| `pending()`                 | Operations Pi has not settled yet: `queued` or `running`.                                             |
+| `pending()`                 | Operations Pi has not settled yet: `queued` or `running`.                                                                                                                               |
 | `reset(handoff)`            | Start a new context, optionally from a handoff note. Inputs kept behind a failed run or an abort start a run in it.                                                                     |
 | `setModel(model)`           | Change this session's model to a Pi AI `Model`, such as `ai("@cf/deepseek-ai/deepseek-v4.1-flash-1017")`.                                                                               |
-| `messages()`                | The active transcript, as Pi's `EntryRecord` entries since the newest reset.                          |
-| `watch(window)`             | Pi's view of the session: the newest transcript entries and the session's live state.                 |
-| `entries(query, limit)`     | A page of the session's transcript, including entries before its resets.                              |
-| `busy()`                    | Whether the session is running.                                                                       |
+| `messages()`                | The active transcript, as Pi's `EntryRecord` entries since the newest reset.                                                                                                            |
+| `watch(window)`             | Pi's view of the session: the newest transcript entries and the session's live state.                                                                                                   |
+| `entries(query, limit)`     | A page of the session's transcript, including entries before its resets.                                                                                                                |
+| `busy()`                    | Whether the session is running.                                                                                                                                                         |
 
 `sessions.create()` makes a new top-level session with the harness defaults. `sessions.fork(id)` makes a session that sees another's history up to its newest entry. `sessions.list()` includes sessions that Pi's subagent tools created. `harness.signal()` delivers a signal to a parked tool call. Refer to [Tools that wait](#tools-that-wait).
 
