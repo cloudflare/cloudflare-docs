@@ -78,6 +78,8 @@ Local Explorer also supports the following Worker triggers:
 
 For [D1](/d1/) databases and [Durable Objects](/durable-objects/) that use the [SQLite storage API](/durable-objects/api/sqlite-storage-api/), Local Explorer includes a SQL Studio. This is the same experience available in the Cloudflare dashboard for deployed D1 databases. It provides both a visual table browser with inline editing and a SQL query editor where you can run arbitrary queries.
 
+To start with a fresh local D1 database without deleting data, refer to [Start with a fresh local database](/d1/best-practices/local-development/#start-with-a-fresh-local-database). To keep the same database ID, use SQL Studio to [reset the database with SQL](/d1/best-practices/local-development/#reset-a-single-database-with-sql-and-migrations).
+
 ## Test Cron Triggers
 
 Local Explorer can send one-off invocations to the [`scheduled()` handler](/workers/runtime-apis/handlers/scheduled/) for your Worker. It supports both configured Cron Triggers and ad hoc expressions.
