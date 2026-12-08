@@ -71,11 +71,23 @@ To disable the `workers.dev` route for a Worker:
 4. On `workers.dev` click "Disable".
 5. Confirm you want to disable.
 
-### Disabling `workers.dev` in the Wrangler configuration file
+### Disabling `workers.dev` in your configuration file {/* disabling-workersdev-in-the-wrangler-configuration-file */}
 
-To disable the `workers.dev` route for a Worker, include the following in your Worker's [Wrangler configuration file](/workers/wrangler/configuration/):
+To disable the `workers.dev` route for a Worker, set `workersDev: false` in [`cloudflare.config.ts`](/cf/projects/cloudflare-config/) or `workers_dev = false` in your [Wrangler configuration file](/workers/wrangler/configuration/):
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "my-worker",
+		entrypoint,
+		compatibilityDate: "$today",
+		workersDev: false,
+	},
+});`}
+>
 
 ```jsonc
 {
@@ -87,11 +99,11 @@ To disable the `workers.dev` route for a Worker, include the following in your W
 
 When you redeploy your Worker with this change, the `workers.dev` route will be disabled. Disabling your `workers.dev` route does not disable [Version URLs](/workers/versions-and-deployments/version-urls/), [Preview URLs](/workers/previews/), or Deployment URLs.
 
-If you do not specify `workers_dev = false` but add a [`routes` component](/workers/wrangler/configuration/#routes) to your [Wrangler configuration file](/workers/wrangler/configuration/), the value of `workers_dev` will be inferred as `false` on the next deploy.
+If you do not explicitly disable `workers.dev` but add routes or custom domains to your configuration file, `workers.dev` is inferred as disabled on the next deploy.
 
 :::caution
 
-If you disable your `workers.dev` route in the Cloudflare dashboard but do not update your Worker's Wrangler file with `workers_dev = false`, the `workers.dev` route will be re-enabled the next time you deploy your Worker with Wrangler.
+If you disable your `workers.dev` route in the Cloudflare dashboard but do not disable it in your Worker configuration file (`workersDev: false` in `cloudflare.config.ts` or `workers_dev = false` in Wrangler), the `workers.dev` route will be re-enabled the next time you deploy your Worker from the CLI.
 :::
 
 ## Limitations
