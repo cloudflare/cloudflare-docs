@@ -38,7 +38,7 @@ Use this setup for an MCP server you control that does not implement its own OAu
 
 - Create a [Zero Trust organization](/cloudflare-one/setup/#2-create-a-zero-trust-organization) and configure an [identity provider](/cloudflare-one/integrations/identity-providers/).
 - Deploy your MCP server to either:
-  - A Cloudflare Worker in the same account, with its [`workers.dev` route](/workers/configuration/routing/workers-dev/) turned on. Copy the deployed URL from **Workers & Pages**. For example, `https://my-mcp-server.my-workers-subdomain.workers.dev/mcp`, where `my-workers-subdomain` is your account's Workers subdomain.
+  - A Cloudflare Worker in the same account with its [`workers.dev` route](/workers/configuration/routing/workers-dev/) turned on.
   - A dedicated hostname in an active zone in the same account, with [Proxy status](/dns/proxy-status/) turned on. For example, `https://mcp.example.com/mcp`.
 - Ensure you can edit Access applications and policies and read the Workers or DNS configuration used to verify the endpoint.
 - Configure your origin to [validate Access tokens](/cloudflare-one/access-controls/applications/http-apps/authorization-cookie/validating-json/). For Workers, you can use the [Workers Access integration](/workers/configuration/cloudflare-access/#read-authenticated-user-identity-with-ctxaccess). If your server validates the JWT itself, you will configure its team domain and audience after the Access application is created.
@@ -60,7 +60,9 @@ Do not use this flow for third-party MCP servers that already provide OAuth. Fol
 
 2. Go to the **MCP servers** tab and select **Add MCP server**.
 3. Enter a name for the server.
-4. In **HTTP URL**, enter the full HTTPS URL, including the MCP path. For example, `https://mcp.example.com/mcp`.
+4. In **HTTP URL**, enter the full HTTPS URL, including the MCP path:
+   - For a `workers.dev` route, copy the deployed Worker URL from **Workers & Pages** and append the MCP path. For example, `https://my-mcp-server.my-workers-subdomain.workers.dev/mcp`. Do not use a preview URL.
+   - For a proxied hostname, enter the URL for that hostname, such as `https://mcp.example.com/mcp`.
 5. Under **OAuth credentials**, select **Automatic (recommended)**.
 6. Turn on **Protect this server with Managed OAuth**.
 7. Wait for the dashboard to confirm the endpoint is eligible. If verification fails, check the endpoint's account ownership, routing, and your Workers or DNS permissions.
@@ -72,7 +74,7 @@ Do not use this flow for third-party MCP servers that already provide OAuth. Fol
 10. Select **Save and connect server**.
 </Steps>
 
-The dashboard creates the MCP server and its dedicated Access application, then opens **Managed OAuth configuration**. It configures the application's destinations, Managed OAuth settings, and callback URLs. You do not need to create a separate Access application or manually add callback URLs for this flow.
+The dashboard creates the MCP server and its dedicated Access application, then opens **Managed OAuth configuration**. For a `workers.dev` URL, the application uses the Worker as its destination. For a proxied hostname, it uses the hostname. The dashboard also configures Managed OAuth and callback URLs. You do not need to create a separate Access application or manually add callback URLs.
 
 The server is not connected yet. Complete the origin configuration before you verify the connection.
 
