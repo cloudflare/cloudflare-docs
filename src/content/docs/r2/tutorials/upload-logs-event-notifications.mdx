@@ -249,10 +249,10 @@ npx wrangler r2 bucket notification create example-upload-bucket --event-type ob
 </CliVariant>
 <CliVariant cli="cf">
 
-Now that your consumer Worker is deployed, enable event notifications on `example-upload-bucket` using [`cf r2 buckets event-notifications update`](/r2/reference/cli-commands/#cf-r2-buckets-event-notifications-update) and the `<QUEUE_ID>` from [step 3](#3-create-a-queue):
+Now that your consumer Worker is deployed, enable event notifications on `example-upload-bucket` using [`cf r2 buckets event-notifications create`](/r2/reference/cli-commands/#cf-r2-buckets-event-notifications-create) and the `<QUEUE_ID>` from [step 3](#3-create-a-queue):
 
 ```sh
-cf r2 buckets event-notifications update <QUEUE_ID> \
+cf r2 buckets event-notifications create <QUEUE_ID> \
   --bucket-name example-upload-bucket \
   --rules '[{"actions":["PutObject","CopyObject","CompleteMultipartUpload"]}]'
 ```

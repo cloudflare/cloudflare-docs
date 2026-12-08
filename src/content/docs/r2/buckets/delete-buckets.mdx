@@ -73,7 +73,7 @@ npx wrangler r2 bucket lifecycle remove <BUCKET_NAME> --id <RULE_ID>
 </CliVariant>
 <CliVariant cli="cf">
 
-[`cf r2 buckets lifecycle update`](/r2/reference/cli-commands/#cf-r2-buckets-lifecycle-update) replaces the bucket's full lifecycle configuration. If the bucket has existing lifecycle rules you want to keep after emptying it, save them first:
+[`cf r2 buckets lifecycle replace`](/r2/reference/cli-commands/#cf-r2-buckets-lifecycle-replace) replaces the bucket's full lifecycle configuration. If the bucket has existing lifecycle rules you want to keep after emptying it, save them first:
 
 ```sh
 cf r2 buckets lifecycle get <BUCKET_NAME> > lifecycle.json
@@ -82,14 +82,14 @@ cf r2 buckets lifecycle get <BUCKET_NAME> > lifecycle.json
 Apply a lifecycle rule that expires all objects after 1 day:
 
 ```sh
-cf r2 buckets lifecycle update <BUCKET_NAME> \
+cf r2 buckets lifecycle replace <BUCKET_NAME> \
   --rules '[{"id":"expire-all","enabled":true,"conditions":{"prefix":""},"deleteObjectsTransition":{"condition":{"type":"Age","maxAge":86400}}}]'
 ```
 
-After the bucket is empty, clear the lifecycle rules (or restore your saved rules with `cf r2 buckets lifecycle update <BUCKET_NAME> --body @lifecycle.json`):
+After the bucket is empty, clear the lifecycle rules (or restore your saved rules with `cf r2 buckets lifecycle replace <BUCKET_NAME> --body @lifecycle.json`):
 
 ```sh
-cf r2 buckets lifecycle update <BUCKET_NAME> --rules '[]'
+cf r2 buckets lifecycle replace <BUCKET_NAME> --rules '[]'
 ```
 
 Alternatively, if the bucket has no [event notifications](/r2/buckets/event-notifications/) configured (the API rejects the request with HTTP `409` while event notifications exist), submit a background delete job with [`cf r2 buckets jobs create`](/r2/reference/cli-commands/#cf-r2-buckets-jobs-create) and poll its status with [`cf r2 buckets jobs get`](/r2/reference/cli-commands/#cf-r2-buckets-jobs-get):

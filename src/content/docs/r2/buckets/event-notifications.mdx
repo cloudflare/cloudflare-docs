@@ -72,10 +72,10 @@ npx wrangler r2 bucket notification create <BUCKET_NAME> --event-type <EVENT_TYP
    cf auth login
    ```
 
-2. Find your queue ID with `cf queues list`, then add [event notification rules](/r2/buckets/event-notifications/#event-notification-rules) with [`cf r2 buckets event-notifications update`](/r2/reference/cli-commands/#cf-r2-buckets-event-notifications-update). Specify trigger actions (such as `PutObject`, `CopyObject`, `CompleteMultipartUpload`, `DeleteObject`, or `LifecycleDeletion`) in `--rules`:
+2. Find your queue ID with `cf queues list`, then add [event notification rules](/r2/buckets/event-notifications/#event-notification-rules) with [`cf r2 buckets event-notifications create`](/r2/reference/cli-commands/#cf-r2-buckets-event-notifications-create). Specify trigger actions (such as `PutObject`, `CopyObject`, `CompleteMultipartUpload`, `DeleteObject`, or `LifecycleDeletion`) in `--rules`:
 
    ```sh
-   cf r2 buckets event-notifications update <QUEUE_ID> \
+   cf r2 buckets event-notifications create <QUEUE_ID> \
      --bucket-name <BUCKET_NAME> \
      --rules '[{"actions":["PutObject","CopyObject","CompleteMultipartUpload"]}]'
    ```
@@ -86,17 +86,17 @@ To filter by `prefix` or `suffix`, include those fields in each rule object (or 
 
 ```sh
 # Filter using prefix
-cf r2 buckets event-notifications update <QUEUE_ID> \
+cf r2 buckets event-notifications create <QUEUE_ID> \
   --bucket-name <BUCKET_NAME> \
   --rules '[{"actions":["PutObject","CopyObject","CompleteMultipartUpload"],"prefix":"<PREFIX_VALUE>"}]'
 
 # Filter using suffix
-cf r2 buckets event-notifications update <QUEUE_ID> \
+cf r2 buckets event-notifications create <QUEUE_ID> \
   --bucket-name <BUCKET_NAME> \
   --rules '[{"actions":["PutObject","CopyObject","CompleteMultipartUpload"],"suffix":"<SUFFIX_VALUE>"}]'
 
 # Filter using both prefix and suffix
-cf r2 buckets event-notifications update <QUEUE_ID> \
+cf r2 buckets event-notifications create <QUEUE_ID> \
   --bucket-name <BUCKET_NAME> \
   --rules '[{"actions":["PutObject","CopyObject","CompleteMultipartUpload"],"prefix":"<PREFIX_VALUE>","suffix":"<SUFFIX_VALUE>"}]'
 ```
