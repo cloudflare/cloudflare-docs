@@ -10,38 +10,54 @@ products:
 ---
 
 import {
+	CliVariant,
+	CliVariants,
 	Details,
-	LinkCard,
-	Render,
-	PackageManagers,
 	FileTree,
+	LinkCard,
+	PackageManagers,
+	Render,
 } from "~/components";
 
-Whether you are using Wrangler or the [Cloudflare Vite plugin](https://developers.cloudflare.com/workers/vite-plugin/), your workflow for **accessing** data during local development remains the same. However, you can only [populate local resources with data](/workers/local-development/local-data/#populating-local-resources-with-data) via the Wrangler CLI.
+Whether you are using the [Cloudflare CLI (`cf`)](/cf/), Wrangler, or the [Cloudflare Vite plugin](/workers/vite-plugin/), your workflow for **accessing** data during local development remains the same. To [populate local resources with data](/workers/local-development/local-data/#populating-local-resources-with-data), use `cf` or Wrangler CLI commands with the `--local` flag, or edit local bindings in [Local Explorer](/workers/local-development/local-explorer/).
 
 ### How it works
 
-When you run either `wrangler dev` or [`vite`](https://vite.dev/guide/cli#dev-server), [Miniflare](/workers/testing/miniflare/) automatically creates **local versions** of your resources (like [KV](/kv), [D1](/d1/), or [R2](/r2)). This means you **don’t** need to manually set up separate local instances for each service. However, newly created local resources **won’t** contain any data — you'll need to use Wrangler commands with the `--local` flag to populate them. Changes made to local resources won’t affect production data.
+When you run `cf dev`, `wrangler dev`, or [`vite`](https://vite.dev/guide/cli#dev-server), [Miniflare](/workers/testing/miniflare/) automatically creates **local versions** of your resources (like [KV](/kv), [D1](/d1/), or [R2](/r2)). This means you do not need to manually set up separate local instances for each service. However, newly created local resources do not contain any data — use `cf` or Wrangler commands with the `--local` flag to populate them. Changes made to local resources do not affect production data.
 
 ## Populating local resources with data
 
-When you first start developing, your local resources will be empty. You'll need to populate them with data using the Wrangler CLI.
+When you first start developing, your local resources will be empty. Populate them with data using the `cf` CLI or Wrangler CLI.
 
 ### KV namespaces
 
-:::caution[Syntax note]
-Since version 3.60.0, Wrangler supports the `kv ...` syntax. If you are using versions below 3.60.0, the command follows the `kv:...` syntax. Learn more in the [Wrangler commands for KV page](/kv/reference/kv-commands/).
-:::
+#### Add a single key-value pair
 
-#### [Add a single key-value pair](/workers/wrangler/commands/kv/#kv-key)
+<CliVariants>
+<CliVariant cli="wrangler">
 
 <PackageManagers
 	type="exec"
 	pkg="wrangler"
-	args="kv key put <KEY> <VALUE> --binding=<BINDING> --local "
+	args="kv key put <KEY> <VALUE> --binding=<BINDING> --local"
 />
 
-#### [Bulk upload](/workers/wrangler/commands/kv/#kv-bulk)
+For more options, refer to [`wrangler kv key`](/workers/wrangler/commands/kv/#kv-key).
+
+</CliVariant>
+<CliVariant cli="cf">
+
+```sh
+cf kv keys put <KEY> --namespace-id <NAMESPACE_ID> --body "<VALUE>" --local
+```
+
+</CliVariant>
+</CliVariants>
+
+#### Bulk upload
+
+<CliVariants>
+<CliVariant cli="wrangler">
 
 <PackageManagers
 	type="exec"
@@ -49,9 +65,24 @@ Since version 3.60.0, Wrangler supports the `kv ...` syntax. If you are using ve
 	args="kv bulk put <FILENAME.json> --binding=<BINDING> --local"
 />
 
+For more options, refer to [`wrangler kv bulk`](/workers/wrangler/commands/kv/#kv-bulk).
+
+</CliVariant>
+<CliVariant cli="cf">
+
+```sh
+cf kv keys bulk-put --namespace-id <NAMESPACE_ID> --body @<FILENAME.json> --local
+```
+
+</CliVariant>
+</CliVariants>
+
 ### R2 buckets
 
-#### [Upload a file](/workers/wrangler/commands/r2/#r2-object)
+#### Upload a file
+
+<CliVariants>
+<CliVariant cli="wrangler">
 
 <PackageManagers
 	type="exec"
@@ -61,9 +92,22 @@ Since version 3.60.0, Wrangler supports the `kv ...` syntax. If you are using ve
 
 You may also include [other metadata](/workers/wrangler/commands/r2/#r2-object-put).
 
+</CliVariant>
+<CliVariant cli="cf">
+
+```sh
+cf r2 objects put <KEY> --bucket-name <BUCKET> --file <PATH_TO_FILE> --local
+```
+
+</CliVariant>
+</CliVariants>
+
 ### D1 databases
 
-#### [Execute a SQL statement](/workers/wrangler/commands/d1/#d1-execute)
+#### Execute a SQL statement
+
+<CliVariants>
+<CliVariant cli="wrangler">
 
 <PackageManagers
 	type="exec"
@@ -71,7 +115,22 @@ You may also include [other metadata](/workers/wrangler/commands/r2/#r2-object-p
 	args='d1 execute <DATABASE_NAME> --command="<SQL_QUERY>" --local'
 />
 
-#### [Execute a SQL file](/workers/wrangler/commands/d1/#d1-execute)
+For more options, refer to [`wrangler d1 execute`](/workers/wrangler/commands/d1/#d1-execute).
+
+</CliVariant>
+<CliVariant cli="cf">
+
+```sh
+cf d1 raw <DATABASE_ID> --sql "<SQL_QUERY>" --local
+```
+
+</CliVariant>
+</CliVariants>
+
+#### Execute a SQL file
+
+<CliVariants>
+<CliVariant cli="wrangler">
 
 <PackageManagers
 	type="exec"
@@ -79,17 +138,22 @@ You may also include [other metadata](/workers/wrangler/commands/r2/#r2-object-p
 	args="d1 execute <DATABASE_NAME> --file=./schema.sql --local"
 />
 
+</CliVariant>
+<CliVariant cli="cf">
+
+```sh
+cf d1 raw <DATABASE_ID> --sql @./schema.sql --local
+```
+
+</CliVariant>
+</CliVariants>
+
 ### Flagship apps
 
-#### [Copy flags from a remote app](/flagship/configuration/#local-development)
-
-<PackageManagers
-	type="exec"
-	pkg="wrangler"
-	args="flagship flags pull <APP_ID>"
-/>
-
 #### [Create a flag in the local store](/flagship/reference/cli-commands/#local-flag-store)
+
+<CliVariants>
+<CliVariant cli="wrangler">
 
 <PackageManagers
 	type="exec"
@@ -97,7 +161,31 @@ You may also include [other metadata](/workers/wrangler/commands/r2/#r2-object-p
 	args="flagship flags create <APP_ID> new-checkout --local"
 />
 
-To manage the local store with the `cf` CLI instead, refer to [Flagship local development](/flagship/configuration/#manage-the-local-store).
+To copy flags from a remote app instead, run:
+
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="flagship flags pull <APP_ID>"
+/>
+
+</CliVariant>
+<CliVariant cli="cf">
+
+```sh
+cf flagship apps flags create <APP_ID> \
+	--key new-checkout \
+	--variations '{"on":true,"off":false}' \
+	--default-variation off \
+	--enabled true \
+	--rules '[]' \
+	--local
+```
+
+For the full list of Flagship commands that support `--local`, refer to [Local flag store](/flagship/reference/cli-commands/#local-flag-store).
+
+</CliVariant>
+</CliVariants>
 
 ### Durable Objects
 
@@ -105,15 +193,28 @@ For Durable Objects, unlike KV, D1, and R2, there are no CLI commands to populat
 
 ## Where local data gets stored
 
-By default, both Wrangler and the Vite plugin store local binding data in the same location: the `.wrangler/state` folder in your project directory. This folder stores data in subdirectories for all local bindings: KV namespaces, R2 buckets, D1 databases, Durable Objects, etc.
+- **`cf` and Cloudflare Vite plugin 2.0**: store local binding data in `.cloudflare/state` next to `cloudflare.config.ts`.
+- **Wrangler and Cloudflare Vite plugin 1.x**: store local binding data in `.wrangler/state` in your project directory.
+
+These folders store data in subdirectories for all local bindings: KV namespaces, R2 buckets, D1 databases, Durable Objects, and more.
 
 ### Clearing local storage
 
-You can delete the `.wrangler/state` folder at any time to reset your local environment, and Miniflare will recreate it the next time you run your `dev` command. You can also delete specific sub-folders within `.wrangler/state` for more targeted clean-up.
+You can delete the `.cloudflare/state` or `.wrangler/state` folder at any time to reset your local environment, and Miniflare will recreate it the next time you run your `dev` command. You can also delete specific sub-folders within the state directory for more targeted clean-up.
 
 ### Changing the local data directory
 
-If you prefer to specify a different directory for local storage, you can do so through the Wrangler CLI or in the Vite plugin's configuration.
+If you prefer to specify a different directory for local storage, you can configure it via `cf`, Wrangler, or the Vite plugin.
+
+#### Using the Cloudflare CLI (`cf`)
+
+Pass `--persist-to <DIRECTORY>` alongside `--local` to read or write local data in a custom directory (for example, `--persist-to .wrangler/state` to share local state with Wrangler):
+
+```sh
+cf kv keys put test --namespace-id <NAMESPACE_ID> --body "12345" --local --persist-to ./my-custom-directory
+```
+
+Outside a project with a `cloudflare.config.ts` file, `--local` requires `--persist-to`. Refer to [Local resource data](/cf/projects/#local-resource-data) for the complete list of `cf` commands that support `--local`.
 
 #### Using Wrangler
 
@@ -126,11 +227,11 @@ Use the [`--persist-to`](/workers/wrangler/commands/general/#dev) flag with `wra
 />
 
 :::note
-The local persistence folder (like `.wrangler/state` or any custom folder you set) should be added to your `.gitignore` to avoid committing local development data to version control.
+The local persistence folder (`.cloudflare/state`, `.wrangler/state`, or any custom folder you set) should be added to your `.gitignore` to avoid committing local development data to version control.
 :::
 
 <Details header="Using `--local` with `--persist-to`">
-If you run `wrangler dev --persist-to <DIRECTORY>` to specify a custom location for local data, you must also include the same `--persist-to <DIRECTORY>` when running other Wrangler commands that modify local data (and be sure to include the `--local` flag).
+If you run `wrangler dev --persist-to <DIRECTORY>` to specify a custom location for local data, you must also include the same `--persist-to <DIRECTORY>` when running other CLI commands that modify local data (and be sure to include the `--local` flag).
 
 For example, to create a KV key named `test` with a value of `12345` in a local KV namespace, run:
 
@@ -169,4 +270,4 @@ export default defineConfig({
 
 #### Sharing state between tools
 
-If you want Wrangler and the Vite plugin to share the same state, configure them to use the same persistence path.
+If you want `cf`, Wrangler, and the Vite plugin to share the same state, configure them to use the same persistence path (for example, pass `--persist-to .wrangler/state` to `cf --local` commands when running `wrangler dev`).
