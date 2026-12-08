@@ -844,10 +844,10 @@ Set `Content-Type` explicitly when the serving application relies on stored MIME
 Use the [Cloudflare CLI (`cf`)](/cf/get-started/) to upload objects with [`cf r2 objects put`](/r2/reference/cli-commands/#cf-r2-objects-put):
 
 ```sh
-cf r2 objects put image.png --bucket-name test-bucket --file image.png
+cf r2 objects put image.png --bucket-name test-bucket --file image.png --content-type image/png
 ```
 
-You can set the MIME type with `--content-type` and override the bucket's default storage class with `--cf-r2-storage-class`. Commands operate on your remote bucket by default. Pass `--local` to upload to local development storage instead.
+Set the MIME type with `--content-type` when the serving application relies on stored MIME metadata. You can also override the bucket's default storage class with `--cf-r2-storage-class`. Commands operate on your remote bucket by default. Pass `--local` to upload to local development storage instead.
 
 </CliVariant>
 </CliVariants>
