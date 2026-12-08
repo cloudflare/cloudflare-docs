@@ -20,25 +20,21 @@ The Models API lists third-party models. It does not list Workers AI (`@cf/`) mo
 
 The Models API has these endpoints:
 
-| Endpoint                                                 | Returns                                               | Authentication |
-| -------------------------------------------------------- | ----------------------------------------------------- | -------------- |
-| `GET /ai/catalog/models`                                 | A paginated list of models                            | None           |
-| `GET /accounts/{account_id}/ai/models/{model_id}`        | One model, with its examples and input/output schemas | API token      |
-| `GET /accounts/{account_id}/ai/models/{model_id}/schema` | The input and output JSON schemas for one model       | API token      |
+| Endpoint                                   | Returns                                               |
+| ------------------------------------------ | ----------------------------------------------------- |
+| `GET /ai/catalog/models`                   | A paginated list of models                            |
+| `GET /ai/catalog/models/{model_id}`        | One model, with its examples and input/output schemas |
+| `GET /ai/catalog/models/{model_id}/schema` | The input and output JSON schemas for one model       |
 
 The base URL is `https://api.cloudflare.com/client/v4`. A `model_id` contains a slash, for example `anthropic/claude-haiku-5.5`. You can use it in the path as is.
 
-## Authentication
-
-The list endpoint is public. You do not need an API token or an account ID to call it.
-
-The single-model and schema endpoints need a [Cloudflare API token](/fundamentals/api/get-started/create-token/) that has the **Account** > **Workers AI** > **Read** permission. Pass it in the `Authorization` header.
+The Models API is public. You do not need an API token or an account ID to call it.
 
 ## Rate limits
 
-The list endpoint accepts 120 requests per minute from each IP address. If you send more, it returns a `429` error with a `Retry-After` header. Wait that number of seconds before you try again.
+The Models API accepts 120 requests per minute from each IP address. If you send more, it returns a `429` error with a `Retry-After` header. Wait that number of seconds before you try again.
 
-List responses can be up to five minutes old.
+List responses can be up to five minutes old. Single-model and schema responses can be up to 30 seconds old.
 
 ## List models
 
@@ -127,22 +123,20 @@ Examples can contain base64-encoded images and audio, so `examples=true` can mak
 
 ## Get a model
 
-To get one model, send a `GET` request to `/accounts/{account_id}/ai/models/{model_id}`:
+To get one model, send a `GET` request to `/ai/catalog/models/{model_id}`:
 
 ```bash
-curl "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/ai/models/anthropic/claude-haiku-5.5" \
-  --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN"
+curl "https://api.cloudflare.com/client/v4/ai/catalog/models/anthropic/claude-haiku-5.5"
 ```
 
 The response contains the [model object](#model-object), with its `examples` and its `schema`.
 
 ## Get a model schema
 
-To get only the input and output JSON schemas for a model, send a `GET` request to `/accounts/{account_id}/ai/models/{model_id}/schema`:
+To get only the input and output JSON schemas for a model, send a `GET` request to `/ai/catalog/models/{model_id}/schema`:
 
 ```bash
-curl "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/ai/models/anthropic/claude-haiku-5.5/schema" \
-  --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN"
+curl "https://api.cloudflare.com/client/v4/ai/catalog/models/anthropic/claude-haiku-5.5/schema"
 ```
 
 ```json output
@@ -222,4 +216,4 @@ The Models API returns these errors:
 | `400`  | `7003` | `Invalid query parameter: <name>` | A query parameter has a value that is not valid. |
 | `404`  | `7004` | `Model not found`                 | No public model has this `model_id`.             |
 | `404`  | `7004` | `Schema not found`                | The model does not have a schema.                |
-| `429`  | `7005` | `Rate limit exceeded`             | You sent too many requests to the list endpoint. |
+| `429`  | `7005` | `Rate limit exceeded`             | You sent too many requests.                      |

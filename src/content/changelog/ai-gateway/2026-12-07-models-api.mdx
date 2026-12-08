@@ -13,17 +13,16 @@ For each model, the Models API returns:
 - The providers that serve it, in routing order, with their prices
 - Whether it supports Zero Data Retention (ZDR)
 
-The list is public, so you do not need an API token. You can filter it by author, modality, tags, or text. For example, this request lists Anthropic text generation models:
+The Models API is public, so you do not need an API token. You can filter the list by author, modality, tags, or text. For example, this request lists Anthropic text generation models:
 
 ```bash
 curl "https://api.cloudflare.com/client/v4/ai/catalog/models?author=anthropic&modality=text-generation"
 ```
 
-To get the examples and the input and output schemas for one model, request the model by its ID with an API token:
+To get the examples and the input and output schemas for one model, request the model by its ID:
 
 ```bash
-curl "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/ai/models/anthropic/claude-haiku-5.5" \
-  --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN"
+curl "https://api.cloudflare.com/client/v4/ai/catalog/models/anthropic/claude-haiku-5.5"
 ```
 
 The provider IDs in the response are the IDs that the `cf-aig-allowed-providers` and `cf-aig-provider-order` headers accept. For more information, refer to [Multi-provider routing](/ai-gateway/features/routing/multi-provider-routing/).
