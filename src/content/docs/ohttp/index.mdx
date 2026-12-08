@@ -19,7 +19,7 @@ Oblivious HTTP is an [IETF standard](https://www.rfc-editor.org/rfc/rfc9458.html
 
 OHTTP has a “double-blind” privacy model: the relay sees only client identifiers, and the gateway and app server see only request contents. No party sees both. To preserve this privacy boundary, the relay and gateway must be independently operated.
 
-Cloudflare offers two options for developers looking to build OHTTP into their applications: [Cloudflare OHTTP Relay](/ohttp-relay/) (formerly Privacy Gateway) and [Cloudflare OHTTP Gateway](/ohttp-gateway/). Note that you must choose either the [OHTTP Relay](/ohttp-relay/) _or_ the [OHTTP Gateway](/ohttp-gateway/) for a given request flow, never both: our Gateway will reject requests forwarded from a Cloudflare-operated Relay.
+Cloudflare offers two options for developers looking to build OHTTP into their applications: [Cloudflare OHTTP Relay](/ohttp-relay/) (formerly Privacy Gateway) and [Cloudflare OHTTP Gateway](/ohttp-gateway/). Note that you must choose either the [OHTTP Relay](/ohttp-relay/) _or_ the [OHTTP Gateway](/ohttp-gateway/) for a given request flow, never both: our Gateway will reject requests forwarded from a Cloudflare-operated relay, including subrequests from Workers and [O2O-enabled](https://developers.cloudflare.com/cloudflare-for-platforms/cloudflare-for-saas/saas-customers/how-it-works/) domains. 
 
 ---
 
