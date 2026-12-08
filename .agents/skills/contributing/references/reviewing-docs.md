@@ -194,7 +194,7 @@ These principles are derived from recurring review feedback on this repo:
 - **Qualify scope.** "Bindings provide direct access to Cloudflare services like R2, KV, and D1" is better than "Bindings provide direct access to Cloudflare services" (which implies all services).
 - **Code examples must be safe to copy.** Treat every code block as something a developer will paste into production. Examples must handle errors, use correct types, and follow current best practices.
 - **Use the right component.** Workers code should use `TypeScriptExample`. Config should use `WranglerConfig` with `$today` for compatibility dates. Package install commands should use `PackageManagers`.
-- **Cover the Cloudflare CLI first.** A change that adds or edits Wrangler commands, config or workflows must also cover `cf` and `cloudflare.config.ts`, with `cf` as the most prominent path. Use the review checklist in `references/cli-coverage.md`.
+- **Cover the Cloudflare CLI first.** A change that adds or edits Wrangler commands, config or workflows must also cover `cf` and `cloudflare.config.ts`, with `cf` as the most prominent path. See `references/cli-coverage.md`.
 - **Keep changes in scope.** If a review uncovers issues in files outside the PR, note them but do not fix them in the same PR.
 - **Research before asserting.** If uncertain whether an API, flag, or behavior is correct, look it up in the types, schema, or docs before flagging.
 
