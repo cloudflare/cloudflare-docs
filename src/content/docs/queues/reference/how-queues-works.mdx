@@ -163,30 +163,16 @@ export default {
 
 You then connect that consumer to a queue with `npx wrangler queues consumer add <queue-name> <worker-script-name>` or by defining a `queues.consumers` entry in your [Wrangler configuration file](/workers/wrangler/configuration/):
 
-<WranglerConfig>
-
-```jsonc
-{
-	"queues": {
-		"consumers": [
-			{
-				"queue": "<your-queue-name>",
-				"max_batch_size": 100, // optional
-				"max_batch_timeout": 30 // optional
-			}
-		]
-	}
-}
-```
-
-</WranglerConfig>
-
 </CliVariant>
 <CliVariant cli="cf">
 
 You then connect that consumer to a queue with `cf queues consumers create <QUEUE_ID> --type worker --script-name <WORKER_NAME>` or by defining a `triggers.queue()` entry in [`cloudflare.config.ts`](/cf/projects/cloudflare-config/):
 
-```ts title="cloudflare.config.ts"
+</CliVariant>
+</CliVariants>
+
+<WranglerConfig
+	cfConfig={`
 import { defineConfig, triggers } from "cf/config";
 import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
 
@@ -203,10 +189,24 @@ export default defineConfig({
 		],
 	},
 });
+`}
+>
+
+```jsonc
+{
+	"queues": {
+		"consumers": [
+			{
+				"queue": "<your-queue-name>",
+				"max_batch_size": 100, // optional
+				"max_batch_timeout": 30 // optional
+			}
+		]
+	}
+}
 ```
 
-</CliVariant>
-</CliVariants>
+</WranglerConfig>
 
 Importantly, each queue can only have one active consumer. This allows Cloudflare Queues to achieve at least once delivery and minimize the risk of duplicate messages beyond that.
 
