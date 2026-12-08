@@ -142,6 +142,10 @@ If you use `env.COUNTER` without declaring the binding in your `previews` block,
 
 ## Containers
 
+:::note
+[`cf previews deploy`](/cf/projects/#deploy-a-preview) does not currently support Durable Object-managed Containers. The following configuration applies to Wrangler projects.
+:::
+
 [Containers](/containers/) are backed by Durable Objects. Each Preview gets its own Durable Object namespace, container app, and container instances. When you run `npx wrangler preview`, Wrangler builds and deploys the image for that Preview. The generated app name includes the Worker, Preview, and class names, such as `my-worker_feature-login_MyContainer`.
 
 Preview container configuration is not inherited from the top level. If both production and Previews need the container, declare the container in both places:
@@ -373,7 +377,23 @@ A service binding in a Preview always calls a deployed Worker. It cannot target 
 
 To avoid touching production data when testing a Preview, point `previews.services` at a dedicated non-production Worker, such as a staging environment created with [Wrangler environments](/workers/wrangler/environments/#service-bindings):
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig(({ isPreview }) => ({
+	worker: {
+		name: "web",
+		entrypoint,
+		compatibilityDate: "$today",
+		env: {
+			API: bindings.worker({
+				worker: isPreview ? "api-staging" : "api",
+			}),
+		},
+	},
+}));`}
+>
 
 ```jsonc
 {
