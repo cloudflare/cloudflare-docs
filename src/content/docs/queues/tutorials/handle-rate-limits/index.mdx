@@ -507,17 +507,16 @@ On the Resend dashboard, you should see that the email was sent to the provided 
 
 ## 8. Deploy your Worker
 
+<CliVariants>
+<CliVariant cli="wrangler">
+
 To deploy your Worker, run the following command:
 
 <PackageManagers
 	type="exec"
 	pkg="wrangler"
 	args="deploy"
-	cfCommand="cf deploy"
 />
-
-<CliVariants>
-<CliVariant cli="wrangler">
 
 Lastly, add the Resend API key using the following command:
 
@@ -530,13 +529,13 @@ Enter the value of your API key. Your API key is added to your project and avail
 </CliVariant>
 <CliVariant cli="cf">
 
-Lastly, add the Resend API key using the following command (replacing `<YOUR_RESEND_API_KEY>` with your actual key):
+Deploy your Worker and upload the `RESEND_API_KEY` secret from your uncommitted `.dev.vars` file with [`cf deploy --secrets-file`](/cf/projects/#deploy):
 
-```sh title="Add the Resend API key"
-cf workers secrets update RESEND_API_KEY --worker resend-rate-limit-queue --type secret_text --text "<YOUR_RESEND_API_KEY>"
+```sh
+cf deploy --secrets-file .dev.vars
 ```
 
-Your API key is added to your Worker and available on `env.RESEND_API_KEY`.
+Your Worker is deployed with `RESEND_API_KEY` available on `env.RESEND_API_KEY`. For other ways to pass secrets during deployment, refer to [Deploy](/cf/projects/#deploy).
 
 </CliVariant>
 </CliVariants>
