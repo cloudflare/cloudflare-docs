@@ -1,0 +1,31 @@
+---
+pcx_content_type: reference
+title: CLI commands
+sidebar:
+  order: 5
+description: Manage AI Search instances, namespaces, items, jobs, and tokens from the command line using the Cloudflare CLI (cf) or Wrangler.
+products:
+  - ai-search
+---
+
+import {
+	CfNamespace,
+	TabItem,
+	Tabs,
+	WranglerNamespace,
+} from "~/components";
+
+Manage AI Search resources from the command line using the [Cloudflare CLI (`cf`)](/cf/) or [Wrangler](/workers/wrangler/).
+
+<Tabs syncKey="cli">
+<TabItem label="Cloudflare CLI (cf)">
+
+<CfNamespace namespace="ai-search" />
+
+</TabItem>
+<TabItem label="Wrangler">
+
+<WranglerNamespace namespace="ai-search" />
+
+</TabItem>
+</Tabs>
