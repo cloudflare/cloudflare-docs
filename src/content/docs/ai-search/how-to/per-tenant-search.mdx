@@ -236,7 +236,7 @@ AI Search indexes uploads asynchronously, so wait a moment after uploading befor
 If your tenants' data already lives in [R2](/ai-search/configuration/data-source/r2/), back each tenant's instance with R2 instead of uploading documents to built-in storage. Change the `/onboard` route from the [built-in storage](#built-in-storage) example to create an R2-backed instance. How you configure it depends on how the data is organized.
 
 :::note
-Creating an `r2`-backed instance from a binding requires a [service API token](/ai-search/configuration/indexing/service-api-token/). The [dashboard](/ai-search/get-started/dashboard/) and Wrangler register one automatically the first time you create an R2-backed instance; with the Cloudflare CLI (`cf`), register a token with `cf ai-search tokens create` and pass `--token-id` (refer to [Get started with the CLI](/ai-search/get-started/cli/)). Once registered, the token is reused automatically.
+Creating an `r2`-backed instance from a binding requires a [service API token](/ai-search/configuration/indexing/service-api-token/). The [dashboard](/ai-search/get-started/dashboard/) and Wrangler register one automatically the first time you create an R2-backed instance. If you use the Cloudflare CLI (`cf`), register one with `cf ai-search tokens create`. Refer to [Get started with the CLI](/ai-search/get-started/cli/#connect-a-data-source-optional). Once a token is registered, AI Search uses the most recently registered token automatically.
 :::
 
 **A bucket per tenant:** if each tenant's data is already in its own bucket, point the instance at that whole bucket:
