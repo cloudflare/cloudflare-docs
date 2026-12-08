@@ -8,22 +8,33 @@ products:
   - workers
 ---
 
-import { DashButton, Steps, WranglerConfig } from "~/components";
+import {
+	CliVariant,
+	CliVariants,
+	DashButton,
+	Steps,
+	WranglerConfig,
+} from "~/components";
 import PreviewsConfigDiagram from "~/components/PreviewsConfigDiagram.astro";
 
-Previews do not inherit production settings. Define them in the [`previews` block](#what-goes-in-the-previews-block) of your configuration file. For how bindings share or isolate data and state, refer to [Resources and isolation](/workers/previews/resources/).
+Previews do not inherit production settings. Define Preview-specific settings using `isPreview` in [`cloudflare.config.ts`](/cf/projects/cloudflare-config/) or in the [`previews` block](#what-goes-in-the-previews-block) of your Wrangler configuration file. For how bindings share or isolate data and state, refer to [Resources and isolation](/workers/previews/resources/).
 
 ## Setting your Previews Base configuration
 
-Define your starting `previews` block on the branch your team branches from, such as `main`. Git carries the configuration file into each new branch.
+Define your starting Preview configuration on the branch your team branches from, such as `main`. Git carries the configuration file into each new branch.
 
-Change the `previews` block on a branch when its Preview needs different settings. When you run `npx wrangler preview`, Wrangler uses the configuration file from your current branch as the source of truth. For setup instructions, refer to [Get started](/workers/previews/get-started/).
+Update the Preview configuration on a branch when its Preview needs different settings. When you run `cf previews deploy` or `npx wrangler preview`, the CLI uses the configuration file from your current branch as the source of truth. For setup instructions, refer to [Get started](/workers/previews/get-started/).
 
 <PreviewsConfigDiagram />
 
 ## Secrets
 
-Secrets cannot be stored in Wrangler configuration files. To preserve the branching model without applying the same secrets to every Preview manually, set shared secrets once in the Previews Base configuration. Each new Preview receives those secrets when it is created. Set a different value for an individual Preview when needed. Later changes to Base secrets apply only to new Previews, so active Previews remain unchanged.
+Secrets cannot be stored in configuration files.
+
+<CliVariants>
+<CliVariant cli="wrangler">
+
+To preserve the branching model without applying the same secrets to every Preview manually, set shared secrets once in the Previews Base configuration. Each new Preview receives those secrets when it is created. Set a different value for an individual Preview when needed. Later changes to Base secrets apply only to new Previews, so active Previews remain unchanged.
 
 | I want to                                       | Command                                                                                                                               |
 | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
@@ -34,11 +45,42 @@ Secrets cannot be stored in Wrangler configuration files. To preserve the branch
 
 The `--name` flag defaults to the current git branch if omitted.
 
-## Wrangler configuration file
+</CliVariant>
+<CliVariant cli="cf">
 
-Your Wrangler file has production settings at the top level and Preview settings in a `previews` block. The `previews` block is required, but it can be empty if your Preview does not need separate settings. Point Preview bindings at staging or test resources instead of production resources.
+Declare required secrets with `bindings.secret()` in `cloudflare.config.ts`, and pass `--secrets-file <PATH>` (a JSON or `.env` file) to `cf previews deploy` to upload Preview secrets with the deployment:
 
-<WranglerConfig>
+```sh
+cf previews deploy --secrets-file .env.preview
+```
+
+You can also manage shared Base secrets in the Cloudflare dashboard under **Settings** > **Variables and secrets** > **Previews Base**.
+
+</CliVariant>
+</CliVariants>
+
+## Configuration file {/* wrangler-configuration-file */}
+
+Point Preview bindings at staging or test resources instead of production resources. In `cloudflare.config.ts`, branch on `isPreview` inside `defineConfig(({ isPreview }) => ...)`. In Wrangler configuration, production settings live at the top level and Preview settings live in a required `previews` block (which can be empty if your Preview does not need separate settings).
+
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig(({ isPreview }) => ({
+	worker: {
+		name: "my-worker",
+		entrypoint,
+		compatibilityDate: "$today",
+		env: {
+			ENVIRONMENT: bindings.text(isPreview ? "preview" : "production"),
+			UPLOADS: bindings.r2({
+				name: isPreview ? "r2-staging" : "prod-uploads",
+			}),
+		},
+	},
+}));`}
+>
 
 ```jsonc
 {
