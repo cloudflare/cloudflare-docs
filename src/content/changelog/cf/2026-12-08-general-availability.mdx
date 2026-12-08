@@ -81,7 +81,7 @@ export default defineConfig(({ mode, isPreview }) => {
 
 - **Vite and Rolldown by default:** `cf` integrates with the [Cloudflare Vite plugin](/workers/vite-plugin/) 2.0 (also generally available), powered by [Vite 8](https://vite.dev/blog/announcing-vite8) and its Rust-based Rolldown bundler (10–30× faster than Rollup in [Rolldown's benchmarks](https://github.com/rolldown/benchmarks)). Projects get hot module replacement (HMR), automatic type generation, and Vite ecosystem compatibility with no dependency on Wrangler. If your existing Worker doesn't use Vite, `cf` uses Wrangler's bundler (esbuild) to build it, so that it's built using the same tools you already use.
 - **Project scaffolding with `cf init`:** Running `cf init my-worker` scaffolds a Worker using [Vite+](/workers/vite-plugin/vite-plus/) (combining Vite, formatting, linting, type checking, and tests that run in the Workers runtime). Running `cf init .` in an existing app detects supported frameworks and configures them for Cloudflare automatically.
-- **Decoupled builds with Build Output v1:** `cf build` writes a standardized artifact to `.cloudflare/output/v1/` that `cf deploy`, `cf previews deploy`, `cf workers versions create`, and `cf workers triggers deploy` consume with `--prebuilt`, so CI pipelines can build once and deploy the exact same artifact.
+- **Faster CI — build once, then deploy without rebuilding:** `cf build` writes a standardized build output artifact to `.cloudflare/output/v1/` that `cf deploy`, `cf previews deploy`, `cf workers versions create`, and `cf workers triggers deploy` consume with `--prebuilt`. This lets CI pipelines build once and deploy the exact same artifact.
 
 ```sh
 cf init my-worker
