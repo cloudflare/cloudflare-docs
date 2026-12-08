@@ -128,7 +128,7 @@ Turn on **User ID** and tell Cloudflare where the user's identifier, such as an 
 
 Use the field name that your application sends in place of `username`. Supported expressions can use request body, header, and query fields with [`lookup_json_string()`](/ruleset-engine/rules-language/functions/#lookup_json_string) and [`url_decode()`](/ruleset-engine/rules-language/functions/#url_decode).
 
-Review your User ID expressions for each login and sign-up request format. Each expression should return only the value that identifies the account. Exclude passwords, authentication tokens, session cookies, and full request bodies.
+Review your User ID expressions for each login and sign-up request format. Each expression should return only the value that identifies the account and should only be enabled on login and sign-up pages. Exclude passwords, authentication tokens, session cookies, and full request bodies.
 
 Cloudflare hashes this value to create a Hashed User ID for each account. Requests without the identifier are not linked to an account.
 
