@@ -137,7 +137,12 @@ To adopt the Vite bundler in a plain Worker project that does not use a
 framework or Vite yet, install Vite and the Cloudflare Vite plugin 2.0 before
 migrating (or migrate first and switch afterwards):
 
-<PackageManagers type="add" pkg="vite @cloudflare/vite-plugin@rc" dev />
+<PackageManagers
+	type="add"
+	pkg="vite @cloudflare/vite-plugin@rc"
+	dev
+	managers={["npm", "yarn", "pnpm"]}
+/>
 
 Then create `vite.config.ts`:
 
@@ -485,7 +490,7 @@ Resolve the remaining items as follows, then delete each TODO comment:
 
 To install `cf` as a development dependency, run:
 
-<PackageManagers type="add" pkg="cf" dev />
+<PackageManagers type="add" pkg="cf" dev managers={["npm", "yarn", "pnpm"]} />
 
 ### Workflows and Containers {/* workflows-and-containers */}
 

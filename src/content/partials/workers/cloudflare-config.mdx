@@ -36,7 +36,7 @@ Import the configuration helpers from `cf/config`. Add `cf` as a development
 dependency so the project can resolve that import. Projects created with
 [`cf init`](/cf/get-started/first-worker/) already include it.
 
-<PackageManagers type="add" pkg="cf" dev />
+<PackageManagers type="add" pkg="cf" dev managers={["npm", "yarn", "pnpm"]} />
 
 A Worker requires `name` and `compatibilityDate`. A Worker that runs code also
 requires `entrypoint`.

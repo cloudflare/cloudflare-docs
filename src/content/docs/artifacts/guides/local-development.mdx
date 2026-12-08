@@ -131,7 +131,7 @@ Use the same `triggers.events` configuration that you deploy. Each target must b
 
 `exports.workflow({ events })` requires `cf` 1.0.0-rc.0 or later. With earlier versions, TypeScript reports that `events` does not exist in `WorkflowExportOptions`. To use the `cloudflare.config.ts` example, install `cf` as a development dependency:
 
-<PackageManagers type="add" pkg="cf" dev />
+<PackageManagers type="add" pkg="cf" dev managers={["npm", "yarn", "pnpm"]} />
 
 To have Workers Vitest read `cloudflare.config.ts`, pass `config: true` to `cloudflareTest()`, or pass a path to the file. You cannot combine `config` with the `wrangler` option. For details, refer to [`CloudflareTestOptions`](/workers/testing/vitest-integration/configuration/#cloudflaretestoptions).
 

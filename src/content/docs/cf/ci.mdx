@@ -26,7 +26,7 @@ pushes to `main`.
 <Steps>
 1. Add `cf` as a development dependency, so every run uses the same release:
 
-   <PackageManagers type="add" pkg="cf" dev />
+   <PackageManagers type="add" pkg="cf" dev managers={["npm", "yarn", "pnpm"]} />
 
    Projects created with `cf init` or migrated with `cf migrate` already
    include it.
