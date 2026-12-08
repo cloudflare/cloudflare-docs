@@ -6,12 +6,7 @@ Use HTTP request logs to see which requests are failing, and set up a monitor to
 
 <div class="not-prose my-4">
 <CopyPromptButton
-  label="Copy prompt for your agent"
-  copiedLabel="Now paste into your agent"
-  agentIds={["claude", "codex", "cursor", "opencode"]}
-  feedback
-  size="lg"
-  class="h-auto min-h-10 max-w-full whitespace-normal px-10 py-2 text-left [&>span:first-child]:flex-row-reverse"
+  tooltip="Sets up your AI agent for Cloudflare"
   prompt={`I'm investigating 522 errors on my website. Use Cloudflare CLI (cf) to help me with two things:
 
 (1) Investigate failing requests in Cloudflare Logs (https://developers.cloudflare.com/observability/logs/), starting with available sampled HTTP request data. If sampling limits the investigation, explain the options for capturing more complete HTTP request logs for future requests.
