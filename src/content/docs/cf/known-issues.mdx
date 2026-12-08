@@ -10,7 +10,7 @@ products:
 
 ## Commands that used `@file` to read local files
 
-Cloudflare CLI commands no longer load files from arguments such as `@payload.json`. Structured inputs require valid JSON, and text arguments keep a leading `@` as part of the value.
+During the beta, some Cloudflare CLI arguments accepted `@filename` as shorthand for reading a local file. A leading `@` can also occur in literal values, including Workers AI model names. Cloudflare removed the shorthand to avoid interpreting those values as file paths.
 
 ### Text and JSON arguments
 
@@ -28,7 +28,7 @@ cf observability tail --worker my-worker --filters "$(< ./filters.json)"
 
 In a POSIX shell, use `"$(cat ./filename)"` to read the file. Both forms remove trailing newlines. Expanded values become command-line arguments and can be visible to other processes with permission to inspect them.
 
-For a Workflows instance, pass a JSON object under `params` in `--body`. The `--params` flag takes a string.
+On `cf workflows instances create`, `--params` sends a string, even when the value is valid JSON. To send a JSON object, pass it under `params` in `--body`.
 
 ```sh
 cf workflows instances create my-workflow --body '{"params":{"key":"value"}}'
