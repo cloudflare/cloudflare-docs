@@ -100,7 +100,7 @@ Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth 
      --name "MCAS blocked hostnames" \
      --description "Hostnames blocked by MCAS" \
      --type DOMAIN \
-     --items @mcas.json
+     --items "$(cat mcas.json)"
    ```
 
    `--type DOMAIN` creates a _Hostnames_ list.

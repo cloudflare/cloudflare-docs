@@ -152,7 +152,7 @@ Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth 
 
    ```sh
    cf zero-trust cws basic-auth-credentials secrets create <CREDENTIAL_ID> \
-     --password @password.txt \
+     --password="$(cat password.txt)" \
      --expires-at 2027-01-01T00:00:00Z
    rm password.txt
    ```
@@ -191,7 +191,7 @@ Use this procedure for a credential your clients already use.
 
    ```sh
    cf zero-trust cws basic-auth-credentials secrets create <CREDENTIAL_ID> \
-     --password @password.txt
+     --password="$(cat password.txt)"
    rm password.txt
    ```
 

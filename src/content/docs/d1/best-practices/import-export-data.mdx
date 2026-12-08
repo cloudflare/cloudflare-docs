@@ -24,7 +24,7 @@ Choose the method that matches your file size and workflow:
 
 | Method | Import | Export | Best for |
 | --- | --- | --- | --- |
-| **Cloudflare CLI (`cf`)** | `cf d1 query --sql @<file>` (uses `/query`, for small `.sql` files) | Not yet available | Importing small `.sql` schema or seed files locally or in CI. |
+| **Cloudflare CLI (`cf`)** | `cf d1 query <DATABASE_ID> --sql="$(cat '<SQL_FILE>')"` (uses `/query`, for small `.sql` files) | Not yet available | Importing small `.sql` schema or seed files locally or in CI. |
 | **Wrangler** | `wrangler d1 execute --remote --file` (up to 5 GiB via `/import`) | `wrangler d1 export --remote` | Bulk imports up to 5 GiB and full or partial SQL exports. |
 | **REST API** | [`POST /import`](/api/resources/d1/subresources/database/methods/import/) (up to 5 GiB) | [`POST /export`](/api/resources/d1/subresources/database/methods/export/) | Programmatic bulk imports (up to 5 GiB) and exports in non-CLI environments or scripts without Wrangler. |
 
@@ -88,14 +88,14 @@ npx wrangler d1 execute example-db --remote --command "SELECT name FROM sqlite_s
 </CliVariant>
 <CliVariant cli="cf">
 
-For a small `.sql` schema or seed file in the current working directory, pass `--sql @users_export.sql` to `cf d1 query` (which targets your remote D1 database by default):
+For a small `.sql` schema or seed file in the current working directory, pass `--sql="$(cat users_export.sql)"` to `cf d1 query` (which targets your remote D1 database by default):
 
 ```sh
-cf d1 query <DATABASE_ID> --sql @users_export.sql
+cf d1 query <DATABASE_ID> --sql="$(cat users_export.sql)"
 ```
 
 :::note
-`cf d1 query --sql @<file>` sends SQL through the `/query` endpoint rather than R2-staged bulk ingestion. For large SQL files (up to 5 GiB), use `npx wrangler d1 execute --remote --file` or [Import using the REST API](#import-using-the-rest-api).
+`cf d1 query` sends SQL through the `/query` endpoint. For large SQL files (up to 5 GiB), use `npx wrangler d1 execute --remote --file` or [Import using the REST API](#import-using-the-rest-api).
 :::
 
 To confirm your table was imported correctly and is queryable, execute a `SELECT` statement to fetch all the tables from your D1 database:

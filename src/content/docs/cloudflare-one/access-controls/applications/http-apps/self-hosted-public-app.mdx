@@ -83,13 +83,13 @@ Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth 
 4. Create the application with [`cf zero-trust access applications create`](/cloudflare-one/access-controls/cli-commands/#cf-zero-trust-access-applications-create):
 
    ```sh
-   cf zero-trust access applications create --body @app.json
+   cf zero-trust access applications create --body "$(cat app.json)"
    ```
 
 5. Note the `id` and `aud` in the output. You need the `aud` tag to [validate the Access token](#3-validate-the-access-token).
 </Steps>
 
-To change the application later, run `cf zero-trust access applications update <APP_ID> --body @app.json`. The update replaces the whole application, so the file must include every setting that you want to keep.
+To change the application later, run `cf zero-trust access applications update <APP_ID> --body "$(cat app.json)"`. The update replaces the whole application, so the file must include every setting that you want to keep.
 
 </TabItem>
 </Tabs>

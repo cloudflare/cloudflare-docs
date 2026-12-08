@@ -63,7 +63,7 @@ Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth 
 2. Validate the template with [`cf zero-trust access custom-pages validate`](/cloudflare-one/access-controls/cli-commands/#cf-zero-trust-access-custom-pages-validate):
 
    ```sh
-   cf zero-trust access custom-pages validate --type login --template @login.html
+   cf zero-trust access custom-pages validate --type login --template="$(cat login.html)"
    ```
 
    Set `--type` to `login`, `identity_denied`, `forbidden`, or `interstitial`. The output lists blocking `errors` and non-blocking `warnings`, and the template contract `version`. Resolve any errors before you continue.
@@ -74,7 +74,7 @@ Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth 
    cf zero-trust access custom-pages create \
      --name "Corporate login" \
      --type login \
-     --custom-html @login.html \
+     --custom-html="$(cat login.html)" \
      --contract-version 2
    ```
 
@@ -167,7 +167,7 @@ For a self-hosted application:
 3. Update the application with [`cf zero-trust access applications update`](/cloudflare-one/access-controls/cli-commands/#cf-zero-trust-access-applications-update):
 
    ```sh
-   cf zero-trust access applications update <APP_ID> --body @app.json
+   cf zero-trust access applications update <APP_ID> --body "$(cat app.json)"
    ```
 
 4. Exercise the application flow. Allow time for configuration changes to propagate before retesting.

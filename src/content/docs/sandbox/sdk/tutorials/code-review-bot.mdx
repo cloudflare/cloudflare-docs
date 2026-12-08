@@ -342,12 +342,12 @@ Then set your production secrets (`GITHUB_TOKEN` with `repo` permissions, `ANTHR
 </CliVariant>
 <CliVariant cli="cf">
 
-Put `GITHUB_TOKEN`, `ANTHROPIC_API_KEY`, and `WEBHOOK_SECRET` in an uncommitted JSON file mapping each secret name to `{"type": "secret_text", "text": "<VALUE>"}`, then upload them in a single version with `--secrets @<FILE>`:
+Put `GITHUB_TOKEN`, `ANTHROPIC_API_KEY`, and `WEBHOOK_SECRET` in an uncommitted JSON file under a top-level `secrets` object. Map each secret name to `{"name": "<SECRET_NAME>", "type": "secret_text", "text": "<VALUE>"}` and pass the file to `--file`:
 
 ```sh
 cf workers secrets bulk-edit \
 	--worker code-review-bot \
-	--secrets @<SECRETS_FILE>.json
+	--file "<SECRETS_FILE>.json"
 ```
 
 </CliVariant>

@@ -87,7 +87,7 @@ To add many trusted domains at once, as you would with a CSV upload, use [`cf em
 
 ```sh
 cf email-security trusted-domains bulk-apply \
-  --posts @trusted-domains.json \
+  --posts "$(cat trusted-domains.json)" \
   --patches '[]' \
   --puts '[]' \
   --deletes '[]'

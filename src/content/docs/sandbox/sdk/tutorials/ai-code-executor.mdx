@@ -207,12 +207,12 @@ Paste your API key from the [Anthropic Console](https://console.anthropic.com/) 
 </CliVariant>
 <CliVariant cli="cf">
 
-Put `{"type": "secret_text", "text": "<ANTHROPIC_API_KEY>"}` in an uncommitted JSON file using your key from the [Anthropic Console](https://console.anthropic.com/) and upload it with `--body @<FILE>`:
+Put `{"type": "secret_text", "text": "<ANTHROPIC_API_KEY>"}` in an uncommitted JSON file using your key from the [Anthropic Console](https://console.anthropic.com/) and pass its contents to `--body`:
 
 ```sh
 cf workers secrets update ANTHROPIC_API_KEY \
 	--worker ai-code-executor \
-	--body @<SECRET_FILE>.json
+	--body "$(cat '<SECRET_FILE>.json')"
 ```
 
 </CliVariant>

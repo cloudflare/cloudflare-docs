@@ -64,7 +64,7 @@ cf zero-trust gateway lists create \
   --items '[{"value":"<UUID_1>"},{"value":"<UUID_2>"}]'
 ```
 
-For larger teams, put the items in a JSON file and pass it with `--items @device-uuids.json`.
+For larger teams, save the items in `device-uuids.json` and pass the JSON with `--items "$(cat device-uuids.json)"`.
 
 </TabItem>
 </Tabs>

@@ -45,7 +45,7 @@ Manage encrypted secrets within a Secrets Store. Find your store ID with `cf sec
 ```
 
 ```sh
-cf secrets-store secrets create <STORE_ID> --body @secrets.json
+cf secrets-store secrets create <STORE_ID> --body "$(cat secrets.json)"
 rm secrets.json
 ```
 
@@ -55,7 +55,7 @@ rm secrets.json
 
 <CfCommand command="secrets-store secrets edit" headingLevel={3} />
 
-`cf secrets-store secrets edit` sends a `PATCH` request, preserving fields you omit. To rotate a secret value without placing it in shell history, pass a temporary JSON file with `--body @secret-update.json` and remove the file. Repeat `--scopes` when setting multiple scopes (for example, `--scopes workers --scopes ai_gateway`).
+`cf secrets-store secrets edit` sends a `PATCH` request, preserving fields you omit. To rotate a secret value without placing it in shell history, pass the contents of a temporary JSON file with `--body "$(cat secret-update.json)"` and remove the file. Repeat `--scopes` when setting multiple scopes (for example, `--scopes workers --scopes ai_gateway`).
 
 <CfCommand command="secrets-store secrets duplicate" headingLevel={3} />
 
