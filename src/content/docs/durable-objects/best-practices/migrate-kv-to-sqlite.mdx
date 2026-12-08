@@ -147,7 +147,7 @@ curl "https://api.cloudflare.com/client/v4/accounts/$ACCOUNT_ID/workers/durable_
   --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN"
 ```
 
-Save the returned object IDs and pass `result_info.cursor` as the `cursor` query parameter for subsequent pages. Persist sweep progress so you can retry failed batches without restarting the inventory.
+Save the returned object IDs and pass `result_info.cursor` as the `cursor` query parameter for subsequent pages. Newly created objects can take several seconds to appear in this API. After preventing new legacy object creation, allow time for propagation and repeat the final inventory pass. Do not treat a short delay or one listing pass as proof of completeness. Persist sweep progress so you can retry failed batches without restarting the inventory.
 
 For a multi-run inventory, save each page before advancing its cursor, and deduplicate entries by legacy ID. Track listing progress separately from migration progress: discovering an object does not mean its data has been copied. Keep these records outside the legacy class so they remain available after cleanup.
 
@@ -155,7 +155,7 @@ The API returns object IDs and `hasStoredData`, not the original names passed to
 
 ### Alarms do not move automatically
 
-Each object can have one alarm. The copy procedure reads the alarm from the old object and sets it on the new object. The old alarm is then deleted so it does not run twice.
+Each object can have one alarm. The copy procedure reads the alarm from the old object and sets it on the new object, then deletes the old alarm. These operations are not atomic across the two objects. Fence legacy alarm processing before copying, and test failures during handoff. Design alarm handlers for [at-least-once execution](/durable-objects/api/alarms/) rather than assuming the migration guarantees exactly-once processing.
 
 ### Storage limits and billing differ
 
@@ -180,7 +180,9 @@ To use the drain approach, deploy the new class and route new IDs to it. Keep th
 
 This procedure uses a KV-backed class named `LegacyObject` and a new SQLite-backed class named `SQLiteObject`. These are generic example names. Keep your existing deployed class name and binding when adapting the examples; renaming that class is a separate operation. Keep your application's request and alarm handlers as well.
 
-The copy example uses string values. Replace the `string` type argument to `storage.list()` with your application's stored value type, and confirm that the export RPC can serialize it. Use an `Env` type generated from your Wrangler bindings.
+The copy example uses string values. Replace the `string` type argument to `storage.list()` with a concrete RPC-serializable type, such as a union of your application's stored value types. Do not omit the type argument or use `unknown`: the resulting `Map<string, unknown>` is not RPC-serializable in the Workers TypeScript types and can make `legacy.exportPage()` return `never`. Confirm that your values can cross the RPC boundary, and use an `Env` type generated from your Wrangler bindings.
+
+The example reserves `__migrated_at` and `__migration_done` for migration metadata. Use different keys if your application already stores values under those names.
 
 :::caution[Prepare a production migration protocol]
 
@@ -238,8 +240,8 @@ These snippets illustrate the data copy and routing, not a complete production m
      }
 
      async markMigrated() {
-       await this.ctx.storage.deleteAlarm();
        await this.ctx.storage.put("__migrated_at", Date.now());
+       await this.ctx.storage.deleteAlarm();
      }
 
      async alarm() {
@@ -251,7 +253,7 @@ These snippets illustrate the data copy and routing, not a complete production m
 
    </TypeScriptExample>
 
-   Update other methods on the old class to refuse work once `__migrated_at` is set. This prevents writes to stale data.
+   Update other methods on the old class to refuse work once `__migrated_at` is set. Persist this marker before deleting the alarm so a retry can finish alarm cleanup while legacy handlers refuse work. This finalization marker does not replace the write and alarm fence required before copying starts.
 
 3. Add a migration method to the new class. The method copies data from the legacy object before serving the destination object.
 
@@ -270,13 +272,17 @@ These snippets illustrate the data copy and routing, not a complete production m
          );
          let startAfter: string | undefined;
          let alarm: number | null = null;
+         let hasLegacyData = false;
 
          while (true) {
            const page = await legacy.exportPage(startAfter);
            if (startAfter === undefined) alarm = page.alarm;
 
-           for (let offset = 0; offset < page.entries.length; offset += 128) {
-             const batch = Object.fromEntries(page.entries.slice(offset, offset + 128));
+           const appEntries = page.entries.filter(([key]) => key !== "__migrated_at");
+           if (appEntries.length > 0) hasLegacyData = true;
+
+           for (let offset = 0; offset < appEntries.length; offset += 128) {
+             const batch = Object.fromEntries(appEntries.slice(offset, offset + 128));
              await this.ctx.storage.put(batch);
            }
 
@@ -285,14 +291,18 @@ These snippets illustrate the data copy and routing, not a complete production m
          }
 
          if (alarm !== null) await this.ctx.storage.setAlarm(alarm);
+         if (hasLegacyData || alarm !== null) await legacy.markMigrated();
          await this.ctx.storage.put("__migration_done", true);
-         await legacy.markMigrated();
        });
      }
    }
    ```
 
    </TypeScriptExample>
+
+   Write `__migration_done` only after required source finalization succeeds. If `markMigrated()` fails, let the error propagate so the request or background sweep can retry instead of treating the destination as complete. Exclude the source's `__migrated_at` marker from copied application data on every attempt.
+
+   The `hasLegacyData || alarm !== null` guard avoids writing migration markers to empty or previously unused legacy IDs. It still probes the legacy namespace with read RPCs; it does not guarantee that the legacy object is never activated or never appears in listings. Review existing constructors and initialization code for writes triggered by activation. If genuinely new objects must avoid legacy calls entirely, use an application-level creation path that initializes them directly in SQLite without calling `ensureMigrated()`.
 
 4. Route every request through the new class. This example follows the [original object names path](#if-you-know-the-original-object-names): derive both IDs from the same application-level name. The Worker calls `ensureMigrated()` before it forwards the request.
 
@@ -315,7 +325,7 @@ These snippets illustrate the data copy and routing, not a complete production m
 
    If you [only have legacy object IDs](#if-you-only-have-legacy-object-ids), use the legacy ID string your application already stores instead of deriving it from `name`. Select the destination with `SQLITE_OBJECTS.idFromName(legacyId)`, or resolve its ID from your persisted mapping. Pass the legacy ID string to `ensureMigrated()`, then forward the request as in the example.
 
-5. Deploy the Worker with a single deployment. Do not use a gradual deployment for this change. Mixed versions could write to both classes.
+5. Deploy the Worker with a single `wrangler deploy`, not `wrangler versions upload` or a gradual deployment. Durable Object `exports` lifecycle changes apply through [`wrangler deploy`](/durable-objects/reference/durable-objects-migrations/#constraints-and-limitations). Mixed versions during a gradual rollout could write to both classes.
 
    <PackageManagers type="exec" pkg="wrangler" args="deploy" />
 
@@ -341,6 +351,12 @@ These snippets illustrate the data copy and routing, not a complete production m
 
 </Steps>
 
+### Understand the handoff guarantees
+
+Writing the destination's completion marker last prevents a failed source-finalization RPC from being permanently skipped on retry. The caller or sweep must still retry failed attempts; the marker ordering does not schedule recovery by itself.
+
+This is not an atomic cross-object handoff. In the example, the destination alarm is scheduled before `legacy.markMigrated()`. A failure can leave both objects with alarms scheduled until recovery completes. Keep legacy application writes and alarm processing fenced throughout the copy and handoff, coordinate destination alarm processing, and test recovery without losing pending alarm work. `blockConcurrencyWhile()` protects the destination object, not the legacy object.
+
 ### Migrate large numbers of objects
 
 Use a durable background job when you cannot supervise the entire inventory in a few bounded runs. Do not process the entire fleet in one Worker invocation or one Workflow step. The per-object copy snippets do not implement this scheduler or its recovery logic.
@@ -361,7 +377,7 @@ Use a durable background job when you cannot supervise the entire inventory in a
 
    Make copy and finalization operations [idempotent](/workflows/build/rules-of-workflows/): repeating them must not overwrite newer application data or leave two active writers. Test recovery when the destination copy succeeds but marking the source as migrated fails. Reuse the same destination on every attempt, and verify source finalization rather than relying only on the destination's completion marker.
 
-5. Reconcile completion against the inventory. Ensure new objects are created only in SQLite before the final inventory pass, and resolve any additional legacy IDs discovered during reconciliation. Track completed, pending, and failed objects separately. Before recording completion, verify the copy and confirm that the legacy object can no longer write or run application alarms.
+5. Reconcile completion against the inventory. Ensure new objects persist application data and migration markers only in SQLite before the final inventory pass, and resolve any additional legacy IDs discovered during reconciliation. Track completed, pending, and failed objects separately. Before recording completion, verify the copy and confirm that the legacy object can no longer write or run application alarms.
 
    Include objects with no recent traffic. Do not retire the legacy class while any object lacks a destination, verified copy, or completed source handoff.
 
@@ -371,7 +387,7 @@ Monitor sweep throughput, application latency, errors, and storage growth. Reduc
 
 ### Migrate large objects
 
-Object size is independent of fleet size. Even a small inventory may contain an object that cannot finish copying in one call. `blockConcurrencyWhile()` [times out after 30 seconds](/durable-objects/api/state/#blockconcurrencywhile), so increasing a sweep batch or Workflow timeout does not extend this limit.
+Object size is independent of fleet size. Even a small inventory may contain an object that cannot finish copying in one call. `blockConcurrencyWhile()` [times out after 30 seconds](/durable-objects/api/state/#blockconcurrencywhile), and each `legacy.exportPage()` RPC counts toward the [subrequest limit per invocation](/workers/platform/limits/#subrequests). Increasing a sweep batch or Workflow timeout does not extend either limit.
 
 For these objects, replace the single-call copy example with a resumable protocol. Copy bounded pages and persist the last successfully copied key and required alarm metadata. Advance the checkpoint only after the page is durably written, then resume from that checkpoint on the next call. Values can be up to 128 KiB, so choose page sizes by bytes as well as key count.
 
@@ -382,9 +398,9 @@ Keep legacy writes fenced and prevent the destination from serving partial data 
 To confirm that the migration is complete, check these conditions:
 
 - The sweep finishes with no unmigrated objects.
-- The inventory is reconciled, including objects with no recent traffic, and new objects are created only in SQLite.
+- The inventory is reconciled after allowing for listing propagation, including objects with no recent traffic. New objects persist application data and migration markers only in SQLite.
 - Every inventory entry has the expected destination, a verified copy, and a completed source handoff; no failed or in-progress work remains.
-- Every old object has `__migrated_at` set.
+- Every old object with application data or an alarm has `__migrated_at` set. Empty legacy objects do not need a migration marker.
 - Application key counts and values match between old and new objects for a sample, excluding migration metadata.
 - Alarms run on the new class only.
 
@@ -416,7 +432,7 @@ After the rollback window ends, remove the old class:
 
    </WranglerConfig>
 
-3. Deploy the Worker.
+3. Deploy the Worker with `wrangler deploy`, not `wrangler versions upload`, so Wrangler applies the `exports` lifecycle change and deletes the legacy class.
 
 </Steps>
 
