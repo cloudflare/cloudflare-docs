@@ -86,15 +86,35 @@ Note that if you are writing messages to a queue faster than you can process the
 <CliVariants>
 <CliVariant cli="wrangler">
 
-:::note
-
-Ensure you are using the latest version of [wrangler](/workers/wrangler/install-and-update/). Support for configuring the maximum concurrency of a queue consumer is only supported in wrangler [`2.13.0`](https://github.com/cloudflare/workers-sdk/releases/tag/wrangler%402.13.0) or greater.
-
-:::
-
 To set a fixed maximum number of concurrent consumer invocations for a given queue, configure `max_concurrency` in your [Wrangler configuration file](/workers/wrangler/configuration/):
 
-<WranglerConfig>
+</CliVariant>
+<CliVariant cli="cf">
+
+To set a fixed maximum number of concurrent consumer invocations for a given queue, set `maxConcurrency` on the queue trigger in [`cloudflare.config.ts`](/cf/projects/cloudflare-config/):
+
+</CliVariant>
+</CliVariants>
+
+<WranglerConfig
+	cfConfig={`
+import { defineConfig, triggers } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "my-worker",
+		entrypoint,
+		triggers: [
+			triggers.queue({
+				name: "my-queue",
+				maxConcurrency: 1,
+			}),
+		],
+	},
+});
+`}
+>
 
 ```jsonc
 {
@@ -111,30 +131,13 @@ To set a fixed maximum number of concurrent consumer invocations for a given que
 
 </WranglerConfig>
 
+<CliVariants>
+<CliVariant cli="wrangler">
+
 To remove the limit, remove the `max_concurrency` setting from the `queues.consumers` configuration for a given queue and run `npx wrangler deploy` to push your configuration update.
 
 </CliVariant>
 <CliVariant cli="cf">
-
-To set a fixed maximum number of concurrent consumer invocations for a given queue, set `maxConcurrency` on the queue trigger in [`cloudflare.config.ts`](/cf/projects/cloudflare-config/):
-
-```ts title="cloudflare.config.ts"
-import { defineConfig, triggers } from "cf/config";
-import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
-
-export default defineConfig({
-	worker: {
-		name: "my-worker",
-		entrypoint,
-		triggers: [
-			triggers.queue({
-				name: "my-queue",
-				maxConcurrency: 1,
-			}),
-		],
-	},
-});
-```
 
 To remove the limit, remove `maxConcurrency` from the queue trigger and run `cf deploy` to push your configuration update.
 
