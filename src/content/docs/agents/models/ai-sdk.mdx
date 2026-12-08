@@ -36,7 +36,7 @@ A string needs no vendor package and no vendor key. A model object keeps the ven
 
 ## Install
 
-In Agents SDK v0.35.1 and later, the provider needs `ai@^7` and `@ai-sdk/provider@^4.0.22` (`^4` in Agents SDK v0.35.0). Both are optional peer dependencies of `agents`:
+In Agents SDK v0.35.1 and later, the provider needs `ai@^7` and `@ai-sdk/provider@^4.0.22`. Agents SDK v0.35.0 accepts `@ai-sdk/provider@^4`. Both are optional peer dependencies of `agents`:
 
 <PackageManagers pkg="agents ai @ai-sdk/provider" />
 
@@ -527,13 +527,13 @@ const { rerankedDocuments } = await rerank({
 
 Model-specific settings go under `providerOptions.cloudflare`:
 
-| Modality      | Call options used                                                                         | `providerOptions.cloudflare`                               |
-| ------------- | ----------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
-| Image         | `prompt`, `n`, `size`, `seed`, `files`, `mask`                                            | `steps`, `guidance`, `negativePrompt`, `strength`          |
-| Speech        | `text`, `voice` (as `speaker`), `outputFormat` (as `encoding`) | None                                                       |
-| Transcription | `audio`, `mediaType`                                                                      | `language`, `task`, `initialPrompt`, `prefix`, `vadFilter` |
-| Reranking     | `query`, `documents`, `topN` (as `top_k`)                                                 | None                                                       |
-| Decision (v0.35.1 and later) | `state`, `questions` | None |
+| Modality                     | Call options used                                              | `providerOptions.cloudflare`                               |
+| ---------------------------- | -------------------------------------------------------------- | ---------------------------------------------------------- |
+| Image                        | `prompt`, `n`, `size`, `seed`, `files`, `mask`                 | `steps`, `guidance`, `negativePrompt`, `strength`          |
+| Speech                       | `text`, `voice` (as `speaker`), `outputFormat` (as `encoding`) | None                                                       |
+| Transcription                | `audio`, `mediaType`                                           | `language`, `task`, `initialPrompt`, `prefix`, `vadFilter` |
+| Reranking                    | `query`, `documents`, `topN` (as `top_k`)                      | None                                                       |
+| Decision (v0.35.1 and later) | `state`, `questions`                                           | None                                                       |
 
 An option a model does not take is listed in the result's `warnings` instead of being sent. For example, `flux-1-schnell` takes only a prompt and `steps`, Aura speech models take their language from the model id, such as `@cf/deepgram/aura-2-es`, and `@cf/deepgram/nova-3` takes `language` but not the Whisper-only transcription options. Image generation makes one image per request, so `generateImage` with a larger `n` sends parallel requests.
 

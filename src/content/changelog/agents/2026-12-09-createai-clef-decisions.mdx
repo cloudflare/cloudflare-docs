@@ -9,7 +9,7 @@ date: 2026-12-09
 
 import { PackageManagers, TypeScriptExample } from "~/components";
 
-Agents SDK v0.35.1 adds `ai.decision(modelId, options?)` (alias `ai.decisionModel()`) to [`createAI`](/agents/models/ai-sdk/). Pass it to `experimental_decide` to ask [Workers AI decision models](/workers-ai/concepts/decision-models/) ([`@cf/cloudflare/clef`](/workers-ai/models/clef/) and [`@cf/cloudflare/clef-flash`](/workers-ai/models/clef-flash/)) typed questions about one shared state. `ai.decision()` is experimental and may change in a minor release.
+Agents SDK v0.35.1 adds `ai.decision(modelId, options?)` (alias `ai.decisionModel()`) to [`createAI`](/agents/models/ai-sdk/). Pass the model it returns to `experimental_decide` to ask [Workers AI decision models](/workers-ai/concepts/decision-models/) ([`@cf/cloudflare/clef`](/workers-ai/models/clef/) and [`@cf/cloudflare/clef-flash`](/workers-ai/models/clef-flash/)) typed questions about one shared state. `ai.decision()` is experimental and may change in a minor release.
 
 <PackageManagers pkg="agents@latest ai@latest @ai-sdk/provider@latest" />
 
