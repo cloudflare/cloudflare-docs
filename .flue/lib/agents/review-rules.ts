@@ -8,6 +8,7 @@ import importsRules from "../../prompts/style-guide/conditional/imports.md";
 import linksRules from "../../prompts/style-guide/conditional/links.md";
 import anchorHeadingRules from "../../prompts/style-guide/components/anchor-heading.md";
 import apiRequestRules from "../../prompts/style-guide/components/api-request.md";
+import cliCoverageRules from "../../prompts/style-guide/components/cli-coverage.md";
 import curlRules from "../../prompts/style-guide/components/curl.md";
 import dashButtonRules from "../../prompts/style-guide/components/dash-button.md";
 import extraFlagDetailsRules from "../../prompts/style-guide/components/extra-flag-details.md";
@@ -29,6 +30,7 @@ const STYLE_RULE_FILES = [
 	["conditional/images", imagesRules],
 	["components/anchor-heading", anchorHeadingRules],
 	["components/api-request", apiRequestRules],
+	["components/cli-coverage", cliCoverageRules],
 	["components/curl", curlRules],
 	["components/dash-button", dashButtonRules],
 	["components/extra-flag-details", extraFlagDetailsRules],
