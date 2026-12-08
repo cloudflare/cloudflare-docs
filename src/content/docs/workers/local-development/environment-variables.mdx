@@ -31,6 +31,11 @@ Here are steps to set up environment variables for local development using eithe
 
 3.  Run your `dev` command
 
+        **Cloudflare CLI (`cf`)**
+        ```sh
+        cf dev
+        ```
+
         **Wrangler**
         <PackageManagers type="exec" pkg="wrangler" args="dev" />
 
@@ -57,7 +62,13 @@ For example, you might have a `staging` environment that requires different sett
     SECRET_TOKEN="staging-token"
     ```
 
-3.  Specify the environment when running the `dev` command:
+3.  Specify the mode or environment when running the `dev` command:
+
+        **Cloudflare CLI (`cf`)**
+
+        ```sh
+        cf dev --mode staging
+        ```
 
         **Wrangler**
 
@@ -74,5 +85,6 @@ For example, you might have a `staging` environment that requires different sett
 
 ## Learn more
 
+- To learn how modes and local variable files work with `cf`, refer to [Local variables and secrets](/cf/projects/#local-variables-and-secrets) and [Modes](/cf/projects/#modes).
 - To learn how to configure multiple environments in Wrangler configuration, [read the documentation](/workers/wrangler/environments/#_top).
-- To learn how to use Wrangler environments and Vite environments together, [read the Vite plugin documentation](/workers/vite-plugin/reference/cloudflare-environments/)
+- To learn how to use Wrangler environments and Vite environments together, [read the Vite plugin documentation](/workers/vite-plugin/reference/cloudflare-environments/).
