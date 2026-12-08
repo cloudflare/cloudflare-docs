@@ -357,7 +357,6 @@
 /agents/api-reference/using-ai-models/ /agents/models/ 301
 /agents/api-reference/voice/ /agents/agent-class/communication-channels/voice/ 301
 /agents/api-reference/websockets/ /agents/agent-class/websockets/ 301
-/agents/api-reference/client-tools-continuation/ /agents/agent-class/communication-channels/chat/chat-agents/#client-tools-that-need-approval 301
 /agents/guides/anthropic-agent-patterns/ /agents/concepts/agentic-patterns/ 301
 /agents/guides/autonomous-responses/ /agents/agent-class/communication-channels/chat/autonomous-responses/ 301
 /agents/guides/build-a-voice-agent/ /agents/examples/voice-agent/ 301
