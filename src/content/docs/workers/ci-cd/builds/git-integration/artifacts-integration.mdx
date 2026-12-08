@@ -20,6 +20,8 @@ With Artifacts and Workers Builds, you can host source code, run builds, test ch
 
 Your Cloudflare account role must include Artifacts Read and Artifacts Edit permissions. Your repository must contain the source code and project configuration required to build and deploy your Worker.
 
+Connecting an Artifacts repository to Workers Builds is currently configured through the Cloudflare dashboard.
+
 Push your project to the repository before you connect it to Workers Builds. You can connect an empty repository, but the first build will fail because there is nothing to build. Push a commit to start a new build.
 
 ## Connect a new Worker
@@ -64,7 +66,9 @@ Before you begin, push the existing Worker's source code and configuration to Ar
 
 ## Build production and Preview branches
 
-Pushes to the production branch run the configured build and deploy commands. The Artifacts integration only supports `main` as the production branch. The default deploy command, `npx wrangler deploy`, deploys the change to production.
+Pushes to the production branch run the configured build and deploy commands. The Artifacts integration only supports `main` as the production branch. The default deploy command is `npx wrangler deploy`; if your project uses `cloudflare.config.ts`, set the deploy command to `npx cf deploy`.
+
+If your Worker includes a Dockerfile-based [Container](/containers/), Workers Builds does not include Docker in the build environment. Build and push the image first (for example, with `cf containers build --push`) and reference the pushed image digest in your configuration so Workers Builds deploys only the Worker code.
 
 To test changes before production, open your Worker in the Cloudflare dashboard. Go to **Settings** > **Builds**, select **Previews Base**, and turn on **Builds for Preview branches**. For more information, refer to [Preview builds](/workers/ci-cd/builds/build-branches/#configure-preview-builds). Pushes to non-production branches run the Preview command, which defaults to `npx wrangler preview`. A successful build creates or updates a branch Preview URL in the Worker's **Previews** section.
 

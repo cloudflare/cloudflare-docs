@@ -25,6 +25,8 @@ Git routes accept repo access tokens in two forms:
 | Bearer token in `http.extraHeader` | Recommended for local workflows. Use the full token string returned by the control plane and keep credentials out of the remote URL. | `git -c http.extraHeader="Authorization: Bearer $ARTIFACTS_TOKEN" clone "$ARTIFACTS_REMOTE" artifacts-clone` |
 | HTTP Basic auth in the remote URL  | Use for short-lived, one-off commands when you need a self-contained remote. Put the token secret in the password slot.              | `https://x:<token-secret>@<ACCOUNT_ID>.artifacts.cloudflare.net/git/<namespace>/<repo>.git`               |
 
+Passing a token as a URL query parameter is not supported and returns `401 Unauthorized`. Pass the token in the `Authorization` header or HTTP Basic auth credentials instead.
+
 ### Token format
 
 Use the complete token returned by Artifacts for Bearer authentication. Repo tokens are issued in the format `art_v2_<route>_<40 hex>?expires=<unix_seconds>`, where `<route>` identifies the jurisdiction of the token's namespace (`x` for unrestricted, `e` for `eu`, `u` for `us`, and `f` for `fedramp`) and `?expires=` is the token's expiry as a Unix timestamp in seconds. To check when a token expires, parse the value after `?expires=`. For HTTP Basic authentication, use only the portion before `?expires=` as the password.
@@ -80,6 +82,12 @@ Artifacts supports Git protocol v1 and v2 for clone and fetch. Git clients negot
 | Push                              | `git-receive-pack` | v1               | Push uses the standard v1 receive-pack flow.                                                                               |
 | Push over protocol v2             | `git-receive-pack` | Not supported    | Artifacts does not support v2 receive-pack.                                                                                |
 | Optional protocol v1 capabilities | `git-upload-pack`  | Partial          | Some optional v1 capabilities, such as `filter` and `include-tag`, are not supported.                                      |
+
+For repositories with many branches, tags, or commits, clone with `--single-branch` or `--depth` to reduce fetch planning work:
+
+```sh
+git -c http.extraHeader="Authorization: Bearer $ARTIFACTS_TOKEN" clone --single-branch --branch main "$ARTIFACTS_REMOTE" artifacts-clone
+```
 
 ## Token scopes
 

@@ -23,6 +23,7 @@ These limits cover naming rules, storage, request rates for control-plane and Gi
 | Namespace name length          | 2–63 characters                                                                                                                                                      |
 | Namespace and repo names       | Start with a letter or digit. Remaining characters may include letters, digits, `.`, `_`, and `-`.                                                                   |
 | Maximum push size              | 64 MiB per push. Includes all data sent in the push. Split larger work into several smaller pushes.                                                                  |
+| Maximum remote import size     | 40 MiB per remote import. Imports a single branch from a public HTTPS remote without tags. For larger or private repositories, create an empty repo and push instead. |
 | Maximum objects per push       | 50,000 objects, such as file versions, folders, and commits.                                                                                                         |
 | Maximum file size              | 32 MiB per file. Already-compressed files, like images, video, or zip archives, may be rejected slightly below 32 MiB.                                               |
 | Maximum ref updates per push   | 1 MiB of branch and tag updates per push.                                                                                                                            |
