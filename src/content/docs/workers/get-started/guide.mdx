@@ -1,6 +1,6 @@
 ---
 title: CLI
-description: Set up and deploy your first Cloudflare Worker using Wrangler, the command-line interface.
+description: Set up and deploy your first Cloudflare Worker using the Cloudflare CLI (cf) or Wrangler.
 pcx_content_type: get-started
 sidebar:
   order: 1
@@ -11,17 +11,24 @@ products:
   - workers
 ---
 
-import { Details, Render, PackageManagers } from "~/components";
+import {
+	CliVariant,
+	CliVariants,
+	Details,
+	PackageManagers,
+	Render,
+} from "~/components";
 
-Set up and deploy your first Worker with Wrangler, the Cloudflare Developer Platform CLI.
-
-This guide will instruct you through setting up and deploying your first Worker.
+Set up and deploy your first Worker from the command line.
 
 ## Prerequisites
 
 <Render file="prereqs" product="workers" />
 
 ## 1. Create a new Worker project
+
+<CliVariants>
+<CliVariant cli="wrangler">
 
 Open a terminal window and run C3 to create your Worker project. [C3 (`create-cloudflare-cli`)](https://github.com/cloudflare/workers-sdk/tree/main/packages/create-cloudflare) is a command-line tool designed to help you set up and deploy new applications to Cloudflare.
 
@@ -85,7 +92,48 @@ Your existing template folder must contain the following files, at a minimum, to
 
 </Details>
 
-## 2. Develop with Wrangler CLI
+</CliVariant>
+<CliVariant cli="cf">
+
+Install the [Cloudflare CLI (`cf`)](/cf/get-started/) globally if you have not already:
+
+<PackageManagers type="add" pkg="cf" global managers={["npm", "yarn", "pnpm"]} />
+
+Create a new Worker project and move into its directory:
+
+```sh
+cf init my-first-worker
+cd my-first-worker
+```
+
+`cf init` asks which package manager to use, scaffolds the project, installs dependencies, and generates TypeScript types for its bindings.
+
+<Details header="What files did cf init create?">
+
+In your project directory, `cf init` generates the following files:
+
+- `cloudflare.config.ts`: Your [programmatic Worker configuration](/cf/projects/cloudflare-config/) file.
+- `src/index.ts`: A minimal `'Hello World!'` Worker in TypeScript.
+- `vite.config.ts`: Configures the [Cloudflare Vite plugin](/workers/vite-plugin/) for local development and builds.
+- `test/index.test.ts` and `vitest.config.ts`: A starter test that runs against the Workers runtime.
+- `.cloudflare/types/index.d.ts`: Generated binding and runtime TypeScript types.
+- `package.json`: Includes `dev`, `build`, `deploy`, `test`, and `typecheck` scripts.
+
+</Details>
+
+<Details header="What if I already have an existing project?">
+
+In an existing project directory, install its dependencies and run `cf init .` to detect your framework and add `cloudflare.config.ts`. For more information, refer to [Start from an existing project](/cf/get-started/first-worker/#start-from-an-existing-project).
+
+</Details>
+
+</CliVariant>
+</CliVariants>
+
+## 2. Develop locally
+
+<CliVariants>
+<CliVariant cli="wrangler">
 
 C3 installs [Wrangler](/workers/wrangler/install-and-update/), the Workers command-line interface, in Workers projects by default. Wrangler lets you to [create](/workers/wrangler/commands/general/#init), [test](/workers/wrangler/commands/general/#dev), and [deploy](/workers/wrangler/commands/general/#deploy) your Workers projects.
 
@@ -105,9 +153,26 @@ If you have issues with this step or you do not have access to a browser interfa
 
 </Details>
 
+</CliVariant>
+<CliVariant cli="cf">
+
+Start the local development server in your project directory:
+
+```sh
+cf dev
+```
+
+Open the local URL that `cf dev` prints, by default `http://localhost:5173/`. You do not need to sign in to run your Worker locally.
+
+</CliVariant>
+</CliVariants>
+
 ## 3. Write code
 
 With your new project generated and running, you can begin to write and edit your code.
+
+<CliVariants>
+<CliVariant cli="wrangler">
 
 Find the `src/index.js` file. `index.js` will be populated with the code below:
 
@@ -179,7 +244,50 @@ If the output for your Worker does not change, make sure that:
 
 </Details>
 
+</CliVariant>
+<CliVariant cli="cf">
+
+Open `src/index.ts`. `cf init` creates a Worker that reads a `WORLD` text binding from `cloudflare.config.ts`:
+
+```ts title="src/index.ts"
+import { env } from "cloudflare:workers";
+
+export default {
+	fetch() {
+		return new Response(`Hello ${env.WORLD}!`);
+	},
+} satisfies ExportedHandler;
+```
+
+Update `src/index.ts` to return a different response:
+
+```ts title="src/index.ts" {3}
+export default {
+	fetch() {
+		return new Response("Hello Worker!");
+	},
+} satisfies ExportedHandler;
+```
+
+Save the file and reload `http://localhost:5173/`. The development server picks up the change without a restart.
+
+<Details header="No visible changes?">
+
+If the output for your Worker does not change, make sure that:
+
+1. You saved your changes to `src/index.ts`.
+2. You have `cf dev` running.
+3. You reloaded your browser.
+
+</Details>
+
+</CliVariant>
+</CliVariants>
+
 ## 4. Deploy your project
+
+<CliVariants>
+<CliVariant cli="wrangler">
 
 Deploy your Worker via Wrangler to a `*.workers.dev` subdomain or a [Custom Domain](/workers/configuration/routing/custom-domains/).
 
@@ -188,6 +296,26 @@ npx wrangler deploy
 ```
 
 If you have not configured any subdomain or domain, Wrangler will prompt you during the publish process to set one up.
+
+</CliVariant>
+<CliVariant cli="cf">
+
+Sign in to your Cloudflare account if you have not already:
+
+```sh
+cf auth login
+```
+
+Deploy your Worker to a `*.workers.dev` subdomain or a [Custom Domain](/workers/configuration/routing/custom-domains/):
+
+```sh
+cf deploy
+```
+
+`cf deploy` builds the project, uploads the Worker, and deploys it to your account. If you do not have access to a browser during sign-in, run `cf auth login --no-browser`. For more information, refer to [Deploy your first Worker](/cf/get-started/first-worker/).
+
+</CliVariant>
+</CliVariants>
 
 Preview your Worker at `<YOUR_WORKER>.<YOUR_SUBDOMAIN>.workers.dev`.
 
