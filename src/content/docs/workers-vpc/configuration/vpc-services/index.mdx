@@ -138,8 +138,8 @@ If you do not have permission to upload certificates, the dashboard shows a link
 Upload the CA certificate with `--ca true`, and the client certificate and its private key with `--ca false`:
 
 ```sh
-cf ssl mtls-certificates create --name private-ca --ca true --certificates @./ca.pem
-cf ssl mtls-certificates create --name private-client --ca false --certificates @./client.pem --private-key @./client-key.pem
+cf ssl mtls-certificates create --name private-ca --ca true --certificates="$(cat ./ca.pem)"
+cf ssl mtls-certificates create --name private-client --ca false --certificates="$(cat ./client.pem)" --private-key="$(cat ./client-key.pem)"
 ```
 
 Each command returns the uploaded certificate as JSON. Use its `id` as the certificate ID.
@@ -522,7 +522,7 @@ The [Cloudflare CLI (`cf`)](/cf/) can create, inspect, update, and delete VPC Se
 | `--tls-settings-cert-verification-mode`                                     | `verify_full`, `verify_ca`, or `disabled`. Refer to [TLS certificate verification mode](#tls-certificate-verification-mode). |
 | `--tls-settings-certificate-authority`, `--tls-settings-client-certificate` | Certificate IDs for a [custom CA and client certificate](#custom-ca-and-client-certificates).                                |
 
-To set the whole configuration from a JSON file, pass `--body @service.json`. The file uses the same format as the [configuration examples](#configuration-examples). To preview a request without sending it, add `--dry-run`.
+To set the whole configuration from a JSON file, pass `--body "$(cat service.json)"`. The file uses the same format as the [configuration examples](#configuration-examples). To preview a request without sending it, add `--dry-run`.
 
 ## Workers binding configuration
 

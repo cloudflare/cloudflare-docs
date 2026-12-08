@@ -84,7 +84,7 @@ npx wrangler r2 bucket lifecycle set <BUCKET_NAME> --file <FILE_PATH>
 3. Apply a lifecycle configuration from a JSON file using [`cf r2 buckets lifecycle replace`](/r2/reference/cli-commands/#cf-r2-buckets-lifecycle-replace):
 
    ```sh
-   cf r2 buckets lifecycle replace <BUCKET_NAME> --body @<FILE_PATH>
+   cf r2 buckets lifecycle replace <BUCKET_NAME> --body "$(cat '<FILE_PATH>')"
    ```
 </Steps>
 
@@ -253,7 +253,7 @@ npx wrangler r2 bucket lifecycle remove <BUCKET_NAME> --id <RULE_ID>
 To remove a specific lifecycle rule, omit it from your updated lifecycle JSON file and apply the remaining rules with [`cf r2 buckets lifecycle replace`](/r2/reference/cli-commands/#cf-r2-buckets-lifecycle-replace):
 
 ```sh
-cf r2 buckets lifecycle replace <BUCKET_NAME> --body @<FILE_PATH>
+cf r2 buckets lifecycle replace <BUCKET_NAME> --body "$(cat '<FILE_PATH>')"
 ```
 
 To remove all lifecycle rules from your bucket, pass an empty rules array:

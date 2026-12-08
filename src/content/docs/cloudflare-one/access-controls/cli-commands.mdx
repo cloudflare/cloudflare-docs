@@ -15,7 +15,7 @@ Use the [Cloudflare CLI (`cf`)](/cf/) to manage Access resources. To get started
 :::note
 `cf zero-trust access` commands operate on remote Cloudflare resources only (`--local` is not supported).
 
-- `applications create` and `applications update` only accept `--body`. Pass the application as JSON, either inline or from a file with `--body @app.json`.
+- `applications create` and `applications update` only accept `--body`. Pass the application as inline JSON. If it is stored in `app.json`, use `--body "$(cat app.json)"`.
 - `update` commands replace the whole resource. Pass the current values of any fields that you want to keep. For example, `applications update` requires `type` and `destinations`, and `policies update` clears a policy's `session_duration` if you omit `--session-duration`. Use the matching `get` command to read the current values first.
 - Pass `-f` (`--force`) to `delete`, `revoke`, and `revoke-tokens` commands to skip the confirmation prompt in scripts, CI, or coding agents.
 

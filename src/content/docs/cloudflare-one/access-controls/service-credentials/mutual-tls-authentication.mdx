@@ -110,11 +110,11 @@ Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth 
    ```sh
    cf zero-trust access mtls-certificates create \
      --name "Example root CA" \
-     --certificate @ca-chain.pem \
+     --certificate="$(cat ca-chain.pem)" \
      --associated-hostnames app.example.com
    ```
 
-   - `--certificate`: The certificate content. Pass the file with `@`. A value that starts with `-----BEGIN` is parsed as an option name.
+   - `--certificate`: The certificate content. Use `--certificate=` with the PEM contents so the CLI treats `-----BEGIN` as part of the value.
    - `--associated-hostnames`: The fully-qualified domain names (FQDN) of the applications that will use this certificate. Each hostname must belong to a domain in your Cloudflare account. To add more than one hostname, repeat the option.
 
 3. Create an Access policy that uses the **Valid Certificate** (`certificate`) or **Common Name** (`common_name`) selector. If this is for a client who does not need to log in through an IdP, set `--decision` to `non_identity` (**Service Auth**):
@@ -137,7 +137,7 @@ Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth 
 5. In `app.json`, add `{"id": "<POLICY_ID>"}` to the `policies` array, then update the application:
 
    ```sh
-   cf zero-trust access applications update <APP_ID> --body @app.json
+   cf zero-trust access applications update <APP_ID> --body "$(cat app.json)"
    ```
 </Steps>
 

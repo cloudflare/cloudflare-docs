@@ -50,7 +50,7 @@ cf zero-trust gateway rules create \
 ```
 
 - `--filters dns_resolver` and `--action resolve`: Creates a resolver policy.
-- `--rule-settings-dns-resolvers-ipv4` and `--rule-settings-dns-resolvers-ipv6`: The custom DNS resolvers, as a JSON array or `@path/to/file.json`. For each resolver, set `ip`, an optional `port`, `route_through_private_network` (`true` to route queries privately, `false` to route them publicly), and, for private resolvers, the `vnet_id` of the [virtual network](/cloudflare-one/networks/connectors/cloudflare-tunnel/private-net/cloudflared/tunnel-virtual-networks/).
+- `--rule-settings-dns-resolvers-ipv4` and `--rule-settings-dns-resolvers-ipv6`: The custom DNS resolvers, as a JSON array. For each resolver, set `ip`, an optional `port`, `route_through_private_network` (`true` to route queries privately, `false` to route them publicly), and, for private resolvers, the `vnet_id` of the [virtual network](/cloudflare-one/networks/connectors/cloudflare-tunnel/private-net/cloudflared/tunnel-virtual-networks/).
 - `--enabled true`: Turns on the policy. `cf` creates policies turned off unless you pass this flag.
 
 </TabItem>

@@ -529,18 +529,12 @@ npx wrangler workflows instances delete <WORKFLOW_NAME> <INSTANCE_ID> --local
 </CliVariant>
 <CliVariant cli="cf">
 
-Use `cf workflows instances delete` to delete a single instance, or `cf workflows instances batch delete` to delete up to 100 instances at once with repeated `--instances` flags or a JSON file via `--body`:
-
-```json title="instance-ids.json"
-{
-	"instances": ["instance-abc", "instance-def"]
-}
-```
+Use `cf workflows instances delete` to delete a single instance. To delete up to 100 instances at once, use `cf workflows instances batch delete` with repeated `--instances` flags or inline JSON in `--body`.
 
 ```sh
 cf workflows instances delete <INSTANCE_ID> --workflow-name <WORKFLOW_NAME>
 cf workflows instances batch delete <WORKFLOW_NAME> --instances <INSTANCE_ID> --instances <INSTANCE_ID>
-cf workflows instances batch delete <WORKFLOW_NAME> --body @./instance-ids.json
+cf workflows instances batch delete <WORKFLOW_NAME> --body '{"instances":["instance-abc","instance-def"]}'
 ```
 
 Pass an explicit instance ID from `cf workflows instances list --workflow-name <WORKFLOW_NAME>`. During `cf dev`, delete local Workflow instances in [Local Explorer](/workflows/build/local-development/#local-explorer).

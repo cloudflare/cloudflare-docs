@@ -60,7 +60,7 @@ cf zero-trust gateway lists create \
   --items '[{"value":"<SERIAL_NUMBER_1>"},{"value":"<SERIAL_NUMBER_2>"}]'
 ```
 
-For larger teams, put the items in a JSON file and pass it with `--items @serial-numbers.json`.
+For larger teams, save the items in `serial-numbers.json` and pass the JSON with `--items "$(cat serial-numbers.json)"`.
 
 </TabItem>
 </Tabs>

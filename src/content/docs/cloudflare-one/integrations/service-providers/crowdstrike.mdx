@@ -88,14 +88,14 @@ Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth 
      --name "CrowdStrike" \
      --type crowdstrike_s2s \
      --integration-config-client-id "<CLIENT_ID>" \
-     --integration-config-client-secret @client-secret.txt \
+     --integration-config-client-secret="$(cat client-secret.txt)" \
      --integration-config-api-url "<BASE_URL>" \
      --integration-config-customer-id "<CUSTOMER_ID>" \
      --interval 1h
    rm client-secret.txt
    ```
 
-   - `--integration-config-client-id` and `--integration-config-client-secret`: The **Client ID** and **Client Secret** that you copied from CrowdStrike. Pass the secret as `@client-secret.txt`.
+   - `--integration-config-client-id` and `--integration-config-client-secret`: The **Client ID** and **Client Secret** that you copied from CrowdStrike. The example reads the secret from `client-secret.txt`.
    - `--integration-config-api-url`: Your CrowdStrike **Base URL** (**Rest API URL** in the dashboard).
    - `--integration-config-customer-id`: Your CrowdStrike **Customer ID**.
    - `--interval`: The **Polling frequency**, in minutes (`m`) or hours (`h`), for example `30m` or `1h`.

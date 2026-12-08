@@ -97,7 +97,7 @@ Find your store ID from the [Secrets Store tab](https://dash.cloudflare.com/?to=
 Pass a JSON array containing your secret's `name`, `value`, and `"scopes": ["workers"]` via `--body` using a temporary file so the value does not appear in shell history (refer to [CLI commands](/secrets-store/cli-commands/#cf-secrets-store-secrets-create) for the full `secrets.json` format and cleanup steps):
 
 ```sh
-cf secrets-store secrets create <STORE_ID> --body @secrets.json
+cf secrets-store secrets create <STORE_ID> --body "$(cat secrets.json)"
 ```
 
 </CliVariant>

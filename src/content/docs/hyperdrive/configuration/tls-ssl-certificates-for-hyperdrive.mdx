@@ -62,12 +62,12 @@ ID: <YOUR_ID_FOR_THE_CA_CERTIFICATE>
 </CliVariant>
 <CliVariant cli="cf">
 
-Upload your root certificate authority (CA) certificate with `cf`. Prefix the file path with `@` so `cf` reads the PEM file contents:
+Upload your root certificate authority (CA) certificate with `cf`. Pass the PEM file contents to `--certificates`:
 
 ```sh
 cf ssl mtls-certificates create \
   --ca \
-  --certificates @<PATH_TO_CA_PEM_FILE>.pem \
+  --certificates="$(cat '<PATH_TO_CA_PEM_FILE>.pem')" \
   --name <CUSTOM_NAME_FOR_CA_CERT>
 ```
 
@@ -199,13 +199,13 @@ ID: <YOUR_ID_FOR_THE_CLIENT_CERTIFICATE_PAIR>
 </CliVariant>
 <CliVariant cli="cf">
 
-Upload your client certificate and private key using `cf`. Prefix the file paths with `@` so `cf` reads their PEM contents:
+Upload your client certificate and private key using `cf`. Pass the PEM file contents to `--certificates` and `--private-key`:
 
 ```sh
 cf ssl mtls-certificates create \
   --ca=false \
-  --certificates @client-cert.pem \
-  --private-key @client-key.pem \
+  --certificates="$(cat client-cert.pem)" \
+  --private-key="$(cat client-key.pem)" \
   --name <CUSTOM_NAME_FOR_CLIENT_CERTIFICATE>
 ```
 
