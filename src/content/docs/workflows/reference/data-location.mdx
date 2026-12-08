@@ -1,6 +1,6 @@
 ---
 title: Data location
-description: Restrict a Workflow to a jurisdiction to control where its instances run and store data.
+description: Restrict a Workflow to a jurisdiction or provide location hints to control where instances run and store data.
 pcx_content_type: concept
 sidebar:
   order: 6
@@ -8,7 +8,7 @@ products:
   - workflows
 ---
 
-import { WranglerConfig } from "~/components";
+import { TypeScriptExample, WranglerConfig } from "~/components";
 
 ## Restrict Workflows to a jurisdiction
 
@@ -59,3 +59,51 @@ The following jurisdictions are supported:
 | eu        | The European Union            |
 | us        | The United States             |
 | fedramp   | FedRAMP-Moderate data centers |
+
+## Provide a location hint
+
+By default, a Workflow instance runs in a data center close to where [`create()`](/workflows/build/workers-api/#create) or [`createBatch()`](/workflows/build/workers-api/#createbatch) is called. All steps and step retries for that instance execute in that location.
+
+To influence where a Workflow instance is created regardless of where the triggering Worker runs, pass `locationHint` to `create()` or `createBatch()`, or pass `location_hint` when creating instances through the Workflows REST API.
+
+<TypeScriptExample>
+
+```ts
+const instance = await env.MY_WORKFLOW.create({
+	id: "order-123",
+	params: { orderId: "123" },
+	locationHint: "weur",
+});
+```
+
+</TypeScriptExample>
+
+:::caution
+
+Location hints are a best-effort placement preference, not a guarantee or compliance control. Unlike [jurisdictions](#restrict-workflows-to-a-jurisdiction), Workflows may create the instance in a nearby data center selected to minimize latency from the hinted region.
+
+If the Workflow has a `jurisdiction` configured, `locationHint` is ignored. [Local development](/workflows/build/local-development/) also ignores `locationHint`.
+
+:::
+
+### Supported location hints
+
+The following location hints are supported:
+
+| Parameter | Location                               |
+| --------- | -------------------------------------- |
+| `wnam`    | Western North America                  |
+| `enam`    | Eastern North America                  |
+| `sam`     | South America [^1]                     |
+| `weur`    | Western Europe                         |
+| `eeur`    | Eastern Europe                         |
+| `apac`    | Asia-Pacific                           |
+| `apac-ne` | Northeast Asia-Pacific [^2]            |
+| `apac-se` | Southeast Asia-Pacific [^2]            |
+| `oc`      | Oceania                                |
+| `afr`     | Africa [^1]                            |
+| `me`      | Middle East [^1]                       |
+
+[^1]: Workflow instances do not currently spawn in this location. Instead, the instance spawns in a nearby supported location (for example, instances hinted to South America spawn in Eastern North America).
+
+[^2]: `apac-ne` (Northeast Asia-Pacific) and `apac-se` (Southeast Asia-Pacific) are narrower sub-regions within `apac` (Asia-Pacific). Prefer `apac` for general Asia-Pacific placement, and choose `apac-ne` or `apac-se` only when your workload is concentrated in the northeast or southeast of the region.

@@ -43,4 +43,8 @@ The following APIs are available:
 All other APIs, including [`tls.Server`](https://nodejs.org/api/tls.html#class-tlsserver) and [`tls.createServer`](https://nodejs.org/api/tls.html#tlscreateserveroptions-secureconnectionlistener),
 are not supported and will throw a `Not implemented` error when called.
 
+:::note[Server Name Indication (SNI)]
+`node:tls` upgrades sockets using [`startTls()`](/workers/runtime-apis/tcp-sockets/#opportunistic-tls-starttls), which uses the `host` passed when opening the connection for SNI and certificate hostname verification. Custom `servername` overrides are not currently supported on Cloudflare Workers, so connect using the server DNS hostname rather than an IP address.
+:::
+
 The full `node:tls` API is documented in the [Node.js documentation for `node:tls`](https://nodejs.org/api/tls.html).

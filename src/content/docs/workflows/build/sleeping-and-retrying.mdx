@@ -119,6 +119,12 @@ When providing your own `StepConfig`, you can configure:
 - What backoff algorithm to apply between each attempt: any of `constant`, `linear`, or `exponential`
 - When to timeout (in duration) before considering the step as failed (including during a retry attempt, as the timeout is set per attempt)
 
+:::note[Execution location during retries]
+
+All steps and step retries for a Workflow instance run in the same location where the instance was created. Retrying a step does not move the instance to a different data center or region. If a step connects to regional infrastructure, refer to [Data location](/workflows/reference/data-location/) to configure a `locationHint` or `jurisdiction`.
+
+:::
+
 For example, to limit a step to 10 retries and have it apply an exponential delay (starting at 10 seconds) between each attempt, you would pass the following configuration as an optional object to `step.do`:
 
 ```ts

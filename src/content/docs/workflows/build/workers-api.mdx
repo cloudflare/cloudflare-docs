@@ -590,7 +590,7 @@ The `Workflow` type exports the following methods:
 Create (trigger) a new instance of the given Workflow.
 
 - <code>create(options?: WorkflowInstanceCreateOptions): Promise&lt;WorkflowInstance&gt;</code>
-  - `options` - optional properties to pass when creating an instance, including a user-provided ID and payload parameters.
+  - `options` - optional properties to pass when creating an instance, including a user-provided ID, payload parameters, retention policy, and [location hint](/workflows/reference/data-location/#provide-a-location-hint).
 
 An ID is automatically generated, but a user-provided ID can be specified (up to 100 characters [^1]). This can be useful when mapping Workflows to users, merchants or other identifiers in your system. You can also provide a JSON object as the `params` property, allowing you to pass data for the Workflow instance to act on as its [`WorkflowEvent`](/workflows/build/events-and-parameters/).
 
@@ -687,7 +687,7 @@ This is useful when you are scheduling multiple instances at once. A call to `cr
 To use this form of `createBatch` in local development and get its types from `wrangler types`, use Wrangler 4.148.0 or later.
 :::
 
-To create instances that share the same options, pass `count` with optional `params` and `retention`. Each instance receives a generated ID:
+To create instances that share the same options, pass `count` with optional `params`, `retention`, and `locationHint`. Each instance receives a generated ID:
 
 <TypeScriptExample>
 
@@ -729,6 +729,7 @@ type WorkflowBatchCreateOptions =
 				successRetention?: WorkflowRetentionDuration;
 				errorRetention?: WorkflowRetentionDuration;
 			};
+			locationHint?: WorkflowInstanceLocationHint;
 	  }
 	| {
 			instances: WorkflowInstanceCreateOptions[];
@@ -858,6 +859,19 @@ try {
 Optional properties to pass when creating an instance.
 
 ```ts
+type WorkflowInstanceLocationHint =
+	| "wnam"
+	| "enam"
+	| "sam"
+	| "weur"
+	| "eeur"
+	| "apac"
+	| "apac-ne"
+	| "apac-se"
+	| "oc"
+	| "afr"
+	| "me";
+
 interface WorkflowInstanceCreateOptions {
 	/**
 	 * An id for your Workflow instance. Must be unique within the Workflow.
@@ -882,10 +896,17 @@ interface WorkflowInstanceCreateOptions {
 		 */
 		errorRetention?: WorkflowRetentionDuration;
 	};
+	/**
+	 * A best-effort geographic placement preference for the Workflow instance.
+	 * Ignored if the Workflow has a `jurisdiction` configured.
+	 */
+	locationHint?: WorkflowInstanceLocationHint;
 }
 
 type WorkflowRetentionDuration = WorkflowSleepDuration;
 ```
+
+If `locationHint` is set, Workflows uses it as a best-effort preference when choosing where to create the instance. For supported regions and caveats, refer to [Provide a location hint](/workflows/reference/data-location/#provide-a-location-hint).
 
 If `retention` is not set, instance state is retained for the [`default_retention`](/workflows/build/workers-api/#default-instance-retention) configured on the Workflow binding. If the binding does not set a default either, the account-level default applies, if one is set. Otherwise, instance state is retained for 3 days on the Workers Free plan, or 7 days on the Workers Paid plan (30 days for Workflows created before the [Workers Paid default changed](/changelog/post/2026-09-10-paid-retention-default/)). Refer to the [retention limit](/workflows/reference/limits/) for more information.
 

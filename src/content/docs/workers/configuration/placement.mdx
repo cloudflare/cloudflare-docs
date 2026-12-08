@@ -61,8 +61,8 @@ Smart Placement only considers locations where the Worker has previously run. It
 
 ### Review limitations
 
-- Smart Placement only affects the execution of [fetch event handlers](/workers/runtime-apis/handlers/fetch/). It does not affect [RPC methods](/workers/runtime-apis/rpc/) or [named entrypoints](/workers/runtime-apis/bindings/service-bindings/rpc/#named-entrypoints).
-- Workers without a fetch event handler are ignored by Smart Placement.
+- Smart Placement only affects the execution of [`fetch()` event handlers](/workers/runtime-apis/handlers/fetch/). It does not affect [RPC methods](/workers/runtime-apis/rpc/), [named entrypoints](/workers/runtime-apis/bindings/service-bindings/rpc/#named-entrypoints), [`scheduled()` handlers](/workers/runtime-apis/handlers/scheduled/), [Queue consumers](/queues/configuration/javascript-apis/#consumer), [`WorkflowEntrypoint`](/workflows/build/workers-api/) runs, inbound [`connect()` handlers](/workers/runtime-apis/handlers/connect/), or [Durable Objects](/durable-objects/).
+- Workers without a `fetch()` event handler are ignored by Smart Placement.
 - [Static assets](/workers/static-assets/) are always served from the location nearest to the incoming request. If your code retrieves assets via the [static assets binding](/workers/static-assets/binding/), assets are served from the location where your Worker runs.
 
 ### Enable smart placement
@@ -227,9 +227,11 @@ Workers placement behaves in similar fashion when either Smart Placement or Plac
 
 The following limitations apply to both Smart Placement and Placement Hints:
 
-- Placement only affects the execution of [fetch event handlers](/workers/runtime-apis/handlers/fetch/). It does not affect [RPC methods](/workers/runtime-apis/rpc/) or [named entrypoints](/workers/runtime-apis/bindings/service-bindings/rpc/#named-entrypoints).
-  - Workers without a fetch event handler are ignored by placement.
-  - [Static assets](/workers/static-assets/) are always served from the location nearest to the incoming request. If your code retrieves assets via the [static assets binding](/workers/static-assets/binding/), assets are served from the location where your Worker runs.
+- Placement only affects the execution of [`fetch()` event handlers](/workers/runtime-apis/handlers/fetch/). It does not affect [RPC methods](/workers/runtime-apis/rpc/), [named entrypoints](/workers/runtime-apis/bindings/service-bindings/rpc/#named-entrypoints), [`scheduled()` handlers](/workers/runtime-apis/handlers/scheduled/), [Queue consumers](/queues/configuration/javascript-apis/#consumer), [`WorkflowEntrypoint`](/workflows/build/workers-api/) runs, inbound [`connect()` handlers](/workers/runtime-apis/handlers/connect/), or [Durable Objects](/durable-objects/) (including Durable Object alarms).
+  - To influence where Workflow instances run, configure a `locationHint` or `jurisdiction` instead. For more information, refer to [Workflows data location](/workflows/reference/data-location/).
+  - To influence where Durable Objects run, configure a `locationHint` or `jurisdiction`. For more information, refer to [Durable Objects data location](/durable-objects/reference/data-location/).
+- Workers without a `fetch()` event handler are ignored by placement.
+- [Static assets](/workers/static-assets/) are always served from the location nearest to the incoming request. If your code retrieves assets via the [static assets binding](/workers/static-assets/binding/), assets are served from the location where your Worker runs.
 
 ### `cf-placement` header
 
