@@ -77,7 +77,7 @@ cd fetch-and-index
 
 ## 2. Configure bindings
 
-Add both bindings to your Worker configuration file ([`cloudflare.config.ts`](/cf/projects/cloudflare-config/) or your [Wrangler configuration file](/workers/wrangler/configuration/)): a [browser binding](/browser-run/reference/wrangler/#bindings) for Browser Run and an [AI Search namespace binding](/ai-search/api/items/workers-binding/) for uploads. The `/content` endpoint runs through the browser binding, so you do not need to install Puppeteer or any other package.
+Add both bindings to your Worker configuration file ([`cloudflare.config.ts`](/cf/projects/cloudflare-config/) or your [Wrangler configuration file](/workers/wrangler/configuration/)): a [browser binding](/browser-run/reference/configuration/#bindings) for Browser Run and an [AI Search namespace binding](/ai-search/api/items/workers-binding/) for uploads. The `/content` endpoint runs through the browser binding, so you do not need to install Puppeteer or any other package.
 
 <WranglerConfig
 	cfConfig={`import { bindings, defineConfig } from "cf/config";

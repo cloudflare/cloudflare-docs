@@ -588,7 +588,7 @@
 /browser-rendering/platform/puppeteer/ /browser-run/puppeteer/ 301
 /browser-rendering/platform/playwright/ /browser-run/playwright/ 301
 /browser-rendering/platform/playwright-mcp/ /browser-run/playwright/playwright-mcp/ 301
-/browser-rendering/platform/wrangler/ /browser-run/reference/wrangler/ 301
+/browser-rendering/platform/wrangler/ /browser-run/reference/configuration/ 301
 /browser-rendering/platform/limits/ /browser-run/limits/ 301
 /browser-rendering/platform/pricing/ /browser-run/pricing/ 301
 /browser-rendering/platform/browser-close-reasons/ /browser-run/reference/browser-close-reasons/ 301
@@ -599,6 +599,8 @@
 /browser-rendering/workers-bindings/ /browser-run/get-started/#browser-sessions 301
 /browser-rendering/how-to/browser-rendering-with-do/ /browser-run/how-to/browser-run-with-do/ 301
 /browser-run/how-to/ai/ /browser-run/quick-actions/json-endpoint/ 301
+/browser-run/reference/wrangler-commands/ /browser-run/reference/cli-commands/ 301
+/browser-run/reference/wrangler/ /browser-run/reference/configuration/ 301
 
 # byoip
 /byoip/about/dynamic-advertisement/ /byoip/concepts/dynamic-advertisement/ 301
