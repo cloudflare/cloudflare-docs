@@ -8,6 +8,8 @@ products:
   - artifacts
 ---
 
+import { TabItem, Tabs } from "~/components";
+
 Artifacts jurisdictions ensure repo data is stored and processed only within a selected location. Set a jurisdiction when you create a namespace to apply the restriction to every repo in that namespace.
 
 ## Supported jurisdictions
@@ -21,7 +23,17 @@ Artifacts supports the following jurisdictions:
 
 ## Create a namespace with a jurisdiction
 
-To restrict a namespace to the European Union, set `jurisdiction` to `eu` when you create the namespace:
+To restrict a namespace to the European Union, set the jurisdiction to `eu` when you create the namespace:
+
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Cloudflare CLI (cf)">
+
+```sh
+cf artifacts namespaces create --namespace my-eu-namespace --jurisdiction eu
+```
+
+</TabItem>
+<TabItem label="REST API">
 
 ```bash
 curl --request POST \
@@ -34,6 +46,9 @@ curl --request POST \
   }'
 ```
 
+</TabItem>
+</Tabs>
+
 The selected jurisdiction applies to every repo in the namespace. You cannot change the jurisdiction after creating the namespace. The `jurisdiction` parameter is optional. If you omit it, the namespace remains unrestricted.
 
-For endpoint details, refer to the [Artifacts REST API reference](/artifacts/api/rest-api/#create-a-namespace).
+For command and endpoint details, refer to [CLI commands](/artifacts/api/cli-commands/) and [REST API](/artifacts/api/rest-api/#create-a-namespace).

@@ -12,7 +12,7 @@ products:
   - workers
 ---
 
-import { TabItem, Tabs, Render, WranglerConfig } from "~/components";
+import { CliVariant, CliVariants, Render } from "~/components";
 
 Hyperdrive supports PostgreSQL and PostgreSQL-compatible databases, [popular drivers](#supported-drivers) and Object Relational Mapper (ORM) libraries that use those drivers.
 
@@ -24,16 +24,37 @@ New to Hyperdrive? Refer to the [Get started guide](/hyperdrive/get-started/) to
 
 :::
 
-To create a Hyperdrive that connects to an existing PostgreSQL database, use the [wrangler](/workers/wrangler/install-and-update/) CLI or the [Cloudflare dashboard](https://dash.cloudflare.com/?to=/:account/workers/hyperdrive).
+To create a Hyperdrive that connects to an existing PostgreSQL database, use the [Cloudflare CLI (`cf`)](/cf/), [Wrangler](/workers/wrangler/install-and-update/), or the [Cloudflare dashboard](https://dash.cloudflare.com/?to=/:account/workers/hyperdrive).
 
-When using wrangler, replace the placeholder value provided to `--connection-string` with the connection string for your database:
+<CliVariants>
+<CliVariant cli="wrangler">
+
+Replace the placeholder value provided to `--connection-string` with the connection string for your database:
 
 ```sh
-# wrangler v3.11 and above required
 npx wrangler hyperdrive create my-first-hyperdrive --connection-string="postgres://user:password@database.host.example.com:5432/databasenamehere"
 ```
 
-The command above will output the ID of your Hyperdrive, which you will need to set in the [Wrangler configuration file](/workers/wrangler/configuration/) for your Workers project:
+</CliVariant>
+<CliVariant cli="cf">
+
+Run `cf hyperdrive create` with your database connection details:
+
+```sh
+cf hyperdrive create \
+  --name my-first-hyperdrive \
+  --origin-scheme postgres \
+  --origin-host database.host.example.com \
+  --origin-port 5432 \
+  --origin-database databasenamehere \
+  --origin-user user \
+  --origin-password password
+```
+
+</CliVariant>
+</CliVariants>
+
+The command outputs the `id` of your Hyperdrive configuration. Add it to your Worker configuration file:
 
 <Render file="hyperdrive-node-compatibility-requirement" product="hyperdrive" />
 
@@ -47,7 +68,7 @@ Hyperdrive uses Workers [TCP socket support](/workers/runtime-apis/tcp-sockets/#
 
 | Driver                                                     | Documentation                                                            | Minimum Version Required | Notes                                                                                                                                                                                                                                                                                |
 | ---------------------------------------------------------- | ------------------------------------------------------------------------ | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| node-postgres - `pg` (recommended)                         | [node-postgres - `pg` documentation](https://node-postgres.com/)         | `pg@8.16.3`              | `8.11.4` introduced a bug with URL parsing and will not work. `8.11.5` fixes this. Requires `compatibility_flags = ["nodejs_compat"]` and `compatibility_date = "2024-09-23"` - refer to [Node.js compatibility](/workers/runtime-apis/nodejs). Requires wrangler `3.78.7` or later. |
+| node-postgres - `pg` (recommended)                         | [node-postgres - `pg` documentation](https://node-postgres.com/)         | `pg@8.16.3`              | `8.11.4` introduced a bug with URL parsing and will not work. `8.11.5` fixes this. Requires `nodejs_compat` and a compatibility date of `2024-09-23` or later — refer to [Node.js compatibility](/workers/runtime-apis/nodejs/). |
 | Postgres.js                                                | [Postgres.js documentation](https://github.com/porsager/postgres)        | `postgres@3.4.5`         | Supported in both Workers & Pages.                                                                                                                                                                                                                                                   |
 | Drizzle                                                    | [Drizzle documentation](https://orm.drizzle.team/)                       | `0.26.2`^                |                                                                                                                                                                                                                                                                                      |
 | Kysely                                                     | [Kysely documentation](https://kysely.dev/)                              | `0.26.3`^                |                                                                                                                                                                                                                                                                                      |
@@ -65,7 +86,18 @@ Other drivers and ORMs not listed may also be supported: this list is not exhaus
 
 [Node.js compatibility](/workers/runtime-apis/nodejs/) is required for database drivers, including Postgres.js, and needs to be configured for your Workers project.
 
+<CliVariants>
+<CliVariant cli="wrangler">
+
 <Render file="nodejs_compat" product="workers" />
+
+</CliVariant>
+<CliVariant cli="cf">
+
+Projects with a `compatibilityDate` of `2026-08-04` or later (including new projects created with `cf init`) enable `nodejs_compat` and `nodejs_compat_v2` by default. For earlier compatibility dates, add `compatibilityFlags: ["nodejs_compat"]` to `worker` in [`cloudflare.config.ts`](/cf/projects/cloudflare-config/).
+
+</CliVariant>
+</CliVariants>
 
 ## Driver examples
 

@@ -37,7 +37,7 @@ await sandbox.createBackup(options: BackupOptions): Promise<DirectoryBackup>
   - `ttl` (optional) - Time-to-live in seconds. Default: `259200` (3 days). Must be a positive number.
   - `gitignore` (optional) - When `true`, exclude paths matching `.gitignore` rules if `dir` is inside a git repository. Default: `false`. If the directory is not in a git repository, no git exclusions apply. If `git` is not installed, the SDK logs a warning and continues without git-based exclusions.
   - `excludes` (optional) - Glob patterns to omit from the archive. Passed to `mksquashfs` as wildcard excludes. `**` globstars are normalized automatically. Default: `[]`.
-  - `localBucket` (optional) - When `true`, use the `BACKUP_BUCKET` R2 binding instead of presigned URLs. Intended for `wrangler dev`. Default: `false`.
+  - `localBucket` (optional) - When `true`, use the `BACKUP_BUCKET` R2 binding instead of presigned URLs. Intended for local development (`cf dev` or `wrangler dev`). Default: `false`.
   - `compression` (optional) - Archive compression. Default format: `lz4`. Default threads: `8`. Format must be `gzip`, `lz4`, or `zstd`. `threads` must be a positive integer.
   - `multipart` (optional) - Use parallel multipart upload for large archives. Default: `true`.
 
@@ -82,7 +82,7 @@ With `localBucket: true`:
 - `BackupCreateError` - If archive creation or the upload to R2 fails
 
 :::note[R2 binding required]
-Configure a `BACKUP_BUCKET` R2 binding in `wrangler.jsonc` before using backup methods. Production also requires `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `CLOUDFLARE_ACCOUNT_ID`, and `BACKUP_BUCKET_NAME`. Refer to [Backup and restore](/sandbox/sdk/guides/backup-restore/#prerequisites).
+Configure a `BACKUP_BUCKET` R2 binding in your Worker configuration before using backup methods. Production also requires `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `CLOUDFLARE_ACCOUNT_ID`, and `BACKUP_BUCKET_NAME`. Refer to [Backup and restore](/sandbox/sdk/guides/backup-restore/#prerequisites).
 :::
 
 :::caution[Path permissions]

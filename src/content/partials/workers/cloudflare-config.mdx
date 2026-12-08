@@ -674,10 +674,18 @@ Containers, but it does not apply Container applications.
 Set `accountId` and `complianceRegion` at the top level of the default export.
 Supported compliance regions are `public` and `fedramp-high`.
 
-`CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_COMPLIANCE_REGION` take priority over
-these values. When neither the environment nor the configuration sets an
-account, `cf` resolves one from your credentials. For the full order, refer to
-[Select an account](/cf/get-started/#select-an-account).
+For API commands, `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_COMPLIANCE_REGION`
+override these values. When neither the environment nor the configuration sets
+an account, `cf` resolves one from your credentials. For the full order, refer
+to [Select an account](/cf/get-started/#select-an-account).
+
+For commands that deploy Build Output (`cf deploy`, `cf previews deploy`,
+`cf workers versions create`, and `cf workers triggers deploy`), `cf` reads
+`accountId` and `complianceRegion` from the Build Output instead of
+re-evaluating `cloudflare.config.ts`. If `CLOUDFLARE_ACCOUNT_ID` or
+`CLOUDFLARE_COMPLIANCE_REGION` is set to a different value from what Build
+Output recorded, the command fails before making any API requests, including
+with `--dry-run`.
 
 `cf` searches from the current directory toward the filesystem root and uses
 the nearest `cloudflare.config.ts` file.
@@ -686,11 +694,8 @@ When an API command reads account defaults, `cf` executes the module and
 resolves the default export. If the default export is a function, `cf` calls it
 with `isPreview: false` and the mode passed with `--mode`. Without `--mode`, the
 mode is `undefined`, while a Vite build of the same project uses `production`.
-`cf deploy`, `cf workers versions create`, and `cf workers triggers deploy`
-resolve the account the same way. Without `--mode`, they evaluate the
-configuration with an `undefined` mode, even when the Vite build used
-`production`. If `accountId` depends on the mode, pass `--mode` explicitly to
-every command.
+If `accountId` depends on the mode, pass `--mode` explicitly to API commands so
+they target the same account as your builds.
 
 API commands do not evaluate nested `worker` or `containers` factories, and they
 do not validate Worker fields. Syntax errors, import errors, and top-level
@@ -721,6 +726,7 @@ When `cf` runs a framework's own command, only Vite and Astro accept `--mode`.
 For other frameworks, the command stops with an error that says the detected
 command does not currently support `--mode`.
 
-Build Output records the mode in its root `config.json`. To deploy an existing
-build with `--prebuilt`, pass the recorded mode. For the rule and examples,
-refer to [Deploy a prebuilt build](/cf/projects/#deploy-a-prebuilt-build).
+Build Output records the mode in its root `config.json`. A deploy with
+`--prebuilt` uses the recorded mode unless you pass `--mode`, which must match
+it. For the rule and examples, refer to
+[Deploy a prebuilt build](/cf/projects/#deploy-a-prebuilt-build).

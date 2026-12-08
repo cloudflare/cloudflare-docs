@@ -15,6 +15,23 @@ Use the [Device Serial Number selector](/cloudflare-one/traffic-controls/device-
 />
 
 </TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Create the policy with [`cf zero-trust gateway rules create`](/cloudflare-one/traffic-controls/cli-commands/#cf-zero-trust-gateway-rules-create):
+
+```sh
+cf zero-trust gateway rules create \
+  --name "All-NET-ApplicationAccess-Allow" \
+  --description "Ensure access to the application comes from authorized WARP clients" \
+  --precedence 70 \
+  --action block \
+  --filters l4 \
+  --traffic 'any(net.sni.domains[*] == "internalapp.com")' \
+  --identity 'not(device.serial_number in $<DEVICE_SERIAL_NUMBERS_LIST_UUID>)'
+```
+
+</TabItem>
+
 <TabItem label="API">
 
 <APIRequest

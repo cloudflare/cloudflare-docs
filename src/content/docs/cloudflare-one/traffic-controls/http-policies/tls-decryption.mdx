@@ -103,6 +103,18 @@ To disable automatic HTTPS upgrades for a URL across your Zero Trust organizatio
 
 4. Select **Create policy**.
 
+   To create the policy with the [Cloudflare CLI (`cf`)](/cf/) instead, run [`cf zero-trust gateway rules create`](/cloudflare-one/traffic-controls/cli-commands/#cf-zero-trust-gateway-rules-create) with `--rule-settings-untrusted-cert-action pass_through`. With `cf`, match the domain with the _Domain_ selector:
+
+   ```sh
+   cf zero-trust gateway rules create \
+     --name "Pass through example.com" \
+     --enabled true \
+     --action allow \
+     --filters http \
+     --traffic 'any(http.request.domains[*] in {"example.com"})' \
+     --rule-settings-untrusted-cert-action pass_through
+   ```
+
 The pass through policy will bypass insecure connection upgrades for any device connected to your Zero Trust organization. For more information, refer to [Untrusted certificates](/cloudflare-one/traffic-controls/http-policies/#untrusted-certificates).
 
 </TabItem> <TabItem label="Chrome browser flag">
@@ -133,13 +145,19 @@ Refer to [Post-quantum cryptography](/ssl/post-quantum-cryptography/) to learn m
 
 ## FIPS compliance
 
-By default, TLS decryption can use both TLS version 1.2 and 1.3. However, some environments such as FedRAMP may require cipher suites and TLS versions compliant with FIPS 140-3. FIPS compliance currently requires TLS version 1.2.
+By default, TLS decryption can use both TLS version 1.2 and 1.3. However, some environments such as FedRAMP may require cipher suites and TLS versions compliant with FIPS 140-3. FIPS compliance supports both TLS version 1.2 and 1.3, and restricts Gateway to [FIPS-compliant cipher suites](#cipher-suites). [Post-quantum key agreement](#post-quantum-support) remains available over TLS 1.3 when FIPS compliance is turned on.
 
 ### Enable FIPS compliance
 
 <Render file="gateway/enable-tls-decryption" product="cloudflare-one" />
 
 3. Select **Enable only cipher suites and TLS versions compliant with FIPS 140-3**.
+
+To turn on FIPS compliance with the [Cloudflare CLI (`cf`)](/cf/), run:
+
+```sh
+cf zero-trust gateway configurations edit --settings-fips-tls true
+```
 
 ### Limitations
 
@@ -188,7 +206,7 @@ The following table lists the default cipher suites Gateway uses for TLS decrypt
 | ECDHE-ECDSA-AES256-GCM-SHA384 | TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384 | ✅             |
 | ECDHE-RSA-AES128-GCM-SHA256   | TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256   | ✅             |
 | ECDHE-RSA-AES256-GCM-SHA384   | TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384   | ✅             |
-| ECDHE-RSA-AES128-SHA          | TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA256   | ❌             |
+| ECDHE-RSA-AES128-SHA          | TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA      | ❌             |
 | ECDHE-RSA-AES256-SHA384       | TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA384   | ✅             |
 | AES128-GCM-SHA256             | TLS_RSA_WITH_AES_128_GCM_SHA256         | ✅             |
 | AES256-GCM-SHA384             | TLS_RSA_WITH_AES_256_GCM_SHA384         | ✅             |

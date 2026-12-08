@@ -9,6 +9,8 @@ sidebar:
   label: Get started
 ---
 
+import { Steps, TabItem, Tabs } from "~/components";
+
 Browser Isolation is enabled through [Secure Web Gateway HTTP policies](/cloudflare-one/traffic-controls/http-policies/). By default, no traffic is isolated until you have added an Isolate policy to your HTTP policies.
 
 ## 1. Connect devices to Cloudflare
@@ -30,12 +32,42 @@ Setup instructions vary depending on how you want to connect your devices to Clo
 
 To configure Browser Isolation policies:
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
+<Steps>
 1. In [Cloudflare One](https://one.dash.cloudflare.com), go to **Traffic controls** > **Firewall policies** > **HTTP**.
 2. Select **Add a policy** and enter a name for the policy.
 3. Use the HTTP policy [selectors](/cloudflare-one/traffic-controls/http-policies/#selectors) and [operators](/cloudflare-one/traffic-controls/http-policies/#comparison-operators) to specify the websites or content you want to isolate.
 4. For **Action**, choose either [_Isolate_](/cloudflare-one/remote-browser-isolation/isolation-policies/#isolate) or [_Do not Isolate_](/cloudflare-one/remote-browser-isolation/isolation-policies/#do-not-isolate).
 5. (Optional) Configure [settings](/cloudflare-one/remote-browser-isolation/isolation-policies/#policy-settings) for an Isolate policy.
 6. Select **Create policy**.
+</Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Zero Trust Write** permission.
+
+Create an HTTP policy with the `isolate` or `noisolate` action using [`cf zero-trust gateway rules create`](/cloudflare-one/traffic-controls/cli-commands/#cf-zero-trust-gateway-rules-create). For example, the following policy isolates all security threats and prevents users from downloading files:
+
+```sh
+cf zero-trust gateway rules create \
+  --name "Isolate all security threats" \
+  --enabled true \
+  --action isolate \
+  --filters http \
+  --traffic 'any(http.request.uri.security_category[*] in {68 178 80 83 176 175 117 131 134 151 153})' \
+  --rule-settings-biso-admin-controls-version v2 \
+  --rule-settings-biso-admin-controls-download disabled
+```
+
+- `--action`: `isolate` for _Isolate_ or `noisolate` for _Do not Isolate_.
+- `--rule-settings-biso-admin-controls-*`: (Optional) The [policy settings](/cloudflare-one/remote-browser-isolation/isolation-policies/#policy-settings) for an Isolate policy.
+- `--enabled true`: Turns on the policy. `cf` creates policies turned off unless you pass this flag.
+
+</TabItem>
+</Tabs>
 
 Next, [verify that your policy is working](#3-check-if-a-web-page-is-isolated).
 

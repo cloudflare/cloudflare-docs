@@ -8,6 +8,8 @@ products:
   - ai-search
 ---
 
+import { PackageManagers } from "~/components";
+
 AI Search automatically indexes your content for search. How indexing works depends on your data source.
 
 ## External data sources
@@ -26,11 +28,14 @@ The interval can be 15 minutes, 30 minutes, 1 hour, 2 hours, 4 hours, 6 hours, 1
 
 Sync jobs normally run on a schedule, but you can also start one programmatically whenever your source content changes. This is useful for connecting AI Search to a CMS or a content pipeline: when a publish event or a build step completes, have it trigger a sync so the index reflects the change without waiting for the next scheduled run.
 
-Trigger a sync job with the Wrangler CLI, for example from a CI/CD step or deploy hook:
+Trigger a sync job from the command line, for example from a CI/CD step or deploy hook:
 
-```sh
-npx wrangler ai-search jobs create <INSTANCE_NAME>
-```
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="ai-search jobs create <INSTANCE_NAME>"
+	cfCommand="cf ai-search jobs create <INSTANCE_ID>"
+/>
 
 Or call the [Create job REST API](/ai-search/api/instances/rest-api/#jobs) from a CMS webhook or a Worker. Sync jobs can be triggered at most once every 30 seconds.
 

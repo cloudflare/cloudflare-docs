@@ -41,6 +41,24 @@ Block all subdomains that use a host.
 
 </TabItem>
 
+<TabItem label="Cloudflare CLI (cf)">
+
+Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Zero Trust Write** permission.
+
+Create the policy with [`cf zero-trust gateway rules create`](/cloudflare-one/traffic-controls/cli-commands/#cf-zero-trust-gateway-rules-create). `cf` creates policies turned off unless you pass `--enabled true`:
+
+```sh
+cf zero-trust gateway rules create \
+  --name "Block sites by hostname" \
+  --description "Block all subdomains that use a specific hostname" \
+  --enabled true \
+  --action block \
+  --filters http \
+  --traffic 'http.request.host matches ".*example.com"'
+```
+
+</TabItem>
+
 <TabItem label="API">
 
 In the following API examples, `filters: ["http"]` indicates that this is an HTTP (Layer 7) policy.
@@ -71,6 +89,20 @@ Block a section of a site without blocking the entire site. For example, you can
 | Selector | Operator      | Value       | Action |
 | -------- | ------------- | ----------- | ------ |
 | URL      | matches regex | `/r/gaming` | Block  |
+
+</TabItem>
+
+<TabItem label="Cloudflare CLI (cf)">
+
+```sh
+cf zero-trust gateway rules create \
+  --name "Block sites by URL" \
+  --description "Block specific parts of a site without blocking the hostname" \
+  --enabled true \
+  --action block \
+  --filters http \
+  --traffic 'http.request.uri matches "/r/gaming"'
+```
 
 </TabItem>
 
@@ -124,6 +156,21 @@ Block content categories which go against your organization's acceptable use pol
 
 </TabItem>
 
+<TabItem label="Cloudflare CLI (cf)">
+
+```sh
+cf zero-trust gateway rules create \
+  --name "Check user identity" \
+  --description "Block access to Salesforce by temporary employees and contractors" \
+  --enabled true \
+  --action block \
+  --filters http \
+  --traffic 'any(app.ids[*] in {606})' \
+  --identity 'any(identity.groups.name[*] in {"Contractors"})'
+```
+
+</TabItem>
+
 <TabItem label="API">
 
 <APIRequest
@@ -136,8 +183,8 @@ Block content categories which go against your organization's acceptable use pol
 		enabled: true,
 		action: "block",
 		filters: ["http"],
-		traffic: "any(app.ids[] in {606})",
-		identity: 'any(identity.groups.name[] in {"Contractors"})',
+		traffic: "any(app.ids[*] in {606})",
+		identity: 'any(identity.groups.name[*] in {"Contractors"})',
 		device_posture: "",
 	}}
 />
@@ -155,6 +202,20 @@ Gateway [evaluates Do Not Inspect policies first](/cloudflare-one/traffic-contro
 | Selector    | Operator | Value            | Action         |
 | ----------- | -------- | ---------------- | -------------- |
 | Application | in       | _Do Not Inspect_ | Do Not Inspect |
+
+</TabItem>
+
+<TabItem label="Cloudflare CLI (cf)">
+
+```sh
+cf zero-trust gateway rules create \
+  --name "Bypass incompatible applications" \
+  --description "Skip TLS decryption for applications that are incompatible with Gateway" \
+  --enabled true \
+  --action off \
+  --filters http \
+  --traffic 'any(app.type.ids[*] in {16})'
+```
 
 </TabItem>
 
@@ -198,6 +259,20 @@ Select **Device OS**, choose _Windows_, and select **Add version** with the `>=`
 
 </TabItem>
 
+<TabItem label="Cloudflare CLI (cf)">
+
+```sh
+cf zero-trust gateway rules create \
+  --name "Require OS version" \
+  --description "Allow Windows devices running the minimum OS version" \
+  --enabled true \
+  --action allow \
+  --filters http \
+  --identity 'device.os.type == "windows" and device.os.windows.version >= "10.0.26100"'
+```
+
+</TabItem>
+
 <TabItem label="API">
 
 <APIRequest
@@ -234,6 +309,20 @@ Since the file path will be different for each operating system, you can configu
 
 </TabItem>
 
+<TabItem label="Cloudflare CLI (cf)">
+
+```sh
+cf zero-trust gateway rules create \
+  --name "Check for specific file" \
+  --description "Ensure users have a specific file on their device regardless of operating system" \
+  --enabled true \
+  --action allow \
+  --filters http \
+  --device-posture 'any(device_posture.checks.passed[*] in {"<POSTURE_CHECK_1_UUID>"}) or any(device_posture.checks.passed[*] in {"<POSTURE_CHECK_2_UUID>"})'
+```
+
+</TabItem>
+
 <TabItem label="API">
 
 <APIRequest
@@ -249,7 +338,7 @@ Since the file path will be different for each operating system, you can configu
 		traffic: "",
 		identity: "",
 		device_posture:
-			'any(device_posture.checks.passed[] in {"<POSTURE_CHECK_1_UUID>"}) or any(device_posture.checks.passed[] in {"<POSTURE_CHECK_2_UUID>"})',
+			'any(device_posture.checks.passed[*] in {"<POSTURE_CHECK_1_UUID>"}) or any(device_posture.checks.passed[*] in {"<POSTURE_CHECK_2_UUID>"})',
 	}}
 />
 
@@ -277,6 +366,20 @@ When accessing origin servers with certificates not signed by a public certifica
 
 </TabItem>
 
+<TabItem label="Cloudflare CLI (cf)">
+
+```sh
+cf zero-trust gateway rules create \
+  --name "Bypass internal site inspection" \
+  --description "Bypass TLS decryption for internal sites with self-signed certificates" \
+  --enabled true \
+  --action off \
+  --filters http \
+  --traffic 'any(http.conn.domains[*] in {"internal.example.com"})'
+```
+
+</TabItem>
+
 <TabItem label="API">
 
 <APIRequest
@@ -289,7 +392,7 @@ When accessing origin servers with certificates not signed by a public certifica
 		enabled: true,
 		action: "off",
 		filters: ["http"],
-		traffic: 'any(http.request.domains[*] in {"internal.example.com"})',
+		traffic: 'any(http.conn.domains[*] in {"internal.example.com"})',
 		identity: "",
 		device_posture: "",
 	}}
@@ -322,6 +425,20 @@ Isolate applications if their approval status is _Unreviewed_ or _In review_.
 
 </TabItem>
 
+<TabItem label="Cloudflare CLI (cf)">
+
+```sh
+cf zero-trust gateway rules create \
+  --name "Isolate unreviewed or in review application status" \
+  --description "Isolate Shadow IT applications that have not been reviewed or are in review in the Application Library" \
+  --enabled true \
+  --action isolate \
+  --filters http \
+  --traffic 'any(app.statuses[*] == "unreviewed") or any(app.statuses[*] == "in_review")'
+```
+
+</TabItem>
+
 <TabItem label="API">
 
 <APIRequest
@@ -335,7 +452,7 @@ Isolate applications if their approval status is _Unreviewed_ or _In review_.
 		action: "isolate",
 		filters: ["http"],
 		traffic:
-			'any(app.statuses[*] == "unreviewed") or any(app.statuses[*] == "in review")',
+			'any(app.statuses[*] == "unreviewed") or any(app.statuses[*] == "in_review")',
 		identity: "",
 		device_posture: "",
 	}}
@@ -352,6 +469,20 @@ Block applications if their approval status is _Unapproved_.
 | Selector           | Operator | Value        | Action |
 | ------------------ | -------- | ------------ | ------ |
 | Application Status | is       | _Unapproved_ | Block  |
+
+</TabItem>
+
+<TabItem label="Cloudflare CLI (cf)">
+
+```sh
+cf zero-trust gateway rules create \
+  --name "Block unapproved application status" \
+  --description "Block Shadow IT applications that have been marked as unapproved in the Application Library" \
+  --enabled true \
+  --action block \
+  --filters http \
+  --traffic 'any(app.statuses[*] == "unapproved")'
+```
 
 </TabItem>
 
@@ -392,6 +523,20 @@ Block file downloads from Google Drive.
 
 </TabItem>
 
+<TabItem label="Cloudflare CLI (cf)">
+
+```sh
+cf zero-trust gateway rules create \
+  --name "Block Google Drive downloads" \
+  --description "Block file downloads from Google Drive" \
+  --enabled true \
+  --action block \
+  --filters http \
+  --traffic 'any(app.ids[*] in {554}) and http.request.uri.path_and_query matches ".(e=download|export).*"'
+```
+
+</TabItem>
+
 <TabItem label="API">
 
 <APIRequest
@@ -404,7 +549,7 @@ Block file downloads from Google Drive.
 		action: "block",
 		filters: ["http"],
 		traffic:
-			'any(app.ids[] in {554}) and http.request.uri.path_and_query matches ".(e=download\|export).*"',
+			'any(app.ids[*] in {554}) and http.request.uri.path_and_query matches ".(e=download\|export).*"',
 		identity: "",
 		device_posture: "",
 	}}
@@ -426,6 +571,20 @@ Block file uploads from Google Drive.
 
 </TabItem>
 
+<TabItem label="Cloudflare CLI (cf)">
+
+```sh
+cf zero-trust gateway rules create \
+  --name "Block Google Drive uploads" \
+  --description "Block file uploads to Google Drive" \
+  --enabled true \
+  --action block \
+  --filters http \
+  --traffic 'any(app.ids[*] in {554}) and http.upload.mime matches "." and not(http.request.host == "drivefrontend-pa.clients6.google.com")'
+```
+
+</TabItem>
+
 <TabItem label="API">
 
 <APIRequest
@@ -438,7 +597,7 @@ Block file uploads from Google Drive.
 		action: "block",
 		filters: ["http"],
 		traffic:
-			'any(app.ids[] in {554}) and http.upload.mime matches "." and not(http.request.host == "drivefrontend-pa.clients6.google.com")',
+			'any(app.ids[*] in {554}) and http.upload.mime matches "." and not(http.request.host == "drivefrontend-pa.clients6.google.com")',
 		identity: "",
 		device_posture: "",
 	}}
@@ -456,6 +615,20 @@ Block file downloads from Gmail.
 | ---------------- | -------- | --------------------------------------- | ----- | ------ |
 | Host             | is       | `mail-attachment.googleusercontent.com` | And   | Block  |
 | URL Path & Query | is       | `/attachment/u/0`                       |       |        |
+
+</TabItem>
+
+<TabItem label="Cloudflare CLI (cf)">
+
+```sh
+cf zero-trust gateway rules create \
+  --name "Block Gmail downloads" \
+  --description "Block file downloads from Gmail" \
+  --enabled true \
+  --action block \
+  --filters http \
+  --traffic 'http.request.host == "mail-attachment.googleusercontent.com" and http.request.uri.path_and_query matches "/attachment/u/0"'
+```
 
 </TabItem>
 
@@ -493,6 +666,20 @@ When translating a website, Google Translate proxies webpages with the `translat
 
 </TabItem>
 
+<TabItem label="Cloudflare CLI (cf)">
+
+```sh
+cf zero-trust gateway rules create \
+  --name "Block Google Translate for websites" \
+  --description "Block use of Google Translate to translate entire webpages" \
+  --enabled true \
+  --action block \
+  --filters http \
+  --traffic 'any(http.request.domains[*] matches "^(.+\.)?translate\.goog$")'
+```
+
+</TabItem>
+
 <TabItem label="API">
 
 <APIRequest
@@ -522,6 +709,20 @@ Gateway does not inspect or log [WebSocket](https://datatracker.ietf.org/doc/htm
 | Selector      | Operator | Value                     | Action |
 | ------------- | -------- | ------------------------- | ------ |
 | HTTP Response | is       | _101 SWITCHING_PROTOCOLS_ | Allow  |
+
+</TabItem>
+
+<TabItem label="Cloudflare CLI (cf)">
+
+```sh
+cf zero-trust gateway rules create \
+  --name "Filter WebSocket" \
+  --description "Filter WebSocket traffic with HTTP response code 101" \
+  --enabled true \
+  --action allow \
+  --filters http \
+  --traffic 'http.response.status_code == 101'
+```
 
 </TabItem>
 

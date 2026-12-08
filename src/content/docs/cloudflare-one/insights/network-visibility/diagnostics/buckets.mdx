@@ -10,7 +10,7 @@ tags:
   - S3
 ---
 
-import { GlossaryTooltip, TabItem, Tabs, DashButton } from "~/components";
+import { DashButton, GlossaryTooltip, Steps, TabItem, Tabs } from "~/components";
 
 Before you can begin a full <GlossaryTooltip term="data packet">packet</GlossaryTooltip> capture, you must configure a cloud storage bucket where Cloudflare can write the captured traffic data. Setting up a bucket is not required for sample packet captures, which complete immediately and can be downloaded directly from the API.
 
@@ -51,6 +51,31 @@ After the initial bucket setup, you need to confirm you have access to the bucke
 3. When you are done, select **Create**. The **Packet captures** page displays.
 
 The **Buckets** tab displays a list of the buckets associated with your account. Refer to the **Status** column to see the status of your bucket configuration.
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Magic Firewall Packet Captures - Write PCAPs API** permission.
+
+<Steps>
+1. Request an ownership challenge for the bucket. For Amazon S3, the bucket URI is in the form `s3://<bucket-name>/<directory>?region=<bucket-region>`, and for Google Cloud Storage the form is `gs://<bucket-name>/<directory>`.
+
+   ```sh
+   cf magic-transit pcaps ownership create --destination-conf "s3://<BUCKET_NAME>/<DIRECTORY>?region=<BUCKET_REGION>"
+   ```
+
+   The `filename` field in the output is the name of the ownership challenge file that Cloudflare placed in your bucket.
+
+2. Copy the contents of the challenge file and validate the bucket:
+
+   ```sh
+   cf magic-transit pcaps ownership validate \
+     --destination-conf "s3://<BUCKET_NAME>/<DIRECTORY>?region=<BUCKET_REGION>" \
+     --ownership-challenge "<OWNERSHIP_CHALLENGE_TEXT>"
+   ```
+
+   If the `status` in the output is `success`, the bucket is configured and ready to use.
+</Steps>
 
 </TabItem> <TabItem label="API">
 
@@ -133,6 +158,13 @@ View a list of all buckets configured on your account.
 2. Select the **Buckets** tab.
 
 The list of buckets associated with your account displays.
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+```sh
+cf magic-transit pcaps ownership get
+```
 
 </TabItem> <TabItem label="API">
 

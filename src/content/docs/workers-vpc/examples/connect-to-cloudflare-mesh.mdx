@@ -6,7 +6,7 @@ products:
   - workers-vpc
 ---
 
-import { WranglerConfig } from "~/components";
+import { PackageManagers, WranglerConfig } from "~/components";
 
 This example uses a VPC Network binding with [Cloudflare Mesh](/mesh/) (formerly WARP Connector) to connect through your account's default [virtual network](/cloudflare-one/networks/virtual-networks/). It does not require pre-registering individual hosts or specifying a Cloudflare Tunnel UUID.
 
@@ -19,9 +19,26 @@ The `cf1:network` selector uses your account's default virtual network. Your Wor
 
 ## 1. Configure your Worker
 
-Bind your Worker to Cloudflare Mesh using `network_id: "cf1:network"` in your Wrangler configuration:
+Bind your Worker to Cloudflare Mesh using `cf1:network` in your Worker configuration file:
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.js" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "mesh-gateway",
+		entrypoint,
+		compatibilityDate: "$today",
+		env: {
+			MESH: bindings.vpcNetwork({
+				networkId: "cf1:network",
+				dev: { remote: true },
+			}),
+		},
+	},
+});`}
+>
 ```jsonc
 {
 	"$schema": "./node_modules/wrangler/config-schema.json",
@@ -101,9 +118,12 @@ export default {
 
 Deploy your Worker and verify it can reach your private services:
 
-```bash
-npx wrangler deploy
-```
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="deploy"
+	cfCommand="cf deploy"
+/>
 
 ```bash
 # Test accessing the internal user API

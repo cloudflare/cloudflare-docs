@@ -1,0 +1,13 @@
+---
+title: Investigate learned schema violations with Schema analytics (beta)
+description: Inspect learned schema violations by field, constraint, and sampled request examples in operation details.
+date: 2026-12-07
+---
+
+Schema analytics is now available in beta for API Shield. You can inspect requests that violate automatically learned schema for a saved operation before enforcing schema validation.
+
+In **Web Assets** > **Operations**, open the details view for a saved operation to explore **Schema analytics**. You can track daily violation percentages, inspect observed violations grouped by request field and constraint alongside the current learned schema, and filter sampled request examples by field or constraint.
+
+Schema analytics is currently in beta and is read-only. Counts and request examples are estimates based on sampled data and include only violations against the automatically learned schema.
+
+For more information about schema learning and reviewing detections, refer to [Learn request schemas](/api-shield/management-and-monitoring/endpoint-management/schema-learning/) and [Analyze profile detections](/waf/detections/application-profiles/analyze-profile-detections/).

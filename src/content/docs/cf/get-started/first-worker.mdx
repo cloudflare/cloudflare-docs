@@ -187,6 +187,8 @@ Worker name, framework, build command, and output directory. After you confirm,
 `cf` changes the project. For a Vite app, it:
 
 - Installs `cf` and `@cloudflare/vite-plugin` as development dependencies.
+- Creates a missing `package.json` or `tsconfig.json` and installs required
+  tooling, preserving existing scripts and compiler settings.
 - Adds the Cloudflare plugin to `vite.config.ts`, or creates the file.
 - Creates `cloudflare.config.ts`, with observability turned on.
 - Adds a `deploy` script that runs `cf deploy`.
@@ -216,11 +218,12 @@ builds. For example, Astro 6 and later does not build with `cf` during the
 beta.
 
 :::caution[Wrangler projects]
-Do not run `cf init .`, `cf dev`, `cf build`, or `cf deploy` in a project that
-has a `wrangler.jsonc`, `wrangler.json`, or `wrangler.toml` file. The automatic
-setup ignores the Wrangler configuration and can produce a Worker that does not
-match it. To convert a Wrangler project, use `cf migrate` instead. Refer to
-[Migrate a Wrangler project](/cf/wrangler/migrate/).
+In a project that has a `wrangler.jsonc`, `wrangler.json`, or `wrangler.toml`
+file without `cloudflare.config.ts`, `cf init .`, `cf dev`, `cf build`, and
+`cf deploy` detect the Wrangler file and offer to run `cf migrate` in a
+terminal, or stop without changing files when declined, when multiple Wrangler
+configs exist, or in CI. To convert a Wrangler project directly, run
+`cf migrate`. Refer to [Migrate a Wrangler project](/cf/wrangler/migrate/).
 :::
 
 ## Next steps

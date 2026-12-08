@@ -13,6 +13,8 @@ With Cloudflare Zero Trust, users can connect to non-HTTP applications via a pub
 
 Users log in to the application by running a `cloudflared access` command in their terminal. `cloudflared` will launch a browser window and prompt the user to authenticate with your identity provider.
 
+Users who have the [Cloudflare CLI (`cf`)](/cf/) installed can also run the equivalent [`cf access`](/cloudflare-one/access-controls/cli-commands/#access) commands, such as `cf access login` and `cf access tcp`. These commands run `cloudflared`, so `cloudflared` must still be installed on the device.
+
 :::note
 
 Automated services should only authenticate with `cloudflared` if they cannot use a [service token](/cloudflare-one/access-controls/service-credentials/service-tokens/). Cloudflared authentication relies on WebSockets to establish a connection. WebSockets have a known limitation where persistent connections may close unexpectedly. We recommend either a [Service Auth policy](/cloudflare-one/access-controls/policies/#service-auth) or using [Warp to Tunnel routing](/cloudflare-one/access-controls/applications/non-http/) in these instances.

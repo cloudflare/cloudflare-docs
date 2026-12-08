@@ -129,6 +129,12 @@ EDNS client subnet (ECS) is a DNS extension that sends a portion of the user's I
    2. Select the DNS location you are testing.
    3. Note the value of **DNS over HTTPS**.
 
+   Alternatively, run [`cf zero-trust gateway locations list`](/cloudflare-one/traffic-controls/cli-commands/#cf-zero-trust-gateway-locations-list) with the [Cloudflare CLI (`cf`)](/cf/get-started/) and note the `doh_subdomain` value of the DNS location:
+
+   ```sh
+   cf zero-trust gateway locations list | jq -r '.[] | "\(.name)\t\(.doh_subdomain)"'
+   ```
+
 2. Open a terminal and run the following command:
 
    ```sh

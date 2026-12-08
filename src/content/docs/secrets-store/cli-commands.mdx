@@ -1,0 +1,142 @@
+---
+title: CLI commands
+pcx_content_type: reference
+description: Manage Secrets Store stores, secrets, and account quota using the Cloudflare CLI (cf) or Wrangler.
+products:
+  - secrets-store
+sidebar:
+  order: 6
+---
+
+import {
+	CfCommand,
+	PackageManagers,
+	TabItem,
+	Tabs,
+	WranglerCommand,
+} from "~/components";
+
+Use the Cloudflare CLI (`cf`) or Wrangler to manage account-level secrets in [Secrets Store](/secrets-store/).
+
+<Tabs syncKey="cli">
+<TabItem label="Cloudflare CLI (cf)">
+
+:::note[Remote by default]
+`cf secrets-store` commands operate on your remote Cloudflare account by default (there is no `--remote` flag). `cf` does not yet support `--local` for Secrets Store commands; use Wrangler to create local development secrets.
+:::
+
+## `secrets-store secrets`
+
+Manage encrypted secrets within a Secrets Store. Find your store ID with `cf secrets-store stores list`, and find individual secret IDs with `cf secrets-store secrets list --store-id <STORE_ID>`.
+
+<CfCommand command="secrets-store secrets create" headingLevel={3} />
+
+`cf secrets-store secrets create` takes a JSON array of secret objects via `--body`. Write the payload to a temporary JSON file so secret values do not appear in shell history, run the command, and delete the file:
+
+```json title="secrets.json"
+[
+	{
+		"name": "<MY_SECRET_NAME>",
+		"value": "<SECRET_VALUE>",
+		"scopes": ["workers"],
+		"comment": ""
+	}
+]
+```
+
+```sh
+cf secrets-store secrets create <STORE_ID> --body @secrets.json
+rm secrets.json
+```
+
+<CfCommand command="secrets-store secrets list" headingLevel={3} />
+
+<CfCommand command="secrets-store secrets get" headingLevel={3} />
+
+<CfCommand command="secrets-store secrets edit" headingLevel={3} />
+
+`cf secrets-store secrets edit` sends a `PATCH` request, preserving fields you omit. To rotate a secret value without placing it in shell history, pass a temporary JSON file with `--body @secret-update.json` and remove the file. Repeat `--scopes` when setting multiple scopes (for example, `--scopes workers --scopes ai_gateway`).
+
+<CfCommand command="secrets-store secrets duplicate" headingLevel={3} />
+
+Pass `--scopes` with at least one valid scope (for example, `--scopes workers`), and repeat `--scopes` to grant multiple scopes (for example, `--scopes workers --scopes ai_gateway`).
+
+<CfCommand command="secrets-store secrets delete" headingLevel={3} />
+
+<CfCommand command="secrets-store secrets bulk-delete" headingLevel={3} />
+
+Repeat `--ids` to delete multiple secrets in one request (for example, `cf secrets-store secrets bulk-delete --store-id <STORE_ID> --ids <SECRET_ID_1> --ids <SECRET_ID_2>`). Pass `-f` (`--force`) to skip the confirmation prompt in scripts or CI.
+
+## `secrets-store stores`
+
+Inspect stores in your Cloudflare account.
+
+:::note[Store limitation]
+[Secrets Store](/secrets-store/) is in open beta and supports one store per Cloudflare account. Your account's default store is created automatically when an administrator interacts with Secrets Store in the dashboard. `cf` currently supports listing and inspecting stores. To create or delete a store programmatically, use the [Secrets Store REST API](/api/resources/secrets_store/) or Wrangler.
+:::
+
+<CfCommand command="secrets-store stores list" headingLevel={3} />
+
+<CfCommand command="secrets-store stores get" headingLevel={3} />
+
+## `secrets-store quota`
+
+Check how many secrets your account is using against your account limit.
+
+<CfCommand command="secrets-store quota get" headingLevel={3} />
+
+</TabItem>
+<TabItem label="Wrangler">
+
+## `secrets-store secret`
+
+Manage account secrets with Wrangler.
+
+:::note[`--remote` option]
+To interact with Secrets Store in production, append `--remote` to your command. Without `--remote`, Wrangler defaults to [local development mode](/workers/local-development/). Local secrets are stored unencrypted in your project's [local data directory](/workers/local-development/local-data/#where-local-data-gets-stored).
+:::
+
+<WranglerCommand command="secrets-store secret create" headingLevel={3} />
+
+The following example creates an account-level secret in production:
+
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="secrets-store secret create <STORE_ID> --name ServiceA_key-1 --scopes workers --remote"
+/>
+
+```txt output
+✓ Enter a secret value: › ***
+
+🔐 Creating secret... (Name: ServiceA_key-1, Value: REDACTED, Scopes: workers, Comment: undefined)
+✓ Select an account: › My account
+✅ Created secret! (ID: 13bc7498c6374a4e9d13be091c3c65f1)
+```
+
+<WranglerCommand command="secrets-store secret update" headingLevel={3} />
+
+<WranglerCommand command="secrets-store secret duplicate" headingLevel={3} />
+
+<WranglerCommand command="secrets-store secret get" headingLevel={3} />
+
+<WranglerCommand command="secrets-store secret delete" headingLevel={3} />
+
+<WranglerCommand command="secrets-store secret list" headingLevel={3} />
+
+## `secrets-store store`
+
+Manage your account store with Wrangler.
+
+:::note[Store limitation]
+[Secrets Store](/secrets-store/) is in open beta and supports one store per Cloudflare account. Your account's default store is created automatically when an administrator interacts with Secrets Store in the dashboard.
+:::
+
+<WranglerCommand command="secrets-store store create" headingLevel={3} />
+
+<WranglerCommand command="secrets-store store delete" headingLevel={3} />
+
+<WranglerCommand command="secrets-store store list" headingLevel={3} />
+
+</TabItem>
+</Tabs>

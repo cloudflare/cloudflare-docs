@@ -1,0 +1,100 @@
+---
+pcx_content_type: reference
+title: Email security CLI commands
+description: Manage Email security with the Cloudflare CLI (cf).
+sidebar:
+  order: 18
+products:
+  - cloudflare-one
+---
+
+import { CfNamespace } from "~/components";
+
+Use the [Cloudflare CLI (`cf`)](/cf/) to manage Email security policies, settings, and messages. To get started, install `cf` and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Cloud Email Security: Read** permission (or **Cloud Email Security: Write** to make changes).
+
+:::note
+`cf email-security` commands operate on remote Cloudflare resources only (`--local` is not supported).
+
+- Your account must have Email security onboarded. Otherwise, commands return a `404 Not Found` error.
+- `edit` commands update only the options you pass. `update` commands replace the whole entry, so pass every required value.
+- Use `bulk-apply` to create, update, or delete many entries in one request, for example to replace a CSV upload in the dashboard. Pass `-f` (`--force`) to `bulk-apply` and `delete` commands to skip the confirmation prompt in scripts, CI, or coding agents.
+
+:::
+
+## `email-security allow-policies`
+
+Create and manage [allow policies](/cloudflare-one/email-security/policies/inbound/allow-policies/) that exempt messages from detections.
+
+<CfNamespace namespace="email-security allow-policies" headingLevel={3} />
+
+## `email-security block-senders`
+
+Manage [blocked senders](/cloudflare-one/email-security/policies/inbound/blocked-senders/) whose messages always receive a malicious disposition.
+
+<CfNamespace namespace="email-security block-senders" headingLevel={3} />
+
+## `email-security trusted-domains`
+
+Manage [trusted domains](/cloudflare-one/email-security/policies/inbound/trusted-domains/) that are exempt from lookalike (`--is-similarity`) and new domain (`--is-recent`) detections.
+
+<CfNamespace namespace="email-security trusted-domains" headingLevel={3} />
+
+## `email-security content-policies`
+
+Manage [blocked content](/cloudflare-one/email-security/policies/inbound/blocked-content/) policies that match a regular expression in the subject (`SUBJECT`), body (`BODY`), or both.
+
+<CfNamespace namespace="email-security content-policies" headingLevel={3} />
+
+## `email-security sending-domain-restrictions`
+
+Manage [partner domain TLS](/cloudflare-one/email-security/policies/inbound/partner-domain-tls/) entries that require TLS for mail from specific domains.
+
+<CfNamespace namespace="email-security sending-domain-restrictions" headingLevel={3} />
+
+## `email-security url-ignore-patterns`
+
+Manage [URL rewrite ignore patterns](/cloudflare-one/email-security/settings/detection-settings/configure-link-actions/#add-patterns-for-urls) for link actions.
+
+<CfNamespace namespace="email-security url-ignore-patterns" headingLevel={3} />
+
+## `email-security impersonation-registry`
+
+Manage users in the [impersonation registry](/cloudflare-one/email-security/settings/detection-settings/impersonation-registry/). Entries synced from an integrated directory cannot be edited or deleted with these commands.
+
+<CfNamespace namespace="email-security impersonation-registry" headingLevel={3} />
+
+## `email-security domains`
+
+List and configure the [domains](/cloudflare-one/email-security/setup/manage-domains/) that Email security protects, and check domain verification status.
+
+<CfNamespace namespace="email-security domains" headingLevel={3} />
+
+## `email-security investigate`
+
+[Search messages](/cloudflare-one/email-security/investigation/search-email/), get message details, detections, raw content, mail trace, and action logs, and move or release specific messages.
+
+<CfNamespace namespace="email-security investigate" headingLevel={3} />
+
+## `email-security bulk-actions`
+
+Move or release every message that matches a search in one background job, and track or cancel the job. Run `cf email-security investigate list` with the same search options first to review which messages match.
+
+<CfNamespace namespace="email-security bulk-actions" headingLevel={3} />
+
+## `email-security submissions`
+
+[Submit messages for reclassification](/cloudflare-one/email-security/submissions/#submit-messages-for-review) or report missed detections, and list team and user submissions. To reclassify a message as clean, set `expected_disposition` to `NONE`.
+
+<CfNamespace namespace="email-security submissions" headingLevel={3} />
+
+## `email-security phishguard`
+
+List reports from the [PhishGuard](/cloudflare-one/email-security/phishguard/) team.
+
+<CfNamespace namespace="email-security phishguard" headingLevel={3} />
+
+## `email-security analytics`
+
+Get an aggregated monthly report of detections, dispositions, and policy activity for the trailing 12 months.
+
+<CfNamespace namespace="email-security analytics" headingLevel={3} />

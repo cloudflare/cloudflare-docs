@@ -32,7 +32,7 @@ When a request arrives, AI Gateway:
 2. Evaluates every policy on the gateway against that identity and the model and provider of the request.
 3. Allows the request, blocks it with a `403`, or checks the spend limits that apply. If any applicable limit is used up, AI Gateway rejects the request with a `429`.
 
-If a gateway has no policies, AI Gateway allows all requests. After you add the first policy, AI Gateway rejects any request that does not match at least one policy.
+If a gateway has no enabled policies, AI Gateway allows all requests. After you publish the first policy, AI Gateway rejects any request that does not match at least one policy.
 
 :::caution[Your first policy turns on enforcement]
 
@@ -142,7 +142,7 @@ metadata.environment == "production"
 true
 ```
 
-`cf.user.*` fields are only available when the request is authenticated with [Cloudflare Access](/ai-gateway/configuration/cloudflare-access/). If you do not use Access, pass identity values in `cf-aig-metadata` and reference them with `metadata.<key>`. The `cf-aig-metadata` header must be a flat JSON object with up to five keys. AI Gateway ignores the header if it contains nested objects or arrays.
+`cf.user.*` fields are only available when the request is authenticated with [Cloudflare Access](/ai-gateway/configuration/cloudflare-access/). If you do not use Access, pass identity values in `cf-aig-metadata` and reference them with `metadata.<key>`. The `cf-aig-metadata` header must be a flat JSON object with up to 10 keys. AI Gateway ignores the header if it contains nested objects or arrays.
 
 ### IdP groups
 
@@ -183,13 +183,16 @@ If a block policy references an identity field that is missing from the request,
 4. Under **Who and what does this policy target?**, select who the policy applies to in **Who**, and the models or providers it covers in **Resources**.
 5. Under **What should happen?**, select an action. For **Allow until capped**, enter an **Amount (USD)** and select a **Time window**.
 6. (Optional) Under **Under what conditions?**, select **Add condition** to add a condition, or write an expression in **Raw CEL**.
-7. Review the summary in **Preview**, then select **Create policy**.
+7. Review the summary in **Preview**, then select **Stage policy**.
+8. Select **Publish changes** to apply your staged changes.
 
 </Steps>
 
 ![Create a policy form with a monthly spend cap of 1,000 US dollars for everyone on all models and providers](~/assets/images/ai-gateway/policies-create-policy.png)
 
-The policy takes effect as soon as you create it. To change a policy, select the edit icon next to it. To remove a policy, select the delete icon.
+A staged policy does not apply to requests until you publish it. You can stage several changes and publish them together, or select **Discard all** to drop them. Published changes can take up to 15 minutes to apply everywhere.
+
+To change a policy, select the edit icon next to it, then select **Stage changes**. Turning a policy on or off is staged the same way. Publish the changes to apply them. To remove a policy, select the delete icon. Deleting a policy applies immediately, without staging.
 
 The following example blocks users in the `contractors` IdP group from all Claude Opus models:
 
@@ -198,6 +201,8 @@ The following example blocks users in the `contractors` IdP group from all Claud
 ## Test policies
 
 Use **Test policies** on the **Policies** tab to check how your policies handle a request before real traffic reaches them. Testing does not send a request to a provider or record any spend.
+
+Testing includes your staged changes, so you can check them before you publish. It always evaluates every policy on the gateway.
 
 <Steps>
 
@@ -277,20 +282,45 @@ You can create and manage policies with the Cloudflare API. All endpoints are sc
 https://api.cloudflare.com/client/v4/accounts/{account_id}/ai-gateway/gateways/{gateway_id}/policies
 ```
 
-Authenticate with an [API token](/fundamentals/api/get-started/create-token/) that has AI Gateway edit permissions.
+Authenticate with an [API token](/fundamentals/api/get-started/create-token/). Listing and reading policies and their usage needs AI Gateway read permissions. Creating, updating, and deleting policies needs AI Gateway edit permissions.
+
+The API applies changes directly. A change can take up to 15 minutes to apply everywhere. To stage and test changes before they apply, use the dashboard. Refer to [Create a policy](#create-a-policy) and [Test policies](#test-policies).
+
+For the full schema of each endpoint, refer to the [API reference](/api/resources/ai_gateway/subresources/policies/).
 
 ### Policy object
 
-| Field        | Type                 | Description                                                                                                                              |
-| ------------ | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `id`         | `string`             | Generated by AI Gateway.                                                                                                                 |
-| `name`       | `string`             | A label for the policy. Also used to identify the policy in simulation requests.                                                         |
-| `actor`      | `string`             | The budget bucket. Can contain identity fields in braces, such as `user:{cf.user.id}`.                                                   |
-| `resource`   | `string` or `object` | `"*"`, `{ "model": ... }`, `{ "provider": ... }`, or `{ "model": ..., "provider": ... }`. Values can be a string or an array of strings. |
-| `condition`  | `string`             | A CEL expression. Use `"true"` to match every request.                                                                                   |
-| `action`     | `object`             | Refer to [Action object](#action-object).                                                                                                |
-| `created_at` | `number`             | Unix timestamp in seconds.                                                                                                               |
-| `updated_at` | `number`             | Unix timestamp in seconds.                                                                                                               |
+| Field         | Type      | Description                                                                            |
+| ------------- | --------- | -------------------------------------------------------------------------------------- |
+| `id`          | `string`  | Generated by AI Gateway.                                                               |
+| `name`        | `string`  | A label for the policy.                                                                |
+| `enabled`     | `boolean` | Whether the policy applies to requests. Defaults to `true`.                            |
+| `actor`       | `string`  | The budget bucket. Can contain identity fields in braces, such as `user:{cf.user.id}`. |
+| `resource`    | `object`  | Refer to [Resource object](#resource-object).                                          |
+| `condition`   | `string`  | A CEL expression. Use `"true"` to match every request.                                 |
+| `action`      | `object`  | Refer to [Action object](#action-object).                                              |
+| `created_at`  | `string`  | ISO 8601 timestamp. Read-only.                                                         |
+| `modified_at` | `string`  | ISO 8601 timestamp. Read-only.                                                         |
+
+### Resource object
+
+The following resource objects are supported:
+
+```jsonc
+// All models and providers
+{}
+
+// Specific models
+{ "models": ["openai/gpt-5.5", "anthropic/claude-opus-*"] }
+
+// Specific providers
+{ "providers": ["openai", "anthropic"] }
+
+// Specific models from one provider
+{ "models": ["openai/gpt-*"], "providers": ["openai"] }
+```
+
+When you set both `models` and `providers`, `providers` must contain exactly one provider.
 
 ### Action object
 
@@ -314,17 +344,7 @@ For a spend cap:
 
 - `amount` is in US dollars and must be greater than zero.
 - `period` is `hourly`, `daily`, `weekly`, or `monthly`. Refer to [Action](#action) for when each period resets.
-- `technique` must be `named-interval`.
-
-### Stage, test, and commit changes
-
-The API supports a staging workflow so you can test changes before they affect live traffic:
-
-1. **Stage.** Create or update a policy without `commit=true`. AI Gateway saves the change as a draft and does not enforce it.
-2. **Simulate.** Call the simulate endpoint. It evaluates your live policies and staged drafts against a sample request.
-3. **Commit.** Commit all drafts with the commit endpoint, or commit a single change by passing `commit=true`.
-
-Policies that you create in the dashboard take effect immediately.
+- Set `technique` to `named-interval`.
 
 ### List policies
 
@@ -334,7 +354,7 @@ Policies that you create in the dashboard take effect immediately.
 	headers={{ Authorization: "Bearer $CLOUDFLARE_API_TOKEN" }}
 />
 
-Add `?includeStaging=true` to include staged drafts. Drafts include `"staging": true`.
+The response is paginated. Use the `page` and `per_page` query parameters to request a specific page.
 
 ```json
 {
@@ -343,8 +363,9 @@ Add `?includeStaging=true` to include staged drafts. Drafts include `"staging": 
 		{
 			"id": "d682e5be-1cbe-4328-b7ec-0976fc8644f5",
 			"name": "Everyone spend cap",
+			"enabled": true,
 			"actor": "company:all",
-			"resource": "*",
+			"resource": {},
 			"condition": "true",
 			"action": {
 				"type": "limit",
@@ -352,29 +373,36 @@ Add `?includeStaging=true` to include staged drafts. Drafts include `"staging": 
 				"period": "monthly",
 				"technique": "named-interval"
 			},
-			"created_at": 1791244351,
-			"updated_at": 1791244351
+			"created_at": "2026-10-05T23:52:31.000Z",
+			"modified_at": "2026-10-05T23:52:31.000Z"
 		}
-	]
+	],
+	"result_info": {
+		"page": 1,
+		"per_page": 100,
+		"count": 1,
+		"total_count": 1,
+		"total_pages": 1
+	}
 }
 ```
 
 ### Create a policy
 
 <CURL
-	url="https://api.cloudflare.com/client/v4/accounts/{account_id}/ai-gateway/gateways/{gateway_id}/policies?commit=true"
+	url="https://api.cloudflare.com/client/v4/accounts/{account_id}/ai-gateway/gateways/{gateway_id}/policies"
 	method="POST"
 	headers={{ Authorization: "Bearer $CLOUDFLARE_API_TOKEN" }}
 	json={{
 		name: "Block contractors from Claude Opus",
 		actor: "company:all",
-		resource: { model: "anthropic/claude-opus-*" },
+		resource: { models: ["anthropic/claude-opus-*"] },
 		condition: '"contractors" in cf.user.groups',
 		action: { type: "block" },
 	}}
 />
 
-Without `commit=true`, AI Gateway saves the policy as a draft. The response includes the generated `id` and whether the policy was committed:
+The policy can take up to 15 minutes to apply everywhere. The response includes the generated `id`:
 
 ```json
 {
@@ -382,18 +410,18 @@ Without `commit=true`, AI Gateway saves the policy as a draft. The response incl
 	"result": {
 		"id": "1fbd5ff2-f94d-408d-aa43-dda6ebf9984a",
 		"name": "Block contractors from Claude Opus",
+		"enabled": true,
 		"actor": "company:all",
-		"resource": { "model": "anthropic/claude-opus-*" },
+		"resource": { "models": ["anthropic/claude-opus-*"] },
 		"condition": "\"contractors\" in cf.user.groups",
 		"action": { "type": "block" },
-		"created_at": 1791244512,
-		"updated_at": 1791244512
-	},
-	"committed": true
+		"created_at": "2026-10-05T23:55:12.000Z",
+		"modified_at": "2026-10-05T23:55:12.000Z"
+	}
 }
 ```
 
-If the condition or actor contains a CEL syntax error, AI Gateway returns a `400` with details about the error.
+If the condition or actor contains a CEL syntax error, AI Gateway returns a `400` with details about the error. A gateway can have up to 100 policies. Creating more returns a `403`.
 
 ### Get a policy
 
@@ -403,15 +431,13 @@ If the condition or actor contains a CEL syntax error, AI Gateway returns a `400
 	headers={{ Authorization: "Bearer $CLOUDFLARE_API_TOKEN" }}
 />
 
-Add `?includeStaging=true` to return the staged draft of the policy if one exists. The response then includes `"uncommitted": true`.
-
 ### Update a policy
 
-Send only the fields you want to change:
+Send only the fields you want to change. Each field you send replaces the stored value, so send the whole `action` or `resource` object:
 
 <CURL
-	url="https://api.cloudflare.com/client/v4/accounts/{account_id}/ai-gateway/gateways/{gateway_id}/policies/{policy_id}?commit=true"
-	method="PUT"
+	url="https://api.cloudflare.com/client/v4/accounts/{account_id}/ai-gateway/gateways/{gateway_id}/policies/{policy_id}"
+	method="PATCH"
 	headers={{ Authorization: "Bearer $CLOUDFLARE_API_TOKEN" }}
 	json={{
 		action: {
@@ -423,11 +449,9 @@ Send only the fields you want to change:
 	}}
 />
 
-Without `commit=true`, AI Gateway saves the change as a draft. You can only update a policy that has been committed.
+The change can take up to 15 minutes to apply everywhere. The response contains the updated policy.
 
-```json
-{ "success": true, "committed": true }
-```
+To stop a policy from applying to requests without deleting it, set `enabled` to `false`.
 
 ### Delete a policy
 
@@ -437,78 +461,59 @@ Without `commit=true`, AI Gateway saves the change as a draft. You can only upda
 	headers={{ Authorization: "Bearer $CLOUDFLARE_API_TOKEN" }}
 />
 
-Deleting a policy also removes any staged draft of it.
-
-### Commit staged policies
-
-<CURL
-	url="https://api.cloudflare.com/client/v4/accounts/{account_id}/ai-gateway/gateways/{gateway_id}/policies/commit"
-	method="POST"
-	headers={{ Authorization: "Bearer $CLOUDFLARE_API_TOKEN" }}
-/>
-
-AI Gateway commits all staged drafts for the gateway:
+The response contains the `id` of the deleted policy:
 
 ```json
 {
 	"success": true,
 	"result": {
-		"committed": 3,
-		"failed": 0,
-		"policies": []
+		"id": "1fbd5ff2-f94d-408d-aa43-dda6ebf9984a"
 	}
 }
 ```
 
-If any draft fails to commit, `success` is `false` and `result.errors` lists each failed `policyId` and its error.
+### Get policy usage
 
-### Simulate a request
+To see how much spend and how many requests matched a policy, get its usage:
 
 <CURL
-	url="https://api.cloudflare.com/client/v4/accounts/{account_id}/ai-gateway/gateways/{gateway_id}/policies/simulate"
-	method="POST"
+	url="https://api.cloudflare.com/client/v4/accounts/{account_id}/ai-gateway/gateways/{gateway_id}/policies/{policy_id}/usage"
+	method="GET"
 	headers={{ Authorization: "Bearer $CLOUDFLARE_API_TOKEN" }}
-	json={{
-		identity: {
-			cf: {
-				user: {
-					id: "test-user-123",
-					email: "alice@example.com",
-					groups: ["engineering"],
-				},
-			},
-		},
-		model: "openai/gpt-5.5",
-		provider: "openai",
-		bucketUsage: {
-			"Everyone spend cap": { spent: 1000 },
-		},
-	}}
 />
 
-- `identity` is the identity to test. Structure it the way your policies expect, with `cf` for Access fields and `metadata` for metadata fields.
-- `model` and `provider` describe the request.
-- `bucketUsage` is optional. It sets simulated spend for a budget, keyed by policy `name`.
+The response breaks usage down by each value of the policy actor. For an actor of `user:{cf.user.email}`, each user gets an entry:
 
 ```json
 {
 	"success": true,
 	"result": {
-		"evaluation": { "decision": "check_limits", "buckets": [] },
-		"enforcement": {
-			"allowed": false,
-			"reason": "limit_exceeded",
-			"bucket": "<BUCKET_ID>",
-			"spent": 1000,
-			"limit": 1000,
-			"policyName": "Everyone spend cap"
+		"usage_by_dimension": {
+			"cf.user.email": [
+				{ "value": "alice@example.com", "cost": 12.4, "requests": 310 },
+				{ "value": "bob@example.com", "cost": 3.1, "requests": 92 }
+			]
 		},
-		"policiesEvaluated": 3
+		"total_cost": 15.5,
+		"total_requests": 402,
+		"start": "2026-12-01T00:00:00.000Z",
+		"end": "2026-12-04T18:30:00.000Z"
 	}
 }
 ```
 
-`evaluation.decision` is `no-limit`, `block`, or `check_limits`. `enforcement.allowed` is `true`, or `false` with a `reason` of `blocked` or `limit_exceeded`.
+Use the optional `start` and `end` query parameters, in ISO 8601 format, to choose a time range of up to 90 days. Without them, the range is the current period of a spend cap, or the last seven days for other policies.
+
+### Errors
+
+The API returns these errors:
+
+| Status | Code   | When                                                 |
+| ------ | ------ | ---------------------------------------------------- |
+| `400`  | `7001` | A field is invalid. `errors[].path` names the field. |
+| `403`  | `7025` | The gateway already has 100 policies.                |
+| `403`  | `7026` | Policy usage is not available in this environment.   |
+| `404`  | `7002` | The gateway or the policy does not exist.            |
 
 ## Examples
 
@@ -521,7 +526,7 @@ A request from an engineer must pass both budgets:
 	{
 		"name": "Company budget",
 		"actor": "company:example",
-		"resource": "*",
+		"resource": {},
 		"condition": "true",
 		"action": {
 			"type": "limit",
@@ -533,7 +538,7 @@ A request from an engineer must pass both budgets:
 	{
 		"name": "Engineering budget",
 		"actor": "team:engineering",
-		"resource": "*",
+		"resource": {},
 		"condition": "\"engineering\" in cf.user.groups",
 		"action": {
 			"type": "limit",
@@ -554,7 +559,7 @@ The team shares one budget. The second policy stops any one person from using al
 	{
 		"name": "Finance budget",
 		"actor": "team:finance",
-		"resource": "*",
+		"resource": {},
 		"condition": "\"finance\" in cf.user.groups",
 		"action": {
 			"type": "limit",
@@ -566,7 +571,7 @@ The team shares one budget. The second policy stops any one person from using al
 	{
 		"name": "Finance per-user cap",
 		"actor": "user:{cf.user.email}",
-		"resource": "*",
+		"resource": {},
 		"condition": "\"finance\" in cf.user.groups",
 		"action": {
 			"type": "limit",
@@ -587,7 +592,7 @@ Both policies resolve to the same bucket for `alice@example.com`, so the higher 
 	{
 		"name": "Research default",
 		"actor": "user:{cf.user.email}",
-		"resource": "*",
+		"resource": {},
 		"condition": "\"research\" in cf.user.groups",
 		"action": {
 			"type": "limit",
@@ -599,7 +604,7 @@ Both policies resolve to the same bucket for `alice@example.com`, so the higher 
 	{
 		"name": "Alice override",
 		"actor": "user:{cf.user.email}",
-		"resource": "*",
+		"resource": {},
 		"condition": "cf.user.email == \"alice@example.com\"",
 		"action": {
 			"type": "limit",
@@ -619,7 +624,7 @@ This policy blocks interns from every model except those listed. Interns still n
 {
 	"name": "Interns allowlist",
 	"actor": "company:all",
-	"resource": { "model": ["openai/gpt-5.5-mini", "anthropic/claude-haiku-*"] },
+	"resource": { "models": ["openai/gpt-5.5-mini", "anthropic/claude-haiku-*"] },
 	"condition": "\"interns\" in cf.user.groups",
 	"action": { "type": "block", "except": true }
 }
@@ -653,7 +658,7 @@ To migrate:
 
 Policies differ from spend limits in the following ways:
 
-- **Calendar windows only.** Policies reset hourly, daily, weekly, or monthly on UTC boundaries. Refer to [Action](#action).
+- **Calendar windows.** Policies reset hourly, daily, weekly, or monthly on UTC boundaries. Refer to [Action](#action).
 - **No dynamic route fallbacks.** A spend limit on a model inside a [dynamic route](/ai-gateway/features/routing/dynamic-routing/) can make the route fall back to another model. A policy rejects the whole request instead.
 
 ## Limitations
@@ -665,3 +670,4 @@ Policies differ from spend limits in the following ways:
 - **Changes take time to propagate.** A new or updated policy can take up to 15 minutes to apply everywhere.
 - **Failures allow traffic.** If AI Gateway cannot evaluate policies or read current spend, it allows the request. The exception is [IdP groups](#idp-groups): if AI Gateway cannot load a user's groups, it rejects the request with a `503`.
 - **No remaining-budget headers.** Responses do not include headers that report remaining budget.
+- **Up to 100 policies per gateway.** Creating more policies returns a `403`.

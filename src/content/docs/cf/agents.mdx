@@ -288,10 +288,9 @@ Each limit applies to the product across your account, not to an individual agen
 ## Work in Wrangler projects
 
 :::caution
-Do not let an agent run `cf dev`, `cf build`, or `cf deploy` in a project that
-has a Wrangler configuration file but no `cloudflare.config.ts`. These commands
-can generate a new configuration that ignores `wrangler.jsonc`, or fail. Migrate
-the project first.
+In a project that has a Wrangler configuration file but no
+`cloudflare.config.ts`, `cf init .`, `cf dev`, `cf build`, and `cf deploy` stop
+without changing files in non-interactive sessions. Run `cf migrate` first.
 :::
 
 To migrate a project with an agent, ask it to:

@@ -116,7 +116,21 @@ Multiplexes all SDK calls over a single persistent connection. It avoids [subreq
 
 Enable RPC transport by setting the `SANDBOX_TRANSPORT` variable in your Worker's configuration:
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "my-sandbox-worker",
+		entrypoint,
+		compatibilityDate: "$today",
+		env: {
+			SANDBOX_TRANSPORT: bindings.text("rpc"),
+		},
+	},
+});`}
+>
 ```jsonc
 {
 	"vars": {

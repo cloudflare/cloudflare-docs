@@ -14,9 +14,22 @@ head:
     content: "Code interpreter with Workers AI (Sandbox SDK 0.x)"
 ---
 
-import { Render, PackageManagers, WranglerConfig } from "~/components";
+import {
+	CliVariant,
+	CliVariants,
+	PackageManagers,
+	Render,
+	WranglerConfig,
+} from "~/components";
 
-<Render file="sdk-0x-note" product="sandbox" params={{ href: "/sandbox/get-started/build-an-ai-code-interpreter/", title: "Build an AI code interpreter" }} />
+<Render
+	file="sdk-0x-note"
+	product="sandbox"
+	params={{
+		href: "/sandbox/get-started/build-an-ai-code-interpreter/",
+		title: "Build an AI code interpreter",
+	}}
+/>
 
 Build a powerful code interpreter that gives the [gpt-oss model](/workers-ai/models/gpt-oss-120b/) on Workers AI the ability to execute Python code using the Cloudflare Sandbox SDK.
 
@@ -36,13 +49,13 @@ You'll also need:
 
 ## 1. Create your project
 
-Create a new Sandbox SDK project:
+Create a project from the Wrangler-based Sandbox SDK 0.12 template:
 
 <PackageManagers
 	type="create"
 	pkg="cloudflare@latest"
 	args={
-		"workers-ai-interpreter --template=cloudflare/sandbox-sdk/examples/code-interpreter#v0"
+		"workers-ai-interpreter --template=cloudflare/sandbox-sdk/examples/code-interpreter#v0 --no-deploy"
 	}
 />
 
@@ -96,9 +109,58 @@ async function handleAIRequest(input: string, env: Env): Promise<string> {
 
 ## 3. Check your configuration
 
-The template includes the proper Wrangler configuration:
+<CliVariants>
+<CliVariant cli="wrangler">
 
-<WranglerConfig>
+The template's `wrangler.jsonc` already configures Workers AI, Containers, and Durable Objects:
+
+</CliVariant>
+<CliVariant cli="cf">
+
+The template uses Wrangler by default. Install `cf` as a dev dependency so `cloudflare.config.ts` can import `cf/config`:
+
+<PackageManagers pkg="cf" dev />
+
+Then replace `wrangler.jsonc` with `cloudflare.config.ts`:
+
+</CliVariant>
+</CliVariants>
+
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig, defineContainer, exports } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+const sandbox = defineContainer({
+	name: "sandbox",
+	image: { dockerfile: "./Dockerfile" },
+	instanceType: "basic",
+	maxInstances: 1,
+});
+
+export default defineConfig({
+	worker: {
+		name: "sandbox-code-interpreter-example",
+		entrypoint,
+		compatibilityDate: "$today",
+		compatibilityFlags: ["nodejs_compat"],
+		observability: { enabled: true },
+		exports: {
+			Sandbox: exports.durableObject({
+				storage: "sqlite",
+				container: sandbox,
+			}),
+		},
+		env: {
+			AI: bindings.ai(),
+			Sandbox: bindings.durableObject({
+				worker: "sandbox-code-interpreter-example",
+				exportName: "Sandbox",
+			}),
+		},
+	},
+	containers: [sandbox],
+});`}
+>
 ```json
 {
   "name": "sandbox-code-interpreter-example",
@@ -137,11 +199,9 @@ The template includes the proper Wrangler configuration:
 
 ## 4. Test locally
 
-Start the development server:
+The Workers AI binding connects to Cloudflare even when the Worker runs locally. Sign in to [Wrangler](/workers/wrangler/commands/general/#login) or [`cf`](/cf/get-started/#sign-in), then start the development server:
 
-```sh
-npm run dev
-```
+<PackageManagers type="exec" pkg="wrangler" args="dev" cfCommand="cf dev" />
 
 :::note
 First run builds the Docker container (2-3 minutes). Subsequent runs are much faster.
@@ -170,9 +230,12 @@ curl -X POST http://localhost:8787/run \
 
 Deploy your Worker:
 
-```sh
-npx wrangler deploy
-```
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="deploy"
+	cfCommand="cf deploy"
+/>
 
 :::caution
 After first deployment, wait 2-3 minutes for container provisioning before making requests.
@@ -180,21 +243,21 @@ After first deployment, wait 2-3 minutes for container provisioning before makin
 
 ## 6. Test your deployment
 
-Try more complex queries:
+Try more complex queries. Replace `YOUR_WORKER_URL` with your Worker's hostname:
 
 ```sh
 # Data visualization preparation
-curl -X POST https://workers-ai-interpreter.YOUR_SUBDOMAIN.workers.dev/run \
+curl -X POST https://YOUR_WORKER_URL/run \
   -H "Content-Type: application/json" \
   -d '{"input": "Generate sample sales data for 12 months and calculate quarterly totals"}'
 
 # Algorithm implementation
-curl -X POST https://workers-ai-interpreter.YOUR_SUBDOMAIN.workers.dev/run \
+curl -X POST https://YOUR_WORKER_URL/run \
   -H "Content-Type: application/json" \
   -d '{"input": "Implement a binary search function and test it with a sorted array"}'
 
 # Mathematical computation
-curl -X POST https://workers-ai-interpreter.YOUR_SUBDOMAIN.workers.dev/run \
+curl -X POST https://YOUR_WORKER_URL/run \
   -H "Content-Type: application/json" \
   -d '{"input": "Calculate the standard deviation of [2, 4, 4, 4, 5, 5, 7, 9]"}'
 ```
