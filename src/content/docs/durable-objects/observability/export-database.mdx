@@ -181,7 +181,8 @@ After `PRAGMA journal_mode = DELETE;` succeeds, `./lobby-export/main.sqlite` is 
 | `400` | Missing or invalid selector (for example, `durable_object_name` without `jurisdiction`), invalid `jurisdiction`, malformed `namespace_id`, or unknown/repeated query parameter. |
 | `401` / `403` | Missing or insufficient permissions (requires `Editor` access on the implementing Worker), namespace without an owning Worker, account mismatch, or unsupported namespace type (KV-backed or colo-local Durable Object). |
 | `404` | Namespace not found, or the Durable Object has no stored data. Because any name hashes to a valid Durable Object ID, a misspelled `durable_object_name` or wrong `jurisdiction` resolves to an empty object and returns `404`. |
-| `503` | Too many concurrent Durable Object exports are in progress. Exports are rejected rather than queued; retry with backoff. |
+| `429` | The account has reached an export concurrency or start-rate limit. Wait at least the number of seconds in the `Retry-After` response header before retrying. |
+| `503` | Shared export capacity is temporarily exhausted. Exports are rejected rather than queued; retry with bounded exponential backoff and jitter. |
 
 ## Freshness, completeness, and limitations
 
@@ -205,7 +206,9 @@ For automated jobs, require `incomplete: false` (and verify ZIP/SQLite integrity
 
 ### Operational limits and timeouts
 
-- **Concurrency:** Concurrent exports per storage shard are capped (currently 8). Requests beyond the cap return HTTP `503` immediately rather than queuing; implement bounded concurrency and retries with backoff.
+- **Account limits:** At most 2 concurrent exports and 10 export starts in any rolling 60-second window, shared across all namespaces and objects in your account. An export occupies a concurrency slot until its stream ends. Refer to [database export limits](/durable-objects/platform/limits/#database-export-limits).
+- **Start-rate accounting:** Requests count as starts when admitted for processing, even if they later fail validation or namespace lookup. Requests rejected by the account export limits do not count as starts.
+- **Retries:** Requests exceeding either account limit return HTTP `429` with `Retry-After` in seconds. Wait at least that long before retrying. Shared export capacity can also cause HTTP `503`, even below your account limits. Use bounded exponential backoff with jitter for `503` responses, and limit retry attempts for both statuses.
 - **Idle timeout:** The stream fails if the client stops reading or no data is produced for 60 seconds. There is no fixed overall transfer duration limit while data continues to stream.
 - **Large single transactions:** An uncommitted transaction whose WAL frames exceed 64 MiB terminates log replay at the previous commit and marks the export incomplete.
 - **Known limitation:** If a Durable Object called `storage.deleteAll()` and subsequently wrote new data, log replay across the reset can currently stop early and produce an incomplete export containing the pre-reset state.
@@ -217,6 +220,8 @@ Every database export is recorded with [audit logging v1](/fundamentals/account/
 
 - Each export emits two events: `Data Studio export executed` when the export begins, and `Data Studio export completed` when streaming finishes or fails (with `STATUS_SUCCESS` or `STATUS_FAIL`).
 - Both events include `query_id` to correlate start and completion events, along with `durable_object_id` (and `durable_object_name` and `jurisdiction` when targeted by name).
+
+Requests rejected by the account export limits return HTTP `429` before an export begins and do not emit these export audit events.
 
 Because the exported file contains the object's full stored database (including internal tables):
 

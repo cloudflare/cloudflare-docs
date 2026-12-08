@@ -24,4 +24,6 @@ Exporting requires at least `Editor` access to the Worker that implements the Du
 
 The new REST API endpoint, `GET /accounts/{account_id}/workers/durable_objects/namespaces/{namespace_id}/export`, streams a ZIP archive containing `main.sqlite` and `main.sqlite-wal` (and `INCOMPLETE.txt` if replay ended early). `cf` unpacks the archive and folds the write-ahead log into a single standalone SQLite file. When calling the API directly, keep both database files together before opening or checkpointing them with SQLite.
 
+Exports share [account limits](/durable-objects/platform/limits/#database-export-limits) of 2 concurrent exports and 10 starts in any rolling 60-second window. Requests exceeding either limit return HTTP `429` with a `Retry-After` header.
+
 For full usage, REST API parameters, freshness semantics, and archival patterns, refer to [Export SQLite database](/durable-objects/observability/export-database/) and [Archive Durable Object databases to R2](/durable-objects/examples/export-to-r2/).

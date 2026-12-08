@@ -26,7 +26,7 @@ Uploading an exported SQLite file to R2 does not create a managed Durable Object
 Whether you run the export from CI, a scheduled host job, or a backend service, validate the artifact before treating it as accepted:
 
 1. **Resolve the exact target** (account, Worker/class or namespace ID, exact object name + jurisdiction or existing 64-character hex ID).
-2. **Export** the database with bounded concurrency and retry backoff on HTTP `503`.
+2. **Export** within the [account export limits](/durable-objects/platform/limits/#database-export-limits). Honor `Retry-After` on HTTP `429` and use bounded retry backoff on HTTP `503`.
 3. **Verify transfer and completeness**:
    - Confirm the archive/SQLite file is intact (not truncated).
    - Require `incomplete: false` (CLI) or absence of `INCOMPLETE.txt` (REST API).
@@ -199,6 +199,8 @@ For example, on a host configured to use UTC, add this crontab entry to run ever
 
 Prevent overlapping runs for the same object and alert on failed exports or uploads. Configure [R2 object lifecycle rules](/r2/buckets/object-lifecycles/) to expire archived files according to your retention policy.
 
+Coordinate all jobs exporting from the same source account, including jobs for different namespaces. Allow at most 2 concurrent exports and 10 export starts in any rolling 60-second window. Stagger fleet-wide schedules rather than starting every object's export at once. Retries admitted for processing also consume the start allowance.
+
 The schedule controls when you request an export, not the freshness of its contents. More frequent exports do not force recent writes into cold storage or establish a recovery point at the scheduled time. Use an external scheduler rather than adding an alarm to each source Durable Object solely to initiate these exports.
 
 ### Deliver exports to a customer's bucket
@@ -219,7 +221,8 @@ When calling `GET /accounts/{account_id}/workers/durable_objects/namespaces/{nam
 
 ## Operational guardrails
 
-- **Handle HTTP `404` and `503` distinctly:** Do not treat HTTP `404` (`Durable Object has no stored data`) as a successful empty backup—it can indicate a mistyped object name, wrong `--jurisdiction`, or wrong `--namespace-id`. Retry HTTP `503` with exponential backoff and limit concurrent exports per namespace.
+- **Handle HTTP `404` as a targeting or data issue:** Do not treat HTTP `404` (`Durable Object has no stored data`) as a successful empty backup—it can indicate a mistyped object name, wrong `--jurisdiction`, or wrong `--namespace-id`.
+- **Handle export limits across the account:** For HTTP `429`, wait at least the number of seconds in `Retry-After` before retrying. For HTTP `503`, use exponential backoff with jitter. Bound retry attempts and coordinate concurrency and start rates across all jobs in the source account, not separately per namespace. The example script exits on export failure; your scheduler or API client must implement this retry policy.
 - **Treat unexpected server errors as failures:** An HTTP `500` is not evidence of an empty database. Retain diagnostics, verify the target identity, and investigate persistent failures. Do not retry indefinitely or upload artifacts from a failed export command.
 - **Do not use exports for live reads or fleet-wide search:** Use the owning Durable Object for coordinated live state, and build a dedicated index or analytical pipeline for cross-object queries. Refer to [Architecture guidance](/durable-objects/best-practices/architecture-guidance/) and [Rules of Durable Objects](/durable-objects/best-practices/rules-of-durable-objects/).
 - **Apply security and residency controls to the R2 bucket:** Keep administrative API tokens out of client code. If you export objects from a regulated [jurisdiction](/durable-objects/reference/data-location/#restrict-durable-objects-to-a-jurisdiction), configure matching jurisdiction, access, and retention policies on the destination R2 bucket.
