@@ -7,11 +7,27 @@ products:
   - workers
 ---
 
-import { WranglerConfig, DashButton, Tabs, TabItem } from "~/components";
+import { DashButton, WranglerConfig } from "~/components";
 
 By default, [Workers](/workers/) and [Pages Functions](/pages/functions/) run in a data center closest to where the request was received. If your Worker makes requests to back-end infrastructure such as databases or APIs, it may be more performant to run that Worker closer to your back-end than the end user.
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "my-worker",
+		entrypoint,
+		compatibilityDate: "$today",
+		// Use one of the following placement options (mutually exclusive):
+		placement: { mode: "smart" },
+		// placement: { region: "gcp:us-east4" },
+		// placement: { host: "db.example.com:5432" },
+		// placement: { hostname: "api.example.com" },
+	},
+});`}
+>
 
 ```jsonc
 {
@@ -69,11 +85,23 @@ Smart Placement only considers locations where the Worker has previously run. It
 
 Smart Placement is available on all Workers plans.
 
-#### Configure with Wrangler
+#### Configure in your Worker configuration file {/* configure-with-wrangler */}
 
-Add the following to your Wrangler configuration file:
+Add `placement` to [`cloudflare.config.ts`](/cf/projects/cloudflare-config/) or your [Wrangler configuration file](/workers/wrangler/configuration/):
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "my-worker",
+		entrypoint,
+		compatibilityDate: "$today",
+		placement: { mode: "smart" },
+	},
+});`}
+>
 
 ```jsonc
 {
@@ -155,7 +183,21 @@ Workers run on [Cloudflare's global network](https://www.cloudflare.com/network/
 
 If your infrastructure runs in AWS, GCP, or Azure, set the `placement.region` property using the format `{provider}:{region}`:
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "my-worker",
+		entrypoint,
+		compatibilityDate: "$today",
+		placement: {
+			region: "aws:us-east-1", // Explicit cloud region - e.g. "gcp:us-east4" or "aws:us-east-1"
+		},
+	},
+});`}
+>
 
 ```jsonc
 {
@@ -179,7 +221,21 @@ Host-based placement is experimental.
 
 Set `placement.host` to identify a layer 4 service. Cloudflare uses TCP CONNECT checks to measure latency and selects the best data center.
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "my-worker",
+		entrypoint,
+		compatibilityDate: "$today",
+		placement: {
+			host: "my_database_host.com:5432", // A host to probe (TCP/layer 4)
+		},
+	},
+});`}
+>
 
 ```jsonc
 {
@@ -193,7 +249,21 @@ Set `placement.host` to identify a layer 4 service. Cloudflare uses TCP CONNECT 
 
 Set `placement.hostname` to identify a layer 7 service. Cloudflare uses HTTP HEAD checks to measure latency and selects the best data center.
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "my-worker",
+		entrypoint,
+		compatibilityDate: "$today",
+		placement: {
+			hostname: "my_api_server.com", // A hostname to probe (HTTP/layer 7)
+		},
+	},
+});`}
+>
 
 ```jsonc
 {
@@ -259,10 +329,24 @@ This example shows two Workers:
 - `auth-worker` — runs at the edge (no placement), handles authentication
 - `app-worker` — placed near your database, handles data queries
 
-<Tabs>
-<TabItem label="auth-worker">
+#### `auth-worker`
 
-<WranglerConfig filename="auth-worker/wrangler.jsonc">
+<WranglerConfig
+	filename="auth-worker/wrangler.jsonc"
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "auth-worker",
+		entrypoint,
+		compatibilityDate: "$today",
+		env: {
+			APP: bindings.worker({ worker: "app-worker" }),
+		},
+	},
+});`}
+>
 
 ```jsonc
 {
@@ -305,10 +389,28 @@ async function validateToken(token: string): Promise<string | null> {
 }
 ```
 
-</TabItem>
-<TabItem label="app-worker">
+#### `app-worker`
 
-<WranglerConfig filename="app-worker/wrangler.jsonc">
+<WranglerConfig
+	filename="app-worker/wrangler.jsonc"
+	cfConfig={`import { defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "app-worker",
+		entrypoint,
+		compatibilityDate: "$today",
+		placement: {
+			// Use one of the following options (mutually exclusive):
+			// mode: "smart",
+			region: "aws:us-east-1",
+			// host: "db.example.com:5432",
+			// hostname: "api.example.com",
+		},
+	},
+});`}
+>
 
 ```jsonc
 {
@@ -363,9 +465,6 @@ export default class AppWorker extends WorkerEntrypoint {
 	}
 }
 ```
-
-</TabItem>
-</Tabs>
 
 The `auth-worker` runs at the edge to reject unauthorized requests quickly. Authenticated requests are forwarded via RPC to `app-worker`, which runs near your database for fast queries.
 
