@@ -20,4 +20,4 @@ We recommend [Privacy Pass](/privacy-pass/) for client-to-relay authentication. 
 
 Relay-to-gateway authentication ensures that your Gateway only accepts requests forwarded by trusted relays.
 
-You can use Cloudflare Access to protect your Gateway from abuse. We recommend [authenticating relay connections with mTLS](/learning-paths/mtls/mtls-cloudflare-access/) by adding your relay’s CA as a trusted [client certificate](/ssl/client-certificates/).
+You can use Cloudflare Access to protect your Gateway from abuse. We recommend using [Cloudflare Access selectors](https://developers.cloudflare.com/cloudflare-one/access-controls/policies/#selectors) suitable for programmatic access, such as [service tokens](https://developers.cloudflare.com/cloudflare-one/access-controls/service-credentials/service-tokens/#authorize-service-tokens-by-tag),   [mTLS](https://developers.cloudflare.com/learning-paths/mtls/mtls-cloudflare-access/) or other [Service Auth](https://developers.cloudflare.com/cloudflare-one/access-controls/policies/#service-auth) methods.
