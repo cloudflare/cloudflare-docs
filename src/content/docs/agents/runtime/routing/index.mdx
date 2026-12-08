@@ -146,7 +146,7 @@ The name decides which object handles a request. Each name is its own object, wi
 | One per task     | A generated ID        | `/agents/report/report-2026-10-29` |
 | A singleton      | A fixed name          | `/agents/app-config/default`       |
 
-Use a name that clients cannot guess when the object holds private data, and check who is calling before you route. For more information, refer to [Authentication](/agents/runtime/routing/authentication/).
+Use a name that clients cannot guess when the object holds private data, and check who is calling before the request reaches the object. For more information, refer to [Authentication](/agents/runtime/routing/authentication/).
 
 The Lifecycle requires named objects. Startup fails for an object created with `newUniqueId()` or `idFromString()`, or with a name longer than 1,024 bytes.
 
