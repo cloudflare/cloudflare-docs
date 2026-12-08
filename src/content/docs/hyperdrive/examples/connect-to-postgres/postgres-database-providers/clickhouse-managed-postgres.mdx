@@ -9,7 +9,13 @@ products:
   - hyperdrive
 ---
 
-import { PackageManagers, Render, Steps } from "~/components";
+import {
+	CliVariant,
+	CliVariants,
+	PackageManagers,
+	Render,
+	Steps,
+} from "~/components";
 
 This example connects Hyperdrive to a [ClickHouse Managed Postgres](https://clickhouse.com/cloud/postgres) database in ClickHouse Cloud. ClickHouse Managed Postgres is a managed PostgreSQL service with local NVMe storage and built-in ClickHouse integration for analytics.
 
@@ -23,7 +29,7 @@ Before you begin, you need:
 
 - An existing ClickHouse Managed Postgres instance.
 - A Workers project. Refer to [Get started](/workers/get-started/guide/) to create one.
-- [Wrangler](/workers/wrangler/install-and-update/) version `4.9.0` or later, authenticated with your Cloudflare account.
+- The [Cloudflare CLI (`cf`)](/cf/get-started/) or [Wrangler](/workers/wrangler/install-and-update/) version `4.9.0` or later, authenticated with your Cloudflare account.
 
 ## 1. Get your connection details
 
@@ -43,6 +49,9 @@ Your database must accept connections from Hyperdrive. If you restrict inbound c
 ## 2. Create a database configuration
 
 Use the instance CA to verify the database server with Transport Layer Security (TLS). The CA certificate is specific to your Postgres instance.
+
+<CliVariants>
+<CliVariant cli="wrangler">
 
 <Steps>
 
@@ -67,6 +76,50 @@ Use the instance CA to verify the database server with Transport Layer Security 
 3. Copy the Hyperdrive configuration ID from the output. Use this ID for the Worker binding in the next section.
 
 </Steps>
+
+</CliVariant>
+<CliVariant cli="cf">
+
+<Steps>
+
+1. Upload the CA certificate to your Cloudflare account. Prefix the file path with `@` so `cf` reads the PEM file contents:
+
+   ```sh
+   cf ssl mtls-certificates create \
+     --ca \
+     --certificates @postgres-ca.pem \
+     --name clickhouse-postgres-ca
+   ```
+
+2. Copy the certificate `id` from the JSON response. Create a Hyperdrive configuration using that ID and your database connection details:
+
+   ```sh
+   cf hyperdrive create \
+     --name clickhouse-postgres \
+     --origin-scheme postgres \
+     --origin-host '<HOSTNAME>' \
+     --origin-port <PORT> \
+     --origin-database '<DATABASE_NAME>' \
+     --origin-user '<USERNAME>' \
+     --origin-password '<PASSWORD>' \
+     --mtls-ca-certificate-id '<CA_CERTIFICATE_ID>' \
+     --mtls-sslmode verify-full
+   ```
+
+   Replace each placeholder with your values. Use the direct endpoint port, which defaults to `5432`. Keep the password and command output private.
+
+3. Copy the Hyperdrive configuration `id` from the output, and turn off query caching on the new configuration:
+
+   ```sh
+   cf hyperdrive edit <HYPERDRIVE_ID> --caching-disabled
+   ```
+
+   Use this Hyperdrive configuration ID for the Worker binding in the next section.
+
+</Steps>
+
+</CliVariant>
+</CliVariants>
 
 The `verify-full` mode validates the certificate and database hostname. Hyperdrive checks the connection when you create the configuration. For certificate configuration details, refer to [SSL/TLS certificates](/hyperdrive/configuration/tls-ssl-certificates-for-hyperdrive/).
 
