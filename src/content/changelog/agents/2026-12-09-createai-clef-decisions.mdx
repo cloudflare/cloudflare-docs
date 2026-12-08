@@ -1,6 +1,6 @@
 ---
 title: createAI answers Clef decisions with ai.decision()
-description: Agents SDK v0.35.1 adds an experimental ai.decision() to createAI, so the AI SDK's experimental_decide can ask Clef and Clef-flash typed questions and read back probabilities.
+description: Agents SDK v0.35.1 adds ai.decision() to createAI, so you can ask Clef and Clef-flash typed questions and read back probabilities.
 products:
   - agents
   - workers-ai
@@ -9,11 +9,11 @@ date: 2026-12-09
 
 import { PackageManagers, TypeScriptExample } from "~/components";
 
-Agents SDK v0.35.1 adds `ai.decision(modelId, options?)` (alias `ai.decisionModel()`) to [`createAI`](/agents/models/ai-sdk/). It returns an AI SDK `Experimental_DecisionModelV4` so `experimental_decide` can ask [Workers AI decision models](/workers-ai/concepts/decision-models/) ([`@cf/cloudflare/clef`](/workers-ai/models/clef/) and [`@cf/cloudflare/clef-flash`](/workers-ai/models/clef-flash/)) typed questions about one shared state. This API is experimental, as the AI SDK's decision API is, and may change in a minor release.
+Agents SDK v0.35.1 adds `ai.decision(modelId, options?)` (alias `ai.decisionModel()`) to [`createAI`](/agents/models/ai-sdk/). Pass it to `experimental_decide` to ask [Workers AI decision models](/workers-ai/concepts/decision-models/) ([`@cf/cloudflare/clef`](/workers-ai/models/clef/) and [`@cf/cloudflare/clef-flash`](/workers-ai/models/clef-flash/)) typed questions about one shared state. `ai.decision()` is experimental and may change in a minor release.
 
 <PackageManagers pkg="agents@latest ai@latest @ai-sdk/provider@latest" />
 
-`ai.decision()` requires `ai@7.0.133` or later and `@ai-sdk/provider@4.0.22` or later (Agents SDK v0.35.1 raises its optional peer dependency on `@ai-sdk/provider` to `^4.0.22` for `Experimental_DecisionModelV4`). Earlier versions of `ai` pass the state through unconverted (which throws a `TypeError`) or lack `experimental_decide` altogether. `experimental_evaluate`, the older name, calls the same model and requires the same versions.
+`ai.decision()` requires `ai@7.0.133` or later and `@ai-sdk/provider@4.0.22` or later.
 
 <TypeScriptExample>
 
@@ -56,8 +56,8 @@ export default {
 
 ## What you get
 
-- **Three question types.** Ask `boolean`, `choice`, and `score` questions about one shared state. A `boolean` question is sent to Clef as a `noul` question, and its answer's `probability` is P(yes).
-- **Text, JSON, and image state.** Pass text, JSON, or a list of parts. Text and JSON parts become Clef's `state`, and up to four PNG, JPEG, or WebP images go beside it as inline bytes. From `ai@7.0.172`, the AI SDK downloads URL images only when you pass `experimental_download`.
+- **Three question types.** Ask `boolean`, `choice`, and `score` questions about one shared state. A `boolean` answer's `probability` is P(yes).
+- **Text, JSON, and image state.** Pass text, JSON, or a list of parts, including up to four PNG, JPEG, or WebP images. From `ai@7.0.172`, an image given by URL is fetched only when you pass `experimental_download`.
 - **Confidence and score legends.** Read each answer's `confidence` (and, for a score, its `legend`) from `providerMetadata.cloudflare.answers`. Probabilities and scores are rounded to four decimals.
 - **Fallback and gateway options.** Configure `fallback: ["@cf/cloudflare/clef-flash"]`, gateway options, and per-call `providerOptions` as on the other modality methods.
 
@@ -66,6 +66,5 @@ export default {
 - **Required instructions.** Every question requires non-empty `instructions`, or `ai.decision()` throws a `TypeError` before any request.
 - **Strict state validation.** A state part Clef cannot read (a non-image file, an unsupported image type such as GIF, more than four images, or a URL image that was not downloaded) throws before any request rather than being dropped.
 - **Unsupported call options.** `maxOutputTokens` and `reasoning` are not sent and come back in `warnings`.
-- **Experimental API.** `ai.decision()` is experimental and may change in a minor release.
 
 For more information, refer to [Decide with Clef](/agents/models/ai-sdk/#decide-with-clef).
