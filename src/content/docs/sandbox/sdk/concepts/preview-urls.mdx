@@ -285,7 +285,7 @@ For custom domain issues, refer to [preview URL custom domain troubleshooting](/
 ### Local Development
 
 :::caution[Local development limitation]
-When using `wrangler dev`, you must expose ports in your Dockerfile:
+When developing locally (`cf dev` or `wrangler dev`), you must expose ports in your Dockerfile:
 
 ```dockerfile
 FROM docker.io/cloudflare/sandbox:0.12.14

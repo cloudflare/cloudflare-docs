@@ -234,7 +234,7 @@ console.log(request.headers.get('Connection')); // 'Upgrade'
 
 ### Local development
 
-Expose ports in Dockerfile for `wrangler dev`:
+Expose ports in your Dockerfile for local development (`cf dev` or `wrangler dev`):
 
 ```dockerfile title="Dockerfile"
 FROM docker.io/cloudflare/sandbox:0.12.14

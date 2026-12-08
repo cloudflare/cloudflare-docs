@@ -216,7 +216,7 @@ Each mount uses one of the [64 intercept targets](/containers/api/durable-object
 
 ## Replace localBucket
 
-0.12 mounted with `localBucket: true` under `wrangler dev` by copying files between the container and an R2 binding. `S3Mount` works under `wrangler dev` with an S3-compatible server on your machine instead. Refer to [Develop locally](/sandbox/files/mount-an-r2-bucket/#develop-locally).
+0.12 mounted with `localBucket: true` during local development (`cf dev` or `wrangler dev`) by copying files between the container and an R2 binding. `S3Mount` works locally with an S3-compatible server on your machine instead. Refer to [Develop locally](/sandbox/files/mount-an-r2-bucket/#develop-locally).
 
 ## Mounts at the switch
 

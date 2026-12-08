@@ -27,10 +27,15 @@ The Worker depends on `@cloudflare/sandbox`. The container image must come from 
 When you bump the npm package:
 
 1. Update the Dockerfile or image reference for the same line.
-2. Run `wrangler deploy` so the new image is published.
+2. Deploy (`cf deploy` or `wrangler deploy`) so the new image is published.
 3. If the Worker and image must cut over together, deploy with an immediate rollout:
 
-   <PackageManagers type="exec" pkg="wrangler" args="deploy --containers-rollout=immediate" />
+   <PackageManagers
+   	type="exec"
+   	pkg="wrangler"
+   	args="deploy --containers-rollout=immediate"
+   	cfCommand="cf deploy --containers-rollout immediate"
+   />
 
    Use this for breaking package and image pairs. Refer to [Rollouts](/containers/configuration/rollouts/).
 
@@ -39,7 +44,12 @@ When you bump the npm package:
 1. Start Docker if `image` is a Dockerfile path. Registry image references do not need Docker at deploy time.
 2. From the project root:
 
-   <PackageManagers type="exec" pkg="wrangler" args="deploy" />
+   <PackageManagers
+   	type="exec"
+   	pkg="wrangler"
+   	args="deploy"
+   	cfCommand="cf deploy"
+   />
 
 3. Confirm the Worker URL responds, then exercise a sandbox route.
 
@@ -47,9 +57,9 @@ The first deploy can take several minutes while the image provisions.
 
 ## Workers Builds
 
-For production, use `wrangler deploy` so the package and image can update together.
+For production, use `cf deploy` or `wrangler deploy` so the package and image can update together.
 
-Non-production Workers Builds defaults to `wrangler versions upload`, which does not publish a new image. [Version URLs](/workers/versions-and-deployments/version-urls/) are not generated for these Workers (they implement Durable Objects). Test with `wrangler dev`, or with a staging Worker or [environment](/workers/ci-cd/builds/advanced-setups/#wrangler-environments) that runs `wrangler deploy`.
+Non-production Workers Builds defaults to `wrangler versions upload`, which does not publish a new image. [Version URLs](/workers/versions-and-deployments/version-urls/) are not generated for these Workers (they implement Durable Objects). Test with `cf dev` or `wrangler dev`, or with a staging Worker or [environment](/workers/ci-cd/builds/advanced-setups/#wrangler-environments) that runs a full deploy.
 
 More detail: [Before production](/containers/guides/deploy/#before-production).
 

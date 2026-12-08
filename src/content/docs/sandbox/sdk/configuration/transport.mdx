@@ -13,7 +13,7 @@ head:
     content: "Transport modes (Sandbox SDK 0.x)"
 ---
 
-import { WranglerConfig, Render } from "~/components";
+import { PackageManagers, WranglerConfig, Render } from "~/components";
 
 <Render file="sdk-0x-note" product="sandbox" params={{ href: "/sandbox/", title: "Sandboxes" }} />
 
@@ -80,9 +80,41 @@ HTTP transport is the default and requires no additional configuration.
 
 ### RPC transport
 
-Enable RPC transport by adding `SANDBOX_TRANSPORT` to your Worker's `vars`:
+Enable RPC transport by adding `SANDBOX_TRANSPORT` to your Worker's environment variables:
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig, defineContainer, exports } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+const sandbox = defineContainer({
+	name: "my-sandbox-worker-sandbox",
+	image: {
+		dockerfile: "./Dockerfile",
+	},
+});
+
+export default defineConfig({
+	worker: {
+		name: "my-sandbox-worker",
+		entrypoint,
+		compatibilityDate: "$today",
+		env: {
+			SANDBOX_TRANSPORT: bindings.text("rpc"),
+			Sandbox: bindings.durableObject({
+				worker: "my-sandbox-worker",
+				exportName: "Sandbox",
+			}),
+		},
+		exports: {
+			Sandbox: exports.durableObject({
+				storage: "sqlite",
+				container: sandbox,
+			}),
+		},
+	},
+	containers: [sandbox],
+});`}
+>
 ```jsonc
 {
 	"name": "my-sandbox-worker",
@@ -162,9 +194,23 @@ Switching between transports requires no code changes.
 Using the `rpc` transport requires version 0.9.1 or newer. If you are using an older version of the Sandbox SDK upgrade and deploy your application with the newer `@cloudflare/sandbox` and image first. Otherwise there will be issues with newer SDK clients attempting to connect to older sandboxes that do not support the new transport.
 :::
 
-Add `SANDBOX_TRANSPORT` to your `wrangler.jsonc`:
+Add `SANDBOX_TRANSPORT` to your Worker configuration:
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "my-sandbox-worker",
+		entrypoint,
+		compatibilityDate: "$today",
+		env: {
+			SANDBOX_TRANSPORT: bindings.text("rpc"),
+		},
+	},
+});`}
+>
 ```jsonc
 {
 	"vars": {
@@ -176,15 +222,33 @@ Add `SANDBOX_TRANSPORT` to your `wrangler.jsonc`:
 
 Then deploy:
 
-```bash
-npx wrangler deploy
-```
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="deploy"
+	cfCommand="cf deploy"
+/>
 
 ### Switch from RPC to HTTP
 
 Remove the `SANDBOX_TRANSPORT` variable (or set it to `"http"`):
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "my-sandbox-worker",
+		entrypoint,
+		compatibilityDate: "$today",
+		env: {
+			// Remove SANDBOX_TRANSPORT or set to "http"
+			SANDBOX_TRANSPORT: bindings.text("http"),
+		},
+	},
+});`}
+>
 ```jsonc
 {
 	"vars": {
@@ -202,7 +266,21 @@ Using the `rpc` transport requires version 0.9.1 or newer. If you are using an o
 
 Set the `SANDBOX_TRANSPORT` variable to `"rpc"`:
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "my-sandbox-worker",
+		entrypoint,
+		compatibilityDate: "$today",
+		env: {
+			SANDBOX_TRANSPORT: bindings.text("rpc"),
+		},
+	},
+});`}
+>
 ```jsonc
 {
 	"vars": {
