@@ -168,6 +168,16 @@ ip.dst in {10.0.0.0/8}
 host == "internal.example.com" and identity.email matches ".*@company.com"
 ```
 
+### Target devices by operating system
+
+Use [device attribute selectors](/cloudflare-one/traffic-controls/device-attributes/) without creating a posture check:
+
+```txt
+device.os.type == "windows" and device.os.windows.version >= "10.0.26100"
+```
+
+When using the API or Terraform, put this expression in `identity`. Keep traffic conditions in `traffic` and posture checks in `device_posture`.
+
 ## Gateway versus Ruleset Engine
 
 Gateway and the [Ruleset Engine](/ruleset-engine/rules-language/) both use `ip.src` for the source IP address. The following table compares their fields and features:

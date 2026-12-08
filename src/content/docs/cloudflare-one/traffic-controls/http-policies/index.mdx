@@ -49,6 +49,11 @@ API value: `allow`
 
 <Render file="gateway/http-allow-block-selectors" product="cloudflare-one" />
 
+<Render
+	file="gateway/selectors/device-attribute-links"
+	product="cloudflare-one"
+/>
+
 </Details>
 
 The Allow action allows outbound traffic to reach destinations you specify within the [Selectors](#selectors) and [Value](#value) fields. For example, the following configuration allows traffic to reach all websites we categorize as belonging to the Education content category:
@@ -80,6 +85,11 @@ API value: `block`
 <Details header="Available selectors">
 
 <Render file="gateway/http-allow-block-selectors" product="cloudflare-one" />
+
+<Render
+	file="gateway/selectors/device-attribute-links"
+	product="cloudflare-one"
+/>
 
 </Details>
 
@@ -141,6 +151,11 @@ API value: `redirect`
 **Device Posture**
 
 - [Passed Device Posture Checks](#device-posture)
+
+<Render
+	file="gateway/selectors/device-attribute-links"
+	product="cloudflare-one"
+/>
 
 </Details>
 
@@ -220,6 +235,11 @@ API value: `isolate`
 
 - [Passed Device Posture Checks](#device-posture)
 
+<Render
+	file="gateway/selectors/device-attribute-links"
+	product="cloudflare-one"
+/>
+
 </Details>
 
 The Isolate action serves matched traffic to users via [Cloudflare Browser Isolation](/cloudflare-one/remote-browser-isolation/). For more information on this action, refer to [Isolation policies](/cloudflare-one/remote-browser-isolation/isolation-policies/#isolate).
@@ -259,6 +279,11 @@ API value: `off`
 **Device Posture**
 
 - [Passed Device Posture Checks](#device-posture)
+
+<Render
+	file="gateway/selectors/device-attribute-links"
+	product="cloudflare-one"
+/>
 
 </Details>
 
@@ -310,6 +335,11 @@ API value: `noisolate`
 
 - [Passed Device Posture Checks](#device-posture)
 
+<Render
+	file="gateway/selectors/device-attribute-links"
+	product="cloudflare-one"
+/>
+
 </Details>
 
 The Do Not Isolate action turns off browser isolation for matched traffic. For more information on this action, refer to [Isolation policies](/cloudflare-one/remote-browser-isolation/isolation-policies/#do-not-isolate).
@@ -354,6 +384,11 @@ API value: `noscan`
 **Device Posture**
 
 - [Passed Device Posture Checks](#device-posture)
+
+<Render
+	file="gateway/selectors/device-attribute-links"
+	product="cloudflare-one"
+/>
 
 </Details>
 
@@ -405,6 +440,11 @@ API value: `quarantine`
 **Device Posture**
 
 - [Passed Device Posture Checks](#device-posture)
+
+<Render
+	file="gateway/selectors/device-attribute-links"
+	product="cloudflare-one"
+/>
 
 </Details>
 
@@ -535,6 +575,10 @@ Only applies to traffic sent through the [Cloudflare One Client](/cloudflare-one
 	product="cloudflare-one"
 	params={{ APIendpoint: "ip.dst" }}
 />
+
+### Device attributes
+
+<Render file="gateway/selectors/device-attributes" product="cloudflare-one" />
 
 ### Device Posture
 
