@@ -240,40 +240,16 @@ Each queue can only have one consumer Worker connected to it. If you try to conn
 
 To connect your queue to your consumer Worker, open your Wrangler configuration file and add the following:
 
-<WranglerConfig>
-
-```jsonc
-{
-	"queues": {
-		"consumers": [
-			{
-				"queue": "<MY-QUEUE-NAME>",
-				// Required: this should match the name of the queue you created in step 2.
-				// If you misspell the name, you will receive an error when attempting to publish your Worker.
-				"max_batch_size": 10, // optional: defaults to 10
-				"max_batch_timeout": 5 // optional: defaults to 5 seconds
-			}
-		]
-	}
-}
-```
-
-</WranglerConfig>
-
-Replace `MY-QUEUE-NAME` with the queue you created in [step 2](/queues/get-started/#2-create-a-queue).
-
-In your consumer Worker, you are using queues to auto batch messages using the `max_batch_size` option and the `max_batch_timeout` option. The consumer Worker receives messages in batches of `10` or every `5` seconds, whichever happens first.
-
-`max_batch_size` (defaults to 10) reduces how often your consumer Worker is called. Instead of being called for every message, it is called after 10 messages have entered the queue.
-
-`max_batch_timeout` (defaults to 5 seconds) reduces wait time. If fewer than 10 messages arrive, the consumer Worker is called after 5 seconds to receive messages waiting in the queue.
-
 </CliVariant>
 <CliVariant cli="cf">
 
 To connect your queue to your consumer Worker, add `triggers.queue()` (and turn on `observability` so you can stream logs in step 5) in `cloudflare.config.ts`:
 
-```ts title="cloudflare.config.ts"
+</CliVariant>
+</CliVariants>
+
+<WranglerConfig
+	cfConfig={`
 import { bindings, defineConfig, triggers } from "cf/config";
 import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
 
@@ -299,9 +275,40 @@ export default defineConfig({
 		],
 	},
 });
+`}
+>
+
+```jsonc
+{
+	"queues": {
+		"consumers": [
+			{
+				"queue": "<MY-QUEUE-NAME>",
+				// Required: this should match the name of the queue you created in step 2.
+				// If you misspell the name, you will receive an error when attempting to publish your Worker.
+				"max_batch_size": 10, // optional: defaults to 10
+				"max_batch_timeout": 5 // optional: defaults to 5 seconds
+			}
+		]
+	}
+}
 ```
 
+</WranglerConfig>
+
 Replace `<MY-QUEUE-NAME>` with the queue you created in [step 2](/queues/get-started/#2-create-a-queue).
+
+<CliVariants>
+<CliVariant cli="wrangler">
+
+In your consumer Worker, you are using queues to auto batch messages using the `max_batch_size` option and the `max_batch_timeout` option. The consumer Worker receives messages in batches of `10` or every `5` seconds, whichever happens first.
+
+`max_batch_size` (defaults to 10) reduces how often your consumer Worker is called. Instead of being called for every message, it is called after 10 messages have entered the queue.
+
+`max_batch_timeout` (defaults to 5 seconds) reduces wait time. If fewer than 10 messages arrive, the consumer Worker is called after 5 seconds to receive messages waiting in the queue.
+
+</CliVariant>
+<CliVariant cli="cf">
 
 In your consumer Worker, queues batch messages using `maxBatchSize` and `maxBatchTimeout`. The consumer Worker receives messages in batches of `10` or every `5` seconds, whichever happens first.
 
