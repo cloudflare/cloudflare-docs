@@ -26,7 +26,7 @@ The Models API has these endpoints:
 | `GET /ai/catalog/models/{model_id}`        | One model, with its examples and input/output schemas |
 | `GET /ai/catalog/models/{model_id}/schema` | The input and output JSON schemas for one model       |
 
-The base URL is `https://api.cloudflare.com/client/v4`. A `model_id` contains a slash, for example `anthropic/claude-haiku-5.5`. You can use it in the path as is.
+The base URL is `https://api.cloudflare.com/client/v4`. A `model_id` contains a slash, for example `anthropic/claude-haiku-5.5`. Use it in the path as is. Do not encode the slash as `%2F`.
 
 The Models API is public. You do not need an API token or an account ID to call it.
 
