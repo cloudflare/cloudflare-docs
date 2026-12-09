@@ -141,7 +141,7 @@ Page-level insights cover HTML pages that Cloudflare observed being served at le
 - Content fingerprints and change indicators (sampled pages): a shortened one-way hash of normalized page content, when it was observed, extracted word and numeric token counts, and whether the content changed over periods from 1 hour to 30 days.
 - A count of pages left out of insights because their hostname is in a content category covered by the Children's Internet Protection Act (CIPA)
 
-Not every insight is available for every page and domain. Some information may be unavailable. Others are withheld when too few requests are observed. For example, country and device breakdowns require at least 50 sampled served requests to the page.
+Not every insight is available for every page or domain. Some are unavailable because Cloudflare has no data for them. Others are withheld when too few requests are observed. For example, country and device breakdowns are omitted when requests came from too few distinct client IP addresses.
 
 Cloudflare filters addresses before sharing them:
 
