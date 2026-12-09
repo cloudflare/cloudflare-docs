@@ -75,6 +75,24 @@ The group also has `list`, `get`, `delete`, and `bulk-edit` commands. Run
 Worker version instead, pass `--secrets-file <PATH>` to `cf deploy` or
 `cf workers versions create`.
 
+### Multi-Worker development {/* multi-worker-development */}
+
+`cf dev` does not have a `-c` flag equivalent to
+`wrangler dev -c ./app/wrangler.jsonc -c ./api/wrangler.jsonc`. For service
+bindings and tail consumers, run `cf dev` in a separate terminal for each
+Worker directory.
+
+For a single dev session — including cross-Worker Durable Objects, Workflows,
+and separated Queue producers and consumers — use the Cloudflare Vite plugin
+2.0 `auxiliaryWorkers` option in `vite.config.ts` with inline camelCase Worker
+configuration. Deploy auxiliary Workers from shared Build Output with
+`cf deploy --prebuilt --worker <WORKER_NAME>`, or set `devOnly: true` to
+deploy them independently.
+
+For more information, refer to
+[Multi-Worker projects](/cf/wrangler/migrate/#multi-worker-projects) and
+[Developing with multiple Workers](/workers/local-development/multi-workers/).
+
 ## Configuration fields {/* configuration-fields */}
 
 `cf migrate` converts Wrangler fields as the following table shows. Worker
