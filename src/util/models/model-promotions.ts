@@ -29,15 +29,7 @@ export interface ModelPromotion {
 	endsAt: string;
 }
 
-export const modelPromotions: Record<string, ModelPromotion> = {
-	"@cf/cloudflare/clairic": {
-		displayName: "Clairic",
-		promoPrice: 0.1,
-		standardPrice: 0.24,
-		unit: "per M input tokens",
-		endsAt: "2026-12-01T00:00:00Z",
-	},
-};
+export const modelPromotions: Record<string, ModelPromotion> = {};
 
 /** The model's promotion if it is still running at `now`, else `null`. */
 export function activeModelPromotion(

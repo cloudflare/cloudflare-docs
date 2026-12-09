@@ -17,7 +17,7 @@ Clairic tokenizes images as follows:
 2. **Count patches**: Each 32x32-pixel block is one token: `tokens = (width / 32) x (height / 32)`.
 3. **Add markers**: Clairic adds two tokens to mark where the image starts and ends.
 
-Each request accepts up to four images (4 MiB each, 8 MiB combined).
+Each request accepts up to 32 images and PDF pages combined (4 MiB per image or PDF, 16 MiB request body).
 
 Media tokens count toward the context window of the model on every pass, together with the fields. If giving each `text` field its own pass would exceed the context window, Clairic combines fields into fewer passes. If the request still does not fit, it fails. Otherwise, Clairic truncates the text `state` to fit the remaining space.
 
