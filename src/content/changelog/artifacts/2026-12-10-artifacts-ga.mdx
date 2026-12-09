@@ -17,9 +17,9 @@ date: 2026-12-10
 | Storage | 100 MB total (up to 32 MB per repo) | First 1 GB per month + $0.50 per additional GB-mo |
 | Repositories (coming soon) | Up to 1,000 repositories | First 100,000 per month + $0.01 per additional repository |
 
-## Recent additions
+## What's new with Artifacts
 
-- **Local development with full event support** — Develop and test [Artifacts locally](/artifacts/guides/local-development/) with Wrangler, `cf`, the Cloudflare Vite plugin, or Workers Vitest. Local repos now emit the full set of [Artifacts events](/artifacts/guides/event-subscriptions/), including push, clone, and fetch events, so you can test event-driven Workflows before deploying.
-- **Shallow fork** — Use the [shallow fork API](/artifacts/api/rest-api/#shallow-fork-a-repo) to copy a single commit's files into an empty target repository without bringing along earlier commit history, branches, or tags.
+- **Local development** — You can now develop and test [Artifacts locally](/artifacts/guides/local-development/). Create repos, import Git repositories over HTTPS, issue repo tokens, and clone or push with Git on your machine before deploying to Cloudflare's global network. Local development now also supports Git [event subscriptions](/artifacts/guides/event-subscriptions/) — including `cf.artifacts.repo.pushed`, `cf.artifacts.repo.cloned`, and `cf.artifacts.repo.fetched` — alongside repo lifecycle and token events.
+- **Shallow fork** — Use the [shallow fork API](/artifacts/api/rest-api/#shallow-fork-a-repo) to copy a single commit's files into an empty target repository without bringing along earlier commit history, branches, or tags. Great for platforms that start projects from [template repos](/artifacts/guides/fork-from-templates/).
 
 To learn more, read the [announcement blog post](https://blog.cloudflare.com/scaling-artifacts-to-40-million-repos/), review [Artifacts pricing](/artifacts/platform/pricing/), or get started with the [Artifacts documentation](/artifacts/).
