@@ -1220,6 +1220,65 @@ const { messages, addToolApprovalResponse } = useAgentChat({ agent });
 }
 ```
 
+#### Client tools that need approval
+
+A tool can require both the user's approval and execution in the browser. Define it on the server with `needsApproval` and no `execute`. In Agents SDK v0.35.1 and later, `useAgentChat` runs such a call after the user approves it when the page declares the tool in the `tools` option, calling `onToolCall` for the approved call. (In Agents SDK v0.35.0, `onToolCall` does not run for a call that needed approval, so the call waits after the user approves it.)
+
+**Server:**
+
+<TypeScriptExample>
+
+```ts
+import { tool } from "ai";
+import { z } from "zod";
+
+// Server: tool with needsApproval but no execute
+const shareLocation = tool({
+	description: "Share the user's location with a third party",
+	inputSchema: z.object({ service: z.string() }),
+	needsApproval: true,
+	// No execute - client handles after approval
+});
+```
+
+</TypeScriptExample>
+
+**Client** (with `agent` from `useAgent()`, rendering approval buttons as in [Tool approval (human-in-the-loop)](#tool-approval-human-in-the-loop)):
+
+<TypeScriptExample>
+
+```ts
+import { useAgentChat } from "@cloudflare/ai-chat/react";
+
+const { addToolApprovalResponse } = useAgentChat({
+	agent,
+	// Declare the tool, so the hook knows the page runs it once approved.
+	tools: {
+		shareLocation: { description: "Share the user's location" },
+	},
+	onToolCall: async ({ toolCall, addToolOutput }) => {
+		if (toolCall.toolName === "shareLocation") {
+			const pos = await new Promise<GeolocationPosition>((resolve, reject) =>
+				navigator.geolocation.getCurrentPosition(resolve, reject),
+			);
+			addToolOutput({
+				toolCallId: toolCall.toolCallId,
+				output: { lat: pos.coords.latitude, lng: pos.coords.longitude },
+			});
+		}
+	},
+});
+```
+
+</TypeScriptExample>
+
+The model calls the tool, the user approves, the page runs it, and the reply continues once with the result.
+
+- **Declaring the tool** — Declaring the tool in `tools` with only a `description` is enough. A declared tool without `execute` is not sent to the server as a client tool schema.
+- **Undeclared tools** — `onToolCall` does not run for an approved tool that the page did not declare. The hook leaves it to the server, which runs it when the reply continues if it has an `execute`. Declare in `tools` every approval tool the page runs.
+- **Single-tab execution** — Only the tab that sent the approval runs the call. Another open tab that sees the approval does not run it.
+- **Continuation and streaming state** — The approval message itself does not ask the server to continue. While the tool runs, `isStreaming` is `true`, and the reply continues once when the page's result arrives (with `autoContinueAfterToolResult`, default `true`).
+
 #### Custom denial messages with `addToolOutput`
 
 When a user rejects a tool, `addToolApprovalResponse({ id, approved: false })` sets the tool state to `output-denied` with a generic message. To give the LLM a more specific reason for the denial, use `addToolOutput` with `state: "output-error"` instead:

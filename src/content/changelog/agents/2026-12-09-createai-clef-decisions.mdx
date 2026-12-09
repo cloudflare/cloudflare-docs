@@ -1,0 +1,70 @@
+---
+title: createAI answers Clef decisions with ai.decision()
+description: Agents SDK v0.35.1 adds ai.decision() to createAI, so you can ask Clef and Clef-flash typed questions and read back probabilities.
+products:
+  - agents
+  - workers-ai
+date: 2026-12-09
+---
+
+import { PackageManagers, TypeScriptExample } from "~/components";
+
+Agents SDK v0.35.1 adds `ai.decision(modelId, options?)` (alias `ai.decisionModel()`) to [`createAI`](/agents/models/ai-sdk/). Pass the model it returns to `experimental_decide` to ask [Workers AI decision models](/workers-ai/concepts/decision-models/) ([`@cf/cloudflare/clef`](/workers-ai/models/clef/) and [`@cf/cloudflare/clef-flash`](/workers-ai/models/clef-flash/)) typed questions about one shared state. `ai.decision()` is experimental and may change in a minor release.
+
+<PackageManagers pkg="agents@latest ai@latest @ai-sdk/provider@latest" />
+
+`ai.decision()` requires `ai@7.0.133` or later and `@ai-sdk/provider@4.0.22` or later.
+
+<TypeScriptExample>
+
+```ts
+import { createAI } from "agents/models/ai-sdk";
+import { experimental_decide as decide } from "ai";
+
+export default {
+	async fetch(request: Request, env: Env) {
+		const ai = createAI({ binding: env.AI });
+
+		const { answers } = await decide({
+			model: ai.decision("@cf/cloudflare/clef"),
+			state: await request.text(),
+			questions: {
+				urgent: { type: "boolean", instructions: "Is this urgent?" },
+				team: {
+					type: "choice",
+					instructions: "Which team should handle it?",
+					criteria: { billing: "Payments", technical: "Outages and errors" },
+				},
+				severity: {
+					type: "score",
+					instructions: "How severe is the customer impact?",
+					criteria: ["None", "Minor", "Major", "Critical"],
+				},
+			},
+		});
+
+		return Response.json({
+			urgent: answers.urgent.probability,
+			team: answers.team.choice,
+			severity: answers.severity.score,
+		});
+	},
+};
+```
+
+</TypeScriptExample>
+
+## What you get
+
+- **Three question types.** Ask `boolean`, `choice`, and `score` questions about one shared state. A `boolean` answer's `probability` is P(yes).
+- **Text, JSON, and image state.** Pass text, JSON, or a list of parts, including up to four PNG, JPEG, or WebP images. From `ai@7.0.172`, an image given by URL is fetched only when you pass `experimental_download`.
+- **Confidence and score legends.** Read each answer's `confidence` (and, for a score, its `legend`) from `providerMetadata.cloudflare.answers`. Probabilities and scores are rounded to four decimals.
+- **Fallback and gateway options.** Configure `fallback: ["@cf/cloudflare/clef-flash"]`, gateway options, and per-call `providerOptions` as on the other modality methods.
+
+## Limits
+
+- **Required instructions.** Every question requires non-empty `instructions`, or `ai.decision()` throws a `TypeError` before any request.
+- **Strict state validation.** A state part Clef cannot read (a non-image file, an unsupported image type such as GIF, more than four images, or a URL image that was not downloaded) throws before any request rather than being dropped.
+- **Unsupported call options.** `maxOutputTokens` and `reasoning` are not sent and come back in `warnings`.
+
+For more information, refer to [Decide with Clef](/agents/models/ai-sdk/#decide-with-clef).
