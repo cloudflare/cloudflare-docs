@@ -35,7 +35,7 @@ For this request to succeed, your `connect-src` directive must include `'self'`.
 
 ## Permissions-Policy
 
-If your site sends a restrictive [`Permissions-Policy`](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Permissions-Policy) header, allow the features Turnstile's challenge iframe may request. The widget iframe's `allow` attribute currently lists:
+If your site sends a restrictive [`Permissions-Policy`](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Permissions-Policy) header, allow the features Turnstile's challenge iframe may request. The widget iframe's `allow` attribute currently lists:
 
 - `autoplay`
 - `fullscreen`
@@ -45,11 +45,11 @@ If your site sends a restrictive [`Permissions-Policy`](https://developer.mozill
 
 When you deny these features by default, grant them to Cloudflare's challenge origin so the widget can load and complete challenges:
 
-```
+```http
 Permissions-Policy: autoplay=(self "https://challenges.cloudflare.com"), fullscreen=(self "https://challenges.cloudflare.com"), gamepad=(self "https://challenges.cloudflare.com"), keyboard-map=(self "https://challenges.cloudflare.com"), picture-in-picture=(self "https://challenges.cloudflare.com")
 ```
 
-Which features are strictly required can change as the challenge UI evolves (for example, `gamepad` and `keyboard-map` were added after earlier widgets). If browsers report `potential-permissions-policy-violation` for `challenges.cloudflare.com`, compare the report's feature name against the list above and update your policy.
+Which features are strictly required can change as the challenge UI evolves (for example, `gamepad` and `keyboard-map` were added after earlier widgets). If browsers report `potential-permissions-policy-violation` for `challenges.cloudflare.com`, the report names a feature the challenge iframe tried to use but your policy denied. Grant that feature to `https://challenges.cloudflare.com`, including features that do not appear in the current list.
 
-Embedders that already set a broad policy such as `Permissions-Policy: *=(self)` do not need an extra entry for Turnstile.
+Granting these features only to your own origin does not cover the challenge iframe. In `Permissions-Policy: autoplay=(self)`, for example, `self` is your origin, and `https://challenges.cloudflare.com` is a different origin, so each feature must name the challenge origin explicitly, as in the example.
 
