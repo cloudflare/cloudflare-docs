@@ -108,7 +108,7 @@ AI Gateway returns HTTP `402` with error code `2021` when the request cannot be 
 
 ### 429: Unified Billing rate limit (2018)
 
-AI Gateway returns HTTP `429` with error code `2018` when a gateway exceeds the [Unified Billing request rate limit](/ai-gateway/reference/limits/#gateway-limits). This error is a rate limit, not a balance problem. On the `/ai/run` endpoint and the AI binding, the message is `Unified billing rate limit exceeded for this gateway. Please reduce request rate or use BYOK.`
+AI Gateway returns HTTP `429` with error code `2018` when an account exceeds the [Unified Billing request rate limit](/ai-gateway/reference/limits/#gateway-limits). The limit is shared across all gateways in the account. This error is a rate limit, not a balance problem. On the `/ai/run` endpoint and the AI binding, the message is `Unified billing rate limit exceeded for this gateway. Please reduce request rate or use BYOK.`
 
 To resolve the error:
 

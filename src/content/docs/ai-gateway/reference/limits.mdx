@@ -22,14 +22,15 @@ The following limits apply to gateway configurations, logs, and related features
 | Gateways free plan                                                    | 10 per account                                       |
 | Gateways paid plan                                                    | 20 per account                                       |
 | Gateway name length                                                   | 64 characters                                        |
-| [Unified Billing](/ai-gateway/features/unified-billing/) request rate | 200 requests per 60 seconds per gateway <sup>1</sup> |
+| [Unified Billing](/ai-gateway/features/unified-billing/) request rate | 200 requests per 60 seconds per account <sup>1</sup> |
 
 <sup>1</sup> This rate limit applies to requests that use Cloudflare-managed
 credentials through [Unified Billing](/ai-gateway/features/unified-billing/).
-When the limit is exceeded, AI Gateway returns HTTP `429` with error code
-[`2018`](/ai-gateway/reference/troubleshooting/#429-unified-billing-rate-limit-2018). This limit does
-not apply to requests that use your own provider keys through [bring your own
-keys (BYOK)](/ai-gateway/configuration/bring-your-own-keys/).
+All gateways in an account share the same limit. When the limit is exceeded, AI
+Gateway returns HTTP `429` with error code
+[`2018`](/ai-gateway/reference/troubleshooting/#429-unified-billing-rate-limit-2018).
+This limit does not apply to requests that use your own provider keys through
+[bring your own keys (BYOK)](/ai-gateway/configuration/bring-your-own-keys/).
 
 ## Log limits
 
