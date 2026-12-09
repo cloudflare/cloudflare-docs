@@ -365,6 +365,11 @@ cf build --mode staging
 cf deploy --mode staging
 ```
 
+`cf` does not use `CLOUDFLARE_ENV` to select a mode. If your scripts or CI set
+`CLOUDFLARE_ENV=staging` for Wrangler, pass `--mode staging` to each `cf` command
+that needs that mode. Setting `CLOUDFLARE_ENV` alone leaves the command's default
+mode unchanged.
+
 A required item that applies to the top-level configuration appears again for
 each environment that inherits it.
 
