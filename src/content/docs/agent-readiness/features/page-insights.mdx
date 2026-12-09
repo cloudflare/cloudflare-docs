@@ -56,6 +56,29 @@ Sharing is on for a domain unless you turn it off. Turning it off stops Cloudfla
 </Steps>
 
 </TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Before you begin, [install the Cloudflare CLI and sign in](/cf/get-started/).
+
+Replace `example.com` with your domain or zone ID.
+
+Check the current state:
+
+```sh
+cf zones settings get site_insights_sharing --zone example.com
+```
+
+Modify the setting:
+
+```sh
+cf zones settings edit site_insights_sharing \
+  --zone example.com \
+  --body '{"value": "on"}'
+```
+
+Valid values are `"on"` and `"off"`.
+
+</TabItem>
 <TabItem label="API">
 
 You can read or update the `site_insights_sharing` zone setting using the Zone Settings API.
@@ -98,7 +121,7 @@ resource "cloudflare_zone_setting" "site_insights_sharing" {
 </TabItem>
 </Tabs>
 
-## What information is shared?
+## What information is shared
 
 Cloudflare shares insights at two levels: about a domain as a whole, and about individual pages. Insights are derived from network traffic, observations of page content, and public information about the domain. The set of insights can change over time, and this page lists what is shared today.
 
@@ -122,8 +145,8 @@ Not every insight is available for every page and domain. Some information may b
 
 Cloudflare filters addresses before sharing them:
 
-- Query strings, e.g. `example.com/store?token=579B34` is shared as `example.com/store`
-- Addresses that appear to contain personal details or one-time codes, such as unsubscribe or password-reset links, e.g. `example.com/reset/8f3k2p9x`
+- Query strings (for example, `example.com/store?token=579B34` is shared as `example.com/store`)
+- Addresses that appear to contain personal details or one-time codes, such as unsubscribe or password-reset links (for example, `example.com/reset/8f3k2p9x`)
 - Addresses that are not pages, such as scripts, styles, images, redirects, and many API endpoints
 
 Filtering is best effort. It will not catch every address that was meant for one person, and it can leave out pages you would want included. Insights are also not a complete list of the pages on your site.
