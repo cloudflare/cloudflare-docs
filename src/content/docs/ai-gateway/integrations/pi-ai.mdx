@@ -62,7 +62,7 @@ export default {
 
 </TypeScriptExample>
 
-Use the catalog's spelling of the id, such as `anthropic/claude-opus-5.5` or `openai/gpt-5.5`. The request goes in the model's own format, Anthropic Messages or OpenAI Responses, so Pi AI's own parsers read the answer and thinking works as it does with the vendor. `id` sets the gateway and defaults to `default`. A dynamic route on that gateway is `dynamic/<route>`, for example `ai("dynamic/support")`.
+Use the catalog's spelling of the id, such as `anthropic/claude-opus-5.5` or `openai/gpt-5.5`. From Agents SDK v0.35.1, Gemini ids such as `google/gemini-4-neon` work too. The request goes in the model's own format, Anthropic Messages, OpenAI Responses, or Google's Generate Content, so Pi AI's own parsers read the answer and thinking works as it does with the vendor. `id` sets the gateway and defaults to `default`. A dynamic route on that gateway is `dynamic/<route>`, for example `ai("dynamic/support")`.
 
 ## Call a Pi AI model object
 
