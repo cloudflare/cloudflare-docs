@@ -170,9 +170,9 @@ Block websites hosted in countries categorized as high risk. The designation of 
 
 <TabItem label="Dashboard">
 
-| Selector                        | Operator | Value                                                                                                                                                           | Action |
-| ------------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
-| Resolved Country IP Geolocation | in       | _Afghanistan_, _Belarus_, _Congo (Kinshasa)_, _Cuba_, _Iran_, _Iraq_, _Korea (North)_, _Myanmar_, _Russian Federation_, _Sudan_, _Syria_, _Ukraine_, _Zimbabwe_ | Block  |
+| Selector                        | Operator | Value                                                                                                                                                  | Action |
+| ------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ------ |
+| Resolved Country IP Geolocation | in       | _Afghanistan_, _Belarus_, _Congo (Kinshasa)_, _Cuba_, _Iran_, _Iraq_, _Korea (North)_, _Myanmar_, _Russian Federation_, _Sudan_, _Ukraine_, _Zimbabwe_ | Block  |
 
 </TabItem>
 
@@ -190,7 +190,7 @@ Block websites hosted in countries categorized as high risk. The designation of 
 		action: "block",
 		filters: ["dns"],
 		traffic:
-			'any(dns.dst.geo.country[*] in {"AF" "BY" "CD" "CU" "IR" "IQ" "KP" "MM" "RU" "SD" "SY" "UA" "ZW"})',
+			'any(dns.dst.geo.country[*] in {"AF" "BY" "CD" "CU" "IR" "IQ" "KP" "MM" "RU" "SD" "UA" "ZW"})',
 	}}
 />
 
@@ -207,7 +207,7 @@ resource "cloudflare_zero_trust_gateway_policy" "dns_geolocation_block_policy" {
   enabled     = true
   action      = "block"
   filters     = ["dns"]
-  traffic     = "any(dns.dst.geo.country[*] in {\"AF\" \"BY\" \"CD\" \"CU\" \"IR\" \"IQ\" \"KP\" \"MM\" \"RU\" \"SD\" \"SY\" \"UA\" \"ZW\"})"
+  traffic     = "any(dns.dst.geo.country[*] in {\"AF\" \"BY\" \"CD\" \"CU\" \"IR\" \"IQ\" \"KP\" \"MM\" \"RU\" \"SD\" \"UA\" \"ZW\"})"
 }
 ```
 
