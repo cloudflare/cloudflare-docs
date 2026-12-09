@@ -15,29 +15,25 @@ import { CliVariant, CliVariants, Example, Render } from "~/components";
 
 Browser Run supports WebMCP through two browser backends:
 
-- **Chrome**: Standard sessions and lab sessions both support `document.modelContext` and the `WebMCP` CDP domain. To start a lab session, use `lab=true`, `cf browser-run devtools browser create --lab`, `wrangler browser create --lab`, or `lab: true` in the `launch()` options of `@cloudflare/puppeteer` or `@cloudflare/playwright`.
+- **Chrome**: Standard sessions and lab sessions both support `document.modelContext` and the `WebMCP` CDP domain.
 - **[Kitesurf](/browser-run/kitesurf/)**: Add `browser=kitesurf` to the CDP WebSocket URL.
 
-Pages register tools with `document.modelContext`, as defined in the [WebMCP Community Group draft](https://webmachinelearning.github.io/webmcp/). Both backends support the `WebMCP` CDP domain, which CDP clients and [Chrome DevTools MCP](#using-an-ai-agent) use to list and run page tools. You can also run tools from the **Application** > **WebMCP** panel in Chrome DevTools, in the live view of a Lab session or in the [Kitesurf playground](https://kitesurf.dev/).
+Pages register tools with `document.modelContext`, as defined in the [WebMCP Community Group draft](https://webmachinelearning.github.io/webmcp/). Both backends support the `WebMCP` CDP domain, which CDP clients and [Chrome DevTools MCP](#using-an-ai-agent) use to list and run page tools. You can also run tools from the **Application** > **WebMCP** panel in Chrome DevTools, in the live view of a session or in the [Kitesurf playground](https://kitesurf.dev/).
 
 ## Get started
 
 ### Manual testing with DevTools
 
-#### 1. Start a Lab session and open DevTools
-
-WebMCP is an experimental Chrome feature. On Chrome 152, both standard and lab sessions support it: you can list and run page tools through the `WebMCP` CDP domain. Browser Run has an experimental pool with browser instances that enable experimental Chrome features so you can test new browser features before they reach stable Chrome. Your production workloads on the [standard pool](/browser-run/#key-features) remain on a stable version of Chrome. The following steps use a lab session.
-
-Lab sessions are experimental and should not be used for production workloads.
+#### 1. Start a session and open DevTools
 
 <CliVariants>
 <CliVariant cli="wrangler">
 
-Use the new `wrangler browser` command to acquire a lab browser session:
+Use the `wrangler browser` command to acquire a browser session:
 
 ```sh
-# create a lab browser session with 5 minute keep-alive
-wrangler browser create --lab --keep-alive 300
+# create a browser session with 5 minute keep-alive
+wrangler browser create --keep-alive 300
 ```
 
 It will open a live view of your browser session.
@@ -45,10 +41,10 @@ It will open a live view of your browser session.
 </CliVariant>
 <CliVariant cli="cf">
 
-Use `cf browser-run devtools browser create` to acquire a lab browser session with a 5-minute keep-alive (`--keep-alive` is in milliseconds):
+Use `cf browser-run devtools browser create` to acquire a browser session with a 5-minute keep-alive (`--keep-alive` is in milliseconds):
 
 ```sh
-cf browser-run devtools browser create --lab --keep-alive 300000 --targets
+cf browser-run devtools browser create --keep-alive 300000 --targets
 ```
 
 Copy `targets[0].devtoolsFrontendUrl` from the JSON response and open it in your browser to view the session.
@@ -114,7 +110,7 @@ After you select **Confirm Reservation**, you will get a confirmation message an
 			"npx",
 			"-y",
 			"chrome-devtools-mcp@latest",
-			"--wsEndpoint=wss://api.cloudflare.com/client/v4/accounts/<ACCOUNT_ID>/browser-run/devtools/browser?keep_alive=600000&lab=true",
+			"--wsEndpoint=wss://api.cloudflare.com/client/v4/accounts/<ACCOUNT_ID>/browser-run/devtools/browser?keep_alive=600000",
 			"--wsHeaders={\"Authorization\":\"Bearer <CLOUDFLARE_API_TOKEN>\"}",
 			"--category-experimental-webmcp"
 		]
@@ -122,7 +118,7 @@ After you select **Confirm Reservation**, you will get a confirmation message an
 }
 ```
 
-Replace `<ACCOUNT_ID>` with your Cloudflare account ID and `<CLOUDFLARE_API_TOKEN>` with your API token. The `lab=true` parameter connects the agent to a lab session. To use Kitesurf instead, replace `keep_alive=600000&lab=true` with `browser=kitesurf`. Kitesurf does not accept `keep_alive`.
+Replace `<ACCOUNT_ID>` with your Cloudflare account ID and `<CLOUDFLARE_API_TOKEN>` with your API token. To use Kitesurf instead, replace `keep_alive=600000` with `browser=kitesurf`. Kitesurf does not accept `keep_alive`.
 
 The `--category-experimental-webmcp` flag adds the `list_webmcp_tools` and `execute_webmcp_tool` tools to Chrome DevTools MCP.
 
@@ -196,11 +192,9 @@ Kitesurf also supports declarative form tools, which use the `toolname` and `too
 
 ## Limitations
 
-- Lab sessions use experimental Chrome features, which may have stability issues.
 - Kitesurf does not implement the WebMCP `tools` permissions policy or origin-based tool filtering.
 - Kitesurf does not expose tools registered in iframe or popup pages through CDP.
 - Kitesurf sessions do not appear in `cf browser-run devtools session list` or `wrangler browser list` and have no live view. When an agent uses Chrome DevTools MCP with Kitesurf, you cannot confirm tools that wait for user interaction, such as `complete_booking`. To confirm these tools, run them manually from the DevTools **WebMCP** panel in the [Kitesurf playground](https://kitesurf.dev/).
-- Lab sessions count against your regular [rate limits](/browser-run/limits/) and [pricing](/browser-run/pricing/).
 
 ## More resources
 
