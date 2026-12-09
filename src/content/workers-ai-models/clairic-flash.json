@@ -258,8 +258,8 @@
                 },
                 "images": {
                     "type": "array",
-                    "description": "Optional embedded PNG, JPEG or WebP images placed before the state (max 4; 4 MiB each, 8 MiB total decoded across images and documents; request body max 16 MiB). Remote URLs are not accepted.",
-                    "maxItems": 4,
+                    "description": "Optional embedded PNG, JPEG or WebP images placed before the state (max 32 images and PDF pages combined; 4 MiB each; request body max 16 MiB). Remote URLs are not accepted.",
+                    "maxItems": 32,
                     "items": {
                         "anyOf": [
                             {
@@ -298,8 +298,8 @@
                 },
                 "documents": {
                     "type": "array",
-                    "description": "Optional embedded PDFs (4 MiB each). Rendered pages plus images must total at most 4. Encrypted PDFs are rejected.",
-                    "maxItems": 4,
+                    "description": "Optional embedded PDFs (max 32; 4 MiB each). Rendered pages plus images must total at most 32. Encrypted PDFs are rejected.",
+                    "maxItems": 32,
                     "items": {
                         "anyOf": [
                             {
