@@ -261,6 +261,80 @@ The Cloudflare runtime automatically handles WebSocket protocol ping frames:
 
 This behavior keeps connections alive without waking the Durable Object.
 
+### Detect dead connections from a browser
+
+The browser [WebSocket API](https://developer.mozilla.org/en-US/docs/Web/API/WebSocket) cannot send ping frames. A connection can drop without the browser firing a `close` event, for example after a phone switches apps or networks. Until the browser notices, `readyState` stays `OPEN` and messages are lost.
+
+To detect a dead connection, send an application-level ping message and wait for a reply. Use [`setWebSocketAutoResponse()`](/durable-objects/api/state/#setwebsocketautoresponse) so the runtime replies without waking a hibernated Durable Object:
+
+<TypeScriptExample>
+
+```ts
+import { DurableObject } from "cloudflare:workers";
+
+export class ChatRoom extends DurableObject<Env> {
+	constructor(ctx: DurableObjectState, env: Env) {
+		super(ctx, env);
+		// Reply "pong" to "ping" without waking the Durable Object.
+		this.ctx.setWebSocketAutoResponse(
+			new WebSocketRequestResponsePair("ping", "pong"),
+		);
+	}
+}
+```
+
+</TypeScriptExample>
+
+In the browser, send `ping` when the page becomes visible again and on an interval while it is visible. If no `pong` arrives within a few seconds, replace the connection:
+
+```js
+const HEARTBEAT_MS = 20_000;
+const PONG_TIMEOUT_MS = 4_000;
+
+let ws;
+let pongTimer;
+
+function connect() {
+	const socket = new WebSocket("wss://example.com/chat");
+	ws = socket;
+	socket.addEventListener("message", (event) => {
+		if (event.data === "pong") {
+			clearTimeout(pongTimer);
+			return;
+		}
+		// Handle application messages.
+	});
+	socket.addEventListener("close", () => {
+		// Ignore a socket that was already replaced.
+		if (socket !== ws) return;
+		clearTimeout(pongTimer);
+		// Reconnect. Use backoff with jitter in production.
+		setTimeout(connect, 1_000);
+	});
+}
+
+function replaceConnection() {
+	const dead = ws;
+	connect();
+	dead.close(1000);
+}
+
+function checkConnection() {
+	if (document.visibilityState !== "visible") return;
+	if (ws.readyState !== WebSocket.OPEN) return;
+	clearTimeout(pongTimer);
+	pongTimer = setTimeout(replaceConnection, PONG_TIMEOUT_MS);
+	ws.send("ping");
+}
+
+document.addEventListener("visibilitychange", checkConnection);
+window.addEventListener("pageshow", checkConnection);
+window.addEventListener("focus", checkConnection);
+setInterval(checkConnection, HEARTBEAT_MS);
+
+connect();
+```
+
 ### Batch messages to reduce overhead
 
 Each WebSocket message incurs processing overhead from context switches between the JavaScript runtime and the underlying system. Sending many small messages can overwhelm a single Durable Object. This happens even if the total data volume is small.
