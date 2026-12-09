@@ -481,9 +481,25 @@ Run JavaScript in a [Dynamic Worker](/dynamic-workers/) that your Worker loads, 
 
 <Steps>
 
-1. Add a Worker Loader binding to your Wrangler configuration:
+1. Add a Worker Loader binding to your Worker configuration:
 
-   <WranglerConfig>
+   <WranglerConfig
+   	cfConfig={[
+   		'import { bindings, defineConfig } from "cf/config";',
+   		'import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };',
+   		"",
+   		"export default defineConfig({",
+   		"\tworker: {",
+   		'\t\tname: "my-sandbox-worker",',
+   		"\t\tentrypoint,",
+   		'\t\tcompatibilityDate: "$today",',
+   		"\t\tenv: {",
+   		"\t\t\tLOADER: bindings.workerLoader(),",
+   		"\t\t},",
+   		"\t},",
+   		"});",
+   	].join("\n")}
+   >
 
    ```jsonc
    {
@@ -497,7 +513,12 @@ Run JavaScript in a [Dynamic Worker](/dynamic-workers/) that your Worker loads, 
 
    </WranglerConfig>
 
-   <PackageManagers type="exec" pkg="wrangler" args="types" />
+   <PackageManagers
+   	type="exec"
+   	pkg="wrangler"
+   	args="types"
+   	cfCommand="cf workers types"
+   />
 
 2. Create `src/sandbox.ts` with the `runJavaScript()` function from [Build an AI code interpreter](/sandbox/get-started/build-an-ai-code-interpreter/#2-run-code-in-a-sandbox).
 

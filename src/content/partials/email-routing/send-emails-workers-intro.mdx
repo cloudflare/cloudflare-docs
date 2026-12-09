@@ -3,8 +3,8 @@ inputParameters: lastSentence
 
 ---
 
-import { Markdown } from "~/components"
+Use [Email Service send bindings](/email-service/configuration/send-bindings/) (`send_email`) to send emails from your Worker.
 
-You can send an email about your Worker's activity from your Worker to an email address verified on [Email Routing](/email-service/configuration/email-routing-addresses/#destination-addresses). This is useful for when you want to know about certain types of events being triggered, for example.
+To send emails with Email Sending, onboard a [sending domain](/email-service/configuration/domains/) on Email Service. Outbound sending does not require enabling inbound Email Routing. On the Workers Paid plan, your Worker can send to any recipient. On the Workers Free plan, your Worker can send only to [verified destination addresses](/email-service/configuration/destination-addresses/) in your account. Domains configured with only Email Routing (without Email Sending enabled) can still use `send_email` bindings to send to verified destination addresses. Refer to [Limits](/email-service/platform/limits/#verified-destination-addresses) for details.
 
-Before you can bind an email address to your Worker, you need to [enable Email Routing](/email-service/get-started/) and have at least one [verified email address](/email-service/configuration/email-routing-addresses/#destination-addresses). {props.one}
+{props.one}

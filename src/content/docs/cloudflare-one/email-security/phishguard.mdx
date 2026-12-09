@@ -8,6 +8,8 @@ sidebar:
   order: 17
 ---
 
+import { Steps, TabItem, Tabs } from "~/components";
+
 PhishGuard is a team of analysts that routinely inspects your email environment and responds to threats that come through your email inbox.
 
 While Email security uses advanced technologies to protect your email inbox, PhishGuard offers an additional human component to protect your email environment against impersonation events, suspicious items, false negatives/false positives, and any new event that automated intelligent systems may miss due to a lack of context (for example, a compromised account activity).
@@ -26,11 +28,34 @@ Additionally, PhishGuard analysts:
 - Review every [user](/cloudflare-one/email-security/investigation/search-email/#user-submissions) and [team](/cloudflare-one/email-security/investigation/search-email/#team-submissions) submission so your security team can focus on more critical activities.
 - Help you detect and mitigate threats faster, reducing the time attacks have access to your network. This also helps reducing business impact, because it prevents data breaches, financial loss, and reputational damage.
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
 To use PhishGuard:
 
+<Steps>
 1. Log in to [Cloudflare One](https://one.dash.cloudflare.com/).
 2. Select **Email security**.
 3. Select **PhishGuard**.
+</Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Cloud Email Security: Read** permission.
+
+To list the [reports](#reports) that the PhishGuard team has created, run [`cf email-security phishguard reports list`](/cloudflare-one/email-security/cli-commands/#cf-email-security-phishguard-reports-list):
+
+```sh
+cf email-security phishguard reports list \
+  --start 2026-01-01T00:00:00Z \
+  --end 2026-01-31T23:59:59Z
+```
+
+`cf` does not display the other PhishGuard metrics. To view them, use the dashboard.
+
+</TabItem>
+</Tabs>
 
 The dashboard will display the following metrics:
 

@@ -1,0 +1,126 @@
+---
+pcx_content_type: reference
+title: Access CLI commands
+description: Manage Access with the Cloudflare CLI (cf).
+sidebar:
+  order: 12
+products:
+  - cloudflare-one
+---
+
+import { CfNamespace } from "~/components";
+
+Use the [Cloudflare CLI (`cf`)](/cf/) to manage Access resources. To get started, install `cf` and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Access: Apps and Policies Read** permission (or **Access: Apps and Policies Write** to make changes).
+
+:::note
+`cf zero-trust access` commands operate on remote Cloudflare resources only (`--local` is not supported).
+
+- `applications create` and `applications update` only accept `--body`. Pass the application as inline JSON. If it is stored in `app.json`, use `--body "$(cat app.json)"`.
+- `update` commands replace the whole resource. Pass the current values of any fields that you want to keep. For example, `applications update` requires `type` and `destinations`, and `policies update` clears a policy's `session_duration` if you omit `--session-duration`. Use the matching `get` command to read the current values first.
+- Pass `-f` (`--force`) to `delete`, `revoke`, and `revoke-tokens` commands to skip the confirmation prompt in scripts, CI, or coding agents.
+
+:::
+
+## `zero-trust access applications`
+
+Create and manage [Access applications](/cloudflare-one/access-controls/applications/), including self-hosted, SaaS, infrastructure, and bookmark applications. Use `policy-tests` to [test policies](/cloudflare-one/access-controls/policies/policy-management/#test-your-policies) against your users, `revoke-tokens` to [revoke application sessions](/cloudflare-one/access-controls/access-settings/session-management/#per-application), and `short-lived-certificates` to manage [short-lived certificates](/cloudflare-one/access-controls/applications/non-http/short-lived-certificates-legacy/).
+
+<CfNamespace namespace="zero-trust access applications" headingLevel={3} />
+
+## `zero-trust access policies`
+
+Create and manage reusable [Access policies](/cloudflare-one/access-controls/policies/). Pass rules as JSON arrays to `--include`, `--exclude`, and `--require`. To attach a policy to an application, add its ID to the application's `policies` array.
+
+<CfNamespace namespace="zero-trust access policies" headingLevel={3} />
+
+## `zero-trust access rule-groups`
+
+Create and manage [rule groups](/cloudflare-one/access-controls/policies/groups/) (formerly Access groups) that you can reference from Access policies with `{"group": {"id": "<RULE_GROUP_ID>"}}`.
+
+<CfNamespace namespace="zero-trust access rule-groups" headingLevel={3} />
+
+## `zero-trust access service-tokens`
+
+Create, refresh, and rotate [service tokens](/cloudflare-one/access-controls/service-credentials/service-tokens/). The client secret is only shown in the output of `create` and `rotate`.
+
+<CfNamespace namespace="zero-trust access service-tokens" headingLevel={3} />
+
+## `zero-trust access tags`
+
+Create and manage [Access tags](/cloudflare-one/reusable-components/tags/). To tag an application, add tag names to the application's `tags` array.
+
+<CfNamespace namespace="zero-trust access tags" headingLevel={3} />
+
+## `zero-trust access custom-pages`
+
+Create and manage [Access custom pages](/cloudflare-one/reusable-components/custom-pages/access-custom-pages/). To assign a page to an application, add its `uid` to the application's `custom_pages` array.
+
+<CfNamespace namespace="zero-trust access custom-pages" headingLevel={3} />
+
+## `zero-trust access mtls-certificates`
+
+Manage root certificates for [mutual TLS authentication](/cloudflare-one/access-controls/service-credentials/mutual-tls-authentication/) and per-hostname mTLS settings.
+
+<CfNamespace namespace="zero-trust access mtls-certificates" headingLevel={3} />
+
+## `zero-trust access targets`
+
+Create and manage [infrastructure targets](/cloudflare-one/access-controls/applications/non-http/infrastructure-apps/).
+
+<CfNamespace namespace="zero-trust access targets" headingLevel={3} />
+
+## `zero-trust access infrastructure`
+
+Manage the [SSH certificate authority](/cloudflare-one/networks/connectors/cloudflare-tunnel/use-cases/ssh/ssh-infrastructure-access/) used by Access for Infrastructure, and the encryption settings for [SSH command logs](/cloudflare-one/insights/logs/dashboard-logs/ssh-command-logs/).
+
+<CfNamespace namespace="zero-trust access infrastructure" headingLevel={3} />
+
+## `zero-trust access users`
+
+List the users in your Zero Trust organization, review their active sessions and failed logins, and [revoke their sessions](/cloudflare-one/access-controls/access-settings/session-management/#per-user).
+
+<CfNamespace namespace="zero-trust access users" headingLevel={3} />
+
+## `zero-trust access user-populations`
+
+Create and manage user populations.
+
+<CfNamespace namespace="zero-trust access user-populations" headingLevel={3} />
+
+## `zero-trust access logs`
+
+Query [Access authentication logs](/cloudflare-one/insights/logs/dashboard-logs/access-authentication-logs/) and [SCIM provisioning logs](/cloudflare-one/insights/logs/dashboard-logs/scim-logs/).
+
+<CfNamespace namespace="zero-trust access logs access-requests" headingLevel={3} />
+
+<CfNamespace namespace="zero-trust access logs scim updates" headingLevel={3} />
+
+## `zero-trust access signing-keys`
+
+Get and rotate the keys that Access uses to sign [application tokens](/cloudflare-one/access-controls/applications/http-apps/authorization-cookie/application-token/). Rotating keys affects every application in your account.
+
+<CfNamespace namespace="zero-trust access signing-keys" headingLevel={3} />
+
+## `zero-trust access saml-encryption-certificates`
+
+Get and rotate the certificates used to encrypt SAML assertions for [SaaS applications](/cloudflare-one/access-controls/applications/http-apps/saas-apps/generic-saml-saas/).
+
+<CfNamespace namespace="zero-trust access saml-encryption-certificates" headingLevel={3} />
+
+## `zero-trust access mfa`
+
+List the authenticator models that you can allow for [independent MFA](/cloudflare-one/access-controls/access-settings/independent-mfa/).
+
+<CfNamespace namespace="zero-trust access mfa" headingLevel={3} />
+
+## `zero-trust organization`
+
+Get and update account-wide Access settings for your Zero Trust organization, such as the [global session duration](/cloudflare-one/access-controls/access-settings/session-management/#global-session-duration), [login page design](/cloudflare-one/reusable-components/custom-pages/access-login-page/), and default [block pages](/cloudflare-one/reusable-components/custom-pages/access-block-page/). To change individual settings, use `organization edit`.
+
+<CfNamespace namespace="zero-trust organization" headingLevel={3} />
+
+## `access`
+
+Reach Access-protected applications from a user device. These commands wrap `cloudflared access` and require [`cloudflared`](/cloudflare-one/networks/connectors/cloudflare-tunnel/downloads/) on the device. For usage, refer to [Client-side cloudflared](/cloudflare-one/access-controls/applications/non-http/cloudflared-authentication/) and [Connect through Access using a CLI](/cloudflare-one/tutorials/cli/).
+
+<CfNamespace namespace="access" headingLevel={3} />

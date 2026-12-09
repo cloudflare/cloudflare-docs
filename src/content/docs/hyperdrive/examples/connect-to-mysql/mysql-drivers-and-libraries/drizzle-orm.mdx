@@ -12,7 +12,12 @@ products:
   - workers
 ---
 
-import { Render, Steps } from "~/components";
+import {
+	PackageManagers,
+	Render,
+	Steps,
+	TypeScriptExample,
+} from "~/components";
 
 [Drizzle ORM](https://orm.drizzle.team/) is a lightweight TypeScript ORM with a focus on type safety. This example demonstrates how to use Drizzle ORM with MySQL via Cloudflare Hyperdrive in a Workers application.
 
@@ -32,7 +37,7 @@ npm i drizzle-orm mysql2 dotenv
 npm i -D drizzle-kit tsx @types/node
 ```
 
-Add the required Node.js compatibility flags and Hyperdrive binding to your `wrangler.jsonc` file:
+Add the required Node.js compatibility flag and Hyperdrive binding to your Worker configuration file:
 
 <Render file="hyperdrive-node-compatibility-requirement" product="hyperdrive"/>
 
@@ -64,18 +69,17 @@ With Drizzle ORM, we define the schema in TypeScript rather than writing raw SQL
 
 Use your the credentials of your Hyperdrive configuration for your database when using the Drizzle ORM.
 
-Populate your `index.ts` file as shown below.
+Populate `src/index.ts` with the following code:
 
-```ts title="src/index.ts"
-// src/index.ts
-
+<TypeScriptExample filename="src/index.ts">
+```ts
 import { drizzle } from "drizzle-orm/mysql2";
 import { createConnection } from "mysql2/promise";
 import { users } from "./db/schema";
 
 export interface Env {
 	HYPERDRIVE: Hyperdrive;
-  }
+}
 
 export default {
 	async fetch(request, env, ctx): Promise<Response> {
@@ -101,6 +105,7 @@ export default {
 	},
 } satisfies ExportedHandler<Env>;
 ```
+</TypeScriptExample>
 
 ### 2.3. Configure Drizzle-Kit for migrations (optional)
 
@@ -163,10 +168,13 @@ You can generate and run SQL migrations on your database based on your schema us
 
 ## 3. Deploy your Worker
 
-Deploy your Worker.
+Deploy your Worker:
 
-```bash
-npx wrangler deploy
-```
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="deploy"
+	cfCommand="cf deploy"
+/>
 
 <Render file="create-hyperdrive-config-next-steps" product="hyperdrive" />

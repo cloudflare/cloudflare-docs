@@ -44,7 +44,7 @@ export default defineConfig({ plugins: [cloudflare()] });
 Vite plugin v2 does not read Wrangler configuration. If your Worker uses `wrangler.jsonc`, migrate it from `frontend`:
 
 ```sh
-npx cf migrate ../worker/wrangler.jsonc --bundler vite --no-install --force
+npx cf migrate --wrangler-config ../worker/wrangler.jsonc --force
 ```
 
 `--force` lets migration run with the uncommitted setup changes. It does not overwrite an existing `cloudflare.config.ts`.

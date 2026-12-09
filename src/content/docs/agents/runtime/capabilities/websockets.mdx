@@ -50,7 +50,7 @@ export default {
 
 </TypeScriptExample>
 
-`routeAgentRequest()` sends `/agents/room-agent/{name}` to the `RoomAgent` object called `{name}`. Authenticate the request before you route it. For more information, refer to [Route requests](/agents/runtime/routing/).
+`routeAgentRequest()` sends `/agents/room-agent/{name}` to the `RoomAgent` object called `{name}`. Authenticate the request before it reaches the object. For more information, refer to [Authentication](/agents/runtime/routing/authentication/).
 
 `WebSockets` claims every upgrade, even without handlers. It is the only catch-all capability, so the Lifecycle offers each upgrade to the other capabilities first. Without `WebSockets`, the Lifecycle declines upgrades. Plain HTTP requests still reach your `onRequest()`.
 

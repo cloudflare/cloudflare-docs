@@ -122,6 +122,23 @@ By default, DNS requests that Gateway sends to your custom resolvers use shared 
 4. Select a **Primary IPv4**, **IPv6**, and optionally a **Secondary IPv4** address from the available dedicated egress IPs.
 5. Save the policy.
 
+### Cloudflare CLI (cf) configuration
+
+To configure dedicated egress on a resolver policy with the [Cloudflare CLI (`cf`)](/cf/), add the `--rule-settings-egress-*` flags to [`cf zero-trust gateway rules create`](/cloudflare-one/traffic-controls/cli-commands/#cf-zero-trust-gateway-rules-create) or `rules update`:
+
+```sh
+cf zero-trust gateway rules create \
+  --name "Resolve example.com with dedicated egress" \
+  --enabled true \
+  --action resolve \
+  --filters dns_resolver \
+  --traffic 'any(dns.domains[*] in {"example.com"})' \
+  --rule-settings-dns-resolvers-ipv4 '[{"ip": "198.51.100.1"}]' \
+  --rule-settings-egress-ipv4 <PRIMARY_IPV4> \
+  --rule-settings-egress-ipv6 <IPV6_RANGE> \
+  --rule-settings-egress-ipv4-fallback <SECONDARY_IPV4>
+```
+
 ### API configuration
 
 To configure dedicated egress on a resolver policy via the API, add an `egress` object to `rule_settings`:
@@ -145,6 +162,8 @@ The `egress` object uses the same schema as [egress policies](/cloudflare-one/tr
 
 ## Selectors
 
+Use the [shared selector names](/cloudflare-one/traffic-controls/expression-syntax/#selector-names) when creating or updating expressions. Existing expressions using legacy names remain supported.
+
 Through the Gateway API, you can reference a compatible [traffic profile](/cloudflare-one/traffic-controls/traffic-profiles/#use-profiles-through-the-api) to reuse conditions in the matching expression section. Check the profile's `compatible_filters` before referencing it.
 
 ### Content Categories
@@ -153,6 +172,10 @@ Through the Gateway API, you can reference a compatible [traffic profile](/cloud
 	file="gateway/selectors/dns-content-categories"
 	product="cloudflare-one"
 />
+
+### Device attributes
+
+<Render file="gateway/selectors/device-attributes" product="cloudflare-one" />
 
 ### DNS Resolver IP
 
@@ -167,7 +190,7 @@ Through the Gateway API, you can reference a compatible [traffic profile](/cloud
 <Render
 	file="gateway/selectors/domain-dns"
 	product="cloudflare-one"
-	params={{ APIendpoint: "dns.domains" }}
+	params={{ APIendpoint: "domains" }}
 />
 
 ### Host
@@ -175,7 +198,7 @@ Through the Gateway API, you can reference a compatible [traffic profile](/cloud
 <Render
 	file="gateway/selectors/host-dns"
 	product="cloudflare-one"
-	params={{ APIendpoint: "dns.fqdn" }}
+	params={{ APIendpoint: "host" }}
 />
 
 ### Location

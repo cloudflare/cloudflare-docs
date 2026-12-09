@@ -8,7 +8,16 @@ products:
   - durable-objects
 ---
 
-import { Render, Type, MetaInfo, GlossaryTooltip, TypeScriptExample, Details, Tabs, TabItem } from "~/components";
+import {
+	Render,
+	Type,
+	MetaInfo,
+	GlossaryTooltip,
+	TypeScriptExample,
+	Details,
+	Tabs,
+	TabItem,
+} from "~/components";
 
 :::note
 This page documents the storage API for the newer SQLite-backed Durable Objects.
@@ -136,7 +145,11 @@ class MyDurableObject(DurableObject):
 - When writing data, every row update of an index counts as an additional row. However, indexes may be beneficial for read-heavy use cases. Refer to [Index for SQLite Durable Objects](/durable-objects/best-practices/access-durable-objects-storage/#indexes-in-sqlite).
 - Writing data to [SQLite virtual tables](https://www.sqlite.org/vtab.html) also counts towards rows written.
 
-<Render file="d1-do-supported-sqlite-extensions" product="d1" params={{ product: "Durable Objects support" }}/>
+<Render
+	file="d1-do-supported-sqlite-extensions"
+	product="d1"
+	params={{ product: "Durable Objects support" }}
+/>
 
 ### `exec`
 
@@ -161,7 +174,10 @@ For predictable behavior, fully consume cursors synchronously before the next `a
 ```ts
 // ✅ Safe: cursor is fully consumed before any await
 const rows = this.ctx.storage.sql.exec("SELECT * FROM users").toArray();
-const result = await fetch("https://example.com", { method: "POST", body: JSON.stringify(rows) });
+const result = await fetch("https://example.com", {
+	method: "POST",
+	body: JSON.stringify(rows),
+});
 ```
 
 ```ts
@@ -172,6 +188,7 @@ await fetch("https://example.com/notify");
 // including uncommitted data from a later implicit transaction.
 const rows = cursor.toArray();
 ```
+
 :::
 
 `SqlStorageCursor` supports the following methods:
@@ -325,6 +342,23 @@ ctx.storage.onNextSessionRestoreBookmark(bookmark)
 
 </Tabs>
 
+## Export a SQLite database
+
+Use the [Cloudflare CLI (`cf`)](/cf/) to download a SQLite-backed Durable Object's database as a single `.sqlite` file without waking the object:
+
+```sh
+cf durable-objects export --worker <WORKER_NAME> --class <CLASS_NAME> --name <OBJECT_NAME>
+```
+
+The command writes `<OBJECT_NAME>.sqlite` in the current directory by default.
+
+Common options:
+
+- `--output <FILE>` (`-o`): Write the exported database to a specific file path.
+- `--id <OBJECT_ID>`: Export an object by its 64-character hex ID (for example, objects created with `newUniqueId()`) instead of `--name`. Cannot be combined with `--name` or `--jurisdiction`.
+- `--jurisdiction <JURISDICTION>`: Specify the [jurisdiction](/durable-objects/reference/data-location/#restrict-durable-objects-to-a-jurisdiction) for an object selected with `--name`: `eu`, `fedramp`, `us`, or `none` (default). Cannot be combined with `--id`.
+- `--namespace-id <NAMESPACE_ID>`: Target a namespace by ID instead of `--worker` and `--class` when they are ambiguous. Cannot be combined with `--worker` or `--class`.
+
 ## Synchronous KV API
 
 <Render file="api-sync-kv" product="durable-objects" />
@@ -349,6 +383,6 @@ ctx.storage.onNextSessionRestoreBookmark(bookmark)
 
 ## Related resources
 
-- [Durable Objects: Easy, Fast, Correct  Choose Three](https://blog.cloudflare.com/durable-objects-easy-fast-correct-choose-three/)
+- [Durable Objects: Easy, Fast, Correct Choose Three](https://blog.cloudflare.com/durable-objects-easy-fast-correct-choose-three/)
 - [Zero-latency SQLite storage in every Durable Object blog](https://blog.cloudflare.com/sqlite-in-durable-objects/)
 - [WebSockets API](/durable-objects/best-practices/websockets/)

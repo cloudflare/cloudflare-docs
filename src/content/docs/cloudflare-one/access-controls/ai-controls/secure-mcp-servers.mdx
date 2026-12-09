@@ -13,12 +13,13 @@ description: Secure MCP servers with Cloudflare Access.
 ---
 
 import {
-	Render,
-	GlossaryTooltip,
-	Tabs,
-	TabItem,
 	APIRequest,
 	DashButton,
+	GlossaryTooltip,
+	Render,
+	Steps,
+	TabItem,
+	Tabs,
 } from "~/components";
 
 You can secure [Model Context Protocol (MCP) servers](https://www.cloudflare.com/learning/ai/what-is-model-context-protocol-mcp/) with Cloudflare Access. Choose an approach based on who manages the MCP server code and hostname:
@@ -160,6 +161,7 @@ The Worker will be deployed to your `*.workers.dev` subdomain at `mcp-server-cf-
 <Tabs syncKey="dashPlusAPI">
 <TabItem label="Dashboard">
 
+<Steps>
 1. In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Zero Trust** > **Access controls** > **Applications**.
 2. Select **Create new application**.
 3. Select **SaaS application**.
@@ -182,6 +184,45 @@ The Worker will be deployed to your `*.workers.dev` subdomain at `mcp-server-cf-
     	product="cloudflare-one"
     />
 12. Select **Create**.
+</Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Access: Apps and Policies Write** permission.
+
+<Steps>
+1. Create a JSON file that describes the application. The callback URL for our [example MCP server](#1-deploy-an-example-mcp-server) is `https://mcp-server-cf-access.<YOUR_SUBDOMAIN>.workers.dev/callback`:
+
+   ```json title="mcp-saas-app.json"
+   {
+   	"name": "MCP server",
+   	"type": "saas",
+   	"saas_app": {
+   		"auth_type": "oidc",
+   		"redirect_uris": [
+   			"https://mcp-server-cf-access.<YOUR_SUBDOMAIN>.workers.dev/callback"
+   		],
+   		"grant_types": ["authorization_code", "refresh_tokens"],
+   		"refresh_token_options": { "lifetime": "90d" }
+   	},
+   	"policies": [{ "id": "<POLICY_ID>", "precedence": 1 }],
+   	"allowed_idps": []
+   }
+   ```
+
+   To find policy IDs, run `cf zero-trust access policies list`. Remove `refresh_tokens` and `refresh_token_options` if you do not want to issue refresh tokens.
+
+2. Create the application with [`cf zero-trust access applications create`](/cloudflare-one/access-controls/cli-commands/#cf-zero-trust-access-applications-create):
+
+   ```sh
+   cf zero-trust access applications create --body "$(cat mcp-saas-app.json)"
+   ```
+
+3. Copy the `client_id` and `client_secret` from the `saas_app` object in the output. The client secret is only shown when you create the application.
+
+4. Build the OAuth endpoint URLs using your <GlossaryTooltip term="team name">team name</GlossaryTooltip> and the `client_id`. The token endpoint is `https://<TEAM_NAME>.cloudflareaccess.com/cdn-cgi/access/sso/oidc/<CLIENT_ID>/token`. For the authorization and key endpoints, replace `/token` with `/authorization` and `/jwks`.
+</Steps>
 
 </TabItem>
 <TabItem label="API">

@@ -750,7 +750,7 @@ Example:
 	file="send-emails-workers-intro"
 	product="email-routing"
 	params={{
-		one: "Then, assign an array to the object (send_email) with the type of email binding you need.",
+		one: "Assign an array of binding objects to the send_email key with the options you need:",
 	}}
 />
 
@@ -759,7 +759,11 @@ Example:
 - `destination_address` <Type text="string" /> <MetaInfo text="optional" />
   - The [chosen email address](/email-service/configuration/send-bindings/#binding-types) you send emails to.
 - `allowed_destination_addresses` <Type text="string[]" /> <MetaInfo text="optional" />
-  - The [allowlist of email addresses](/email-service/configuration/send-bindings/#binding-types) you send emails to.
+  - The [allowlist of destination email addresses](/email-service/configuration/send-bindings/#binding-types) you send emails to.
+- `allowed_sender_addresses` <Type text="string[]" /> <MetaInfo text="optional" />
+  - The [allowlist of sender email addresses](/email-service/configuration/send-bindings/#binding-types) your Worker can send emails from.
+- `remote` <Type text="boolean" /> <MetaInfo text="optional" />
+  - During local development, email bindings are simulated locally by default and do not send real emails. Set `remote` to `true` to send real emails through Email Service during `wrangler dev`. Refer to [Remote bindings](/email-service/observability/local-development/sending/#remote-bindings-recommended).
 
 <Render file="types-bindings" product="email-routing" />
 
@@ -1660,13 +1664,13 @@ Configuration for SSH access to a Container instance through Wrangler. SSH confi
 The following options are available:
 
 - `enabled` <Type text="boolean" /> <MetaInfo text="optional" />
-  - Whether SSH through Wrangler is enabled. Defaults to `true`. Set to `false` to disable SSH access.
+  - Whether `wrangler containers ssh` can connect. Defaults to `true`. Set to `false` to turn off shell and SSH access.
 - `port` <Type text="number" /> <MetaInfo text="optional" />
-  - The port for the SSH service to run on. Defaults to `22`.
+  - The port for the SSH service to run on. Defaults to `22`. Only [OpenSSH connections](/containers/guides/ssh/#connect-with-openssh) use it.
 
 ### Authorized keys
 
-An authorized key is a public key that can be used to SSH into a Container.
+An authorized key is a public key that can be used to [connect to a Container with OpenSSH](/containers/guides/ssh/#connect-with-openssh). A shell opened with `wrangler containers ssh` does not need one.
 
 The following are properties of a key:
 

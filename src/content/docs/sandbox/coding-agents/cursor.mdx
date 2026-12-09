@@ -13,7 +13,12 @@ products:
 reviewed: 2026-09-24
 ---
 
-import { Steps } from "~/components";
+import {
+	CliVariant,
+	CliVariants,
+	PackageManagers,
+	Steps,
+} from "~/components";
 import { VendorAgentConnections } from "~/components/react/sandbox/VendorAgentConnections";
 
 Run Cursor Cloud Agents on Cloudflare through [self-hosted machines](https://cursor.com/docs/cloud-agent/self-hosted). Each Cursor session assigned to the deployment runs in its own Linux sandbox: a [Container](/containers/) that one Durable Object starts for that session.
@@ -57,32 +62,30 @@ The template deploys a Worker, a Durable Object namespace, a container applicati
 
 2. Log in to your Cloudflare account:
 
-   ```sh
-   npx wrangler login
-   ```
+   <PackageManagers type="exec" pkg="wrangler" args="login" />
 
 3. Create the R2 bucket for optional repository snapshots:
 
-   ```sh
-   npx wrangler r2 bucket create cursor-pool-worker-snapshots
-   ```
+   <PackageManagers
+   	type="exec"
+   	pkg="wrangler"
+   	args="r2 bucket create cursor-pool-worker-snapshots"
+   	cfCommand="cf r2 buckets create --name cursor-pool-worker-snapshots"
+   />
 
    To use another bucket name, update `bucket_name` in `wrangler.jsonc`.
 
 4. Store the required Cursor service-account key as a Worker secret:
 
-   ```sh
-   npx wrangler secret put CURSOR_API_KEY
-   ```
+   <PackageManagers type="exec" pkg="wrangler" args="secret put CURSOR_API_KEY" />
 
    Enter a team service-account key with agent scope. Personal API keys do not work with pool workers.
 
 5. To access private repositories, store your Git credentials as Worker secrets:
 
-   ```sh
-   npx wrangler secret put GIT_USERNAME
-   npx wrangler secret put GIT_TOKEN
-   ```
+   <PackageManagers type="exec" pkg="wrangler" args="secret put GIT_USERNAME" />
+
+   <PackageManagers type="exec" pkg="wrangler" args="secret put GIT_TOKEN" />
 
    For GitHub, set `GIT_USERNAME` to `x-access-token`. Set `GIT_TOKEN` to a token with access to the repositories that the agents use.
 
@@ -100,9 +103,7 @@ The template deploys a Worker, a Durable Object namespace, a container applicati
 
 8. Deploy the Worker and container:
 
-   ```sh
-   npx wrangler deploy
-   ```
+   <PackageManagers type="exec" pkg="wrangler" args="deploy" />
 
    Wrangler builds the image and deploys the Worker, Durable Object, container application, and cron trigger.
 
@@ -152,9 +153,28 @@ Repository snapshots are an optional cache for repository-bound agents. A snapsh
 <Steps>
 1. Store a secret that protects the snapshot routes:
 
+   <CliVariants>
+   <CliVariant cli="wrangler">
+
+   <PackageManagers
+   	type="exec"
+   	pkg="wrangler"
+   	args="secret put SNAPSHOT_AUTH_TOKEN"
+   />
+
+   </CliVariant>
+   <CliVariant cli="cf">
+
+   Put `{"type": "secret_text", "text": "<SNAPSHOT_AUTH_TOKEN>"}` in an uncommitted JSON file and pass its contents to `--body`:
+
    ```sh
-   npx wrangler secret put SNAPSHOT_AUTH_TOKEN
+   cf workers secrets update SNAPSHOT_AUTH_TOKEN \
+   	--worker <WORKER_NAME> \
+     --body "$(cat '<SECRET_FILE>.json')"
    ```
+
+   </CliVariant>
+   </CliVariants>
 
 2. In `wrangler.jsonc`, set `vars.WORKER_PUBLIC_URL` to the deployed Worker URL:
 
@@ -169,9 +189,7 @@ Repository snapshots are an optional cache for repository-bound agents. A snapsh
 
 3. Deploy the updated configuration:
 
-   ```sh
-   npx wrangler deploy
-   ```
+   <PackageManagers type="exec" pkg="wrangler" args="deploy" />
 </Steps>
 
 A cache miss performs a normal Git clone. It does not prevent the agent from starting.
@@ -204,22 +222,32 @@ For more information, refer to [Sandbox security](/sandbox/concepts/security/).
 
 To stream controller and container logs, run:
 
-```sh
-npx wrangler tail
-```
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="tail"
+	cfCommand="cf observability tail --worker <WORKER_NAME>"
+/>
 
 To list container instances, find the ID of the container application, then list its instances:
 
-```sh
-npx wrangler containers list
-npx wrangler containers instances <APPLICATION_ID>
-```
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="containers list"
+	cfCommand="cf containers applications list"
+/>
+
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="containers instances <APPLICATION_ID>"
+	cfCommand="cf containers applications instances list --application-id <APPLICATION_ID>"
+/>
 
 To test one scheduled controller run during local development, start `wrangler` with scheduled-event testing:
 
-```sh
-npx wrangler dev --test-scheduled
-```
+<PackageManagers type="exec" pkg="wrangler" args="dev --test-scheduled" />
 
 In another terminal, invoke the scheduled route:
 

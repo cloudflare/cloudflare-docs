@@ -1,0 +1,104 @@
+---
+import Icon from "@cloudflare/nimbus-docs/components/Icon.astro";
+import CornerMarks from "@/components/CornerMarks.astro";
+import { LinkButton } from "@/components/ui/link-button";
+import CommandBlock from "./CommandBlock.astro";
+import SectionHeading from "./SectionHeading.astro";
+
+const sectionId = "cf-cli";
+const headingId = `${sectionId}-heading`;
+
+const workflows = [
+	{
+		command: "cf init · cf dev · cf deploy",
+		title: "Build and deploy Workers",
+		description:
+			"Create a Workers project with typed configuration, run locally, and deploy.",
+		href: "/cf/get-started/first-worker/",
+	},
+	{
+		command: "cf cli search",
+		title: "Manage the Cloudflare API",
+		description:
+			"Find and run commands across zones, DNS, storage, AI, and security.",
+		href: "/cf/get-started/resources/",
+	},
+	{
+		command: "cf migrate",
+		title: "Coming from Wrangler",
+		description:
+			"Run cf alongside existing Wrangler projects, or convert with cf migrate.",
+		href: "/cf/wrangler/",
+	},
+];
+---
+
+<section id={sectionId} class="pt-10 pb-6 lg:pt-14" aria-labelledby={headingId}>
+	<div class="border-border bg-border relative overflow-visible border">
+		<CornerMarks />
+
+		<div class="grid grid-cols-1 gap-px lg:grid-cols-12">
+			<div class="bg-card flex min-w-0 flex-col justify-between gap-6 p-5 sm:p-8 lg:col-span-7">
+				<div class="flex flex-col gap-3">
+					<span class="text-primary inline-flex items-center gap-2 font-mono text-xs tracking-widest uppercase">
+						<Icon name="cf" class="size-3.5 shrink-0" aria-hidden="true" />
+						Cloudflare CLI
+					</span>
+
+					<SectionHeading id={headingId}>
+						One CLI for all of Cloudflare
+					</SectionHeading>
+
+					<p class="text-muted-foreground max-w-[54ch] text-sm leading-relaxed text-pretty md:text-base">
+						Install the cf CLI to manage zones, DNS, storage, and security
+						settings, and to create, develop, and deploy Workers from one
+						command-line interface.
+					</p>
+				</div>
+
+				<div class="flex flex-col gap-5">
+					<CommandBlock
+						id={`${sectionId}-cmd-install`}
+						command="npm install -g cf"
+						showPrompt
+						rounded
+						class="max-w-[360px]"
+					/>
+
+					<div class="flex flex-wrap items-center gap-3">
+						<LinkButton href="/cf/get-started/" variant="primary" size="base">
+							Get started
+							<Icon name="ph:arrow-right" class="h-3.5 w-3.5" />
+						</LinkButton>
+						<LinkButton href="/cf/" variant="secondary" size="base">
+							Explore cf docs
+						</LinkButton>
+					</div>
+				</div>
+			</div>
+
+			<div class="bg-border flex min-w-0 flex-col gap-px lg:col-span-5">
+				{workflows.map((item) => (
+					<a
+						href={item.href}
+						class="group/card bg-background hover:bg-muted/40 focus-visible:outline-primary flex flex-1 flex-col justify-center gap-1.5 p-5 no-underline transition-colors duration-150 focus-visible:outline-2 focus-visible:-outline-offset-2 sm:px-6"
+					>
+						<div class="flex items-center justify-between gap-3">
+							<span class="text-primary font-mono text-xs">{item.command}</span>
+							<Icon
+								name="ph:arrow-right"
+								class="text-muted-foreground h-3.5 w-3.5 shrink-0 transition-transform duration-150 group-focus-visible/card:translate-x-0.5 group-hover/card:translate-x-0.5"
+							/>
+						</div>
+						<h3 class="text-foreground text-base leading-snug font-medium">
+							{item.title}
+						</h3>
+						<p class="text-muted-foreground text-sm leading-relaxed">
+							{item.description}
+						</p>
+					</a>
+				))}
+			</div>
+		</div>
+	</div>
+</section>

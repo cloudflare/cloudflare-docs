@@ -12,7 +12,7 @@ With policies, you can:
 - Cap spend for each individual user, including inside a shared team budget.
 - Block an IdP group from expensive models, or allow it to use only specific models.
 
-Each policy targets an identity and a set of models or providers, then allows, blocks, or caps matching requests. Spend caps reset hourly, daily, weekly, or monthly on UTC boundaries. Use **Test policies** in the dashboard, or the simulate endpoint in the API, to check how your policies handle a request before it reaches real traffic.
+Each policy targets an identity and a set of models or providers, then allows, blocks, or caps matching requests. Spend caps reset hourly, daily, weekly, or monthly on UTC boundaries. Use **Test policies** in the dashboard to check how your policies handle a request before it reaches real traffic.
 
 The following policy blocks members of the `contractors` IdP group from all Claude Opus models:
 
@@ -20,7 +20,7 @@ The following policy blocks members of the `contractors` IdP group from all Clau
 {
 	"name": "Block contractors from Claude Opus",
 	"actor": "company:all",
-	"resource": { "model": "anthropic/claude-opus-*" },
+	"resource": { "models": ["anthropic/claude-opus-*"] },
 	"condition": "\"contractors\" in cf.user.groups",
 	"action": { "type": "block" }
 }

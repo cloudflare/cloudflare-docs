@@ -8,7 +8,7 @@ products:
   - artifacts
 ---
 
-import { WranglerConfig } from "~/components";
+import { PackageManagers, WranglerConfig } from "~/components";
 
 Artifacts uses namespaces as top-level containers for repositories. Use them to separate repositories by environment, such as `prod`, `staging`, and `dev`, by tenant, or shard.
 
@@ -42,9 +42,25 @@ You cannot change a namespace jurisdiction after creation. For supported jurisdi
 
 ## Use the same namespace everywhere
 
-Use the same namespace name in your Wrangler binding:
+Use the same namespace name in your Worker configuration:
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`
+import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "artifacts-worker",
+		entrypoint,
+		compatibilityDate: "$today",
+		env: {
+			ARTIFACTS: bindings.artifacts({ namespace: "default" }),
+		},
+	},
+});
+`}
+>
 
 ```toml title="wrangler.toml"
 [[artifacts]]
@@ -53,6 +69,15 @@ namespace = "default"
 ```
 
 </WranglerConfig>
+
+Use that same namespace from the [CLI](/artifacts/api/cli-commands/):
+
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="artifacts repos list --namespace default"
+	cfCommand="cf artifacts namespaces repos list --namespace default"
+/>
 
 Use that same namespace in your REST base URL:
 

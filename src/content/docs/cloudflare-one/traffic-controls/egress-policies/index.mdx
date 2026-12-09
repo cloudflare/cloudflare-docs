@@ -93,6 +93,8 @@ To learn more about IPv4 and IPv6 egress behavior, refer to [Egress locations](/
 
 ## Selectors
 
+Use the [shared selector names](/cloudflare-one/traffic-controls/expression-syntax/#selector-names) when creating or updating expressions. Existing expressions using legacy names remain supported.
+
 Through the Gateway API, you can reference a compatible [traffic profile](/cloudflare-one/traffic-controls/traffic-profiles/#use-profiles-through-the-api) to reuse conditions in the matching expression section. Check the profile's `compatible_filters` before referencing it.
 
 Selectors are the criteria that Gateway uses to match egress traffic against a policy. Gateway evaluates the following selectors:
@@ -115,7 +117,7 @@ Selectors are the criteria that Gateway uses to match egress traffic against a p
 <Render
 	file="gateway/selectors/net-http-content-categories"
 	product="cloudflare-one"
-	params={{ APIendpoint: "net.fqdn.content_category" }}
+	params={{ APIendpoint: "content_categories" }}
 />
 
 <Render
@@ -144,12 +146,16 @@ Selectors are the criteria that Gateway uses to match egress traffic against a p
 <Render
 	file="gateway/selectors/destination-ip"
 	product="cloudflare-one"
-	params={{ APIendpoint: "net.dst.ip" }}
+	params={{ APIendpoint: "ip.dst" }}
 />
 
 ### Destination Port
 
 <Render file="gateway/selectors/destination-port" product="cloudflare-one" />
+
+### Device attributes
+
+<Render file="gateway/selectors/device-attributes" product="cloudflare-one" />
 
 ### Device Posture
 
@@ -160,7 +166,7 @@ Selectors are the criteria that Gateway uses to match egress traffic against a p
 <Render
 	file="gateway/selectors/domain-http"
 	product="cloudflare-one"
-	params={{ APIendpoint: "net.fqdn.domains" }}
+	params={{ APIendpoint: "domains" }}
 />
 
 <Render
@@ -173,7 +179,7 @@ Selectors are the criteria that Gateway uses to match egress traffic against a p
 <Render
 	file="gateway/selectors/host-http"
 	product="cloudflare-one"
-	params={{ APIendpoint: "net.fqdn.host" }}
+	params={{ APIendpoint: "host" }}
 />
 
 <Render
@@ -202,7 +208,7 @@ The country of the user making the request. <Render file="gateway/selectors/sour
 <Render
 	file="gateway/selectors/source-internal-ip"
 	product="cloudflare-one"
-	params={{ one: "egress", two: "net.src.internal_src_ip" }}
+	params={{ one: "egress", two: "ip.src_internal" }}
 />
 
 ### Source IP
@@ -210,7 +216,7 @@ The country of the user making the request. <Render file="gateway/selectors/sour
 <Render
 	file="gateway/selectors/source-ip"
 	product="cloudflare-one"
-	params={{ APIendpoint: "net.src.ip" }}
+	params={{ APIendpoint: "ip.src" }}
 />
 
 ### Source Port
@@ -226,7 +232,7 @@ The country of the user making the request. <Render file="gateway/selectors/sour
 <Render
 	file="gateway/selectors/virtual-network"
 	product="cloudflare-one"
-	params={{ one: "net.vnet_id" }}
+	params={{ one: "vnet.id" }}
 />
 
 ## Comparison operators

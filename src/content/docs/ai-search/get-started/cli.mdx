@@ -1,0 +1,155 @@
+---
+title: CLI
+pcx_content_type: get-started
+sidebar:
+  order: 2
+description: Create and manage AI Search instances from the command line.
+products:
+  - ai-search
+---
+
+import {
+	CliVariant,
+	CliVariants,
+	LinkCard,
+	PackageManagers,
+} from "~/components";
+
+This guide walks you through creating an AI Search instance from the command line using the [Cloudflare CLI (`cf`)](/cf/) or [Wrangler](/workers/wrangler/).
+
+## 1. Install the CLI
+
+<CliVariants>
+<CliVariant cli="wrangler">
+
+Install [Wrangler](/workers/wrangler/), the command-line tool for Cloudflare Workers and developer platform products:
+
+<PackageManagers type="add" pkg="wrangler" />
+
+</CliVariant>
+<CliVariant cli="cf">
+
+Install the [Cloudflare CLI (`cf`)](/cf/get-started/) globally:
+
+<PackageManagers type="add" pkg="cf" global managers={["npm", "yarn", "pnpm"]} />
+
+</CliVariant>
+</CliVariants>
+
+Authenticate with your Cloudflare account:
+
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="login"
+	cfCommand="cf auth login"
+/>
+
+## 2. Create an AI Search instance
+
+Create a new instance in the `default` namespace with [built-in storage](/ai-search/configuration/data-source/built-in-storage/):
+
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="ai-search create my-instance"
+	cfCommand="cf ai-search create my-instance"
+/>
+
+To create the instance in another [namespace](/ai-search/concepts/namespaces/), pass `--namespace` (or `-n` in Wrangler):
+
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="ai-search create my-instance --namespace my-namespace"
+	cfCommand="cf ai-search create my-instance --namespace my-namespace"
+/>
+
+<CliVariants>
+<CliVariant cli="wrangler">
+
+Upload files to the instance using the [dashboard](/ai-search/get-started/dashboard/#upload-content) or the [REST API](/api/resources/ai_search/subresources/namespaces/subresources/instances/subresources/items/methods/upload/).
+
+</CliVariant>
+<CliVariant cli="cf">
+
+Upload files to the instance using `cf ai-search items upload my-instance --file <PATH>`, the [dashboard](/ai-search/get-started/dashboard/#upload-content), or the [REST API](/api/resources/ai_search/subresources/namespaces/subresources/instances/subresources/items/methods/upload/).
+
+</CliVariant>
+</CliVariants>
+
+### Connect a data source (optional)
+
+You can connect a website or R2 bucket when creating the instance.
+
+**Website:**
+
+Automatically crawl and index a [website](/ai-search/configuration/data-source/website/) that you own:
+
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="ai-search create my-instance --type web-crawler --source developers.cloudflare.com"
+	cfCommand="cf ai-search create my-instance --type web-crawler --source developers.cloudflare.com"
+/>
+
+**R2 bucket:**
+
+Index documents stored in an [R2 bucket](/ai-search/configuration/data-source/r2/):
+
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="ai-search create my-instance --type r2 --source my-bucket"
+	cfCommand="cf ai-search create my-instance --type r2 --source my-bucket"
+/>
+
+<CliVariants>
+<CliVariant cli="wrangler">
+
+Wrangler creates and registers a [service API token](/ai-search/configuration/indexing/service-api-token/) automatically if your account does not have one yet.
+
+</CliVariant>
+<CliVariant cli="cf">
+
+If your account does not yet have a [service API token](/ai-search/configuration/indexing/service-api-token/) registered with AI Search, register one first with `cf ai-search tokens create` and pass `--token-id <TOKEN_ID>`, or create your first R2-backed instance in the dashboard.
+
+</CliVariant>
+</CliVariants>
+
+## 3. Check indexing status
+
+Check if your content has finished indexing by running the `stats` command:
+
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="ai-search stats my-instance"
+	cfCommand="cf ai-search stats my-instance"
+/>
+
+## 4. Test your instance
+
+Once indexing is complete, run a search query against your instance:
+
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args='ai-search search my-instance --query "What is Cloudflare?"'
+	cfCommand='cf ai-search search my-instance "What is Cloudflare?"'
+/>
+
+For the full list of available commands, refer to [CLI commands](/ai-search/cli-commands/).
+
+## Add to your application
+
+<LinkCard
+	title="Workers binding"
+	description="Query AI Search directly from your Workers code."
+	href="/ai-search/api/search/workers-binding/"
+/>
+<LinkCard
+	title="REST API"
+	description="Query AI Search using HTTP requests."
+	href="/ai-search/api/search/rest-api/"
+/>

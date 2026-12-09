@@ -13,7 +13,7 @@ head:
     content: "Build a code review bot (Sandbox SDK 0.x)"
 ---
 
-import { Render, PackageManagers } from "~/components";
+import { CliVariant, CliVariants, Render, PackageManagers } from "~/components";
 
 <Render file="sdk-0x-note" product="sandbox" params={{ href: "/sandbox/coding-agents/", title: "Run coding agents in a sandbox" }} />
 
@@ -326,22 +326,32 @@ Open the PR on GitHub. The bot should post a review comment within a few seconds
 
 Deploy your Worker:
 
+<PackageManagers type="exec" pkg="wrangler" args="deploy" />
+
+Then set your production secrets (`GITHUB_TOKEN` with `repo` permissions, `ANTHROPIC_API_KEY`, and the same `WEBHOOK_SECRET` from `.dev.vars`):
+
+<CliVariants>
+<CliVariant cli="wrangler">
+
+<PackageManagers type="exec" pkg="wrangler" args="secret put GITHUB_TOKEN" />
+
+<PackageManagers type="exec" pkg="wrangler" args="secret put ANTHROPIC_API_KEY" />
+
+<PackageManagers type="exec" pkg="wrangler" args="secret put WEBHOOK_SECRET" />
+
+</CliVariant>
+<CliVariant cli="cf">
+
+Put `GITHUB_TOKEN`, `ANTHROPIC_API_KEY`, and `WEBHOOK_SECRET` in an uncommitted JSON file under a top-level `secrets` object. Map each secret name to `{"name": "<SECRET_NAME>", "type": "secret_text", "text": "<VALUE>"}` and pass the file to `--file`:
+
 ```sh
-npx wrangler deploy
+cf workers secrets bulk-edit \
+	--worker code-review-bot \
+	--file "<SECRETS_FILE>.json"
 ```
 
-Then set your production secrets:
-
-```sh
-# GitHub token (needs repo permissions)
-npx wrangler secret put GITHUB_TOKEN
-
-# Anthropic API key
-npx wrangler secret put ANTHROPIC_API_KEY
-
-# Webhook secret (use the same value from .dev.vars)
-npx wrangler secret put WEBHOOK_SECRET
-```
+</CliVariant>
+</CliVariants>
 
 ## 9. Update webhook for production
 

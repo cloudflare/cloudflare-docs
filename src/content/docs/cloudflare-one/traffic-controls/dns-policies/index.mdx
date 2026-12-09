@@ -62,7 +62,7 @@ API value: `allow`
 - [DNS PTR Response Value](#dns-ptr-record)
 - [DNS Resolver IP](#dns-resolver-ip)
 - [DNS TXT Response Value](#dns-txt-record)
-- [DOH Subdomain](#doh-subdomain)
+- [DOH Subdomain](#doh-subdomain-dns-over-https)
 - [Domain](#domain)
 - [Host](#host)
 - [Indicator Feeds](#indicator-feeds)
@@ -85,6 +85,11 @@ API value: `allow`
 - [User Group IDs](#users)
 - [User Group Names](#users)
 - [User Name](#users)
+
+<Render
+	file="gateway/selectors/device-attribute-links"
+	product="cloudflare-one"
+/>
 
 </Details>
 
@@ -114,7 +119,7 @@ API value: `block`
 - [DNS PTR Response Value](#dns-ptr-record)
 - [DNS Resolver IP](#dns-resolver-ip)
 - [DNS TXT Response Value](#dns-txt-record)
-- [DOH Subdomain](#doh-subdomain)
+- [DOH Subdomain](#doh-subdomain-dns-over-https)
 - [Domain](#domain)
 - [Host](#host)
 - [Indicator Feeds](#indicator-feeds)
@@ -138,6 +143,11 @@ API value: `block`
 - [User Group Names](#users)
 - [User Name](#users)
 
+<Render
+	file="gateway/selectors/device-attribute-links"
+	product="cloudflare-one"
+/>
+
 </Details>
 
 Policies with Block actions prevent DNS queries from resolving for destinations you specify within the Selector and Value fields. For example, the following configuration blocks DNS queries from reaching domains categorized as belonging to the Adult Themes content category:
@@ -159,7 +169,9 @@ If the block page is turned off for a policy, Gateway will respond to blocked qu
 <Render
 	file="gateway/client-notifications"
 	product="cloudflare-one"
-	params={{ toggleName: "**Display block notification for Cloudflare One Client**" }}
+	params={{
+		toggleName: "**Display block notification for Cloudflare One Client**",
+	}}
 />
 
 ### Override
@@ -175,7 +187,7 @@ The Override action cannot be used with selectors evaluated during or after DNS 
 - [Application](#application)
 - [Content Categories](#content-categories)
 - [DNS Resolver IP](#dns-resolver-ip)
-- [DOH Subdomain](#doh-subdomain)
+- [DOH Subdomain](#doh-subdomain-dns-over-https)
 - [Domain](#domain)
 - [Host](#host)
 - [Location](#location)
@@ -195,6 +207,11 @@ The Override action cannot be used with selectors evaluated during or after DNS 
 - [User Group IDs](#users)
 - [User Group Names](#users)
 - [User Name](#users)
+
+<Render
+	file="gateway/selectors/device-attribute-links"
+	product="cloudflare-one"
+/>
 
 </Details>
 
@@ -219,7 +236,7 @@ API value: `safesearch`
 - [Application](#application)
 - [Content Categories](#content-categories)
 - [DNS Resolver IP](#dns-resolver-ip)
-- [DOH Subdomain](#doh-subdomain)
+- [DOH Subdomain](#doh-subdomain-dns-over-https)
 - [Domain](#domain)
 - [Host](#host)
 - [Location](#location)
@@ -239,6 +256,11 @@ API value: `safesearch`
 - [User Group IDs](#users)
 - [User Group Names](#users)
 - [User Name](#users)
+
+<Render
+	file="gateway/selectors/device-attribute-links"
+	product="cloudflare-one"
+/>
 
 </Details>
 
@@ -261,7 +283,7 @@ API value: `ytrestricted`
 - [Application](#application)
 - [Content Categories](#content-categories)
 - [DNS Resolver IP](#dns-resolver-ip)
-- [DOH Subdomain](#doh-subdomain)
+- [DOH Subdomain](#doh-subdomain-dns-over-https)
 - [Domain](#domain)
 - [Host](#host)
 - [Location](#location)
@@ -282,6 +304,11 @@ API value: `ytrestricted`
 - [User Group Names](#users)
 - [User Name](#users)
 
+<Render
+	file="gateway/selectors/device-attribute-links"
+	product="cloudflare-one"
+/>
+
 </Details>
 
 Similarly, you can enforce YouTube Restricted mode by choosing the _YouTube Restricted_ action. YouTube Restricted Mode is an automated filter for adult and offensive content built into YouTube. To enable YouTube Restricted Mode, you could set up a policy like the following:
@@ -293,6 +320,8 @@ Similarly, you can enforce YouTube Restricted mode by choosing the _YouTube Rest
 This setup ensures users will be blocked from accessing offensive sites using DNS.
 
 ## Selectors
+
+Use the [shared selector names](/cloudflare-one/traffic-controls/expression-syntax/#selector-names) when creating or updating expressions. Existing expressions using legacy names remain supported.
 
 Use [traffic profiles](/cloudflare-one/traffic-controls/traffic-profiles/) to reuse conditions from this policy section. A profile must support the policy type and match the section where you reference it.
 
@@ -330,6 +359,12 @@ Use this selector to match against the IP address of the authoritative nameserve
 />
 
 <Render file="gateway/selectors/category-options" product="cloudflare-one" />
+
+### Device attributes
+
+DNS policies support all device attribute and tag selectors, including OS version conditions and reusable serial number lists. Queries must carry enrolled-device context. For a comparison with posture checks, refer to the [policy support matrix](/cloudflare-one/traffic-controls/device-attributes/#policy-support).
+
+<Render file="gateway/selectors/device-attributes" product="cloudflare-one" />
 
 ### DNS CNAME Record
 
@@ -381,7 +416,7 @@ Use this selector to filter DNS responses by their `TXT` records.
 <Render
 	file="gateway/selectors/domain-dns"
 	product="cloudflare-one"
-	params={{ APIendpoint: "dns.domains" }}
+	params={{ APIendpoint: "domains" }}
 />
 
 ### Host
@@ -389,7 +424,7 @@ Use this selector to filter DNS responses by their `TXT` records.
 <Render
 	file="gateway/selectors/host-dns"
 	product="cloudflare-one"
-	params={{ APIendpoint: "dns.fqdn" }}
+	params={{ APIendpoint: "host" }}
 />
 
 ### Indicator Feeds
@@ -476,7 +511,7 @@ Use this selector to apply policies to the source internal IP address of a DNS q
 
 | UI name            | API example                        | Evaluation phase      |
 | ------------------ | ---------------------------------- | --------------------- |
-| Source Internal IP | `dns.src_internal_ip == 10.10.0.1` | Before DNS resolution |
+| Source Internal IP | `ip.src_internal == 10.10.0.1` | Before DNS resolution |
 
 ### Users
 

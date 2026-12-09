@@ -10,15 +10,14 @@ products:
 ---
 
 import {
-	Render,
+	CliVariant,
+	CliVariants,
 	PackageManagers,
-	FileTree,
-	Tabs,
-	TabItem,
-	TypeScriptExample,
-	WranglerConfig,
-	LinkButton,
+	Render,
 	Steps,
+	TabItem,
+	Tabs,
+	WranglerConfig,
 } from "~/components";
 
 This guide will walk you through creating your first Workers VPC Service, allowing your Worker to access resources in your private network.
@@ -45,6 +44,9 @@ Additionally, you will need:
 
 ## 1. Create a new Worker project
 
+<CliVariants>
+<CliVariant cli="wrangler">
+
 Create a new Worker project using Wrangler:
 
 <PackageManagers
@@ -58,6 +60,18 @@ Create a new Worker project using Wrangler:
 	product="workers"
 	params={{ type: "Worker only", lang: "TypeScript" }}
 />
+
+</CliVariant>
+<CliVariant cli="cf">
+
+Create a new Worker project using [`cf`](/cf/get-started/):
+
+```sh
+cf init workers-vpc-app
+```
+
+</CliVariant>
+</CliVariants>
 
 Navigate to your project directory:
 
@@ -241,9 +255,26 @@ If you encounter permission errors, refer to [Required roles](/workers-vpc/confi
 
 ## 4. Configure your Worker
 
-Add the VPC Service binding to your Wrangler configuration file:
+Add the VPC Service binding to your Worker configuration file:
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "workers-vpc-app",
+		entrypoint,
+		compatibilityDate: "$today",
+		env: {
+			VPC_SERVICE: bindings.vpcService({
+				id: "<YOUR_SERVICE_ID>",
+				dev: { remote: true },
+			}),
+		},
+	},
+});`}
+>
 ```jsonc
 {
 	"$schema": "./node_modules/wrangler/config-schema.json",
@@ -260,7 +291,6 @@ Add the VPC Service binding to your Wrangler configuration file:
 	]
 }
 ```
-
 </WranglerConfig>
 
 Replace `<YOUR_SERVICE_ID>` with the service ID from step 3.
@@ -297,21 +327,39 @@ export default {
 
 ## 6. Test locally
 
+<CliVariants>
+<CliVariant cli="wrangler">
+
 Test your Worker locally with [remote bindings](/workers/local-development/#remote-bindings). The `remote: true` setting in step 4 connects `VPC_SERVICE` to your configured VPC Service during local development:
 
-```sh
-npx wrangler dev
-```
+<PackageManagers type="exec" pkg="wrangler" args="dev" />
 
 Visit `http://localhost:8787` to test your Worker's connection to your private network.
+
+</CliVariant>
+<CliVariant cli="cf">
+
+Test your Worker locally with [remote bindings](/workers/local-development/#remote-bindings). The `dev: { remote: true }` setting in step 4 connects `VPC_SERVICE` to your configured VPC Service during local development:
+
+```sh
+cf dev
+```
+
+Open the local URL that `cf dev` prints (by default `http://localhost:5173`) to test your Worker's connection to your private network.
+
+</CliVariant>
+</CliVariants>
 
 ## 7. Deploy your Worker
 
 Once testing is complete, deploy your Worker:
 
-```sh
-npx wrangler deploy
-```
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="deploy"
+	cfCommand="cf deploy"
+/>
 
 Your Worker is now deployed and can access your private network resources securely through the Cloudflare Tunnel. If you encounter permission errors, refer to [Required roles](/workers-vpc/configuration/vpc-services/#required-roles).
 

@@ -12,6 +12,8 @@ import { TypeScriptExample, WranglerConfig, LinkCard } from "~/components";
 
 Integrate [Cloudflare Workflows](/workflows/) with Agents for durable, multi-step background processing while Agents handle real-time communication.
 
+Cloudflare Workflows is a separate product, and a Workflow instance runs on the Workflows service, not inside the Agent. The Agent's workflow methods start instances, send them events, pause, resume, terminate, and restart them, and keep a record of each instance the Agent started. They do not run the steps themselves.
+
 :::note[Agents vs. Workflows]
 
 Agents excel at real-time communication and state management. Workflows excel at durable execution with automatic retries, failure recovery, and waiting for external events.
@@ -192,7 +194,9 @@ this.broadcastToClients({ type: "update", data: result });
 
 #### waitForApproval(step, options?)
 
-Wait for an approval event. Throws `WorkflowRejectedError` if rejected.
+Wait for an approval event. Returns the metadata passed to `approveWorkflow()`, or `undefined` when none was sent. Throws `WorkflowRejectedError` if rejected.
+
+If no decision arrives before `timeout`, the error from `step.waitForEvent()` propagates. The timeout defaults to 24 hours and accepts up to 365 days. Refer to [Timeout handling](/agents/concepts/agentic-patterns/human-in-the-loop/#timeout-handling) to continue after a timeout.
 
 <TypeScriptExample>
 

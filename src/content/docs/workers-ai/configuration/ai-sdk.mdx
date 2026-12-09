@@ -20,13 +20,27 @@ The `workers-ai-provider` package is deprecated. Use `createAI` instead.
 
 ## Setup
 
-Install the Agents SDK and the AI SDK. `createAI` needs `ai@^7` and `@ai-sdk/provider@^4`:
+Install the Agents SDK and the AI SDK. In Agents SDK v0.35.1 and later, `createAI` needs `ai@^7` and `@ai-sdk/provider@^4.0.22` (v0.35.0 accepts `^4`):
 
 <PackageManagers pkg="agents ai @ai-sdk/provider" />
 
-Add the `AI` binding to your Wrangler configuration:
+Add the `AI` binding to your Worker configuration file:
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "my-worker",
+		entrypoint,
+		compatibilityDate: "$today",
+		env: {
+			AI: bindings.ai({ dev: { remote: true } }),
+		},
+	},
+});`}
+>
 
 ```jsonc
 {

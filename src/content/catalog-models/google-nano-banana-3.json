@@ -1,0 +1,392 @@
+{
+	"model_id": "google/nano-banana-3",
+	"name": "Nano Banana 3",
+	"description": "Google's Nano Banana 3 image generation and editing model, the successor to Nano Banana 2.1. Combine up to 14 reference images, edit with plain-language instructions, render legible text, ground images in live Google Search results, generate transparent PNGs, choose how much the model thinks, and output up to 8K.",
+	"task": "Text-to-Image",
+	"author": "google",
+	"modality": "text-to-image",
+	"tags": [
+		"Image Generation",
+		"Image Editing",
+		"High Quality"
+	],
+	"context_length": 131072,
+	"max_output_tokens": null,
+	"schema_version": "1.0.0",
+	"pricing": {
+		"Input text tokens (per 1M)": 1.5,
+		"Input image tokens (per 1M)": 1.5,
+		"output_text_tokens": 7.5,
+		"Reasoning tokens (per 1M)": 7.5,
+		"Output image tokens (per 1M)": 30
+	},
+	"examples": [
+		{
+			"name": "Legible Infographic",
+			"description": "Render a 4K infographic with exact, legible text",
+			"input": {
+				"prompt": "A clean 4K infographic titled 'How a Request Flows Through AI Gateway' with five numbered steps in a left-to-right row: 1 Request, 2 Cache check, 3 Route to model, 4 Log and bill, 5 Response. Flat vector icons, white background, orange accents, every word spelled exactly as written",
+				"aspect_ratio": "16:9",
+				"resolution": "4K",
+				"output_format": "png"
+			},
+			"output": {
+				"image": "https://examples.aig.cloudflare.com/google/nano-banana-3/legible-infographic.png"
+			},
+			"raw_response": {
+				"state": "Completed",
+				"result": {
+					"image": "https://examples.aig.cloudflare.com/google/nano-banana-3/legible-infographic.png"
+				}
+			},
+			"code_snippets": [
+				{
+					"label": "typescript",
+					"language": "typescript",
+					"code": "const response = await env.AI.run(\n  'google/nano-banana-3',\n  {\n    prompt:\n      \"A clean 4K infographic titled 'How a Request Flows Through AI Gateway' with five numbered steps in a left-to-right row: 1 Request, 2 Cache check, 3 Route to model, 4 Log and bill, 5 Response. Flat vector icons, white background, orange accents, every word spelled exactly as written\",\n    aspect_ratio: '16:9',\n    resolution: '4K',\n    output_format: 'png',\n  },\n)\nconsole.log(response)"
+				},
+				{
+					"label": "curl",
+					"language": "bash",
+					"code": "curl https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/ai/run \\\n  --header \"Authorization: Bearer $CLOUDFLARE_API_TOKEN\" \\\n  --header \"Content-Type: application/json\" \\\n  --data '{\n  \"model\": \"google/nano-banana-3\",\n  \"input\": {\n    \"prompt\": \"A clean 4K infographic titled '\\''How a Request Flows Through AI Gateway'\\'' with five numbered steps in a left-to-right row: 1 Request, 2 Cache check, 3 Route to model, 4 Log and bill, 5 Response. Flat vector icons, white background, orange accents, every word spelled exactly as written\",\n    \"aspect_ratio\": \"16:9\",\n    \"resolution\": \"4K\",\n    \"output_format\": \"png\"\n  }\n}'"
+				}
+			]
+		},
+		{
+			"name": "Targeted Edit",
+			"description": "Change one detail of a photo and leave the rest untouched",
+			"input": {
+				"prompt": "Change only the tablecloth to a blue gingham pattern and add a small chalkboard sign that reads 'Fresh today'. Keep the scones, plate, lighting and framing exactly the same",
+				"image_input": [
+					"https://storage.googleapis.com/cloud-samples-data/generative-ai/image/scones.jpg"
+				],
+				"aspect_ratio": "match_input_image",
+				"output_format": "png"
+			},
+			"output": {
+				"image": "https://examples.aig.cloudflare.com/google/nano-banana-3/targeted-edit.png"
+			},
+			"raw_response": {
+				"state": "Completed",
+				"result": {
+					"image": "https://examples.aig.cloudflare.com/google/nano-banana-3/targeted-edit.png"
+				}
+			},
+			"code_snippets": [
+				{
+					"label": "typescript",
+					"language": "typescript",
+					"code": "const response = await env.AI.run(\n  'google/nano-banana-3',\n  {\n    prompt:\n      \"Change only the tablecloth to a blue gingham pattern and add a small chalkboard sign that reads 'Fresh today'. Keep the scones, plate, lighting and framing exactly the same\",\n    image_input: ['https://storage.googleapis.com/cloud-samples-data/generative-ai/image/scones.jpg'],\n    aspect_ratio: 'match_input_image',\n    output_format: 'png',\n  },\n)\nconsole.log(response)"
+				},
+				{
+					"label": "curl",
+					"language": "bash",
+					"code": "curl https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/ai/run \\\n  --header \"Authorization: Bearer $CLOUDFLARE_API_TOKEN\" \\\n  --header \"Content-Type: application/json\" \\\n  --data '{\n  \"model\": \"google/nano-banana-3\",\n  \"input\": {\n    \"prompt\": \"Change only the tablecloth to a blue gingham pattern and add a small chalkboard sign that reads '\\''Fresh today'\\''. Keep the scones, plate, lighting and framing exactly the same\",\n    \"image_input\": [\n      \"https://storage.googleapis.com/cloud-samples-data/generative-ai/image/scones.jpg\"\n    ],\n    \"aspect_ratio\": \"match_input_image\",\n    \"output_format\": \"png\"\n  }\n}'"
+				}
+			]
+		},
+		{
+			"name": "Multi-Image Composition",
+			"description": "Combine subjects from several reference images into one consistent scene",
+			"input": {
+				"prompt": "Seat the cat from the second image at a cozy cafe table beside the plate of scones from the first image. Keep the cat's fur pattern and the scones exactly as shown, with warm morning window light",
+				"image_input": [
+					"https://storage.googleapis.com/cloud-samples-data/generative-ai/image/scones.jpg",
+					"https://storage.googleapis.com/cloud-samples-data/generative-ai/image/320px-Felis_catus-cat_on_snow.jpg"
+				],
+				"aspect_ratio": "4:3",
+				"output_format": "jpg"
+			},
+			"output": {
+				"image": "https://examples.aig.cloudflare.com/google/nano-banana-3/multi-image-composition.jpg"
+			},
+			"raw_response": {
+				"state": "Completed",
+				"result": {
+					"image": "https://examples.aig.cloudflare.com/google/nano-banana-3/multi-image-composition.jpg"
+				}
+			},
+			"code_snippets": [
+				{
+					"label": "typescript",
+					"language": "typescript",
+					"code": "const response = await env.AI.run(\n  'google/nano-banana-3',\n  {\n    prompt:\n      \"Seat the cat from the second image at a cozy cafe table beside the plate of scones from the first image. Keep the cat's fur pattern and the scones exactly as shown, with warm morning window light\",\n    image_input: [\n      'https://storage.googleapis.com/cloud-samples-data/generative-ai/image/scones.jpg',\n      'https://storage.googleapis.com/cloud-samples-data/generative-ai/image/320px-Felis_catus-cat_on_snow.jpg',\n    ],\n    aspect_ratio: '4:3',\n    output_format: 'jpg',\n  },\n)\nconsole.log(response)"
+				},
+				{
+					"label": "curl",
+					"language": "bash",
+					"code": "curl https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/ai/run \\\n  --header \"Authorization: Bearer $CLOUDFLARE_API_TOKEN\" \\\n  --header \"Content-Type: application/json\" \\\n  --data '{\n  \"model\": \"google/nano-banana-3\",\n  \"input\": {\n    \"prompt\": \"Seat the cat from the second image at a cozy cafe table beside the plate of scones from the first image. Keep the cat'\\''s fur pattern and the scones exactly as shown, with warm morning window light\",\n    \"image_input\": [\n      \"https://storage.googleapis.com/cloud-samples-data/generative-ai/image/scones.jpg\",\n      \"https://storage.googleapis.com/cloud-samples-data/generative-ai/image/320px-Felis_catus-cat_on_snow.jpg\"\n    ],\n    \"aspect_ratio\": \"4:3\",\n    \"output_format\": \"jpg\"\n  }\n}'"
+				}
+			]
+		},
+		{
+			"name": "Search-Grounded Forecast",
+			"description": "Ground an image in live Google Search results",
+			"input": {
+				"prompt": "A mobile weather card showing this week's real forecast for Lisbon, with each day's name, high and low in Celsius, and a simple weather icon per day",
+				"aspect_ratio": "9:16",
+				"google_search": true,
+				"output_format": "png"
+			},
+			"output": {
+				"image": "https://examples.aig.cloudflare.com/google/nano-banana-3/search-grounded-forecast.png"
+			},
+			"raw_response": {
+				"state": "Completed",
+				"result": {
+					"image": "https://examples.aig.cloudflare.com/google/nano-banana-3/search-grounded-forecast.png"
+				}
+			},
+			"code_snippets": [
+				{
+					"label": "typescript",
+					"language": "typescript",
+					"code": "const response = await env.AI.run(\n  'google/nano-banana-3',\n  {\n    prompt:\n      \"A mobile weather card showing this week's real forecast for Lisbon, with each day's name, high and low in Celsius, and a simple weather icon per day\",\n    aspect_ratio: '9:16',\n    google_search: true,\n    output_format: 'png',\n  },\n)\nconsole.log(response)"
+				},
+				{
+					"label": "curl",
+					"language": "bash",
+					"code": "curl https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/ai/run \\\n  --header \"Authorization: Bearer $CLOUDFLARE_API_TOKEN\" \\\n  --header \"Content-Type: application/json\" \\\n  --data '{\n  \"model\": \"google/nano-banana-3\",\n  \"input\": {\n    \"prompt\": \"A mobile weather card showing this week'\\''s real forecast for Lisbon, with each day'\\''s name, high and low in Celsius, and a simple weather icon per day\",\n    \"aspect_ratio\": \"9:16\",\n    \"google_search\": true,\n    \"output_format\": \"png\"\n  }\n}'"
+				}
+			]
+		},
+		{
+			"name": "Wide Hero Banner",
+			"description": "Design a wide website banner with a crisp headline",
+			"input": {
+				"prompt": "A website hero banner with the headline 'Ship AI apps faster' in bold sans-serif on the left and an abstract orange-to-purple network illustration on the right",
+				"aspect_ratio": "4:1",
+				"resolution": "2K",
+				"output_format": "jpg"
+			},
+			"output": {
+				"image": "https://examples.aig.cloudflare.com/google/nano-banana-3/wide-hero-banner.jpg"
+			},
+			"raw_response": {
+				"state": "Completed",
+				"result": {
+					"image": "https://examples.aig.cloudflare.com/google/nano-banana-3/wide-hero-banner.jpg"
+				}
+			},
+			"code_snippets": [
+				{
+					"label": "typescript",
+					"language": "typescript",
+					"code": "const response = await env.AI.run(\n  'google/nano-banana-3',\n  {\n    prompt:\n      \"A website hero banner with the headline 'Ship AI apps faster' in bold sans-serif on the left and an abstract orange-to-purple network illustration on the right\",\n    aspect_ratio: '4:1',\n    resolution: '2K',\n    output_format: 'jpg',\n  },\n)\nconsole.log(response)"
+				},
+				{
+					"label": "curl",
+					"language": "bash",
+					"code": "curl https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/ai/run \\\n  --header \"Authorization: Bearer $CLOUDFLARE_API_TOKEN\" \\\n  --header \"Content-Type: application/json\" \\\n  --data '{\n  \"model\": \"google/nano-banana-3\",\n  \"input\": {\n    \"prompt\": \"A website hero banner with the headline '\\''Ship AI apps faster'\\'' in bold sans-serif on the left and an abstract orange-to-purple network illustration on the right\",\n    \"aspect_ratio\": \"4:1\",\n    \"resolution\": \"2K\",\n    \"output_format\": \"jpg\"\n  }\n}'"
+				}
+			]
+		},
+		{
+			"name": "Transparent Mascot",
+			"description": "Generate a ready-to-use asset on a transparent background",
+			"input": {
+				"prompt": "A glossy 3D orange cloud mascot with a friendly smile, waving one hand, crisp silhouette edges, no outline, no glow and no drop shadow",
+				"aspect_ratio": "1:1",
+				"resolution": "2K",
+				"background": "transparent",
+				"output_format": "png",
+				"thinking_level": "high"
+			},
+			"output": {
+				"image": "https://examples.aig.cloudflare.com/google/nano-banana-3/transparent-mascot.png"
+			},
+			"raw_response": {
+				"state": "Completed",
+				"result": {
+					"image": "https://examples.aig.cloudflare.com/google/nano-banana-3/transparent-mascot.png"
+				}
+			},
+			"code_snippets": [
+				{
+					"label": "typescript",
+					"language": "typescript",
+					"code": "const response = await env.AI.run(\n  'google/nano-banana-3',\n  {\n    prompt:\n      'A glossy 3D orange cloud mascot with a friendly smile, waving one hand, crisp silhouette edges, no outline, no glow and no drop shadow',\n    aspect_ratio: '1:1',\n    resolution: '2K',\n    background: 'transparent',\n    output_format: 'png',\n    thinking_level: 'high',\n  },\n)\nconsole.log(response)"
+				},
+				{
+					"label": "curl",
+					"language": "bash",
+					"code": "curl https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/ai/run \\\n  --header \"Authorization: Bearer $CLOUDFLARE_API_TOKEN\" \\\n  --header \"Content-Type: application/json\" \\\n  --data '{\n  \"model\": \"google/nano-banana-3\",\n  \"input\": {\n    \"prompt\": \"A glossy 3D orange cloud mascot with a friendly smile, waving one hand, crisp silhouette edges, no outline, no glow and no drop shadow\",\n    \"aspect_ratio\": \"1:1\",\n    \"resolution\": \"2K\",\n    \"background\": \"transparent\",\n    \"output_format\": \"png\",\n    \"thinking_level\": \"high\"\n  }\n}'"
+				}
+			]
+		}
+	],
+	"default_example": null,
+	"code_snippets": [],
+	"supports_async": false,
+	"zdr": false,
+	"zdr_comment": null,
+	"external_info": "https://ai.google.dev/gemini-api/docs/models/gemini-nano-banana-3",
+	"terms": "https://ai.google.dev/gemini-api/terms",
+	"cover_image_url": null,
+	"metadata": {
+		"Output Format": "JPEG or PNG"
+	},
+	"request_formats": null,
+	"provider_id": "google",
+	"providers": null,
+	"provider_details": [
+		{
+			"id": "google-vertex-ai",
+			"pricing": {
+				"input_text_tokens": 1.5,
+				"input_image_tokens": 1.5,
+				"output_text_tokens": 7.5,
+				"output_reasoning_tokens": 7.5,
+				"output_image_tokens": 30
+			}
+		}
+	],
+	"model_providers": [
+		{
+			"provider": "google-vertex-ai",
+			"pricing": {
+				"input_text_tokens": 1.5,
+				"input_image_tokens": 1.5,
+				"output_text_tokens": 7.5,
+				"output_reasoning_tokens": 7.5,
+				"output_image_tokens": 30
+			},
+			"rates": [
+				{
+					"key": null,
+					"label": null,
+					"description": null,
+					"rates": [
+						{
+							"key": "input_image_tokens",
+							"label": "Input image",
+							"unit": "per_1m_tokens",
+							"value": 1.5
+						},
+						{
+							"key": "input_text_tokens",
+							"label": "Input text",
+							"unit": "per_1m_tokens",
+							"value": 1.5
+						},
+						{
+							"key": "output_image_tokens",
+							"label": "Output image",
+							"unit": "per_1m_tokens",
+							"value": 30
+						},
+						{
+							"key": "output_reasoning_tokens",
+							"label": "Reasoning",
+							"unit": "per_1m_tokens",
+							"value": 7.5
+						},
+						{
+							"key": "output_text_tokens",
+							"label": "Output text",
+							"unit": "per_1m_tokens",
+							"value": 7.5
+						}
+					]
+				}
+			],
+			"byok_only": false
+		}
+	],
+	"banner": null,
+	"pinned": false,
+	"created_at": "2026-12-08 22:45:27",
+	"schema": {
+		"input": {
+			"$schema": "https://json-schema.org/draft/2020-12/schema",
+			"type": "object",
+			"properties": {
+				"prompt": {
+					"type": "string"
+				},
+				"image_input": {
+					"maxItems": 14,
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				},
+				"aspect_ratio": {
+					"type": "string",
+					"enum": [
+						"match_input_image",
+						"1:1",
+						"2:3",
+						"3:2",
+						"3:4",
+						"4:3",
+						"4:5",
+						"5:4",
+						"9:16",
+						"16:9",
+						"21:9",
+						"1:4",
+						"1:8",
+						"4:1",
+						"8:1"
+					]
+				},
+				"output_format": {
+					"type": "string",
+					"enum": [
+						"jpg",
+						"png"
+					]
+				},
+				"resolution": {
+					"type": "string",
+					"enum": [
+						"1K",
+						"2K",
+						"4K",
+						"8K"
+					]
+				},
+				"google_search": {
+					"type": "boolean"
+				},
+				"image_search": {
+					"type": "boolean"
+				},
+				"background": {
+					"type": "string",
+					"enum": [
+						"auto",
+						"transparent",
+						"opaque"
+					]
+				},
+				"thinking_level": {
+					"type": "string",
+					"enum": [
+						"medium",
+						"high"
+					]
+				}
+			},
+			"required": [
+				"prompt"
+			],
+			"additionalProperties": false
+		},
+		"output": {
+			"$schema": "https://json-schema.org/draft/2020-12/schema",
+			"type": "object",
+			"properties": {
+				"image": {
+					"type": "string",
+					"format": "uri"
+				}
+			},
+			"required": [
+				"image"
+			],
+			"additionalProperties": false
+		}
+	}
+}

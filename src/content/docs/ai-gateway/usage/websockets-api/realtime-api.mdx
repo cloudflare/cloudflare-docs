@@ -12,7 +12,8 @@ Some AI providers support real-time, low-latency interactions over WebSockets. A
 
 ## Supported Providers
 
-- [OpenAI](https://platform.openai.com/docs/guides/realtime-websocket)
+- [OpenAI Realtime API](https://platform.openai.com/docs/guides/realtime-websocket)
+- [OpenAI Responses API](https://developers.openai.com/api/docs/guides/websocket-mode)
 - [Google AI Studio](https://ai.google.dev/gemini-api/docs/multimodal-live)
 - [Cartesia](https://docs.cartesia.ai/api-reference/tts/tts)
 - [ElevenLabs](https://elevenlabs.io/docs/conversational-ai/api-reference/conversational-ai/websocket)
@@ -38,24 +39,97 @@ Provider specific API Keys can also be alternatively configured on AI Gateway us
 import WebSocket from "ws";
 
 const url =
-	"wss://gateway.ai.cloudflare.com/v1/<account_id>/<gateway>/openai?model=gpt-4o-realtime-preview-2024-12-17";
-const ws = new WebSocket(url, {
+	"wss://gateway.ai.cloudflare.com/v1/<account_id>/<gateway>/openai?model=gpt-realtime-2.1";
+const ws = new WebSocket(url, ["realtime"], {
 	headers: {
-		"cf-aig-authorization": process.env.CLOUDFLARE_API_KEY,
+		"cf-aig-authorization": "Bearer " + process.env.CLOUDFLARE_API_TOKEN,
 		Authorization: "Bearer " + process.env.OPENAI_API_KEY,
-		"OpenAI-Beta": "realtime=v1",
 	},
 });
 
-ws.on("open", () => console.log("Connected to server."));
-ws.on("message", (message) => console.log(JSON.parse(message.toString())));
+ws.on("message", (message) => {
+	const event = JSON.parse(message.toString());
+	if (event.type === "session.created") {
+		ws.send(
+			JSON.stringify({
+				type: "response.create",
+				response: {
+					output_modalities: ["text"],
+					instructions: "Tell me a joke",
+				},
+			}),
+		);
+	}
+	if (event.type === "response.output_text.delta") {
+		process.stdout.write(event.delta);
+	}
+	if (event.type === "response.done") {
+		ws.close();
+	}
+});
+```
 
-ws.send(
-	JSON.stringify({
-		type: "response.create",
-		response: { modalities: ["text"], instructions: "Tell me a joke" },
-	}),
+:::note
+Include the `realtime` subprotocol when you connect, and wait for the `session.created` event before you send messages. AI Gateway opens the connection to OpenAI after your connection opens, so messages sent earlier fail.
+:::
+
+### OpenAI Responses API
+
+AI Gateway supports the OpenAI Responses API over WebSockets. Use this for long-lived connections, such as agentic coding tools, that send many `response.create` requests on the same connection.
+
+Connect to the `openai/responses` endpoint:
+
+```txt
+wss://gateway.ai.cloudflare.com/v1/<account_id>/<gateway>/openai/responses
+```
+
+:::note
+The `/ai/v1/responses` endpoint on `api.cloudflare.com` does not accept WebSocket connections. Use `gateway.ai.cloudflare.com` or a [custom domain](/ai-gateway/configuration/custom-domains/).
+:::
+
+This endpoint supports [Unified Billing](/ai-gateway/features/unified-billing/) and follows the standard [credential precedence](/ai-gateway/features/unified-billing/#credential-precedence). To use your own OpenAI API key, send it in the `Authorization` header, or in the `openai-insecure-api-key.<openai_api_key>` subprotocol from a browser. A stored [BYOK](/ai-gateway/configuration/bring-your-own-keys/) key must use the `default` alias, because WebSocket connections do not support the `cf-aig-byok-alias` header.
+
+The following example uses Unified Billing:
+
+```javascript
+import WebSocket from "ws";
+
+const ws = new WebSocket(
+	"wss://gateway.ai.cloudflare.com/v1/<account_id>/<gateway>/openai/responses",
+	{
+		headers: {
+			"cf-aig-authorization": "Bearer " + process.env.CLOUDFLARE_API_TOKEN,
+			// To use your own OpenAI API key instead of Unified Billing:
+			// Authorization: "Bearer " + process.env.OPENAI_API_KEY,
+		},
+	},
 );
+
+ws.on("open", () => {
+	ws.send(
+		JSON.stringify({
+			type: "response.create",
+			model: "gpt-5",
+			input: [
+				{
+					type: "message",
+					role: "user",
+					content: [{ type: "input_text", text: "Tell me a joke" }],
+				},
+			],
+		}),
+	);
+});
+
+ws.on("message", (message) => {
+	const event = JSON.parse(message.toString());
+	if (event.type === "response.output_text.delta") {
+		process.stdout.write(event.delta);
+	}
+	if (event.type === "response.completed") {
+		ws.close();
+	}
+});
 ```
 
 ### Google AI Studio
@@ -272,7 +346,7 @@ let isPlayingAudio = false;
 const rl = readline.createInterface({
 	input: process.stdin,
 	output: process.stdout,
-	prompt: "Enter text to speak (or \"quit\" to exit): ",
+	prompt: 'Enter text to speak (or "quit" to exit): ',
 });
 
 ws.onopen = () => {

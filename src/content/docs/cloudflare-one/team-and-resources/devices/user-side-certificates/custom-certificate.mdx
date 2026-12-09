@@ -13,7 +13,7 @@ tags:
   - Python
 ---
 
-import { Render, Tabs, TabItem, APIRequest, Details } from "~/components";
+import { APIRequest, Details, Render, Steps, TabItem, Tabs } from "~/components";
 
 :::note
 Only available on Enterprise plans.
@@ -128,6 +128,45 @@ You can upload a single root certificate or a full certificate chain. When uploa
 4. Select **Upload custom certificate**.
 
     You can now [use the generated custom root certificate](#use-a-custom-root-certificate) for inspection.
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Zero Trust Write** and **SSL and Certificates Write** permissions.
+
+<Steps>
+1. Upload the certificate and private key with `cf ssl mtls-certificates create`. Replace `custom-root-cert.pem` and `custom-root-private-key.pem` with your PEM file paths:
+
+   ```sh
+   cf ssl mtls-certificates create \
+     --name "Custom Gateway root CA" \
+     --ca true \
+     --certificates="$(cat custom-root-cert.pem)" \
+     --private-key="$(cat custom-root-private-key.pem)"
+   ```
+
+   If uploading a certificate chain, the certificate file must contain the root certificate first, followed by any intermediate certificates. Note the `id` in the output.
+
+2. Deploy the certificate across the Cloudflare global network with [`cf zero-trust gateway certificates activate`](/cloudflare-one/traffic-controls/cli-commands/#cf-zero-trust-gateway-certificates-activate):
+
+   ```sh
+   cf zero-trust gateway certificates activate <CERTIFICATE_ID>
+   ```
+
+3. Check that the certificate's `binding_status` is `available`:
+
+   ```sh
+   cf zero-trust gateway certificates get <CERTIFICATE_ID>
+   ```
+
+4. (Optional) Verify the certificate is installed on your user's devices either [with the Cloudflare One Client](/cloudflare-one/team-and-resources/devices/user-side-certificates/automated-deployment/) or [manually](/cloudflare-one/team-and-resources/devices/user-side-certificates/manual-deployment/).
+
+5. Turn on the certificate for use in inspection with [`cf zero-trust gateway configurations edit`](/cloudflare-one/traffic-controls/cli-commands/#cf-zero-trust-gateway-configurations-edit):
+
+   ```sh
+   cf zero-trust gateway configurations edit --settings-certificate-id <CERTIFICATE_ID>
+   ```
+</Steps>
 
 </TabItem>
 

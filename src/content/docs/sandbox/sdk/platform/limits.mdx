@@ -42,7 +42,21 @@ When using the Sandbox SDK from Workers or Durable Objects, you are subject to [
 
 Enable RPC transport to multiplex all SDK calls over a single persistent connection:
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "my-sandbox-worker",
+		entrypoint,
+		compatibilityDate: "$today",
+		env: {
+			SANDBOX_TRANSPORT: bindings.text("rpc"),
+		},
+	},
+});`}
+>
 ```jsonc
 {
 	"vars": {

@@ -10,13 +10,7 @@ tags:
   - Debugging
 ---
 
-import {
-	Details,
-	GlossaryTooltip,
-	TabItem,
-	Tabs,
-	DashButton,
-} from "~/components";
+import { DashButton, Details, GlossaryTooltip, Steps, TabItem, Tabs } from "~/components";
 
 Packet captures record network traffic flowing through Cloudflare's network so you can analyze individual <GlossaryTooltip term="data packet">packets</GlossaryTooltip> for troubleshooting or security investigations. The output is contained within one or more files in PCAP format, which you can open in tools like [Wireshark](https://www.wireshark.org/).
 
@@ -64,6 +58,40 @@ For help determining which data center to select for a packet capture, go to [ht
 5. Fill out the required fields to begin the capture and then select **Start**.
 
 The **Network packet captures** page displays a list of captures.
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Magic Firewall Packet Captures - Write PCAPs API** permission.
+
+<Steps>
+1. Create a JSON file with the capture request. The following example requests a sample capture. Use `"type": "simple"` for sample captures.
+
+   ```json title="pcap.json"
+   {
+   	"type": "simple",
+   	"system": "magic-transit",
+   	"time_limit": 300,
+   	"packet_limit": 10000,
+   	"filter_v1": {
+   		"source_address": "192.0.2.1",
+   		"destination_address": "198.51.100.1",
+   		"destination_port": 80,
+   		"protocol": 6
+   	}
+   }
+   ```
+
+   For a full capture, set `type` to `full` and add `byte_limit`, `colo`, and `destination_conf` with the URI of a [validated bucket](/cloudflare-one/insights/network-visibility/diagnostics/buckets/). Leave `filter_v1` empty (`{}`) to collect all packets without any filtering.
+
+2. Start the capture with `cf magic-transit pcaps create`:
+
+   ```sh
+   cf magic-transit pcaps create --body "$(cat pcap.json)"
+   ```
+
+   Note the `id` in the output. While the capture is in progress, its `status` is `pending`.
+</Steps>
 
 </TabItem> <TabItem label="API">
 
@@ -189,6 +217,15 @@ The response is a JSON body that contains the details of the job running to buil
 2. Go to the **Diagnostics** tab.
 3. Locate your capture under **Network packet captures**.
 
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Get the capture by its ID and review the `status` field:
+
+```sh
+cf magic-transit pcaps get <PCAP_ID>
+```
+
 </TabItem> <TabItem label="API">
 
 To check the status of a running job, send a request to the endpoint and specify the PCAP identifier. The PCAP identifier is received in the response of a collect request as shown in the previous step.
@@ -245,6 +282,17 @@ After your request finishes processing, you can download your packet captures.
 
 Packet captures are available to download when the **Status** displays **Success**.
 
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Download a sample capture after its `status` is `success`:
+
+```sh
+cf magic-transit pcaps download get <PCAP_ID> > download.pcap
+```
+
+For full captures, download the files from the bucket specified in `destination_conf`.
+
 </TabItem> <TabItem label="API">
 
 Full captures can produce multiple PCAP files per capture because the capture can run across multiple machines at the data center. To merge these into a single file for analysis, refer to [Wireshark's mergecap documentation](https://www.wireshark.org/docs/man-pages/mergecap.html).
@@ -277,6 +325,15 @@ curl https://api.cloudflare.com/client/v4/accounts/{account_id}/pcaps/{pcap_id}/
 2. Go to the **Diagnostics** tab.
 
 The list of packet captures associated with your account displays under **Network packet captures**.
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+List up to 50 completed and ongoing capture requests:
+
+```sh
+cf magic-transit pcaps list
+```
 
 </TabItem> <TabItem label="API">
 

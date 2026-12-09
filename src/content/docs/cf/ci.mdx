@@ -26,7 +26,7 @@ pushes to `main`.
 <Steps>
 1. Add `cf` as a development dependency, so every run uses the same release:
 
-   <PackageManagers type="add" pkg="cf" dev />
+   <PackageManagers type="add" pkg="cf" dev managers={["npm", "yarn", "pnpm"]} />
 
    Projects created with `cf init` or migrated with `cf migrate` already
    include it.
@@ -62,9 +62,9 @@ pushes to `main`.
              cache: npm
          - run: npm ci
          - run: npx cf build
-         - run: npx cf deploy --prebuilt --mode production --dry-run
+         - run: npx cf deploy --prebuilt --dry-run
          - if: github.event_name == 'push'
-           run: npx cf deploy --prebuilt --mode production
+           run: npx cf deploy --prebuilt
            env:
              CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
              CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -75,8 +75,8 @@ pushes to `main`.
 The workflow assumes a project created with `cf init`, with
 `package-lock.json` committed. Only the final deploy step receives secrets, so
 the pull request steps also work for pull requests from forks. If you pass
-another `--mode` to `cf build`, use the same mode in both deploy steps. The
-following sections explain each part.
+`--mode` to `cf build`, both `--prebuilt` deploy steps reuse the recorded mode
+automatically. The following sections explain each part.
 
 ## Provide credentials
 
@@ -85,9 +85,9 @@ environment variables instead:
 
 | Variable                | Purpose                                                                                                                                                       |
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `CLOUDFLARE_API_TOKEN`  | Authenticates API requests. Takes priority over any stored login.                                                                                             |
-| `CLOUDFLARE_ACCOUNT_ID` | Selects the account. Without it, `cf` uses `accountId` from `cloudflare.config.ts`, then prompts you to choose if the token can access more than one account. |
-| `CLOUDFLARE_ZONE_ID`    | Selects a zone for zone-level commands when you do not pass `--zone`.                                                                                         |
+| `CLOUDFLARE_API_TOKEN`  | Authenticates API requests. Takes priority over any stored login.                                                                                                                                                                                    |
+| `CLOUDFLARE_ACCOUNT_ID` | Selects the account. Without it, `cf` uses `accountId` from `cloudflare.config.ts`, then prompts you to choose if the token can access more than one account. For Build Output deploys, a value that differs from the recorded `accountId` fails. |
+| `CLOUDFLARE_ZONE_ID`    | Selects a zone for zone-level commands when you do not pass `--zone`.                                                                                                                                                                                |
 
 If the token can access more than one account and no account is set, the
 command fails instead of prompting:
@@ -108,8 +108,11 @@ In CI, `cf` replaces account names with `(redacted)`. To fix the error, set
 For scripts on your own machine, `cf` commands that call the Cloudflare API
 can also read these variables from `.env` and `.env.local` files in the current
 directory, and from `.env.<MODE>` and `.env.<MODE>.local` when you pass
-`--mode`. Variables already set in the environment take priority. For
-details, refer to
+`--mode`. Build Output deploys (`cf deploy`, `cf previews deploy`,
+`cf workers versions create`, and `cf workers triggers deploy`) also load
+`.env.<MODE>` and `.env.<MODE>.local` for the mode recorded in Build Output
+when you omit `--mode`. Variables already set in the environment take priority.
+For details, refer to
 [Load credentials from a .env file](/cf/get-started/#load-credentials-from-a-env-file).
 
 :::caution
@@ -142,8 +145,9 @@ non-interactive run:
   `--package-manager` to choose another.
 
 Before you pass `--force` in a job, read the command's `--help` output. For
-example, `cf deploy --force` lets a deployment proceed even when the remote
-Worker has conflicting changes.
+example, `cf deploy --force` replaces an active Worker traffic split without
+prompting and lets a deployment proceed even when the remote Worker has
+conflicting changes.
 
 ### Commit the project configuration
 
@@ -157,8 +161,9 @@ automatic configuration changes, refer to
 [Automatic configuration](/cf/projects/#automatic-configuration).
 
 :::caution
-Automatic configuration does not read Wrangler configuration files. In a
-Wrangler project, run `cf migrate` before you use `cf` in CI. Refer to
+In a Wrangler project without `cloudflare.config.ts`, `cf` stops in CI instead
+of running automatic configuration. Run `cf migrate` locally and commit the
+result before you use `cf` in CI. Refer to
 [Migrate a Wrangler project](/cf/wrangler/migrate/).
 :::
 
@@ -168,17 +173,13 @@ To deploy exactly what an earlier step built, build the project once:
 
 <PackageManagers type="exec" pkg="cf" args="build" />
 
-Then deploy that build with `--prebuilt` and the mode it recorded:
+Then deploy that build with `--prebuilt`:
 
-<PackageManagers
-	type="exec"
-	pkg="cf"
-	args="deploy --prebuilt --mode production"
-/>
+<PackageManagers type="exec" pkg="cf" args="deploy --prebuilt" />
 
 `--prebuilt` skips the build and automatic configuration, and uses the Build
-Output in `.cloudflare/output`. Vite builds record `production` unless you pass
-`--mode`. If you build with `--mode staging`, deploy with `--mode staging`. When
+Output in `.cloudflare/output`. Without `--mode`, it reuses the mode recorded
+in Build Output. If you pass `--mode`, it must match the recorded mode. When
 the modes do not match, the deploy stops before it uploads anything and prints
 the mode to use.
 
@@ -194,8 +195,8 @@ for pull requests from forks, where CI secrets are not available.
 
 <PackageManagers type="exec" pkg="cf" args="deploy --dry-run" />
 
-To check a build from an earlier step instead, add `--prebuilt` and the
-recorded `--mode`, as the example workflow does.
+To check a build from an earlier step instead, add `--prebuilt`, as the example
+workflow does.
 
 ## Deploy previews from CI
 

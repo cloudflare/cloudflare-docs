@@ -13,7 +13,7 @@ tags:
   - Posture
 ---
 
-import { Render } from "~/components";
+import { Render, Steps, TabItem, Tabs } from "~/components";
 
 The Disk Encryption device posture attribute ensures that disks are encrypted on a device.
 
@@ -30,6 +30,10 @@ The Disk Encryption device posture attribute ensures that disks are encrypted on
 
 ## Enable the disk encryption check
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
+<Steps>
 1. In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Zero Trust** > **Reusable components** > **Posture checks**.
 2. Go to **Cloudflare One Client checks** and select **Add a check**.
 3. Select **Disk Encryption**.
@@ -37,6 +41,31 @@ The Disk Encryption device posture attribute ensures that disks are encrypted on
 5. Select your operating system.
 6. Either enable disk encryption for all volumes, or input the specific volume(s) you want to check for encryption (for example, `C`).
 7. Select **Save**.
+</Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Zero Trust Write** permission.
+
+Create the disk encryption check with [`cf zero-trust devices posture rules create`](/cloudflare-one/team-and-resources/devices/cli-commands/#cf-zero-trust-devices-posture-rules-create). To check all volumes:
+
+```sh
+cf zero-trust devices posture rules create \
+  --name "Disk encryption on Windows" \
+  --type disk_encryption \
+  --match '[{"platform":"windows"}]' \
+  --input-require-all true
+```
+
+To check specific volumes instead, replace `--input-require-all true` with `--input-check-disks` and a space-separated list of volume names, for example `--input-check-disks C D`.
+
+- `--match`: The operating system to run the check on, for example `windows`, `mac`, or `linux`.
+
+Note the `id` in the output to use the check in a [device posture policy](/cloudflare-one/reusable-components/posture-checks/#3-build-a-device-posture-policy).
+
+</TabItem>
+</Tabs>
 
 Next, go to **Insights** > **Logs** > **Posture logs** and verify that the disk encryption check is returning the expected results.
 
