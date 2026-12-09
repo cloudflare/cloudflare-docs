@@ -45,22 +45,24 @@ Regional Services is configured per hostname using [Regional Hostnames](/data-lo
    A Custom Domain automatically creates the DNS record for your hostname.
 
    <WranglerConfig
-   	cfConfig={`import { bindings, defineConfig } from "cf/config";
-import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
-
-export default defineConfig({
-	worker: {
-		name: "my-dispatch-worker",
-		entrypoint,
-		compatibilityDate: "$today",
-		env: {
-			DISPATCHER: bindings.dispatchNamespace({
-				namespace: "my-dispatch-namespace",
-			}),
-		},
-		domains: ["eu.example.com"],
-	},
-});`}
+   	cfConfig={[
+   		'import { bindings, defineConfig } from "cf/config";',
+   		'import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };',
+   		"",
+   		"export default defineConfig({",
+   		"	worker: {",
+   		'		name: "my-dispatch-worker",',
+   		"		entrypoint,",
+   		'		compatibilityDate: "$today",',
+   		"		env: {",
+   		"			DISPATCHER: bindings.dispatchNamespace({",
+   		'				namespace: "my-dispatch-namespace",',
+   		"			}),",
+   		"		},",
+   		'		domains: ["eu.example.com"],',
+   		"	},",
+   		"});",
+   	].join("\n")}
    >
 
    ```jsonc
@@ -90,27 +92,29 @@ export default defineConfig({
    Create a [proxied](/dns/proxy-status/) DNS record for the hostname on your zone (for example, `eu.example.com`), then bind your dispatch Worker to that route:
 
    <WranglerConfig
-   	cfConfig={`import { bindings, defineConfig, triggers } from "cf/config";
-import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
-
-export default defineConfig({
-	worker: {
-		name: "my-dispatch-worker",
-		entrypoint,
-		compatibilityDate: "$today",
-		env: {
-			DISPATCHER: bindings.dispatchNamespace({
-				namespace: "my-dispatch-namespace",
-			}),
-		},
-		triggers: [
-			triggers.fetch({
-				pattern: "eu.example.com/*",
-				zone: "example.com",
-			}),
-		],
-	},
-});`}
+   	cfConfig={[
+   		'import { bindings, defineConfig, triggers } from "cf/config";',
+   		'import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };',
+   		"",
+   		"export default defineConfig({",
+   		"	worker: {",
+   		'		name: "my-dispatch-worker",',
+   		"		entrypoint,",
+   		'		compatibilityDate: "$today",',
+   		"		env: {",
+   		"			DISPATCHER: bindings.dispatchNamespace({",
+   		'				namespace: "my-dispatch-namespace",',
+   		"			}),",
+   		"		},",
+   		"		triggers: [",
+   		"			triggers.fetch({",
+   		'				pattern: "eu.example.com/*",',
+   		'				zone: "example.com",',
+   		"			}),",
+   		"		],",
+   		"	},",
+   		"});",
+   	].join("\n")}
    >
 
    ```jsonc
