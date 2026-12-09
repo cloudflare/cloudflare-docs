@@ -10,7 +10,7 @@ date: 2026-12-09
 
 **`waitForTimeout` must be less than `actionTimeout`**
 
-If `actionTimeout` is not set, the action stops after 60 seconds. A `waitForTimeout` of 60 seconds or more without a larger `actionTimeout` always timed out. The request returned a `422` after about two minutes. It now returns a `400` at once. To wait longer, set `actionTimeout` to more than `waitForTimeout`:
+If `actionTimeout` is not set, the request stops after 60 seconds. A `waitForTimeout` of 60 seconds or more without a larger `actionTimeout` always timed out. The request returned a `422` after about two minutes. It now returns a `400` at once. To wait longer, set `actionTimeout` to more than `waitForTimeout`:
 
 ```json
 {
