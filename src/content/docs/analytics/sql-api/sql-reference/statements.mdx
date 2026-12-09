@@ -47,7 +47,7 @@ WHERE accountTag = '<ACCOUNT_TAG>'
   AND edgeResponseStatus >= 500
 ```
 
-Every HTTP API query requires an account or zone scope. You can provide scope through the JSON request instead of SQL. The [Workers binding](/analytics/sql-api/workers-binding/) supplies account scope automatically, so do not include a tenancy predicate in binding queries. Supported SQL tenancy forms for HTTP API queries are:
+On the account-scoped endpoint, the account comes from the URL path, so a tenancy predicate is optional. If you include one, it must match the path account. On the deprecated `/analytics/sql` endpoint, every query requires an account or zone scope in the SQL statement or JSON request body. The [Workers binding](/analytics/sql-api/workers-binding/) supplies account scope automatically, so do not include a tenancy predicate in binding queries. Supported SQL tenancy forms for HTTP API queries are:
 
 ```sql
 accountTag = '<ACCOUNT_TAG>'

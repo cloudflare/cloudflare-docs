@@ -1,0 +1,32 @@
+---
+title: CLI SQL commands use account-scoped endpoints
+description: cf sql query and cf sql datasets now call the account-scoped SQL API endpoints and use your configured account, replacing --scope-account and --account-tag.
+date: 2026-12-09
+---
+
+The Cloudflare CLI now calls the account-scoped SQL API endpoints for
+`cf sql query` and `cf sql datasets`:
+
+- `POST /accounts/<ACCOUNT_TAG>/analytics/sql`
+- `GET /accounts/<ACCOUNT_TAG>/analytics/sql/introspection`
+
+Both commands use your configured account, resolved the same way as other
+account-scoped CLI commands. To target a different account for one invocation,
+set `CLOUDFLARE_ACCOUNT_ID`:
+
+```sh
+CLOUDFLARE_ACCOUNT_ID="<ACCOUNT_TAG>" cf sql datasets
+```
+
+The `--scope-account` flag on `cf sql query` and the `--account-tag` flag on
+`cf sql datasets` are removed. Update any scripts that use them. A zone-scoped
+query with `--scope-zone` now also requires the resolved account to own that
+zone.
+
+The legacy `/analytics/sql` endpoints are deprecated but continue to work, and
+`--include-custom-attributes` is deprecated in favour of
+`--include-attributes`.
+
+For more information, refer to
+[Get started with the SQL API](/analytics/sql-api/get-started/) and
+[Discover datasets](/analytics/sql-api/datasets/#discover-datasets).
