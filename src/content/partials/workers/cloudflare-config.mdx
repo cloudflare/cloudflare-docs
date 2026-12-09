@@ -13,12 +13,6 @@ Its default export can define a Worker, Container applications, and account
 settings. Because the file is a TypeScript module, it can use imports,
 functions, environment variables, and asynchronous values.
 
-:::note[Release candidate]
-Programmatic configuration with `cloudflare.config.ts` is part of the `cf` 1.0
-release candidate. We expect the configuration format to stay the same through
-the stable release.
-:::
-
 `cf` supports the latest versions of the Node.js LTS releases and the latest
 active release of Node.js. Bun is not supported: when `cf` runs on Bun, loading the file fails with
 `cloudflare.config.ts loading is not supported on Bun`. Most `cf` commands load
@@ -36,7 +30,7 @@ Import the configuration helpers from `cf/config`. Add `cf` as a development
 dependency so the project can resolve that import. Projects created with
 [`cf init`](/cf/get-started/first-worker/) already include it.
 
-<PackageManagers type="add" pkg="cf" dev />
+<PackageManagers type="add" pkg="cf" dev managers={["npm", "yarn", "pnpm"]} />
 
 A Worker requires `name` and `compatibilityDate`. A Worker that runs code also
 requires `entrypoint`.

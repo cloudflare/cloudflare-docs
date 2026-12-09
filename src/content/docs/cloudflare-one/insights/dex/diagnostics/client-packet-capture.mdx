@@ -70,7 +70,7 @@ Devices must be actively connected to the Internet for remote captures to run.
 3. Start the captures with [`cf zero-trust dex commands create`](/cloudflare-one/insights/dex/cli-commands/#cf-zero-trust-dex-commands-create):
 
    ```sh
-   cf zero-trust dex commands create --commands @commands.json
+   cf zero-trust dex commands create --commands "$(cat commands.json)"
    ```
 
    The output lists one command `id` per capture, each with a `status` of `PENDING_EXEC`.

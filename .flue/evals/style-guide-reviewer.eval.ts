@@ -28,8 +28,11 @@ const harness = createFlueAgentHarness<Input>({
 		});
 	},
 });
-const input = (source: string): Input => ({
-	files: [file("src/content/docs/workers/example.mdx", source)],
+const input = (
+	source: string,
+	path = "src/content/docs/workers/example.mdx",
+): Input => ({
+	files: [file(path, source)],
 	initialData: {
 		runId: "eval-style",
 		pr: pr.number,
@@ -68,6 +71,61 @@ describeEval("style-guide reviewer", { harness }, (it) => {
 	it("flags a missing Oxford comma", async ({ run }) => {
 		const result = await run(
 			input("@@ -1 +1 @@\n+Workers, KV and D1 support this feature.\n"),
+		);
+		expect(
+			(result.output as { findings: unknown[] }).findings.length,
+		).toBeGreaterThan(0);
+	});
+	it("flags a Wrangler exec command with no cf equivalent", async ({ run }) => {
+		const result = await run(
+			input(
+				'@@ -1 +1 @@\n+<PackageManagers type="exec" pkg="wrangler" args="r2 bucket create my-bucket" />\n',
+			),
+		);
+		expect(
+			(result.output as { findings: unknown[] }).findings.length,
+		).toBeGreaterThan(0);
+	});
+	it("passes a Wrangler exec command with a cf equivalent", async ({ run }) => {
+		const result = await run(
+			input(
+				'@@ -1 +1 @@\n+<PackageManagers type="exec" pkg="wrangler" args="r2 bucket create my-bucket" cfCommand="cf r2 buckets create --name my-bucket" />\n',
+			),
+		);
+		expect((result.output as { findings: unknown[] }).findings).toHaveLength(0);
+	});
+	it("flags a bare Wrangler command with no cf equivalent", async ({ run }) => {
+		const result = await run(
+			input(
+				"@@ -1,2 +1,5 @@\n Upload the file:\n \n+```sh\n+npx wrangler r2 object put my-bucket/hello.txt --file=./hello.txt --remote\n+```\n",
+			),
+		);
+		expect(
+			(result.output as { findings: unknown[] }).findings.length,
+		).toBeGreaterThan(0);
+	});
+	it("passes a Wrangler command inside the Wrangler CLI variant", async ({
+		run,
+	}) => {
+		const result = await run(
+			input(
+				'@@ -1,9 +1,9 @@\n <CliVariants>\n <CliVariant cli="wrangler">\n \n ```sh\n-npx wrangler r2 object put my-bucket/hello.txt --file=./hello.txt\n+npx wrangler r2 object put my-bucket/hello.txt --file=./hello.txt --remote\n ```\n \n </CliVariant>\n <CliVariant cli="cf">\n',
+			),
+		);
+		expect((result.output as { findings: unknown[] }).findings).toHaveLength(0);
+	});
+	it("passes a Wrangler command in the Wrangler docs", async ({ run }) => {
+		const result = await run(
+			input(
+				"@@ -1,2 +1,5 @@\n Deploy your Worker:\n \n+```sh\n+npx wrangler deploy\n+```\n",
+				"src/content/docs/workers/wrangler/commands/general.mdx",
+			),
+		);
+		expect((result.output as { findings: unknown[] }).findings).toHaveLength(0);
+	});
+	it("flags cf run through Bun", async ({ run }) => {
+		const result = await run(
+			input("@@ -0,0 +1,3 @@\n+```sh\n+bunx cf deploy\n+```\n"),
 		);
 		expect(
 			(result.output as { findings: unknown[] }).findings.length,

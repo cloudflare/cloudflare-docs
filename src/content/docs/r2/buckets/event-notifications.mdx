@@ -82,7 +82,7 @@ npx wrangler r2 bucket notification create <BUCKET_NAME> --event-type <EVENT_TYP
 
 </Steps>
 
-To filter by `prefix` or `suffix`, include those fields in each rule object (or pass a JSON file with `--rules @rules.json`):
+To filter by `prefix` or `suffix`, include those fields in each rule object (or pass the contents of a JSON file with `--rules "$(cat rules.json)"`):
 
 ```sh
 # Filter using prefix

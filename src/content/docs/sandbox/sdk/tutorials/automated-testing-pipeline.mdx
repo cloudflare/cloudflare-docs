@@ -229,12 +229,12 @@ For private repositories, set your GitHub token:
 </CliVariant>
 <CliVariant cli="cf">
 
-Put `{"type": "secret_text", "text": "<GITHUB_TOKEN>"}` in an uncommitted JSON file and upload it with `--body @<FILE>`:
+Put `{"type": "secret_text", "text": "<GITHUB_TOKEN>"}` in an uncommitted JSON file and pass its contents to `--body`:
 
 ```sh
 cf workers secrets update GITHUB_TOKEN \
 	--worker test-pipeline \
-	--body @<SECRET_FILE>.json
+	--body "$(cat '<SECRET_FILE>.json')"
 ```
 
 </CliVariant>

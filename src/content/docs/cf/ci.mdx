@@ -9,9 +9,7 @@ products:
   - cf
 ---
 
-import { PackageManagers, Render, Steps } from "~/components";
-
-<Render file="release-candidate-note" product="cf" />
+import { PackageManagers, Steps } from "~/components";
 
 Run `cf` in continuous integration (CI) to check every pull request and deploy
 your Worker without a person present. In CI, `cf` authenticates with an API
@@ -26,7 +24,7 @@ pushes to `main`.
 <Steps>
 1. Add `cf` as a development dependency, so every run uses the same release:
 
-   <PackageManagers type="add" pkg="cf" dev />
+   <PackageManagers type="add" pkg="cf" dev managers={["npm", "yarn", "pnpm"]} />
 
    Projects created with `cf init` or migrated with `cf migrate` already
    include it.

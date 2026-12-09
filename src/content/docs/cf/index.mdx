@@ -5,24 +5,20 @@ pcx_content_type: overview
 sidebar:
   order: 1
   label: Overview
-  badge:
-    text: Release candidate
 products:
   - cf
 ---
 
-import { CardGrid, LinkCard, PackageManagers, Render } from "~/components";
+import { CardGrid, LinkCard, PackageManagers } from "~/components";
 
 The Cloudflare CLI, `cf`, is one command-line interface for the public
 Cloudflare API and for Workers projects. Use it to manage zones, DNS, storage,
 and security settings, and to create, develop, and deploy Workers. Coding
 agents run the same commands you do.
 
-<Render file="release-candidate-note" product="cf" />
-
 Install `cf` globally:
 
-<PackageManagers type="add" pkg="cf" global />
+<PackageManagers type="add" pkg="cf" global managers={["npm", "yarn", "pnpm"]} />
 
 To sign in and run your first command, refer to
 [Install and sign in](/cf/get-started/).
@@ -81,3 +77,5 @@ You can run `cf` resource commands alongside an existing Wrangler project
 without changing it. Before you run `cf dev`, `cf build`, or `cf deploy` in a
 Wrangler project, convert it with `cf migrate`. To compare the two tools and
 plan a move, refer to [`cf` for Wrangler users](/cf/wrangler/).
+
+For help updating commands that read local files, refer to [Known issues](/cf/known-issues/).

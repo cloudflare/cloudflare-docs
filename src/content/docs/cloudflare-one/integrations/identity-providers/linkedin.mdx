@@ -82,7 +82,7 @@ Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth 
 2. Add the identity provider with [`cf zero-trust identity-providers create`](/cloudflare-one/integrations/identity-providers/cli-commands/#cf-zero-trust-identity-providers-create):
 
    ```sh
-   cf zero-trust identity-providers create --body @linkedin-idp.json
+   cf zero-trust identity-providers create --body "$(cat linkedin-idp.json)"
    rm linkedin-idp.json
    ```
 

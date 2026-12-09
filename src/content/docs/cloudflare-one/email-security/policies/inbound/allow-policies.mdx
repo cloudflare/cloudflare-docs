@@ -284,7 +284,7 @@ To create many allow policies at once, as you would with a CSV upload, use [`cf 
 
 ```sh
 cf email-security allow-policies bulk-apply \
-  --posts @policies.json \
+  --posts "$(cat policies.json)" \
   --patches '[]' \
   --puts '[]' \
   --deletes '[]'

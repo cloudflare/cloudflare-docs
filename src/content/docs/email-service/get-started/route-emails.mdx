@@ -196,6 +196,8 @@ Because this Worker calls `message.forward()`, the forwarding address must be a 
    Calls to `message.forward()` fail if `FORWARD_TO_EMAIL` is not verified on your account. To add and verify an address, refer to [Add a destination address](/email-service/configuration/destination-addresses/#add-a-destination-address).
    :::
 
+   To simulate incoming email before deploying, [test your Email Routing Worker locally](/email-service/observability/local-development/routing/).
+
 5. Deploy your Worker:
 
    ```sh

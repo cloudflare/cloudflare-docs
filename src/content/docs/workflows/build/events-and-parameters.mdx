@@ -82,13 +82,13 @@ To pass parameters via the `wrangler` command-line interface, pass a JSON string
 </CliVariant>
 <CliVariant cli="cf">
 
-To pass parameters via the [Cloudflare CLI (`cf`)](/cf/), pass the JSON request body with the `--body` flag of `cf workflows instances create`. Set your parameters in the `params` field:
+To pass an object to a Workflow using the [Cloudflare CLI (`cf`)](/cf/), set `params` in the JSON request body:
 
 ```sh
 cf workflows instances create workflows-starter --body '{"params":{"some":"data"}}'
 ```
 
-The `--params` flag sends an inline value as a string. To send an object with `--params`, pass the path to a JSON file prefixed with `@`, for example `--params @params.json`.
+Use `--params` to pass a string. The CLI passes any leading `@` in the string through literally.
 
 </CliVariant>
 </CliVariants>

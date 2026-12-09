@@ -119,7 +119,7 @@ The template's `wrangler.jsonc` already configures Workers AI, Containers, and D
 
 The template uses Wrangler by default. Install `cf` as a dev dependency so `cloudflare.config.ts` can import `cf/config`:
 
-<PackageManagers pkg="cf" dev />
+<PackageManagers pkg="cf" dev managers={["npm", "yarn", "pnpm"]} />
 
 Then replace `wrangler.jsonc` with `cloudflare.config.ts`:
 

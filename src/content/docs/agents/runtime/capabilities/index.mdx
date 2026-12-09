@@ -145,7 +145,7 @@ To write a capability of your own, refer to [Build a capability](/agents/runtime
 
 - **Install before startup.** Call `use()` in a field initializer or in the constructor. The Lifecycle starts on the first request, alarm, or WebSocket message, and `use()` throws after that.
 - **Declare fields before the Lifecycle.** Class fields initialize in order. Declare each capability field before the `lifecycle` field that installs it.
-- **Install each capability once.** Each capability has a stable ID, such as `"scheduler"` or `"mcp"`. The ID namespaces its jobs and events, and `use()` throws on a duplicate.
+- **Install each capability once.** Each capability has a stable ID, such as `"scheduler"` or `"mcp"`. The ID namespaces its jobs and events, and `use()` throws on a duplicate. [`Sessions`](/agents/runtime/capabilities/sessions/), [`Streams`](/agents/runtime/capabilities/streams/), and Tasks take an optional, experimental `name` for a second instance, which gets its own ID.
 - **Startup order.** At startup, the Lifecycle runs each capability's `onStart()` in install order, with a catch-all capability last. Then it runs your own `onStart()`.
 - **Request order.** The Lifecycle offers each request to the capabilities in install order before your `onRequest()`. `WebSockets` accepts every WebSocket upgrade, so it always runs after the others. For more information, refer to [Request dispatch](/agents/runtime/lifecycle/#request-dispatch).
 - **Shared alarm.** Capabilities that run work later, such as `Scheduler`, store it as Lifecycle [jobs](/agents/runtime/lifecycle/job-queue/), so they never overwrite each other's alarm.

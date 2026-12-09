@@ -26,7 +26,7 @@ Think owns the `streamText` call and provides hooks at each stage of the chat tu
 | `onChunk(ctx)`                   | Per streaming chunk                                         | void                              | yes   |
 | `onChatResponse(result)`         | After turn completes and message is persisted               | void                              | yes   |
 | `onChatError(error, ctx?)`       | On error during a turn                                      | error to propagate                | no    |
-| `classifyChatError(error, ctx?)` | On a turn error, when `contextOverflow.reactive` is enabled | `ChatErrorClassification` or void | no    |
+| `classifyChatError(error, ctx?)` | When a turn errors, to choose retry, compaction, or failure | `ChatErrorClassification` or void | no    |
 
 ## Execution order
 
@@ -64,9 +64,29 @@ beforeTurn(ctx: TurnContext): TurnConfig | void | Promise<TurnConfig | void>
 | `system`       | `string`                  | Assembled system prompt (`getSystemPrompt()` override, then context blocks)  |
 | `messages`     | `ModelMessage[]`          | Assembled model messages (truncated, pruned)                                 |
 | `tools`        | `ToolSet`                 | Merged tool set (workspace + getTools + session + extensions + MCP + client) |
-| `model`        | `LanguageModel`           | The model from `getModel()`                                                  |
+| `model`        | `LanguageModel`           | The resolved model (a string from `getModel()` is already resolved here)     |
 | `continuation` | `boolean`                 | Whether this is a continuation turn (auto-continue after tool result)        |
 | `body`         | `Record<string, unknown>` | Custom body fields from the client request                                   |
+| `requestId`    | `string \| undefined`     | The request this turn runs for. Refer to [Turn identity](#turn-identity)     |
+| `trigger`      | `TurnTrigger \| undefined` | What admitted the turn, such as `"ws-chat"`, `"rpc"`, or `"submission"`     |
+| `abortSignal`  | `AbortSignal \| undefined` | Aborts when the turn is cancelled. Pass it to I/O the hook awaits           |
+| `messenger`    | `MessengerContext \| undefined` | The messenger thread this turn answers, fixed when the turn was admitted. Refer to [Messengers](/agents/harnesses/think/messengers/#messenger-context) |
+
+### Turn identity
+
+Every turn has a request ID. `beforeTurn`, `beforeToolCall`, `onChatResponse`, and `onChatError` all receive the same ID for the same turn, so state a subclass keeps for a turn can be keyed by it instead of by a shared field that a later turn could overwrite.
+
+Anywhere else inside a turn, such as a tool's `execute` or a helper called from a hook, read `this.activeTurn`. It returns `{ requestId, trigger, continuation, channel? }` for the running turn, and `undefined` outside a turn, including in work a turn schedules to run later.
+
+```ts
+override async beforeTurn(ctx: TurnContext) {
+	console.log("turn", ctx.requestId, "admitted by", ctx.trigger);
+	const profile = await loadProfile({ signal: ctx.abortSignal });
+	return { system: `${ctx.system}\n\n${profile}` };
+}
+```
+
+A continuation turn, for example the one that runs after a tool approval, has its own request ID rather than the ID of the turn that asked for the approval.
 
 ### TurnConfig
 
@@ -77,7 +97,7 @@ All fields are optional. Return only what you want to change.
 | `model`                    | `LanguageModel`                                | Override the model for this turn                                                                                                                                                                          |
 | `system`                   | `string`                                       | Override the system prompt                                                                                                                                                                                |
 | `messages`                 | `ModelMessage[]`                               | Override the assembled messages                                                                                                                                                                           |
-| `tools`                    | `ToolSet`                                      | Extra tools to merge (additive)                                                                                                                                                                           |
+| `tools`                    | `ToolSet`                                      | Extra tools to merge (additive). Not advised. Refer to [Per-turn tool overrides](/agents/harnesses/think/tools/#per-turn-tool-overrides)                                                                  |
 | `activeTools`              | `string[]`                                     | Limit which tools the model can call                                                                                                                                                                      |
 | `toolChoice`               | `ToolChoice`                                   | Force a specific tool call                                                                                                                                                                                |
 | `maxSteps`                 | `number`                                       | Override `maxSteps` for this turn                                                                                                                                                                         |
@@ -87,6 +107,12 @@ All fields are optional. Return only what you want to change.
 | `providerOptions`          | `Record<string, unknown>`                      | Provider-specific options                                                                                                                                                                                 |
 | `experimental_telemetry`   | `object`                                       | AI SDK telemetry settings for this turn                                                                                                                                                                   |
 | `experimental_transform`   | `StreamTextTransform \| StreamTextTransform[]` | AI SDK stream transform(s) for this turn — inspect or rewrite stream parts (for example, emit `source` parts derived from tool results). Applied in order.                                                |
+
+Tools returned in `tools` reach the model in `@cloudflare/think` 0.25.1 and later (Agents SDK v0.35.1). In `@cloudflare/think` 0.25.0, they are listed in the system prompt but not offered to the model. For more information, refer to [Per-turn tool overrides](/agents/harnesses/think/tools/#per-turn-tool-overrides).
+
+:::caution[Not advised]
+Returning `tools` from `beforeTurn` is supported for backward compatibility. Keep the model's tools the same on every turn instead. Providers cache a prompt by its prefix, and the tool definitions are part of that prefix. When the tool list changes between turns, the next request misses the cache ([Anthropic](https://platform.claude.com/docs/en/build-with-claude/prompt-caching#what-invalidates-the-cache), [OpenAI](https://developers.openai.com/api/docs/guides/prompt-caching)). To reach tools that change, give the model one fixed tool-search tool and have `beforeTurn` supply the catalog it searches, or let the model call the tools from code with [`exec` on a codemode backend](/agents/harnesses/think/tools/#call-the-agents-tools-from-code).
+:::
 
 ### Examples
 
@@ -184,6 +210,8 @@ beforeToolCall(ctx: ToolCallContext): ToolCallDecision | void {
 | `toolName`    | `string`                   | Name of the tool being called              |
 | `input`       | `unknown`                  | Input the model provided                   |
 | `toolCallId`  | `string`                   | ID for this tool call                      |
+| `stepNumber`  | `number \| undefined`      | Index of the step this call belongs to     |
+| `requestId`   | `string \| undefined`      | Request ID of the turn making the call. Refer to [Turn identity](#turn-identity) |
 | `messages`    | `ModelMessage[]`           | Messages visible at tool execution time    |
 | `abortSignal` | `AbortSignal \| undefined` | Signal that aborts if the turn is canceled |
 

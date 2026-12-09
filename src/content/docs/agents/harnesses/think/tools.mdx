@@ -23,6 +23,7 @@ On every turn, Think merges tools from multiple sources. Later sources override 
 5. **Skill tools** — `activate_skill`, `read_skill_resource`, `run_skill_script` (from `getSkills()`, refer to [Agent Skills](/agents/skills/))
 6. **MCP tools** — from connected MCP servers when `includeMcpTools` is `true`
 7. **Client tools** — from the browser (refer to [Client tools](/agents/harnesses/think/client-tools/))
+8. **`beforeTurn` tools** — `tools` returned from `beforeTurn` for that turn, from `@cloudflare/think` 0.25.1 (not advised. Refer to [Per-turn tool overrides](#per-turn-tool-overrides).)
 
 Tools belong to the agent running the turn. For parent-child orchestration, use [Agents as tools](/agents/agent-class/agent-tools/) instead of passing one-off tools through `chat()`.
 
@@ -155,7 +156,7 @@ Think 0.24 and later need `@cloudflare/computer` 0.10. Upgrade both together. In
 
 ### Upgrade from `@cloudflare/shell`
 
-Earlier versions of Think used a `Workspace` from `@cloudflare/shell`, which is now deprecated. Computer stores files in different tables, and Think does not move your data. To keep an existing workspace, copy its files with the script in [Migrating from `@cloudflare/shell` to `@cloudflare/computer`](https://github.com/cloudflare/agents/blob/main/docs/shell/migrating-to-computer.md).
+Earlier versions of Think used a `Workspace` from `@cloudflare/shell`, which is deprecated on npm (its last release is 0.5.0) and has been removed from the `cloudflare/agents` repository. Computer stores files in different tables, and Think does not move your data. To keep an existing workspace, copy its files with the script in [Migrating from `@cloudflare/shell` to `@cloudflare/computer`](https://github.com/cloudflare/agents/blob/main/docs/shell/migrating-to-computer.md).
 
 The upgrade also changes the tools:
 
@@ -247,7 +248,13 @@ beforeTurn(ctx: TurnContext) {
 }
 ```
 
-`activeTools` limits which tools the model can call. `tools` adds extra tools for this turn only (merged on top of existing tools).
+`activeTools` limits which tools the model can call. `tools` adds extra tools for this turn only (merged on top of existing tools). Tools returned in `tools` reach the model in `@cloudflare/think` 0.25.1 and later (Agents SDK v0.35.1). `@cloudflare/think` 0.25.1 requires `agents` `>=0.35.1`. In `@cloudflare/think` 0.25.0, they are listed in the system prompt but not offered to the model.
+
+:::caution[Not advised]
+Returning `tools` from `beforeTurn` is supported for backward compatibility. Keep the model's tools the same on every turn instead. Providers cache a prompt by its prefix, and the tool definitions are part of that prefix. When the tool list changes between turns, the next request misses the cache ([Anthropic](https://platform.claude.com/docs/en/build-with-claude/prompt-caching#what-invalidates-the-cache), [OpenAI](https://developers.openai.com/api/docs/guides/prompt-caching)). To reach tools that change, give the model one fixed tool-search tool and have `beforeTurn` supply the catalog it searches, or let the model call the tools from code with [`exec` on a codemode backend](#call-the-agents-tools-from-code).
+
+For the tool-search pattern, refer to the [`think-tool-search` example](https://github.com/cloudflare/agents/tree/main/examples/think-tool-search). In this example, the model always receives the same two tools (`search_tools` and `call_tool`), while `beforeTurn` replaces the catalog they search and returns `{ activeTools: ["search_tools", "call_tool"] }` so the tool list never changes. `call_tool` refuses any tool that is out of reach for that turn and asks for approval when the tool it runs requires approval. Because the example uses only `activeTools` and not `tools`, it does not depend on the `@cloudflare/think` 0.25.1 fix.
+:::
 
 ## MCP tools
 
@@ -637,6 +644,8 @@ export class MyAgent extends Think<Env> {
 </TypeScriptExample>
 
 Extension tools are namespaced — a `math` extension with an `add` tool becomes `math_add` in the model's tool set.
+
+`permissions.network` lists the hosts an extension may fetch: `api.example.com` matches that host only, and `*.example.com` matches its subdomains. An empty list, or none, means no network access. To enforce the list, re-export `HostBridgeLoopback` from your Worker entry with `export { HostBridgeLoopback } from "@cloudflare/think/extensions";`. Every request the extension makes then goes through it, and a request to an unlisted host or to a private or local address gets a `403`. Without the re-export, the list is not enforced: an extension with any host listed can reach every host, and Think logs a warning.
 
 ### LLM-driven extensions
 

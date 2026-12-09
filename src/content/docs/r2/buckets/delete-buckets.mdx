@@ -86,7 +86,7 @@ cf r2 buckets lifecycle replace <BUCKET_NAME> \
   --rules '[{"id":"expire-all","enabled":true,"conditions":{"prefix":""},"deleteObjectsTransition":{"condition":{"type":"Age","maxAge":86400}}}]'
 ```
 
-After the bucket is empty, clear the lifecycle rules (or restore your saved rules with `cf r2 buckets lifecycle replace <BUCKET_NAME> --body @lifecycle.json`):
+After the bucket is empty, clear the lifecycle rules (or restore your saved rules with `cf r2 buckets lifecycle replace <BUCKET_NAME> --body "$(cat lifecycle.json)"`):
 
 ```sh
 cf r2 buckets lifecycle replace <BUCKET_NAME> --rules '[]'

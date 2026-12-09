@@ -20,7 +20,7 @@ right command without prior knowledge of `cf`.
 <Steps>
 1. Install `cf` globally so every agent session can run it:
 
-   <PackageManagers type="add" pkg="cf" global />
+   <PackageManagers type="add" pkg="cf" global managers={["npm", "yarn", "pnpm"]} />
 
    Inside a project that installs `cf` as a dependency, the global command runs
    the project's copy.

@@ -75,7 +75,7 @@ Find your store ID in the [Secrets Store page](https://dash.cloudflare.com/?to=/
 Pass a JSON array of secret objects (`name`, `value`, `scopes`, and optional `comment`) via `--body` using a temporary file so secret values do not appear in shell history (refer to [CLI commands](/secrets-store/cli-commands/#cf-secrets-store-secrets-create) for the full `secrets.json` format and cleanup steps):
 
 ```sh
-cf secrets-store secrets create <STORE_ID> --body @secrets.json
+cf secrets-store secrets create <STORE_ID> --body "$(cat secrets.json)"
 ```
 
 Add more objects to the JSON array to create multiple secrets in a single request.
@@ -217,7 +217,7 @@ Find your store ID with `npx wrangler secrets-store store list --remote` and you
 
 `cf secrets-store secrets edit` sends a `PATCH` request, so fields you omit remain unchanged.
 
-To update the secret value without placing it in shell history, write the updated fields to a temporary JSON file, pass `--body @secret-update.json`, and remove the file:
+To update the secret value without placing it in shell history, write the updated fields to a temporary JSON file, pass `--body "$(cat secret-update.json)"`, and remove the file:
 
 ```json title="secret-update.json"
 {
@@ -228,7 +228,7 @@ To update the secret value without placing it in shell history, write the update
 ```
 
 ```sh
-cf secrets-store secrets edit <SECRET_ID> --store-id <STORE_ID> --body @secret-update.json
+cf secrets-store secrets edit <SECRET_ID> --store-id <STORE_ID> --body "$(cat secret-update.json)"
 rm secret-update.json
 ```
 

@@ -68,8 +68,8 @@ these files:
   the Workers runtime.
 - `package.json` has `dev`, `build`, and `deploy` scripts that run the matching
   `cf` commands, and `check`, `format`, `test`, and `typecheck` scripts that run
-  Vite+. It lists `cf` and the release candidate of the Cloudflare Vite plugin 2.0,
-  which `cf` uses, but not Wrangler.
+  Vite+. It lists `cf` and the Cloudflare Vite plugin 2.0 as development
+  dependencies.
 - `.cloudflare/types/index.d.ts` holds generated binding and runtime types. The
   Vite plugin updates it when you run `cf dev` or `cf build`. The generated
   `.gitignore` excludes `.cloudflare/`.
@@ -212,10 +212,8 @@ setup the first time you use them. In CI, they apply the changes without
 asking, so run `cf init .` locally and commit the result first. For details,
 refer to [Automatic configuration](/cf/projects/#automatic-configuration).
 
-Plain Vite apps work with this flow. `cf` also detects other frameworks, such
-as Astro, React Router, and SvelteKit, but detection does not mean the project
-builds. For example, Astro 6 and later does not build with `cf` during the
-beta.
+`cf` detects plain Vite apps and frameworks such as Astro, React Router, and
+SvelteKit. For automatic configuration with Astro, use Astro 7 or later.
 
 :::caution[Wrangler projects]
 In a project that has a `wrangler.jsonc`, `wrangler.json`, or `wrangler.toml`

@@ -230,8 +230,8 @@ npx wrangler vpc service create my-postgres-db \
 <CliVariant cli="cf">
 
 ```sh
-cf ssl mtls-certificates create --ca --certificates @./db-ca.pem --name db-ca
-cf ssl mtls-certificates create --ca=false --certificates @./client.pem --private-key @./client-key.pem --name db-client
+cf ssl mtls-certificates create --ca --certificates="$(cat ./db-ca.pem)" --name db-ca
+cf ssl mtls-certificates create --ca=false --certificates="$(cat ./client.pem)" --private-key="$(cat ./client-key.pem)" --name db-client
 
 cf workers-vpc services create \
   --name my-postgres-db \

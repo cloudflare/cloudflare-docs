@@ -46,7 +46,7 @@ cf kv namespaces create --title APP_CONFIG --namespace-mode instant
 
 ## `kv keys`
 
-Manage single and bulk key-value pairs within a Workers KV namespace. Pass `--local` to target local development state, or pass `@<FILE_PATH>` to `--body` to read a JSON file for bulk operations.
+Manage single and bulk key-value pairs within a Workers KV namespace. Pass `--local` to target local development state. For bulk operations, use `--body` to pass JSON, for example `--body "$(cat keys.json)"`.
 
 <CfCommand command="kv keys put" headingLevel={3} />
 

@@ -125,12 +125,12 @@ export OPENAI_AGENT_ID="agent_..."
    </CliVariant>
    <CliVariant cli="cf">
 
-   Put `{"type": "secret_text", "text": "<OPENAI_WEBHOOK_SECRET>"}` in an uncommitted JSON file and pass it with `--body @<FILE>`:
+   Put `{"type": "secret_text", "text": "<OPENAI_WEBHOOK_SECRET>"}` in an uncommitted JSON file and pass its contents to `--body`:
 
    ```sh
    cf workers secrets update OPENAI_WEBHOOK_SECRET \
    	--worker <WORKER_NAME> \
-   	--body @<SECRET_FILE>.json
+     --body "$(cat '<SECRET_FILE>.json')"
    ```
 
    </CliVariant>
