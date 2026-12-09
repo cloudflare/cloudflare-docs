@@ -472,10 +472,6 @@ Route: `POST /artifacts/namespaces/:namespace/repos/:name/shallow-fork`
 
 Copies the files of one commit from a source repo into the repo named in the route. The target repo must already exist and be empty. The target gets one new commit with no parent on its default branch. No other history, branches, tags, or objects from the source are copied.
 
-:::note
-Shallow fork is in limited beta. Contact your account team to enable it for your account. Until it is enabled, this route returns `404 Not Found`.
-:::
-
 Request body:
 
 - `source.namespace` <Type text="string" /> <MetaInfo text="required" />
