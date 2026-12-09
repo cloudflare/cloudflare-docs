@@ -56,6 +56,11 @@ installation directly with your package manager:
 
 <PackageManagers type="add" pkg="cf@latest" global managers={["npm", "yarn", "pnpm"]} />
 
+:::note
+Beta releases of `cf` do not include `cf self-update`. If you are updating from
+a beta release, install `cf` 1.0 or later manually with your package manager.
+:::
+
 A project can also add `cf` as a development dependency. Inside that project,
 the global `cf` command runs the version installed in the project, so
 collaborators, coding agents, and continuous integration (CI) use the same
