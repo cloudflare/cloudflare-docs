@@ -1,0 +1,26 @@
+---
+title: Agents SDK v0.35.1 does not route paths with empty segments
+description: routeAgentRequest() in Agents SDK v0.35.1 returns null for a path such as //agents/my-agent/alice. Clients with a stray slash in basePath or prefix, and some MCP servers, need a change.
+products:
+  - agents
+date: 2026-12-09
+---
+
+In Agents SDK v0.35.1, `routeAgentRequest()` returns `null` for a path with an empty segment before the instance name, such as `//agents/my-agent/alice`. Earlier releases dropped the empty segments and routed the request to `alice`. The router now reads the path the same way as a check that parses the URL, such as `url.pathname.startsWith("/agents/")`.
+
+The v0.35.1 clients drop the slashes that would add an empty segment. `useAgent`, `AgentClient`, and `agentFetch()` drop leading slashes from `basePath`, and leading and trailing slashes from `prefix`. `addMcpServer()` drops them from `agentsPrefix`. `basePath: "/"` now connects to the site root.
+
+You only need to make changes in two cases:
+
+- **A client sets `basePath` or `prefix` with a stray slash.** Clients from v0.35.0 and earlier, and PartySocket used directly, send a `basePath` that starts with `/` and points at an agent, or a `prefix` that starts or ends with `/`, as an empty segment. A v0.35.1 server does not route it. Update the client with the server, or remove the slash:
+
+  ```ts
+  // Before
+  useAgent({ agent: "MyAgent", basePath: "/agents/my-agent/alice" });
+  // After
+  useAgent({ agent: "MyAgent", basePath: "agents/my-agent/alice" });
+  ```
+
+- **You added an MCP server with such an `agentsPrefix`, and no `callbackPath`.** The server keeps its old callback URL, which no longer routes. Once it next needs authorizing, remove it with `removeMcpServer()` and add it again.
+
+For more information, refer to [Empty path segments](/agents/runtime/routing/#empty-path-segments).

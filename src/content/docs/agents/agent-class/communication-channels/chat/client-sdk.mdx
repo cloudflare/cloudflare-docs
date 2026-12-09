@@ -129,7 +129,7 @@ useAgent({
 
 	// Connection settings
 	host: "my-worker.workers.dev", // Custom host (defaults to current origin)
-	path: "/custom/path", // Custom path prefix
+	path: "settings", // Path after the instance name
 
 	// Query parameters (sent on connection)
 	query: {
@@ -145,6 +145,24 @@ useAgent({
 ```
 
 </TypeScriptExample>
+
+### Custom URL paths
+
+`prefix` replaces the `agents` segment. Set it to the [`prefix`](/agents/runtime/routing/options/#prefix) your Worker passes to `routeAgentRequest()`. `basePath` replaces the whole path, for a Worker that [picks the object itself](/agents/runtime/routing/custom-routing/#choose-the-object-on-the-server). With `basePath`, `agent` and `name` are not used to build the URL. `agentFetch()` accepts both options too.
+
+<TypeScriptExample>
+
+```ts
+// Connects to /api/v1/chat-agent/room-123
+useAgent({ agent: "ChatAgent", name: "room-123", prefix: "api/v1" });
+
+// Connects to /me
+useAgent({ agent: "UserAgent", basePath: "me" });
+```
+
+</TypeScriptExample>
+
+Write `prefix` and `basePath` without a leading or trailing slash. From `agents` 0.35.1, the clients drop leading slashes from both and trailing slashes from `prefix`, and `basePath: "/"` connects to the site root. Clients from 0.35.0 and earlier send a stray slash as an empty path segment, which a 0.35.1 server does not route. For more information, refer to [Empty path segments](/agents/runtime/routing/#empty-path-segments).
 
 ### Async query parameters
 
@@ -542,7 +560,9 @@ type UseAgentOptions<State> = {
 	// Optional
 	name?: string; // Instance name (default: "default")
 	host?: string; // Custom host
-	path?: string; // Custom path prefix
+	prefix?: string; // Replaces the "agents" segment
+	basePath?: string; // Full path, replaces agent and name in the URL
+	path?: string; // Appended after the instance name or basePath
 
 	// Query parameters
 	query?: Record<string, string> | (() => Promise<Record<string, string>>);
@@ -586,7 +606,9 @@ type AgentClientOptions<State> = {
 
 	// Optional
 	name?: string; // Instance name (default: "default")
-	path?: string; // Custom path prefix
+	prefix?: string; // Replaces the "agents" segment
+	basePath?: string; // Full path, replaces agent and name in the URL
+	path?: string; // Appended after the instance name or basePath
 	query?: Record<string, string>;
 
 	// Callbacks

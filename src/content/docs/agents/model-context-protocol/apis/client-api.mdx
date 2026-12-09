@@ -299,6 +299,10 @@ https://{host}/{agentsPrefix}/{agent-name}/{instance-name}/callback
 
 For example: `https://my-worker.workers.dev/agents/my-agent/default/callback`
 
+:::caution[Upgrading to agents 0.35.1]
+From `agents` 0.35.1, `addMcpServer()` drops slashes at the start and end of `agentsPrefix`, and `routeAgentRequest()` does not route [paths with empty segments](/agents/runtime/routing/#empty-path-segments). A server added earlier with an `agentsPrefix` such as `"/agents"`, and no `callbackPath`, keeps its old callback URL, such as `https://my-worker.workers.dev//agents/my-agent/default/callback`. It keeps working until it next needs authorizing. Its callback then no longer reaches the agent, so remove the server with `removeMcpServer()` and add it again. Calling `addMcpServer()` again or `reconnectMcpServer()` keeps the old URL.
+:::
+
 OAuth tokens are securely stored in SQLite, and persist across agent restarts.
 
 A server waiting for authorization keeps its link, across wakes too, until the user completes it or you call `reconnectMcpServer(id)`. Whether an old link still works is up to the authorization server and the OAuth provider. The default provider accepts a callback for 10 minutes. If the user completes a link that no longer works, the callback reports the error and the server keeps waiting. Call `reconnectMcpServer(id)` to get a fresh link. If a callback already redeemed the link and the agent restarted before it finished, the agent reconnects with the saved tokens instead.
@@ -847,7 +851,7 @@ async addMcpServer(
   - `id` — Optional stable, caller-supplied server ID for connector-style integrations. When provided, it replaces the generated `nanoid(8)` across storage, `listServers()`, `listTools()`, `getAITools()` (so tool keys become readable, for example `tool_github_create_pull_request`), and OAuth state. Refer to [Stable server IDs](#stable-server-ids)
   - `callbackHost` — Host for OAuth callback URL. Only needed for OAuth-authenticated servers. If omitted, automatically derived from the incoming request or WebSocket connection URI — you typically do not need to set this unless you are using a custom domain that differs from the Worker's hostname
   - `callbackPath` — Custom callback URL path that bypasses the default `/agents/{class}/{name}/callback` construction. **Required when `sendIdentityOnConnect` is `false`** to prevent leaking the instance name. When set, the callback URL becomes `{callbackHost}/{callbackPath}`. You must route this path to the agent instance via `getAgentByName`
-  - `agentsPrefix` — URL prefix for OAuth callback path. Default: `"agents"`. Ignored when `callbackPath` is provided
+  - `agentsPrefix` — URL prefix for OAuth callback path. Default: `"agents"`. Ignored when `callbackPath` is provided. From `agents` 0.35.1, slashes at its start and end are dropped. Refer to [OAuth callback](#oauth-callback)
   - `client` — The Agents-supported `McpClientOptions` subset from `@modelcontextprotocol/client`. The default validator supports JSON Schema 2020-12 and legacy draft-07 schemas in Workers
   - `transport` — Transport layer configuration:
     - `headers` — Custom HTTP headers for authentication

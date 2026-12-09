@@ -14,7 +14,7 @@ Pass options to [`routeAgentRequest()`](/agents/runtime/routing/) as the third a
 
 | Option            | Type                                              | Description                                                                                               |
 | ----------------- | ------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| `prefix`          | `string`                                          | URL segments before the binding and name. Defaults to `agents`.                                           |
+| `prefix`          | `string`                                          | URL segments before the binding and name, without a slash at either end. Defaults to `agents`.            |
 | `cors`            | `boolean \| HeadersInit`                          | Adds CORS headers to matched responses and answers matched `OPTIONS` preflight requests.                  |
 | `jurisdiction`    | `DurableObjectJurisdiction`                       | Creates objects in a [jurisdiction](/durable-objects/reference/data-location/), such as `"eu"`.           |
 | `locationHint`    | `DurableObjectLocationHint`                       | Hints where to create objects, such as `"enam"`.                                                          |
@@ -47,7 +47,11 @@ export default {
 
 </TypeScriptExample>
 
-`useAgent` and `AgentClient` build `/agents/...` paths. With another prefix, pass the full path as their `basePath` option, such as `basePath: "api/v1/my-agent/alice"`.
+Write `prefix` without a slash at either end. `routeAgentRequest()` does not match `prefix: "/api/v1"` or `prefix: "api/v1/"`.
+
+`useAgent`, `AgentClient`, and `agentFetch()` build `/agents/...` paths. With another prefix, pass the same `prefix` to them, such as `prefix: "api/v1"`. You can also pass the full path as their `basePath` option, such as `basePath: "api/v1/my-agent/alice"`.
+
+Clients from `agents` 0.35.0 and earlier send a slash at either end of `prefix` as an empty path segment, which a 0.35.1 server does not route. For more information, refer to [Empty path segments](/agents/runtime/routing/#empty-path-segments).
 
 ## CORS
 
