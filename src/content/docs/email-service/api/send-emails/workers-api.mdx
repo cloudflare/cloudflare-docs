@@ -9,7 +9,7 @@ products:
   - workers
 ---
 
-import { WranglerConfig } from "~/components";
+import { TypeScriptExample, WranglerConfig } from "~/components";
 
 The Workers API provides native email sending capabilities directly from your Cloudflare Workers through bindings. If you are not using Workers, you can send emails using the [REST API](/email-service/api/send-emails/rest-api/) instead.
 
@@ -74,7 +74,7 @@ interface Attachment {
 }
 
 interface EmailSendResult {
-	messageId: string; // Unique email ID
+	messageId: string; // Platform-assigned unique email ID
 }
 
 // Errors are thrown as standard Error objects with a `code` property
@@ -84,6 +84,36 @@ interface EmailSendResult {
 :::note[Local development with binary attachments]
 When you use `wrangler dev` without [remote bindings](/workers/local-development/#remote-bindings), the local simulator saves `ArrayBuffer` and `ArrayBufferView` attachments to files without delivering the email. Refer to [Test email sending locally](/email-service/observability/local-development/sending/).
 :::
+
+### Return value and `Message-ID`
+
+`send()` returns `{ messageId }` for both immediate delivery to a receiving mail server and queued delivery. Treat this as a submission response, not a delivery receipt: the binding does not report an outcome for each recipient or tell you whether the message reached an inbox.
+
+A raw MIME send can also return a `messageId` after the receiving server rejects the message.
+
+Email Service generates the outbound `Message-ID`, a [platform-controlled header](/email-service/reference/headers/#platform-controlled-headers):
+
+- **Structured sends (`EmailMessageBuilder`)**: Passing `Message-ID` in `headers` throws `E_VALIDATION_ERROR`.
+- **Raw MIME sends (`EmailMessage`)**: You can omit `Message-ID`. If you supply one, Email Service replaces it on a new send.
+
+Use the returned `messageId` for reply threading: it matches the outbound `Message-ID` header that replies refer to in `In-Reply-To` and `References`.
+
+To track delivery and bounces, check the [Activity log](/email-service/observability/logs/) or subscribe a queue to [Email Sending events](/email-service/reference/event-subscriptions/) for your sending domain. A Worker can consume that queue through a `queue()` handler. A missing log entry or event does not prove that Email Service rejected the submission.
+
+### Recipient limits
+
+The maximum number of recipients per `send()` call depends on the payload format:
+
+| Payload format            | Method argument       | Maximum recipients per `send()` call |
+| ------------------------- | --------------------- | ------------------------------------ |
+| Structured email builder | `EmailMessageBuilder` | 50 combined (`to`, `cc`, `bcc`)       |
+| Raw MIME message          | `EmailMessage`        | 1 envelope recipient (`to: string`)  |
+
+To send the same raw MIME payload to multiple envelope recipients in one request, use the REST API to [send a raw MIME email](/api/resources/email_sending/methods/send_raw/). It takes up to 50 addresses in `recipients` and reports which recipients Cloudflare delivered to, queued for delivery, or could not deliver to because of a permanent bounce. It also reports any recipients Cloudflare dropped because of suppression. Use an API token with **Email Sending: Edit**.
+
+Calls to the email binding do not count toward the [32 Worker invocations per request limit](/workers/runtime-apis/bindings/service-bindings/#limits). Email Service applies its own sending limits.
+
+For account quotas and message size limits, refer to [Limits](/email-service/platform/limits/). For binding-level sender and recipient restrictions, refer to [Send bindings](/email-service/configuration/send-bindings/).
 
 ### Basic usage
 
@@ -195,14 +225,22 @@ export default {
 };
 ```
 
+### Submission errors and delivery retries
+
+`E_CONTENT_TOO_LARGE`, `E_SENDER_DOMAIN_NOT_AVAILABLE`, and `E_RECIPIENT_SUPPRESSED` mean Email Service rejected the submission before delivery. Fix the message or configuration before trying again.
+
+For domains with Email Sending enabled, Cloudflare [retries queued delivery](/email-service/concepts/email-lifecycle/#outbound-flow-email-sending) after temporary failures. A `message.deferred` event means Cloudflare plans to retry. You do not need to call `send()` again for that event.
+
+A timeout or lost response does not tell you whether Email Service processed the send. The binding does not take an idempotency key, so submitting the same message again can send another copy. A structured send can also return `E_DELIVERY_FAILED` after a receiving server has already accepted the message for some recipients.
+
 ## Error codes
 
 Email Service errors have a `code` property. The following error codes may be returned when sending emails:
 
 | Error code                       | Description                                 | Common causes                                                                                                                                                                                                         |
 | -------------------------------- | ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `E_VALIDATION_ERROR`             | Validation error in the payload             | Invalid email address, no `text` or `html` content, malformed message                                                                                                                                                 |
-| `E_FIELD_MISSING`                | Required header is missing                  | A raw [`EmailMessage`](#legacy-emailmessage-api) has no `From` or `Message-ID` header                                                                                                                                 |
+| `E_VALIDATION_ERROR`             | Validation error in the payload             | Invalid email address, no `text` or `html` content, malformed message, or an invalid or [disallowed custom header](/email-service/reference/headers/)                                                                |
+| `E_FIELD_MISSING`                | Required header is missing                  | A raw [`EmailMessage`](#legacy-emailmessage-api) lacks a `From` header                |
 | `E_TOO_MANY_RECIPIENTS`          | Too many recipients in to/cc/bcc arrays     | Combined recipients exceed 50 limit                                                                                                                                                                                   |
 | `E_TOO_MANY_ATTACHMENTS`         | Too many attachments in `attachments` array | `attachments` array exceeds 32 entries                                                                                                                                                                                |
 | `E_SENDER_NOT_VERIFIED`          | Sender address not allowed                  | Sender address not in the binding's `allowed_sender_addresses`                                                                                                                                                        |
@@ -214,17 +252,10 @@ Email Service errors have a `code` property. The following error codes may be re
 | `E_RECIPIENT_SUPPRESSED`         | Suppressed address while dropping is off    | At least one recipient is suppressed and **Drop suppressed recipients** is off, or the sender address is suppressed                                                                                                   |
 | `E_ACCOUNT_SUSPENDED`            | Email Sending is paused for the account     | Account paused because of poor sending reputation                                                                                                                                                                     |
 | `E_CONTENT_TOO_LARGE`            | Email content exceeds size limit            | Total message size exceeds the maximum                                                                                                                                                                                |
-| `E_DELIVERY_FAILED`              | Could not deliver the email                 | SMTP delivery failure, recipient server rejection                                                                                                                                                                     |
+| `E_DELIVERY_FAILED`              | Delivery failed for one or more recipients  | Permanent delivery failure, or Email Service could not queue the message for delivery |
 | `E_RATE_LIMIT_EXCEEDED`          | Rate limit exceeded                         | Sending rate or concurrent send limit reached                                                                                                                                                                         |
 | `E_DAILY_LIMIT_EXCEEDED`         | Daily limit exceeded                        | Daily sending quota reached                                                                                                                                                                                           |
 | `E_INTERNAL_SERVER_ERROR`        | Internal service error                      | Email Service temporarily unavailable                                                                                                                                                                                 |
-| `E_HEADER_NOT_ALLOWED`           | Header not allowed                          | Header is platform-controlled or not on the [allowlist](/email-service/reference/headers/)                                                                                                                            |
-| `E_HEADER_USE_API_FIELD`         | Must use API field                          | Header like `From` must be set via the dedicated API field                                                                                                                                                            |
-| `E_HEADER_VALUE_INVALID`         | Header value invalid                        | Malformed value, empty, or incorrect format                                                                                                                                                                           |
-| `E_HEADER_VALUE_TOO_LONG`        | Header value too long                       | Value exceeds 2,048 byte limit                                                                                                                                                                                        |
-| `E_HEADER_NAME_INVALID`          | Header name invalid                         | Invalid characters or exceeds 100 byte limit                                                                                                                                                                          |
-| `E_HEADERS_TOO_LARGE`            | Headers payload too large                   | Total custom headers exceed 16 KB limit                                                                                                                                                                               |
-| `E_HEADERS_TOO_MANY`             | Too many headers                            | More than 20 allowlisted (non-X) custom headers                                                                                                                                                                       |
 
 If the argument to `send()` does not match the [interface](#interface), `send()` throws a `TypeError` without a `code` property. For example, this happens when the message has no `to`, `cc`, or `bcc` recipient, or when an `EmailAddress` object has no `name`.
 
@@ -232,11 +263,21 @@ If the argument to `send()` does not match the [interface](#interface), `send()`
 
 ## Legacy `EmailMessage` API
 
-The `EmailMessage` API remains supported for backward compatibility. Use it when you already have a raw [RFC 5322](https://datatracker.ietf.org/doc/html/rfc5322) MIME message to send. For new code, prefer the structured [`send()` method](#send-method) above.
+The `EmailMessage` API remains supported for backward compatibility. Use it when you already have a raw [RFC 5322](https://datatracker.ietf.org/doc/html/rfc5322) MIME message to send. For new code that does not require a pre-built raw MIME payload, prefer the structured [`send()` method](#send-method).
+
+`new EmailMessage(from, to, raw)` accepts **one** envelope recipient (`to: string`) per `send()` call. Addresses in the MIME headers do not add envelope recipients. Refer to [Recipient limits](#recipient-limits) to send one raw MIME message to multiple recipients.
+
+Include a `From` header in the raw MIME message. Email Service [generates the `Message-ID` header](#return-value-and-message-id).
+
+<TypeScriptExample filename="src/index.ts">
 
 ```ts
 import { EmailMessage } from "cloudflare:email";
 import { createMimeMessage } from "mimetext";
+
+interface Env {
+	EMAIL: SendEmail;
+}
 
 export default {
 	async fetch(request: Request, env: Env): Promise<Response> {
@@ -255,16 +296,19 @@ export default {
 			msg.asRaw(),
 		);
 
-		await env.EMAIL.send(message);
-		return new Response("Legacy email sent");
+		const result = await env.EMAIL.send(message);
+		return Response.json({ messageId: result.messageId });
 	},
-};
+} satisfies ExportedHandler<Env>;
 ```
+
+</TypeScriptExample>
 
 ---
 
 ## Next steps
 
+- Refer to [Email lifecycle](/email-service/concepts/email-lifecycle/) to understand how Email Service delivers and retries messages
 - Refer to the [REST API](/email-service/api/send-emails/rest-api/) for sending emails without Workers
 - Refer to [SMTP](/email-service/api/send-emails/smtp/) for sending from any SMTP-capable application or mail client
 - Refer to [email sending examples](/email-service/examples/email-sending/) for common patterns
