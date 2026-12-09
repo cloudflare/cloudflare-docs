@@ -12,7 +12,7 @@ import {
 
 describe("CF command metadata", () => {
 	test("uses the pinned CF package version", () => {
-		expect(getCfCommandMetadataVersion()).toBe("1.0.0-rc.8");
+		expect(getCfCommandMetadataVersion()).toBe("1.0.0");
 	});
 
 	test("resolves a command from generated metadata", () => {
