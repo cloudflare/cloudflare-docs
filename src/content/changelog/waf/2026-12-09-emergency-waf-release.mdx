@@ -1,0 +1,113 @@
+---
+title: "WAF Emergency Release - 2026-12-09"
+description: Cloudflare WAF managed and free rulesets 2026-12-09 release
+date: 2026-12-09
+---
+
+import { RuleID } from "~/components";
+
+This release introduces new Microsoft HTTP.sys and Microsoft ASP.NET security advisory mapped rules in the Cloudflare Managed Ruleset and the Cloudflare Free Ruleset. It also renames an existing rule in each ruleset to identify CVE-2026-142748, with no change to its detection or action. Supplementary information around the security advisories covered is available through Zero Wire [iis2bleed: HTTP.sys over-read leaks IIS web.config and, on some sites, leads to code execution](https://radar.cloudflare.com/zero-wire/iis2bleed-http-sys-over-read) and [.NET Framework flaw lets unauthenticated attackers run code through ASP.NET applications](https://radar.cloudflare.com/zero-wire/dotnet-framework-aspnet-iis-rce).
+
+<table style="width: 100%">
+	<thead>
+		<tr>
+			<th>Ruleset</th>
+			<th>Rule ID</th>
+			<th>Legacy Rule ID</th>
+			<th>Description</th>
+			<th>Previous Action</th>
+			<th>New Action</th>
+			<th>Comments</th>
+		</tr>
+	</thead>
+	<tbody>
+		<tr>
+			<td>Cloudflare Free Ruleset</td>
+			<td>
+				<RuleID id="4d45c43b2bd049d4a21300db0b5dd1c7" />
+			</td>
+			<td>N/A</td>
+			<td>Microsoft HTTP.sys - Information Disclosure - CVE:CVE-2026-145705</td>
+			<td>N/A</td>
+			<td>Block</td>
+			<td>This is a new detection.</td>
+		</tr>
+		<tr>
+			<td>Cloudflare Free Ruleset</td>
+			<td>
+				<RuleID id="dbddeffcdb404751a17179941cff6050" />
+			</td>
+			<td>N/A</td>
+			<td>Microsoft HTTP.sys - Information Disclosure - CVE:CVE-2026-145705 - 2</td>
+			<td>N/A</td>
+			<td>Block</td>
+			<td>This is a new detection.</td>
+		</tr>
+		<tr>
+			<td>Cloudflare Free Ruleset</td>
+			<td>
+				<RuleID id="2d0ca79f0602431aa3ab2a67667b7886" />
+			</td>
+			<td>N/A</td>
+			<td>Microsoft ASP.NET - Code Injection - CVE:CVE-2026-142748 - 2</td>
+			<td>N/A</td>
+			<td>Block</td>
+			<td>This is a new detection.</td>
+		</tr>
+		<tr>
+			<td>Cloudflare Free Ruleset</td>
+			<td>
+				<RuleID id="8f89a098d2044554b8453ed79b19a3c6" />
+			</td>
+			<td>N/A</td>
+			<td>Microsoft ASP.NET - Code Injection - CVE:CVE-2026-142748</td>
+			<td>Block</td>
+			<td>N/A</td>
+			<td>Rule metadata description refined. Detection unchanged.</td>
+		</tr>
+		<tr>
+			<td>Cloudflare Managed Ruleset</td>
+			<td>
+				<RuleID id="70c6b30ace234f25b223064e19b07483" />
+			</td>
+			<td>N/A</td>
+			<td>Microsoft HTTP.sys - Information Disclosure - CVE:CVE-2026-145705</td>
+			<td>N/A</td>
+			<td>Block</td>
+			<td>This is a new detection.</td>
+		</tr>
+		<tr>
+			<td>Cloudflare Managed Ruleset</td>
+			<td>
+				<RuleID id="8e43035051944943a3d4ce0c45fe2401" />
+			</td>
+			<td>N/A</td>
+			<td>Microsoft HTTP.sys - Information Disclosure - CVE:CVE-2026-145705 - 2</td>
+			<td>N/A</td>
+			<td>Block</td>
+			<td>This is a new detection.</td>
+		</tr>
+		<tr>
+			<td>Cloudflare Managed Ruleset</td>
+			<td>
+				<RuleID id="83c84d48d4be4547b0ee99022fb9f299" />
+			</td>
+			<td>N/A</td>
+			<td>Microsoft ASP.NET - Code Injection - CVE:CVE-2026-142748 - 2</td>
+			<td>N/A</td>
+			<td>Block</td>
+			<td>This is a new detection.</td>
+		</tr>
+		<tr>
+			<td>Cloudflare Managed Ruleset</td>
+			<td>
+				<RuleID id="3b3c51a2e244426bb8fd21cde82384ae" />
+			</td>
+			<td>N/A</td>
+			<td>Microsoft ASP.NET - Code Injection - CVE:CVE-2026-142748</td>
+			<td>Block</td>
+			<td>N/A</td>
+			<td>Rule metadata description refined. Detection unchanged.</td>
+		</tr>
+	</tbody>
+</table>
