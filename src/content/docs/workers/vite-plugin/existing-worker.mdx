@@ -8,10 +8,6 @@ products:
 
 import { PackageManagers, TypeScriptExample } from "~/components";
 
-:::note[Vite plugin v2 beta]
-This guide uses [Vite plugin v2 beta](/workers/vite-plugin/v2-beta/) and the [cf CLI](/cf/). For the stable plugin, refer to the [React SPA with an API tutorial](/workers/vite-plugin/tutorial/).
-:::
-
 You can serve a Vite single-page application, HTTP API, and WebSocket endpoint through one development server and one deployed Worker. Keep the existing Worker source and point the frontend's Cloudflare configuration at it:
 
 ```text
@@ -26,7 +22,7 @@ project/
 
 From `frontend`, install Vite plugin v2 and `cf`:
 
-<PackageManagers type="add" pkg="@cloudflare/vite-plugin@beta cf" dev />
+<PackageManagers type="add" pkg="@cloudflare/vite-plugin@2 cf" dev managers={["npm", "yarn", "pnpm"]} />
 
 Run both Vite and `cf` from that directory so they use the same configuration and Build Output directory.
 

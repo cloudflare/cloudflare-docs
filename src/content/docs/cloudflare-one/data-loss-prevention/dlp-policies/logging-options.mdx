@@ -51,7 +51,7 @@ You can enable payload logging for any Allow or Block HTTP policy that uses the 
 </TabItem>
 <TabItem label="Cloudflare CLI (cf)">
 
-The Gateway rule create help in `cf` v1.0.0-rc.7 exposes `--rule-settings-payload-log-enabled` for DLP payload logging. The DLP Profile traffic expression and end-to-end policy behavior have not been live-tested; use the dashboard workflow unless you have verified the expression and rule behavior in a safe test environment.
+The Gateway rule create help in `cf` exposes `--rule-settings-payload-log-enabled` for DLP payload logging. The DLP Profile traffic expression and end-to-end policy behavior have not been live-tested; use the dashboard workflow unless you have verified the expression and rule behavior in a safe test environment.
 
 </TabItem>
 </Tabs>
@@ -140,7 +140,7 @@ You can enable AI prompt content logging for any Allow or Block HTTP policy that
 </TabItem>
 <TabItem label="Cloudflare CLI (cf)">
 
-The Gateway rule create help in `cf` v1.0.0-rc.7 does not show a dedicated option for AI prompt content capture. Use the dashboard workflow; do not treat the payload-logging option as an equivalent.
+The Gateway rule create help in `cf` does not show a dedicated option for AI prompt content capture. Use the dashboard workflow; do not treat the payload-logging option as an equivalent.
 
 </TabItem>
 </Tabs>
@@ -202,7 +202,7 @@ To set up the DLP Forensic Copy Logpush job:
 </TabItem>
 <TabItem label="Cloudflare CLI (cf)">
 
-The Gateway rule create help in `cf` v1.0.0-rc.7 exposes `--rule-settings-forensic-copy-enabled` for sending copies to storage. The Logpush destination and end-to-end delivery workflow have not been live-tested, so use the dashboard instructions for setup.
+The Gateway rule create help in `cf` exposes `--rule-settings-forensic-copy-enabled` for sending copies to storage. The Logpush destination and end-to-end delivery workflow have not been live-tested, so use the dashboard instructions for setup.
 
 </TabItem>
 </Tabs>

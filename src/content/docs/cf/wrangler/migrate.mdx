@@ -10,15 +10,13 @@ products:
   - workers
 ---
 
-import { PackageManagers, Render, Steps, WranglerConfig } from "~/components";
+import { PackageManagers, Steps, WranglerConfig } from "~/components";
 
 `cf migrate` converts a Wrangler configuration file to `cloudflare.config.ts`
 and adds `cf` to your project. It handles most of the conversion, then lists
 the items that you finish by hand. This page covers the whole migration:
 preview, run, resolve follow-up items, finish the project, validate, and
 deploy.
-
-<Render file="release-candidate-note" product="cf" />
 
 The examples on this page migrate `orders-api`, a Worker with a D1 database, a
 queue, a cron trigger, a route, and a Durable Object:
@@ -139,7 +137,7 @@ migrating (or migrate first and switch afterwards):
 
 <PackageManagers
 	type="add"
-	pkg="vite @cloudflare/vite-plugin@rc"
+	pkg="vite @cloudflare/vite-plugin@2"
 	dev
 	managers={["npm", "yarn", "pnpm"]}
 />
@@ -156,7 +154,7 @@ export default defineConfig({
 ```
 
 If the project already uses the Cloudflare Vite plugin, install
-`@cloudflare/vite-plugin@rc` in the same way. Version 2.0 reads
+`@cloudflare/vite-plugin@2` in the same way. Version 2.0 reads
 `cloudflare.config.ts` and has no `configPath` option. Remove `configPath` if
 `vite.config.ts` passes it to `cloudflare()`. `cf` supports the latest release
 of the Cloudflare Vite plugin 2.0.
@@ -454,8 +452,6 @@ export default defineConfig({
 
 On earlier versions of the Cloudflare Vite plugin, set `build.sourcemap` to
 `true` to generate source maps.
-
-How `cf migrate` reports source maps can change before 1.0.
 
 ### D1 migrations {/* d1-migrations */}
 

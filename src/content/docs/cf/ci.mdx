@@ -9,9 +9,7 @@ products:
   - cf
 ---
 
-import { PackageManagers, Render, Steps } from "~/components";
-
-<Render file="release-candidate-note" product="cf" />
+import { PackageManagers, Steps } from "~/components";
 
 Run `cf` in continuous integration (CI) to check every pull request and deploy
 your Worker without a person present. In CI, `cf` authenticates with an API

@@ -13,12 +13,6 @@ Its default export can define a Worker, Container applications, and account
 settings. Because the file is a TypeScript module, it can use imports,
 functions, environment variables, and asynchronous values.
 
-:::note[Release candidate]
-Programmatic configuration with `cloudflare.config.ts` is part of the `cf` 1.0
-release candidate. We expect the configuration format to stay the same through
-the stable release.
-:::
-
 `cf` supports the latest versions of the Node.js LTS releases and the latest
 active release of Node.js. Bun is not supported: when `cf` runs on Bun, loading the file fails with
 `cloudflare.config.ts loading is not supported on Bun`. Most `cf` commands load
