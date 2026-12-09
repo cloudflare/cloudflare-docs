@@ -172,8 +172,6 @@ curl -sI -H "Accept-Encoding: br, gzip, zstd, dcb, dcz" \
 
 The second response should include `Content-Encoding: dcz` (or `dcb`), `Vary: Accept-Encoding, Available-Dictionary`, and a `Content-Length` significantly smaller than a non-delta response.
 
-You can also use [canicompress.com](https://canicompress.com/) to confirm your browser supports shared dictionaries and to inspect a working delta-compressed response.
-
 ---
 
 ## Limitations
