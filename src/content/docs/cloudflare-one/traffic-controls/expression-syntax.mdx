@@ -106,6 +106,18 @@ any(domains[*] in $<LIST_UUID>)
 
 To find a list's UUID, go to **Reusable components** > **Lists** in Zero Trust and select the list. The UUID appears in the browser URL. To find it with the [Cloudflare CLI (`cf`)](/cf/get-started/), run [`cf zero-trust gateway lists list`](/cloudflare-one/traffic-controls/cli-commands/#cf-zero-trust-gateway-lists-list) and use the `id` of the list.
 
+## Profile references
+
+Reference a [traffic profile](/cloudflare-one/traffic-controls/traffic-profiles/) with `expand("<PROFILE_ID>")`:
+
+```txt
+expand("<PROFILE_ID>") and net.dst.port == 443
+```
+
+Use the reference in the profile's section: `traffic`, `identity`, or `device_posture`. The referenced profile remains linked to the policy. Updating the profile updates its conditions in every referencing policy.
+
+Profiles contain selector conditions from one section. They do not contain actions, action settings, or schedules, and cannot reference other profiles.
+
 ## Selector names
 
 Use the same selector name across policy types that support the condition. For example, use `ip.src` for Source IP in DNS, HTTP, and network policies, replacing `dns.src_ip`, `http.conn.src_ip`, and `net.src.ip`.

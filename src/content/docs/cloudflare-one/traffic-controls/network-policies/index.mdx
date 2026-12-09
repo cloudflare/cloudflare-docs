@@ -227,6 +227,8 @@ Gateway will only log successful override connections in your [network logs](/cl
 
 Use the [shared selector names](/cloudflare-one/traffic-controls/expression-syntax/#selector-names) when creating or updating expressions. Existing expressions using legacy names remain supported.
 
+Use [traffic profiles](/cloudflare-one/traffic-controls/traffic-profiles/) to reuse conditions from this policy section. A profile must support the policy type and match the section where you reference it.
+
 Gateway matches network traffic against the following selectors, or criteria.
 
 ### Access Infrastructure Target

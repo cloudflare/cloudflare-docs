@@ -164,6 +164,8 @@ The `egress` object uses the same schema as [egress policies](/cloudflare-one/tr
 
 Use the [shared selector names](/cloudflare-one/traffic-controls/expression-syntax/#selector-names) when creating or updating expressions. Existing expressions using legacy names remain supported.
 
+Through the Gateway API, you can reference a compatible [traffic profile](/cloudflare-one/traffic-controls/traffic-profiles/#use-profiles-through-the-api) to reuse conditions in the matching expression section. Check the profile's `compatible_filters` before referencing it.
+
 ### Content Categories
 
 <Render

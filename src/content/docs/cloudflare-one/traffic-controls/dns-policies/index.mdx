@@ -323,6 +323,8 @@ This setup ensures users will be blocked from accessing offensive sites using DN
 
 Use the [shared selector names](/cloudflare-one/traffic-controls/expression-syntax/#selector-names) when creating or updating expressions. Existing expressions using legacy names remain supported.
 
+Use [traffic profiles](/cloudflare-one/traffic-controls/traffic-profiles/) to reuse conditions from this policy section. A profile must support the policy type and match the section where you reference it.
+
 Gateway matches DNS queries against the following selectors, or criteria.
 
 Each selector is evaluated during a specific phase of the DNS resolution process:
