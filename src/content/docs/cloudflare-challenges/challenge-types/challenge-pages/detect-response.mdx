@@ -39,4 +39,4 @@ For cross-origin fetch/XHR requests, the browser only exposes non-CORS-safeliste
 - An appropriate `Access-Control-Allow-Origin` value for your application (must be an explicit origin, not `*`, for credentialed requests)
 - `Access-Control-Allow-Credentials: true` if your requests include credentials or cookies (such as `cf_clearance`)
 
-If a non-simple cross-origin request triggers a CORS preflight (`OPTIONS`) request and that `OPTIONS` request itself is challenged, the browser rejects the request with a CORS error before client-side code can read `cf-mitigated`. Do not modify challenge-critical headers such as `Content-Security-Policy` or `Referer-Policy` on challenge pages, since this causes challenges to fail. For details, refer to [Custom CSP and error pages](/cloudflare-challenges/challenge-types/challenge-pages/additional-configuration/#custom-content-security-policy-csp-and-error-pages).
+If a non-simple cross-origin request triggers a CORS preflight (`OPTIONS`) request and that `OPTIONS` request itself is challenged, the browser rejects the request with a CORS error before client-side code can read `cf-mitigated`.
