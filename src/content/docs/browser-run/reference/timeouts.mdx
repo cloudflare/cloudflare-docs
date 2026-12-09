@@ -14,14 +14,14 @@ Browser Run uses several independent timers to manage how long different parts o
 
 Each timer controls a specific part of the rendering lifecycle — from page load, to selector load, to action.
 
-| Timer                   | Scope                                                                                                                 | Default            | Max   |
-| ----------------------- | --------------------------------------------------------------------------------------------------------------------- | ------------------ | ----- |
-| `goToOptions.timeout`   | Time to wait for the page to load before timeout.                                                                     | 30 s               | 60 s  |
-| `goToOptions.waitUntil` | Determines when page load is considered complete. Refer to [`waitUntil` options](#waituntil-options) for details.     | `domcontentloaded` | —     |
-| `waitForSelector`       | Time to wait for a specific element (any CSS selector) to appear on the page.                                         | null               | 60 s  |
-| `waitForTimeout`        | Additional amount of time to wait after the page has loaded to proceed with actions. Must be less than `actionTimeout`. | null               | 60 s  |
-| `actionTimeout`         | Time to wait for the action itself (for example: a screenshot, PDF, or scrape) to complete after the page has loaded. | null               | 5 min |
-| `PDFOptions.timeout`    | Same as `actionTimeout`, but only applies to the [/pdf endpoint](/browser-run/quick-actions/pdf-endpoint/).           | 30 s               | 5 min |
+| Timer                   | Scope                                                                                                                   | Default            | Max   |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------- | ------------------ | ----- |
+| `goToOptions.timeout`   | Time to wait for the page to load before timeout.                                                                       | 30 s               | 60 s  |
+| `goToOptions.waitUntil` | Determines when page load is considered complete. Refer to [`waitUntil` options](#waituntil-options) for details.       | `domcontentloaded` | —     |
+| `waitForSelector`       | Time to wait for a specific element (any CSS selector) to appear on the page.                                           | null               | 2 min |
+| `waitForTimeout`        | Additional amount of time to wait after the page has loaded to proceed with actions. Must be less than `actionTimeout`. | null               | 2 min |
+| `actionTimeout`         | Time to wait for the action itself (for example: a screenshot, PDF, or scrape) to complete after the page has loaded.   | 60 s               | 2 min |
+| `PDFOptions.timeout`    | Same as `actionTimeout`, but only applies to the [/pdf endpoint](/browser-run/quick-actions/pdf-endpoint/).             | 30 s               | 2 min |
 
 ### `waitUntil` options
 
