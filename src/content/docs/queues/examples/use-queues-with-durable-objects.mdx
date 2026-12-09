@@ -35,6 +35,7 @@ export default defineConfig({
 	worker: {
 		name: "my-worker",
 		entrypoint,
+		compatibilityDate: "$today",
 		env: {
 			YOUR_QUEUE: bindings.queue({
 				name: "my-queue",

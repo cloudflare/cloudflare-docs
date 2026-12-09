@@ -102,6 +102,7 @@ export default defineConfig({
 	worker: {
 		name: "producer-worker",
 		entrypoint,
+		compatibilityDate: "$today",
 		env: {
 			MY_QUEUE: bindings.queue({
 				name: "MY-QUEUE-NAME",
@@ -257,6 +258,7 @@ export default defineConfig({
 	worker: {
 		name: "producer-worker",
 		entrypoint,
+		compatibilityDate: "$today",
 		observability: {
 			enabled: true,
 		},

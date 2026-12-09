@@ -57,6 +57,7 @@ export default defineConfig({
 	worker: {
 		name: "my-worker",
 		entrypoint,
+		compatibilityDate: "$today",
 		limits: {
 			cpuMs: 300000, // 300,000 milliseconds = 5 minutes
 		},

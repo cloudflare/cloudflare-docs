@@ -95,6 +95,7 @@ export default defineConfig({
 	worker: {
 		name: "resend-rate-limit-queue",
 		entrypoint,
+		compatibilityDate: "$today",
 		env: {
 			EMAIL_QUEUE: bindings.queue({
 				name: "rate-limit-queue",
@@ -216,7 +217,7 @@ interface Env {
 </CliVariant>
 <CliVariant cli="cf">
 
-Run `cf workers types` to generate `.cloudflare/types/index.d.ts` from `cloudflare.config.ts` (or let `cf dev` generate it automatically). To type queue messages as `Message`, pass the type parameter to `bindings.queue<Message>({ name: "rate-limit-queue" })` in `cloudflare.config.ts`:
+Run `cf workers types` to generate `.cloudflare/types/index.d.ts` from `cloudflare.config.ts` (or let `cf dev` generate it automatically). To type queue messages as `Message`, define `type Message = { email: string };` in `cloudflare.config.ts` (or export and import it from `./src/index.ts`) and pass it to `bindings.queue<Message>({ name: "rate-limit-queue" })`:
 
 ```sh
 cf workers types

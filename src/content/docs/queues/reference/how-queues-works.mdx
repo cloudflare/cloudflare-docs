@@ -180,6 +180,7 @@ export default defineConfig({
 	worker: {
 		name: "my-worker",
 		entrypoint,
+		compatibilityDate: "$today",
 		triggers: [
 			triggers.queue({
 				name: "<your-queue-name>",

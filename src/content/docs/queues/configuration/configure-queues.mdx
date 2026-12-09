@@ -111,6 +111,7 @@ export default defineConfig({
 	worker: {
 		name: "my-worker",
 		entrypoint,
+		compatibilityDate: "$today",
 		env: {
 			MY_QUEUE: bindings.queue({
 				name: "my-queue",
@@ -189,6 +190,7 @@ export default defineConfig({
 	worker: {
 		name: "my-worker",
 		entrypoint,
+		compatibilityDate: "$today",
 		triggers: [
 			triggers.queue({
 				name: "my-queue",

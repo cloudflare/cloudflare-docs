@@ -132,6 +132,7 @@ export default defineConfig({
 	worker: {
 		name: "web-crawler",
 		entrypoint,
+		compatibilityDate: "$today",
 		env: {
 			CRAWLER_SCREENSHOTS_KV: bindings.kv({
 				id: "<GENERATED_NAMESPACE_ID>",
@@ -183,6 +184,7 @@ export default defineConfig({
 	worker: {
 		name: "web-crawler",
 		entrypoint,
+		compatibilityDate: "$today",
 		env: {
 			CRAWLER_BROWSER: bindings.browser(),
 		},
@@ -225,6 +227,7 @@ export default defineConfig({
 	worker: {
 		name: "web-crawler",
 		entrypoint,
+		compatibilityDate: "$today",
 		env: {
 			CRAWLER_QUEUE: bindings.queue({
 				name: "queues-web-crawler",
