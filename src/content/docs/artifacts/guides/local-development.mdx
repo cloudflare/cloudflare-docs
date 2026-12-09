@@ -111,15 +111,15 @@ The dev server prints each namespace's Git remote prefix at startup. The port is
 Local namespaces publish [Artifacts events](/artifacts/guides/event-subscriptions/) as you work, so you can build and test event-driven Workflows before you deploy. For example:
 
 - Set up a repo when it is created, imported, or forked
+- Run a build, test, or review Workflow when code is pushed, cloned, or fetched
 - Clean up related data when a repo is deleted
 - Audit when repo tokens are created or revoked
 
 Locally, Artifacts publishes these events:
 
 - **Repo lifecycle** — `cf.artifacts.repo.created`, `cf.artifacts.repo.imported`, `cf.artifacts.repo.forked`, and `cf.artifacts.repo.deleted`.
+- **Git operations** — `cf.artifacts.repo.pushed`, `cf.artifacts.repo.cloned`, and `cf.artifacts.repo.fetched`.
 - **Repo tokens** — `cf.artifacts.repo.token.created` and `cf.artifacts.repo.token.revoked`. Creating, importing, or forking a repo also publishes `cf.artifacts.repo.token.created` for the repo's initial token.
-
-Push, clone, and fetch events are not published locally yet. A Workflow that [builds and deploys on push](/artifacts/guides/build-and-deploy-on-push/) does not start in local development.
 
 Cloudflare Vite plugin 1.x does not start Workflows from local events yet.
 
