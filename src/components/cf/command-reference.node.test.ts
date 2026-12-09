@@ -12,7 +12,7 @@ import {
 
 describe("CF command metadata", () => {
 	test("uses the pinned CF package version", () => {
-		expect(getCfCommandMetadataVersion()).toBe("1.0.0-rc.7");
+		expect(getCfCommandMetadataVersion()).toBe("1.0.0");
 	});
 
 	test("resolves a command from generated metadata", () => {
@@ -63,6 +63,7 @@ describe("CF command metadata", () => {
 			"hyperdrive get",
 			"hyperdrive integration planetscale signature",
 			"hyperdrive list",
+			"hyperdrive mtls bind",
 			"hyperdrive replace",
 			"hyperdrive restart",
 		]);
