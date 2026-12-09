@@ -36,6 +36,7 @@ Values outside these ranges now return a `400`.
 **Other fixes**
 
 - [/crawl](/browser-run/quick-actions/crawl-endpoint/) jobs are more reliable on sites with large sitemaps or a `crawl-delay` rule in `robots.txt`.
+- Quick Actions with a very large `data:` URL as the `url` no longer fail.
 - [Session recordings](/browser-run/features/session-recording/) that are very large no longer fail to load.
 - [CDP](/browser-run/cdp/) `/json/*` requests now return `410` instead of a `5xx` error when the browser session closes during the request.
 
