@@ -36,7 +36,7 @@ Watermark configurations are reusable. You create them once and then reference t
     - **Name your watermark**: Enter a descriptive name, for example `Finance apps`.
     - **Watermark text**: Enter up to 150 characters. You can combine static text with [template variables](#template-variables), for example `Confidential. Viewed by {{user.email}} at {{timestamp}}`.
 4. Under **Design**:
-    - (Optional) Select **Upload company logo** and upload a PNG image. The image must be 200 KB or smaller and no larger than 700 x 700 pixels.
+    - (Optional) Select **Upload company logo** and upload a PNG image. The image must be 200 KB or smaller, with a width and height between 100 and 700 pixels.
     - **Opacity**: Enter a value between 1% and 100%.
     - **Rotation**: Enter an angle between 0 and 45 degrees.
 5. In the **Preview** panel, check the watermark in both **Light mode** and **Dark mode**. Make sure it is legible without making the page hard to use.
@@ -53,7 +53,7 @@ Template variables are replaced with real values when Browser Isolation renders 
 | ---------------- | ----------------------------------------------------------- |
 | `{{user.email}}` | Email of the authenticated user                             |
 | `{{user.id}}`    | ID of the authenticated user                                |
-| `{{timestamp}}`  | Time the page was loaded                                    |
+| `{{timestamp}}`  | Time the watermark was first shown on the page, in UTC      |
 | `{{rule.id}}`    | ID of the Gateway isolation policy that matched the request |
 | `{{account.id}}` | Cloudflare account ID                                       |
 
@@ -82,19 +82,17 @@ For more information on isolation policy settings, refer to [Isolation policies]
 3. Update the configuration and save your changes.
 </Steps>
 
-New isolated sessions use the updated watermark right away. Sessions that are already open check for changes periodically, so an edit can take several minutes to appear.
+New isolated sessions use the updated watermark right away. Sessions that are already open check for changes every 60 seconds.
 
 ## Delete a watermark
+
+You cannot delete a watermark that an isolation policy references, even if the policy is turned off. Before you delete a watermark, remove it from every policy that uses it.
 
 <Steps>
 1. In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Zero Trust** > **Reusable components** > **Watermarks**.
 2. Find the watermark you want to remove, then select **Delete**.
 3. Confirm the deletion.
 </Steps>
-
-:::caution
-Remove the watermark from every isolation policy that references it before you delete it. The dashboard does not prevent you from deleting a watermark that is in use. Pages that match a policy referencing a deleted watermark are blocked instead of loading without a watermark.
-:::
 
 ## Printing
 
