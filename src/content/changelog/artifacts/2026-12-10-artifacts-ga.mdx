@@ -1,0 +1,25 @@
+---
+title: Artifacts is now generally available and on the Workers Free tier
+description: Cloudflare Artifacts is now generally available to all Cloudflare customers, including on the Workers Free plan, with full local event support and shallow fork.
+products:
+  - artifacts
+  - workers
+date: 2026-12-10
+---
+
+[Cloudflare Artifacts](/artifacts/), Cloudflare's versioned storage that speaks Git, is now generally available (GA) to all Cloudflare customers — including those on the Workers Free plan.
+
+## Included on Workers Free
+
+| Unit | Workers Free | Workers Paid |
+| --- | --- | --- |
+| Operations (1,000 operations) | 1,000 per day | First 10,000 per month + $0.15 per additional 1,000 operations |
+| Storage | 100 MB total (up to 32 MB per repo) | First 1 GB per month + $0.50 per additional GB-mo |
+| Repositories (coming soon) | Up to 1,000 repositories | First 100,000 per month + $0.01 per additional repository |
+
+## Recent additions
+
+- **Local development with full event support** — Develop and test [Artifacts locally](/artifacts/guides/local-development/) with Wrangler, `cf`, the Cloudflare Vite plugin, or Workers Vitest. Local repos now emit the full set of [Artifacts events](/artifacts/guides/event-subscriptions/), including push, clone, and fetch events, so you can test event-driven Workflows before deploying.
+- **Shallow fork** — Use the [shallow fork API](/artifacts/api/rest-api/#shallow-fork-a-repo) to copy a single commit's files into an empty target repository without bringing along earlier commit history, branches, or tags.
+
+To learn more, read the [announcement blog post](https://blog.cloudflare.com/scaling-artifacts-to-40-million-repos/), review [Artifacts pricing](/artifacts/platform/pricing/), or get started with the [Artifacts documentation](/artifacts/).
