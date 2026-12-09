@@ -42,10 +42,14 @@ Read `choosing-components.md`. It starts with a reverse-lookup table (the data y
 Mandatory mappings (do not use bare fences for these):
 
 - Workers JS/TS → `TypeScriptExample` (type-only snippets → plain `ts` fence)
-- Wrangler config → `WranglerConfig` (TOML or JSON input, `$today` for `compatibility_date`)
-- Package install/exec → `PackageManagers` (for `cf` installs, pass `managers={["npm", "yarn", "pnpm"]}` because `cf` does not support Bun)
+- Wrangler config → `WranglerConfig` (TOML or JSON input, `$today` for `compatibility_date`), with a `cfConfig` `cloudflare.config.ts` equivalent
+- Package install/exec → `PackageManagers` (add `cfCommand` for Wrangler exec commands; for `cf` installs, pass `managers={["npm", "yarn", "pnpm"]}` because `cf` does not support Bun)
 - Multi-step procedure → `Steps`
 - Dashboard navigation step → `DashButton`
+
+### Cover the Cloudflare CLI first
+
+Do not add Wrangler-only content. Any new or changed Wrangler command, configuration block, or workflow needs a verified Cloudflare CLI (`cf`) and `cloudflare.config.ts` equivalent in the same change, and `cf` is the most prominent path. Read `cli-coverage.md` for the rule, the components to use, how to verify `cf` commands, and the few cases that stay on Wrangler.
 
 Remember to add reusable components to the `~/components` barrel export (`src/components.ts`) and import them from `~/components`, after the frontmatter block. Page-specific wrapper components or one-off components may use deep paths instead of adding to the barrel. Remove unused imports.
 
