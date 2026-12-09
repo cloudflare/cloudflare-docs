@@ -88,7 +88,15 @@ Start with an existing publication that advertises simulcast encodings. Obtain i
 
 To change an existing subscription, update `preferredRid` through `PUT /apps/{appId}/sessions/{sessionId}/tracks/update` on your backend. The URL identifies the receiving session. Use that subscription's receiving `mid` in the request and select a RID advertised by the publisher.
 
-Check the track result before advancing application state. Refer to the [OpenAPI schema](/realtime/static/realtime-api-2024-05-21.yaml) for the complete update body.
+This request selects encoding `h` for the receiving transceiver with `mid` `7`.
+
+```json
+{
+	"tracks": [{ "mid": "7", "simulcast": { "preferredRid": "h" } }]
+}
+```
+
+Check the result for that `mid` before advancing application state. To receive a different publication, [subscribe to it](/realtime/sfu/get-started/connection-patterns/#receive-a-published-track) with `tracks/new`.
 
 ## Quality control
 

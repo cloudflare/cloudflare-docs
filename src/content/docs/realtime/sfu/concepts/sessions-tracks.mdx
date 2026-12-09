@@ -24,7 +24,7 @@ A participant does not have to correspond to exactly one session. The [video-roo
 
 ### Session setup
 
-Calling `POST /sessions/new` with no request body returns a `sessionId`, but does not establish the WebRTC connection. Follow a [connection recipe](/realtime/sfu/get-started/connection-patterns/) to complete the offer/answer exchange, then wait for the endpoint's connection state to become `connected`.
+Send `POST /sessions/new` with no request body. Omit the JSON payload entirely. The response supplies a `sessionId` for connection setup. Follow a [connection recipe](/realtime/sfu/get-started/connection-patterns/) to complete the offer/answer exchange, then wait for the endpoint's connection state to become `connected`.
 
 Create each session when the endpoint is ready to negotiate. If setup fails or the PeerConnection closes, create a new session and repeat connection setup.
 
