@@ -20,8 +20,8 @@ The local Artifacts simulator lets you develop against a Git-compatible reposito
 ## Requirements
 
 - Git 2.32 or later on the `PATH` of the process that starts your dev server or tests.
-- Wrangler 4.163.0 or later, Cloudflare Vite plugin 2.0.0-rc.0 or later, or `@cloudflare/vitest-plugin` 1.8.3 or later.
-- To declare events in `cloudflare.config.ts`, `cf` 1.0.0-rc.0 or later.
+- Wrangler 4.163.0 or later, Cloudflare Vite plugin 2.0 or later, or `@cloudflare/vitest-plugin` 1.8.3 or later.
+- To declare events in `cloudflare.config.ts`, `cf` 1.0 or later.
 
 ## Choose a binding mode
 
@@ -129,7 +129,7 @@ Use the same `triggers.events` configuration that you deploy. Each target must b
 
 `wrangler dev` and Workers Vitest read `triggers.events` from your Wrangler config file. In `cloudflare.config.ts`, which the Vite plugin 2.x, Workers Vitest, and `cf` read, declare events on the Workflow export instead. The Workflow that declares an event receives it, so there is no `targets` list. The filter uses `repoName` instead of `repo_name`.
 
-`exports.workflow({ events })` requires `cf` 1.0.0-rc.0 or later. With earlier versions, TypeScript reports that `events` does not exist in `WorkflowExportOptions`. To use the `cloudflare.config.ts` example, install `cf` as a development dependency:
+To use `exports.workflow({ events })` in `cloudflare.config.ts`, install `cf` as a development dependency:
 
 <PackageManagers type="add" pkg="cf" dev managers={["npm", "yarn", "pnpm"]} />
 
