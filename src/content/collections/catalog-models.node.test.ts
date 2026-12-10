@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import http from "node:http";
@@ -121,12 +121,8 @@ describe("parseCatalogModels", () => {
 });
 
 describe("catalog loaders (tarball + manifest)", () => {
-	const cacheDir = path.join(
-		getDotTmpPath(),
-		"middlecache",
-		"v1",
-		"ai-model-catalog",
-	);
+	const cacheSubdir = `test-catalog-models-${randomUUID()}`;
+	const cacheDir = path.join(getDotTmpPath(), cacheSubdir);
 	let server: http.Server | undefined;
 
 	afterEach(async () => {
@@ -210,8 +206,8 @@ describe("catalog loaders (tarball + manifest)", () => {
 
 		const modelsCtx = createFakeContext();
 		const providersCtx = createFakeContext();
-		const modelsLoader = createCatalogModelsLoader({ url });
-		const providersLoader = createCatalogProvidersLoader({ url });
+		const modelsLoader = createCatalogModelsLoader({ url, cacheSubdir });
+		const providersLoader = createCatalogProvidersLoader({ url, cacheSubdir });
 
 		// First load: downloads manifest + models.tar.gz + providers.json
 		await modelsLoader.load(modelsCtx.context);

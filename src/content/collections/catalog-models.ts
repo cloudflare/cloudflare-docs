@@ -106,8 +106,11 @@ export function parseCatalogModels(
 	return lookup;
 }
 
-async function loadManifest(baseUrl: string): Promise<CatalogManifest> {
-	const dotTmpPath = `middlecache/${MANIFEST_PATH}`;
+async function loadManifest(
+	baseUrl: string,
+	cacheSubdir: string,
+): Promise<CatalogManifest> {
+	const dotTmpPath = `${cacheSubdir}/manifest.json`;
 	await downloadToDotTempIfNotPresent(`${baseUrl}${MANIFEST_PATH}`, dotTmpPath);
 	const manifestPath = join(getDotTmpPath(), ...dotTmpPath.split("/"));
 	const manifest = JSON.parse(
@@ -126,14 +129,17 @@ async function loadManifest(baseUrl: string): Promise<CatalogManifest> {
 	return manifest;
 }
 
+const DEFAULT_CACHE_SUBDIR = "middlecache/v1/ai-model-catalog";
+
 export function createCatalogModelsLoader(
-	options: { url?: string } = {},
+	options: { url?: string; cacheSubdir?: string } = {},
 ): Loader {
 	return {
 		name: "catalog-models-loader",
 		load: async (context: LoaderContext): Promise<void> => {
 			const baseUrl = getMiddlecacheBaseUrl(options.url);
-			const manifest = await loadManifest(baseUrl);
+			const cacheSubdir = options.cacheSubdir ?? DEFAULT_CACHE_SUBDIR;
+			const manifest = await loadManifest(baseUrl, cacheSubdir);
 
 			// Fast path: if models_sha256 matches the cached store, skip downloading
 			// models.tar.gz and re-validating every model. Still prune any cached
@@ -155,7 +161,7 @@ export function createCatalogModelsLoader(
 				return;
 			}
 
-			const archiveDotTmpPath = `middlecache/${MODELS_ARCHIVE_PATH}`;
+			const archiveDotTmpPath = `${cacheSubdir}/models.tar.gz`;
 			await downloadToDotTempIfNotPresent(
 				`${baseUrl}${MODELS_ARCHIVE_PATH}`,
 				archiveDotTmpPath,
@@ -173,9 +179,7 @@ export function createCatalogModelsLoader(
 			);
 			const extractDir = join(
 				getDotTmpPath(),
-				"middlecache",
-				"v1",
-				"ai-model-catalog",
+				...cacheSubdir.split("/"),
 				"extracted",
 			);
 			await extractTarGz(archivePath, extractDir);
@@ -216,13 +220,14 @@ export function createCatalogModelsLoader(
 }
 
 export function createCatalogProvidersLoader(
-	options: { url?: string } = {},
+	options: { url?: string; cacheSubdir?: string } = {},
 ): Loader {
 	return {
 		name: "catalog-providers-loader",
 		load: async (context: LoaderContext): Promise<void> => {
 			const baseUrl = getMiddlecacheBaseUrl(options.url);
-			const manifest = await loadManifest(baseUrl);
+			const cacheSubdir = options.cacheSubdir ?? DEFAULT_CACHE_SUBDIR;
+			const manifest = await loadManifest(baseUrl, cacheSubdir);
 
 			if (
 				context.meta.get("providers_sha256") === manifest.providers_sha256 &&
@@ -234,7 +239,7 @@ export function createCatalogProvidersLoader(
 				return;
 			}
 
-			const providersDotTmpPath = `middlecache/${PROVIDERS_PATH}`;
+			const providersDotTmpPath = `${cacheSubdir}/providers.json`;
 			await downloadToDotTempIfNotPresent(
 				`${baseUrl}${PROVIDERS_PATH}`,
 				providersDotTmpPath,
