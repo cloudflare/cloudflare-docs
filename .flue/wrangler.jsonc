@@ -67,6 +67,11 @@
 			"binding": "EFFORT_LABEL",
 			"class_name": "EffortLabelWorkflow",
 		},
+		{
+			"name": "cloudflare-docs-flue-external-link-check",
+			"binding": "EXTERNAL_LINK_CHECK",
+			"class_name": "ExternalLinkCheckWorkflow",
+		},
 	],
 	"migrations": [
 		{
@@ -229,7 +234,7 @@
 		},
 	],
 	"triggers": {
-		"crons": ["0 5 * * *"],
+		"crons": ["0 5 * * *", "0 6 * * 0"],
 	},
 	"observability": {
 		"enabled": true,

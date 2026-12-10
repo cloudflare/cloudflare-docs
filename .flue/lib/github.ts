@@ -161,6 +161,66 @@ export async function closeIssue(
 	}
 }
 
+export async function createIssue(
+	token: string,
+	params: { title: string; body: string; labels?: string[] },
+): Promise<{ number: number; html_url: string }> {
+	const res = await fetch(`https://api.github.com/repos/${REPO}/issues`, {
+		method: "POST",
+		headers: apiHeaders(token),
+		body: JSON.stringify({
+			title: params.title,
+			body: params.body,
+			...(params.labels && params.labels.length > 0
+				? { labels: params.labels }
+				: {}),
+		}),
+	});
+	if (!res.ok) {
+		throw new Error(
+			`Failed to create issue (HTTP ${res.status}): ${await res.text()}`,
+		);
+	}
+	return (await res.json()) as { number: number; html_url: string };
+}
+
+export async function updateIssue(
+	token: string,
+	issueNumber: number,
+	patch: {
+		title?: string;
+		body?: string;
+		state?: "open" | "closed";
+		state_reason?: "completed" | "not_planned" | "reopened";
+	},
+): Promise<void> {
+	const res = await fetch(
+		`https://api.github.com/repos/${REPO}/issues/${issueNumber}`,
+		{
+			method: "PATCH",
+			headers: apiHeaders(token),
+			body: JSON.stringify(patch),
+		},
+	);
+	if (!res.ok) {
+		throw new Error(
+			`Failed to update issue ${issueNumber} (HTTP ${res.status}): ${await res.text()}`,
+		);
+	}
+}
+
+export async function listOpenIssuesByLabel(
+	token: string,
+	label: string,
+): Promise<GitHubIssue[]> {
+	const items = await fetchAllPages<GitHubIssue & { pull_request?: unknown }>(
+		token,
+		`https://api.github.com/repos/${REPO}/issues?state=open&labels=${encodeURIComponent(label)}&per_page=100`,
+		`list open issues with label "${label}"`,
+	);
+	return items.filter((item) => item.pull_request == null);
+}
+
 /**
  * Create a comment on an issue/PR and return the created comment's id.
  * Unlike `postComment` (which returns void), this is used when the caller needs

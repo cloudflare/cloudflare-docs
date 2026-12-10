@@ -61,6 +61,7 @@ const LOCAL_DEV_SETTINGS = [
 	"DOCS_FLUE_RECOMMENDATIONS_MODE",
 	"DOCS_FLUE_REVIEW_DEBOUNCE_SECONDS",
 	"DOCS_FLUE_EFFORT_LABEL_MODE",
+	"DOCS_FLUE_EXTERNAL_LINK_CHECK_MODE",
 ] as const;
 
 function localDevSettings(mode: string): Record<string, string> {

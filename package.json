@@ -46,6 +46,8 @@
 		"flue:replay:size-label": "tsx .flue/bin/replay-size-label.ts",
 		"flue:replay:effort-label": "tsx .flue/bin/replay-effort-label.ts",
 		"flue:replay:comment-spam": "tsx .flue/bin/replay-comment-spam.ts",
+		"flue:replay:external-link-check": "tsx .flue/bin/replay-external-link-check.ts",
+		"generate:external-links-manifest": "tsx bin/generate-external-links-manifest.ts",
 		"lint": "eslint",
 		"lint:nimbus": "nimbus-docs lint",
 		"generate:config-reference": "node bin/generate-cf-config-reference.mjs",

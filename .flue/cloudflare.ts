@@ -50,6 +50,7 @@ import {
 import { runDraftStaleSweep } from "./lib/draft-stale";
 import { runChangelogDateSweep } from "./lib/changelog-date-check";
 import { getInstallationToken } from "./lib/github";
+import type { ExternalLinkCheckParams } from "./orchestrators/external-link-check-workflow";
 
 const STEP = {
 	retries: { limit: 2, delay: "5 seconds", backoff: "exponential" },
@@ -239,9 +240,27 @@ export { RebaseWorkflow } from "./orchestrators/rebase-workflow";
 export { IngestWorkflow } from "./orchestrators/ingest-workflow";
 export { EffortLabelWorkflow } from "./orchestrators/effort-label-workflow";
 export { CommentSpamWorkflow } from "./orchestrators/comment-spam-workflow";
+export {
+	ExternalLinkCheckWorkflow,
+	type ExternalLinkCheckParams,
+} from "./orchestrators/external-link-check-workflow";
+
+const WEEKLY_EXTERNAL_LINK_CHECK_CRON = "0 6 * * 0";
+
+type ScheduledEnv = RecommendationEnv & {
+	EXTERNAL_LINK_CHECK: Workflow<ExternalLinkCheckParams>;
+};
 
 export default {
-	async scheduled(_controller: ScheduledController, env: RecommendationEnv) {
+	async scheduled(controller: ScheduledController, env: ScheduledEnv) {
+		if (controller.cron === WEEKLY_EXTERNAL_LINK_CHECK_CRON) {
+			const id = `external-link-check-${new Date(controller.scheduledTime).toISOString().replace(/[:.]/g, "-")}`;
+			await env.EXTERNAL_LINK_CHECK.create({
+				id,
+				params: { replay: false, skipRecheck: false },
+			});
+			return;
+		}
 		const token = await getInstallationToken(env as Record<string, string>);
 		await runChangelogDateSweep(token);
 		await runDraftStaleSweep(token, env.DOCS_FLUE_BUCKET);

@@ -9,6 +9,16 @@ extend-exclude = [
 ]
 
 [default]
+# Spell-check prose only: not filenames, fenced code, or inline code.
+check-filename = false
+extend-ignore-re = [
+	# Fenced code blocks (longest fence first so nested ``` inside ```` is covered).
+	'(?s)````.*?````',
+	'(?s)```.*?```',
+	'(?s)~~~.*?~~~',
+	# Inline code spans.
+	'`[^`\n]+`',
+]
 extend-ignore-identifiers-re = [
 	# Base64 / JWT example tokens and hex hashes get tokenized into short
 	# nonsense "words" (e.g. a JWT split into `Iy`, `OT`, `ba`). Skip long

@@ -145,6 +145,18 @@ Labels are added and removed one at a time, never replaced wholesale, so product
 
 Real webhooks ignore the mode and always act.
 
+## External Link Check
+
+`ExternalLinkCheckWorkflow` (`EXTERNAL_LINK_CHECK`) runs weekly on Sunday at 06:00 UTC (`0 6 * * 0`) to verify external links across `src/content/docs/` and `src/content/partials/`.
+
+- `publish-production.yml` runs `pnpm run generate:external-links-manifest` and uploads `external-link-check/manifest.json` to `DOCS_FLUE_BUCKET`.
+- The workflow checks unique URLs in batches of 75 (`HEAD` with `GET` fallback on `400`/`403`/`405`/`501`). It flags `404`, `410`, and DNS/connection errors as broken, and ignores `403`, `429`, `5xx`, and timeouts.
+- Scheduled runs sleep 24 hours and re-check only pass-1 failures before touching GitHub.
+- Confirmed broken links are rendered into one rolling GitHub issue (`external-link-check` label, marker `<!-- cloudflare-docs-flue-external-link-check -->`), tracked in `external-link-check/state.json`. A >20% failure ratio (when >= 20 URLs were checked) trips a circuit breaker and aborts without touching GitHub.
+- Scheduled runs write to GitHub only when `DOCS_FLUE_EXTERNAL_LINK_CHECK_MODE=issue`; otherwise they log and store artifacts in R2 under `external-link-check/runs/<run-id>/`.
+
+`pnpm run flue:replay:external-link-check [--product <slug,...>] [--url <url,...>] [--manifest <path>] [--recheck]` replays against the local dev server (`pnpm run flue:dev`). Replays skip the 24-hour sleep by default and follow `DOCS_FLUE_REVIEW_MODE`: `log` is a dry run (writes rendered markdown to `.flue/replay-results/`), `comment` writes to GitHub.
+
 ## Issue Effort Labels
 
 `EffortLabelWorkflow` (`EFFORT_LABEL`) gives each open issue one `effort:*` label: how much docs-team work is left to close it. It runs on issue `opened`, `reopened`, and title or body `edited` events from non-bot senders, alongside spam routing.
