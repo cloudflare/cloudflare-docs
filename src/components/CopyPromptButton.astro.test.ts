@@ -13,6 +13,9 @@ test("preserves the default Cloudflare agent setup prompt", async () => {
 	expect(button?.getAttribute("data-prompt")).toBe(AGENT_SETUP_PROMPT);
 	expect(button?.textContent).toContain("Copy prompt");
 	expect(button?.textContent).toContain("Prompt copied!");
+	expect(
+		button?.querySelector('[role="status"][data-copy-prompt-status]'),
+	).not.toBeNull();
 });
 
 test("renders a custom prompt without changing the default", async () => {

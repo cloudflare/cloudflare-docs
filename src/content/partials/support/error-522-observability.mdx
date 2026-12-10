@@ -1,37 +1,7 @@
-import { Aside, CopyPromptButton, DashButton, Details } from "~/components";
+import { Render } from "~/components";
 
-<Aside type="note" title="How to catch this error before your visitors do">
-
-Use HTTP request logs to see which requests are failing, and set up a monitor to get notified when 522 errors spike.
-
-<div class="not-prose my-4">
-<CopyPromptButton
-  tooltip="Sets up your AI agent for Cloudflare"
-  prompt={`I'm investigating 522 errors on my website. Use Cloudflare CLI (cf) to help me with two things:
-
-(1) Investigate failing requests in Cloudflare Logs (https://developers.cloudflare.com/observability/logs/), starting with available sampled HTTP request data. If sampling limits the investigation, explain the options for capturing more complete HTTP request logs for future requests.
-
-(2) Prepare a SQL-based monitor for my website's 522 error rate. Distinguish visitor requests from Worker subrequests when calculating the rate.
-
-First, follow the instructions at https://developers.cloudflare.com/agent-setup/prompt.md. Then ask for my website and incident time range, and confirm the monitor settings and notification destination before creating it.`}
+<Render
+	file="http-error-observability"
+	product="support"
+	params={{ errorCode: "522" }}
 />
-</div>
-
-<Details header="Show dashboard instructions" plain>
-
-<div class="pt-4">
-<ol class="space-y-6">
-  <li>
-    <strong>Investigate failing requests</strong><br />
-    In <DashButton url="/?to=/:account/observability/logs" inline>Logs ↗</DashButton>, select sampled HTTP requests for your website and incident time range, then filter by <strong>Edge status code = 522</strong>. Refer to <a href="/observability/logs/">Logs guide</a>.
-  </li>
-  <li>
-    <strong>Monitor 522 error spikes</strong><br />
-    In <DashButton url="/?to=/:account/notifications/custom" inline>Monitors ↗</DashButton>, create a new <strong>threshold monitor</strong>. Use <strong>HTTP Requests → Count rows</strong>, filtered to your hostname and <strong>Edge status code = 522</strong>. Set your alert threshold and notification destination. Refer to <a href="/notifications/monitors/">Monitor setup guide</a>.
-  </li>
-</ol>
-</div>
-
-</Details>
-
-</Aside>

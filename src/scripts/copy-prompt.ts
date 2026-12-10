@@ -14,15 +14,16 @@ export function bindCopyPromptButtons() {
 
 			const tooltip = button.dataset.tooltip;
 			if (tooltip) button.setAttribute("title", tooltip);
-			const feedback = button.dataset.copyFeedback
-				? tippy(button, {
-						trigger: "manual",
-						placement: "top",
-						appendTo: () => document.body,
-						allowHTML: false,
-						maxWidth: 280,
-					})
-				: undefined;
+			const createFeedback = () =>
+				tippy(button, {
+					trigger: "manual",
+					placement: "top",
+					appendTo: () => document.body,
+					allowHTML: false,
+					maxWidth: 280,
+				});
+			const feedbackEnabled = button.dataset.copyFeedback === "true";
+			let feedback = feedbackEnabled ? createFeedback() : undefined;
 			const status = button.querySelector<HTMLElement>(
 				"[data-copy-prompt-status]",
 			);
@@ -30,10 +31,12 @@ export function bindCopyPromptButtons() {
 			let copying = false;
 			let resetTimer: ReturnType<typeof setTimeout> | undefined;
 
-			const showFeedback = (message: string) => {
+			const showFeedback = (message: string, failed = false) => {
+				// Default buttons use inline success labels, but errors still need a visible surface.
+				if (failed && !feedback) feedback = createFeedback();
 				if (resetTimer) clearTimeout(resetTimer);
 				feedback?.setContent(message);
-				if (inlineConfirmation && button.dataset.copied === "true") {
+				if (!failed && (!feedbackEnabled || inlineConfirmation)) {
 					feedback?.hide();
 				} else {
 					feedback?.show();
@@ -45,7 +48,7 @@ export function bindCopyPromptButtons() {
 						feedback?.hide();
 						if (status) status.textContent = "";
 					},
-					feedback && !inlineConfirmation ? 2000 : 1500,
+					feedbackEnabled && !inlineConfirmation ? 2000 : 1500,
 				);
 			};
 
@@ -61,7 +64,7 @@ export function bindCopyPromptButtons() {
 					);
 				} catch {
 					delete button.dataset.copied;
-					showFeedback("Couldn't copy the prompt. Try again.");
+					showFeedback("Couldn't copy the prompt. Try again.", true);
 					return;
 				} finally {
 					copying = false;

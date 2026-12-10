@@ -78,6 +78,29 @@ test("does not report success when clipboard access is rejected", async () => {
 	await Promise.resolve();
 
 	expect(button.dataset.copied).toBeUndefined();
+	expect(document.querySelector(".tippy-content")?.textContent).toBe(
+		"Couldn't copy the prompt. Try again.",
+	);
+});
+
+test("keeps default success feedback at 1.5 seconds after retrying a failed copy", async () => {
+	writeText.mockRejectedValueOnce(new Error("Clipboard access denied"));
+	const button = createButton("Investigate my website errors.");
+	bindCopyPromptButtons();
+	button.click();
+	await Promise.resolve();
+	expect(document.querySelector("[data-tippy-root]")).not.toBeNull();
+
+	button.click();
+	await Promise.resolve();
+	expect(button.dataset.copied).toBe("true");
+	expect(
+		document.querySelector<HTMLElement>("[data-tippy-root]")?.style.visibility,
+	).toBe("hidden");
+	await vi.advanceTimersByTimeAsync(1499);
+	expect(button.dataset.copied).toBe("true");
+	await vi.advanceTimersByTimeAsync(1);
+	expect(button.dataset.copied).toBeUndefined();
 });
 
 function createFeedbackButton(copiedLabel?: string) {
