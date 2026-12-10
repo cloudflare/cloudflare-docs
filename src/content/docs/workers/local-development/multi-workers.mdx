@@ -96,7 +96,7 @@ cf dev
 
 Only the primary Worker is exposed on the local Vite URL. Auxiliary Workers are reachable from the primary Worker through service bindings, Durable Object bindings, Workflows, Queues, or tail consumers.
 
-When you run `cf build`, Vite builds the primary Worker and every auxiliary Worker into `.cloudflare/output/v1/`. Deploy the primary Worker with `cf deploy --prebuilt`, and deploy each auxiliary Worker with `cf deploy --prebuilt --worker <WORKER_NAME>`. Set `devOnly: true` on an auxiliary Worker entry if you deploy that Worker independently from its own directory.
+When you run `cf build`, Vite builds the primary Worker and every auxiliary Worker into `.cloudflare/output/v1/`. Deploy the primary Worker with `cf deploy --prebuilt`, and deploy each auxiliary Worker with `cf deploy --prebuilt --worker <WORKER_NAME>`. Set `devOnly: true` on an auxiliary Worker entry if you build and deploy that Worker independently from its own directory.
 
 </CliVariant>
 </CliVariants>

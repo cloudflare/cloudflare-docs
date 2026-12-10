@@ -648,8 +648,7 @@ single `cf dev` session. Use the [Vite bundler](#choose-a-bundler)
 (`@cloudflare/vite-plugin` 2.0) and define the additional Workers under
 `auxiliaryWorkers` in `vite.config.ts`.
 
-Cloudflare Vite plugin 2.0 removes `configPath`. Pass each auxiliary Worker an
-inline `config` object in the camelCase
+Pass each auxiliary Worker an inline `config` object in the camelCase
 [Worker configuration format](/cf/projects/cloudflare-config/#configure-the-worker),
 with `entrypoint` resolved relative to Vite's project root:
 
@@ -667,7 +666,7 @@ export default defineConfig({
 						entrypoint: "../api/src/index.ts",
 						compatibilityDate: "<COMPATIBILITY_DATE>",
 					},
-					// Omit from app's Build Output if you deploy ./api separately.
+					// Omit from app's Build Output if you build and deploy ./api separately.
 					devOnly: true,
 				},
 			],
