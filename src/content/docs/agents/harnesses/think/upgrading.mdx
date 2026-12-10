@@ -1,0 +1,367 @@
+---
+title: Upgrade from Think 0.24
+pcx_content_type: how-to
+description: What changes for a Think agent when you upgrade from 0.24, and the code to change.
+sidebar:
+  order: 13
+products:
+  - agents
+---
+
+import { TypeScriptExample } from "~/components";
+
+This release moves Think onto one engine for turns, recovery and tool calls. Your subclass, its hooks and its stored conversations carry over. A few behaviors changed, and this page lists each one with what to change in your code.
+
+Upgrade `agents`, `@cloudflare/think` and `@cloudflare/ai-chat` together. A new version of one does not work with an older version of another.
+
+## Before you upgrade
+
+If your agent last ran on a Think release older than 0.20.0, deploy a release from 0.20.0 to 0.24.0 first and let each agent start once on it. Those releases move undelivered workflow notifications out of a table that this release no longer reads. An agent that skips that step keeps its conversations, but the notifications that were waiting in that table are not sent.
+
+An agent that has run on 0.20.0 or later needs no preparation.
+
+## A reply is one assistant message
+
+When a reply continues after a client tool result, an approval or the outcome of a durable pause, Think adds the rest to the same assistant message. In 0.24 a continuation after a client tool result or an approval was stored as a second assistant message.
+
+A UI that counts messages, or that keys rendered rows on message IDs, now gets one message per reply. Conversations stored before the upgrade keep their two messages and still render.
+
+If your code looked for the continuation in the message after the tool call, read it from the same message:
+
+<TypeScriptExample>
+
+```ts
+// Before (Think 0.24): the text after a tool result was in the next message.
+const call = messages.findIndex((message) =>
+	message.parts.some((part) => part.type === "tool-getLocation"),
+);
+const answer = messages[call + 1];
+
+// After: the tool call and the text that follows it are parts of one message.
+const reply = messages.find((message) =>
+	message.parts.some((part) => part.type === "tool-getLocation"),
+);
+const answerText = reply?.parts
+	.filter((part) => part.type === "text")
+	.map((part) => part.text)
+	.join("");
+```
+
+</TypeScriptExample>
+
+## A recovered turn keeps its request ID
+
+When Think recovers a turn after a restart, a stalled stream or a provider error, the reply continues under the request ID the turn started with. The tab gets one final `done` frame for that request.
+
+`useAgentChat` needs no change. If you wrote your own WebSocket client and it treats a final frame with `outcome: "recovering"` as "more is coming under another request", remove that branch. Think no longer sends that outcome, and the reply does not move to another request:
+
+<TypeScriptExample>
+
+```ts
+// Before: a branch that waited for another request after "recovering".
+socket.addEventListener("message", (event) => {
+	const frame = JSON.parse(event.data);
+	if (frame.type !== "cf_agent_use_chat_response" || !frame.done) return;
+	if (frame.outcome === "recovering") {
+		waitForNextRequest();
+		return;
+	}
+	finish(frame.id);
+});
+
+// After: one request ID from the first chunk to the end.
+socket.addEventListener("message", (event) => {
+	const frame = JSON.parse(event.data);
+	if (frame.type !== "cf_agent_use_chat_response" || !frame.done) return;
+	finish(frame.id);
+});
+```
+
+</TypeScriptExample>
+
+The same holds when the upgrade itself lands in the middle of a reply. Think keeps the text already streamed and continues the reply under the same request ID (a submission's reply: under its submission ID).
+
+`saveMessages()` and `continueLastTurn()` resolve when recovery has finished the turn, with how it ended. In 0.24 a call whose stream stalled resolved with `status: "aborted"` while recovery went on to finish the reply. Code that handled an early result with `reason: "interrupted"` by waiting for the reply itself can drop that wait.
+
+## A tool that is safe to repeat can run again after a restart
+
+If the Durable Object restarts while a server tool is running, Think does not run that tool a second time when the turn recovers. The call is stored as an error, the model is told the call was interrupted and may or may not have taken effect, and it decides what to do next. A payment or an email cannot happen twice without the model knowing. This is the same as in 0.24.
+
+New in this release: a tool that is safe to repeat, such as a read or an idempotent write, can opt in to running again with `recovery: "rerun"`:
+
+<TypeScriptExample>
+
+```ts
+import { Think } from "@cloudflare/think";
+import { tool } from "ai";
+import { z } from "zod";
+
+export class MyAgent extends Think<Env> {
+	getTools() {
+		return {
+			lookupOrder: {
+				...tool({
+					description: "Look up an order",
+					inputSchema: z.object({ id: z.string() }),
+					execute: async ({ id }) => this.env.ORDERS.get(id),
+				}),
+				// Safe to repeat: run it again after a restart.
+				recovery: "rerun",
+			},
+			refundOrder: tool({
+				description: "Refund an order",
+				inputSchema: z.object({ id: z.string() }),
+				// Not safe to repeat: after a restart the model is told the
+				// call was interrupted.
+				execute: async ({ id }) => this.refund(id),
+			}),
+		};
+	}
+}
+```
+
+</TypeScriptExample>
+
+You do not have to change anything. Mark the tools that only read if you want their calls to finish after a restart.
+
+A related fix: a tool that finishes after the browser tab that started the turn has closed keeps its result. In 0.24 the call was stored as an error although the tool had run. If your code read an interrupted-call error on such a call as "the tool did not run", it now gets the tool's output.
+
+## Rate limits and provider outages are retried
+
+Think now reads the provider's error itself. An HTTP 429 is a rate limit, and a 408, a 5xx or a 529 is a transient error. Both go into chat recovery: Think keeps the partial reply, waits, and continues the turn. The wait honors the provider's `Retry-After` header up to 60 seconds, and the number of attempts is bounded by `chatRecovery`.
+
+You do not need a `classifyChatError` for these errors to be retried. If you want one of them to end the turn at once, return `"fatal"` for it:
+
+<TypeScriptExample>
+
+```ts
+import { Think } from "@cloudflare/think";
+import type { ChatErrorClassification } from "@cloudflare/think";
+
+export class MyAgent extends Think<Env> {
+	classifyChatError(error: unknown): ChatErrorClassification | void {
+		// Fail a rate limit at once and let the user decide when to retry.
+		if (isRateLimit(error)) return "fatal";
+		// Return nothing for every other error: Think reads it itself.
+	}
+}
+
+function isRateLimit(error: unknown): boolean {
+	return (
+		typeof error === "object" &&
+		error !== null &&
+		"statusCode" in error &&
+		error.statusCode === 429
+	);
+}
+```
+
+</TypeScriptExample>
+
+An existing `classifyChatError` keeps working. Its answer still wins over Think's own reading.
+
+## `chat()` when a model call is tried again
+
+A `chat()` call whose model call fails before it streams anything, and is tried again inside the turn, ends with `onDone`, and the reply is sent to the callback. A 429, or a dropped connection that your `classifyChatError` calls transient, are examples. In 0.24 such a call ended with `onInterrupted`, and the reply went only to storage and the tabs.
+
+`onInterrupted` means what its description says: a reply that was cut off after part of it was streamed. Close the response there as before.
+
+## Recovery is decided in `onChatRecovery`
+
+A recovered turn is the next attempt of the same turn. Three things follow:
+
+- `chatRecovery.stableTimeoutMs` has no effect. There is no wait for a stable chat before a turn continues. The option is deprecated.
+- Recovery does not call `continueLastTurn()` or `waitUntilStable()`. If you overrode either one to change what recovery does, move that code to [`onChatRecovery`](/agents/harnesses/think/recovery/).
+- A turn that makes no progress for `chatRecovery.noProgressTimeoutMs` during recovery is given up with `no_progress_timeout`, as the option's description says.
+- `chatRecovery.maxRecoveryWork` and `ctx.work` count one unit for every ten stored stream chunks. If you set `maxRecoveryWork` on 0.24, the same number now allows about ten times as many chunks. Divide it by ten to keep the old limit.
+
+<TypeScriptExample>
+
+```ts
+import { Think } from "@cloudflare/think";
+import type {
+	ChatRecoveryContext,
+	ChatRecoveryOptions,
+	SaveMessagesResult,
+} from "@cloudflare/think";
+
+// Before: an override meant to run when recovery continues a reply.
+export class OldAgent extends Think<Env> {
+	protected override async continueLastTurn(): Promise<SaveMessagesResult> {
+		await this.notifyOps("continuing a cut-off reply");
+		return super.continueLastTurn();
+	}
+}
+
+// After: recovery asks onChatRecovery.
+export class NewAgent extends Think<Env> {
+	override async onChatRecovery(
+		ctx: ChatRecoveryContext,
+	): Promise<ChatRecoveryOptions> {
+		if (ctx.recoveryKind === "continue") {
+			await this.notifyOps("continuing a cut-off reply");
+		}
+		return {};
+	}
+}
+```
+
+</TypeScriptExample>
+
+## Submissions
+
+Three changes bring durable submissions in line with their documentation.
+
+- A submission accepted while another turn runs reads `pending` until its own turn starts. `running` means the model is being asked. For a submission cancelled while it waited, `onSubmissionStatus` reports `pending`, then `aborted`. If your code took `running` to mean only "accepted", check it.
+- `cancelSubmission()` reports `messagesApplied: false` for a submission that stored nothing, including when a message with the same ID was already in the conversation. If you retry on `messagesApplied: false`, the retry happens in that case too.
+- If `onChatRecovery` throws while Think recovers a submission's turn, the submission ends `error`.
+
+## `this.context` is a `Context`
+
+`this.context` takes every call it took before: `getBlock`, `setBlock`, `appendToBlock`, `addBlock`, `removeBlock`, `reminder`, `freezeSystemPrompt`, `refreshSystemPrompt` and `tools`. Its type is now `Context`. If your code names the type, change the name:
+
+<TypeScriptExample>
+
+```ts
+// Before (Think 0.24)
+import type { ContextBlocks } from "agents/context";
+
+function describeBlocks(context: ContextBlocks) {
+	return context.getBlocks().map((block) => block.label);
+}
+
+// After
+import type { Context } from "agents/context";
+
+function describeBlocks(context: Context) {
+	return context.getBlocks().map((block) => block.label);
+}
+```
+
+</TypeScriptExample>
+
+Three things change for code that goes beyond those calls:
+
+- `ContextBlocks` no longer takes a prompt store. A store passed to `withCachedPrompt()` is read and never written. Think reads it for the prompt it froze before the upgrade, and no longer writes a `_system_prompt` row.
+- An agent you upgrade keeps the prompt it last froze. Its first turn opens with that text, and a remind block that changed since is sent once on that turn.
+- When the model writes a block with the `set_context` tool, the block is saved and the prompt stays as it is. The tool call and its result are the model's record of the write, so the change is not sent again.
+
+For the details, refer to [Context](/agents/harnesses/think/context/).
+
+## A tab that returns after a failed reply
+
+When a reply ended in an error and a tab comes back afterwards, Think sends the tab the stored messages, which hold the partial reply, and then the error. The reply's chunks are not replayed.
+
+The screen is the same with `useAgentChat`. A client of your own that rebuilds a reply from replayed chunks reads this one from the message list.
+
+## Extensions
+
+Extensions installed under Think 0.24 load as before. Their source, manifest and context blocks do not change. Two kinds of host code do.
+
+`ExtensionManager.getHookSubscribers()` throws. Think calls each loaded extension's hooks on every turn, so delete the call and the code that called the hooks it returned:
+
+<TypeScriptExample>
+
+```ts
+// Before (Think 0.24)
+for (const { entrypoint } of manager.getHookSubscribers("beforeTurn")) {
+	await entrypoint.hook("beforeTurn", snapshot);
+}
+
+// After: nothing. Think runs the extension's beforeTurn hook itself.
+```
+
+</TypeScriptExample>
+
+`createBridgeProvider`, `ExtensionContextBridge` and `ExtensionWritableBridge` are no longer exported from `@cloudflare/think/extensions`. Think registers an extension's context blocks itself, so delete the provider and the code that registered it:
+
+<TypeScriptExample>
+
+```ts
+// Before (Think 0.24)
+import { createBridgeProvider } from "@cloudflare/think/extensions";
+const provider = createBridgeProvider("notes", "readonly", entrypoint);
+
+// After: nothing. The block the manifest declares is registered by Think.
+```
+
+</TypeScriptExample>
+
+`permissions.network` in a manifest is a list of hosts, as before. Think now enforces it: an extension can fetch only the hosts it lists, at the root and in sub-agents, when your Worker re-exports `HostBridgeLoopback` from `@cloudflare/think/extensions`. An empty list, or none, means no network access.
+
+## Messages that arrive while a turn runs
+
+A message sent while a turn runs is stored when its own turn starts. The transcript reads user, assistant, user, assistant. Code that reads `this.messages` during a turn does not see a message that is still waiting.
+
+- Waiting messages are dropped only by a clear. A waiting message whose request was cancelled or superseded stays cancelled across a restart.
+- A stop also drops auto-continuations that were waiting to start.
+- A `saveMessages()` or `continueLastTurn()` result with `status: "aborted"` carries `reason: "stopped"` when something stopped the turn.
+
+## Tool calls left pending
+
+Before each turn, Think fails the tool calls and approval requests that an earlier reply left pending, and publishes `chat:transcript:repaired` for them. A client tool the user never answered, and an approval the user never gave, become errors the model can read.
+
+While a reply still waits on a client, `continueLastTurn()` does not call the model. It returns a result with `status: "skipped"` and `reason: "awaiting-client"`. If your code switches on that result, add the case:
+
+<TypeScriptExample>
+
+```ts
+const result = await this.continueLastTurn();
+if (result.status === "skipped" && result.reason === "awaiting-client") {
+	// The reply waits for a client tool result or an approval.
+	// The client's answer continues it.
+	return;
+}
+```
+
+</TypeScriptExample>
+
+## A WebSocket client of your own
+
+`useAgentChat` handles everything in this section. A client you wrote yourself needs to know three more things:
+
+- To learn how a request ended while the tab was away, name the request in the resume request. A tab that names none is told of the newest end only when it was an error.
+- After a tool result or an approval, the continuation's chunks reach the tab that answered once, as they stream. That tab is not also sent a replay of them.
+- A tab that asks to resume right after answering a client tool is told to wait for the continuation. It is not told that there is nothing to resume.
+
+## Agent tools
+
+- Progress and milestones that a sub-agent reports with `reportProgress` reach the parent's clients as they happen, including under `eventDelivery: "terminal"`. A UI that expected no frames until the end under `"terminal"` now gets them.
+- A detached run that makes no progress ends `interrupted`. It does not stay `running`.
+- A run that a parent restart cut off attaches to its child again and ends once. If it cannot attach within two seconds, it ends `interrupted`.
+- A run whose child's recovery gave up ends `error`. It does not stay `running`.
+
+## Smaller changes
+
+- `getScheduledTasksScope()` is removed. A sub-agent arms the tasks it declares in `getScheduledTasks()`, and its root wakes it. If you declared tasks on a sub-agent class and relied on them not running there, move them to the root.
+- `beforeToolCall` receives the step's index as `stepNumber`.
+- `StepConfig`, the type `beforeStep` returns, lists every field of a step again. With AI SDK v7 it held only `model`, so returning `providerOptions`, `toolChoice`, `activeTools` or `messages` worked but did not typecheck.
+- Messengers. A reply that a restart cut off is answered again or apologized for, and replies that 0.24 left open are carried over. With `conversation: "self"`, when the platform fails the post of a reply that was recovered after a restart, the reply is still not sent again, but the thread gets the messenger's error text once. In 0.24 the thread got nothing. If you built on the messenger runtime directly, three things changed:
+  - `messengerReplySnapshot`, `parseMessengerReplySnapshot`, `MessengerReplySnapshot`, `MESSENGER_REPLY_FIBER_NAME`, `DeliveryTag` and `defaultDeliveryTag` are removed.
+  - `messengerReplyRecoveryMode()` takes a stage. It took a snapshot.
+  - `ThinkMessengerRuntime` no longer has `handleFiberRecovery()`, `hasLiveReply()`, `initialReplySnapshot()` or `executeLiveReply()`, and `deliverMessengerReply()` takes `onStage` where it took `checkpoint`, `fiber` and `snapshotThread`.
+- `submitMessages()` stores messages whole up to 16 MiB.
+- A chat request that is delivered twice under one request ID while its reply streams is answered once. In 0.24 it was answered twice.
+- An agent reset (not a deploy) in the middle of a `ThinkWorkflow` `step.prompt()` turn no longer leaves the workflow waiting. The turn finishes after the reset, and the workflow is told. A workflow that 0.24 already left waiting this way is not repaired by the upgrade.
+- An approval or a denial that is sent while the reply that asked for it is still streaming is kept when the agent restarts before that reply is stored. In 0.24 it was lost: the call went back to waiting for approval, or sometimes ended as an error, and the tool never ran.
+- A durable pause that has waited for its approval longer than `actionPendingApprovalTtlMs` (30 days by default) is dropped when the agent starts. In 0.24 it was kept across a restart. Set the option to `false` to keep them.
+
+## The current AI SDK 7.x releases
+
+Think's Workers and React tests pass on `ai` 7.0.188 and `@ai-sdk/react` 4.0.193, the newest releases when this was measured. Its recorded messenger replays were not run on them.
+
+On those AI SDK releases, 0.24 left a paused `execute` execution `input-available` after an approval or a rejection, and `chat()` client tools failed over RPC. Both work on this release.
+
+## What the upgrade costs
+
+An agent's first start after the upgrade carries the previous release's rows over once.
+
+Afterwards the agent's storage is what an agent created on this release has, except that three of the previous release's tables stay, empty: `cf_agents_runs`, `cf_agents_fibers` and `cf_agents_facet_runs`. In a sub-agent, more of the previous release's tables stay.
+
+## Rolling back
+
+Rolling back to the previous release (`agents` 0.34, `@cloudflare/ai-chat` 0.12, `@cloudflare/think` 0.24) after this one has run is not supported.
+
+## What does not change
+
+Your stored conversations, submissions, scheduled tasks and action records carry over on the first start after the upgrade. A reply that was streaming when you deployed continues: at once for a chat turn, and, when the turn was a submission, after a wait of the same length as a redeploy of the previous version takes (seconds to under a minute for an ordinary reply, in our runs). You do not need a Durable Object migration for the upgrade.
