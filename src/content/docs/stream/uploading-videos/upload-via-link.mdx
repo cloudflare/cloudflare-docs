@@ -17,6 +17,8 @@ import {
 
 If you have videos stored in a cloud storage bucket (R2, S3, GCS) or hosted by a service that exposes a download link, you can pass its URL. Stream will fetch the file on your behalf.
 
+To make a preview available before standard encoding finishes, set `encodingMode` to `previewFirst`. Refer to [Preview-first encoding](/stream/uploading-videos/#preview-first-encoding).
+
 :::note
 
 Google Drive share links are _not_ recommended for this purpose. They are prone to rate limiting and access restrictions imposed by Google that may prevent Stream from downloading the file.
@@ -59,7 +61,7 @@ See the full Stream [REST API and SDK reference](/api/resources/stream/) for det
 
 ```sh
 cf stream videos copy \
-	--url "https://pub-2da57dbfcf5f4369863991d59747d686.r2.dev/acadia.mp4" \
+	--input "https://pub-2da57dbfcf5f4369863991d59747d686.r2.dev/acadia.mp4" \
 	--meta '{"name":"My First Stream Video"}'
 ```
 
