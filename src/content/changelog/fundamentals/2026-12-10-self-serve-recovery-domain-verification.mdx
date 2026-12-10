@@ -1,19 +1,19 @@
 ---
 title: Recover access to your User Profile with domain verification
-description: Users who lose their 2FA device and backup codes can now recover access to their user profile by verifying email and domain ownership, without contacting Support. Domain verification is available to Free accounts.
+description: Users who lose their 2FA device and backup codes can now recover access to their user profile by verifying email and domain ownership, without contacting Support. Domain verification is available for Free and pay-as-you-go users with an active zone.
 products:
   - fundamentals
 date: 2026-12-10
 ---
 
-If you lose your two-factor authentication (2FA) device and backup codes, you can now recover your Cloudflare user profile by verifying ownership of a domain in your account. Domain verification is available to users on Free accounts, so you no longer need billing details on file to recover without contacting Support.
+If you lose your two-factor authentication (2FA) device and backup codes, you can now recover your Cloudflare user profile by verifying ownership of a domain in your Personal Account. Domain verification is available for Free and pay-as-you-go users with an active zone.
 
 ![Choosing between billing details and domain verification during recovery](~/assets/images/changelog/fundamentals/2026-12-10-recovery-choose-method.png)
 
 ### What's new
 
 - **Choose a verification method**: After you confirm ownership of your email address with a one-time code, choose **Billing details** or **Domain verification**.
-- **Domain verification**: Cloudflare emails you the active domains in your account that you can use, each with a unique, single-use token. To show that you control one of those domains, publish its token in one of two ways:
+- **Domain verification**: Cloudflare emails you the active domains in your Personal Account that you can use, each with a unique, single-use token. To show that you control one of those domains, publish its token in one of two ways:
   - Create a file at `/cf-2fa-verify.txt` that contains only the token.
   - Add `<meta name="cf-2fa-verify" content="YOUR_TOKEN">` to the `<head>` of the domain's homepage.
 
