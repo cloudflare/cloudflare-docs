@@ -25,7 +25,11 @@ A significant amount of traffic is required for the distribution to converge on 
 
 </Details>
 
-An endpoint with a weight of **0** should not receive any traffic sent to that pool (though the endpoint will still receive health monitor requests).
+If at least one endpoint in the pool has a weight greater than **0**, endpoints with a weight of **0** do not serve traffic and are not used as failover targets. An endpoint with a weight of **0** still receives health monitor requests.
+
+:::caution
+If the endpoints with a weight greater than **0** are disabled, and the enabled endpoints have a weight of **0**, the pool has no endpoint to serve traffic. The load balancer falls back to its fallback pool. If the fallback pool is also disabled, requests fail with a [530 error](/support/troubleshooting/http-status-codes/cloudflare-5xx-errors/error-530/).
+:::
 
 You can also see this value in the **Percent** field when creating or editing a pool in the dashboard.
 
