@@ -1,0 +1,15 @@
+---
+title: One generated caption per Stream video
+description: Requests to generate another caption in a different language now return a 409 Conflict response.
+products:
+  - stream
+date: 2026-12-11
+---
+
+Stream now limits each video to one generated caption. Requests for another language return a `409 Conflict` response.
+
+Generated captions transcribe spoken audio. They do not translate it. To replace a generated caption, delete it and generate a new one. To add translations, upload separate caption files.
+
+If caption generation fails, retry the request. You do not need to delete the failed caption.
+
+For more information, refer to [Add captions](/stream/edit-videos/adding-captions/).
