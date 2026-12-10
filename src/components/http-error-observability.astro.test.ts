@@ -94,10 +94,11 @@ describe.each([
 		for (const text of [normalize(agentMonitor), normalize(dashboardMonitor)]) {
 			expect(text).toContain("HTTP Requests → Count rows");
 			expect(text).toContain("hostname");
-			expect(text).toContain(`Edge status code = ${code}`);
-			expect(text).toContain("how many errors should trigger an alert");
+			expect(text).toContain("clientRequestHttpHost");
+			expect(text).toContain(`edgeResponseStatus to ${code}`);
+			expect(text).toContain("error-count threshold");
 			expect(text).toContain("how often to check");
-			expect(text).toContain("time window");
+			expect(text).not.toContain("in a time window");
 			expect(text).not.toMatch(
 				/error rate|percentage|countIf|ACCOUNT_ID|Custom SQL/,
 			);
@@ -110,7 +111,7 @@ describe.each([
 			"if it does not, guide me through the query builder",
 		);
 		expect(prompt).toContain(
-			"Confirm the monitor threshold, time window, check frequency, and notification destination before creating it",
+			"Confirm the monitor threshold, averaging window, check frequency, and notification destination before creating it",
 		);
 	});
 

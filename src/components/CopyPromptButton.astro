@@ -52,7 +52,7 @@ const featuredAgents = AGENTS.filter((a) =>
 ---
 
 <Button
-	class:list={["copy-prompt-btn group/copy cursor-pointer", className]}
+	class:list={["copy-prompt-btn group/copy cursor-copy", className]}
 	variant={variant}
 	size={size}
 	type="button"
@@ -101,23 +101,11 @@ const featuredAgents = AGENTS.filter((a) =>
 		{feedback && !copiedLabel ? (
 			<span>{label}</span>
 		) : (
-			<span class:list={{ grid: !!copiedLabel }}>
-				<span
-					class={
-						copiedLabel
-							? "col-start-1 row-start-1 group-data-[copied=true]/copy:invisible"
-							: "group-data-[copied=true]/copy:hidden"
-					}
-				>
+			<span class="grid">
+				<span class="col-start-1 row-start-1 group-data-[copied=true]/copy:invisible">
 					{label}
 				</span>
-				<span
-					class={
-						copiedLabel
-							? "invisible col-start-1 row-start-1 group-data-[copied=true]/copy:visible"
-							: "hidden group-data-[copied=true]/copy:inline"
-					}
-				>
+				<span class="invisible col-start-1 row-start-1 group-data-[copied=true]/copy:visible">
 					{copiedLabel ?? "Prompt copied!"}
 				</span>
 			</span>

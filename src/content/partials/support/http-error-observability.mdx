@@ -18,9 +18,9 @@ Use HTTP request logs to see which requests are failing, and set up a monitor to
 
 (1) ${props.agentDiagnosis ? `${props.agentDiagnosis} ` : "Check origin availability, firewall rules, and connection timeouts. "}Use Cloudflare Logs (https://developers.cloudflare.com/observability/logs/) to find affected requests, starting with available sampled HTTP request data filtered by edge response status ${props.errorCode}. Logs help scope the incident; use origin evidence to establish the cause. If sampling leaves gaps, explain options for more complete logging of future requests.
 
-(2) Prepare a threshold monitor for the number of HTTP requests returning ${props.errorCode}. Use HTTP Requests → Count rows, filtered to my website's hostname and Edge status code = ${props.errorCode}. Help me choose how many errors should trigger an alert in a time window and how often to check.
+(2) Prepare a threshold monitor for the number of HTTP requests returning ${props.errorCode}. Use HTTP Requests → Count rows. Filter clientRequestHttpHost to my website's hostname and edgeResponseStatus to ${props.errorCode}. Help me choose an error-count threshold and how often to check.
 
-First, follow the instructions at https://developers.cloudflare.com/agent-setup/prompt.md, then ask for my website and incident time range. Confirm the monitor threshold, time window, check frequency, and notification destination before creating it. Check whether the installed CLI supports SQL-based monitor creation; if it does not, guide me through the query builder at https://dash.cloudflare.com/?to=/:account/notifications/custom. Do not substitute a Load Balancing monitor.`}
+First, follow the instructions at https://developers.cloudflare.com/agent-setup/prompt.md, then ask for my website and incident time range. Confirm the monitor threshold, averaging window, check frequency, and notification destination before creating it. Check whether the installed CLI supports SQL-based monitor creation; if it does not, guide me through the query builder at https://dash.cloudflare.com/?to=/:account/notifications/custom. Do not substitute a Load Balancing monitor.`}
 />
 
 </div>
@@ -62,10 +62,14 @@ First, follow the instructions at https://developers.cloudflare.com/agent-setup/
 				<strong>threshold monitor</strong>
 				{". Use "}
 				<strong>HTTP Requests → Count rows</strong>
-				{", filtered to your hostname and "}
-				<strong>Edge status code = {props.errorCode}</strong>
+				{". Filter "}
+				<code>clientRequestHttpHost</code>
+				{" to your hostname and "}
+				<code>edgeResponseStatus</code>
+				{" to "}
+				<strong>{props.errorCode}</strong>
 				{
-					". Choose how many errors should trigger an alert in a time window, how often to check, and where to notify you. See the "
+					". Choose the error-count threshold, how often to check, and where to notify you. Refer to the "
 				}
 				<a href="/notifications/monitors/">Monitor setup guide</a>
 				{"."}

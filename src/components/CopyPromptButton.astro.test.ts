@@ -13,6 +13,15 @@ test("preserves the default Cloudflare agent setup prompt", async () => {
 	expect(button?.getAttribute("data-prompt")).toBe(AGENT_SETUP_PROMPT);
 	expect(button?.textContent).toContain("Copy prompt");
 	expect(button?.textContent).toContain("Prompt copied!");
+	// Both labels remain in the same grid cell so the longer translation
+	// determines the width before and after copying.
+	const labels = button?.querySelector(".grid");
+	expect(labels?.children).toHaveLength(2);
+	for (const label of labels!.children) {
+		expect(label.classList.contains("col-start-1")).toBe(true);
+		expect(label.classList.contains("row-start-1")).toBe(true);
+		expect(label.classList.contains("hidden")).toBe(false);
+	}
 	expect(
 		button?.querySelector('[role="status"][data-copy-prompt-status]'),
 	).not.toBeNull();
