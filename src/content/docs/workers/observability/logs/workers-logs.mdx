@@ -333,7 +333,7 @@ To enable head-based sampling, set `head_sampling_rate` within the observability
 | Maximum log retention period | 7 days                                       |
 | Maximum log size             | [256 KB](/workers/platform/limits/#log-size) |
 
-Data ingested by Workers Logs counts toward your account's [daily Observability ingestion limit](/observability/pricing/#daily-ingestion-limit).
+For Workers Paid and Enterprise, data ingested by Workers Logs counts toward the [daily Observability ingestion limit](/observability/pricing/#daily-ingestion-limit) of 5 TB (5,000 GB) per account.
 
 Cloudflare truncates logs that exceed the maximum size and sets their `$cloudflare.truncated` field to `true`.
 
