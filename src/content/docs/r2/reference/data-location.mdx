@@ -227,3 +227,11 @@ The following services do not interact with R2 resources with assigned jurisdict
 ### Additional considerations
 
 Once an R2 bucket is created, the jurisdiction cannot be changed.
+
+## Jurisdiction scope
+
+A jurisdiction controls where R2 stores the objects in a bucket. The jurisdiction-specific S3 endpoint lets you work with those objects. It supports any [supported S3 API operation](/r2/api/s3/api/), including `ListObjectsV2`, `GetObject`, and `PutObject`.
+
+The jurisdiction-specific endpoint cannot access buckets outside the jurisdiction. Regional Services does not apply to the S3 endpoint. It applies only to a [custom domain](/r2/buckets/public-buckets/) that you connect to a bucket.
+
+R2 Data Access Logs are available for buckets that do not have a jurisdiction. Refer to [Data Access Logs](/r2/buckets/data-access-logs/) for details.
