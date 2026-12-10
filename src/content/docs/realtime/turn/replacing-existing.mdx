@@ -31,7 +31,9 @@ There is no limit to how many end-user credentials you can create with a particu
 
 ### Tag users with custom identifiers
 
-Cloudflare Realtime TURN service lets you tag each credential with a custom identifier as you generate a credential like below:
+When you generate a credential, you can set `customIdentifier` to track TURN usage for a user or group. Use an internal ID of up to 32 ASCII characters, such as `user4523958`. Keep the mapping in your own system.
+
+The identifier appears in TURN analytics and may be visible to anyone with the TURN username. Do not include email addresses, government ID numbers, payment card numbers, secrets, or other sensitive information.
 
 ```bash null {4}
 curl https://rtc.live.cloudflare.com/v1/turn/keys/$TURN_KEY_ID/credentials/generate-ice-servers \
@@ -39,8 +41,6 @@ curl https://rtc.live.cloudflare.com/v1/turn/keys/$TURN_KEY_ID/credentials/gener
 --header "Content-Type: application/json" \
 --data '{"ttl": 864000, "customIdentifier": "user4523958"}'
 ```
-
-Use this field to aggregate usage for a specific user or group of users and collect analytics.
 
 ### Monitor usage
 
