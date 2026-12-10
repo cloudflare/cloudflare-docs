@@ -65,9 +65,9 @@ When reviewing the Logpush `http_requests` dataset, [`OriginResponseStatus`](/lo
 
 Check the request context before interpreting that value:
 
-- **Cache:** Review [`CacheCacheStatus`](/logs/logpush/logpush-job/datasets/zone/http_requests/#cachecachestatus). A cache hit can be served without contacting the origin. A [revalidated response](/cache/concepts/cache-responses/#revalidated) involves a conditional request to confirm that the cached resource is unchanged; it does not mean there was no origin contact.
+- **Cache:** Review [`CacheCacheStatus`](/logs/logpush/logpush-job/datasets/zone/http_requests/#cachecachestatus). A cache hit can be served without contacting the origin. A [revalidated response](/cache/concepts/cache-responses/#revalidated) involves a conditional request to confirm that the cached resource is unchanged. It does not mean there was no origin contact.
 - **Workers:** The initial request to a Worker can have `OriginResponseStatus = 0` even when a separate Worker subrequest reaches the origin. Refer to [Worker subrequests](/logs/faq/worker-subrequests/).
-- **Origin failures:** If Cloudflare attempted an origin request but received no valid HTTP response, correlate the edge status, timestamp and Ray ID with origin logs. Connection failures, timeouts and malformed responses require different checks.
+- **Origin failures:** If Cloudflare attempted an origin request but received no valid HTTP response, correlate the edge status, timestamp, and Ray ID with origin logs. Connection failures, timeouts, and malformed responses require different checks.
 
 :::caution
 
