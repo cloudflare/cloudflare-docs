@@ -288,7 +288,7 @@ Your account must have a [Zero Trust subscription](/cloudflare-one/setup/#2-crea
    cws-proxy --config config.yaml
    ```
 
-   Keep the terminal open. Wait for `remote_config_loaded` and `action_mapper_loaded` in the logs before sending requests. Do not point this terminal's `HTTP_PROXY` or `HTTPS_PROXY` variables at the local proxy.
+   Keep the terminal open. Wait for `proxy_ready` in the logs before sending requests. On versions earlier than 0.3.0, check for `remote_config_loaded` and `action_mapper_loaded` instead. Do not point this terminal's `HTTP_PROXY` or `HTTPS_PROXY` variables at the local proxy.
 
 9. ### Route the CLI through the proxy
 
