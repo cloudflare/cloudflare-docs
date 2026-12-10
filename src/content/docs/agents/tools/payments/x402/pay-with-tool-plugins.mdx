@@ -19,7 +19,7 @@ Both examples require:
 Because the tool pays without asking, both examples limit what it can spend before any payment is signed:
 
 - **A per-payment cap.** The x402 client caps each payment at $1 by default. `setSpendControls` sets the most you will pay for one request.
-- **An allowlist of hosts.** The `onBeforePaymentCreation` hook runs before each payment is signed and refuses any host not in `X402_ALLOWED_HOSTS`. It checks the URL the agent asked for, not the `resource.url` in the 402 response, which the seller writes. Without it, a page with injected instructions could steer the agent into paying a site you never chose.
+- **An allowlist of hosts.** The `onBeforePaymentCreation` hook runs before each payment is signed and refuses any host not in `X402_ALLOWED_HOSTS`. It checks the URL the agent asked for, not the `resource.url` in the 402 response, which the seller writes. Without it, a page with injected instructions could steer the agent into paying a site you never chose. Both examples also fetch with `redirect: "manual"`, so a listed host cannot redirect the request to another host and have that host's 402 paid.
 
 The same hook is where a human confirmation or a payee check belongs, for example comparing the quoted `payTo` with an address the seller publishes for its domain.
 
@@ -74,8 +74,11 @@ export const X402PaymentPlugin: Plugin = async () => ({
 
 				const paidFetch = wrapFetchWithPayment(fetch, client);
 
+				// Don't follow redirects: a 402 from another host would otherwise
+				// be paid under the allowlisted host's name.
 				const response = await paidFetch(args.url, {
 					method: "GET",
+					redirect: "manual",
 					signal: args.timeout
 						? AbortSignal.timeout(args.timeout * 1000)
 						: undefined,
@@ -143,7 +146,9 @@ try {
 
 	const paidFetch = wrapFetchWithPayment(fetch, client);
 
-	const res = await paidFetch(url, { method: "GET" });
+	// Don't follow redirects: a 402 from another host would otherwise
+	// be paid under the allowlisted host's name.
+	const res = await paidFetch(url, { method: "GET", redirect: "manual" });
 	const text = await res.text();
 
 	if (!res.ok) {
