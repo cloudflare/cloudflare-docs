@@ -1,25 +1,25 @@
 ---
 title: Recover access to your User Profile with domain verification
-description: Users who lose their 2FA device and backup codes can now recover access to their user profile by verifying email and domain ownership, without contacting Support. Domain verification is available for Free and pay-as-you-go users with an active zone.
+description: Users who lose their 2FA device and backup codes can now recover access to their user profile by verifying email and domain ownership, without contacting Support. Domain verification is available for Free and paid self-serve accounts with an active zone.
 products:
   - fundamentals
 date: 2026-12-10
 ---
 
-If you lose your two-factor authentication (2FA) device and backup codes, you can now recover your Cloudflare user profile by verifying ownership of a domain in your Personal Account. Domain verification is available for Free and pay-as-you-go users with an active zone.
+If you lose your two-factor authentication (2FA) device and backup codes, you can now recover your Cloudflare user profile by verifying ownership of a domain in your account. Domain verification is available for Free and paid self-serve accounts with an active zone. Enterprise accounts are directed to their account team to continue recovery.
 
 ![Choosing between billing details and domain verification during recovery](~/assets/images/changelog/fundamentals/2026-12-10-recovery-choose-method.png)
 
 ### What's new
 
 - **Choose a verification method**: After you confirm ownership of your email address with a one-time code, choose **Billing details** or **Domain verification**.
-- **Domain verification**: Cloudflare emails you the active domains in your Personal Account that you can use, each with a unique, single-use token. To show that you control one of those domains, publish its token in one of two ways:
+- **Domain verification**: Cloudflare emails you the active domains in your account that you can use, each with a unique, single-use token. To show that you control one of those domains, publish its token in one of two ways:
   - Create a file at `/cf-2fa-verify.txt` that contains only the token.
   - Add `<meta name="cf-2fa-verify" content="YOUR_TOKEN">` to the `<head>` of the domain's homepage.
 
-  Cloudflare checks the domain and its `www` subdomain, over HTTPS or HTTP. After you publish the token, select **Verify domain**.
+  Cloudflare checks the domain and its `www` subdomain, over HTTPS or HTTP. After you publish the token, select **Verify domain**. You have 36 hours to publish the token and verify the domain.
 
-- **36-hour cooling-off period**: After verification, there is a 36-hour wait before Cloudflare removes 2FA from your profile. Cloudflare will email you a cancellation link in case you did not request recovery.
+- **24-hour cooling-off period**: After verification, there is a 24-hour wait before Cloudflare removes 2FA from your profile. Cloudflare will email you a cancellation link in case you did not request recovery.
 
 ![Verify your domain page with the file path and verification token](~/assets/images/changelog/fundamentals/2026-12-10-recovery-verify-domain.png)
 

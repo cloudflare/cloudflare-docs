@@ -1,16 +1,16 @@
 ---
 pcx_content_type: how-to
 title: Account recovery
-description: Recover access to your Cloudflare user profile using device-cookie or billing verification after losing your 2FA device and backup codes.
+description: Recover access to your Cloudflare user profile using device-cookie, domain, or billing verification after losing your 2FA device and backup codes.
 products:
   - fundamentals
 ---
 
 import { DashButton, Steps } from "~/components";
 
-If you lose access to your two-factor authentication (2FA) device, first try another configured method or a [backup code](/fundamentals/user-profiles/2fa/#use-a-backup-code). If neither is available, recover your user profile through [device-cookie verification](#recover-with-device-cookie-verification) or [email and billing verification](#recover-with-email-and-billing-verification).
+If you lose access to your two-factor authentication (2FA) device, first try another configured method or a [backup code](/fundamentals/user-profiles/2fa/#use-a-backup-code). If neither is available, recover your user profile through [device-cookie verification](#recover-with-device-cookie-verification), [email and billing verification](#recover-with-email-and-billing-verification), or [domain verification](#recover-with-domain-verification).
 
-Both methods require access to your sign-in email. If you cannot receive email there, use [login help](https://dash.cloudflare.com/login-help).
+The email-based methods require access to your sign-in email. If you cannot receive email there, use [login help](https://dash.cloudflare.com/login-help).
 
 ## Recover with device-cookie verification
 
@@ -55,7 +55,8 @@ If Cloudflare directs you to your account team, contact that team to continue re
 
 2. Enter your sign-in email, complete the security check, and select **Continue**.
 3. Check your inbox for the recovery email. Open its link or enter the verification code, then select **Verify code**.
-4. If billing verification is available, enter the details of your most recent successful payment and select **Confirm details**.
+4. If more than one verification method is available, choose **Billing details**.
+5. Enter the details of your most recent successful payment and select **Confirm details**.
 
 </Steps>
 
@@ -70,7 +71,33 @@ Enter these details for your most recent successful payment:
 
 Use the payment method used for that charge, even if you have since replaced it. Cloudflare does not make a new verification charge.
 
-### Wait for recovery to complete
+## Recover with domain verification
+
+This method requires a sign-in email already verified in Cloudflare and an active zone in your account. You do not need a recognized device or billing details.
+
+:::note[Account eligibility]
+Domain verification is available for Free and paid self-serve accounts with an active zone. Enterprise accounts are directed to their account team to continue recovery.
+:::
+
+<Steps>
+
+1. In the **Recovery center**, select **I have lost access to my 2FA device**.
+
+   <DashButton url="/account-recovery" />
+
+2. Enter your sign-in email, complete the security check, and select **Continue**.
+3. Check your inbox for the recovery email. Open its link or enter the verification code, then select **Verify code**.
+4. If more than one verification method is available, choose **Domain verification**.
+5. Publish the token shown on the verification page on one of the active domains in your account, using either method:
+   - Create a file at `/cf-2fa-verify.txt` that contains only the token.
+   - Add `<meta name="cf-2fa-verify" content="YOUR_TOKEN">` to the `<head>` of the domain's homepage.
+6. Select **Verify domain**.
+
+</Steps>
+
+Cloudflare checks the domain and its `www` subdomain over HTTPS or HTTP. After you choose domain verification, you have 36 hours to publish the token and verify the domain.
+
+## Wait for recovery to complete
 
 After verification, Cloudflare schedules removal of your old 2FA methods. The default wait is 24 hours; your confirmation email includes the schedule. The old methods remain active until removal completes.
 
@@ -80,11 +107,13 @@ Wait for the completion email before signing in. Delivery or processing delays c
 If you did not request recovery, use the cancellation link in the email. You do not need to sign in to cancel a pending request.
 :::
 
-### Troubleshoot verification
+## Troubleshoot verification
 
 - **No email:** Check your spam folder and sign-in address. For an existing request, use the original recovery email.
 - **Expired code:** Request a new code from the verification screen. Resending replaces the previous code.
 - **Billing mismatch:** Check the payment details before retrying. The form shows remaining attempts; too many failures temporarily block new recovery requests.
+- **Domain not verified:** Confirm the token is published at `/cf-2fa-verify.txt` on the exact domain or its `www` subdomain, and that it contains only the token. If you recently updated DNS or deployed the file, allow time for changes to propagate.
+- **Domain proof window expired:** The domain must be verified within 36 hours of choosing domain verification. Start a new recovery request.
 
 If recovery is unavailable or needs review, follow the instructions shown or use [login help](https://dash.cloudflare.com/login-help).
 
@@ -92,6 +121,6 @@ If recovery is unavailable or needs review, follow the instructions shown or use
 
 Review your [2FA settings](/fundamentals/user-profiles/2fa/) and [generate and save backup codes](/fundamentals/user-profiles/2fa/#regenerate-backup-codes).
 
-Billing recovery preserves existing email authentication and may enroll eligible profiles in email authentication. It does not reset your password or change your sign-in email.
+Self-serve recovery preserves existing email authentication and may enroll eligible profiles in email authentication. It does not reset your password or change your sign-in email.
 
 For a forgotten password or sign-in email, use the [Recovery center](https://dash.cloudflare.com/account-recovery).
