@@ -198,6 +198,26 @@ The following example blocks users in the `contractors` IdP group from all Claud
 
 ![Create a policy form that blocks the anthropic/claude-opus-* models when the user groups contain contractors](~/assets/images/ai-gateway/policies-block-policy.png)
 
+## Set up spend alerts
+
+Set alert thresholds to track spend as it approaches or reaches a policy's cap. For example, add thresholds at 50% and 80% of a $100 daily cap.
+
+<Steps>
+
+1. In your gateway's **Policies** tab, [create or edit a policy](#create-a-policy). Choose **Allow until capped** and select an hourly, daily, weekly, or monthly time window.
+2. In **Alert at (% of limit)**, enter a whole number from 1 to 100 and press **Enter**. You can add up to five distinct thresholds.
+3. Select **Stage policy** or **Stage changes**, then select **Publish changes**.
+4. In the same gateway, go to **Settings**. Under **Limits** > **Policy alert notifications**, select **Add notification**.
+5. Enter a notification name. Add email addresses or select a [configured webhook](/notifications/get-started/configure-webhooks/), then select **Create**.
+
+</Steps>
+
+The notification covers all policies with alert thresholds on that gateway. To verify delivery, open the notification, select **Test**, and then select **Send test**.
+
+AI Gateway checks recorded spend when a matching request arrives. After spend crosses a threshold, a later matching request must see the updated spend to trigger the alert. If recorded spend jumps from 40% to 85% between checks, AI Gateway sends the 80% alert and skips the 50% alert.
+
+AI Gateway sends each alert at most once per threshold, policy, [budget bucket](#how-policies-are-evaluated), and time window. When policies share a budget bucket and time window, the policy with the highest cap determines which alerts apply.
+
 ## Test policies
 
 Use **Test policies** on the **Policies** tab to check how your policies handle a request before real traffic reaches them. Testing does not send a request to a provider or record any spend.
