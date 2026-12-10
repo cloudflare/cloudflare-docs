@@ -11,7 +11,7 @@ products:
   - ai-search
 ---
 
-import { DashButton, Plan, Steps } from "~/components";
+import { APIRequest, DashButton, Plan, Steps } from "~/components";
 
 <Plan type="all" />
 
@@ -55,44 +55,52 @@ You can also turn on Search for Agents with the Cloudflare API. This takes two s
 Before you start, make sure that:
 
 - Your domain is [onboarded to your Cloudflare account](/fundamentals/manage-domains/add-site/). The zone must be in the same account as the instance.
-- You have an API token with **Account** > **AI Search:Edit** and **Zone** > **Zone Settings Edit** permissions.
+- You have an API token with the **AI Search Write** and **Zone Settings Write** permissions.
 
 ### 1. Turn on the zone setting
 
-```sh
-curl -X PATCH "https://api.cloudflare.com/client/v4/zones/<ZONE_ID>/settings/search_for_agents" \
-  --header "Authorization: Bearer <API_TOKEN>" \
-  --header "Content-Type: application/json" \
-  --data '{"value": "on"}'
-```
+<APIRequest
+	path="/zones/{zone_id}/settings/{setting_id}"
+	method="PATCH"
+	parameters={{
+		setting_id: "search_for_agents",
+	}}
+	json={{
+		value: "on",
+	}}
+	roles="Zone Settings"
+/>
 
 Send a `GET` request to the same URL to check the current value (`on` or `off`).
 
 ### 2. Link an instance
 
-Set the `search_for_agents` field when you create or update an instance. To create an instance with the same configuration the dashboard uses:
+Set the `search_for_agents` field when you create or update an instance. In the request bodies below, replace the example zone ID `023e105f4ecef8ad9ca31a8372d0c353`, including in the instance name, with your zone ID. To create an instance with the same configuration the dashboard uses:
 
-```sh
-curl -X POST "https://api.cloudflare.com/client/v4/accounts/<ACCOUNT_ID>/ai-search/namespaces/default/instances" \
-  --header "Authorization: Bearer <API_TOKEN>" \
-  --header "Content-Type: application/json" \
-  --data '{
-    "id": "search-for-agents-<ZONE_ID>",
-    "type": "web-crawler",
-    "source": "https://example.com",
-    "source_params": {
-      "web_crawler": {
-        "parse_type": "discover"
-      }
-    },
-    "sync_interval": 86400,
-    "search_for_agents": {
-      "zone_id": "<ZONE_ID>",
-      "zone_name": "example.com",
-      "hostname": "example.com"
-    }
-  }'
-```
+<APIRequest
+	path="/accounts/{account_id}/ai-search/namespaces/{namespace}/instances"
+	method="POST"
+	parameters={{
+		namespace: "default",
+	}}
+	json={{
+		id: "search-for-agents-023e105f4ecef8ad9ca31a8372d0c353",
+		type: "web-crawler",
+		source: "https://example.com",
+		source_params: {
+			web_crawler: {
+				parse_type: "discover",
+			},
+		},
+		sync_interval: 86400,
+		search_for_agents: {
+			zone_id: "023e105f4ecef8ad9ca31a8372d0c353",
+			zone_name: "example.com",
+			hostname: "example.com",
+		},
+	}}
+	roles="AI Search Write"
+/>
 
 Any instance type works, including an upload-only instance. To link an existing instance instead, use an update request.
 
@@ -100,18 +108,22 @@ Any instance type works, including an upload-only instance. To link an existing 
 When the zone setting is on, linking an instance makes all of its indexed content searchable through `/.well-known/search`. Only link an instance whose indexed content you intend to make publicly searchable.
 :::
 
-```sh
-curl -X PUT "https://api.cloudflare.com/client/v4/accounts/<ACCOUNT_ID>/ai-search/namespaces/default/instances/<INSTANCE_NAME>" \
-  --header "Authorization: Bearer <API_TOKEN>" \
-  --header "Content-Type: application/json" \
-  --data '{
-    "search_for_agents": {
-      "zone_id": "<ZONE_ID>",
-      "zone_name": "example.com",
-      "hostname": "example.com"
-    }
-  }'
-```
+<APIRequest
+	path="/accounts/{account_id}/ai-search/namespaces/{namespace}/instances/{id}"
+	method="PUT"
+	parameters={{
+		namespace: "default",
+		id: "$INSTANCE_NAME",
+	}}
+	json={{
+		search_for_agents: {
+			zone_id: "023e105f4ecef8ad9ca31a8372d0c353",
+			zone_name: "example.com",
+			hostname: "example.com",
+		},
+	}}
+	roles="AI Search Write"
+/>
 
 | Field       | Description                                                                                                                                                          |
 | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -132,12 +144,18 @@ When you update an instance:
 - Send a different value to link the instance to a new hostname.
 - Send `null` to remove the link.
 
-```sh
-curl -X PUT "https://api.cloudflare.com/client/v4/accounts/<ACCOUNT_ID>/ai-search/namespaces/default/instances/<INSTANCE_NAME>" \
-  --header "Authorization: Bearer <API_TOKEN>" \
-  --header "Content-Type: application/json" \
-  --data '{"search_for_agents": null}'
-```
+<APIRequest
+	path="/accounts/{account_id}/ai-search/namespaces/{namespace}/instances/{id}"
+	method="PUT"
+	parameters={{
+		namespace: "default",
+		id: "$INSTANCE_NAME",
+	}}
+	json={{
+		search_for_agents: null,
+	}}
+	roles="AI Search Write"
+/>
 
 Sending `null` removes the link for one hostname. After you remove the link, the instance keeps working as a standard AI Search instance.
 
@@ -147,10 +165,15 @@ To turn off the endpoint for the whole zone, send `PATCH` with `{"value": "off"}
 
 Filter the instance list by hostname. The match is exact and case-insensitive. The lookup only searches one namespace, so replace `default` with the namespace you want to search.
 
-```sh
-curl "https://api.cloudflare.com/client/v4/accounts/<ACCOUNT_ID>/ai-search/namespaces/default/instances?hostname=example.com" \
-  --header "Authorization: Bearer <API_TOKEN>"
-```
+<APIRequest
+	path="/accounts/{account_id}/ai-search/namespaces/{namespace}/instances"
+	method="GET"
+	parameters={{
+		namespace: "default",
+		hostname: "example.com",
+	}}
+	roles="AI Search"
+/>
 
 ### Namespaces
 

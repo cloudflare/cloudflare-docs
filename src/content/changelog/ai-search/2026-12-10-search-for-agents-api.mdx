@@ -4,30 +4,41 @@ description: Link an AI Search instance to a hostname with the new search_for_ag
 date: 2026-12-10
 ---
 
+import { APIRequest } from "~/components";
+
 You can now turn on [Search for Agents](/ai-search/how-to/search-for-agents/) with the Cloudflare API. Turn on the `search_for_agents` zone setting, then set the new `search_for_agents` field when you create or update an AI Search instance. The instance works in any namespace, and you can send `null` to remove the link.
 
 Turn on the zone setting:
 
-```sh
-curl -X PATCH "https://api.cloudflare.com/client/v4/zones/<ZONE_ID>/settings/search_for_agents" \
-  --header "Authorization: Bearer <API_TOKEN>" \
-  --header "Content-Type: application/json" \
-  --data '{"value": "on"}'
-```
+<APIRequest
+	path="/zones/{zone_id}/settings/{setting_id}"
+	method="PATCH"
+	parameters={{
+		setting_id: "search_for_agents",
+	}}
+	json={{
+		value: "on",
+	}}
+	roles="Zone Settings"
+/>
 
-Then link an instance:
+Then link an instance, replacing the example zone ID in the request body with your zone ID:
 
-```sh
-curl -X PUT "https://api.cloudflare.com/client/v4/accounts/<ACCOUNT_ID>/ai-search/namespaces/default/instances/<INSTANCE_NAME>" \
-  --header "Authorization: Bearer <API_TOKEN>" \
-  --header "Content-Type: application/json" \
-  --data '{
-    "search_for_agents": {
-      "zone_id": "<ZONE_ID>",
-      "zone_name": "example.com",
-      "hostname": "example.com"
-    }
-  }'
-```
+<APIRequest
+	path="/accounts/{account_id}/ai-search/namespaces/{namespace}/instances/{id}"
+	method="PUT"
+	parameters={{
+		namespace: "default",
+		id: "$INSTANCE_NAME",
+	}}
+	json={{
+		search_for_agents: {
+			zone_id: "023e105f4ecef8ad9ca31a8372d0c353",
+			zone_name: "example.com",
+			hostname: "example.com",
+		},
+	}}
+	roles="AI Search Write"
+/>
 
 Learn more in [Turn on Search for Agents with the API](/ai-search/how-to/search-for-agents/#turn-on-search-for-agents-with-the-api).
