@@ -84,9 +84,8 @@ receipt with a `submission_id` when it accepts the report.
 If your agent is connected to the [Cloudflare API MCP server](/agents/model-context-protocol/cloudflare/servers-for-cloudflare/#cloudflare-api-mcp-server),
 it can send the approved report with `submit_feedback`. The tool requires
 `message`, `type`, and `impact`. It also accepts optional details such as the
-product, task, intent, and expected and actual results. With `type` set to
-`other`, `other_type` takes a label of one to three words. Keep `message` to
-32,000 characters or fewer.
+product, task, intent, a custom feedback type, and expected and actual
+results. Keep `message` to 32,000 characters or fewer.
 
 The tool returns a `submission_id`. Use either the CLI or the MCP tool for a
 given report, not both.
