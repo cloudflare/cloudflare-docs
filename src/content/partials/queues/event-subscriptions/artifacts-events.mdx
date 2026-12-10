@@ -136,7 +136,7 @@ Triggered when a repository is imported from an external Git remote.
 
 #### `pushed`
 
-Triggered when commits are pushed to a repository.
+Triggered when commits are pushed to a repository. The `commits` array includes up to 20 commits per event; when a push contains more than 20 commits, `commitsTruncated` is `true` and `totalCommitsCount` reflects the full count.
 
 **Example:**
 

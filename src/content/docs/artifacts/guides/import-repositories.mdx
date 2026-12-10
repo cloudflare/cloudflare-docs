@@ -26,6 +26,10 @@ Review [Namespaces](/artifacts/concepts/namespaces/) first, then use one namespa
 
 This example imports a public GitHub repo into the `default` namespace. You can use the same flow with other public HTTPS Git remotes.
 
+:::caution
+`import` only supports public HTTPS remotes and imports a single branch without tags (up to 40 MiB). Do not embed credentials in the import URL. For private repositories or repositories larger than 40 MiB, create an empty repository and push over Git instead.
+:::
+
 This example uses `jq` to extract the returned fields.
 
 <Tabs syncKey="dashPlusAPI">
