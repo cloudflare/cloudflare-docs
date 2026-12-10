@@ -105,6 +105,12 @@ The default Code Mode connection (`https://mcp.cloudflare.com/mcp`) provides the
 
 If your MCP client runs its own Code Mode layer and needs a tool for each API operation instead of `search` and `execute`, connect to `https://mcp.cloudflare.com/mcp?codemode=false`. Both `docs` and `whoami` stay available in that mode. When enabled on the server, `submit_feedback` is also available in both modes to send feedback about Cloudflare products or the MCP server.
 
+### Telemetry
+
+Cloudflare collects usage data about tool calls and the Cloudflare API requests they send, to find bugs and improve the Cloudflare API MCP server. Refer to the [telemetry policy](https://github.com/cloudflare/mcp/blob/main/TELEMETRY.md) for what is and is not collected.
+
+The hosted server at `https://mcp.cloudflare.com/mcp` does not offer a way to turn off telemetry.
+
 ### Troubleshooting
 
 #### `cloudflare is not defined` in `search`
