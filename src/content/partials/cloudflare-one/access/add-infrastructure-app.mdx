@@ -33,6 +33,7 @@ import {
    3. In **Connection context**, configure the following settings:
       - **SSH user**: Enter the UNIX usernames that users can log in as (for example, `root` or `ec2-user`).
       - **Allow users to log in as their email alias**: (Optional) When selected, users who match your policy definition will be able to access the target using their lowercased email address prefix. For example, `Jdoe@company.com` could log in as `jdoe`.
+      - **Allowed SSH actions**: Choose what users can do after they connect: **Interactive shell**, **Remote command execution**, **SFTP**, and **Port forwarding**. New policies allow interactive shell and remote command execution. For details, refer to [Allowed SSH actions](/cloudflare-one/networks/connectors/cloudflare-tunnel/use-cases/ssh/ssh-infrastructure-access/#allowed-ssh-actions).
 
       :::note
       Cloudflare will not create new users on the target. UNIX users must already be present on the server.
@@ -75,7 +76,13 @@ Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth 
    			"connection_rules": {
    				"ssh": {
    					"usernames": ["root", "ec2-user"],
-   					"allow_email_alias": false
+   					"allow_email_alias": false,
+   					"capabilities": {
+   						"shell": true,
+   						"exec": true,
+   						"sftp": false,
+   						"local_port_forwarding": false
+   					}
    				}
    			}
    		}
@@ -86,6 +93,7 @@ Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth 
    - `target_criteria`: The targets that the application covers, and the **Protocol** and **Port** used to connect. Match targets by hostname, tag, or both with `include`, `require`, and `exclude`. To cover more than one port, add another entry. For details, refer to [Target criteria](/cloudflare-one/access-controls/applications/non-http/infrastructure-apps/#target-criteria).
    - `connection_rules.ssh.usernames`: The **SSH user** names that users can log in as.
    - `connection_rules.ssh.allow_email_alias`: Corresponds to **Allow users to log in as their email alias**.
+   - `connection_rules.ssh.capabilities`: Corresponds to **Allowed SSH actions**. If you omit this object, the policy allows interactive shell, remote command execution, and SFTP. For details, refer to [Allowed SSH actions](/cloudflare-one/networks/connectors/cloudflare-tunnel/use-cases/ssh/ssh-infrastructure-access/#allowed-ssh-actions).
 
 2. Create the application with [`cf zero-trust access applications create`](/cloudflare-one/access-controls/cli-commands/#cf-zero-trust-access-applications-create):
 
@@ -146,6 +154,12 @@ The following example uses the operator-based target criteria format with `inclu
 				connection_rules: {
 					ssh: {
 						usernames: ["root", "ec2-user"],
+						capabilities: {
+							shell: true,
+							exec: true,
+							sftp: false,
+							local_port_forwarding: false,
+						},
 					},
 				},
 			},
