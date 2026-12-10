@@ -8,6 +8,8 @@ products:
   - ohttp-gateway
 ---
 
+import APICodeExample from "~/components/cf/APICodeExample.astro";
+
 A Cloudflare OHTTP Gateway implementation consists of four main parts:
 
 1. A client, configured to send and receive OHTTP
@@ -15,23 +17,29 @@ A Cloudflare OHTTP Gateway implementation consists of four main parts:
 3. The Cloudflare OHTTP Gateway
 4. Your app backend
 
-## Step 0 - Make sure your zone is eligible
+## Step 0 - Ensure your zone is on a Pro, Business, or Enterprise plan
 
-OHTTP Gateway is a [zone-level product](/fundamentals/concepts/accounts-and-zones/). Today, OHTTP Gateway is available only on paid zones. If you don’t yet have a Pro, Business, or Enterprise Contract CDN plan for the zone on which you’d like to use OHTTP Gateway, upgrade your zone subscription in [Dash](http://dash.cloudflare.com%20).
+OHTTP Gateway is a [zone-level product](/fundamentals/concepts/accounts-and-zones/). Today, OHTTP Gateway is available only on paid zones. If you don’t yet have a Pro, Business, or Enterprise Contract CDN plan for the zone on which you’d like to use OHTTP Gateway, upgrade your zone subscription in the [Cloudflare Dashboard](https://dash.cloudflare.com/).
 
 ## Step 1 - Turn on an OHTTP Gateway on your zone
 
-First, add the OHTTP Gateway subscription to your plan. In Dash, navigate to the zone on which you’d like to use OHTTP Gateway. Find the OHTTP Gateway page, and click “Enable OHTTP Gateway.” Complete the checkout flow to add the OHTTP Gateway subscription.
+Option 1: In Cloudflare Dashboard, navigate to the zone on which you’d like to use OHTTP Gateway. Find the OHTTP Gateway page, and click “Enable OHTTP Gateway.”
 
-Second, enable the OHTTP Gateway with an “Enable OHTTP Gateway" API call: [https://developers.cloudflare.com/api/resources/zones/subresources/ohttp_gateway/methods/create/](/api/resources/zones/subresources/ohttp_gateway/methods/create/)
+Option 2: Enable OHTTP Gateway with an [API call](/api/ohttp-gateway/enablement/methods/create/?lang=cf).
 
-After these two steps, your gateway will be exposed at [https://your-zone.com/.well-known/ohttp-gateway](https://your-zone.com/.well-known/ohttp-gateway).
+<APICodeExample
+	title="Enable OHTTP Gateway"
+	method="PUT"
+	action="create"
+/>
 
-You can check that it’s live by checking that a GET to the gateway returns a binary OHTTP config, i.e.
+You can also confirm that the OHTTP Gateway is enabled on your zone via the [API](/api/ohttp-gateway/enablement/methods/get/?lang=cf):
 
-curl -i [https://your-zone.com/.well-known/ohttp-gateway](https://your-zone.com/.well-known/ohttp-gateway)
-
-should return a 200 with a “Binary output can mess up your terminal” warning.
+<APICodeExample
+	title="Get OHTTP Gateway enablement"
+	method="GET"
+	action="get"
+/>
 
 ## Step 2 - Configure your relay
 
@@ -51,7 +59,7 @@ As a Cloudflare OHTTP Gateway customer, you need to set up client-side support f
 
 Check out [https://ohttp.info/](https://ohttp.info/) and [github.com/thibmeu/ohttp-ts](http://github.com/thibmeu/ohttp-ts) for help with client configuration.
 
-## Step 6 - Review your application
+## Step 4 - Review your application
 
 After you have configured your client, relay, and OHTTP Gateway, review your application to make sure you are only sending intended data to Cloudflare and the application backend. In particular, application data should not contain anything unique to an end-user, as this would invalidate the privacy benefits that OHTTP provides.
 
