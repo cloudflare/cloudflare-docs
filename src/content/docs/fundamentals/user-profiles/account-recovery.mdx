@@ -73,10 +73,10 @@ Use the payment method used for that charge, even if you have since replaced it.
 
 ## Recover with domain verification
 
-This method requires a verified sign-in email and access to at least one active domain. You do not need a recognized device or billing details.
+This method requires a verified sign-in email and access to at least one active zone (a domain you have added to Cloudflare). You do not need a recognized device or billing details.
 
 :::note[Who can use this method]
-You need at least one active domain in your personal account or in an account where you are a Super Administrator.
+You need at least one active zone in your personal account or in an account where you are a Super Administrator.
 
 Domain verification is not available if you are a member of an Enterprise account.
 :::
@@ -90,7 +90,7 @@ Domain verification is not available if you are a member of an Enterprise accoun
 2. Enter your sign-in email, complete the security check, and select **Continue**.
 3. Check your inbox for the recovery email. Open its link or enter the verification code, then select **Verify code**.
 4. If more than one verification method is available, choose **Domain verification**.
-5. Publish the token shown on the verification page on one of the active domains in your account, using either method:
+5. Publish the token shown on the verification page on one of the active zones, using either method:
    - Create a file at `/cf-2fa-verify.txt` that contains only the token.
    - Add `<meta name="cf-2fa-verify" content="YOUR_TOKEN">` to the `<head>` of the domain's homepage.
 6. Select **Verify domain**.
