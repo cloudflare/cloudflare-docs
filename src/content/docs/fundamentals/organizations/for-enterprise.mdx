@@ -115,7 +115,7 @@ This is different from [deleting an account](/fundamentals/user-profiles/delete-
 
 ### Create new accounts
 
-Organization Super Administrators can create up to five Free accounts within an Enterprise Organization.
+Organization Super Administrators can create Free accounts up to their [Organization's account limit](/fundamentals/organizations/limitations/#account-and-zone-limits).
 
 <Steps>
 1. Log in to the [Cloudflare dashboard](https://dash.cloudflare.com/) and go to **Accounts**.
@@ -130,7 +130,7 @@ Organization Super Administrators can create up to five Free accounts within an 
 
 The new account starts on the Free plan. It does not inherit payment methods, plans, subscriptions, or entitlements from the Organization.
 
-API tokens and OAuth access tokens cannot create accounts within an Organization.
+To [create a Free account with the API](/api/resources/accounts/methods/create/), send the Organization ID in `unit.id`, omit `standalone`, and send one `Idempotency-Key` header. Authenticate with your [Global API key](/fundamentals/api/get-started/keys/) and email. API tokens and OAuth access tokens cannot create accounts within an Organization.
 
 ## Manage members
 
