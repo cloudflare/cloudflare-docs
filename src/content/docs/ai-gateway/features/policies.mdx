@@ -17,6 +17,7 @@ Use policies to:
 
 - Give a team or an email domain a shared monthly budget.
 - Cap spend for each individual user.
+- Send email or webhook alerts as spend approaches or reaches a cap.
 - Block an identity provider (IdP) group from using expensive models.
 - Allow only specific models for a group.
 
@@ -181,7 +182,7 @@ If a block policy references an identity field that is missing from the request,
 2. Select your gateway.
 3. Go to **Policies** and select **Add policy**.
 4. Under **Who and what does this policy target?**, select who the policy applies to in **Who**, and the models or providers it covers in **Resources**.
-5. Under **What should happen?**, select an action. For **Allow until capped**, enter an **Amount (USD)** and select a **Time window**.
+5. Under **What should happen?**, select an action. For **Allow until capped**, enter an **Amount (USD)**, select a **Time window**, and optionally add [spend alert thresholds](#set-up-spend-alerts).
 6. (Optional) Under **Under what conditions?**, select **Add condition** to add a condition, or write an expression in **Raw CEL**.
 7. Review the summary in **Preview**, then select **Stage policy**.
 8. Select **Publish changes** to apply your staged changes.
@@ -358,6 +359,15 @@ The following action objects are supported:
 
 // Spend cap
 { "type": "limit", "amount": 1000, "period": "monthly", "technique": "named-interval" }
+
+// Spend cap with alert thresholds
+{
+	"type": "limit",
+	"amount": 1000,
+	"period": "monthly",
+	"technique": "named-interval",
+	"alerts": [{ "percentage": 50 }, { "percentage": 80 }]
+}
 ```
 
 For a spend cap:
@@ -365,6 +375,7 @@ For a spend cap:
 - `amount` is in US dollars and must be greater than zero.
 - `period` is `hourly`, `daily`, `weekly`, or `monthly`. Refer to [Action](#action) for when each period resets.
 - Set `technique` to `named-interval`.
+- `alerts` (optional) is an array of up to five threshold objects, each with a unique whole-number `percentage` from `1` to `100`. Only supported when `technique` is `named-interval`. Refer to [Set up spend alerts](#set-up-spend-alerts).
 
 ### List policies
 
@@ -652,7 +663,7 @@ This policy blocks interns from every model except those listed. Interns still n
 
 ## Migrate from spend limits
 
-Policies replace the spend limits configured in **Settings** > **Spend limits**. Both features are enforced while both are configured, so a request must pass your spend limit rules and your policies.
+Policies replace the spend limits configured in **Settings** > **Limits** > **Spend**. Both features are enforced while both are configured, so a request must pass your spend limit rules and your policies.
 
 The following table maps spend limit rules to policies:
 
@@ -672,7 +683,7 @@ To migrate:
 1. Add a policy that covers all traffic you want to allow, such as a spend cap or **Allow without a cap** for **Everyone** on **All models and providers**. After you add the first policy, AI Gateway blocks any request that does not match a policy.
 2. Recreate each spend limit rule as its policy equivalent from the mapping table.
 3. Use [Test policies](#test-policies) to check that the policies allow and block the requests you expect.
-4. Delete your spend limit rules in **Settings** > **Spend limits**.
+4. Delete your spend limit rules in **Settings** > **Limits** > **Spend**.
 
 </Steps>
 

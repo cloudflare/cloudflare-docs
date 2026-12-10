@@ -1,11 +1,23 @@
 ---
-title: Get spend alerts for AI Gateway policies
+title: Receive spend alerts for AI Gateway policies
 description: Set percentage thresholds on an AI Gateway policy's spend cap and receive email or webhook notifications.
 date: 2026-12-10
 ---
 
-You can now get alerts as spend approaches or reaches an AI Gateway policy's cap. For example, on a $100 daily cap, set thresholds at 50% ($50) and 80% ($80).
+You can now receive email or webhook alerts as spend approaches or reaches an AI Gateway [policy's](/ai-gateway/features/policies/) cap. For example, on a $100 daily cap, you can alert at 50% ($50) and 80% ($80).
 
-Add thresholds to an **Allow until capped** policy. To receive the alerts by email or webhook, add a notification under **Policy alert notifications** in your gateway's **Settings**.
+You can add up to five percentage thresholds (from 1% to 100%) to any **Allow until capped** policy in the dashboard or via the API:
+
+```json
+{
+	"type": "limit",
+	"amount": 100,
+	"period": "daily",
+	"technique": "named-interval",
+	"alerts": [{ "percentage": 50 }, { "percentage": 80 }]
+}
+```
+
+To configure where alerts are delivered, go to your gateway's **Settings** > **Limits** > **Policy alert notifications** and add an email or [webhook](/notifications/get-started/configure-webhooks/) notification.
 
 For setup steps and details about when alerts fire, refer to [Set up spend alerts](/ai-gateway/features/policies/#set-up-spend-alerts).
