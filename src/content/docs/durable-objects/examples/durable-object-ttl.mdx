@@ -1,10 +1,10 @@
 ---
-summary: Implement a Time To Live (TTL) for Durable Object instances.
+summary: Implement a Time To Live (TTL) to expire persisted state in a Durable Object after inactivity.
 pcx_content_type: example
 title: Durable Object Time To Live
 sidebar:
   order: 4
-description: Use the Durable Objects Alarms API to implement a Time To Live (TTL) for Durable Object instances.
+description: Use the Durable Objects Alarms API to expire persisted state in a Durable Object after a period of inactivity.
 reviewed: 2025-01-21
 products:
   - durable-objects
@@ -12,7 +12,9 @@ products:
 
 import { TabItem, Tabs, GlossaryTooltip, WranglerConfig } from "~/components";
 
-A common feature request for Durable Objects is a Time To Live (TTL) for Durable Object instances. Durable Objects give developers the tools to implement a custom TTL in only a few lines of code. This example demonstrates how to implement a TTL making use of <GlossaryTooltip term="alarm">`alarms`</GlossaryTooltip>. While this TTL will be extended upon every new request to the Durable Object, this can be customized based on a particular use case.
+Use <GlossaryTooltip term="alarm">`alarms`</GlossaryTooltip> to implement a Time To Live (TTL) that expires persisted state in a Durable Object after a period of inactivity. This example extends the TTL on every incoming request and deletes persisted storage when the alarm fires. You can adapt when the alarm resets to match your use case.
+
+Calling [`deleteAll()`](/durable-objects/api/sqlite-storage-api/#deleteall) clears persisted storage, but it does not delete or shut down the Durable Object instance. The Durable Object ID remains routable, and the object may stay warm in memory until Cloudflare evicts it for inactivity. If your Durable Object caches expiring data in class fields or other in-memory state, clear or invalidate that in-memory state in `alarm()` as well. For more information on eviction and in-memory state, refer to [Durable Object lifecycle](/durable-objects/concepts/durable-object-lifecycle/).
 
 :::caution[Be careful when calling `setAlarm` in the Durable Object class constructor]
 
@@ -35,12 +37,13 @@ export class MyDurableObject extends DurableObject {
   }
 
   async fetch(_request) {
-    // Extend the TTL immediately following every fetch request to a Durable Object.
+    // Extend the persisted-state TTL on every incoming request.
     await this.ctx.storage.setAlarm(Date.now() + this.timeToLiveMs);
     ...
    }
 
   async alarm() {
+    // Clear persisted storage. Also reset any cached in-memory state here.
     await this.ctx.storage.deleteAll();
   }
 }
@@ -73,12 +76,13 @@ export class MyDurableObject extends DurableObject {
   }
 
   async fetch(_request: Request) {
-    // Extend the TTL immediately following every fetch request to a Durable Object.
+    // Extend the persisted-state TTL on every incoming request.
     await this.ctx.storage.setAlarm(Date.now() + this.timeToLiveMs);
     ...
    }
 
   async alarm() {
+    // Clear persisted storage. Also reset any cached in-memory state here.
     await this.ctx.storage.deleteAll();
   }
 }
@@ -107,11 +111,12 @@ class MyDurableObject(DurableObject):
 		super().__init__(ctx, env)
 
 	async def fetch(self, _request):
-		# Extend the TTL immediately following every fetch request to a Durable Object.
+		# Extend the persisted-state TTL on every incoming request.
 		await self.ctx.storage.setAlarm(int(time.time() * 1000) + self.timeToLiveMs)
 		...
 
 	async def alarm(self):
+		# Clear persisted storage. Also reset any cached in-memory state here.
 		await self.ctx.storage.deleteAll()
 
 # Worker
