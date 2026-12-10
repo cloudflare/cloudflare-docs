@@ -244,12 +244,7 @@ const responsePanelId = (index: number) =>
 						data-nb-resp-panel
 						hidden={index !== 0}
 					>
-						<div
-							class="nb-cr-body nb-cr-respbody"
-							tabindex="0"
-							role="group"
-							aria-label={`${response.status} response example`}
-						>
+						<div class="nb-cr-body nb-cr-respbody">
 							<Code code={response.code} lang="json" />
 						</div>
 					</div>
@@ -259,7 +254,7 @@ const responsePanelId = (index: number) =>
 	</div>
 </aside>
 
-<script is:inline aria-hidden="true" set:html={choiceStateScript} />
+<script is:inline set:html={choiceStateScript} />
 <script>
 	import "./api-code-example.client";
 </script>

@@ -47,7 +47,9 @@ function initCodeRail(container: HTMLElement): () => void {
 		}
 		try {
 			localStorage.setItem(key, language);
-		} catch {}
+		} catch {
+			// localStorage may be unavailable.
+		}
 		if (parameter) writeUrlParam(parameter, select.value);
 	};
 	select.addEventListener("change", onChange);
