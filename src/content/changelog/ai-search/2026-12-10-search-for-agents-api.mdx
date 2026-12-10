@@ -6,6 +6,17 @@ date: 2026-12-10
 
 You can now turn on [Search for Agents](/ai-search/how-to/search-for-agents/) with the Cloudflare API. Turn on the `search_for_agents` zone setting, then set the new `search_for_agents` field when you create or update an AI Search instance. The instance works in any namespace, and you can send `null` to remove the link.
 
+Turn on the zone setting:
+
+```sh
+curl -X PATCH "https://api.cloudflare.com/client/v4/zones/<ZONE_ID>/settings/search_for_agents" \
+  --header "Authorization: Bearer <API_TOKEN>" \
+  --header "Content-Type: application/json" \
+  --data '{"value": "on"}'
+```
+
+Then link an instance:
+
 ```sh
 curl -X PUT "https://api.cloudflare.com/client/v4/accounts/<ACCOUNT_ID>/ai-search/namespaces/default/instances/<INSTANCE_NAME>" \
   --header "Authorization: Bearer <API_TOKEN>" \
