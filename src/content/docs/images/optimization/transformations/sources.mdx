@@ -53,16 +53,7 @@ For zone-scoped transformations without an allowlist, Images accepts sources fro
 For custom domains routed to a Worker, the Worker's `allowed_origins` list replaces the zone-scoped allowlist handled by that Worker.
 
 :::note[Worker allowlists]
-When configuring an allowlist for a Worker, explicitly include every hostname used for relative or same-host sources, including its `workers.dev` hostname and connected custom domains.
-
-For example, consider a Worker that serves transformations from both:
-
-- `image-app.<YOUR_SUBDOMAIN>.workers.dev`
-- `images.example.com`
-
-You must add both hostnames to the allowlist to use `/image.png` as a relative source from either hostname in production.
-
-When developing locally, Images always accepts relative sources.
+A Worker's allowlist always accepts sources from the Worker's own zone, including relative sources such as `/image.png`. You only need to list external origins.
 :::
 
 ## Match hostnames and subdomains

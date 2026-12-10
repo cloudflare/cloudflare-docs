@@ -124,7 +124,7 @@ enabled = true
 ```
 </WranglerConfig>
 
-If your source images are outside the Worker's zone, then set an explicit allowlist with `allowed_origins` in Wrangler or `allowedOrigins` in `cloudflare.config.ts`:
+If your source images are outside the Worker's zone, then set an explicit allowlist with `allowed_origins` in Wrangler or `allowedOrigins` in `cloudflare.config.ts`. Sources from the Worker's own zone are always accepted, so list only external origins:
 
 <WranglerConfig
 	cfConfig={`import { defineConfig } from "cf/config";
@@ -136,10 +136,7 @@ export default defineConfig({
     images: {
       urlTransformations: {
         enabled: true,
-        allowedOrigins: [
-          "images.example.com",
-          "image-app.<YOUR_SUBDOMAIN>.workers.dev",
-        ],
+        allowedOrigins: ["images.example.com"],
       },
     },
   },
@@ -149,10 +146,7 @@ export default defineConfig({
 ```toml
 [images.url_transformations]
 enabled = true
-allowed_origins = [
-  "images.example.com",
-  "image-app.<YOUR_SUBDOMAIN>.workers.dev",
-]
+allowed_origins = ["images.example.com"]
 ```
 
 </WranglerConfig>
