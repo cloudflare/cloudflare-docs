@@ -613,7 +613,10 @@ To bind Durable Objects to your Worker, assign an array of the below object to t
 - `class_name` <Type text="string" /> <MetaInfo text="required" />
   - The exported class name of the Durable Object.
 - `script_name` <Type text="string" /> <MetaInfo text="optional" />
-  - The name of the Worker where the Durable Object is defined, if it is external to this Worker. This option can be used both in local and remote development. In local development, you must run the external Worker in a separate process (via `wrangler dev`). In remote development, the appropriate remote binding must be used.
+  - The name of the Worker that exports the Durable Object class, if it is external to this Worker. For local development, run both Workers. For example, run `wrangler dev -c caller/wrangler.jsonc -c owner/wrangler.jsonc`, or start each Worker in a separate dev process. Refer to [Cross-Worker Durable Object bindings](/workers/local-development/multi-workers/#cross-worker-durable-object-bindings) for other development setups.
+
+    A locally running Worker cannot connect directly to a deployed Durable Object namespace with `remote: true`. Use a [remote service binding](/workers/local-development/#using-remote-resources-with-durable-objects-and-workflows) to a deployed Worker that can access that namespace. With [`wrangler dev --remote`](/workers/local-development/bindings-per-env/#remote-development), your Worker runs on Cloudflare and can bind directly to a deployed namespace.
+
 - `environment` <Type text="string" /> <MetaInfo text="optional" />
   - The environment of the `script_name` to bind to.
 
