@@ -38,13 +38,13 @@ We scored Clef 2 on a shortlist of decision benchmarks. Clef 2 scores higher tha
 | MMLU-Pro · accuracy          | **91.0** | 66.0 | 65.2       | 82.1     | 72.2                    | 79.3              | 74.9            |
 | MuSR · accuracy              | **94.9** | 83.8 | 86.2       | 72.6     | 79.4                    | 75.8              | 89.1            |
 
-We also compared Clef 2 with the decision models from OpenAI and Microsoft on three benchmarks scored with the Decision Score, which rewards correct answers and penalizes confident mistakes, from 0 to 100.
+We also compared Clef 2 with the decision models from OpenAI, Microsoft, and Google on three benchmarks scored with the Decision Score, which rewards correct answers and penalizes confident mistakes, from 0 to 100.
 
-| Benchmark      | Clef 2   | Clef | OpenAI GPT-6 Luna (Decisions) | Microsoft-Decision-1.1 |
-| -------------- | -------- | ---- | ----------------------------- | ---------------------- |
-| When2Call      | **99.5** | 77.2 | 79.5                          | 95.1                   |
-| EvalSafe-O*NET | **95.2** | 85.7 | 85.2                          | 88.8                   |
-| HLE            | **60.1** | 42.6 | 42.6                          | 46.1                   |
+| Benchmark      | Clef 2   | Clef | OpenAI GPT-6 Luna (Decisions) | Microsoft-Decision-1.1 | Google Gemini Decision 1 |
+| -------------- | -------- | ---- | ----------------------------- | ---------------------- | ------------------------ |
+| When2Call      | **99.5** | 77.2 | 79.5                          | 95.1                   | 80.5                     |
+| EvalSafe-O*NET | **95.2** | 85.7 | 85.2                          | 88.8                   | 87.1                     |
+| HLE            | **60.1** | 42.6 | 42.6                          | 46.1                   | 48.7                     |
 
 We also ran TypeSafe's open-source [workflow evals](https://evals.typesafe.ai/), which check whether a model's answers lead a real business workflow to the same actions as reference answers from frontier large language models. Clef 2 has the best score in three of the four workflows, and improves on Clef by about 7 to 9 points in each of them.
 
