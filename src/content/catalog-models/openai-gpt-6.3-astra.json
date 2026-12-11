@@ -1,0 +1,1253 @@
+{
+	"model_id": "openai/gpt-6.3-astra",
+	"name": "GPT-6.3 Astra",
+	"description": "OpenAI's most capable model for the hardest projects, from start to finish. GPT-6.3 Astra supports advanced reasoning, coding, and agentic workflows.",
+	"task": "Text Generation",
+	"author": "openai",
+	"modality": "text-generation",
+	"tags": [
+		"LLM",
+		"Coding",
+		"Reasoning",
+		"Multimodal",
+		"Computer Use"
+	],
+	"context_length": 1050000,
+	"max_output_tokens": 128000,
+	"schema_version": "1.0.0",
+	"pricing": {
+		"Short-context input (per 1M)": 8,
+		"Short-context output (per 1M)": 40,
+		"Short-context cached input (per 1M)": 0.4,
+		"Short-context cache write (per 1M)": 10,
+		"Long-context input (per 1M)": 16,
+		"Long-context output (per 1M)": 60,
+		"Long-context cached input (per 1M)": 0.8,
+		"Long-context cache write (per 1M)": 20
+	},
+	"examples": [
+		{
+			"name": "Complex Reasoning (RunV2)",
+			"description": "Use high reasoning effort to plan a complex, reversible migration",
+			"input": {
+				"input": "Plan a phased migration of a high-traffic API from one database to another. Include validation gates, observability, and rollback criteria.",
+				"instructions": "Return a concise sequence of actionable phases.",
+				"max_output_tokens": 768,
+				"reasoning": {
+					"effort": "high"
+				}
+			},
+			"output": {
+				"text": "## Phased Database Migration Plan\n\n**Objective:** Migrate a high-traffic API from the source database to the target database with minimal downtime, zero data loss, and controlled rollback.\n\n**Strategy:** Incremental migration using backfill, change data capture (CDC), shadow reads, and progressive traffic shifting.\n\n### Phase 1 \u2014 Assessment and Preparation\n- Inventory schemas, queries, dependencies, transactions, and consistency requirements.\n- Establish baseline performance and availability metrics.\n- Define recovery time objective (RTO) and recovery point objective (RPO).\n- Introduce database routing through feature flags.\n- Test backups, restores, and rollback procedures.\n\n**Validation gate:** Target database passes compatibility, recovery, and peak-load tests.\n\n**Rollback:** Keep all production traffic on the source database.\n\n### Phase 2 \u2014 Provision and Backfill\n- Provision the target database with appropriate capacity and redundancy.\n- Migrate schemas, indexes, constraints, and permissions.\n- Capture a consistent source snapshot and corresponding CDC position.\n- Backfill historical data in throttled, resumable batches.\n- Monitor production resource utilization.\n\n**Validation gate:** Record counts, checksums, and business-level integrity checks pass at a consistent snapshot.\n\n**Rollback:** Stop backfill and rebuild the target if necessary.\n\n### Phase 3 \u2014 Continuous Replication\n- Enable CDC from source to target.\n- Ensure changes are applied idempotently and in the required order.\n- Monitor replication lag, failed events, and data drift.\n- Validate inserts, updates, deletes, and transaction consistency.\n\n**Validation gate:** Replication remains stable under peak traffic with no unexplained discrepancies.\n\n**Rollback:** Stop replication, correct issues, and resynchronize.\n\n### Phase 4 \u2014 Shadow Traffic\n- Mirror production read requests to the target asynchronously.\n- Continue serving responses exclusively from the source.\n- Compare normalized results, latency, and error rates at equivalent consistency points.\n- Investigate and resolve mismatches.\n\n**Validation gate:** No critical data mismatches and acceptable performance across representative peak periods.\n\n**Rollback:** Disable shadow traffic.\n\n### Phase 5 \u2014 Progressive Read Cutover\nGradually route production reads to the target using stable traffic cohorts.\n\n| Stage | Target Read Traffic | Minimum Observation |\n|---|---:|---:|\n| Canary | 1% | 30 minutes |\n| Limited | 5% | 1 hour |\n| Expansion | 25% | 2 hours |\n| Majority | 50% | 4 hours |\n| Full | 100% | 24 hours |\n\n- Keep writes on the source.\n- Preserve read-after-write consistency through appropriate routing.\n- Advance only when validation gates pass.\n\n**Validation gate:** Latency, errors, consistency, and resource utilization remain within agreed thresholds.\n\n**Rollback:** Immediately route reads back to the source.\n\n### Phase 6 \u2014 Write Cutover\n- Verify a tested reverse-replication or write-replay mechanism.\n- Temporarily pause writes and drain in-flight transactions.\n- Confirm replication has fully caught up.\n- Fence source writes to prevent split-brain.\n- Promote the target to the authoritative database.\n- Resume writes and enable reverse synchronization for rollback.\n\n**Validation gate:** Zero missing acknowledged writes, successful transactions, consistent data, and stable API performance.\n\n**Rollback:** Pause writes, synchronize outstanding target changes back to the source, verify consistency, fence the target, and"
+			},
+			"raw_response": {
+				"access_programs": {
+					"cyber": "standard"
+				},
+				"background": false,
+				"billing": {
+					"payer": "developer"
+				},
+				"completed_at": null,
+				"created_at": 1797017193,
+				"error": null,
+				"frequency_penalty": 0,
+				"id": "resp_001d9cfd6bf0869d006b1c4e69b20887d19f20b6b3952baa09",
+				"image": {
+					"context_compression": "disabled"
+				},
+				"incomplete_details": {
+					"reason": "max_output_tokens"
+				},
+				"input_transformations": [],
+				"instructions": "Return a concise sequence of actionable phases.",
+				"max_output_tokens": 768,
+				"max_tool_calls": null,
+				"model": "gpt-6.3-astra",
+				"moderation": null,
+				"object": "response",
+				"output": [
+					{
+						"content": [],
+						"encrypted_content": "gAAAAABrHE5sj5Ng8tRbaPhxyYe-kCjq_c9b42tjqKXUw61tztykcVEe7h2cDDBJ9CvavZiqbg3CIz0t4Ta7Cl2A_wJxv2ySqv51JRAC0jvxuXX45GYP55ZjVAHmrQXblpyQsrG57F2grf_Y4gj3DGPd5pMaj7ViXOwWfcEqnfX17q_GLH0lwcUoECBp34S_ldKH6gpaVRGLYRuqOIM9LYlA23axjN4JiKTpzkVW3wS-AmCfTZdDgML0R0nMdNL7F7hiRnkEKNOlYLVM4qhwhrEuttUgIGweW3dbozpKKx9-IEL8YYT4Lcx8QMvGnzi5W61P_v46rCL0cx8JwAFyi0ptk--vtqolXPtb3ddO7BMoZSg75iSWzNTWUnBAZ5OnkqEQemSDRsvmCbJO2HmpdeGGz1lhkkVPYHkHvKhuOrHGsK5DJs2SVOK-hFccvg0FhyuvqFkDp65ttBoZfgWg4bvUOqGziKjvYuL8bv29enVmwv1sQ7v_oLBRKW-rlSoeIZzYOYaU7XNOcYtrBjkpSR3o_1NlqMqpYTPil_MQl5Mg10DriCqQMQKD3rTxj84EI6BI9UJ-tu8Be-QX8eWqnp2kApcw_w91KUu089-BhfgKlPL8qBST_qTsFFVpoc9LgzmrF136ZnMjco2Ik0d_xkGnpW4IFJvcYMhw3ZCxZKVaXlrZzpzM4gelvGK9ez6jHpj4boqagemD-1nADBDTfCebaVINR8Lhxe9M4HHdDZ_FYjnvQCu5G9Rx2z1xekzIqt4lVpm2wcmwhgIAsfBv3nqiIQEWv3spfUSIcL71Us7r0RggFZLq4D4AQJT42dKj_XHzz-HPt3NoGmAf66vfDaX8Zm8fvHa0bsXalrgNfyc4KrTLBfvE5yTUAfwOghfXdeW46sh3rSS7o-cOwl5L39lszi4upXJvRftLW3-PrehY1B1WPmoaf-TklicPlTVd6ybfPiD6GJVwuPa5-GHKgAsc9bjkSNHAreXoXM5gvqYbaNATmLvGbuyvrdJl5Lfpi_-nV3UqrSNEEFnGgy3ttZENJrA8rydM3ZNiZevieQy-8LdKl2z1kYXuco90ZhHsNmD8pQTA0j-cWoYunCMx7yO7ebzHOg-yaaxJeAKQMQEcN3dxmdTEKSP73fInJyDhhthMRyzWdzHo-3wTIq7gD8pIMl_9vI885lybx06zltcK_dZNBqBF77BhsK62lmaMckXvlBDqV4AH88BPqlD4W-ssC9GrtLN7vRqg7i6WuasDqsxkkiuXCWPW8kXweiqzGLNarzIGBGRpiunWOmArJmUSf9XKO8Iyzh_fkHehu041LXjW5bqFGUVHHfp5RSLui4oyziL3mLAz3wjY91D2xb5QqHopL0a5W_nRZMzeeChaYFh7Q3l1X_HimvUP_7R-tlKux7rWrxtp7obTfKuz08zmQkmqYQ-OvOkJYWckQucuGEtxax6MeEXqALYwvR2QbsGDHo04U-_NeTJ1mc8lgWT9jqQ-61a2HNflqYZ_zVWfgYkAUeBIjNc5oEr2q0nevTzFrVkGE4UskF2rrXs0SVbMmN6w7OnaPR8QgeBtxnAC-8YpXn5BBm00HoRpC52AUJ6iX3XWK20E6pcQWhR4iBxnWmZGd-b_zdXKHYPVstp4e4OjAE-tC1LY_acs3ufJQht-dsUsoUZQzYy5G5LFvl7MGmDX842rE6dbEh-q3D5cR_wUiqMv7i8jMfmss0u9cxMVw5ktpxCuDt5uV8ZrmuTIP4dxWNBSi9ocVrZiF305CIGAfY_e3_dd67Ucub-WssK2SuXT7vkeXojCQdHLPuGQRgsyadxsaI5Ll2e0OFKyKHTBuOHMkWrlgBmbbJEINmLzNE8x0lgffRuZoJocXnC-hQhiR8Xd0O396scTxKxK66GYj2qMXZFnb7gn4sAaj97FqS-5SOu5DdjO9QZWqLDZCWy3ZorsjeDxp6O6FfNzmkmYcF4geyD91tJyXP8gCgsU42tRmxw4ATl_Kj5Snz3a2BoMCTcmsyHlegCK49XjIdLtjeaiBqxV6aODyxIJpPCPjIJEe2z8NPLph95r_0vwdiSRxzSKeY-I1mBjHbj0p62_NeofeLmkKtaTcvbAEeA7VUn7t8qgWC1s0JGBW_2tMKCOEBCEGE7JoZPHBGMIdQ-MHiIsaAimdb5ZYiRaNby22GM1RoFS--42awsuoWVKIrqO0AxBv3wqguta60FbLkfFQieXSElLAP8My6JzRD06TER7bX6wWhRQZDJ70kAZ6opjlmDMzJxuDx3XJvQBMisXyKqV_0LF8soIvp-37hD3RcXUYrGv_ZjPl5KJ_oNKob0AjzUEzvHANXacjKjzxUfLFcRxE7tTd325HKkVgvCj_4c8bnuvETafXOBBMuWr_hxu-dex4-XILnaPE9_XBBUa855tV6X1UwTwLVc-9Npa82rF0HL7gU1Qn3JH5daG59lSmF7OBb7OXqhovmlF5Fi_og0vcEwj7n6QtpcSe-m9HSy5_gqVj3EJn75V3QksAnmidJxR6Gm1LdBC1FSdSKM7-ewNbXMsta18m3JsnL0POCioIIBDDYbpxpeSdV6N0vWLbXTRVYba4gCZ3jYR6w9up-JL-7ZfHcZCYUHX3q55QTDbMf-8KYfLgVlqjyPazYO6RP6S634KsA0guS9q3XlsoucRGVIN5bl6uR7QJTUscRcRdohJdiwh-8uKDxGh5AAmQUn9ZZ-pT5VzzJepvnBknETCWtxmuik8Na3f2lQoDY9aztZ93UtyDy4wqRuiPYaHkU5TsoWagcJE9ozUoT7K3gZgutmKrQkzpIbEFFRdH_NYQaeRFxBMQZdtNT0gdeBcU8qiVqnv8k1OlqYaJC1_2_niRoe9Pa7ayowZr74qIY56aCFIr2sQ8YSUsVwuUurBNnIzA5v1tbVVkHnK6n46rno1MLk_yDydUi9NQvlUfqY7CRv0SfTTsHk_ayBbdFD5B-KpiImHmTkxzsxBEws4L31zMbhH_NLSXk4Kn1tdlcyo64MlcTZ7eRfPBwr8gzZHjWx73a_ZfgJlO_23WmnJlkGKPcyA7-JYbFCEcecRnMAVGFhfIU9K9b_tewB834SuibIIDDGo8CQgiK_a2tiVezc1fdVU7wM2vB8HA-VQ6LcdjuKYK2m8aeigc0AYEGCn-F3dR4cTKyPamDhf5pPXGGqMHLfKn1ykELe3u5lw3XblatScq_GFCJGl1IfIpkgm72WhW952bXt5JNtPsZu87XRjg4Ir_TjBertLWA8NaxqwT-fdLs-FAcq4svsVeB3GtCMNaj6WwNYi2U_ECWiwYT_rlgTdcWZsjUQttVN3tFmq-pexEaVQimVyosax6wEKIM3uqZIvmJvIV7tmnLgk3bFZG9OAszGcRki2Dpie7jxoTDswgfbXNqFEiqpF3gGx8MSKprKGs5FYU2auyejHzdIxCdXRga8jzfoZc_W6xYmMz_PxypgP2Tuk1KlhfZ0kNdlNZfiFp8VCi_BAKu08Fc0SqJRzQJy5iagJVUDQmgJ3yadxPzCRz7VAW_-qTT6TZuQxQpvg8gQp6TDrn3hwla1oIjtSRSTaJmtRL9CGcCt8bS4vB5ydgV_fOsV1xuq_TUzFlCDbMXJxFz1efle3OgKQDEaEgqVwUfErXWIUK25-mIuIr2SYnghxh7HyZUJyayFU9g==",
+						"id": "rs_001d9cfd6bf0869d006b1c4e6ca8e087d18bbc849b3a958260",
+						"summary": [],
+						"type": "reasoning"
+					},
+					{
+						"content": [
+							{
+								"annotations": [],
+								"logprobs": [],
+								"text": "## Phased Database Migration Plan\n\n**Objective:** Migrate a high-traffic API from the source database to the target database with minimal downtime, zero data loss, and controlled rollback.\n\n**Strategy:** Incremental migration using backfill, change data capture (CDC), shadow reads, and progressive traffic shifting.\n\n### Phase 1 \u2014 Assessment and Preparation\n- Inventory schemas, queries, dependencies, transactions, and consistency requirements.\n- Establish baseline performance and availability metrics.\n- Define recovery time objective (RTO) and recovery point objective (RPO).\n- Introduce database routing through feature flags.\n- Test backups, restores, and rollback procedures.\n\n**Validation gate:** Target database passes compatibility, recovery, and peak-load tests.\n\n**Rollback:** Keep all production traffic on the source database.\n\n### Phase 2 \u2014 Provision and Backfill\n- Provision the target database with appropriate capacity and redundancy.\n- Migrate schemas, indexes, constraints, and permissions.\n- Capture a consistent source snapshot and corresponding CDC position.\n- Backfill historical data in throttled, resumable batches.\n- Monitor production resource utilization.\n\n**Validation gate:** Record counts, checksums, and business-level integrity checks pass at a consistent snapshot.\n\n**Rollback:** Stop backfill and rebuild the target if necessary.\n\n### Phase 3 \u2014 Continuous Replication\n- Enable CDC from source to target.\n- Ensure changes are applied idempotently and in the required order.\n- Monitor replication lag, failed events, and data drift.\n- Validate inserts, updates, deletes, and transaction consistency.\n\n**Validation gate:** Replication remains stable under peak traffic with no unexplained discrepancies.\n\n**Rollback:** Stop replication, correct issues, and resynchronize.\n\n### Phase 4 \u2014 Shadow Traffic\n- Mirror production read requests to the target asynchronously.\n- Continue serving responses exclusively from the source.\n- Compare normalized results, latency, and error rates at equivalent consistency points.\n- Investigate and resolve mismatches.\n\n**Validation gate:** No critical data mismatches and acceptable performance across representative peak periods.\n\n**Rollback:** Disable shadow traffic.\n\n### Phase 5 \u2014 Progressive Read Cutover\nGradually route production reads to the target using stable traffic cohorts.\n\n| Stage | Target Read Traffic | Minimum Observation |\n|---|---:|---:|\n| Canary | 1% | 30 minutes |\n| Limited | 5% | 1 hour |\n| Expansion | 25% | 2 hours |\n| Majority | 50% | 4 hours |\n| Full | 100% | 24 hours |\n\n- Keep writes on the source.\n- Preserve read-after-write consistency through appropriate routing.\n- Advance only when validation gates pass.\n\n**Validation gate:** Latency, errors, consistency, and resource utilization remain within agreed thresholds.\n\n**Rollback:** Immediately route reads back to the source.\n\n### Phase 6 \u2014 Write Cutover\n- Verify a tested reverse-replication or write-replay mechanism.\n- Temporarily pause writes and drain in-flight transactions.\n- Confirm replication has fully caught up.\n- Fence source writes to prevent split-brain.\n- Promote the target to the authoritative database.\n- Resume writes and enable reverse synchronization for rollback.\n\n**Validation gate:** Zero missing acknowledged writes, successful transactions, consistent data, and stable API performance.\n\n**Rollback:** Pause writes, synchronize outstanding target changes back to the source, verify consistency, fence the target, and",
+								"type": "output_text"
+							}
+						],
+						"id": "msg_001d9cfd6bf0869d006b1c4e6cbca487d19306ac00e09d9f95",
+						"phase": "final_answer",
+						"role": "assistant",
+						"status": "incomplete",
+						"type": "message"
+					}
+				],
+				"parallel_tool_calls": true,
+				"presence_penalty": 0,
+				"previous_response_id": null,
+				"prompt_cache_key": null,
+				"prompt_cache_retention": "24h",
+				"reasoning": {
+					"context": "all_turns",
+					"effort": "high",
+					"mode": "standard",
+					"summary": null
+				},
+				"safety_identifier": null,
+				"service_tier": "default",
+				"status": "incomplete",
+				"store": true,
+				"temperature": 1,
+				"text": {
+					"format": {
+						"type": "text"
+					},
+					"verbosity": "medium"
+				},
+				"tool_choice": "auto",
+				"tool_usage": {
+					"image_gen": {
+						"input_tokens": 0,
+						"input_tokens_details": {
+							"image_tokens": 0,
+							"text_tokens": 0
+						},
+						"output_tokens": 0,
+						"output_tokens_details": {
+							"image_tokens": 0,
+							"text_tokens": 0
+						},
+						"total_tokens": 0
+					},
+					"web_search": {
+						"num_requests": 0
+					}
+				},
+				"tools": [],
+				"top_logprobs": 0,
+				"top_p": 1,
+				"truncation": "disabled",
+				"usage": {
+					"input_tokens": 45,
+					"input_tokens_details": {
+						"cache_write_tokens": 0,
+						"cache_write_tokens_details": {
+							"ttl_12h_tokens": 0,
+							"ttl_30m_tokens": 0
+						},
+						"cached_tokens": 0
+					},
+					"output_tokens": 768,
+					"output_tokens_details": {
+						"reasoning_tokens": 85
+					},
+					"total_tokens": 813
+				},
+				"user": null,
+				"metadata": {}
+			},
+			"code_snippets": [
+				{
+					"label": "typescript",
+					"language": "typescript",
+					"code": "const response = await env.AI.run(\n  'openai/gpt-6.3-astra',\n  {\n    input:\n      'Plan a phased migration of a high-traffic API from one database to another. Include validation gates, observability, and rollback criteria.',\n    instructions: 'Return a concise sequence of actionable phases.',\n    max_output_tokens: 768,\n    reasoning: { effort: 'high' },\n  },\n)\nconsole.log(response)"
+				},
+				{
+					"label": "curl",
+					"language": "bash",
+					"code": "curl https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/ai/v1/responses \\\n  --header \"Authorization: Bearer $CLOUDFLARE_API_TOKEN\" \\\n  --header \"Content-Type: application/json\" \\\n  --data '{\n  \"model\": \"openai/gpt-6.3-astra\",\n  \"input\": \"Plan a phased migration of a high-traffic API from one database to another. Include validation gates, observability, and rollback criteria.\",\n  \"instructions\": \"Return a concise sequence of actionable phases.\",\n  \"max_output_tokens\": 768,\n  \"reasoning\": {\n    \"effort\": \"high\"\n  }\n}'"
+				}
+			]
+		},
+		{
+			"name": "Web Search (RunV2)",
+			"description": "Search the web and summarize current migration guidance",
+			"input": {
+				"input": "Find current best practices for migrating a high-traffic API between databases. Summarize three recommendations and cite sources.",
+				"max_output_tokens": 512,
+				"tools": [
+					{
+						"type": "web_search_preview"
+					}
+				]
+			},
+			"output": {
+				"text": "# Three best practices for migrating a high-traffic API between databases\n\nBased on current guidance from AWS and Google Cloud, the safest approach is a **phased, low-downtime migration** that prioritizes data consistency, API availability, and reversibility.\n\n## 1. Use continuous replication to minimize downtime\n\nAvoid a one-time, stop-and-copy migration. Instead, run both databases concurrently while synchronizing data.\n\n- Perform an initial snapshot and backfill historical data.\n- Use **Change Data Capture (CDC)** to replicate ongoing inserts, updates, and deletes.\n- Throttle backfill operations to avoid degrading production API performance.\n- Monitor replication lag and verify synchronization before switching writes.\n\n**Why it matters:** Continuous replication minimizes the final cutover window while allowing the API to continue serving production traffic. ([docs.cloud.google.com](https://docs.cloud.google.com/docs/migration/overview/migrate-modernize-overview?utm_source=openai))\n\n**Sources:** Google Cloud \u2014 Migration and Modernization Overview; AWS \u2014 Database Migration Service Best Practices.\n\n## 2. Validate data and gradually shift API traffic\n\nAvoid redirecting all production requests to the new database at once.\n\n- Use **shadow reads** to query both databases and compare results without affecting client responses.\n- Conduct load testing under realistic peak-traffic conditions.\n- Use feature flags and canary deployments to progressively redirect eligible read traffic.\n- Monitor performance and correctness before advancing each stage.\n\nAn illustrative rollout:\n\n| Migration stage | Read traffic to new database |\n|---|---:|\n| Shadow testing | 0% of client responses |\n| Initial canary | 1% |\n| Limited rollout | 10% |\n| Expanded rollout | 50% |\n| Full rollout | 100% |\n\nKeep writes on the authoritative database until the planned write cutover, and account for replication lag when comparing results.\n\n**Why it matters:** Gradual exposure limits the impact of unexpected performance regressions, data inconsistencies, and application compatibility issues. ([docs.aws.amazon.com](https://docs.aws.amazon.com/prescriptive-guidance/latest/database-decomposition/faq.html?utm_source=openai))\n\n**Sources:**"
+			},
+			"raw_response": {
+				"id": "resp_0e1fd212c0ca702c006b1c4e783b8c87d19cd7da35fb5dd9fc",
+				"object": "response",
+				"created_at": 1797017208,
+				"status": "incomplete",
+				"access_programs": {
+					"cyber": "standard"
+				},
+				"background": false,
+				"billing": {
+					"payer": "developer"
+				},
+				"completed_at": null,
+				"error": null,
+				"frequency_penalty": 0,
+				"image": {
+					"context_compression": "disabled"
+				},
+				"incomplete_details": {
+					"reason": "max_output_tokens"
+				},
+				"input_transformations": [],
+				"instructions": null,
+				"max_output_tokens": 512,
+				"max_tool_calls": null,
+				"model": "gpt-6.3-astra",
+				"moderation": null,
+				"output": [
+					{
+						"id": "ws_0e1fd212c0ca702c006b1c4e79657c87d1a64b4124e50e4025",
+						"type": "web_search_call",
+						"status": "completed",
+						"action": {
+							"type": "search",
+							"queries": [
+								"site:cloud.google.com database migration continuous replication cutover stop writes verify data best practices",
+								"site:stripe.com blog online migrations dual writing shadow reads incremental migration",
+								"site:docs.aws.amazon.com database migration cutover rollback performance testing best practices high traffic database migration"
+							],
+							"query": "site:cloud.google.com database migration continuous replication cutover stop writes verify data best practices"
+						}
+					},
+					{
+						"id": "msg_0e1fd212c0ca702c006b1c4e7c3c5c87d1bee21edcb966ba27",
+						"type": "message",
+						"status": "incomplete",
+						"content": [
+							{
+								"type": "output_text",
+								"annotations": [
+									{
+										"type": "url_citation",
+										"end_index": 998,
+										"start_index": 873,
+										"title": "Migration and modernization overview \u00a0|\u00a0 Google Cloud Documentation",
+										"url": "https://docs.cloud.google.com/docs/migration/overview/migrate-modernize-overview?utm_source=openai"
+									},
+									{
+										"type": "url_citation",
+										"end_index": 2219,
+										"start_index": 2088,
+										"title": "FAQ for database decomposition - AWS Prescriptive Guidance",
+										"url": "https://docs.aws.amazon.com/prescriptive-guidance/latest/database-decomposition/faq.html?utm_source=openai"
+									}
+								],
+								"logprobs": [],
+								"text": "# Three best practices for migrating a high-traffic API between databases\n\nBased on current guidance from AWS and Google Cloud, the safest approach is a **phased, low-downtime migration** that prioritizes data consistency, API availability, and reversibility.\n\n## 1. Use continuous replication to minimize downtime\n\nAvoid a one-time, stop-and-copy migration. Instead, run both databases concurrently while synchronizing data.\n\n- Perform an initial snapshot and backfill historical data.\n- Use **Change Data Capture (CDC)** to replicate ongoing inserts, updates, and deletes.\n- Throttle backfill operations to avoid degrading production API performance.\n- Monitor replication lag and verify synchronization before switching writes.\n\n**Why it matters:** Continuous replication minimizes the final cutover window while allowing the API to continue serving production traffic. ([docs.cloud.google.com](https://docs.cloud.google.com/docs/migration/overview/migrate-modernize-overview?utm_source=openai))\n\n**Sources:** Google Cloud \u2014 Migration and Modernization Overview; AWS \u2014 Database Migration Service Best Practices.\n\n## 2. Validate data and gradually shift API traffic\n\nAvoid redirecting all production requests to the new database at once.\n\n- Use **shadow reads** to query both databases and compare results without affecting client responses.\n- Conduct load testing under realistic peak-traffic conditions.\n- Use feature flags and canary deployments to progressively redirect eligible read traffic.\n- Monitor performance and correctness before advancing each stage.\n\nAn illustrative rollout:\n\n| Migration stage | Read traffic to new database |\n|---|---:|\n| Shadow testing | 0% of client responses |\n| Initial canary | 1% |\n| Limited rollout | 10% |\n| Expanded rollout | 50% |\n| Full rollout | 100% |\n\nKeep writes on the authoritative database until the planned write cutover, and account for replication lag when comparing results.\n\n**Why it matters:** Gradual exposure limits the impact of unexpected performance regressions, data inconsistencies, and application compatibility issues. ([docs.aws.amazon.com](https://docs.aws.amazon.com/prescriptive-guidance/latest/database-decomposition/faq.html?utm_source=openai))\n\n**Sources:**"
+							}
+						],
+						"phase": "final_answer",
+						"role": "assistant"
+					}
+				],
+				"parallel_tool_calls": true,
+				"presence_penalty": 0,
+				"previous_response_id": null,
+				"prompt_cache_key": null,
+				"prompt_cache_retention": "24h",
+				"reasoning": {
+					"context": "all_turns",
+					"effort": "medium",
+					"mode": "standard",
+					"summary": null
+				},
+				"safety_identifier": null,
+				"service_tier": "default",
+				"store": true,
+				"temperature": 1,
+				"text": {
+					"format": {
+						"type": "text"
+					},
+					"verbosity": "medium"
+				},
+				"tool_choice": "auto",
+				"tool_usage": {
+					"image_gen": {
+						"input_tokens": 0,
+						"input_tokens_details": {
+							"image_tokens": 0,
+							"text_tokens": 0
+						},
+						"output_tokens": 0,
+						"output_tokens_details": {
+							"image_tokens": 0,
+							"text_tokens": 0
+						},
+						"total_tokens": 0
+					},
+					"web_search": {
+						"num_requests": 1
+					}
+				},
+				"tools": [
+					{
+						"type": "web_search_preview",
+						"search_content_types": [
+							"text"
+						],
+						"search_context_size": "medium",
+						"user_location": {
+							"type": "approximate",
+							"city": null,
+							"country": "US",
+							"region": null,
+							"timezone": null
+						}
+					}
+				],
+				"top_logprobs": 0,
+				"top_p": 1,
+				"truncation": "disabled",
+				"usage": {
+					"input_tokens": 10475,
+					"input_tokens_details": {
+						"cache_write_tokens": 4462,
+						"cache_write_tokens_details": {
+							"ttl_12h_tokens": 0,
+							"ttl_30m_tokens": 4462
+						},
+						"cached_tokens": 0
+					},
+					"output_tokens": 512,
+					"output_tokens_details": {
+						"reasoning_tokens": 78
+					},
+					"total_tokens": 10987
+				},
+				"user": null,
+				"metadata": {}
+			},
+			"code_snippets": [
+				{
+					"label": "typescript",
+					"language": "typescript",
+					"code": "const response = await env.AI.run(\n  'openai/gpt-6.3-astra',\n  {\n    input:\n      'Find current best practices for migrating a high-traffic API between databases. Summarize three recommendations and cite sources.',\n    max_output_tokens: 512,\n    tools: [{ type: 'web_search_preview' }],\n  },\n)\nconsole.log(response)"
+				},
+				{
+					"label": "curl",
+					"language": "bash",
+					"code": "curl https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/ai/v1/responses \\\n  --header \"Authorization: Bearer $CLOUDFLARE_API_TOKEN\" \\\n  --header \"Content-Type: application/json\" \\\n  --data '{\n  \"model\": \"openai/gpt-6.3-astra\",\n  \"input\": \"Find current best practices for migrating a high-traffic API between databases. Summarize three recommendations and cite sources.\",\n  \"max_output_tokens\": 512,\n  \"tools\": [\n    {\n      \"type\": \"web_search_preview\"\n    }\n  ]\n}'"
+				}
+			]
+		},
+		{
+			"name": "Chat Completions Coding (RunV2)",
+			"description": "Generate a concise, practical coding answer through Chat Completions",
+			"input": {
+				"messages": [
+					{
+						"role": "user",
+						"content": "Write a TypeScript helper that retries an async operation up to three times with exponential backoff. Include a short usage example."
+					}
+				],
+				"max_completion_tokens": 768,
+				"reasoning_effort": "medium"
+			},
+			"output": {
+				"text": "```typescript\nasync function retry<T>(\n  operation: () => Promise<T>,\n  maxRetries = 3,\n  initialDelay = 1000\n): Promise<T> {\n  for (let attempt = 0; ; attempt++) {\n    try {\n      return await operation();\n    } catch (error) {\n      if (attempt >= maxRetries) {\n        throw error;\n      }\n\n      const delay = initialDelay * 2 ** attempt;\n\n      await new Promise<void>((resolve) => setTimeout(resolve, delay));\n    }\n  }\n}\n```\n\n### Usage example\n\n```typescript\nasync function fetchData() {\n  return retry(async () => {\n    const response = await fetch(\"https://api.example.com/data\");\n\n    if (!response.ok) {\n      throw new Error(`HTTP error: ${response.status}`);\n    }\n\n    return response.json();\n  });\n}\n\nfetchData()\n  .then((data) => console.log(data))\n  .catch((error) => console.error(\"All attempts failed:\", error));\n```\n\n### How it works\n\nBy default, the helper makes one initial attempt followed by up to three retries with exponential backoff:\n\n| Attempt | Delay before attempt |\n|---|---:|\n| Initial | Immediate |\n| Retry 1 | 1 second |\n| Retry 2 | 2 seconds |\n| Retry 3 | 4 seconds |\n\n- Returns immediately upon success.\n- Rethrows the last error if all attempts fail.\n- Preserves the operation's return type using TypeScript generics.\n- Allows customization of the retry count and initial delay (in milliseconds).\n\nFor example, `retry(fetchDataOperation, 3, 500)` uses delays of 500 ms, 1 second, and 2 seconds."
+			},
+			"raw_response": {
+				"access_programs": {
+					"cyber": "standard"
+				},
+				"background": false,
+				"billing": {
+					"payer": "developer"
+				},
+				"completed_at": 1797017224,
+				"created_at": 1797017219,
+				"error": null,
+				"frequency_penalty": 0,
+				"id": "resp_0df052ca360c9a82006b1c4e82cb3c87d1a312c59cbc46fe4b",
+				"image": {
+					"context_compression": "disabled"
+				},
+				"incomplete_details": null,
+				"input_transformations": [],
+				"instructions": null,
+				"max_output_tokens": 768,
+				"max_tool_calls": null,
+				"model": "gpt-6.3-astra",
+				"moderation": null,
+				"object": "response",
+				"output": [
+					{
+						"content": [],
+						"encrypted_content": "gAAAAABrHE6DA2Z7K9Lk8--cEZUG_LV8-gyOm0eW2tP8oKuRSNarIDBQAosG6m0_2Kn1_h0tXzkHLpveKUnfb8a_raJyfrv9tihPMXAcugJhrshpwcrqFnCJVZjzephTZLqzJSms964fB1CNJTGTWVI7SnewU81creb44V-6qqxbYzVQZ5S4H45-mXeoX90FYWdAvhBX4nXfNECOVqhHfSM46XSQZmGHWTWGJKm9Iow-9saSWiVlV0PaVNVMi6KIQDHkOOO7hVKZgnOUF0Z-5pTVROzwxwjXYPdrtmCR8mMrN6Izrw25X6LGLDF5lO3wODPQE3E4LbjvqfKxgdAN9LkzisbHyjOdvomKP7-OoD8l-mu_4dR9T0keamUfyjiKYtHv97mZiDbfUbWubZ0Vbb8rY0oP5vyfbKiMlF27Ng1vkCoeRePpxs5WUs7HsVZA2cjMLGCNtv9vUM8OxD4wiiKifRpIp78NvZDt-oO-oMiRcu3r-Iy9zfd1jiVZcesiN1zd_rS0Bnt-i2A9StZxdvIskopz64GWg6A47aWORV9MbvjDJ3Y8htvEL-omIFFxSZVx6bnjVt_4l9nGYvLHMosvSl1UzZit3hGM36BmeMtalplR_3bURIPaCP5MycgCOMvYaPU2DtNXKulwEAKPxDV0pMVqRLO5m1UqaWJeLEqszYu0t2khvVbVuFJxHQT52BgqyaNnSJCrClTuE0R_vY-8TXKxBwgf-88MFdxihhz3nVuZCdxmbVzh3xWZir2BdV3aORmNvYZyQvlxH9ST6Cegj1I6QP8brN8w1iGmGajTo7aN0waGmeQRN1Xy2si2Ivww8GFk6ybTmc7pk37Kx47zxO8Qe-0SD0q6fLZX7bSyJg4g7W8z-ccZdyDGO4xXD4zcgADdishKUYOPp0WgGB7Td86n1WOJm2iTfMWEBUgM3SVx4eRPvhStiNjvdHfHugWOwNZiMpmjjG3vHT2jBR-x0dbrbvBt8hNWsSM25_1p6o3F96NogDVQsyzyaLIlpzX9Y0woC33NEWkDVP8tSWrcsmdNDLiUJ6zuTJetpcHBCOnm6Ox7I0mNuPJgzHzTmMBTDVqrUAQ4tJltnWBh70RjS71APkqZyXsgYCcEmbv-OwhfNhw_O4dnzD9boKv2iQ2oBGgFBia3WFVQp2VF01u3SLw5OMSsojYYsbQNYMrUwOdbmb8WqVpb2W0qBz4KHZvI7enlFx9Qlcy46bvc8AHUY0i9hNSEmjGzwbJnZ5cBKEXCcWFJUJN2_ZAuAxejvOeiEKJlnA2LlyGe41ZGfxEnABhj_MRorkG_kHHvnfxD3wAr0ZQeZ9Z801cEczb5lkyXm4hrOQXlPcBnd2DIArblDhzvqzg1NCvKJ0UjNqw1hwrXOmfrJOgUtNiW0LfzXrvSNO-MgeoFXxyO_JlPzXwHOBSBx905ZR4lfX2QcdplVf-f7lRziWg5OkUMfRJ9F6pn_nx7kg-NOlb-UWCFvDSRQk3TctCw4naYd3juOfhuR-pnQjyKuYZUkVr7Nvlsb2sRoIHmaPXyv8JEaEoCLluLpp-lXzDiFBWeHLtOgxAsWFuo0XKUAMEjecHrc9wdwjayzApMyKDttMu6zD7AWNkSO-IAmXY_BopdGTaSYyviCbMRvcr4bCC8wbIEdj0JrMRYEUezEwYH_5BY225M9mEy9fTzVGdvaHQI6U47WaKmKDex67rHHBsgVCHCbh12i95Tn16cH0rKssFZU7Pny-cbfVoGk00JAZ5cmZb8J9XbWYHv-uWETfXcP4Bncpkdm1UsG7gMl0xoqTIKC-tEuJ7NGNloUgzwnz6jZleuarDY4DtvimsTA6zfIsQ7HS5-Tkd375KDlYJoq8uYRK2do41QZhTsyfiaaDfSAQkeTzSfnfaONkiL3KBBjQGPJqlquECYLoIU4jOWzHIqvC4D7Bi94BrDJkyNlzBEk-kMI-TAzi0XK3LpM4DAAbQGCDc7IgZnMdbRwLPiCx9vhsAtGXLSBD7ty6uutoFQictncxPyIzsJceiISm_hAXKSOT-MfTC4ctypNJ4foIjpupagcHTpbJIjVQptOfNF35PSAfK6HzZ00inRueIOYNMEMMJF4Op9NMNJqx0l0skOwpXkD2VHZWqnIeUW05ya83AqjGz4dBj6WK0cjkQSGZ8OnRhRmLeeJU4hXi2yFgYeGYDyQHn4jHxnov_MfMLeUqRpzS9U3XbWJFabzsy1Yrnm4xXWwGO0W9ARdMEBXB5U1-QbrvpB6VR9Hcq588vXf6RHcNZbqy6RRIihZEZ2cVwTz9d8KF3hqzs6Alu0fj0tsn9w_1NxO_w9f6ekBoiPhi2K23CXRcJdQjmfQfCvxad03KPHzY9ZoMj31d3WPUYzajJKiQAGlcAS1ut-pwrwyiqU8dod_59ROjRu3QWWGMLjbFaZ91RNWvQ8OBHk2vIajs9j7_BodhkTMnmEKiw7sdSAlrnYgQNesrsdk9qYebaLShY_gh8iVJBtK0k8l3LhVHzbilEtjfVTQBzj7qkNGUHHhMWjomHb6SWEmAe9zm5MhTFIGvOZPR-s8KXVSCYFKCFvXIn7F_sJ7h3how==",
+						"id": "rs_0df052ca360c9a82006b1c4e83f99087d19ff9f062bb4bd5fc",
+						"summary": [],
+						"type": "reasoning"
+					},
+					{
+						"content": [
+							{
+								"annotations": [],
+								"logprobs": [],
+								"text": "```typescript\nasync function retry<T>(\n  operation: () => Promise<T>,\n  maxRetries = 3,\n  initialDelay = 1000\n): Promise<T> {\n  for (let attempt = 0; ; attempt++) {\n    try {\n      return await operation();\n    } catch (error) {\n      if (attempt >= maxRetries) {\n        throw error;\n      }\n\n      const delay = initialDelay * 2 ** attempt;\n\n      await new Promise<void>((resolve) => setTimeout(resolve, delay));\n    }\n  }\n}\n```\n\n### Usage example\n\n```typescript\nasync function fetchData() {\n  return retry(async () => {\n    const response = await fetch(\"https://api.example.com/data\");\n\n    if (!response.ok) {\n      throw new Error(`HTTP error: ${response.status}`);\n    }\n\n    return response.json();\n  });\n}\n\nfetchData()\n  .then((data) => console.log(data))\n  .catch((error) => console.error(\"All attempts failed:\", error));\n```\n\n### How it works\n\nBy default, the helper makes one initial attempt followed by up to three retries with exponential backoff:\n\n| Attempt | Delay before attempt |\n|---|---:|\n| Initial | Immediate |\n| Retry 1 | 1 second |\n| Retry 2 | 2 seconds |\n| Retry 3 | 4 seconds |\n\n- Returns immediately upon success.\n- Rethrows the last error if all attempts fail.\n- Preserves the operation's return type using TypeScript generics.\n- Allows customization of the retry count and initial delay (in milliseconds).\n\nFor example, `retry(fetchDataOperation, 3, 500)` uses delays of 500 ms, 1 second, and 2 seconds.",
+								"type": "output_text"
+							}
+						],
+						"id": "msg_0df052ca360c9a82006b1c4e83f98887d191d84810ed2b2e4a",
+						"phase": "final_answer",
+						"role": "assistant",
+						"status": "completed",
+						"type": "message"
+					}
+				],
+				"parallel_tool_calls": true,
+				"presence_penalty": 0,
+				"previous_response_id": null,
+				"prompt_cache_key": null,
+				"prompt_cache_retention": "24h",
+				"reasoning": {
+					"context": "all_turns",
+					"effort": "medium",
+					"mode": "standard",
+					"summary": null
+				},
+				"safety_identifier": null,
+				"service_tier": "default",
+				"status": "completed",
+				"store": true,
+				"temperature": 1,
+				"text": {
+					"format": {
+						"type": "text"
+					},
+					"verbosity": "medium"
+				},
+				"tool_choice": "auto",
+				"tool_usage": {
+					"image_gen": {
+						"input_tokens": 0,
+						"input_tokens_details": {
+							"image_tokens": 0,
+							"text_tokens": 0
+						},
+						"output_tokens": 0,
+						"output_tokens_details": {
+							"image_tokens": 0,
+							"text_tokens": 0
+						},
+						"total_tokens": 0
+					},
+					"web_search": {
+						"num_requests": 0
+					}
+				},
+				"tools": [],
+				"top_logprobs": 0,
+				"top_p": 1,
+				"truncation": "disabled",
+				"usage": {
+					"input_tokens": 31,
+					"input_tokens_details": {
+						"cache_write_tokens": 0,
+						"cache_write_tokens_details": {
+							"ttl_12h_tokens": 0,
+							"ttl_30m_tokens": 0
+						},
+						"cached_tokens": 0
+					},
+					"output_tokens": 375,
+					"output_tokens_details": {
+						"reasoning_tokens": 14
+					},
+					"total_tokens": 406
+				},
+				"user": null,
+				"metadata": {}
+			},
+			"code_snippets": [
+				{
+					"label": "typescript",
+					"language": "typescript",
+					"code": "const response = await env.AI.run(\n  'openai/gpt-6.3-astra',\n  {\n    messages: [\n      {\n        role: 'user',\n        content:\n          'Write a TypeScript helper that retries an async operation up to three times with exponential backoff. Include a short usage example.',\n      },\n    ],\n    max_completion_tokens: 768,\n    reasoning_effort: 'medium',\n  },\n)\nconsole.log(response)"
+				},
+				{
+					"label": "curl",
+					"language": "bash",
+					"code": "curl https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/ai/v1/chat/completions \\\n  --header \"Authorization: Bearer $CLOUDFLARE_API_TOKEN\" \\\n  --header \"Content-Type: application/json\" \\\n  --data '{\n  \"model\": \"openai/gpt-6.3-astra\",\n  \"messages\": [\n    {\n      \"role\": \"user\",\n      \"content\": \"Write a TypeScript helper that retries an async operation up to three times with exponential backoff. Include a short usage example.\"\n    }\n  ],\n  \"max_completion_tokens\": 768,\n  \"reasoning_effort\": \"medium\"\n}'"
+				}
+			]
+		}
+	],
+	"default_example": null,
+	"code_snippets": [],
+	"supports_async": false,
+	"zdr": false,
+	"zdr_comment": null,
+	"external_info": "https://developers.openai.com/api/docs/models/gpt-6.3-astra",
+	"terms": "https://openai.com/policies/",
+	"cover_image_url": null,
+	"metadata": {
+		"API": "Responses, Chat Completions",
+		"Architecture": "Transformer",
+		"Input modalities": "Text, image",
+		"Reasoning effort": "low, medium, high, xhigh, max",
+		"Tools": "Functions, web search, file search, computer use"
+	},
+	"request_formats": [
+		"responses",
+		"chat-completions"
+	],
+	"provider_id": "openai",
+	"providers": null,
+	"provider_details": [
+		{
+			"id": "openai",
+			"pricing": {
+				"long_context_threshold_tokens": 272000,
+				"short_context_input_tokens": 8,
+				"short_context_output_tokens": 40,
+				"short_context_input_cached_tokens": 0.4,
+				"short_context_input_cache_creation_tokens": 10,
+				"long_context_input_tokens": 16,
+				"long_context_output_tokens": 60,
+				"long_context_input_cached_tokens": 0.8,
+				"long_context_input_cache_creation_tokens": 20
+			}
+		}
+	],
+	"model_providers": [
+		{
+			"provider": "openai",
+			"pricing": {
+				"long_context_threshold_tokens": 272000,
+				"short_context_input_tokens": 8,
+				"short_context_output_tokens": 40,
+				"short_context_input_cached_tokens": 0.4,
+				"short_context_input_cache_creation_tokens": 10,
+				"long_context_input_tokens": 16,
+				"long_context_output_tokens": 60,
+				"long_context_input_cached_tokens": 0.8,
+				"long_context_input_cache_creation_tokens": 20
+			},
+			"rates": [
+				{
+					"key": null,
+					"label": null,
+					"description": null,
+					"rates": [
+						{
+							"key": "short_context_input_tokens",
+							"label": "Short-context input",
+							"unit": "per_1m_tokens",
+							"value": 8
+						},
+						{
+							"key": "short_context_output_tokens",
+							"label": "Short-context output",
+							"unit": "per_1m_tokens",
+							"value": 40
+						},
+						{
+							"key": "long_context_input_tokens",
+							"label": "Long-context input",
+							"unit": "per_1m_tokens",
+							"value": 16
+						},
+						{
+							"key": "long_context_output_tokens",
+							"label": "Long-context output",
+							"unit": "per_1m_tokens",
+							"value": 60
+						},
+						{
+							"key": "long_context_input_cache_creation_tokens",
+							"label": "Long-context cache write",
+							"unit": "per_1m_tokens",
+							"value": 20
+						},
+						{
+							"key": "long_context_input_cached_tokens",
+							"label": "Long-context cached input",
+							"unit": "per_1m_tokens",
+							"value": 0.8
+						},
+						{
+							"key": "short_context_input_cache_creation_tokens",
+							"label": "Short-context cache write",
+							"unit": "per_1m_tokens",
+							"value": 10
+						},
+						{
+							"key": "short_context_input_cached_tokens",
+							"label": "Short-context cached input",
+							"unit": "per_1m_tokens",
+							"value": 0.4
+						}
+					]
+				}
+			],
+			"byok_only": false
+		}
+	],
+	"banner": null,
+	"pinned": false,
+	"created_at": "2026-12-11 19:29:18",
+	"schema": {
+		"input": {
+			"$schema": "https://json-schema.org/draft/2020-12/schema",
+			"oneOf": [
+				{
+					"type": "object",
+					"properties": {
+						"input": {
+							"anyOf": [
+								{
+									"type": "string"
+								},
+								{
+									"type": "array",
+									"items": {}
+								}
+							]
+						},
+						"instructions": {
+							"type": "string"
+						},
+						"temperature": {
+							"type": "number",
+							"minimum": 0,
+							"maximum": 2
+						},
+						"max_output_tokens": {
+							"type": "number",
+							"exclusiveMinimum": 0
+						},
+						"top_p": {
+							"type": "number",
+							"minimum": 0,
+							"maximum": 1
+						},
+						"stream": {
+							"type": "boolean"
+						},
+						"tools": {
+							"type": "array",
+							"items": {}
+						},
+						"tool_choice": {},
+						"text": {
+							"type": "object",
+							"properties": {
+								"format": {}
+							},
+							"additionalProperties": {}
+						},
+						"reasoning": {
+							"type": "object",
+							"properties": {
+								"effort": {
+									"description": "Reasoning effort; availability and accepted values are model-dependent.",
+									"type": "string",
+									"enum": [
+										"none",
+										"low",
+										"medium",
+										"high",
+										"xhigh",
+										"max"
+									]
+								}
+							},
+							"additionalProperties": {}
+						}
+					},
+					"required": [
+						"input"
+					],
+					"additionalProperties": {},
+					"title": "Responses"
+				},
+				{
+					"type": "object",
+					"properties": {
+						"messages": {
+							"type": "array",
+							"items": {
+								"type": "object",
+								"properties": {
+									"role": {
+										"type": "string",
+										"enum": [
+											"system",
+											"developer",
+											"user",
+											"assistant",
+											"tool"
+										]
+									},
+									"content": {
+										"anyOf": [
+											{
+												"type": "string"
+											},
+											{
+												"type": "null"
+											},
+											{
+												"type": "array",
+												"items": {}
+											}
+										]
+									}
+								},
+								"required": [
+									"role"
+								],
+								"additionalProperties": {}
+							}
+						},
+						"temperature": {
+							"type": "number",
+							"minimum": 0,
+							"maximum": 2
+						},
+						"max_tokens": {
+							"type": "number",
+							"exclusiveMinimum": 0
+						},
+						"max_completion_tokens": {
+							"type": "number",
+							"exclusiveMinimum": 0
+						},
+						"top_p": {
+							"type": "number",
+							"minimum": 0,
+							"maximum": 1
+						},
+						"frequency_penalty": {
+							"type": "number",
+							"minimum": -2,
+							"maximum": 2
+						},
+						"presence_penalty": {
+							"type": "number",
+							"minimum": -2,
+							"maximum": 2
+						},
+						"stream": {
+							"type": "boolean"
+						},
+						"stream_options": {
+							"type": "object",
+							"properties": {
+								"include_usage": {
+									"type": "boolean"
+								}
+							},
+							"additionalProperties": false
+						},
+						"tools": {
+							"type": "array",
+							"items": {}
+						},
+						"tool_choice": {},
+						"response_format": {},
+						"modalities": {
+							"type": "array",
+							"items": {
+								"type": "string",
+								"enum": [
+									"text",
+									"audio"
+								]
+							}
+						},
+						"audio": {
+							"type": "object",
+							"properties": {
+								"voice": {
+									"type": "string",
+									"enum": [
+										"alloy",
+										"ash",
+										"ballad",
+										"coral",
+										"echo",
+										"sage",
+										"shimmer",
+										"verse"
+									]
+								},
+								"format": {
+									"type": "string",
+									"enum": [
+										"wav",
+										"mp3",
+										"flac",
+										"opus",
+										"pcm16"
+									]
+								}
+							},
+							"additionalProperties": false
+						},
+						"reasoning_effort": {
+							"description": "Optional reasoning control; availability and accepted values are model-dependent.",
+							"type": [
+								"string",
+								"null"
+							]
+						}
+					},
+					"required": [
+						"messages"
+					],
+					"additionalProperties": {},
+					"title": "Chat Completions"
+				},
+				{
+					"type": "object",
+					"properties": {
+						"messages": {
+							"type": "array",
+							"items": {
+								"type": "object",
+								"properties": {
+									"role": {
+										"type": "string",
+										"enum": [
+											"user",
+											"assistant",
+											"system"
+										]
+									},
+									"content": {
+										"anyOf": [
+											{
+												"type": "string"
+											},
+											{
+												"type": "array",
+												"items": {
+													"type": "object",
+													"properties": {
+														"type": {
+															"type": "string"
+														},
+														"text": {
+															"type": "string"
+														},
+														"source": {},
+														"cache_control": {
+															"type": "object",
+															"properties": {
+																"type": {
+																	"type": "string",
+																	"const": "ephemeral"
+																},
+																"ttl": {
+																	"type": "string",
+																	"enum": [
+																		"5m",
+																		"1h"
+																	]
+																}
+															},
+															"required": [
+																"type"
+															],
+															"additionalProperties": false
+														}
+													},
+													"required": [
+														"type"
+													],
+													"additionalProperties": {}
+												}
+											}
+										]
+									}
+								},
+								"required": [
+									"role",
+									"content"
+								],
+								"additionalProperties": false
+							}
+						},
+						"max_tokens": {
+							"type": "number",
+							"exclusiveMinimum": 0
+						},
+						"system": {
+							"anyOf": [
+								{
+									"type": "string"
+								},
+								{
+									"type": "array",
+									"items": {
+										"type": "object",
+										"properties": {
+											"type": {
+												"type": "string",
+												"const": "text"
+											},
+											"text": {
+												"type": "string"
+											},
+											"cache_control": {
+												"type": "object",
+												"properties": {
+													"type": {
+														"type": "string",
+														"const": "ephemeral"
+													},
+													"ttl": {
+														"type": "string",
+														"enum": [
+															"5m",
+															"1h"
+														]
+													}
+												},
+												"required": [
+													"type"
+												],
+												"additionalProperties": false
+											}
+										},
+										"required": [
+											"type",
+											"text"
+										],
+										"additionalProperties": {}
+									}
+								}
+							]
+						},
+						"temperature": {
+							"type": "number",
+							"minimum": 0,
+							"maximum": 1
+						},
+						"top_p": {
+							"type": "number",
+							"minimum": 0,
+							"maximum": 1
+						},
+						"top_k": {
+							"type": "number",
+							"exclusiveMinimum": 0
+						},
+						"stream": {
+							"type": "boolean"
+						},
+						"metadata": {
+							"type": "object",
+							"propertyNames": {
+								"type": "string"
+							},
+							"additionalProperties": {}
+						}
+					},
+					"required": [
+						"messages",
+						"max_tokens"
+					],
+					"additionalProperties": {},
+					"title": "Messages"
+				}
+			]
+		},
+		"output": {
+			"$schema": "https://json-schema.org/draft/2020-12/schema",
+			"oneOf": [
+				{
+					"type": "object",
+					"properties": {
+						"id": {
+							"type": "string"
+						},
+						"object": {
+							"type": "string",
+							"const": "response"
+						},
+						"created_at": {
+							"type": "number"
+						},
+						"model": {
+							"type": "string"
+						},
+						"output": {
+							"type": "array",
+							"items": {}
+						},
+						"output_text": {
+							"type": "string"
+						},
+						"status": {
+							"type": "string",
+							"enum": [
+								"in_progress",
+								"completed",
+								"failed",
+								"incomplete"
+							]
+						},
+						"usage": {
+							"type": "object",
+							"properties": {
+								"input_tokens": {
+									"type": "number"
+								},
+								"output_tokens": {
+									"type": "number"
+								},
+								"total_tokens": {
+									"type": "number"
+								}
+							},
+							"required": [
+								"input_tokens",
+								"output_tokens",
+								"total_tokens"
+							],
+							"additionalProperties": {}
+						}
+					},
+					"required": [
+						"id",
+						"object",
+						"created_at",
+						"model",
+						"output"
+					],
+					"additionalProperties": {},
+					"title": "Responses"
+				},
+				{
+					"type": "object",
+					"properties": {
+						"id": {
+							"type": "string"
+						},
+						"object": {
+							"type": "string"
+						},
+						"created": {
+							"type": "number"
+						},
+						"model": {
+							"type": "string"
+						},
+						"choices": {
+							"type": "array",
+							"items": {
+								"type": "object",
+								"properties": {
+									"index": {
+										"type": "number"
+									},
+									"message": {
+										"type": "object",
+										"properties": {
+											"role": {
+												"type": "string"
+											},
+											"content": {
+												"type": [
+													"string",
+													"null"
+												]
+											},
+											"tool_calls": {
+												"anyOf": [
+													{
+														"type": "array",
+														"items": {}
+													},
+													{
+														"type": "null"
+													}
+												]
+											},
+											"audio": {
+												"anyOf": [
+													{
+														"type": "object",
+														"properties": {
+															"id": {
+																"type": "string"
+															},
+															"data": {
+																"type": "string"
+															},
+															"expires_at": {
+																"type": "number"
+															},
+															"transcript": {
+																"type": "string"
+															}
+														},
+														"additionalProperties": {}
+													},
+													{
+														"type": "null"
+													}
+												]
+											}
+										},
+										"required": [
+											"role"
+										],
+										"additionalProperties": {}
+									},
+									"finish_reason": {
+										"type": [
+											"string",
+											"null"
+										]
+									}
+								},
+								"required": [
+									"index",
+									"message",
+									"finish_reason"
+								],
+								"additionalProperties": {}
+							}
+						},
+						"usage": {
+							"type": "object",
+							"properties": {
+								"prompt_tokens": {
+									"type": "number"
+								},
+								"completion_tokens": {
+									"type": "number"
+								},
+								"total_tokens": {
+									"type": "number"
+								}
+							},
+							"required": [
+								"prompt_tokens",
+								"completion_tokens",
+								"total_tokens"
+							],
+							"additionalProperties": {}
+						}
+					},
+					"required": [
+						"id",
+						"object",
+						"created",
+						"model",
+						"choices"
+					],
+					"additionalProperties": {},
+					"title": "Chat Completions"
+				},
+				{
+					"type": "object",
+					"properties": {
+						"id": {
+							"type": "string"
+						},
+						"type": {
+							"type": "string",
+							"const": "message"
+						},
+						"role": {
+							"type": "string",
+							"const": "assistant"
+						},
+						"content": {
+							"type": "array",
+							"items": {
+								"type": "object",
+								"properties": {
+									"type": {
+										"type": "string"
+									},
+									"text": {
+										"type": "string"
+									}
+								},
+								"required": [
+									"type"
+								],
+								"additionalProperties": {}
+							}
+						},
+						"model": {
+							"type": "string"
+						},
+						"stop_reason": {
+							"type": [
+								"string",
+								"null"
+							]
+						},
+						"usage": {
+							"type": "object",
+							"properties": {
+								"input_tokens": {
+									"type": "number"
+								},
+								"output_tokens": {
+									"type": "number"
+								},
+								"cache_creation_input_tokens": {
+									"type": [
+										"number",
+										"null"
+									]
+								},
+								"cache_read_input_tokens": {
+									"type": [
+										"number",
+										"null"
+									]
+								},
+								"speed": {
+									"type": [
+										"string",
+										"null"
+									]
+								}
+							},
+							"required": [
+								"input_tokens",
+								"output_tokens"
+							],
+							"additionalProperties": {}
+						}
+					},
+					"required": [
+						"id",
+						"type",
+						"role",
+						"content",
+						"model",
+						"stop_reason",
+						"usage"
+					],
+					"additionalProperties": {},
+					"title": "Messages"
+				}
+			]
+		}
+	}
+}
