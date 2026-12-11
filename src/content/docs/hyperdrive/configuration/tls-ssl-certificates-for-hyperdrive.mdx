@@ -25,6 +25,12 @@ Hyperdrive provides additional ways to secure connectivity to your database. Hyp
 
 Hyperdrive can be configured to use only server certificates, only client certificates, or both depending on your security requirements and database configurations.
 
+:::note[TLS connection scope]
+
+The settings on this page apply only to connections from Hyperdrive to your origin database. They do not apply to connections from Workers to Hyperdrive.
+
+:::
+
 ## Server certificates (TLS/SSL modes)
 
 Hyperdrive supports common encryption TLS/SSL modes to connect to your database. The mode names differ between PostgreSQL and MySQL:
