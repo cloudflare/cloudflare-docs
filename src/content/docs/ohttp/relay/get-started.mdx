@@ -22,7 +22,7 @@ Cloudflare OHTTP Relay is currently in closed beta. If you are interested, [cont
 
 ---
 
-## Step 1 - Configure your server
+## Configure your server
 
 As a Cloudflare OHTTP Relay customer, you also need to add server support for OHTTP by implementing an application gateway server. The application gateway is responsible for decrypting incoming requests, forwarding the inner requests to their destination, and encrypting the corresponding response back to the client.
 
@@ -36,7 +36,7 @@ Check out [https://ohttp.info/](https://ohttp.info/) for help with gateway serve
 
 ---
 
-## Step 2 - Configure your client
+## Configure your client
 
 As a Cloudflare OHTTP Relay customer, you need to set up client-side support for the gateway. Clients are responsible for encrypting requests, sending them to Cloudflare OHTTP Relay, and then decrypting the corresponding responses.
 
@@ -48,7 +48,7 @@ Check out [https://ohttp.info/](https://ohttp.info/) and [github.com/thibmeu/oht
 
 ---
 
-## Step 3 - Review your application
+## Review your application
 
 After you have configured your client and server, review your application to make sure you are only sending intended data to Cloudflare and the application backend. In particular, application data should not contain anything unique to an end-user, as this would invalidate the benefits that OHTTP provides.
 
@@ -58,7 +58,7 @@ After you have configured your client and server, review your application to mak
 
 ---
 
-## Step 4 - Relay requests through Cloudflare
+## Relay requests through Cloudflare
 
 Before sending any requests, you need to first set up your account with Cloudflare. That requires [contacting us ↗︎](https://www.cloudflare.com/lp/privacy-edge/) and providing the URL of your application gateway server.
 

@@ -8,7 +8,13 @@ products:
   - ohttp-gateway
 ---
 
-import { Details, TabItem, Tabs } from "~/components";
+import {
+	APIRequest,
+	Details,
+	TabItem,
+	Tabs,
+	TypeScriptExample,
+} from "~/components";
 
 A Cloudflare OHTTP Gateway implementation consists of four main parts:
 
@@ -17,11 +23,11 @@ A Cloudflare OHTTP Gateway implementation consists of four main parts:
 3. The Cloudflare OHTTP Gateway
 4. Your app backend
 
-## Step 0 - Ensure your zone is on a Pro, Business, or Enterprise plan
+## Ensure your zone is on a Pro, Business, or Enterprise plan
 
 OHTTP Gateway is a [zone-level product](/fundamentals/concepts/accounts-and-zones/). Today, OHTTP Gateway is available only on paid zones. If you do not yet have a Pro, Business, or Enterprise Contract CDN plan for the zone on which you would like to use OHTTP Gateway, upgrade your zone subscription in the [Cloudflare Dashboard](https://dash.cloudflare.com/).
 
-## Step 1 - Turn on an OHTTP Gateway on your zone
+## Turn on an OHTTP Gateway on your zone
 
 Option 1: In the Cloudflare dashboard, go to the zone on which you would like to use OHTTP Gateway. Find the OHTTP Gateway page, and select **Enable OHTTP Gateway**.
 
@@ -36,15 +42,12 @@ cf ohttp-gateway enablement create
 
 	</TabItem>
 	<TabItem label="curl">
-
-```sh
-curl -X PUT https://api.cloudflare.com/client/v4/zones/$ZONE_ID/settings/ohttp-gateway \
-  -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN"
-```
-
+		<APIRequest
+			path="/zones/{zone_id}/settings/ohttp-gateway"
+			method="PUT"
+		/>
 	</TabItem>
-	<TabItem label="TypeScript">
-
+	<TypeScriptExample omitTabs={true}>
 ```ts
 import Cloudflare from "cloudflare";
 
@@ -58,8 +61,7 @@ const ohttpGateway = await client.zones.ohttpGateway.create({
 
 console.log(ohttpGateway);
 ```
-
-	</TabItem>
+	</TypeScriptExample>
 	<TabItem label="Python">
 
 ```py
@@ -132,15 +134,12 @@ cf ohttp-gateway enablement get
 
 	</TabItem>
 	<TabItem label="curl">
-
-```sh
-curl https://api.cloudflare.com/client/v4/zones/$ZONE_ID/settings/ohttp-gateway \
-  -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN"
-```
-
+		<APIRequest
+			path="/zones/{zone_id}/settings/ohttp-gateway"
+			method="GET"
+		/>
 	</TabItem>
-	<TabItem label="TypeScript">
-
+	<TypeScriptExample omitTabs={true}>
 ```ts
 import Cloudflare from "cloudflare";
 
@@ -154,8 +153,7 @@ const ohttpGateway = await client.zones.ohttpGateway.get({
 
 console.log(ohttpGateway);
 ```
-
-	</TabItem>
+	</TypeScriptExample>
 	<TabItem label="Python">
 
 ```py
@@ -217,25 +215,25 @@ func main() {
 
 </Details>
 
-## Step 2 - Configure your relay
+## Configure your relay
 
 Configure your OHTTP relay to forward requests from clients onto your gateway. Your gateway URL will be `https://example.com/.well-known/ohttp-gateway`.
 
 Cloudflare OHTTP Gateway will only accept requests forwarded from a non-Cloudflare relay, and will reject requests from a Cloudflare-run relay, like our managed [OHTTP Relay](/ohttp/relay/) or a relay run on Workers. This helps protect your OHTTP implementation’s separation of trust.
 
-## Step 3 - Configure your client
+## Configure your client
 
 As a Cloudflare OHTTP Gateway customer, you need to set up client-side support for OHTTP. Clients are responsible for:
 
 1. Encrypting requests using the OHTTP Gateway’s public key configuration from [https://gateway.oblivious-http.cloudflare.com/.well-known/ohttp-gateway](https://gateway.oblivious-http.cloudflare.com/.well-known/ohttp-gateway)
-2. Sending encrypted requests to the OHTTP relay you set up in Step 2
+2. Sending encrypted requests to the OHTTP relay you configured
 3. Decrypting corresponding responses
 
 ### Resources
 
 Check out [https://ohttp.info/](https://ohttp.info/) and [github.com/thibmeu/ohttp-ts](http://github.com/thibmeu/ohttp-ts) for help with client configuration.
 
-## Step 4 - Review your application
+## Review your application
 
 After you have configured your client, relay, and OHTTP Gateway, review your application to make sure you are only sending intended data to Cloudflare and the application backend. In particular, application data should not contain anything unique to an end-user, as this would invalidate the privacy benefits that OHTTP provides.
 
