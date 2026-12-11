@@ -1,0 +1,19 @@
+---
+{}
+---
+
+After you upload a certificate, enable it for Hyperdrive. Enabling a certificate starts deploying it to the Cloudflare network so your Hyperdrive configurations can reference it. You must enable each CA certificate and client certificate before you use it in a Hyperdrive configuration.
+
+Run the following [Cloudflare CLI (`cf`)](/cf/) command, replacing `<CERTIFICATE_ID>` with the ID returned when you uploaded the certificate. Wrangler does not have a command for this step. If you use Wrangler and do not have `cf` installed, run the command with `npx cf` instead.
+
+```sh
+cf hyperdrive mtls bind \
+  --mtls-certificate-id <CERTIFICATE_ID> \
+  --enabled
+```
+
+The response includes a `binding_status` of `pending_deployment` while the certificate deploys to the Cloudflare network.
+
+If you authenticate with an API token, the token requires the **Hyperdrive Write** and **Account SSL and Certificates Read** permissions. To call the API directly, refer to [Bind mTLS Certificate](/api/hyperdrive/mtls/methods/bind/).
+
+To disable a certificate later, run the same command with `--enabled=false`. You cannot disable a certificate while a Hyperdrive configuration references it. Remove the certificate from those configurations first.

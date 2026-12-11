@@ -14,6 +14,7 @@ import {
 	CliVariant,
 	CliVariants,
 	DashButton,
+	Render,
 	TabItem,
 	Tabs,
 } from "~/components";
@@ -71,15 +72,7 @@ cf ssl mtls-certificates create \
   --name <CUSTOM_NAME_FOR_CA_CERT>
 ```
 
-Copy the certificate `id` from the JSON response, then enable the certificate for Hyperdrive:
-
-```sh
-cf hyperdrive mtls bind \
-  --mtls-certificate-id <YOUR_CA_CERT_ID> \
-  --enabled
-```
-
-To disable a certificate later (after removing it from any Hyperdrive configurations that reference it), run the same command with `--enabled=false`.
+Copy the certificate `id` from the JSON response.
 
 </CliVariant>
 </CliVariants>
@@ -90,7 +83,11 @@ You must use the CA certificate bundle that is for your specific region. You can
 
 :::
 
-### Step 2: Create your Hyperdrive configuration using the CA certificate and the SSL mode
+### Step 2: Enable the CA certificate for Hyperdrive
+
+<Render file="enable-mtls-certificate" product="hyperdrive" />
+
+### Step 3: Create your Hyperdrive configuration using the CA certificate and the SSL mode
 
 Once your CA certificate has been created, you can create a Hyperdrive configuration with the newly created certificates using either the dashboard or the CLI. You must also specify the SSL mode to use (`verify-ca`/`verify-full` for PostgreSQL or `VERIFY_CA`/`VERIFY_IDENTITY` for MySQL).
 
@@ -209,20 +206,16 @@ cf ssl mtls-certificates create \
   --name <CUSTOM_NAME_FOR_CLIENT_CERTIFICATE>
 ```
 
-Copy the certificate `id` from the JSON response, then enable the certificate for Hyperdrive:
-
-```sh
-cf hyperdrive mtls bind \
-  --mtls-certificate-id <YOUR_CLIENT_CERT_PAIR_ID> \
-  --enabled
-```
-
-To disable a certificate later (after removing it from any Hyperdrive configurations that reference it), run the same command with `--enabled=false`.
+Copy the certificate `id` from the JSON response.
 
 </CliVariant>
 </CliVariants>
 
-### Step 2: Create a Hyperdrive configuration
+### Step 2: Enable the client certificate for Hyperdrive
+
+<Render file="enable-mtls-certificate" product="hyperdrive" />
+
+### Step 3: Create a Hyperdrive configuration
 
 You can now create a Hyperdrive configuration using the newly created client certificate bundle using the dashboard or the CLI.
 
