@@ -1,0 +1,163 @@
+---
+reviewed: 2026-12-11
+difficulty: Beginner
+pcx_content_type: tutorial
+title: Send Emails With TrivSend
+tags:
+  - JavaScript
+description: >-
+  This tutorial explains how to send emails from Cloudflare Workers using TrivSend.
+products:
+  - workers
+---
+
+In this tutorial, you will learn how to send transactional emails from Workers using [TrivSend](https://trivsend.com/). TrivSend is called over HTTPS with `fetch`, so no library is needed. At the end of this tutorial, you will be able to:
+
+- Create a Worker to send emails.
+- Sign up and add a Cloudflare domain to TrivSend.
+- Send emails from your Worker using TrivSend.
+- Store API keys securely with secrets.
+
+## Prerequisites
+
+To continue with this tutorial, you will need:
+
+- A [Cloudflare account](https://dash.cloudflare.com/sign-up/workers-and-pages), if you do not already have one.
+- A [registered](/registrar/get-started/register-domain/) domain.
+- Installed [npm](https://docs.npmjs.com/getting-started).
+- A [TrivSend account](https://app.trivsend.com/signup).
+
+## Create a Worker project
+
+Start by using [C3](https://github.com/cloudflare/workers-sdk/tree/main/packages/create-cloudflare) to create a Worker project in the command line, then answer the prompts:
+
+```sh
+npm create cloudflare@latest
+```
+
+Alternatively, you can use CLI arguments to speed things up:
+
+```sh
+npm create cloudflare@latest email-with-trivsend -- --type=hello-world --ts=false --git=true --deploy=false
+```
+
+This creates a simple hello-world Worker with the following content:
+
+```js
+export default {
+	async fetch(request, env, ctx) {
+		return new Response("Hello World!");
+	},
+};
+```
+
+## Add your domain to TrivSend
+
+After signing up for TrivSend, go to **Domains** and add the domain you want to send from. A subdomain such as `notify.example.com` keeps your application's email separate from your team's mailbox.
+
+TrivSend shows the DNS records to add: a DKIM record, an SPF record on a bounce subdomain, and a DMARC record. You can add them in one of two ways:
+
+- **Automatically:** in the Cloudflare dashboard, create an [API token](/fundamentals/api/get-started/create-token/) with the **Edit zone DNS** template, limited to your domain's zone. Paste it on the domain's page in TrivSend. TrivSend adds the records as **DNS only** and does not store the token.
+- **By hand:** in the Cloudflare dashboard, select your domain and go to **DNS** > **Records**. Copy the records from TrivSend. Keep the DKIM record **DNS only**.
+
+:::note
+
+If you need more help adding DNS records in Cloudflare, refer to [Manage DNS records](/dns/manage-dns-records/how-to/create-dns-records/).
+
+:::
+
+When that is done, select **Verify** in TrivSend. If all records are correct, the domain's status changes to **Verified**.
+
+Lastly, go to **API keys** and create a key with **Sending access**. Copy the key, which starts with `ts_`, to a safe location. It is shown only once.
+
+## Send emails from your Worker
+
+The final step is putting it all together in a Worker. In the Worker you created earlier, replace the contents of `src/index.js` with:
+
+```js
+export default {
+	async fetch(request, env, ctx) {
+		const response = await fetch("https://api.trivsend.com/emails", {
+			method: "POST",
+			headers: {
+				Authorization: "Bearer your_trivsend_api_key",
+				"Content-Type": "application/json",
+			},
+			body: JSON.stringify({
+				from: "hello@example.com",
+				to: "someone@example.com",
+				subject: "Hello World",
+				html: "<p>Hello from Workers</p>",
+				text: "Hello from Workers",
+			}),
+		});
+
+		return Response.json(await response.json(), { status: response.status });
+	},
+};
+```
+
+The `from` address must be on the domain you verified. A successful request returns the email's `id`. An error returns a `name` and a `message`, such as `invalid_from_address` when the domain is not verified.
+
+To test your code locally, run the following command and go to [http://localhost:8787/](http://localhost:8787/) in a browser:
+
+```sh
+npm start
+```
+
+:::note
+
+To test without sending real email, create a **Test** key in TrivSend (it starts with `ts_test_`). It accepts and logs every email, but delivers nothing.
+
+:::
+
+Deploy your Worker with `npm run deploy`.
+
+## Move API keys to Secrets
+
+Sensitive information such as API keys and tokens should always be stored in secrets. All secrets are encrypted to add an extra layer of protection. Move your API key to a secret and access it from the environment of your Worker.
+
+To add secrets for local development, create a `.dev.vars` file which works exactly like a `.env` file:
+
+```txt
+TRIVSEND_API_KEY=your_trivsend_api_key
+```
+
+Also ensure the secret is added to your deployed Worker by running:
+
+```sh title="Add secret to deployed Worker"
+npx wrangler secret put TRIVSEND_API_KEY
+```
+
+The added secret can be accessed via the `env` parameter passed to your Worker's fetch event handler:
+
+```js
+export default {
+	async fetch(request, env, ctx) {
+		const response = await fetch("https://api.trivsend.com/emails", {
+			method: "POST",
+			headers: {
+				Authorization: `Bearer ${env.TRIVSEND_API_KEY}`,
+				"Content-Type": "application/json",
+			},
+			body: JSON.stringify({
+				from: "hello@example.com",
+				to: "someone@example.com",
+				subject: "Hello World",
+				html: "<p>Hello from Workers</p>",
+				text: "Hello from Workers",
+			}),
+		});
+
+		return Response.json(await response.json(), { status: response.status });
+	},
+};
+```
+
+And finally, deploy this update with `npm run deploy`.
+
+## Related resources
+
+- [Storing API keys and tokens with Secrets](/workers/configuration/secrets/).
+- [Transferring your domain to Cloudflare](/registrar/get-started/transfer-domain-to-cloudflare/).
+- [TrivSend developer guide](https://trivsend.com/docs/).
