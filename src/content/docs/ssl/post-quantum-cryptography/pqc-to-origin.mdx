@@ -32,6 +32,8 @@ Cloudflare uses [automatic key exchange](/ssl/origin-configuration/automatic-key
 
 Cloudflare continues to advertise other allowed key agreements. If an origin requires another key share, it can use a [HelloRetryRequest](https://www.rfc-editor.org/rfc/rfc8446.html#section-4.1.4) to request one. The retry adds one network round trip but does not break the connection.
 
+Before automatic key exchange selects a preference, Enterprise zones with no compliance requirement do not advertise `X25519MLKEM768` by default. Refer to [How automatic selection works](/ssl/origin-configuration/automatic-key-exchange/#how-automatic-selection-works).
+
 ### Set up
 
 #### Cloudflare zone settings
