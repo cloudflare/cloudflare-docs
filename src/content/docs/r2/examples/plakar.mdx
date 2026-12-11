@@ -19,7 +19,7 @@ into a Cloudflare R2 bucket. We will keep it simple by backing up a local small
 text file, changing it and seeing how you can diff, verify, inspect, and
 restore this file. We will also go over how to perform backups on a schedule.
 
-In practice the example file we're using in this tutorial could be files on
+In practice the example file we are using in this tutorial could be files on
 your server, a database, Kubernetes PVCs, an entire VM and more.
 
 Everything will use the open source Plakar CLI which we will go over installing
@@ -32,7 +32,8 @@ together.
 
 ## Step 1 - Install the Plakar CLI
 
-Confirm the environment variables below then download the Plakar binary into `/usr/local/bin`:
+Confirm the environment variables and then download the Plakar binary into
+`/usr/local/bin`:
 
 ```sh
 # Replace this with "darwin" if you're on macOS, "openbsd" is available too.
@@ -63,13 +64,13 @@ Plakar ships with local filesystem support by default. Storage back-ends such
 as S3 (which includes S3-compatible back-ends) are separate plugins that you
 need to install.
 
-The solution below lets us build and install the S3 storage back-end without
-needing to sign up for a Plakar account. Since it uses Docker, you will not need
-Go or any build tools installed on the device running this command.
+This solution lets us build and install the S3 storage back-end without needing
+to sign up for a Plakar account. Since it uses Docker, you will not need Go or
+any build tools installed on the device running this command.
 
 ```sh
 # This uses the same PLAKAR_* env vars defined in step 1 but the OS is hard
-# coded to Linux since we're running Plakar in a Linux based image.
+# coded to Linux since we are running Plakar in a Linux based image.
 docker container run --rm \
   --volume "${PWD}:/output" \
   --workdir /output \
@@ -79,11 +80,11 @@ docker container run --rm \
     && GOOS="${PLAKAR_OS}" GOARCH="${PLAKAR_ARCH}" plakar pkg build s3"
 ```
 
-After a few minutes the above command will produce the S3 plugin package in
-the same directory where you ran the Docker command from.
+After a few minutes the command will produce the S3 plugin package in the same
+directory where you ran the Docker command from.
 
-The container runs as root, so let's make sure it is owned by your user and
-then install it:
+The container runs as root, so make sure it is owned by your user and then
+install it:
 
 ```sh
 # Technically this is only needed if you're not using Docker Desktop.
@@ -160,7 +161,7 @@ _Please pay extra attention to your passphrase, if it is lost or forgotten then
 you will not be able to decrypt your backups. I'd suggest keeping it in your
 password manager of choice._
 
-For now we're just going to export it to your shell so all `plakar` commands
+For now we are just going to export it to your shell so all `plakar` commands
 that need it can use it. Feel free to put it into an `.env` file and source it
 as needed:
 
@@ -177,14 +178,14 @@ plakar at @cloudflare create
 ```
 
 You can run `plakar at @cloudflare ls` to view the contents. For now it is
-empty because we haven't backed up anything to it yet, but if you do not get an
-error here it does verify things are working.
+empty because we have not backed up anything to it yet, but if you do not get
+an error here it does verify things are working.
 
 With that said, if you went back to Cloudflare to check the bucket there will
-be files in there. These files were created with the above create command.
-They're internal files related to Plakar's storage engine.
+be files in there. These files were created from the create command. They are
+internal files related to Plakar's storage engine.
 
-## Step 6 - Back Up a File That Changes
+## Step 6 - Back up a file that changes
 
 We're going to back up a single file that will change over time to keep this
 tutorial easy to follow along. There is over [50+ different
@@ -192,8 +193,8 @@ integrations](https://www.plakar.io/integrations/) for what you can backup and
 restore. It is important to note that Plakar can backup many files and
 integrations to the same store.
 
-We will use a `journal.txt` file that we append to, let's create it locally in
-a temp directory:
+We will use a `journal.txt` file that we append to, create it locally in a temp
+directory:
 
 ```sh
 mkdir -p /tmp/plakar-tutorial && cd /tmp/plakar-tutorial
@@ -225,7 +226,7 @@ You can do a basic check on it (there is an `info` command for extended
 details):
 
 ```sh
-# Adjust my ID with yours from the `ls` command output above.
+# Adjust my ID with yours from the `ls` command output.
 plakar at @cloudflare check 089ca5ac
 
 089ca5ac: OK ✓ /tmp/plakar-tutorial
@@ -255,7 +256,7 @@ that you may have seen with other tools such as `git`. This is extremely useful
 for comparing text, such as database dumps where you would be viewing SQL:
 
 ```sh
-# Adjust my IDs with yours from the `ls` command output above.
+# Adjust my IDs with yours from the `ls` command output.
 plakar at @cloudflare diff 089ca5ac:journal.txt 2a6902a4:journal.txt
 
 --- 089ca5ac:/tmp/plakar-tutorial/journal.txt
@@ -296,7 +297,7 @@ Not bad!
 
 ## Step 9 - Understand deletes and maintenance
 
-Before we set up retention policies and automated backups let's cover a few
+Before we set up retention policies and automated backups let us cover a few
 basic things about how data is stored within Plakar.
 
 With a traditional incremental backup solution if you had:
@@ -339,8 +340,8 @@ Since chunks B and C exist in both snapshots, Kloset will de-dupe them so it is
 only stored on disk once. It is also compressed for extra savings.
 
 In addition to that, think about Kloset holding onto your data forever by
-default. In other words, let's say you add 100 MB of data today and then delete
-20 MB of data tomorrow.
+default. In other words, if you added 100 MB of data today and then deleted 20
+MB of data tomorrow.
 
 If we never removed or pruned snapshots, it would grow forever because Plakar
 cannot go back and delete data from previous snapshots but it can reorganize
@@ -419,14 +420,14 @@ prune: would keep 1 and delete 0 snapshot(s), run with -apply to proceed
 keep     2026-12-10T17:59:07Z   2a6902a4     110 B /tmp/plakar-tutorial  match=day:2026-12-10 rank=1 cap=1
 ```
 
-In this case there is nothing to delete since we haven't reached 7 days worth
+In this case there is nothing to delete since we have not reached 7 days worth
 of backups but we can do another backup to have (2) backups on the same day to
 exercise that part of the policy:
 
 ```sh
 # Add a new line to the journal. Given we restored from the first backup before
 # in step 8, this will bring things back to having 2 entries.
-echo "Let's see what happens after adding this journal entry." >> journal.txt
+echo "Let us see what happens after adding this journal entry." >> journal.txt
 
 # Perform the backup like we did before.
 plakar at @cloudflare backup journal.txt
@@ -454,7 +455,7 @@ plakar at @cloudflare prune -policy keep-7-days -apply
 info: prune: removal of 2a6902a4 completed successfully
 ```
 
-Now we're back to only the latest snapshot from today and the old one was
+Now we are back to only the latest snapshot from today and the old one was
 really pruned:
 
 ```sh
@@ -465,10 +466,10 @@ plakar at @cloudflare ls
 
 ## Step 11 - Scheduled backups
 
-We will do 2 things here. As discussed in step 9, we will automate pruning and
-maintenance in addition to performing an automated backup of your data.
+We will do two things here. As discussed in step 9, we will automate pruning
+and maintenance in addition to performing an automated backup of your data.
 
-In both cases, we will assume we're on a Linux server with a `deploy` user. It
+In both cases, we will assume we are on a Linux server with a `deploy` user. It
 will be expected you installed Plakar as well as the S3 package and set up an
 `.env` file with your Plakar passphrase which we will reference in each cron
 job.
@@ -483,21 +484,21 @@ Linux system.
 
 ### Back up your data
 
-First up, let's set up a cron job in `/etc/cron.d/plakar-backup` that runs at
-6:00, the timezone is system dependent (likely UTC):
+First up, set up a cron job in `/etc/cron.d/plakar-backup` that runs at 6:00,
+the timezone is system dependent (likely UTC):
 
 ```sh
 0 6 * * * deploy . /home/deploy/.env && /usr/local/bin/plakar at @cloudflare backup /home/deploy/journal.txt
 ```
 
-Make note of the above path for the `.env` file, feel free to modify this at
-your discretion. The only important thing is the file is sourced so that when
-the plakar command is run, it can access `PLAKAR_PASSPHRASE`.
+Make note of the path for the `.env` file, feel free to modify this at your
+discretion. The only important thing is the file is sourced so that when the
+plakar command is run, it can access `PLAKAR_PASSPHRASE`.
 
 _If you ever find that your cron job command is getting too long or hard to
 manage, you can always extract it into a separate shell script that you call._
 
-### Prune and Maintain
+### Prune and maintain
 
 This one will run 2 hours after our backup, it can live in
 `/etc/cron.d/plakar-keep-7-days`:
@@ -517,7 +518,7 @@ you want to clean up the resources you've created you can:
 - `rm -rf /tmp/plakar-tutorial`
 - `plakar store rm cloudflare` to delete the store in your local config
   - If you do not have your S3 credentials saved somewhere else, they will be gone forever, be careful!
-- Delete the bucket on Cloudflare since removing the store above will not affect your data
+- Delete the bucket on Cloudflare since removing the store will not affect your data
 - Delete the cron jobs and files in step 11 if you set things up on a server
 
 **Next steps:**
