@@ -717,20 +717,15 @@ package.json @cloudflare/content-engineering
 
 /public/images/precursor/ @cf-jian @marinaelmore @migueldemoura @njustus1 @olipayne @worenga @cloudflare/appsec-reviewers @cloudflare/product-owners
 
-# ohttp-relay
-
-/src/content/docs/ohttp-relay/ @lschull @mgalicer @cloudflare/product-owners
-/src/content/directory/privacy-gateway.yaml @lschull @mgalicer @cloudflare/product-owners
-/src/icons/privacy-gateway.svg @lschull @mgalicer @cloudflare/product-owners
-
 # ohttp
 
 /src/content/docs/ohttp/ @lschull @mgalicer @cloudflare/product-owners
-/src/content/docs/ohttp-gateway/ @lschull @mgalicer @cloudflare/product-owners
 /src/content/directory/ohttp.yaml @lschull @mgalicer @cloudflare/product-owners
 /src/content/directory/ohttp-gateway.yaml @lschull @mgalicer @cloudflare/product-owners
+/src/content/directory/privacy-gateway.yaml @lschull @mgalicer @cloudflare/product-owners
 /src/icons/ohttp.svg @lschull @mgalicer @cloudflare/product-owners
 /src/icons/ohttp-gateway.svg @lschull @mgalicer @cloudflare/product-owners
+/src/icons/privacy-gateway.svg @lschull @mgalicer @cloudflare/product-owners
 
 # privacy-pass
 

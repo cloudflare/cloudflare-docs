@@ -8,7 +8,7 @@ products:
   - ohttp-gateway
 ---
 
-The OHTTP Gateway implements the gateway piece of the Oblivious HTTP specification ([RFC 9458](https://www.rfc-editor.org/rfc/rfc9458.html)). Note that on its own, an RFC-compliant Gateway does _not_ guarantee an RFC-compliant Oblivious HTTP application. We help prevent accidental collusion between relay and gateway by rejecting any requests from a Cloudflare relay.
+The OHTTP Gateway implements the gateway piece of the Oblivious HTTP specification ([RFC 9458](https://www.rfc-editor.org/rfc/rfc9458.html)). On its own, an RFC-compliant Gateway does _not_ guarantee an RFC-compliant Oblivious HTTP application. We help prevent accidental collusion between relay and gateway by rejecting any requests from a Cloudflare relay.
 
 The application developer is responsible for:
 
