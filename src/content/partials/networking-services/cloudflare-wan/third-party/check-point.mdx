@@ -1,277 +1,1088 @@
 ---
-params:
-  - antiReplayLink
-  - tunnelInstabilityLink
-  - antiReplayMismatchLink
-  - configureTunnelsLink
+{}
 ---
 
-This guide describes how to turn off IPsec anti-replay protection on a Check Point Security Gateway for use with Cloudflare WAN anycast IPsec tunnels, and how to validate, troubleshoot, and roll back the change.
+import { DashButton, Steps } from "~/components";
+
+## Overview
+
+This guide explains how to configure a Check Point Next-Generation Firewall (NGFW) Security Gateway running Gaia to establish redundant route-based IPsec VPN tunnels to Cloudflare WAN. It is intended for network engineers who are familiar with Check Point NGFW administration on Gaia and have an active Cloudflare WAN subscription. Platforms other than Gaia have not been tested or validated, but the NGFW configuration should work as expected.
+
+Gaia handles routing through Policy-Based Routing (PBR). The Check Point firewall enforces security policy and handles IPsec encryption. The guide covers routing to a private subnet. It also includes an option to send Internet-bound traffic from behind the Security Gateway through Cloudflare WAN to Cloudflare Gateway. Dynamic routing through BGP will be added to this guide at a later date.
+
+Cloudflare WAN serves as the hub for traffic between connected sites. The Check Point gateway is a satellite for its local site. It uses one numbered VPN tunnel interface, also known as a Virtual Tunnel Interface (VTI), for each Cloudflare Interoperable Device.
 
 :::note
-This guide focuses only on anti-replay protection for existing Cloudflare WAN and Check Point deployments. Cloudflare will update this guide with comprehensive end-to-end deployment instructions in the future.
+The configuration described in this guide was validated in the Cloudflare Interoperability Lab in December 2026, including both Policy-Based Routing options and tunnel failover.
 :::
 
-Cloudflare recommends turning off anti-replay protection for Cloudflare WAN anycast IPsec tunnels. For an explanation of why, and for security considerations, refer to <a href={props.antiReplayLink}>Anti-replay protection</a>.
+## Test environment
 
-If anti-replay protection is turned on in Check Point but turned off in Cloudflare, Check Point drops IKE and IPsec traffic. Connectivity through the tunnels is inconsistent, and the Check Point logs show IKE drops with the following message:
+The configuration in this guide was tested with the following environment:
 
-```txt
-Encryption failure: Warning - possible replay attack
-```
+| Field                      | Value                                                                                                                  |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Vendor                     | Check Point                                                                                                            |
+| Model                      | NGFW Security Gateway — Gaia Open Server Platform                                                                      |
+| Release                    | R82.10 Jumbo Hotfix Take 24                                                                                            |
+| SmartConsole               | R82.10 (82.10.9900.426)                                                                                                |
+| Security Management Server | R82.10 Jumbo Hotfix Take 24 — Gaia Open Server Platform                                                                |
+| Date tested                | December 2026                                                                                                          |
+| Validated procedures       | All procedures in this guide, including [anti-replay protection](#anti-replay-protection-existing-and-new-deployments) |
+| Deployment                 | Standalone, centrally managed                                                                                          |
 
-For help with tunnel instability or packet drops, refer to <a href={props.tunnelInstabilityLink}>Troubleshoot tunnel health</a>.
+ClusterXL, VSX, Multi-Domain, and other high-availability firewall deployments are outside the validated scope.
 
-This interim procedure was developed with Check Point Support.
+## IKE and IPsec settings
+
+The tunnels use the following IKE, IPsec, and related settings:
+
+| Field                             | Value                                                                                                    |
+| --------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| Traffic selection criteria        | Route-based VPN                                                                                          |
+| Routing                           | Gaia Policy-Based Routing                                                                                |
+| Redundant tunnels                 | Yes                                                                                                      |
+| Tunnel load balancing             | Equal-priority Gaia next hops                                                                            |
+| IKE version                       | IKEv2                                                                                                    |
+| Authentication                    | Pre-shared key (PSK), one for each tunnel                                                                |
+| Anti-replay protection            | Temporarily turned on in Cloudflare during setup. Refer to the anti-replay procedure before changing it. |
+| NAT Traversal (NAT-T)             | Not tested. A direct public IPv4 address is assumed.                                                     |
+| NAT-T port                        | UDP `4500` when negotiated                                                                               |
+| Phase 1 - DH group                | Group 20 (384-bit ECP)                                                                                   |
+| Phase 1 - Encryption              | AES-GCM-256                                                                                              |
+| Phase 1 - Lifetime                | 24 hours (1,440 minutes)                                                                                 |
+| Phase 2 - DH group                | Group 20 (384-bit ECP)                                                                                   |
+| Phase 2 - Perfect Forward Secrecy | Enabled                                                                                                  |
+| Phase 2 - Transport               | ESP                                                                                                      |
+| Phase 2 - Encryption              | AES-GCM-256                                                                                              |
+| Phase 2 - Lifetime                | 1 hour (3,600 seconds)                                                                                   |
+
+## Configuration settings
+
+Replace the example values with your account-specific parameters. Confirm each Cloudflare public endpoint in the Cloudflare dashboard before you configure the corresponding Check Point Interoperable Device object.
+
+### Cloudflare WAN tunnel 01 of 02
+
+Use the following settings for the first Cloudflare WAN tunnel:
+
+| Attribute                         | Value or address           |
+| --------------------------------- | -------------------------- |
+| Name (required)                   | `CF_WAN_TUN_01`            |
+| Description                       | Primary Check Point tunnel |
+| IPv4 Interface Address (required) | `169.254.250.1/30`         |
+| IPv6 Interface Address            | —                          |
+| Customer Endpoint                 | `203.0.113.100`            |
+| Cloudflare Endpoint               | `162.159.135.1`            |
+| Tunnel health checks              | True                       |
+| Rate                              | Medium                     |
+| Type                              | Request                    |
+| Direction                         | Bidirectional              |
+| Target                            | Default                    |
+| Turn on replay protection         | On during initial setup    |
+| Automatic return routing          | True                       |
+
+The tunnel uses the following IKE identity and pre-shared key:
+
+| Attribute      | Value or address      |
+| -------------- | --------------------- |
+| FQDN ID        | `<TUNNEL_01_FQDN_ID>` |
+| Pre-shared key | `<TUNNEL_01_PSK>`     |
+
+### Cloudflare WAN tunnel 02 of 02
+
+Use the following settings for the second Cloudflare WAN tunnel:
+
+| Attribute                         | Value or address             |
+| --------------------------------- | ---------------------------- |
+| Name (required)                   | `CF_WAN_TUN_02`              |
+| Description                       | Secondary Check Point tunnel |
+| IPv4 Interface Address (required) | `169.254.250.5/30`           |
+| IPv6 Interface Address            | —                            |
+| Customer Endpoint                 | `203.0.113.100`              |
+| Cloudflare Endpoint               | `172.64.135.1`               |
+| Tunnel health checks              | True                         |
+| Rate                              | Medium                       |
+| Type                              | Request                      |
+| Direction                         | Bidirectional                |
+| Target                            | Default                      |
+| Turn on replay protection         | On during initial setup      |
+| Automatic return routing          | True                         |
+
+The tunnel uses the following IKE identity and pre-shared key:
+
+| Attribute      | Value or address      |
+| -------------- | --------------------- |
+| FQDN ID        | `<TUNNEL_02_FQDN_ID>` |
+| Pre-shared key | `<TUNNEL_02_PSK>`     |
+
+Use the FQDN identifiers assigned to your tunnels.
+
+## Customer premises equipment (Check Point NGFW)
+
+The Security Gateway uses the following WAN interface for both tunnels:
+
+| WAN interface | Tunnel 01 of 02    | Tunnel 02 of 02    |
+| ------------- | ------------------ | ------------------ |
+| WAN interface | `eth1`             | `eth1`             |
+| IP address    | `203.0.113.100/24` | `203.0.113.100/24` |
+
+Each tunnel has its own VTI:
+
+| Virtual Tunnel Interface (VTI) | Tunnel 01 of 02    | Tunnel 02 of 02    |
+| ------------------------------ | ------------------ | ------------------ |
+| Tunnel interface               | `vpnt1`            | `vpnt2`            |
+| IP address                     | `169.254.250.2/30` | `169.254.250.6/30` |
+| Remote VTI address             | `169.254.250.1`    | `169.254.250.5`    |
+
+The Security Gateway uses the following LAN interface for both tunnels:
+
+| LAN interface | Tunnel 01 of 02    | Tunnel 02 of 02    |
+| ------------- | ------------------ | ------------------ |
+| LAN interface | `eth0`             | `eth0`             |
+| IP address    | `192.168.125.1/24` | `192.168.125.1/24` |
+
+The tunnel links use `169.254.250.0/30` and `169.254.250.4/30`. When you create a numbered VTI in Gaia, enter the individual local and remote IPv4 addresses without a prefix length. Interface names are examples.
+
+### Check Point NGFW object names
+
+The configuration uses the following objects. The configuration sections later in this guide explain how to set the properties for each object.
+
+#### Host objects
+
+| Role          | Label or name              | Address or value |
+| ------------- | -------------------------- | ---------------- |
+| Local VTI 01  | `cf-wan-tun-01-local-vti`  | `169.254.250.2`  |
+| Local VTI 02  | `cf-wan-tun-02-local-vti`  | `169.254.250.6`  |
+| Remote VTI 01 | `cf-wan-tun-01-remote-vti` | `169.254.250.1`  |
+| Remote VTI 02 | `cf-wan-tun-02-remote-vti` | `169.254.250.5`  |
+
+#### Network objects
+
+| Role             | Label or name                        | Address or value              |
+| ---------------- | ------------------------------------ | ----------------------------- |
+| Internal network | `internal-192-168-125-0--24`         | `192.168.125.0/255.255.255.0` |
+| Remote network   | `cf-wan-remote-net-172-16-100-0--24` | `172.16.100.0/255.255.255.0`  |
+
+#### Network group objects
+
+| Role                      | Label or name        | Address or value                                       |
+| ------------------------- | -------------------- | ------------------------------------------------------ |
+| Remote networks           | `cf-wan-remote-nets` | `cf-wan-remote-net-172-16-100-0--24`                   |
+| Empty (encryption domain) | `empty`              | `-null-`                                               |
+| Internal networks         | `internal-networks`  | `internal-192-168-125-0--24`                           |
+| Local VTIs                | `cf-wan-local-vtis`  | `cf-wan-tun-01-local-vti`, `cf-wan-tun-02-local-vti`   |
+| Remote VTIs               | `cf-wan-remote-vtis` | `cf-wan-tun-01-remote-vti`, `cf-wan-tun-02-remote-vti` |
+
+#### Interoperable Device objects
+
+| Role                                  | Label or name   | Address or value |
+| ------------------------------------- | --------------- | ---------------- |
+| Cloudflare anycast tunnel endpoint 01 | `cf-wan-tun-01` | `162.159.135.1`  |
+| Cloudflare anycast tunnel endpoint 02 | `cf-wan-tun-02` | `172.64.135.1`   |
+
+#### VPN community object
+
+| Role                              | Label or name          | Center gateways                     | Satellite gateways |
+| --------------------------------- | ---------------------- | ----------------------------------- | ------------------ |
+| Cloudflare WAN Star VPN Community | `cf-wan-vpn-community` | `cf-wan-tun-01` and `cf-wan-tun-02` | `chkp-sgw`         |
+
+## Prerequisites
+
+Before you begin, make sure that:
+
+- You can manage IPsec tunnels and routes for the account in the Cloudflare dashboard.
+- The required [Cloudflare WAN routes](/cloudflare-wan/configuration/how-to/configure-routes/) are configured.
+- SmartConsole is connected to the management server, and Secure Internal Communication (SIC) is operational.
+- The gateway has the IPsec VPN blade and working IPv4 WAN and LAN connectivity.
+- The underlay permits UDP `500`, UDP `4500` where NAT-T is used, and native ESP (IP protocol `50`) where applicable.
+- You understand [MTU and MSS requirements](/cloudflare-wan/reference/mtu-mss/).
+- You have a maintenance window, verified backups, and console access before you change gateway routing, topology, or anti-replay behavior.
+
+## High-level steps
+
+The configuration follows these high-level steps:
+
+1. Create the Cloudflare tunnels and get the PSK for each tunnel.
+2. Add the numbered VPN tunnel interfaces in Gaia.
+3. Import the interfaces into SmartConsole and turn on directional VPN matching.
+4. Define the network objects, groups, and Interoperable Devices.
+5. Create the Star VPN Community and configure encryption, shared secrets, tunnel monitoring, and NAT.
+6. Configure the Access Control rules. Then review, publish, and install policy.
+7. Turn off replay protection on Check Point first, then on both Cloudflare tunnels. Verify tunnel operation.
+8. Configure Gaia Policy-Based Routing, then test LAN traffic and failover.
+
+## Create the IPsec tunnels in Cloudflare WAN
+
+<Steps>
+
+1. Go to the **Connectors** page.
+
+   <DashButton url="/?to=/:account/magic-networks/connections" />
+
+2. In **IPsec/GRE tunnels**, select **Create a tunnel**, and then select **IPsec**.
+3. Enter the settings from the [tunnel 01](#cloudflare-wan-tunnel-01-of-02) and [tunnel 02](#cloudflare-wan-tunnel-02-of-02) tables. These include each tunnel name, IPv4 interface address and prefix length, customer public endpoint, assigned Cloudflare endpoint, and health check settings. Turn on **Replay protection** for initial setup, and turn on **Automatic return routing**.
+4. Add both tunnels. To have Cloudflare generate the PSKs, select **Add pre-shared key later** when you create each tunnel. After you save, edit each tunnel and select **Generate a new pre-shared key**.
+5. Store each PSK securely with its tunnel name. In SmartConsole, use the key for `CF_WAN_TUN_01` on `cf-wan-tun-01`, and the key for `CF_WAN_TUN_02` on `cf-wan-tun-02`.
+
+</Steps>
+
+For more information, refer to [Configure tunnel endpoints](/cloudflare-wan/configuration/how-to/configure-tunnel-endpoints/).
+
+## Configure Check Point NGFW
+
+### Add the numbered VPN tunnel interfaces in Gaia
+
+:::caution[Important]
+The Gaia **Peer** field must exactly match the corresponding Interoperable Device object name in SmartConsole. The match is case-sensitive. Enter `cf-wan-tun-01` for `vpnt1` and `cf-wan-tun-02` for `vpnt2`.
+:::
+
+Create the interfaces with the following settings:
+
+| Setting         | `vpnt1`         | `vpnt2`         |
+| --------------- | --------------- | --------------- |
+| Enable          | Yes             | Yes             |
+| Comment         | `cf-wan-tun-01` | `cf-wan-tun-02` |
+| VPN Tunnel ID   | 1               | 2               |
+| Peer            | `cf-wan-tun-01` | `cf-wan-tun-02` |
+| VPN Tunnel Type | Numbered        | Numbered        |
+| Local Address   | `169.254.250.2` | `169.254.250.6` |
+| Remote Address  | `169.254.250.1` | `169.254.250.5` |
+
+<Steps>
+
+1. In the Gaia Portal, go to **Network Management** > **Network Interfaces**, and then select **Add** > **VPN Tunnel**.
+
+   ![Gaia Network Interfaces page with the Add menu open and VPN Tunnel selected](~/assets/images/cloudflare-wan/third-party/check-point/checkpoint-gaia-add-vti-interface.webp)
+
+2. Enter the settings for `vpnt1` from the table. Enter the individual IP addresses. The `/30` is implied for point-to-point interfaces. Gaia uses the tunnel ID in the interface name, so IDs `1` and `2` appear as `vpnt1` and `vpnt2`.
+
+   ![Gaia VPN tunnel interface settings for vpnt1 with peer cf-wan-tun-01](~/assets/images/cloudflare-wan/third-party/check-point/checkpoint-gaia-add-vti-vpnt1.webp)
+
+3. Repeat for `vpnt2`.
+
+   ![Gaia VPN tunnel interface settings for vpnt2 with peer cf-wan-tun-02](~/assets/images/cloudflare-wan/third-party/check-point/checkpoint-gaia-add-vti-vpnt2.webp)
+
+4. Verify that both interfaces show **Link Status: Up**. The tunnel and traffic checks later in this guide verify end-to-end connectivity.
+
+</Steps>
+
+### Configure the Security Gateway object
+
+#### Import the interfaces and configure anti-spoofing
+
+<Steps>
+
+1. In SmartConsole, edit the `chkp-sgw` gateway object and go to **Network Management**.
+2. Select **Get Interfaces** > **Get Interfaces Without Topology**.
+
+   ![Security Gateway Network Management page with Get Interfaces Without Topology selected](~/assets/images/cloudflare-wan/third-party/check-point/checkpoint-sgw-get-interfaces-without-topology.webp)
+
+3. Edit `vpnt1`, select **Perform Anti-Spoofing based on interface topology**, and select **OK**.
+
+   ![Anti-spoofing settings for vpnt1 set to Prevent and Log](~/assets/images/cloudflare-wan/third-party/check-point/checkpoint-sgw-vpnt1-anti-spoofing.webp)
+
+4. Repeat for `vpnt2`.
+
+   ![Anti-spoofing settings for vpnt2 set to Prevent and Log](~/assets/images/cloudflare-wan/third-party/check-point/checkpoint-sgw-vpnt2-anti-spoofing.webp)
+
+5. Verify that the existing topology for the other interfaces is correct. In the test environment, `eth0` is the LAN interface at `192.168.125.1/24`, and `eth1` is the WAN interface at `203.0.113.100/24`.
+
+   ![Anti-spoofing settings for internal interface eth0 set to Prevent and Log](~/assets/images/cloudflare-wan/third-party/check-point/checkpoint-sgw-eth0-internal-anti-spoofing.webp)
+
+   ![Topology settings for eth0 using the internal-networks group](~/assets/images/cloudflare-wan/third-party/check-point/checkpoint-sgw-eth0-internal-anti-spoofing-properties.webp)
+
+   ![Anti-spoofing settings for external interface eth1 set to Prevent and Log](~/assets/images/cloudflare-wan/third-party/check-point/checkpoint-sgw-eth1-internet-anti-spoofing.webp)
+
+</Steps>
+
+VTI anti-spoofing checks the source addresses of traffic that arrives through the tunnel. When you test, verify that the topology allows the expected probe and remote-site source addresses. If you send Internet-bound traffic through Cloudflare, also test return traffic from public sources.
+
+#### Configure the VPN domain
+
+The VPN domain defines the internal subnets behind the Security Gateway that can send and receive traffic over the IPsec VPN tunnels.
+
+<Steps>
+
+1. In the gateway object, go to **Network Management** > **VPN Domain**.
+2. Set **VPN Domain** to **User defined**, and select `internal-networks`.
+
+</Steps>
+
+#### Configure IPsec VPN link selection
 
 :::caution
-`disable_replay_check` is a gateway-wide setting. Turning off anti-replay protection affects **all** IPsec VPN tunnels terminated on the Security Gateway, not only the Cloudflare tunnels. If the gateway hosts other IPsec peers, evaluate the security impact for every tunnel before proceeding.
-
-This procedure was tested on a standalone Security Gateway deployment only. ClusterXL, VSX, and Multi-Domain deployments were not tested.
+This setting is critical. It controls which interface and IP address the Security Gateway uses to establish the IPsec VPN tunnels. It also makes sure the gateway sends its external IP address as the IKE ID when it initiates the tunnels to Cloudflare WAN.
 :::
 
-## Testing environment
+<Steps>
 
-This procedure was tested with the following Check Point software versions:
+1. In the gateway object, go to **IPSec VPN** > **Link Selection**.
+2. Under **IP Selection by Remote Peer**, select **Always use this IP address** > **Selected address from topology table**, and select `203.0.113.100`.
 
-- SmartConsole: R82.10 (82.10.9900.426)
-- Check Point Security Management: R82.10 Jumbo Hotfix Take 24 (Gaia — Open Server Platform)
-- Check Point Security Gateway: R82.10 Jumbo Hotfix Take 24 (Gaia — Open Server Platform)
+   ![Security Gateway IPsec VPN Link Selection set to the selected address 203.0.113.100](~/assets/images/cloudflare-wan/third-party/check-point/checkpoint-sgw-ipsec-vpn-link-selection-selected-address.webp)
 
-## Applicability
+</Steps>
 
-Before using this procedure, confirm the following for your deployment:
+### Turn on directional VPN matching
 
-- Security Gateway and Management Server versions and hotfix levels.
-- Which other VPN communities or peers on the gateway will be affected by turning off anti-replay globally.
+In SmartConsole, go to **Global Properties** > **VPN** > **Advanced**, and select **Enable VPN Directional Match in VPN Column**.
 
-## Check Point configuration
+![SmartConsole Global Properties VPN Advanced page with Enable VPN Directional Match in VPN Column selected](~/assets/images/cloudflare-wan/third-party/check-point/checkpoint-smartconsole-general-properties-vpn-advanced-enable-directional-match.webp)
 
-### Prerequisites
+### Create host objects
 
-GuiDBedit exposes advanced properties that are not available in SmartConsole. Before you proceed, read [sk13009 - Check Point Database Tool (GuiDBedit Tool)](https://support.checkpoint.com/results/sk/sk13009) and the Check Point documentation for your version for complete details on how to use GuiDBedit.
+Create the following host objects in SmartConsole:
+
+| Host object name           | IPv4 address    |
+| -------------------------- | --------------- |
+| `cf-wan-tun-01-local-vti`  | `169.254.250.2` |
+| `cf-wan-tun-02-local-vti`  | `169.254.250.6` |
+| `cf-wan-tun-01-remote-vti` | `169.254.250.1` |
+| `cf-wan-tun-02-remote-vti` | `169.254.250.5` |
+
+![SmartConsole New menu with Host selected](~/assets/images/cloudflare-wan/third-party/check-point/checkpoint-host-add.webp)
+
+![Host object cf-wan-tun-01-local-vti with IPv4 address 169.254.250.2](~/assets/images/cloudflare-wan/third-party/check-point/checkpoint-host-object-local-vti-01-general.webp)
+
+![Host object cf-wan-tun-02-local-vti with IPv4 address 169.254.250.6](~/assets/images/cloudflare-wan/third-party/check-point/checkpoint-host-object-local-vti-02-general.webp)
+
+![Host object cf-wan-tun-01-remote-vti with IPv4 address 169.254.250.1](~/assets/images/cloudflare-wan/third-party/check-point/checkpoint-host-object-remote-vti-01-general.webp)
+
+![Host object cf-wan-tun-02-remote-vti with IPv4 address 169.254.250.5](~/assets/images/cloudflare-wan/third-party/check-point/checkpoint-host-object-remote-vti-02-general.webp)
+
+### Create network objects
+
+Create the following network objects in SmartConsole:
+
+| Network object name                  | IPv4 address                  |
+| ------------------------------------ | ----------------------------- |
+| `internal-192-168-125-0--24`         | `192.168.125.0/255.255.255.0` |
+| `cf-wan-remote-net-172-16-100-0--24` | `172.16.100.0/255.255.255.0`  |
+
+![Network object internal-192-168-125-0--24 for the local network](~/assets/images/cloudflare-wan/third-party/check-point/checkpoint-network-object-internal-general.webp)
+
+![Network object cf-wan-remote-net-172-16-100-0--24 for the remote network](~/assets/images/cloudflare-wan/third-party/check-point/checkpoint-network-object-remote-net-172-16-100-0--24.webp)
+
+### Create network group objects
+
+Create network groups with the following members:
+
+| Network group        | Members                                                |
+| -------------------- | ------------------------------------------------------ |
+| `cf-wan-remote-nets` | `cf-wan-remote-net-172-16-100-0--24`                   |
+| `empty`              | `-null-`                                               |
+| `internal-networks`  | `internal-192-168-125-0--24`                           |
+| `cf-wan-local-vtis`  | `cf-wan-tun-01-local-vti`, `cf-wan-tun-02-local-vti`   |
+| `cf-wan-remote-vtis` | `cf-wan-tun-01-remote-vti`, `cf-wan-tun-02-remote-vti` |
+
+<Steps>
+
+1. In SmartConsole, select **New** > **Network Group**.
+
+   ![SmartConsole New menu with Network Group selected](~/assets/images/cloudflare-wan/third-party/check-point/checkpoint-network-group-add.webp)
+
+2. Create `cf-wan-local-vtis` and `cf-wan-remote-vtis` with the host objects listed in the table.
+
+   ![Network group cf-wan-local-vtis with both local VTI host objects](~/assets/images/cloudflare-wan/third-party/check-point/checkpoint-network-group-local-vtis.webp)
+
+   ![Network group cf-wan-remote-vtis with both remote VTI host objects](~/assets/images/cloudflare-wan/third-party/check-point/checkpoint-network-group-remote-vtis.webp)
+
+3. Create `cf-wan-remote-nets` and add the network objects for the remote prefixes in your deployment. If you follow the Policy-Based Routing example, include `172.16.100.0/24`.
+
+   ![Network group cf-wan-remote-nets with the remote network object](~/assets/images/cloudflare-wan/third-party/check-point/checkpoint-network-group-cf-remote-nets.webp)
+
+4. Create `internal-networks` and add the network objects for the local networks behind the Security Gateway. If you follow the Policy-Based Routing example, include `192.168.125.0/24`.
+
+   ![Network group internal-networks with the internal network object](~/assets/images/cloudflare-wan/third-party/check-point/checkpoint-network-group-internal-networks.webp)
+
+5. Create the `empty` network group with no members.
+
+   ![Network group empty with no members](~/assets/images/cloudflare-wan/third-party/check-point/checkpoint-network-group-empty.webp)
+
+</Steps>
+
+### Configure the Interoperable Device objects
+
+To find the **Magic Anycast IPv4** addresses for your tunnels, go to the **Address space** page in the Cloudflare dashboard.
+
+<DashButton url="/?to=/:account/ip-addresses/address-space" />
+
+Create the Interoperable Device objects with the following settings:
+
+| Setting                    | Tunnel 01           | Tunnel 02           |
+| -------------------------- | ------------------- | ------------------- |
+| Interoperable Device name  | `cf-wan-tun-01`     | `cf-wan-tun-02`     |
+| Magic anycast IPv4 address | `162.159.135.1`     | `172.64.135.1`      |
+| Topology interface name    | `cf-wan-anycast-01` | `cf-wan-anycast-02` |
+
+<Steps>
+
+1. In SmartConsole, create the Interoperable Device objects with the exact names `cf-wan-tun-01` and `cf-wan-tun-02`. These names must match the case-sensitive **Peer** values for each VPN tunnel interface (`vpnt1` and `vpnt2`) in Gaia. Set the IPv4 address of each object to the corresponding Cloudflare endpoint.
+
+   ![SmartConsole New menu with Interoperable Device selected](~/assets/images/cloudflare-wan/third-party/check-point/checkpoint-interop-device-add.webp)
+
+   ![Interoperable Device cf-wan-tun-01 general properties with IPv4 address 162.159.135.1](~/assets/images/cloudflare-wan/third-party/check-point/checkpoint-interop-device-01-general-properties.webp)
+
+   ![Interoperable Device cf-wan-tun-02 general properties with IPv4 address 172.64.135.1](~/assets/images/cloudflare-wan/third-party/check-point/checkpoint-interop-device-02-general-properties.webp)
+
+2. In **Topology**, add the named interface with the same endpoint address and netmask `255.255.255.255`.
+
+   ![Topology interface cf-wan-anycast-01 for Interoperable Device cf-wan-tun-01](~/assets/images/cloudflare-wan/third-party/check-point/checkpoint-interop-device-01-topology-interface.webp)
+
+   ![Topology interface cf-wan-anycast-02 for Interoperable Device cf-wan-tun-02](~/assets/images/cloudflare-wan/third-party/check-point/checkpoint-interop-device-02-topology-interface.webp)
+
+3. Under **VPN Domain**, select **User defined**, and assign the `empty` network group to each Cloudflare peer.
+
+   ![Interoperable Device cf-wan-tun-01 with the VPN domain set to the empty group](~/assets/images/cloudflare-wan/third-party/check-point/checkpoint-interop-device-01-topology.webp)
+
+   ![Interoperable Device cf-wan-tun-02 with the VPN domain set to the empty group](~/assets/images/cloudflare-wan/third-party/check-point/checkpoint-interop-device-02-topology.webp)
+
+4. Go to **IPSec VPN** > **Link Selection**, select **Always use this IP address**, and then select **Selected address from topology table**. Select the corresponding endpoint, and save the object.
+
+   ![Interoperable Device cf-wan-tun-01 link selection using the selected topology address](~/assets/images/cloudflare-wan/third-party/check-point/checkpoint-interop-device-01-ipsec-link-selection.webp)
+
+   ![Interoperable Device cf-wan-tun-02 link selection using the selected topology address](~/assets/images/cloudflare-wan/third-party/check-point/checkpoint-interop-device-02-ipsec-link-selection.webp)
+
+</Steps>
+
+#### Why the VPN domain is empty
+
+A VPN domain identifies the networks that a peer protects in a domain-based VPN. By default, Check Point gives domain-based matching precedence. When you assign the memberless `empty` group to each Cloudflare Interoperable Device, no destination networks match through those VPN domains. Gaia routing can then select the numbered tunnel interface. For more information, refer to [Check Point Route-Based VPN](https://sc1.checkpoint.com/documents/R82.10/WebAdminGuides/EN/CP_R82.10_SitetoSiteVPN_AdminGuide/Content/Topics-VPNSG/Route-Based-VPN.htm).
+
+For example, the Gaia policy rule selects the `cfwanpolicytable` action table for traffic from the local LAN. The table sends traffic for `172.16.100.0/24` to a Cloudflare next hop through `vpnt1` or `vpnt2`. The Security Gateway still applies Access Control and encrypts permitted traffic sent through the selected tunnel. Add the remote subnet to `cf-wan-remote-nets` for policy matching and to the Gaia action table for routing. Make sure the `empty` group has no members.
+
+### Configure the Star VPN Community
+
+In SmartConsole, select **New** > **Star Community**.
+
+![SmartConsole New menu with Star Community selected](~/assets/images/cloudflare-wan/third-party/check-point/checkpoint-vpn-new-star-community.webp)
+
+#### Gateways
+
+<Steps>
+
+1. On the **Gateways** page, set **Name** to `cf-wan-vpn-community`.
+2. Set **Link Selection Mode** to **Legacy**.
+3. Set **Routing Mode** to **Route-Based**.
+4. Under **Center Gateways**, add `cf-wan-tun-01` and `cf-wan-tun-02`.
+5. Clear **Mesh center gateways**. This deployment needs a tunnel from the satellite to each Cloudflare center gateway.
+6. Under **Satellite Gateways**, add `chkp-sgw`.
+
+   ![Star VPN Community cf-wan-vpn-community gateways with Mesh center gateways cleared](~/assets/images/cloudflare-wan/third-party/check-point/checkpoint-vpn-community-gateways-overview-no-mesh.webp)
+
+7. Next to **Route-Based**, select **Edit**. Clear **Apply BGP configuration**, and select **OK**.
+
+   ![Route-based VPN settings with Apply BGP configuration cleared](~/assets/images/cloudflare-wan/third-party/check-point/checkpoint-vpn-community-route-based-vpn-bgp-disabled.webp)
+
+</Steps>
+
+#### Encryption
+
+Go to **Encryption** > **General**. Set **Encryption Method** to **IKEv2 only**, select **Custom encryption suite**, and configure the following settings:
+
+| Phase   | Setting                               | Value                  |
+| ------- | ------------------------------------- | ---------------------- |
+| Phase 1 | Encryption Algorithm                  | AES-GCM-256            |
+| Phase 1 | Diffie-Hellman group                  | Group 20 (384-bit ECP) |
+| Phase 1 | Renegotiate IKE SAs every (minutes)   | 1440                   |
+| Phase 2 | Encryption Algorithm                  | AES-GCM-256            |
+| Phase 2 | Use Perfect Forward Secrecy           | Selected               |
+| Phase 2 | Diffie-Hellman group                  | Group 20 (384-bit ECP) |
+| Phase 2 | Renegotiate IPsec SAs every (seconds) | 3600                   |
+| —       | Check Point Safe Key Exchange         | Cleared                |
+
+![Star VPN Community encryption settings for IKE and IPsec](~/assets/images/cloudflare-wan/third-party/check-point/checkpoint-vpn-community-ike-ipsec-crypto.webp)
+
+#### Shared secret
+
+<Steps>
+
+1. Go to **Shared Secret**.
+2. Select `cf-wan-tun-01`, and then select the pencil icon. Enter the PSK for `CF_WAN_TUN_01` from the Cloudflare dashboard, and select **OK**.
+3. Select `cf-wan-tun-02`, and then select the pencil icon. Enter the PSK for `CF_WAN_TUN_02` from the Cloudflare dashboard, and select **OK**.
+
+   ![Star VPN Community shared secrets for cf-wan-tun-01 and cf-wan-tun-02](~/assets/images/cloudflare-wan/third-party/check-point/checkpoint-vpn-community-psk.webp)
+
+</Steps>
+
+#### Tunnel sharing
+
+Go to **Tunnels** > **General**. Under **VPN Tunnel Sharing**, select **One VPN tunnel per Gateway pair**.
+
+![Star VPN Community tunnel sharing set to one VPN tunnel per gateway pair](~/assets/images/cloudflare-wan/third-party/check-point/checkpoint-vpn-community-general-vpn-tunnel-sharing.webp)
+
+#### Tunnel monitoring
+
+Go to **Tunnels** > **Monitoring**. Select **Permanent Tunnels**, and then select **On all tunnels in the community**.
+
+![Star VPN Community permanent tunnels turned on for all tunnels in the community](~/assets/images/cloudflare-wan/third-party/check-point/checkpoint-vpn-community-monitoring-permanent-tunnels.webp)
+
+#### Access control and NAT
+
+<Steps>
+
+1. Go to **Access Control Policy** > **Properties**.
+2. Verify that **Accept all encrypted traffic** is cleared. The security policy then controls traffic flows across the VPN community.
+3. Select **Disable NAT inside the VPN community**, and set it to **Satellite gateways only**. NAT is then turned off automatically for traffic sent through the VPN community.
+
+   ![Star VPN Community access control settings with NAT turned off for satellite gateways only](~/assets/images/cloudflare-wan/third-party/check-point/checkpoint-vpn-community-access-control-policy.webp)
+
+</Steps>
+
+### Configure the security policy
+
+The following table follows the rule order from the test environment. Adapt the rules to your environment and review their placement before you install policy.
+
+| Rule                                | Source                                       | Destination                                  | VPN               | Services & Applications                        | Action | Track            |
+| ----------------------------------- | -------------------------------------------- | -------------------------------------------- | ----------------- | ---------------------------------------------- | ------ | ---------------- |
+| Accept IPsec protocols              | `cf-wan-tun-01`, `cf-wan-tun-02`, `chkp-sgw` | `cf-wan-tun-01`, `cf-wan-tun-02`, `chkp-sgw` | Any               | `IPSEC`                                        | Accept | Log              |
+| Accept tunnel health checks and BGP | `cf-wan-local-vtis`, `cf-wan-remote-vtis`    | `cf-wan-local-vtis`, `cf-wan-remote-vtis`    | Any               | `echo-request`, `echo-reply`, `BGP` (optional) | Accept | Log during setup |
+| Cloudflare WAN site-to-site         | `internal-networks`, `cf-wan-remote-nets`    | `internal-networks`, `cf-wan-remote-nets`    | Directional match | Any                                            | Accept | Log              |
+| Internal to Cloudflare Gateway      | `internal-networks`                          | `Any`                                        | Directional match | Any                                            | Accept | Log              |
+| Accept outbound traffic             | `internal-networks`                          | `cf-wan-remote-nets` (Negate)                | Any               | Any                                            | Accept | Log              |
+| Cleanup rule                        | Any                                          | Any                                          | Any               | Any                                            | Drop   | Log              |
+
+:::note
+Rules 3 and 4 correspond to the two Policy-Based Routing options in this guide. Configure only the rule for the routing option you choose:
+
+- **Option 1:** Rule 3, Cloudflare WAN site-to-site.
+- **Option 2:** Rule 4, Internal to Cloudflare Gateway.
+
+Both rules use the same VPN directional match condition.
+:::
+
+The example policy includes the `BGP` service in the tunnel health check rule to prepare for a future dynamic routing configuration. BGP is optional for the Policy-Based Routing configuration in this guide.
+
+![Check Point security policy showing all rules in the example policy](~/assets/images/cloudflare-wan/third-party/check-point/checkpoint-policy-all-rules.webp)
+
+To set the directional match condition for the site-to-site rule:
+
+<Steps>
+
+1. Right-click the **VPN** column of the rule, and select **Directional Match Condition**.
+
+   ![Security policy VPN column menu with Directional Match Condition selected](~/assets/images/cloudflare-wan/third-party/check-point/checkpoint-policy-edit-dir-match-condition.webp)
+
+2. Set **Traffic reaching from** and **Traffic leaving to** to `cf-wan-vpn-community`.
+
+   ![Directional match conditions using cf-wan-vpn-community in both directions](~/assets/images/cloudflare-wan/third-party/check-point/checkpoint-policy-dir-match-cf-wan-vpn-community.webp)
+
+</Steps>
+
+Use the separate local and remote VTI groups to scope the ICMP rule to the tunnel endpoints. Place the rule above any cleanup rule that would drop the probes. If you use a custom health check target, verify the actual source and destination in a capture. Then adjust the rule and interface topology as needed. After deployment, turn off logging on the health check rule to keep routine ICMP probes out of the logs. Review the configuration, publish the changes, and install policy on `chkp-sgw`.
+
+### Verify underlay reachability
+
+Keep the Cloudflare public endpoints reachable over the physical WAN through the Gaia main routing table. After you apply the policy rule, verify that tunnel establishment and gateway management still work.
+
+### Verify NAT
+
+If existing Hide NAT rules translate traffic to Cloudflare, check whether you need an explicit identity NAT rule in addition to the community NAT setting.
+
+- For split tunneling, place a manual identity NAT rule for traffic from `internal-networks` to `cf-wan-remote-nets` before any overlapping Hide NAT rules.
+- For full tunneling, also verify that the original source is preserved for public destinations.
+- Do not create an unrestricted identity NAT rule if direct ISP fallback still requires Hide NAT.
+
+Verify the results with captures at the peer and with logs. Then publish and install policy.
+
+### Verify tunnel health checks
+
+Set the health check type to **Request** and the direction to **Bidirectional** on both Cloudflare WAN tunnels. Confirm that the firewall responds to ICMP echo requests on both local VTIs. Validate both Cloudflare-initiated health checks and probes that the customer premises equipment initiates. These are independent mechanisms. If the default Cloudflare target is not appropriate, configure a supported custom target and allow its ICMP traffic.
+
+### Transition from initial tunnel setup
+
+After you install policy and both tunnels are up, record their health and traffic baseline before you change replay protection. Leave replay protection on in Cloudflare until the Check Point change is installed and verified.
+
+<Steps>
+
+1. Complete the [prerequisites and applicability checks](#prerequisites-and-applicability), and then [turn off anti-replay protection on the Security Gateway](#turn-off-anti-replay-protection-on-security-gateway-objects).
+2. [Verify the installed Check Point setting](#verify-the-installed-configuration).
+3. [Turn off replay protection on both Cloudflare tunnels](#turn-off-replay-protection-in-cloudflare).
+4. [Verify tunnel operation](#verify-tunnel-operation), and compare the results with your baseline.
+
+</Steps>
+
+## Anti-replay protection (existing and new deployments)
+
+Cloudflare recommends turning off IPsec anti-replay protection for its anycast tunnels. When replay protection is off in Cloudflare but active on Check Point, the gateway can drop IKE and IPsec traffic. Symptoms include intermittent connectivity and the Check Point log message `Encryption failure: Warning - possible replay attack`. For the rationale and security implications, refer to [Anti-replay protection](/cloudflare-wan/reference/anti-replay-protection/).
+
+![Check Point log entry showing an encryption failure warning for a possible replay attack](~/assets/images/cloudflare-wan/third-party/check-point/checkpoint-log-possible-replay-attack.webp)
+
+This procedure was developed with Check Point Support. The [Test environment](#test-environment) table lists the SmartConsole, Security Management Server, and Security Gateway versions used to test it.
 
 :::caution
-Only experienced Check Point administrators should use GuiDBedit. Incorrect changes can corrupt the management database.
-
-Never use GuiDBedit and SmartConsole at the same time. Close SmartConsole before you open GuiDBedit, and exit GuiDBedit before you open SmartConsole again.
+`disable_replay_check` applies to the entire Security Gateway, including unrelated IPsec peers. Assess the risk for every affected VPN before you proceed. Only a standalone gateway was tested. ClusterXL, VSX, and Multi-Domain configurations were not validated.
 :::
 
-Complete these prerequisites:
+### Prerequisites and applicability
 
-1. Schedule a maintenance window. Resetting the tunnels can interrupt traffic and other VPN tunnels.
-2. Obtain out-of-band or console access to the affected gateway.
-3. Back up the Security Management Server or Multi-Domain Security Management Server and verify the backup completed successfully. Refer to [sk54100 - How to back up your system](https://supportcontent.checkpoint.com/solutions?id=sk54100).
-4. Record the existing value of `disable_replay_check` and the affected gateway object name.
-5. Record the Cloudflare peer IP addresses and current IKE/IPsec SA state.
-6. Capture the current tunnel health, packet-loss symptoms, and relevant logs.
-7. Close SmartConsole before you open GuiDBedit. Keep SmartConsole closed until you exit GuiDBedit.
+Confirm the gateway and management versions and hotfixes, and list all affected peers and communities. GuiDBedit provides access to advanced settings outside SmartConsole. Before you use it, read [Check Point sk13009](https://support.checkpoint.com/results/sk/sk13009) and the documentation for your installed version.
 
-### Turn off anti-replay protection on security gateway objects
+Only experienced administrators should use GuiDBedit. Incorrect database edits can cause corruption. Never run GuiDBedit at the same time as SmartConsole.
 
-1. Confirm SmartConsole is closed. Do not open SmartConsole again until you exit GuiDBedit.
-2. Open `GuiDBedit.exe` from the installed SmartConsole version and build:
+Before you begin:
+
+- Schedule downtime. Resetting security associations (SAs) can interrupt other VPNs.
+- Make sure you have local console or out-of-band management access.
+- Back up the management server, or the Multi-Domain management server if applicable, and confirm that the backup succeeded. Follow [Check Point sk54100](https://supportcontent.checkpoint.com/solutions?id=sk54100).
+- Document the original `disable_replay_check` value and the gateway object name.
+- Record the Cloudflare peer IP addresses and the current IKE and IPsec SA status.
+- Record the existing tunnel health, packet loss, and logs for comparison.
+- Exit SmartConsole before you start GuiDBedit.
+
+### Turn off anti-replay protection on Security Gateway objects
+
+<Steps>
+
+1. Verify that SmartConsole is closed. Leave it closed until GuiDBedit exits.
+2. Start `GuiDBedit.exe` from the installed SmartConsole directory. For example:
 
    ```txt
    C:\Program Files (x86)\CheckPoint\SmartConsole\{VERSION}\{BUILD}\GuiDBedit.exe
    ```
 
-   Replace `{VERSION}` and `{BUILD}` with the installed SmartConsole version and build (visible in SmartConsole under **Help** > **About**), for example `R82.10\82.10.9900.426`.
+3. Go to **Network Objects** > **network_objects**, and under **Object Name**, select the Security Gateway record (`chkp-sgw` in this example). Do not change the management server object. Its similarly named property does not affect gateway VPN processing.
+4. Use **Find** to locate the exact `disable_replay_check` property on the selected gateway. Do not change other similarly named entries.
+5. Record the original setting (normally `false`). Then double-click the property and set it to `true`.
 
-3. Go to **Network Objects** > **network_objects**.
-4. Locate the object for the affected Check Point Security Gateway, for example `chkp-sgw`.
+   ![GuiDBedit with disable_replay_check set to true on the Security Gateway object](~/assets/images/cloudflare-wan/third-party/check-point/checkpoint-guidbedit-disable-replay-check-true.webp)
 
-   :::note
-   The `disable_replay_check` property exists on both the Management Server object and the Security Gateway object. Make the change only on a Security Gateway object. Changing the property on the Management Server object has no effect.
-   :::
+6. Select **File** > **Save All**, and then select **File** > **Exit**.
+7. Reopen SmartConsole and install policy on the affected gateway. Only if Check Point Support instructs you to, right-click the target in the policy installation dialog and select **Do not use Install Policy Acceleration for all targets**. This forces a complete compilation and installation.
 
-5. Select the gateway record under **Object Name**.
-6. Press **Ctrl+F** and search for `disable_replay_check`. Select **Find Next** until you reach the exact `disable_replay_check` property on the selected Security Gateway object. Other configuration elements may contain similar anti-replay references and must not be changed.
-7. Record the existing value. The default is `false`, but prior administrative changes may have set it otherwise.
-8. Double-click `disable_replay_check` and set the value to `true`.
+   ![SmartConsole Install Policy dialog with Do not use Install Policy Acceleration for all targets selected](~/assets/images/cloudflare-wan/third-party/check-point/checkpoint-smartconsole-disable-policy-install-acceleration.webp)
 
-   ![Set disable_replay_check to true in GuiDBedit](~/assets/images/cloudflare-wan/third-party/check-point/checkpoint-guidb-edit-disable-anti-replay-protection.png)
+8. Confirm that policy installation succeeded.
+9. Connect to the Security Gateway over SSH, and enter Expert mode (`expert` and the Expert password). Run `vpn tu`. Use option `1` to inspect IKE SAs and option `2` to inspect IPsec SAs.
+10. To force renegotiation without restarting firewall services, use option `7` to remove both the IKE and IPsec SAs for each Cloudflare peer. Option `0` removes SAs for all peers and users. Use it only if all of them must renegotiate. For more information, refer to [Troubleshooting commands](#troubleshooting-commands).
 
-9. Select **File** > **Save All**, or select the disk icon in the toolbar.
-10. Select **File** > **Exit** and confirm GuiDBedit exits cleanly.
-11. Open SmartConsole. Do not open GuiDBedit again while SmartConsole is open.
-12. Install policy on the affected Security Gateway.
-
-    If directed by Check Point Support, right-click the gateway in the **Install Policy** window and select **Do not use Install Policy Acceleration for all targets**. This forces a full policy compilation and installation.
-
-    ![Turn off Install Policy Acceleration for the gateway](~/assets/images/cloudflare-wan/third-party/check-point/checkpoint-disable-install-policy-acceleration.png)
-
-13. Confirm the policy installation completes successfully.
-14. Use [TunnelUtil (`vpn tunnelutil` or `vpn tu`)](https://sc1.checkpoint.com/documents/R81/WebAdminGuides/EN/CP_R81_SitetoSiteVPN_AdminGuide/Topics-VPNSG/CLI/vpn-tu.htm) to delete the IKE and IPsec SAs on the Security Gateway:
-
-    1. Connect to the Security Gateway via SSH.
-    2. Enter expert mode (`expert` followed by the expert password).
-    3. Run `vpn tu` to run the utility interactively.
-    4. Select option `1` (**List all IKE SAs**) to display active IKE SAs.
-    5. Select option `2` (**List all IPsec SAs**) to display active IPsec SAs.
-    6. Delete the Phase 1 (IKE) and Phase 2 (IPsec) Security Associations to force the tunnels to re-establish. Choose one of the following:
-
-       - Option `7` — delete IKE and IPsec SAs for a specific peer (preferred when only the Cloudflare tunnels need to renegotiate).
-       - Option `0` — delete IKE and IPsec SAs for all peers and users (interrupts every VPN peer on the gateway).
-
-       Using `vpn tunnelutil` to delete the Phase 1 and Phase 2 SAs forces the tunnels to renegotiate. Deleting the SAs removes the need to restart firewall services on the Security Gateway.
-
-    :::note
-    For more detail on `vpn tu`, including links to the official Check Point documentation, refer to [Troubleshooting commands](#troubleshooting-commands).
-    :::
+</Steps>
 
 ### Verify the installed configuration
 
-From Expert mode on the affected Security Gateway, verify the installed local object definition:
+From Expert mode on the affected gateway, run:
 
-```bash
+```sh
 grep -n "disable_replay_check" "$FWDIR/database/myself_objects.C"
 ```
 
-Expected value:
+The expected setting is:
 
 ```txt
 :disable_replay_check: (true)
 ```
 
-If the value remains `false`:
+If the value is still `false`:
+
+<Steps>
 
 1. Close SmartConsole.
-2. Open GuiDBedit and confirm the property was changed on the correct Security Gateway object.
-3. Save and exit GuiDBedit.
-4. Reopen SmartConsole and reinstall policy.
-5. Repeat the verification command.
+2. In GuiDBedit, check the property on the affected Security Gateway object, and correct it if needed.
+3. Save the changes and exit GuiDBedit.
+4. Reopen SmartConsole and reinstall policy on the gateway.
+5. Run the verification command again.
 
-The configuration-file check confirms that the setting was installed. It does not, by itself, prove that packet drops have stopped.
+</Steps>
 
-## Cloudflare configuration
+After the installed value is `true`, continue with the Cloudflare changes and verify traffic through each tunnel.
 
-### Turn off replay protection
+### Turn off replay protection in Cloudflare
 
-Anti-replay protection is turned off on Cloudflare IPsec tunnels by default. It may have been turned on when you first deployed your Check Point IPsec tunnels. You can safely turn it off after you change `disable_replay_check` from `false` to `true` and apply the change on the Check Point side.
+Replay protection is off by default on Cloudflare IPsec tunnels. If you turned it on during setup, apply and verify the Check Point change before you turn it off in Cloudflare.
 
-Replay protection is configured per IPsec tunnel. Repeat these steps for **every** IPsec tunnel that terminates on the affected Check Point Security Gateway. A tunnel left with replay protection turned on can continue to cause packet drops.
+<Steps>
 
-1. Log in to the [Cloudflare dashboard](https://dash.cloudflare.com/) and go to **Networking** > **Connectors** > **IPsec/GRE tunnels**.
-2. Find the IPsec tunnel that terminates on the affected Check Point Security Gateway and select **Edit**.
+1. Go to the **Connectors** page.
+
+   <DashButton url="/?to=/:account/magic-networks/connections" />
+
+2. In **IPsec/GRE tunnels**, find a tunnel that terminates on the affected gateway, and select **Edit**.
 3. Go to **Security settings**.
-4. Set **Turn on replay protection** to off.
-5. Save your changes.
-6. Repeat steps 2-5 for every other IPsec tunnel that terminates on the same Security Gateway.
+4. Turn off **Turn on replay protection**.
+5. Save the tunnel settings.
+6. Repeat for every other Cloudflare IPsec tunnel on the same gateway. A tunnel with mismatched replay settings can continue to drop traffic.
+
+</Steps>
 
 ### Verify tunnel operation
 
-1. Confirm the IKE and IPsec SAs re-establish for each Cloudflare peer.
-2. Confirm bidirectional traffic passes through each tunnel.
-3. Confirm the Cloudflare dashboard reports the expected tunnel health.
-4. Compare packet loss and application behavior with the pre-change baseline.
-5. After you apply the changes on both Check Point and Cloudflare, confirm the Check Point logs no longer show IKE drops with the message `Encryption failure: Warning - possible replay attack`.
-6. Monitor through at least one expected rekey event when practical.
+After you apply the changes on both sides:
 
-Cloudflare tunnel health can remain degraded briefly after traffic recovers due to health-check hysteresis. Evaluate actual traffic and logs in addition to the dashboard state.
+- Verify that IKE and IPsec SAs re-established for each Cloudflare peer.
+- Test traffic in both directions across each tunnel.
+- Check that the dashboard reports the expected tunnel health.
+- Compare application behavior and packet loss with your baseline.
+- Check the gateway logs for new drops with the replay warning.
+- When practical, continue monitoring through the next rekey.
 
-## Roll back the change
+Dashboard health can lag behind traffic recovery because of health check hysteresis. Use live traffic tests and gateway logs in addition to the dashboard.
 
-Roll back if policy installation fails, tunnels do not recover, unexpected traffic is affected, or the security impact is unacceptable.
+### Roll back the change
 
-1. Close SmartConsole.
-2. Open GuiDBedit. Do not open SmartConsole again until you exit GuiDBedit.
-3. Select the same Security Gateway object under **Network Objects** > **network_objects**.
-4. Set `disable_replay_check` to its recorded original value, normally `false`.
-5. Save all changes and exit GuiDBedit cleanly.
-6. Open SmartConsole and install policy on the affected gateway.
-7. Use `vpn tunnelutil` to delete the IKE and IPsec SAs, which forces the tunnels to renegotiate. Where possible, delete only the SAs for the affected Cloudflare peers. Deleting the SAs removes the need to restart firewall services on the Security Gateway.
-8. Verify the installed value, tunnel state, traffic flow, and gateway health.
+Roll back the change if policy installation fails, traffic is affected unexpectedly, the security implications are unacceptable, or the VPN does not recover.
 
-If the management database is damaged or the gateway does not recover, stop the procedure. Use the verified backup to restore the Security Management Server.
+<Steps>
+
+1. Close SmartConsole and start GuiDBedit.
+2. In **Network Objects** > **network_objects**, select the same Security Gateway record. Restore the recorded original value of `disable_replay_check` (normally `false`).
+3. Save all changes, and exit GuiDBedit before you reopen SmartConsole.
+4. Install policy on the affected gateway.
+5. Reset the IKE and IPsec SAs with `vpn tunnelutil`, preferably only for the affected Cloudflare peers. You do not need to restart services.
+6. If appropriate, restore the previous Cloudflare tunnel replay settings so both endpoints are configured consistently.
+7. Verify the installed property, SAs, packet forwarding, and gateway health.
+
+</Steps>
+
+If database corruption occurs or the gateway cannot recover, stop and use the verified management backup with Check Point Support.
+
+## Configure routing through Cloudflare WAN
+
+### Configure Cloudflare WAN return routes
+
+Configure a route to the local protected network with each tunnel as the next hop. Cloudflare prefers routes with lower priority values. These priorities apply to traffic from Cloudflare to the LAN. The Gaia action table has its own next-hop priorities. Confirm that the route scope or virtual network matches the deployment.
+
+<DashButton url="/?to=/:account/magic-networks/routes" />
+
+Create the following routes:
+
+| Destination        | Tunnel          | Priority |
+| ------------------ | --------------- | -------- |
+| `192.168.125.0/24` | `CF_WAN_TUN_01` | 100      |
+| `192.168.125.0/24` | `CF_WAN_TUN_02` | 100      |
+
+For the current dashboard steps, refer to [Configure routes](/cloudflare-wan/configuration/how-to/configure-routes/).
+
+Automatic return routing (ARR) keeps replies for eligible flows on the tunnel where the original traffic reached Cloudflare. This helps preserve path symmetry for stateful inspection. Keep explicit LAN routes for remote-initiated traffic and for traffic types that ARR does not cover. Validate both directions independently. For more information, refer to [Traffic steering](/cloudflare-wan/reference/traffic-steering/).
+
+### Configure Gaia Policy-Based Routing
+
+Choose one of the following two routing options based on your deployment requirements. To move from option 1 to option 2, keep policy rule `10`, and change policy rule `20` to use the `cfwandefaultgateway` action table with no destination match.
+
+In the Gaia Portal, go to **Advanced Routing** > **Policy-Based Routing**. **Action Tables** define destination prefixes and the next-hop gateways to use for them. **Policy Rules** control which traffic uses an action table.
+
+![Gaia Policy-Based Routing page showing the Action Tables and Policy Rules sections](~/assets/images/cloudflare-wan/third-party/check-point/checkpoint-gaia-pbr-overview.webp)
+
+#### Option 1: Forward selected traffic flows across Cloudflare WAN
+
+This example routes traffic from the local subnet `192.168.125.0/24` to the remote subnet `172.16.100.0/24`.
+
+##### Add an action table
+
+<Steps>
+
+1. Under **Action Tables**, select **Add**.
+2. Set **Table Name** to `cfwanpolicytable`. Gaia automatically selects an unused **Table ID**.
+3. Set **Destination** to `172.16.100.0` and **Subnet Mask** to `255.255.255.0`.
+4. Set **Next Hop Type** to **Normal**.
+5. Select **Add Gateway** > **IP Address**, and enter `169.254.250.1` with **Priority** `1`.
+6. Select **Add Gateway** > **IP Address** again, and enter `169.254.250.5` with **Priority** `1`.
+7. Save the action table.
+
+   ![Gaia action table cfwanpolicytable with both tunnel next hops at priority 1](~/assets/images/cloudflare-wan/third-party/check-point/checkpoint-gaia-pbr-cf-wan-only-policy-table.webp)
+
+</Steps>
+
+##### Add policy rules
+
+Create two policy rules. The first keeps connectivity to the Security Gateway itself working. The second forwards traffic across the IPsec tunnels.
+
+| Policy rule priority | Match from         | Match to           | Action             |
+| -------------------- | ------------------ | ------------------ | ------------------ |
+| 10                   | Any (leave unset)  | `192.168.125.0/24` | `main-table`       |
+| 20                   | `192.168.125.0/24` | `172.16.100.0/24`  | `cfwanpolicytable` |
+
+To add the main table rule:
+
+<Steps>
+
+1. Under **Policy Rules**, select **Add**.
+2. Set **Priority** to an unused value, for example `10`.
+3. Under **Action** > **Table**, select `Main Table`.
+4. Under **Match** > **Destination**, enter `192.168.125.0` with subnet mask `255.255.255.0`.
+5. Save the rule. From a host in the local subnet, confirm that you can still access Gaia on the Security Gateway.
+
+   ![Gaia policy rule priority 10 using the main table for the local subnet](~/assets/images/cloudflare-wan/third-party/check-point/checkpoint-gaia-pbr-cf-wan-only-priority-10.webp)
+
+</Steps>
+
+To add the rule that forwards traffic over Cloudflare WAN:
+
+<Steps>
+
+1. Under **Policy Rules**, select **Add**.
+2. Set **Priority** to an unused value, for example `20`.
+3. Under **Action** > **Table**, select `cfwanpolicytable`.
+4. Under **Match** > **Source**, enter `192.168.125.0` with subnet mask `255.255.255.0`.
+5. Under **Match** > **Destination**, enter `172.16.100.0` with subnet mask `255.255.255.0`.
+6. Save the rule. From a host in the local subnet, verify connectivity to `172.16.100.0/24`, and check which VTI carries the traffic. Verify return traffic separately.
+
+   ![Gaia policy rule priority 20 using cfwanpolicytable for traffic to the remote subnet](~/assets/images/cloudflare-wan/third-party/check-point/checkpoint-gaia-pbr-cf-wan-only-priority-20.webp)
+
+</Steps>
+
+#### Option 2: Forward Internet-bound traffic to Cloudflare Gateway
+
+Use the **Default Route** option in a new `cfwandefaultgateway` action table to send Internet-bound traffic through Cloudflare WAN. Turn on [Cloudflare Gateway integration](/cloudflare-wan/zero-trust/cloudflare-gateway/), and configure the corresponding Gateway policies.
+
+:::note
+When Gateway inspects HTTPS traffic, install the Gateway CA certificate and configure each client to trust it. Otherwise, browsers can show untrusted certificate warnings on inspected HTTPS pages, and command-line clients such as `curl` can fail certificate verification. This includes clients that run directly on the Security Gateway. Run Internet connectivity checks from a device behind the Security Gateway. To verify HTTPS certificate trust, use a browser or command-line client that trusts the Gateway CA. For more information, refer to [Install a Gateway certificate](/cloudflare-one/team-and-resources/devices/user-side-certificates/).
+:::
+
+Before you turn on **Default Route**, add a higher-priority rule for traffic within the local subnet. The broader source-only rule also matches LAN-to-LAN traffic, so applying it first can interrupt local access. The default route example uses `192.168.125.0/24` as the local LAN.
+
+| Policy rule priority | Match from         | Match to           | Action                      |
+| -------------------- | ------------------ | ------------------ | --------------------------- |
+| 10                   | Any (leave unset)  | `192.168.125.0/24` | `main-table`                |
+| 20                   | `192.168.125.0/24` | Any (leave unset)  | table `cfwandefaultgateway` |
+
+##### Add an action table
+
+<Steps>
+
+1. Under **Action Tables**, select **Add**.
+2. Set **Table Name** to `cfwandefaultgateway`. Gaia automatically selects an unused **Table ID**.
+3. Select **Default Route**.
+4. Set **Next Hop Type** to **Normal**.
+5. Select **Add Gateway** > **IP Address**, and enter `169.254.250.1` with **Priority** `1`.
+6. Select **Add Gateway** > **IP Address** again, and enter `169.254.250.5` with **Priority** `1`.
+7. Save the action table.
+
+   ![Gaia action table cfwandefaultgateway with Default Route selected and both tunnel next hops](~/assets/images/cloudflare-wan/third-party/check-point/checkpoint-gaia-pbr-default-gateway-via-cf-policy-table.webp)
+
+</Steps>
+
+##### Add policy rules
+
+Create two policy rules. The first keeps connectivity to the Security Gateway itself working. The second forwards traffic across the IPsec tunnels. Make sure rule `10` is evaluated before any broader rule for the same source subnet.
+
+To add the main table rule:
+
+<Steps>
+
+1. Under **Policy Rules**, select **Add**.
+2. Set **Priority** to an unused value, for example `10`.
+3. Under **Action** > **Table**, select `Main Table`.
+4. Under **Match** > **Destination**, enter `192.168.125.0` with subnet mask `255.255.255.0`.
+5. Save the rule. From a host in the local subnet, confirm that you can still access Gaia on the Security Gateway.
+
+   ![Gaia policy rule priority 10 using the main table for the local subnet](~/assets/images/cloudflare-wan/third-party/check-point/checkpoint-gaia-pbr-default-gateway-via-cf-priority-10.webp)
+
+</Steps>
+
+To add the default route rule:
+
+<Steps>
+
+1. Under **Policy Rules**, select **Add**.
+2. Set **Priority** to an unused value, for example `20`.
+3. Under **Action** > **Table**, select `cfwandefaultgateway`.
+4. Under **Match** > **Source**, enter `192.168.125.0` with subnet mask `255.255.255.0`.
+5. Leave **Match** > **Destination** cleared.
+6. Save the rule. From a host in the local subnet, verify connectivity to `172.16.100.0/24` and the Internet. Confirm that Internet-bound traffic goes through Cloudflare WAN and that the configured Cloudflare Gateway policies apply to it.
+
+   ![Gaia policy rule priority 20 using cfwandefaultgateway for all traffic from the local subnet](~/assets/images/cloudflare-wan/third-party/check-point/checkpoint-gaia-pbr-default-gateway-via-cf-priority-20.webp)
+
+7. Separately verify traffic that the Security Gateway initiates. Confirm management connectivity, log delivery, and any configured software or security updates.
+8. Test what happens when one or both tunnel next hops are unavailable. Use Access Control to enforce fail-closed behavior where required.
+
+</Steps>
+
+Both routing options use equal-priority next hops. If you need automatic next-hop failover, configure and validate Gaia IP Reachability Detection for each tunnel.
+
+#### Advanced options: PBR route lookup
+
+If you have forwarding issues when PBR and SecureXL are both turned on, refer to Check Point [sk109741](https://support.checkpoint.com/results/sk/sk109741). It helps you decide whether **PBR Route Lookup** is appropriate for your deployment. If required, select the option under **Advanced Options**, and select **Apply**.
+
+![Gaia Policy-Based Routing advanced options with PBR Route Lookup](~/assets/images/cloudflare-wan/third-party/check-point/checkpoint-gaia-pbr-force.webp)
+
+## MTU and TCP MSS clamping
+
+For Cloudflare WAN IPsec tunnels, cap the TCP maximum segment size (MSS) at **1,360 bytes** on the internal path of the tunnel, before IPsec encapsulation. Use a lower value if the measured path requires it. Leave the physical interface MTU at the value the WAN link requires. MSS clamping changes the MSS advertised during the TCP handshake. To keep IPv4 Path MTU Discovery (PMTUD) working for other traffic, allow the required ICMP fragmentation-needed messages. For more information, refer to [Cloudflare IPsec MSS recommendations](/cloudflare-wan/reference/mtu-mss/#ipsec-tunnels).
+
+### Configure VPN MSS clamping
+
+Work with Check Point Support to configure a TCP MSS ceiling of **1,360 bytes** for both Cloudflare WAN IPsec tunnels on your Security Gateway. Provide your Gaia release, Jumbo Hotfix Take, and tunnel interface names. For VPN MSS clamping, refer to [Check Point sk101219](https://support.checkpoint.com/results/sk/sk101219).
+
+### Verify the clamp on both tunnels
+
+<Steps>
+
+1. From Expert mode on `chkp-sgw`, start the following captures in separate sessions. The filter captures both SYN and SYN-ACK packets.
+
+   ```sh
+   tcpdump -ni eth0 -s 128 -vv 'tcp[tcpflags] & tcp-syn != 0'
+   tcpdump -ni vpnt1 -s 128 -vv 'tcp[tcpflags] & tcp-syn != 0'
+   tcpdump -ni vpnt2 -s 128 -vv 'tcp[tcpflags] & tcp-syn != 0'
+   ```
+
+2. From a device behind the Security Gateway, open a **new** TCP connection to a known service across Cloudflare WAN. Repeat until you capture a handshake on each VTI. If only one VTI carries the test traffic, repeat during the planned failover test to exercise the other one.
+3. Match each handshake across the LAN and tunnel captures. Check the MSS on the inner TCP handshake packet that leaves Check Point through the VTI:
+   - For a LAN-initiated connection, check the outbound SYN.
+   - For a remote-initiated connection, check the outbound SYN-ACK.
+
+   The outgoing advertised MSS should be **1,360 bytes or less**. For example, an outbound SYN with `mss 1460` on the LAN and `mss 1360` on the tunnel shows that the clamp is working.
+
+4. Test large TCP transfers in both directions through each tunnel, and then stop the captures. The Check Point VPN clamp applies only to traffic that Check Point encrypts and sends. The remote VPN peer controls clamping for TCP handshake packets that it encrypts and sends to Check Point.
+
+</Steps>
+
+## Verify the configuration and test failover
+
+### Check tunnel status
+
+Use these commands to check interface status and the main routing table:
+
+```sh
+show vpn tunnels
+show interface vpnt1
+show interface vpnt2
+show route
+```
+
+To verify Policy-Based Routing, send traffic from a matching LAN host.
+
+From Expert mode, use these commands to check tunnel reachability and observe traffic:
+
+```sh
+ping -I 169.254.250.2 169.254.250.1
+ping -I 169.254.250.6 169.254.250.5
+tcpdump -ni vpnt1
+tcpdump -ni vpnt2
+tcpdump -ni eth1 'udp port 500 or udp port 4500 or ip proto 50'
+```
+
+Confirm ICMP support on the Cloudflare side. SecureXL and acceleration can affect what captures show. Use diagnostics that Check Point supports where necessary.
+
+Confirm that both peers establish IKE and Child SAs, and that the negotiated traffic selectors cover the required IPv4 traffic. Confirm that Cloudflare reports healthy Request-style probes. Check the gateway logs for replay warnings, and observe a rekey if practical.
+
+### Verify forwarding from the LAN
+
+From a protected LAN host, test private destinations. Use captures to verify that the `cfwanpolicytable` or `cfwandefaultgateway` policy steers matching traffic through a VTI. Also verify that Cloudflare sees the original LAN source address.
+
+For the full-tunnel option, run the following command from a device behind the Security Gateway. The device must have the Gateway CA installed, and `curl` must trust it.
+
+```sh
+curl -4 https://api.ipify.org
+```
+
+Confirm that the response shows the expected Cloudflare egress address for your policy, and then check the Gateway logs. Use the same client to test DNS, HTTP, HTTPS, large transfers, and relevant non-TCP traffic. Plan IPv6 routing and policy separately to prevent inspection bypass.
+
+If `curl` reports a certificate trust error, run the following command from the same LAN device for a one-time egress check. The `--insecure` option (short form `-k`) skips TLS certificate verification for the request. On Windows, run `curl.exe` instead of `curl`.
+
+```sh
+curl -4 --insecure https://api.ipify.org
+```
+
+To check certificate trust, rerun the request with verification turned on. Windows builds that use Schannel read the Windows certificate store. If your build uses a separate CA bundle, pass the Gateway CA PEM file with `--cacert`. To identify the TLS backend, run `curl.exe -V`. For more information, refer to [curl TLS certificate verification](https://curl.se/docs/sslcerts.html).
+
+### Test tunnel failover
+
+During a maintenance window, take each tunnel out of service in turn while the physical WAN stays up. Confirm that traffic flows in both directions through the remaining tunnel. Restore each tunnel and measure how long traffic takes to recover.
+
+If the deployment has a fail-open or fail-closed policy, test the expected behavior with both tunnels unavailable. Check that management access works and that IPv6 traffic follows the intended policy. Save the configuration. If a reboot is part of the maintenance plan, verify that the settings persist.
 
 ## Troubleshooting commands
 
-Run these commands from Expert mode on the Security Gateway. Commands that delete SAs or turn on kernel debugging can affect production traffic and system performance.
+Run the following commands in Expert mode. Deleting SAs interrupts traffic, and debugging can increase gateway load.
 
 ### Manage tunnels interactively
 
-```bash
+```sh
 vpn tu
 ```
 
-Common interactive options include:
+The command offers the following options:
 
-- Option `1`: List all IKE SAs.
-- Option `2`: List all IPsec SAs.
-- Option `7`: Delete IKE and IPsec SAs for one peer.
-- Option `0`: Delete IKE and IPsec SAs for all peers and users.
+| Option | Purpose                                          |
+| ------ | ------------------------------------------------ |
+| 1      | Inspect IKE SAs                                  |
+| 2      | Inspect IPsec SAs                                |
+| 7      | Remove IKE and IPsec SAs for an individual peer  |
+| 0      | Remove IKE and IPsec SAs for every peer and user |
 
-Prefer the peer-specific option. Option `0` interrupts every VPN peer and user, so use it only when you need to renegotiate every SA on the gateway.
-
-References:
-
-- [sk33853 - How to use the vpn tu command](https://support.checkpoint.com/results/sk/sk33853)
-- [Check Point Site-to-Site VPN Administration Guide - vpn tu](https://sc1.checkpoint.com/documents/R81/WebAdminGuides/EN/CP_R81_SitetoSiteVPN_AdminGuide/Topics-VPNSG/CLI/vpn-tu.htm)
+Prefer peer-specific operations. For more information, refer to [Check Point sk33853](https://support.checkpoint.com/results/sk/sk33853) and the [TunnelUtil command reference](https://sc1.checkpoint.com/documents/R81/WebAdminGuides/EN/CP_R81_SitetoSiteVPN_AdminGuide/Topics-VPNSG/CLI/vpn-tu.htm).
 
 ### List tunnels
 
-```bash
+```sh
 vpn tu tlist
 ```
 
 ### Delete SAs for one peer
 
-Replace `<PEER_IP>` with the Cloudflare peer IP address:
-
-```bash
+```sh
 vpn tu del <PEER_IP>
 ```
 
-This deletes the IKE and IPsec SAs for the specified peer. Repeat only for the Cloudflare peers affected by the change.
+Replace `<PEER_IP>` with the affected Cloudflare peer IP address. Repeat only for relevant peers.
 
 ### Delete SAs for all peers
 
 :::caution
-This command interrupts every IPsec and IKE SA on the gateway, including remote-access users.
+This command interrupts every IKE and IPsec SA, including remote access users.
 :::
 
-```bash
+```sh
 vpn tu del all
 ```
 
 ### Display dropped packets
 
-Run drop debugging only for the minimum time needed to reproduce the issue. Output can be high-volume on a busy gateway, and `fw ctl zdebug` can increase CPU load. Avoid running during peak hours on production systems.
+High-volume kernel drop debugging can use a lot of CPU. Keep the debug session short, and avoid busy production periods.
 
-```bash
+```sh
 fw ctl zdebug + drop
 ```
 
-Press **Ctrl+C** after collecting the required output, then explicitly stop kernel debugging:
+After you collect the output you need, stop the command and then explicitly stop kernel debugging:
 
-```bash
+```sh
 fw ctl debug 0
 ```
 
-Resetting kernel debugging options can take time. Confirm debugging is stopped before ending the troubleshooting session.
+Allow time for the reset to finish, and confirm that debugging has stopped.
+
+### Common issues
+
+| Symptom                             | Check                                                                                                                                                                                             |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| IKE negotiation times out           | Confirm the public peer IP address and reachability over UDP `500`, and over UDP `4500` when NAT-T is in use.                                                                                     |
+| IKE authentication fails            | Confirm that each Interoperable Device has the PSK for its matching Cloudflare tunnel. Check the identity Check Point sends in the IKE logs, and compare it with the identity Cloudflare expects. |
+| Child SA fails                      | ESP proposal, PFS, and selectors                                                                                                                                                                  |
+| Replay warning or intermittent loss | Gateway-wide property and per-tunnel Cloudflare settings                                                                                                                                          |
+| SA up but traffic fails             | Route resolution, NAT, policy, and anti-spoofing                                                                                                                                                  |
+| Health checks fail                  | Request type, source and target, ICMP policy, and interface behavior                                                                                                                              |
+| Tunnel failover fails               | Gaia action table next-hop reachability and tunnel health                                                                                                                                         |
+| Traffic misses the action table     | Source match, policy rule priority, and action table destination                                                                                                                                  |
+| Tunnel fails after applying PBR     | Public endpoint reachability through the main routing table, and link selection settings                                                                                                          |
+| Internet traffic exits directly     | Fallback routes, more-specific routes, NAT, and Access Control                                                                                                                                    |
+| Large transfers stall               | MSS, MTU, and PMTUD                                                                                                                                                                               |
 
 ## Support
 
-For assistance with gateway configuration, database recovery, clusters, or VSX, contact Check Point Support:
+For Check Point gateway configuration, clusters, VSX, or database recovery, use the [Check Point Support Center](https://supportcenter.checkpoint.com/) or [Check Point contact options](https://www.checkpoint.com/support-services/contact-support/). Provide sanitized management and gateway versions, peer addresses, UTC timestamps, policy installation status, tunnel state, and logs. Do not include PSKs or other credentials.
 
-- [Check Point Support Center](https://supportcenter.checkpoint.com/)
-- [Contact Check Point Support](https://www.checkpoint.com/support-services/contact-support/)
+For a Cloudflare WAN tunnel issue, contact Cloudflare Support. Include the tunnel names, UTC timestamps of the issue, dashboard health, and sanitized `vpn tu tlist` output from the gateway.
 
-When contacting Check Point Support, include sanitized gateway and management versions, the affected peer IPs, UTC timestamps, policy installation results, tunnel status, and relevant logs. Never include pre-shared keys or other secrets.
+## Related resources
 
-## Related links
+Cloudflare:
 
-Cloudflare documentation:
+- [Anti-replay protection](/cloudflare-wan/reference/anti-replay-protection/)
+- [Troubleshoot IPsec tunnels](/cloudflare-wan/troubleshooting/ipsec-troubleshoot/)
+- [Troubleshoot steady low-rate health check failures](/cloudflare-wan/troubleshooting/ipsec-troubleshoot/#anti-replay-mismatch)
+- [Configure tunnel endpoints](/cloudflare-wan/configuration/how-to/configure-tunnel-endpoints/)
+- [Configure Cloudflare WAN routes](/cloudflare-wan/configuration/how-to/configure-routes/)
+- [Traffic steering and automatic return routing](/cloudflare-wan/reference/traffic-steering/)
+- [GRE and IPsec tunnels](/cloudflare-wan/reference/gre-ipsec-tunnels/)
+- [MTU and MSS](/cloudflare-wan/reference/mtu-mss/)
+- [Cloudflare Gateway integration](/cloudflare-wan/zero-trust/cloudflare-gateway/)
 
-- <a href={props.antiReplayLink}>Anti-replay protection</a>
-- <a href={props.tunnelInstabilityLink}>IPsec tunnel instability or packet drops</a>
-- <a href={props.antiReplayMismatchLink}>Health checks fail at a low, steady rate</a>
-- <a href={props.configureTunnelsLink}>Configure tunnel endpoints</a>
+Check Point:
 
-Check Point documentation:
-
-- [sk13009 - Check Point Database Tool (GuiDBedit Tool)](https://support.checkpoint.com/results/sk/sk13009)
-- [sk54100 - How to back up your system](https://supportcontent.checkpoint.com/solutions?id=sk54100)
-- [sk33853 - How to use the vpn tu command](https://support.checkpoint.com/results/sk/sk33853)
-- [Check Point Site-to-Site VPN Administration Guide](https://sc1.checkpoint.com/documents/R81/WebAdminGuides/EN/CP_R81_SitetoSiteVPN_AdminGuide/)
+- [sk101219: VPN MSS clamping](https://support.checkpoint.com/results/sk/sk101219)
+- [Support Center: sk13009 (GuiDBedit), sk54100 (backup), sk33853 (vpn tu)](https://supportcenter.checkpoint.com/)
+- [R82.10 Route-Based VPN](https://sc1.checkpoint.com/documents/R82.10/WebAdminGuides/EN/CP_R82.10_SitetoSiteVPN_AdminGuide/Content/Topics-VPNSG/Route-Based-VPN.htm)
+- [R82.10 VPN with External Gateways](https://sc1.checkpoint.com/documents/R82.10/WebAdminGuides/EN/CP_R82.10_SitetoSiteVPN_AdminGuide/Content/Topics-VPNSG/VPN-with-External-Gateways.htm)
+- [R82.10 VPN Tunnel Interfaces](https://sc1.checkpoint.com/documents/R82.10/WebAdminGuides/EN/CP_R82.10_Gaia_AdminGuide/Content/Topics-GAG/VPN-Tunnel-Interfaces.htm)
+- [R82.10 Gaia Policy-Based Routing](https://sc1.checkpoint.com/documents/R82.10/WebAdminGuides/EN/CP_R82.10_Gaia_Advanced_Routing_AdminGuide/Content/Topics-GARG/Policy-Based-Routing-Configuring-in-Gaia-Portal.htm)
