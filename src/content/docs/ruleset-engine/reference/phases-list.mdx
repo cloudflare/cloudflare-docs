@@ -61,6 +61,8 @@ The phases execute in the order they appear in the table.
 
 ‡ _Mitigation actions can run at this stage if configured._
 
+For [Precursor](/cloudflare-challenges/precursor/#request-order), Cloudflare evaluates the mode and Interstitial Rules before WAF custom rules. Interstitial enforcement runs after WAF custom rules and before rate limiting rules.
+
 For Cloudflare Access, the `Cloudflare Access` row refers to Access application checking. Access enforcement and handling run in later internal phases, after Bulk Redirects.
 
 <Render file="bfm-change-notice" product="bots" />
