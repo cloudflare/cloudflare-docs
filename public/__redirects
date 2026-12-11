@@ -820,7 +820,8 @@
 /tunnel/advanced/local-management/configuration-file/ /tunnel/features/locally-managed-tunnels/configuration-file/ 301
 /tunnel/advanced/local-management/local-tunnel-terms/ /tunnel/features/locally-managed-tunnels/local-tunnel-terms/ 301
 /tunnel/advanced/local-management/tunnel-permissions/ /tunnel/features/locally-managed-tunnels/tunnel-permissions/ 301
-/tunnel/advanced/local-management/tunnel-useful-commands/ /tunnel/features/locally-managed-tunnels/tunnel-useful-commands/ 301
+/tunnel/advanced/local-management/tunnel-useful-commands/ /tunnel/reference/useful-commands/ 301
+/tunnel/features/locally-managed-tunnels/tunnel-useful-commands/ /tunnel/reference/useful-commands/ 301
 /tunnel/advanced/local-management/as-a-service/ /tunnel/features/locally-managed-tunnels/as-a-service/ 301
 /tunnel/advanced/local-management/as-a-service/linux/ /tunnel/features/locally-managed-tunnels/as-a-service/linux/ 301
 /tunnel/advanced/local-management/as-a-service/macos/ /tunnel/features/locally-managed-tunnels/as-a-service/macos/ 301
