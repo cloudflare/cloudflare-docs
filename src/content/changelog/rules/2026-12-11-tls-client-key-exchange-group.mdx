@@ -1,0 +1,42 @@
+---
+title: Use the client TLS key exchange group in Rules
+description: Identify requests that negotiated hybrid post-quantum TLS, apply a WAF policy to specific paths, or forward the negotiated group to your origin.
+date: 2026-12-11
+---
+
+Cloudflare Rules can now identify requests that used a [hybrid post-quantum TLS key exchange](/ssl/post-quantum-cryptography/#hybrid-key-agreement). The `cf.tls_client_key_exchange_group` field reports the group the browser or client negotiated with Cloudflare.
+
+| Negotiated group    | What it tells you                                                                                |
+| ------------------- | ------------------------------------------------------------------------------------------------ |
+| `X25519MLKEM768`    | The connection used a hybrid post-quantum key exchange that combines `X25519` with `ML-KEM-768`. |
+| `X25519` or `P-256` | The connection used a classical elliptic-curve key exchange.                                     |
+
+The field tells you what this connection used. A classical result does not tell you whether the client also supports post-quantum TLS. The field only describes the connection to Cloudflare.
+
+Use a WAF custom rule to match specific groups on sensitive paths such as `/login`. To measure adoption before enforcing a policy, use a Request Header Transform Rule to set `X-TLS-Key-Exchange-Group` to the field's value. Your origin can log that header to see which groups were negotiated.
+
+### Example: Require post-quantum TLS on `/login`
+
+Create a WAF custom rule with the **Block** action. In the rule builder, set **URI Path** to **equals** `/login` and **TLS Key Exchange Group** to **is not in** `X25519MLKEM768`. This matches requests to `/login` that did not negotiate the hybrid post-quantum group.
+
+![WAF rule builder matching /login and blocking requests without X25519MLKEM768 with a custom JSON 403 response](~/assets/images/changelog/rules/tls-key-exchange-group-custom-rule.png)
+
+To configure the same match in the expression editor, use:
+
+```txt
+(http.request.uri.path eq "/login" and
+ not cf.tls_client_key_exchange_group in {"X25519MLKEM768"})
+```
+
+This rule blocks the HTTP request after the TLS handshake, when Cloudflare can see the request path. It leaves the hostname's TLS settings unchanged.
+
+To explain the block to the browser or client, optionally [configure a custom response](/waf/custom-rules/create-dashboard/#configure-a-custom-response-for-blocked-requests). Select **Custom JSON**, set the response code to `403`, and use this response body:
+
+```json
+{
+	"error": "post_quantum_tls_required",
+	"message": "This endpoint requires an approved post-quantum TLS key exchange group. Update your browser or client to a version that supports post-quantum TLS, then try again."
+}
+```
+
+For field values and forwarding details, refer to the [`cf.tls_client_key_exchange_group` field reference](/ruleset-engine/rules-language/fields/reference/cf.tls_client_key_exchange_group/).
