@@ -1,0 +1,200 @@
+---
+title: Regional Services
+pcx_content_type: how-to
+description: Configure Regional Services for Workers for Platforms so your dynamic dispatch Worker and user Workers run only in a specific geographic region.
+sidebar:
+  order: 10
+products:
+  - cloudflare-for-platforms
+  - data-localization
+---
+
+import {
+	APIRequest,
+	DashButton,
+	Steps,
+	TabItem,
+	Tabs,
+	WranglerConfig,
+} from "~/components";
+
+Workers for Platforms supports [Regional Services](/data-localization/regional-services/), part of the [Data Localization Suite](/data-localization/). When you configure Regional Services on the hostname bound to your [dynamic dispatch Worker](/cloudflare-for-platforms/workers-for-platforms/configuration/dynamic-dispatch/), Cloudflare restricts Transport Layer Security (TLS) termination and request processing to data centers within your chosen region.
+
+Because your dynamic dispatch Worker invokes user Workers in your dispatch namespace on the same Cloudflare data center, both the dispatch Worker and the user Workers it calls execute only within the configured region.
+
+## Prerequisites
+
+Before you configure Regional Services for Workers for Platforms, ensure that you have:
+
+- An Enterprise plan with [Regional Services](/data-localization/regional-services/) turned on for your account. Contact your account team if you need this entitlement.
+- A Cloudflare zone where you will bind your dynamic dispatch Worker to a [Custom Domain](/workers/configuration/routing/custom-domains/) or a [proxied](/dns/proxy-status/) hostname with a [Workers Route](/workers/configuration/routing/routes/).
+- A [dispatch namespace](/cloudflare-for-platforms/workers-for-platforms/get-started/) and a dynamic dispatch Worker ready to deploy.
+
+## Configure Regional Services
+
+Regional Services is configured per hostname using [Regional Hostnames](/data-localization/regional-services/regional-hostnames/). To regionalize your dynamic dispatch Worker and the user Workers it invokes, bind your dispatch Worker to a hostname on your zone, then assign a region to that hostname. If you bind your dispatch Worker to multiple hostnames, configure a Regional Hostname for each hostname you want to regionalize.
+
+<Steps>
+
+1. **Bind your dynamic dispatch Worker to a hostname on your zone.**
+
+   Attach your dispatch Worker to a hostname using either a Custom Domain or a Workers Route with a proxied DNS record.
+
+   <Tabs> <TabItem label="Custom Domain">
+
+   A Custom Domain automatically creates the DNS record for your hostname.
+
+   <WranglerConfig
+   	cfConfig={[
+   		'import { bindings, defineConfig } from "cf/config";',
+   		'import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };',
+   		"",
+   		"export default defineConfig({",
+   		"	worker: {",
+   		'		name: "my-dispatch-worker",',
+   		"		entrypoint,",
+   		'		compatibilityDate: "$today",',
+   		"		env: {",
+   		"			DISPATCHER: bindings.dispatchNamespace({",
+   		'				namespace: "my-dispatch-namespace",',
+   		"			}),",
+   		"		},",
+   		'		domains: ["eu.example.com"],',
+   		"	},",
+   		"});",
+   	].join("\n")}
+   >
+
+   ```jsonc
+   {
+   	"name": "my-dispatch-worker",
+   	"main": "src/index.js",
+   	"compatibility_date": "$today",
+   	"dispatch_namespaces": [
+   		{
+   			"binding": "DISPATCHER",
+   			"namespace": "my-dispatch-namespace"
+   		}
+   	],
+   	"routes": [
+   		{
+   			"pattern": "eu.example.com",
+   			"custom_domain": true
+   		}
+   	]
+   }
+   ```
+
+   </WranglerConfig>
+
+   </TabItem> <TabItem label="Workers Route">
+
+   Create a [proxied](/dns/proxy-status/) DNS record for the hostname on your zone (for example, `eu.example.com`), then bind your dispatch Worker to that route:
+
+   <WranglerConfig
+   	cfConfig={[
+   		'import { bindings, defineConfig, triggers } from "cf/config";',
+   		'import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };',
+   		"",
+   		"export default defineConfig({",
+   		"	worker: {",
+   		'		name: "my-dispatch-worker",',
+   		"		entrypoint,",
+   		'		compatibilityDate: "$today",',
+   		"		env: {",
+   		"			DISPATCHER: bindings.dispatchNamespace({",
+   		'				namespace: "my-dispatch-namespace",',
+   		"			}),",
+   		"		},",
+   		"		triggers: [",
+   		"			triggers.fetch({",
+   		'				pattern: "eu.example.com/*",',
+   		'				zone: "example.com",',
+   		"			}),",
+   		"		],",
+   		"	},",
+   		"});",
+   	].join("\n")}
+   >
+
+   ```jsonc
+   {
+   	"name": "my-dispatch-worker",
+   	"main": "src/index.js",
+   	"compatibility_date": "$today",
+   	"dispatch_namespaces": [
+   		{
+   			"binding": "DISPATCHER",
+   			"namespace": "my-dispatch-namespace"
+   		}
+   	],
+   	"routes": [
+   		{
+   			"pattern": "eu.example.com/*",
+   			"zone_name": "example.com"
+   		}
+   	]
+   }
+   ```
+
+   </WranglerConfig>
+
+   </TabItem> </Tabs>
+
+2. **Assign a region to the hostname.**
+
+   Configure a Regional Hostname for the hostname bound to your dispatch Worker via the dashboard or the API.
+
+   <Tabs syncKey="dashPlusAPI"> <TabItem label="Dashboard">
+
+   1. In the Cloudflare dashboard, go to the **DNS** > **Records** page for your zone.
+
+      <DashButton url="/?to=/:account/:zone/dns/records" />
+
+   2. Locate or create the proxied DNS record for your dispatch Worker hostname (for example, `eu.example.com`).
+   3. From the **Region** dropdown, select the region where you want traffic decrypted and processed (for example, _European Union_ or _United States of America_).
+   4. Select **Save**.
+
+   </TabItem> <TabItem label="API">
+
+   First, list the regions available to your account:
+
+   <APIRequest
+   	path="/accounts/{account_id}/addressing/regional_hostnames/regions"
+   	method="GET"
+   />
+
+   Then create a Regional Hostname entry for the hostname bound to your dispatch Worker (for example, `eu` for the European Union or `us` for the United States):
+
+   <APIRequest
+   	path="/zones/{zone_id}/addressing/regional_hostnames"
+   	method="POST"
+   	json={{
+   		hostname: "eu.example.com",
+   		region_key: "eu",
+   	}}
+   />
+
+   </TabItem> </Tabs>
+
+3. **Verify regionalization.**
+
+   Confirm that traffic is processed in your configured region by following [Verify Regional Services behavior](/data-localization/how-to/#verify-regional-services-behavior).
+
+</Steps>
+
+## Limitations and caveats
+
+- **Code and secrets distribution**: Regional Services restricts where TLS termination and Worker execution occur. Dispatch Worker and user Worker code and secrets are still deployed globally across the Cloudflare network.
+- **Subrequests**: Regional Services applies to incoming requests on your regionalized hostname. It does not regionalize outgoing [subrequests](/workers/platform/limits/#subrequests) made by your dispatch Worker or user Workers to external origins or other services. Refer to [Data Localization limitations](/data-localization/limitations/#regional-services) for details.
+- **Non-HTTP triggers**: Regional Services applies only to HTTP/HTTPS requests arriving on a regionalized hostname. It does not apply to other triggers such as [Cron Triggers](/workers/configuration/cron-triggers/) or [Queues](/queues/).
+- **Incompatible features**: Regional Services is not compatible with `*.workers.dev` subdomains, [Smart Placement](/workers/configuration/smart-placement/), or [Orange-to-Orange (O2O)](/cloudflare-for-platforms/cloudflare-for-saas/saas-customers/how-it-works/).
+- **Storage bindings**: Regional Services controls where Workers execute, not where bound storage services persist data. To restrict storage location, configure jurisdiction settings separately where supported, such as [Durable Objects jurisdictions](/durable-objects/reference/data-location/#restrict-durable-objects-to-a-jurisdiction) or [R2 Jurisdictional Restrictions](/r2/reference/data-location/#jurisdictional-restrictions).
+- **Customer Metadata Boundary**: When using [Customer Metadata Boundary](/data-localization/metadata-boundary/) outside the US, Workers dashboard Metrics and Analytics are unavailable. Use [Logpush](/data-localization/metadata-boundary/logpush-datasets/) to export logs instead.
+
+## Related resources
+
+- [Regional Services overview](/data-localization/regional-services/)
+- [Configure Regional Hostnames](/data-localization/regional-services/regional-hostnames/)
+- [Configure Workers with Data Localization](/data-localization/how-to/workers/)
+- [Data Localization product compatibility](/data-localization/compatibility/)
