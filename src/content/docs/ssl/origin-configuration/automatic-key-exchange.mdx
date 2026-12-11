@@ -34,6 +34,8 @@ The setting applies to all outbound connections for the zone, including `fetch()
 
 Cloudflare scans active origins approximately once per month. The first scan can start several weeks after you turn on automatic key exchange. The scan checks the TLS key agreements that each origin supports and prefers.
 
+Until a scan selects a preference, Cloudflare uses default key agreements for the zone. If no compliance requirement is set, Enterprise zones advertise only classical key agreements by default: `X25519`, `P-256`, `P-384`, and `P-521`. Origins of these zones cannot negotiate `X25519MLKEM768` until automatic key exchange selects it. Zones on other plans also advertise `X25519MLKEM768` by default and send an `X25519` key share first.
+
 When an origin supports both classical and post-quantum key agreements, Cloudflare prefers a post-quantum key agreement.
 
 Cloudflare then applies the selected preference in stages:
