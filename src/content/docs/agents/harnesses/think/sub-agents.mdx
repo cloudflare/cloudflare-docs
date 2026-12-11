@@ -30,15 +30,19 @@ async chat(
 
 ### StreamCallback
 
-| Method             | When it fires                                                                                                                              |
-| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `onStart(event)`   | Before work starts; exposes the request ID for cancellation                                                                               |
-| `onEvent(json)`    | For each streaming chunk (JSON-serialized `UIMessageChunk`)                                                                               |
-| `onDone()`         | After the turn completes and the assistant message is persisted                                                                          |
-| `onError(message)` | On error during the turn                                                                                                                  |
-| `onInterrupted()`  | Optional. The attempt was interrupted and a scheduled continuation (in a later isolate) owns the final outcome — not done, not a terminal error. Defaults to a no-op |
+| Method             | When it fires                                                                                                                                    |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `onStart(event)`   | Before work starts; exposes the request ID for cancellation                                                                                      |
+| `onEvent(json)`    | For each streaming chunk (JSON-serialized `UIMessageChunk`)                                                                                      |
+| `onDone()`         | After the turn completes and the assistant message is persisted                                                                                  |
+| `onError(message)` | On error during the turn                                                                                                                         |
+| `onInterrupted()`  | Optional. A reply was cut off after part of it was streamed, and recovery took over. Neither `onDone` nor `onError` follows. Defaults to a no-op |
 
-`onInterrupted` matters for a `chat()`-driven turn that is interrupted and recovers: the RPC promise resolves **cleanly** (the isolate is still alive), so a consumer that keys off the clean resolve would mis-read it as success and finalize whatever partial it had streamed. Treat it as "not done, not failed — a continuation owns the answer": keep the channel open, show a recovering state, or re-attach, rather than finalizing the partial. A deploy or eviction interruption kills the isolate before this can fire (the caller sees a transport break instead); `onInterrupted` covers the in-isolate stall-into-recovery path.
+Each call ends with exactly one of `onDone`, `onError`, or `onInterrupted`. If you bridge `chat()` to an HTTP response, such as a server-sent events stream, close the response in `onInterrupted` as well. Otherwise an interrupted turn leaves the response open. The recovered answer is stored and sent to WebSocket clients, not to this callback.
+
+That holds for a call that you do not cancel, while the parent's isolate lives. `onInterrupted` is optional: a caller that leaves it out hears nothing for an interrupted turn. If the parent restarts in the middle of a call, for example on a deploy or another reset, the call ends with the parent and no callback follows. The child's turn is not ended by it. The child's own recovery continues it or gives it up, as for any interrupted turn. A parent that must know how the turn ended asks the child after its own restart.
+
+A model call that fails before it streams anything and is tried again inside the turn is not an interruption: the call ends with `onDone`, with the reply sent to the callback. A deploy or an eviction ends the isolate before `onInterrupted` can be called, and the caller sees the connection break instead.
 
 ### ChatOptions
 

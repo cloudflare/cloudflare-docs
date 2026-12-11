@@ -90,6 +90,12 @@ Code Mode provides surfaces for agent runtimes, AI frameworks, browsers, and Mod
 	/>
 </CardGrid>
 
+## Code Mode in ThinkHarness
+
+`ThinkHarness`, the harness that Think is built on, has an experimental Code Mode extension. `codemode()` from `agents/harness/think/extensions` gives the model one `code` tool. The model writes a JavaScript function, and the harness's other server tools become functions the script calls. Each call is a recorded step of the turn, with the tool hooks and approvals. A call that needs approval parks the script. After approval, the script runs again from the top, and the calls it already made are answered from their records.
+
+`sandboxExecutor` runs each script in a `CodemodeSandbox` Durable Object, which needs a Worker Loader binding. Refer to the [ThinkHarness reference](https://github.com/cloudflare/agents/blob/main/docs/agents/harnesses/think.md#code-mode) for the setup. `codemode()`, `CodemodeSandbox` and `sandboxExecutor` are experimental.
+
 ## Understand the pattern
 
 <CardGrid>
