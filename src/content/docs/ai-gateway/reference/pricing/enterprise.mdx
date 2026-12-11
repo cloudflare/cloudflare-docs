@@ -1,7 +1,7 @@
 ---
 pcx_content_type: reference
 title: Enterprise and volume pricing
-description: Custom volume discounts, invoiced billing, and higher rate limits for AI Gateway and Unified Billing on Enterprise plans.
+description: Custom volume discounts, invoiced billing with no fees, and higher rate limits for AI Gateway on Enterprise plans.
 sidebar:
   order: 1
 products:
@@ -10,7 +10,7 @@ products:
 
 import { LinkButton } from "~/components";
 
-AI Gateway supports custom commercial agreements for high-volume workloads and Enterprise accounts. Enterprise plans offer volume discounts on token spend, invoiced billing instead of credit card top-ups, and higher [Unified Billing](/ai-gateway/features/unified-billing/) rate limits.
+AI Gateway supports custom commercial agreements for high-volume workloads and Enterprise accounts. Enterprise plans offer volume discounts on token spend, invoiced billing with no fees, and higher [Unified Billing](/ai-gateway/features/unified-billing/) rate limits.
 
 For standard self-serve pricing, refer to [Pricing](/ai-gateway/reference/pricing/).
 
@@ -28,7 +28,7 @@ All inference rates and discount terms are defined in your Enterprise agreement.
 
 Self-serve Unified Billing requires purchasing prepaid credits with a non-prepaid credit or debit card, with a 5% fee applied to credit purchases.
 
-Enterprise accounts can pay by invoice instead of purchasing credits with a card. Billing structure, payment methods, payment terms, and applicable fees are negotiated as part of your Cloudflare contract.
+Enterprise accounts can pay by invoice instead of purchasing credits with a card, and Cloudflare waives the 5% fee. Billing structure, payment methods, and payment terms are established in your Cloudflare contract.
 
 ## Higher rate limits
 
@@ -43,8 +43,8 @@ The following table compares standard self-serve Unified Billing and Enterprise 
 | Capability                 | Standard (self-serve)                   | Enterprise                                                   |
 | -------------------------- | --------------------------------------- | ------------------------------------------------------------ |
 | Inference rates            | Provider list price                     | Custom volume discounts on third-party models and Workers AI |
-| Payment method             | Credit or debit card (prepaid credits)  | Invoiced billing                                             |
-| Billing fees and terms     | 5% fee on credit purchases              | Negotiated in contract                                       |
+| Payment method             | Credit or debit card (prepaid credits)  | Invoiced billing (contract terms)                            |
+| Purchase fee               | 5% on credit purchases                  | Waived                                                       |
 | Unified Billing rate limit | 200 requests per 60 seconds per account | Custom higher limits                                         |
 
 ## Request Enterprise pricing
