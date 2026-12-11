@@ -22,7 +22,7 @@ Connect your Cloudflare account to PagerDuty to route Cloudflare alerts to your 
 - Route Cloudflare alerts to your existing PagerDuty services, schedules, and escalation policies.
 - Trigger and automatically resolve PagerDuty incidents for alert types that report start and end events.
 - Group repeated alerts using deduplication keys so responders see a single incident per event.
-- Connect up to 50 PagerDuty services per authorization flow without copying routing keys manually.
+- Connect up to 50 PagerDuty services per authorization flow.
 - Add more PagerDuty services or upgrade legacy PagerDuty destinations in place without disconnecting existing alerts.
 
 ## How it works
@@ -45,7 +45,7 @@ If you need help configuring or troubleshooting this integration, contact Cloudf
 
 ## Connect PagerDuty
 
-After you select **Connect** in step 4, you have 15 minutes to log in to PagerDuty and 15 minutes to select your services.
+You have 15 minutes to authorize Cloudflare in PagerDuty, and another 15 minutes after you return to the dashboard to connect your services.
 
 <Steps>
 
@@ -64,15 +64,21 @@ After you select **Connect** in step 4, you have 15 minutes to log in to PagerDu
 
 Your browser returns to the **Destinations** page, where your connected PagerDuty services appear. In PagerDuty, Cloudflare adds a **Cloudflare Notifications** integration to each selected service.
 
+:::note
+If your account is still on the legacy PagerDuty connection flow during the OAuth rollout, PagerDuty prompts you to select services directly on PagerDuty's page instead of returning to **Choose PagerDuty services** in the Cloudflare dashboard. After you approve the connection in PagerDuty, your browser returns to the **Destinations** page with the selected services connected.
+:::
+
 ### Attach PagerDuty to an alert
 
 Once connected, select any connected PagerDuty service as a destination when you create or edit an alert. Refer to [Configure alerts](/notifications/get-started/) for steps to create or edit alerts and send a test alert.
 
 ### Add services or upgrade a legacy connection
 
-You can add more PagerDuty services at any time by repeating the steps in [Connect PagerDuty](#connect-pagerduty). You do not need to disconnect PagerDuty first.
+With the OAuth flow, you can add more PagerDuty services at any time by repeating the steps in [Connect PagerDuty](#connect-pagerduty). You do not need to disconnect PagerDuty first.
 
-If your account has legacy PagerDuty destinations, the **Choose PagerDuty services** page matches them to PagerDuty services by name, pre-selects the matching services, and labels them **Replaces** with the existing destination name. Verify that each matched service belongs to the PagerDuty account you logged in to, then select **Connect**. Cloudflare upgrades those destinations in place and preserves every alert policy that references them.
+If your account is still on the legacy connection flow, adding services to an existing connection is not available. To change which PagerDuty services are connected on the legacy flow, [disconnect PagerDuty](#disconnect-pagerduty) and reconnect.
+
+When OAuth is available for an account with legacy PagerDuty destinations, the **Choose PagerDuty services** page matches legacy destinations to PagerDuty services by name, pre-selects the matching services, and labels them **Replaces** with the existing destination name. Verify that each matched service belongs to the PagerDuty account you logged in to, then select **Connect**. Cloudflare upgrades those destinations in place and preserves every alert policy that references them.
 
 :::note
 After upgrading a legacy PagerDuty destination, resolve any PagerDuty incidents opened before the upgrade directly in PagerDuty. PagerDuty only accepts resolve events from the routing key that triggered the incident.
