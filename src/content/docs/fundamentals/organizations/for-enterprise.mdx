@@ -115,7 +115,9 @@ This is different from [deleting an account](/fundamentals/user-profiles/delete-
 
 ### Create new accounts
 
-Organization Super Administrators can create up to five Free accounts within an Enterprise Organization.
+#### Create a Free account
+
+Organization Super Administrators can create Free accounts up to their [Organization's account limit](/fundamentals/organizations/limitations/#account-and-zone-limits).
 
 <Steps>
 1. Log in to the [Cloudflare dashboard](https://dash.cloudflare.com/) and go to **Accounts**.
@@ -130,7 +132,56 @@ Organization Super Administrators can create up to five Free accounts within an 
 
 The new account starts on the Free plan. It does not inherit payment methods, plans, subscriptions, or entitlements from the Organization.
 
-API tokens and OAuth access tokens cannot create accounts within an Organization.
+To [create a Free account with the API](/api/resources/accounts/methods/create/), send the Organization ID in `unit.id`, omit `standalone`, and send one `Idempotency-Key` header. Authenticate with your [Global API key](/fundamentals/api/get-started/keys/) and email. API tokens and OAuth access tokens cannot create accounts within an Organization.
+
+#### Request assisted Enterprise setup
+
+If Cloudflare has enabled assisted setup for your Enterprise Organization, you can create a Standard account and ask Cloudflare to complete Enterprise setup on that same account. You must be a direct member with permission to create accounts in the root Organization.
+
+<Steps>
+1. Set `CLOUDFLARE_API_KEY` to your [Global API key](/fundamentals/api/get-started/keys/) and `CLOUDFLARE_EMAIL` to its associated email. Set `IDEMPOTENCY_KEY` to a unique value for this account, such as a UUID.
+
+2. Replace `<ROOT_ORGANIZATION_ID>` with the root Organization's public ID from [List Organizations](/api/resources/organizations/methods/list/). Save the request body and key before sending the request. Omit `type` or set it to `standard`.
+
+    ```bash
+    curl "https://api.cloudflare.com/client/v4/accounts" \
+        --request POST \
+        --header "X-Auth-Email: $CLOUDFLARE_EMAIL" \
+        --header "X-Auth-Key: $CLOUDFLARE_API_KEY" \
+        --header "Content-Type: application/json" \
+        --header "Idempotency-Key: $IDEMPOTENCY_KEY" \
+        --data '{
+            "name": "Example account",
+            "unit": {"id": "<ROOT_ORGANIZATION_ID>"},
+            "provisioning_mode": "assisted"
+        }'
+    ```
+
+3. Save `result.id` from the `200` response as `ACCOUNT_ID`. You can use the Standard account immediately. The response includes its setup status. To check again later, read that same account:
+
+    ```bash
+    curl "https://api.cloudflare.com/client/v4/accounts/$ACCOUNT_ID" \
+        --header "X-Auth-Email: $CLOUDFLARE_EMAIL" \
+        --header "X-Auth-Key: $CLOUDFLARE_API_KEY"
+    ```
+</Steps>
+
+Read `result.enterprise_provisioning_status` to find out whether setup is complete. If a read does not yet reflect a recent change, retry the read. The account ID stays the same, and `type` can change to `enterprise` before setup finishes.
+
+| Status | What it means |
+| --- | --- |
+| `pending` | Cloudflare has not finished Enterprise setup. Purchases are not blocked, but Cloudflare recommends waiting until setup is complete before buying plans or subscriptions. |
+| `completed` | Cloudflare has completed the agreed Enterprise setup. |
+| `rejected` | Cloudflare declined the setup request. |
+| `cancelled` | The request was withdrawn or cancelled by agreement. |
+
+Rejection or cancellation does not delete the account or undo changes to its resources. The read-only `provisioning_mode` remains `assisted` regardless of the outcome. Accounts created without assisted setup omit both provisioning fields.
+
+**If you do not receive a create response:** Within 24 hours of the first request, retry as the same user with the original body and key. A matching retry returns the same ID with its current status. You still need permission to create accounts in the original Organization and read the existing account. Reusing the key for a different assisted request can return `409 Conflict`.
+
+After 24 hours, check whether the original account exists before trying again. Even the original key can create another account.
+
+For SDK syntax, refer to [Create Account](/api/resources/accounts/methods/create/) and [Get Account Details](/api/resources/accounts/methods/get/).
 
 ## Manage members
 

@@ -23,15 +23,15 @@ Once you create your account, Cloudflare will automatically send an email to you
 
 ## Create an additional Free account
 
-Existing users can create additional Free accounts in the dashboard or with the API.
+Existing users can create a standalone Free account in the dashboard or with the API. A standalone account does not belong to an Organization.
 
 ### Eligibility
 
-The following requirements apply to Free account creation:
+The following requirements apply to standalone Free account creation:
 
 - Your Cloudflare user must be active and at least seven days old.
 - You must have the Super Administrator role on an existing account.
-- You can create up to five additional Free accounts.
+- By default, you can create up to five additional standalone Free accounts.
 
 ### Create an account in the dashboard
 
@@ -51,11 +51,11 @@ Use a user-owned API token or OAuth access token. Account-owned API tokens canno
 
 A user-owned API token requires the **User Details Read** permission. An OAuth access token requires the `user-details.read` scope.
 
-Set the `standalone` field to `true` and omit `unit`. Every Free account creation request requires exactly one valid `Idempotency-Key` header. Reuse the same key when retrying the same request.
+Set `standalone` to `true` and omit `unit`. Choose a unique `IDEMPOTENCY_KEY` for this account, such as a UUID, and save it before sending the request. Send exactly one `Idempotency-Key` header.
 
 <Tabs>
 	<TabItem label="API token">
-		Set `CLOUDFLARE_API_TOKEN` to a user-owned API token. Set `IDEMPOTENCY_KEY` to a unique value for this account creation request.
+		Set `CLOUDFLARE_API_TOKEN` to a user-owned API token.
 
 		```bash
 		curl "https://api.cloudflare.com/client/v4/accounts" \
@@ -67,7 +67,7 @@ Set the `standalone` field to `true` and omit `unit`. Every Free account creatio
 		```
 	</TabItem>
 	<TabItem label="OAuth">
-		Set `CLOUDFLARE_OAUTH_TOKEN` to an OAuth access token. Set `IDEMPOTENCY_KEY` to a unique value for this account creation request.
+		Set `CLOUDFLARE_OAUTH_TOKEN` to an OAuth access token.
 
 		```bash
 		curl "https://api.cloudflare.com/client/v4/accounts" \
@@ -80,9 +80,11 @@ Set the `standalone` field to `true` and omit `unit`. Every Free account creatio
 	</TabItem>
 </Tabs>
 
-For the complete request schema, refer to [Create Account](/api/resources/accounts/methods/create/).
+For SDK examples and the complete request schema, refer to [Create Account](/api/resources/accounts/methods/create/). To request Enterprise setup in an eligible Organization, refer to [Request assisted Enterprise setup](/fundamentals/organizations/for-enterprise/#request-assisted-enterprise-setup).
 
 ### Resolve account creation errors
+
+If you do not receive a response, retry as the same user with the original request body and key within 24 hours of the first request. After that, check your accounts before trying again. Even the original key can create another account after it expires.
 
 Use the error message to resolve common account creation failures:
 
@@ -91,13 +93,13 @@ Use the error message to resolve common account creation failures:
 | Your user is less than seven days old. | Wait until the user is at least seven days old. |
 | You are not a Super Administrator. | Confirm that you have the Super Administrator role on an existing account. |
 | You reached an account creation limit. | Use an existing account or contact your account team. |
-| Account creation is temporarily unavailable. | Retry the request later with the same idempotency key. |
+| Account creation is temporarily unavailable. | Retry within the 24-hour window with the original body and key. |
 | The idempotency key was used for a different request. | Use a new key for the new request. Reuse the original key only for an identical retry. |
 | Your user is suspended. | Contact [Cloudflare Support](/support/contacting-cloudflare-support/). |
 
 ## Account name
 
-Your account name defaults to `<<YOUR_EMAIL_ADDRESS>>'s Account`.
+Your first account name defaults to `<<YOUR_EMAIL_ADDRESS>>'s Account`. For additional accounts, you choose the name when you create the account.
 
 You may want to customize the name of this account, either to help specify its purpose or to help associate it with multiple accounts.
 
