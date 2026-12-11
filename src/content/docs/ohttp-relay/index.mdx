@@ -1,7 +1,9 @@
 ---
 title: Cloudflare OHTTP Relay
-description: Cloudflare OHTTP Relay is a managed Oblivious HTTP (OHTTP) relay service that hides client IP addresses from application backends.
+description: Implements an Oblivious HTTP relay to forward encrypted OHTTP requests and hide client IP addresses from application servers.
 pcx_content_type: overview
+sidebar:
+  order: 0
 head:
   - tag: title
     content: Overview
@@ -9,29 +11,25 @@ products:
   - privacy-gateway
 ---
 
-import { Description, Feature, Plan } from "~/components";
+import { Description, Feature } from "~/components";
 
 <Description>
 
-Implements the Oblivious HTTP IETF standard to improve client privacy.
+Implements an Oblivious HTTP relay ([RFC 9458](https://www.rfc-editor.org/rfc/rfc9458.html)) to forward encrypted OHTTP requests and hide client IP addresses from application servers.
 
 </Description>
 
-<Plan type="enterprise" />
-
-[Cloudflare OHTTP Relay (formerly Privacy Gateway)](https://blog.cloudflare.com/building-privacy-into-internet-standards-and-how-to-make-your-app-more-private-today/) is a managed service deployed on Cloudflare’s global network that implements part of the [Oblivious HTTP (OHTTP) IETF](https://www.ietf.org/archive/id/draft-thomson-http-oblivious-01.html) standard. The goal of Cloudflare OHTTP Relay and Oblivious HTTP is to hide the client's IP address when interacting with an application backend.
-
-OHTTP introduces a trusted third party between client and server, called a relay, whose purpose is to forward encrypted requests and responses between client and server. These messages are encrypted between client and server such that the relay learns nothing of the application data, beyond the length of the encrypted message and the server the client is interacting with.
+Cloudflare OHTTP Relay is a managed service deployed on Cloudflare’s global network. It implements the relay part of the Oblivious HTTP (OHTTP) [IETF standard](https://www.rfc-editor.org/rfc/rfc9458.html), and supports both regular and [chunked OHTTP](https://datatracker.ietf.org/doc/draft-ietf-ohai-chunked-ohttp/). See [Cloudflare OHTTP Gateway](/ohttp-gateway/) for our managed OHTTP gateway.
 
 ---
 
 ## Availability
 
-Cloudflare OHTTP Relay is currently in closed beta – available to select privacy-oriented companies and partners. If you are interested, [contact us](https://www.cloudflare.com/lp/privacy-edge/).
+Cloudflare OHTTP Relay is currently in closed beta – available to select privacy-oriented companies and partners. If you are interested, [contact us ↗︎](https://www.cloudflare.com/lp/privacy-edge/).
 
 ---
 
-## Features
+## Resources
 
 <Feature
 	header="Get started"
@@ -41,11 +39,7 @@ Cloudflare OHTTP Relay is currently in closed beta – available to select priva
 	Learn how to set up Cloudflare OHTTP Relay for your application.
 </Feature>
 
-<Feature
-	header="Legal"
-	href="/ohttp-relay/reference/legal/"
-	cta="Learn more"
->
+<Feature header="Legal" href="/ohttp-relay/reference/legal/" cta="Learn more">
 	Learn about the different parties and data shared in Cloudflare OHTTP Relay.
 </Feature>
 

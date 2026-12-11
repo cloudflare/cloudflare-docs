@@ -1,0 +1,247 @@
+[data-nb-api-coderail] {
+	--nb-cr-border: color-mix(in oklab, var(--nb-foreground) 14%, transparent);
+	--nb-cr-accent: var(--color-info);
+	font-size: 0.8125rem;
+}
+
+[data-nb-api-coderail] .nb-cr-layer {
+	font-size: 0.8125rem;
+}
+
+[data-nb-api-coderail] .nb-cr-head {
+	gap: 0.5rem;
+	padding-right: 2.75rem;
+	padding-left: 0.5rem;
+	color: var(--color-foreground);
+}
+
+[data-nb-api-coderail] .nb-cr-titlewrap {
+	display: inline-flex;
+	flex: 1 1 auto;
+	align-items: center;
+	min-width: 0;
+	gap: 0.375rem;
+}
+
+[data-nb-api-coderail] .nb-cr-title {
+	overflow: hidden;
+	min-width: 0;
+	color: var(--color-foreground);
+	font-weight: 500;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+[data-nb-api-coderail] .nb-api-chip {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	width: 1.5rem;
+	height: 1.5rem;
+	border-radius: 9999px;
+}
+
+[data-nb-api-coderail] .nb-api-chip svg {
+	width: 1.08em;
+	height: 1.08em;
+}
+
+[data-nb-api-coderail] .nb-api-chip--get {
+	background: var(--color-success-muted);
+	color: var(--color-success);
+}
+
+[data-nb-api-coderail] .nb-api-chip--put {
+	background: var(--color-warning-muted);
+	color: var(--color-warning);
+}
+
+[data-nb-api-coderail] .nb-cr-langselect {
+	box-sizing: border-box;
+	flex: none;
+	width: auto;
+	height: 1.75rem;
+	max-width: 9rem;
+	border: 1px solid var(--nb-cr-border);
+	border-radius: 6px;
+	padding: 0 1.5rem 0 0.5rem;
+	appearance: none;
+	background-color: var(--nb-background);
+	background-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%23888'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='m6%209%206%206%206-6'/%3E%3C/svg%3E");
+	background-repeat: no-repeat;
+	background-position: right 0.375rem center;
+	background-size: 12px;
+	color: var(--color-foreground);
+	font: inherit;
+	font-weight: 500;
+	line-height: calc(1.75rem - 2px);
+	cursor: pointer;
+}
+
+[data-nb-api-coderail] .nb-cr-langselect:hover {
+	border-color: color-mix(in oklab, var(--nb-foreground) 28%, transparent);
+}
+
+[data-nb-api-coderail] .nb-cr-langselect:focus-visible {
+	outline: 2px solid var(--color-ring, var(--nb-cr-accent));
+	outline-offset: -1px;
+}
+
+[data-mode="dark"] [data-nb-api-coderail] .nb-cr-langselect {
+	background-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%23a1a1aa'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='m6%209%206%206%206-6'/%3E%3C/svg%3E");
+}
+
+[data-nb-api-coderail] [data-nb-choice-panel][hidden],
+[data-nb-api-coderail] [data-nb-resp-panel][hidden] {
+	display: none;
+}
+
+[data-nb-api-coderail] .nb-cr-respcontent {
+	overflow: hidden;
+}
+
+[data-nb-api-coderail] .nb-cr-resphead {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	padding: 0.5rem;
+	gap: 0.5rem;
+}
+
+[data-nb-api-coderail] .nb-cr-resptext {
+	color: color-mix(
+		in oklch,
+		var(--color-muted-foreground) 85%,
+		var(--color-foreground)
+	);
+	font-weight: 500;
+}
+
+[data-nb-api-coderail] .nb-cr-respswitch {
+	display: inline-flex;
+	align-items: stretch;
+	height: 1.625rem;
+	border-radius: 6px;
+	padding: 0 0.125rem;
+	background: var(--nb-muted);
+	box-shadow: 0 0 0 1px var(--nb-border);
+}
+
+[data-nb-api-coderail] .nb-cr-respbtn {
+	margin: 0.125rem 0;
+	border: 0;
+	border-radius: 4px;
+	padding: 0 0.5rem;
+	appearance: none;
+	background: transparent;
+	color: color-mix(
+		in oklch,
+		var(--color-muted-foreground) 85%,
+		var(--color-foreground)
+	);
+	font: inherit;
+	font-size: 0.75rem;
+	font-weight: 500;
+	cursor: pointer;
+}
+
+[data-nb-api-coderail] .nb-cr-respbtn:hover {
+	color: var(--color-foreground);
+}
+
+[data-nb-api-coderail] .nb-cr-respbtn[aria-selected="true"] {
+	background: var(--nb-card);
+	box-shadow:
+		var(--nb-shadow-sm),
+		0 0 0 1px var(--nb-border-strong);
+	color: var(--color-foreground);
+}
+
+[data-nb-api-coderail] .nb-cr-respbtn.nb-cr-2xx[aria-selected="true"] {
+	color: var(--color-success);
+}
+
+[data-nb-api-coderail] .nb-cr-respbtn.nb-cr-err[aria-selected="true"] {
+	color: var(--color-danger);
+}
+
+[data-nb-api-coderail] .nb-cr-respbtn:focus-visible {
+	outline: 2px solid var(--color-ring, var(--nb-cr-accent));
+	outline-offset: -2px;
+}
+
+[data-nb-api-coderail] .nb-cr-respsection .nb-code-copy {
+	display: none;
+}
+
+[data-nb-api-coderail] .nb-cr-respbody {
+	overflow: auto;
+	max-height: 20rem;
+}
+
+[data-nb-api-coderail] .nb-cr-respbody pre.astro-code {
+	overflow: visible;
+	width: max-content;
+	min-width: 100%;
+}
+
+[data-nb-api-coderail] pre.astro-code .line {
+	margin-inline: -0.75rem;
+	padding-inline: 0.75rem;
+}
+
+[data-nb-api-coderail] .nb-cr-body .nb-code-figure {
+	position: static !important;
+	overflow: visible;
+	margin: 0;
+	border: 0;
+	border-radius: 0;
+	background: transparent;
+}
+
+[data-nb-api-coderail] .nb-cr-body .nb-code-figure[data-nb-lang]::before {
+	content: none;
+}
+
+[data-nb-api-coderail] .nb-cr-body pre.astro-code {
+	margin: 0;
+	border: 0;
+	border-radius: 0;
+	padding: 0.75rem;
+	background: transparent;
+	font-size: 0.8125rem;
+	line-height: 1.25rem;
+}
+
+[data-nb-api-coderail] pre.astro-code code {
+	display: block;
+	counter-reset: nb-cr-line;
+}
+
+[data-nb-api-coderail] pre.astro-code .line::before {
+	display: inline-block;
+	width: 1.25rem;
+	margin-right: 1rem;
+	color: color-mix(in oklab, var(--nb-muted-foreground) 65%, transparent);
+	text-align: right;
+	content: counter(nb-cr-line);
+	counter-increment: nb-cr-line;
+	user-select: none;
+}
+
+[data-nb-api-coderail] pre.astro-code .line:last-child:empty {
+	display: none;
+}
+
+[data-nb-api-coderail] .nb-code-copy {
+	top: 0.5rem;
+	right: 0.5rem;
+	opacity: 1;
+}
+
+[data-nb-api-coderail] .nb-cr-body pre:focus-visible,
+[data-nb-api-coderail] .nb-cr-respbody:focus-visible {
+	outline: 2px solid var(--color-ring, var(--nb-cr-accent));
+	outline-offset: -2px;
+}
