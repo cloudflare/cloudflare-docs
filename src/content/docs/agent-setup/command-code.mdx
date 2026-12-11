@@ -1,6 +1,6 @@
 ---
 title: Command Code + Cloudflare
-description: Use Command Code with Cloudflare projects, Cloudflare Skills, the Cloudflare MCP servers, and Wrangler from your terminal.
+description: Use Command Code with Cloudflare projects, Cloudflare Skills, the Cloudflare MCP servers, and the Cloudflare CLI from your terminal.
 template: splash
 pcx_content_type: how-to
 products:
@@ -37,7 +37,7 @@ import OtherAgents from "~/components/agent-setup/OtherAgents.astro";
 
 	2. **Open your Cloudflare project**
 
-		Change into the directory that contains your Cloudflare project, where `wrangler.jsonc` lives (if it already exists):
+		Change into the directory that contains your Cloudflare project, where `cloudflare.config.ts` or `wrangler.jsonc` lives (if either exists):
 
 		```sh
 		cd my-worker
@@ -49,7 +49,7 @@ import OtherAgents from "~/components/agent-setup/OtherAgents.astro";
 		cmd skills add https://github.com/cloudflare/skills
 		```
 
-		This installs the Cloudflare Skills into `.commandcode/skills/`, including `wrangler`, `workers-best-practices`, `durable-objects`, and `agents-sdk`. Pass `--skill <name>` to install a single skill, or `--global` to install into `~/.commandcode/skills/` for every project. For more information, refer to [Command Code Skills](https://commandcode.ai/docs/skills).
+		This installs the Cloudflare Skills into `.commandcode/skills/`, including `cf-cli`, `workers-best-practices`, `durable-objects`, and `agents-sdk`. Pass `--skill <name>` to install a single skill, or `--global` to install into `~/.commandcode/skills/` for every project. For more information, refer to [Command Code Skills](https://commandcode.ai/docs/skills).
 
 	4. **Add the Cloudflare MCP server**
 
@@ -95,14 +95,14 @@ import OtherAgents from "~/components/agent-setup/OtherAgents.astro";
 ## FAQ
 
 <FAQList>
-	<FAQItem question="Should I use Skills, the MCP server, Wrangler CLI, or all of them?">
+	<FAQItem question="Should I use Skills, the MCP server, a CLI, or all of them?">
 		All three, and start with Skills. Skills give Command Code persistent
 		Cloudflare expertise: when to reach for Durable Objects over KV, how to
 		structure a Workers project, and when to call the CLI instead of the API.
 		The Cloudflare API MCP server handles account operations, such as DNS, WAF,
-		R2, and Zero Trust. Wrangler handles local development, deployments, and
-		migrations. Command Code runs local shell commands, so it can call Wrangler
-		directly.
+		R2, and Zero Trust. The [Cloudflare CLI](/cf/) (`cf`) handles local
+		development, deployments, migrations, and commands across the Cloudflare
+		API. Command Code runs local shell commands, so it can call `cf` directly.
 	</FAQItem>
 	{/* Keep the cmd mcp add command on one line: wrapping it leaks the source indentation into the inline code span. */}
 	{/* prettier-ignore */}

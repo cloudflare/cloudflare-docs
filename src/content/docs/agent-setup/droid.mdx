@@ -44,7 +44,7 @@ import OtherAgents from "~/components/agent-setup/OtherAgents.astro";
 
 	3. **Launch Droid in your project**
 
-		Start Droid from the root of your project, where `wrangler.jsonc` lives (if it already exists).
+		Start Droid from the root of your project, where `cloudflare.config.ts` or `wrangler.jsonc` lives (if either exists).
 
 		```bash
 		droid
@@ -69,7 +69,7 @@ import OtherAgents from "~/components/agent-setup/OtherAgents.astro";
 
 <TipsList>
 
-- The Skills plugin includes a wrangler Skill — Droid knows when to reach for `npx wrangler deploy`, `wrangler d1 migrations apply`, and other CLI commands automatically.
+- The Skills plugin includes a `cf-cli` Skill — Droid knows when to reach for `cf deploy`, `cf d1 migrations apply`, and other CLI commands automatically.
 - Try the `/build-agent` slash command to scaffold a complete Agents SDK project, or `/build-mcp` for a remote MCP server.
 - The Cloudflare API MCP server uses Code Mode — Droid writes JavaScript against a TypeScript API to hit any of 2,500+ endpoints in ~1,000 tokens.
 - Run `/mcp` inside Droid to check the connection status of the Cloudflare servers and complete OAuth authentication.
@@ -82,13 +82,14 @@ import OtherAgents from "~/components/agent-setup/OtherAgents.astro";
 ## FAQ
 
 <FAQList>
-	<FAQItem question="Should I use Skills, the MCP server, Wrangler CLI, or all of them?">
+	<FAQItem question="Should I use Skills, the MCP server, a CLI, or all of them?">
 		All three — and the Cloudflare plugin configures them together. Skills give
 		Droid persistent Cloudflare knowledge (when to use Durable Objects vs KV,
 		what a good Workers project layout looks like). The Cloudflare API MCP
-		server handles platform operations (DNS, WAF, R2 buckets, Zero Trust).
-		Wrangler runs local dev and Workers-specific commands. The `wrangler` Skill
-		teaches Droid when to reach for which.
+		server handles platform operations (DNS, WAF, R2 buckets, Zero Trust). The
+		[Cloudflare CLI](/cf/) (`cf`) runs local dev, deploys, and commands across
+		the Cloudflare API. The `cf-cli` Skill teaches Droid when to reach for
+		which.
 	</FAQItem>
 	<FAQItem question="How do I give Droid access to my Cloudflare account?">
 		The first time Droid calls a Cloudflare tool, it redirects you to authorize
@@ -96,9 +97,9 @@ import OtherAgents from "~/components/agent-setup/OtherAgents.astro";
 		authentication from the `/mcp` manager inside Droid.
 	</FAQItem>
 	<FAQItem question="Can Droid deploy to existing Workers projects?">
-		Yes. Run Droid from your existing project directory where `wrangler.jsonc`
-		is located, and it will understand your project configuration and deploy
-		accordingly.
+		Yes. Run Droid from your existing project directory where
+		`cloudflare.config.ts` or `wrangler.jsonc` is located, and it will
+		understand your project configuration and deploy accordingly.
 	</FAQItem>
 	<FAQItem question="Can I use Droid outside the terminal?">
 		Yes. The [Factory desktop and web

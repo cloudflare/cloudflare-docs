@@ -70,7 +70,7 @@ import OtherAgents from "~/components/agent-setup/OtherAgents.astro";
 
 	5. **Launch and authorize Vibe**
 
-		Start Vibe from your project root. For an existing project, use the directory that contains `wrangler.jsonc`.
+		Start Vibe from your project root. For an existing project, use the directory that contains `cloudflare.config.ts` or `wrangler.jsonc`.
 
 		```bash
 		vibe
@@ -112,10 +112,11 @@ import OtherAgents from "~/components/agent-setup/OtherAgents.astro";
 ## FAQ
 
 <FAQList>
-	<FAQItem question="Should I use Skills, MCP servers, Wrangler CLI, or all three?">
+	<FAQItem question="Should I use Skills, MCP servers, a CLI, or all three?">
 		Use all three. Skills provide Cloudflare implementation guidance. MCP servers
-		provide current documentation and authenticated API tools. Wrangler handles
-		local development, deployments, and Workers-specific commands.
+		provide current documentation and authenticated API tools. The
+		[Cloudflare CLI](/cf/) (`cf`) handles local development, deployments, and
+		commands across the Cloudflare API.
 	</FAQItem>
 	<FAQItem question="How do I give Vibe access to my Cloudflare account?">
 		Run `/mcp login cloudflare`, then complete the authorization flow in your browser.
