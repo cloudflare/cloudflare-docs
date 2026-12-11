@@ -22,7 +22,7 @@ Cloudflare Realtime SFU (Selective Forwarding Unit) routes WebRTC audio, video, 
 
 WebRTC provides connections for live media and messages. Each endpoint connects to the SFU, which forwards its publications to the subscribers your application selects.
 
-Use standard HTTPS APIs and WebRTC from browsers, embedded firmware, native applications, and servers. Your signaling backend can run on Workers, in a container, or on your existing infrastructure.
+Use standard HTTPS APIs and WebRTC from browsers, embedded firmware, native applications, and servers, or connect phone callers with [SIP dial-in](/realtime/sfu/features/sip/). Your signaling backend can run on Workers, in a container, or on your existing infrastructure.
 
 <LinkButton href="/realtime/sfu/get-started/">Get started</LinkButton>
 <LinkButton variant="secondary" href="/realtime/sfu/examples/">
@@ -78,6 +78,7 @@ The backend holds the SFU App Secret and manages application state and permissio
 | Understand connections, publications, and subscriptions   | [Sessions and tracks](/realtime/sfu/concepts/sessions-tracks/)        |
 | Implement your own media or messaging endpoint            | [Connection patterns](/realtime/sfu/get-started/connection-patterns/) |
 | Add messages, video quality selection, or a media adapter | [Features](/realtime/sfu/features/)                                   |
+| Connect incoming phone calls over SIP                     | [SIP dial-in](/realtime/sfu/features/sip/)                            |
 | Look up an API operation or request body                  | [Connection API](/realtime/sfu/api/)                                  |
 | Diagnose a connection or media problem                    | [Observability](/realtime/sfu/observability/)                         |
 

@@ -1,0 +1,22 @@
+---
+title: You can now call into Cloudflare's network with native SIP support
+description: Connect incoming phone calls directly to Realtime SFU and RealtimeKit meetings over Cloudflare's global network using native SIP dial-in (beta).
+products:
+  - realtime
+date: 2026-12-08
+publish_future_dated_entry: true
+---
+
+You can connect phone calls directly to Cloudflare's global network over Session Initiation Protocol (SIP), now in beta. This means you can point a phone number from a SIP provider (such as [Twilio](/realtime/sfu/features/sip/twilio/)) at Cloudflare, and Cloudflare handles SIP signaling over [Anycast](https://www.cloudflare.com/learning/cdn/glossary/anycast-network/), audio mixing, and WebRTC delivery without a separate SIP gateway.
+
+You can route incoming phone calls into WebRTC apps with:
+
+- [Realtime SFU](/realtime/sfu/), a low-level WebRTC relay primitive for routing live audio, video, and DataChannels across Cloudflare's global network. Your backend creates dial-in addresses, receives signed call webhooks, decides when to answer, and chooses which SFU audio tracks the caller hears.
+- [RealtimeKit](/realtime/realtimekit/), high-level SDKs and prebuilt UI components for embedding audio and video into web and mobile apps. Set `enable_sip: true` on a meeting with the [Cloudflare CLI](/cf/) or REST API, and RealtimeKit answers calls and mixes meeting audio automatically.
+
+## Get started
+
+- [Add phone dial-in to a RealtimeKit meeting](/realtime/realtimekit/sip-dial-in/): turn on `enable_sip` with the Cloudflare CLI or REST API and connect your voice provider.
+- [Receive SIP calls on Realtime SFU](/realtime/sfu/features/sip/): create a SIP configuration, deploy the Cloudflare Worker webhook example, and control calls from your backend.
+- [Route a Twilio number to Cloudflare](/realtime/sfu/features/sip/twilio/): configure a TwiML Bin or check requirements for another SIP provider.
+- [SIP API reference](/realtime/sfu/features/sip/api/) and [SIP dial-in limits](/realtime/sfu/platform/limits/#sip-dial-in): endpoints, webhooks, beta quotas, and codec constraints.

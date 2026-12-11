@@ -8,7 +8,15 @@ products:
   - realtime
 ---
 
-import { DashButton, LinkButton, PackageManagers, Steps } from "~/components";
+import {
+	APIRequest,
+	DashButton,
+	LinkButton,
+	PackageManagers,
+	Steps,
+	TabItem,
+	Tabs,
+} from "~/components";
 
 Run a browser video room that publishes camera and microphone tracks through Realtime SFU. Open a second participant to receive the first participant's media and send media back.
 
@@ -24,19 +32,83 @@ For a conferencing application, start with [RealtimeKit](/realtime/realtimekit/)
 
 The example is experimental. Local development uses an identity mechanism restricted to localhost. A deployed room requires Cloudflare Access.
 
-## Run the video room
-
 <span id="create-your-first-app"></span>
 
-<Steps>
+## Create an SFU app
 
-1. **Create your SFU app.** In the Cloudflare dashboard, select your account and go to **Realtime** > **Serverless SFU**.
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Cloudflare CLI">
+
+Run the following command with the [Cloudflare CLI](/cf/):
+
+<PackageManagers
+	type="exec"
+	pkg="cf"
+	args="realtime sfu apps create --name video-room"
+/>
+
+The output includes the App ID as `uid` and the App Secret as `secret`:
+
+```json output
+{
+	"uid": "<APP_ID>",
+	"name": "video-room",
+	"secret": "<APP_SECRET>",
+	"created": "2026-12-01T19:43:29.973241Z",
+	"modified": "2026-12-01T19:43:29.973241Z"
+}
+```
+
+</TabItem>
+<TabItem label="API">
+
+Send a `POST` request to the [Create a new app](/api/resources/calls/subresources/sfu/methods/create/) endpoint using a Cloudflare API token with **Realtime** or **Realtime Admin** permission:
+
+<APIRequest
+	path="/accounts/{account_id}/calls/apps"
+	method="POST"
+	json={{
+		name: "video-room",
+	}}
+/>
+
+The response includes the App ID as `uid` and the App Secret as `secret`:
+
+```json output
+{
+	"result": {
+		"uid": "<APP_ID>",
+		"name": "video-room",
+		"secret": "<APP_SECRET>",
+		"created": "2026-12-01T19:43:29.973241Z",
+		"modified": "2026-12-01T19:43:29.973241Z"
+	},
+	"success": true,
+	"errors": [],
+	"messages": []
+}
+```
+
+</TabItem>
+<TabItem label="Dashboard">
+
+1. In the Cloudflare dashboard, go to **Realtime** > **Serverless SFU**.
 
    <DashButton url="/?to=/:account/realtime/sfu" />
 
-   Create an app and save its **App ID** and **App Secret**. You can also [create the app through the API](/api/resources/calls/subresources/sfu/methods/create/). Use separate apps for environments that need isolation.
+2. Create an SFU app.
+3. Save the **App ID** and **App Secret**. Cloudflare shows the secret only when you create the app.
 
-2. **Clone the example.** In a terminal, run:
+</TabItem>
+</Tabs>
+
+Save the App ID (`uid`) and App Secret (`secret`). Cloudflare returns the secret only when you create the app. Use separate apps for environments that need isolation.
+
+## Run the video room
+
+<Steps>
+
+1. **Clone the example.** In a terminal, run:
 
    ```sh
    git clone https://github.com/cloudflare/realtime-examples.git
@@ -47,7 +119,7 @@ The example is experimental. Local development uses an identity mechanism restri
 
    <PackageManagers type="install" />
 
-3. **Configure the backend.** Create the ignored local secrets file:
+2. **Configure the backend.** Create the ignored local secrets file:
 
    ```sh
    cp .dev.vars.example .dev.vars
@@ -56,13 +128,13 @@ The example is experimental. Local development uses an identity mechanism restri
 
    In `.dev.vars`, set `REALTIME_SFU_APP_ID` to the App ID and `REALTIME_SFU_BEARER_TOKEN` to the App Secret. Keep this file private. These values are read by the Worker, not sent to the browser.
 
-4. **Start the application.** Run:
+3. **Start the application.** Run:
 
    <PackageManagers type="run" args="dev" />
 
    Open `http://localhost:8787/rooms/two-browser-check`. Enter a display name, join the room, and allow camera and microphone access.
 
-5. **Connect another participant.** Select **Open another participant**. In the new tab, join with a different display name.
+4. **Connect another participant.** Select **Open another participant**. In the new tab, join with a different display name.
 
    Use this action instead of the browser's **Duplicate Tab** action, which can copy the first participant's identity. Both participants should show local and remote video. Confirm that remote audio plays.
 

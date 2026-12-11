@@ -1,6 +1,6 @@
 ---
 title: Limits, timeouts, and quotas
-description: Reference Realtime SFU API limits, resource timeouts, DataChannel constraints, and supported media codecs.
+description: Reference Realtime SFU API limits, resource timeouts, DataChannel constraints, SIP dial-in limits, and supported media codecs.
 pcx_content_type: reference
 sidebar:
   order: 2
@@ -59,6 +59,26 @@ Realtime SFU supports these media-track codecs:
 | Audio | Opus, G.711 A-law, G.711 µ-law |
 
 Endpoint support varies by WebRTC implementation. WebSocket adapters have their own [format and direction constraints](/realtime/sfu/features/media-transport-adapters/websocket-adapter/#supported-media-and-directions), including PCM audio and JPEG video output.
+
+## SIP dial-in
+
+The following quotas and timeouts apply to [Realtime SFU SIP dial-in](/realtime/sfu/features/sip/):
+
+| Resource or condition                                         | Limit                                                             |
+| ------------------------------------------------------------- | ----------------------------------------------------------------- |
+| SIP configurations per SFU app                                | Up to 10 by default, including disabled configurations            |
+| Audio tracks in a caller's mix                                | Up to 32 distinct tracks                                          |
+| Pending call decision window                                  | 30 seconds by default                                             |
+| SIP answer acknowledgment (`ACK`) timeout                     | 32 seconds                                                        |
+| Credential rotation grace period (`previousSecretTtlSeconds`) | Up to 604,800 seconds (seven days)                                |
+| Webhook delivery attempts                                     | Up to three attempts within 20 seconds (five-second timeout each) |
+
+SIP dial-in also has these protocol and deployment limits:
+
+- Cloudflare accepts incoming calls only and does not place outbound calls.
+- Keypad presses, called Dual-Tone Multi-Frequency (DTMF), and call transfers (`REFER`) return SIP `405`.
+- Audio uses G.711 only (PCMA or PCMU) and travels unencrypted without Secure Real-time Transport Protocol (SRTP). Signaling uses Transport Layer Security (TLS) over TCP only.
+- Active calls end when Cloudflare releases a new version of the SFU.
 
 ## Usage allowance
 
