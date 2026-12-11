@@ -24,7 +24,7 @@ Use this guide to onboard your own IP prefixes to Cloudflare. Before you begin, 
 Review the [BYOIP Service-Specific Terms](https://www.cloudflare.com/service-specific-terms-network-services/#bring-your-own-ip-terms) before you onboard a prefix.
 
 :::note[Magic Transit]
-This guide does not apply to prefixes used with [Cloudflare Magic Transit](/magic-transit/). To onboard a Magic Transit prefix, refer to [Get started with Magic Transit](/magic-transit/get-started/).
+If you use [Cloudflare Magic Transit](/magic-transit/), you can also use this guide to onboard your prefix with Cloudflare's ASN or your own ASN. The self-serve flow is not turned on by default for Magic Transit accounts. Contact your account team to turn it on for your account. For the other Magic Transit onboarding steps, refer to [Get started with Magic Transit](/magic-transit/get-started/).
 :::
 
 ## Before you begin
@@ -241,6 +241,10 @@ Each prefix requires a default service binding that covers the entire prefix. Cl
 
 :::note[BGP prefix provisioning]
 Cloudflare automatically creates a corresponding BGP prefix in a withdrawn state. Allow at least five hours for provisioning before you advertise the BGP prefix.
+:::
+
+:::note[Magic Transit]
+If the default service binding is Magic Transit, Cloudflare unlocks the BGP prefix only after your account has a Magic Transit static route that covers the prefix. Until then, the state of the service binding is `magic_transit_route_missing`. Refer to [Unlock a prefix onboarded with self-serve BYOIP](/magic-transit/get-started/#unlock-a-prefix-onboarded-with-self-serve-byoip).
 :::
 
 :::note[CDN egress]
