@@ -3,7 +3,7 @@ name: Cloudflare OHTTP Gateway
 
 entry:
   title: Cloudflare OHTTP Gateway
-  url: /ohttp-gateway/
+  url: /ohttp/gateway/
   group: Developer platform
   additional_groups: [Privacy]
 

@@ -842,8 +842,6 @@ product:privacy-gateway:
   - changed-files:
       - any-glob-to-any-file:
           - src/content/docs/ohttp/**
-          - src/content/docs/ohttp-gateway/**
-          - src/content/docs/ohttp-relay/**
 
 product:privacy-pass:
   - changed-files:

@@ -18,39 +18,11 @@ import { isDisallowedByRobots } from "./src/util/robots";
 async function autogenSections() {
 	const dirs = await readdir("./src/content/docs/", { withFileTypes: true });
 	return dirs
-		.filter(
-			(entry) =>
-				entry.isDirectory() &&
-				entry.name !== "agent-setup" &&
-				entry.name !== "ohttp-gateway" &&
-				entry.name !== "ohttp-relay",
-		)
-		.map((entry) =>
-			entry.name === "ohttp"
-				? {
-						label: "OHTTP Suite",
-						segment: "ohttp",
-						landing: "/ohttp/",
-						items: [
-							{
-								label: "OHTTP Gateway",
-								autogenerate: { directory: "ohttp-gateway" },
-								collapsed: true,
-							},
-							{
-								label: "OHTTP Relay",
-								autogenerate: { directory: "ohttp-relay" },
-								collapsed: true,
-							},
-						],
-					}
-				: {
-						label: entry.name,
-						items: [
-							{ autogenerate: { directory: entry.name, collapsed: true } },
-						],
-					},
-		);
+		.filter((entry) => entry.isDirectory() && entry.name !== "agent-setup")
+		.map((entry) => ({
+			label: entry.name,
+			items: [{ autogenerate: { directory: entry.name, collapsed: true } }],
+		}));
 }
 
 async function getExternalLinkPaths(dir: string): Promise<Set<string>> {
