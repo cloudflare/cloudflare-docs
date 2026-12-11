@@ -20,7 +20,7 @@ text file, changing it and seeing how you can diff, verify, inspect, and
 restore this file. We will also go over how to perform backups on a schedule.
 
 In practice the example file we are using in this tutorial could be files on
-your server, a database, Kubernetes PVCs, an entire VM and more.
+your server, a database, Kubernetes PVCs, an entire VM, and more.
 
 Everything will use the open source Plakar CLI which we will go over installing
 together.
@@ -169,11 +169,11 @@ as needed:
 export PLAKAR_PASSPHRASE="choose_a_long_passphrase"
 ```
 
-We're ready to initialize the store by running:
+Now we are ready to initialize the store by running:
 
 ```sh
-# We're using @cloudflare to reference the store we added before. It is referenced
-# by name instead of file path which is why we use "@".
+# We are using @cloudflare to reference the store we added before. It is
+# referenced by name instead of file path which is why we use "@".
 plakar at @cloudflare create
 ```
 
@@ -187,7 +187,7 @@ internal files related to Plakar's storage engine.
 
 ## Step 6 - Back up a file that changes
 
-We're going to back up a single file that will change over time to keep this
+We are going to back up a single file that will change over time to keep this
 tutorial easy to follow along. There is over [50+ different
 integrations](https://www.plakar.io/integrations/) for what you can backup and
 restore. It is important to note that Plakar can backup many files and
@@ -421,7 +421,7 @@ keep     2026-12-10T17:59:07Z   2a6902a4     110 B /tmp/plakar-tutorial  match=d
 ```
 
 In this case there is nothing to delete since we have not reached 7 days worth
-of backups but we can do another backup to have (2) backups on the same day to
+of backups but we can do another backup to have two backups on the same day to
 exercise that part of the policy:
 
 ```sh
