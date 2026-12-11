@@ -51,7 +51,7 @@ After a successful rollout, Cloudflare keeps the preference until a later scan f
 
 ### Origins that Cloudflare does not scan
 
-Cloudflare scans only the origins of proxied `A`, `AAAA`, and `CNAME` records in your zone. Each scan connects on port 443 and sends the record's hostname as the Server Name Indication (SNI).
+Cloudflare scans only the origins of proxied `A`, `AAAA`, and `CNAME` records in your zone. Each scan connects on port `443` and sends the record's hostname as the Server Name Indication (SNI).
 
 Cloudflare does not scan these origins:
 
@@ -63,7 +63,7 @@ Cloudflare does not scan these origins:
 
 Scan results may also not match your traffic when Cloudflare connects to your origin with a different port or SNI than the scan:
 
-- An Origin Rules [destination port override](/rules/origin-rules/features/#destination-port) sends traffic to a port other than 443.
+- An Origin Rules [destination port override](/rules/origin-rules/features/#destination-port) sends traffic to a port other than `443`.
 - An Origin Rules [Host header](/rules/origin-rules/features/#host-header) or [SNI](/rules/origin-rules/features/#server-name-indication-sni) override changes the SNI.
 - A Cloudflare for SaaS [SNI rewrite](/cloudflare-for-platforms/cloudflare-for-saas/start/advanced-settings/custom-origin/#sni-rewrites) sets the SNI to the `Host` header or another hostname.
 - Requests for Cloudflare for SaaS custom hostnames that go to your fallback origin use the custom hostname as the SNI.
