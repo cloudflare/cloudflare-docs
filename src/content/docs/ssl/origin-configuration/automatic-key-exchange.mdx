@@ -30,6 +30,8 @@ Automatic key exchange is available on all plans. It only affects new TLS connec
 
 The setting applies to all outbound connections for the zone, including `fetch()` requests from [Workers](/workers/). If the zone has multiple active origins, Cloudflare derives one preference from their traffic-weighted results.
 
+Cloudflare cannot scan every type of origin. Refer to [Origins that Cloudflare does not scan](#origins-that-cloudflare-does-not-scan).
+
 ## How automatic selection works
 
 Cloudflare scans active origins approximately once per month. The first scan can start several weeks after you turn on automatic key exchange. The scan checks the TLS key agreements that each origin supports and prefers.
@@ -46,6 +48,27 @@ Cloudflare then applies the selected preference in stages:
 For each connection, Cloudflare sends the preferred key share first. Cloudflare also advertises the other key agreements allowed by your compliance requirements. An origin can request another advertised key share with a HelloRetryRequest. This adds one round trip but does not break the connection.
 
 After a successful rollout, Cloudflare keeps the preference until a later scan finds a better option. Cloudflare selects `X25519MLKEM768` when the origin supports it and compliance requirements allow it. If the only post-quantum key agreement that the origin supports is an obsolete draft [hybrid key agreement](/ssl/post-quantum-cryptography/#hybrid-key-agreement), such as `X25519Kyber768Draft00`, Cloudflare selects that key agreement. Otherwise, Cloudflare selects a supported classical key agreement.
+
+### Origins that Cloudflare does not scan
+
+Cloudflare scans only the origins of proxied `A`, `AAAA`, and `CNAME` records in your zone. Each scan connects on port `443` and sends the record's hostname as the Server Name Indication (SNI).
+
+Cloudflare does not scan these origins:
+
+- [Load Balancing](/load-balancing/) pool endpoints. This includes a load balancer that you use as a Cloudflare for SaaS [custom origin](/cloudflare-for-platforms/cloudflare-for-saas/start/advanced-settings/custom-origin/) or as the target of an Origin Rules [DNS record override](/rules/origin-rules/features/#dns-record).
+- Origins of records in another zone, such as a custom origin or a DNS record override target in a different zone of your account.
+- Origins of DNS-only records, such as a DNS record override target that is not proxied.
+- Origins at private or reserved IP addresses, such as the placeholder addresses for [originless setups](/dns/manage-dns-records/how-to/create-dns-records/#originless-setups).
+- Origins behind [Cloudflare Tunnel](/cloudflare-one/networks/connectors/cloudflare-tunnel/).
+
+Scan results may also not match your traffic when Cloudflare connects to your origin with a different port or SNI than the scan:
+
+- An Origin Rules [destination port override](/rules/origin-rules/features/#destination-port) sends traffic to a port other than `443`.
+- An Origin Rules [Host header](/rules/origin-rules/features/#host-header) or [SNI](/rules/origin-rules/features/#server-name-indication-sni) override changes the SNI.
+- A Cloudflare for SaaS [SNI rewrite](/cloudflare-for-platforms/cloudflare-for-saas/start/advanced-settings/custom-origin/#sni-rewrites) sets the SNI to the `Host` header or another hostname.
+- Requests for Cloudflare for SaaS custom hostnames that go to your fallback origin use the custom hostname as the SNI.
+
+If Cloudflare cannot scan any of your zone's origins, it does not select a preference. A preference that Cloudflare selected earlier remains in use. If Cloudflare can scan only some origins, it selects the preference from those origins. The preference still applies to all of the zone's connections, including connections to origins that Cloudflare did not scan.
 
 ## Configuration options
 
