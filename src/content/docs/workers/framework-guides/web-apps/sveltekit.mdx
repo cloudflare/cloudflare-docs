@@ -46,6 +46,24 @@ To fix this, generate the types file, then deploy again:
 You only need to do this once. Wrangler has already created your Wrangler configuration file, so the second deploy skips project setup.
 :::
 
+:::note[Generate types without the main module]
+
+Add `--include-main-module=false` to your type-generation command to keep the SvelteKit build output (`.svelte-kit/cloudflare/_worker.js`) out of application type checking. Keep the output path your project already checks.
+
+If `sv add` configured your project, run `wrangler types --include-main-module=false`. This writes `worker-configuration.d.ts` at the project root, where `wrangler types --check` expects it.
+
+If your project uses the `cf-typegen` script from `create-cloudflare`, keep its existing output path:
+
+```json
+{
+  "scripts": {
+    "cf-typegen": "wrangler types --include-main-module=false ./src/worker-configuration.d.ts"
+  }
+}
+```
+
+:::
+
 <AutoconfigDiagram
 	framework="SvelteKit"
 	configs={[
