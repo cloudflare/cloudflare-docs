@@ -48,14 +48,14 @@ We also compared Clef 2 with the decision models from OpenAI and Microsoft on th
 
 We also ran TypeSafe's open-source [workflow evals](https://evals.typesafe.ai/), which check whether a model's answers lead a real business workflow to the same actions as reference answers from frontier large language models. Clef 2 has the best score in three of the four workflows, and improves on Clef by about 7 to 9 points in each of them.
 
-| Workflow                  | Clef 2   | Clef     | Jev 1.13 |
-| ------------------------- | -------- | -------- | -------- |
-| Invoice processing        | **72.2** | 64.7     | 61.8     |
-| Customer service          | 74.5     | **76.3** | 76.0     |
-| Security incidents        | **71.7** | 62.9     | 61.7     |
-| Agent trace observability | **75.2** | 68.5     | 71.6     |
+| Workflow                  | Clef 2   | Clef | Jev 1.14 |
+| ------------------------- | -------- | ---- | -------- |
+| Invoice processing        | **72.2** | 64.7 | 71.1     |
+| Customer service          | 74.5     | 76.3 | **78.3** |
+| Security incidents        | **71.7** | 62.9 | 60.8     |
+| Agent trace observability | **75.2** | 68.5 | 71.6     |
 
-Cloudflare measured Clef 2 on each benchmark's public test set. Scores for other models are publicly reported results on the same test sets and metrics.
+Cloudflare measured Clef 2 on each benchmark's public test set. Scores for other models are publicly reported results on the same test sets and metrics, except Jev 1.14 on the workflow evals, which Cloudflare ran with TypeSafe's open-source harness.
 
 ## Faster
 
