@@ -379,6 +379,28 @@ Green Compute can be configured at the account level:
 4. Select **Green Compute**.
 5. Select **Confirm**.
 
+## Recovering from a failed trigger registration
+
+If a Cron Trigger was created or modified during a platform incident, it may not have registered correctly in the Cloudflare control plane. After the incident resolves, affected triggers remain inactive — the platform does not automatically retry registration.
+
+If you manage triggers with Wrangler, confirm that `triggers.crons` in the affected environment lists every schedule you want to keep. Wrangler resubmits that list on deployment. If you omit it, the existing triggers stay unchanged.
+
+For the default environment, run:
+
+```sh
+npx wrangler deploy
+```
+
+For a named environment, run `npx wrangler deploy --env <ENVIRONMENT>`.
+
+If you manage the trigger in the Cloudflare dashboard, re-register it there:
+
+1. Go to **Workers & Pages** and select your Worker.
+2. Select **Settings** > **Triggers**.
+3. Delete the affected Cron Trigger and re-add it with the same cron expression.
+
+Allow up to 15 minutes for the change to propagate. The trigger runs at the next scheduled time after propagation.
+
 ## Related resources
 
 - [Triggers](/workers/wrangler/configuration/#triggers) - Review Wrangler configuration file syntax for Cron Triggers.
