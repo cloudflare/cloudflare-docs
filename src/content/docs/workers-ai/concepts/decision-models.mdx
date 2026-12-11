@@ -10,19 +10,20 @@ products:
 
 Decision models evaluate supplied information against questions with predefined answer spaces, such as whether a support request is urgent, which team should handle an invoice, or how severe an incident is. They return typed answers rather than open-ended text or arbitrary extracted values, which helps you connect AI judgments to application logic.
 
-On Cloudflare, you can run Cloudflare's **Clef** family of decision models ([Clef](/ai/models/@cf/cloudflare/clef/), [Clef-flash](/ai/models/@cf/cloudflare/clef-flash/), and [Clef-omni](/ai/models/@cf/cloudflare/clef-omni/)) directly on Workers AI, or call TypeSafe's **Jev** decision models ([Jev](/ai/models/typesafe/jev/) and [Jev 1.14](/ai/models/typesafe/jev-1.14.0/)) through AI Gateway.
+On Cloudflare, you can run Cloudflare's **Clef** family of decision models ([Clef 2](/ai/models/@cf/cloudflare/clef-2/), [Clef](/ai/models/@cf/cloudflare/clef/), [Clef-flash](/ai/models/@cf/cloudflare/clef-flash/), and [Clef-omni](/ai/models/@cf/cloudflare/clef-omni/)) directly on Workers AI, or call TypeSafe's **Jev** decision models ([Jev](/ai/models/typesafe/jev/) and [Jev 1.14](/ai/models/typesafe/jev-1.14.0/)) through AI Gateway.
 
 You provide an input state and define a set of named, typed questions, including each question's instructions and allowed options or scoring levels. For the core question types, the model returns structured results with probabilities. Typed results provide a predictable structure but do not guarantee correctness.
 
 ## Available decision models
 
-| Model | Model ID | Supported inputs | Notes |
-| ----- | -------- | ---------------- | ----- |
-| [Clef](/ai/models/@cf/cloudflare/clef/) | `@cf/cloudflare/clef` | Text, JSON, images, video | 27B multimodal decision model on Workers AI (`65,536` context window). |
-| [Clef-flash](/ai/models/@cf/cloudflare/clef-flash/) | `@cf/cloudflare/clef-flash` | Text, JSON, images, video | Fast 9B multimodal decision model on Workers AI (`24,576` context window). |
-| [Clef-omni](/ai/models/@cf/cloudflare/clef-omni/) | `@cf/cloudflare/clef-omni` | Text, JSON, images, audio, video | 30B MoE (3B active) multimodal decision model on Workers AI (`64,000` context window). |
-| [Jev](/ai/models/typesafe/jev/) | `typesafe/jev` | Text, JSON (images in beta) | TypeSafe's Jev 1.13 decision model via AI Gateway. Beta image inputs are not recommended for production. |
-| [Jev 1.14](/ai/models/typesafe/jev-1.14.0/) | `typesafe/jev-1.14.0` | Text, JSON (images in beta) | TypeSafe's Jev 1.14 decision model via AI Gateway. Adds beta `box` questions (images and `box` questions are not recommended for production). |
+| Model                                               | Model ID                    | Supported inputs                 | Notes                                                                                                                                         |
+| --------------------------------------------------- | --------------------------- | -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Clef 2](/ai/models/@cf/cloudflare/clef-2/)         | `@cf/cloudflare/clef-2`     | Text, JSON, images (up to 32)    | Second-generation mixture-of-experts multimodal decision model on Workers AI, and the highest-quality Clef model (`65,536` context window).   |
+| [Clef](/ai/models/@cf/cloudflare/clef/)             | `@cf/cloudflare/clef`       | Text, JSON, images, video        | 27B multimodal decision model on Workers AI (`65,536` context window).                                                                        |
+| [Clef-flash](/ai/models/@cf/cloudflare/clef-flash/) | `@cf/cloudflare/clef-flash` | Text, JSON, images, video        | Fast 9B multimodal decision model on Workers AI (`24,576` context window).                                                                    |
+| [Clef-omni](/ai/models/@cf/cloudflare/clef-omni/)   | `@cf/cloudflare/clef-omni`  | Text, JSON, images, audio, video | 30B MoE (3B active) multimodal decision model on Workers AI (`64,000` context window).                                                        |
+| [Jev](/ai/models/typesafe/jev/)                     | `typesafe/jev`              | Text, JSON (images in beta)      | TypeSafe's Jev 1.13 decision model via AI Gateway. Beta image inputs are not recommended for production.                                      |
+| [Jev 1.14](/ai/models/typesafe/jev-1.14.0/)         | `typesafe/jev-1.14.0`       | Text, JSON (images in beta)      | TypeSafe's Jev 1.14 decision model via AI Gateway. Adds beta `box` questions (images and `box` questions are not recommended for production). |
 
 ## When to use decision models
 
@@ -133,11 +134,12 @@ Decide when to send uncertain results for review, such as a `noul` probability n
 - Typed output does not guarantee correctness. A response can satisfy your schema and allowed options while still making the wrong judgment.
 - Probabilities and confidence scores are estimates, not guarantees. They do not replace application-level checks or evaluation on your own labeled data.
 - Separate questions in one request should not be assumed to be statistically independent unless you have verified that assumption for your model and task. Do not multiply probabilities across questions without validation.
-- Capabilities vary by model and version, including context windows, supported question types, and media inputs. Consult the model documentation for [Clef](/ai/models/@cf/cloudflare/clef/), [Clef-flash](/ai/models/@cf/cloudflare/clef-flash/), [Clef-omni](/ai/models/@cf/cloudflare/clef-omni/), and [Jev](/ai/models/typesafe/jev/) for model-specific limits and schemas.
+- Capabilities vary by model and version, including context windows, supported question types, and media inputs. Consult the model documentation for [Clef 2](/ai/models/@cf/cloudflare/clef-2/), [Clef](/ai/models/@cf/cloudflare/clef/), [Clef-flash](/ai/models/@cf/cloudflare/clef-flash/), [Clef-omni](/ai/models/@cf/cloudflare/clef-omni/), and [Jev](/ai/models/typesafe/jev/) for model-specific limits and schemas.
 
 ## Next steps
 
 - Review the decision model references for supported inputs, question schemas, and examples:
+  - [Clef 2](/ai/models/@cf/cloudflare/clef-2/)
   - [Clef](/ai/models/@cf/cloudflare/clef/)
   - [Clef-flash](/ai/models/@cf/cloudflare/clef-flash/)
   - [Clef-omni](/ai/models/@cf/cloudflare/clef-omni/)

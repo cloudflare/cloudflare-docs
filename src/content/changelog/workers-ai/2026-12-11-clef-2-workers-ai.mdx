@@ -1,0 +1,124 @@
+---
+title: "Introducing Clef 2: our most accurate decision model, now on Workers AI"
+description: Clef 2, the second generation of Cloudflare's open-weight decision models, is now on Workers AI. It is more accurate than Clef on classification, reasoning, and tool-calling benchmarks, reads text, JSON, and up to 32 images per request, is faster than Clef on almost every benchmark and up to 2.7x faster on long inputs, and costs the same as Clef.
+products:
+  - workers-ai
+date: 2026-12-11T17:00:00Z
+---
+
+import { TypeScriptExample } from "~/components";
+
+In October, we [launched Clef and Clef-flash](https://blog.cloudflare.com/clef-decision-models/), Cloudflare's open-weight decision models. Today, we are releasing [`@cf/cloudflare/clef-2`](/workers-ai/models/clef-2/), the second generation of Clef, on Workers AI. Clef 2 is our most accurate decision model yet. Like Clef, it is multimodal: it reads text, JSON, and images, and answers all of your questions about them in a single pass.
+
+The open weights are available on [Hugging Face](https://huggingface.co/Cloudflare/clef-2) under an Apache 2.0 license.
+
+## What's new in Clef 2
+
+- **More accurate.** Clef 2 is built on a new mixture-of-experts Qwen4 backbone, with large gains over Clef on classification, reasoning, and tool calling.
+- **Faster.** Clef 2 responds in about 100 ms on a typical request, and is up to 2.7x faster than Clef on long inputs.
+- **Multimodal, with up to 32 images per request.** Like Clef, Clef 2 reads images alongside text and JSON. It now accepts up to 32 images per request, up from 4 for Clef, so you can ask questions across a whole set of product photos, document pages, or screenshots at once.
+- **Same API and price.** Clef 2 uses the same System One API as Clef and costs the same: **$0.24 per million input tokens**, with no charge for output tokens.
+
+## Benchmarks
+
+We scored Clef 2 on a shortlist of decision benchmarks. Clef 2 scores higher than Jev 1.14 on every benchmark in the shortlist, and higher than Perplexity Decider v1.3, Liquid d1.3-ultra, and Baseten Bison 1 on most of them. Its largest leads are on classification (Amazon ESCI and PhishNChips) and reasoning (MMLU-Pro and MuSR).
+
+| Benchmark                    | Clef 2   | Clef | Clef-flash | Jev 1.14 | Perplexity Decider v1.3 | Liquid d1.3-ultra | Baseten Bison 1 |
+| ---------------------------- | -------- | ---- | ---------- | -------- | ----------------------- | ----------------- | --------------- |
+| BFCL · case exact            | **99.4** | 98.5 | 98.8       | 96.4     | 97.8                    | 97.6              | 98.1            |
+| ToolRet · nDCG@10            | 65.3     | 69.1 | 66.2       | 65.1     | 67.6                    | 69.3              | **72.9**        |
+| API-Bank · accuracy          | **94.9** | 91.9 | 93.1       | 86.6     | 87.4                    | 87.8              | 89.2            |
+| Home appliances · case exact | 87.5     | 80.7 | 97.7       | 45.5     | 92.1                    | 84.1              | **100.0**       |
+| When2Call · accuracy         | **96.7** | 72.5 | 65.3       | 81.7     | 91.2                    | 92.9              | 94.0            |
+| BANKING77 · macro-F1         | **96.0** | 94.1 | 90.8       | 79.9     | 92.3                    | 92.1              | 92.4            |
+| CLINC150+OOS · macro-F1      | **99.0** | 97.4 | 66.9       | 90.3     | 94.8                    | 94.4              | 97.5            |
+| BRIGHT · nDCG@10             | 47.2     | 47.5 | 38.3       | 47.1     | **48.9**                | 47.6              | 48.4            |
+| Amazon ESCI · macro-F1       | **72.9** | 57.4 | 57.4       | 57.2     | 62.8                    | 61.2              | 63.0            |
+| PhishNChips · accuracy       | **99.8** | 79.4 | 75.1       | 83.8     | 82.4                    | 79.8              | 98.1            |
+| MMLU-Pro · accuracy          | **91.0** | 66.0 | 65.2       | 82.1     | 72.2                    | 79.3              | 74.9            |
+| MuSR · accuracy              | **94.9** | 83.8 | 86.2       | 72.6     | 79.4                    | 75.8              | 89.1            |
+
+We also compared Clef 2 with the decision models from OpenAI and Microsoft on three benchmarks scored with the Decision Score, which rewards correct answers and penalizes confident mistakes, from 0 to 100.
+
+| Benchmark      | Clef 2   | Clef | OpenAI GPT-6 Luna (Decisions) | Microsoft-Decision-1.1 |
+| -------------- | -------- | ---- | ----------------------------- | ---------------------- |
+| When2Call      | **99.5** | 77.2 | 79.5                          | 95.1                   |
+| EvalSafe-O*NET | **95.2** | 85.7 | 85.2                          | 88.8                   |
+| HLE            | **60.1** | 42.6 | 42.6                          | 46.1                   |
+
+We also ran TypeSafe's open-source [workflow evals](https://evals.typesafe.ai/), which check whether a model's answers lead a real business workflow to the same actions as reference answers from frontier large language models. Clef 2 has the best score in three of the four workflows, and improves on Clef by about 7 to 9 points in each of them.
+
+| Workflow                  | Clef 2   | Clef     | Jev 1.13 |
+| ------------------------- | -------- | -------- | -------- |
+| Invoice processing        | **72.2** | 64.7     | 61.8     |
+| Customer service          | 74.5     | **76.3** | 76.0     |
+| Security incidents        | **71.7** | 62.9     | 61.7     |
+| Agent trace observability | **75.2** | 68.5     | 71.6     |
+
+Cloudflare measured Clef 2 on each benchmark's public test set. Scores for other models are publicly reported results on the same test sets and metrics.
+
+## Faster
+
+Clef 2 is faster than Clef on most workloads. On the eight benchmarks with the longest inputs, such as tool catalogs, documents, and retrieval candidates, Clef 2 is 1.9x to 2.7x faster. Median response times for the same requests on both models.
+
+| Benchmark    | Clef 2 (ms) | Clef (ms) | Compared with Clef |
+| ------------ | ----------- | --------- | ------------------ |
+| MMLU         | 93          | 99        | 1.1x faster        |
+| PhishNChips  | 109         | 201       | 1.8x faster        |
+| BANKING77    | 147         | 326       | 2.2x faster        |
+| CLINC150+OOS | 238         | 593       | 2.5x faster        |
+| API-Bank     | 473         | 1,215     | 2.6x faster        |
+| ToolRet      | 677         | 1,802     | 2.7x faster        |
+| BRIGHT       | 1,009       | 2,429     | 2.4x faster        |
+
+Response times depend on input length, the number of questions, and load, so measure them on your own workload.
+
+## Up to 32 images per request
+
+Clef 2 accepts up to **32 images** per request, up from 4 for Clef. You can pass a whole set of product photos, document pages, or screenshots, and ask questions across all of them in one request. Images are tokenized the same way as for Clef. To get a separate answer for each image, send up to 12 images per request.
+
+<TypeScriptExample>
+
+```ts
+const response = await env.AI.run("@cf/cloudflare/clef-2", {
+	model: "clef-2",
+	state: "A seller listing with photos of the item from several angles.",
+	images: [
+		"data:image/jpeg;base64,<front>",
+		"data:image/jpeg;base64,<back>",
+		"data:image/jpeg;base64,<label>",
+	],
+	questions: {
+		matches_title: {
+			type: "noul",
+			instructions:
+				"Do the photos show the item described in the listing title?",
+		},
+		condition: {
+			type: "choice",
+			instructions: "What condition is the item in?",
+			criteria: {
+				new: "New, unused, with original packaging",
+				like_new: "Used, with no visible wear",
+				used: "Used, with visible wear",
+				damaged: "Damaged or missing parts",
+			},
+		},
+	},
+});
+
+// response.answers.matches_title.noul -> probability the photos match
+// response.answers.condition.choice -> highest-probability condition
+```
+
+</TypeScriptExample>
+
+Clef 2 does not accept audio or video. For those kind of inputs, use [Clef-omni](/workers-ai/models/clef-omni/).
+
+## Get started
+
+To move an existing Clef integration to Clef 2, change the model ID to `@cf/cloudflare/clef-2` and set the `model` selector to `clef-2`. Question types (`noul`, `choice`, and `score`), the 64-question limit, and the response format are unchanged.
+
+Use Clef 2 through the [Workers AI binding](/workers-ai/configuration/bindings/) (`env.AI.run()`) or the REST API at `/ai/run`. You can also use [AI Gateway](/ai-gateway/) with these endpoints.
+
+For more information, refer to the [Clef 2 model page](/workers-ai/models/clef-2/), [Decision models](/workers-ai/concepts/decision-models/), and [pricing](/workers-ai/platform/pricing/).
