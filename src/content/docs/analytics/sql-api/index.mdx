@@ -13,10 +13,12 @@ The SQL API lets you query Cloudflare analytics and observability datasets with 
 The SQL API provides `GET` and `POST` query endpoints at:
 
 ```txt
-https://api.cloudflare.com/client/v4/analytics/sql
+https://api.cloudflare.com/client/v4/accounts/<ACCOUNT_TAG>/analytics/sql
 ```
 
-Send one `SELECT` statement in each request. Use `POST` to send raw SQL or a JSON request with parameters, request-level scope, and a time range. Use `GET` for URL-encoded queries. The API validates the statement against the available datasets and supported SQL language before it executes the query.
+Send one `SELECT` statement in each request. Use `POST` to send raw SQL or a JSON request with parameters, an optional zone scope, and a time range. Use `GET` for URL-encoded queries. The API validates the statement against the available datasets and supported SQL language before it executes the query.
+
+The legacy `/analytics/sql` endpoints are deprecated. They remain available and continue to require an explicit account or zone scope in the SQL statement or request body.
 
 Use the [introspection endpoint](/analytics/sql-api/datasets/#discover-datasets) to discover dataset names, categories, descriptions, kinds, columns, and data types. You can also run queries with [`cf sql query`](/analytics/sql-api/get-started/#use-the-cloudflare-cli) and list datasets with `cf sql datasets`.
 
@@ -26,7 +28,7 @@ The SQL API supports a deliberately limited SQL dialect. It does not pass arbitr
 
 Every query must include:
 
-- An account or zone scope, supplied in the SQL statement or request body, that identifies the data you are authorized to query.
+- An account, supplied as `<ACCOUNT_TAG>` in the URL path. You can also name an account or zones in the SQL statement or request body, but they must agree with the path account, and every zone must belong to it.
 - A lower time bound that limits how far back the query reads.
 - One schema-qualified dataset, such as `events.httpRequests`.
 
