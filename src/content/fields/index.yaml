@@ -1131,6 +1131,22 @@ entries:
     example_value: |-
       508
 
+  - name: cf.tls_client_key_exchange_group
+    data_type: String
+    categories: [Request, SSL/TLS]
+    keywords: [request, ssl, tls, client, visitor, post-quantum, key exchange]
+    summary: The TLS key exchange group negotiated between the browser or client and Cloudflare.
+    description: |-
+      Examples include `X25519`, `P-256`, and the [hybrid post-quantum group `X25519MLKEM768`](/ssl/post-quantum-cryptography/#hybrid-key-agreement). The field describes the client connection to Cloudflare. It does not describe the connection from Cloudflare to your origin.
+
+      The field returns `UNK` if TLS metadata is present but the group is unknown, `NONE` if no named group was negotiated, or an empty string (`""`) if client TLS metadata is unavailable.
+
+      In a [WAF custom rule](/waf/custom-rules/), you can match the group alongside the request path. The rule acts on the HTTP request after the TLS handshake. A [minimum TLS version setting](/ssl/edge-certificates/additional-options/minimum-tls/) applies to the entire hostname because the request path is unavailable during the handshake.
+
+      To forward the group to your origin, use a [Request Header Transform Rule](/rules/transform/request-header-modification/) to set an HTTP request header, such as `X-TLS-Key-Exchange-Group`, with `cf.tls_client_key_exchange_group` as its dynamic value.
+    example_value: |-
+      "X25519MLKEM768"
+
   - name: cf.tls_client_random
     data_type: String
     categories: [Request, SSL/TLS]
