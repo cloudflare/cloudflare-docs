@@ -1,15 +1,16 @@
 ---
-title: Use the client TLS key exchange group in Rules
+title: Client TLS key exchange group now available in Rulesets
 description: Identify requests that negotiated hybrid post-quantum TLS, apply a WAF policy to specific paths, or forward the negotiated group to your origin.
 date: 2026-12-11
 ---
 
 Cloudflare Rules can now identify requests that used a [hybrid post-quantum TLS key exchange](/ssl/post-quantum-cryptography/#hybrid-key-agreement). The `cf.tls_client_key_exchange_group` field reports the group the browser or client negotiated with Cloudflare.
 
-| Negotiated group    | What it tells you                                                                                |
-| ------------------- | ------------------------------------------------------------------------------------------------ |
-| `X25519MLKEM768`    | The connection used a hybrid post-quantum key exchange that combines `X25519` with `ML-KEM-768`. |
-| `X25519` or `P-256` | The connection used a classical elliptic-curve key exchange.                                     |
+| Negotiated group | What it tells you                                                                                |
+| ---------------- | ------------------------------------------------------------------------------------------------ |
+| `X25519MLKEM768` | The connection used a hybrid post-quantum key exchange that combines `X25519` with `ML-KEM-768`. |
+| `X25519`         | The connection used a classical elliptic-curve key exchange.                                     |
+| `P-256`          | The connection used a classical elliptic-curve key exchange.                                     |
 
 The field tells you what this connection used. A classical result does not tell you whether the client also supports post-quantum TLS. The field only describes the connection to Cloudflare.
 
