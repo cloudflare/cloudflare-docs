@@ -30,7 +30,7 @@ Cloudflare cannot scan every type of origin. Refer to [Origins that Cloudflare d
 
 ## How automatic selection works
 
-Cloudflare schedules a scan about once a month. The first scan can take several weeks. A zone scheduled for the 31st skips April, for example. The key exchange scan and the [Automatic SSL/TLS scan](/ssl/origin-configuration/ssl-modes/#automatic-ssltls-default) run on separate schedules.
+Cloudflare schedules a scan about once a month. The first scan can take several weeks. If your scan falls on the 31st, Cloudflare skips months with fewer than 31 days. The key exchange scan and the [Automatic SSL/TLS scan](/ssl/origin-configuration/ssl-modes/#automatic-ssltls-default) run on separate schedules.
 
 The key exchange scan tests TLS 1.3 handshakes. It does not request web pages or check the validity of the origin certificate. A successful scan does not establish that an origin meets the requirements for **Full (strict)**.
 
