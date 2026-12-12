@@ -1,0 +1,17 @@
+---
+title: Organization user roles
+description: Give organization administrators fine grained permissions
+products:
+  - fundamentals
+date: 2026-12-11
+---
+
+Cloudflare Organizations now integrates with Cloudflare's role based access control (RBAC) model. Previously, Organization administrators implicitly received Super Administrator permission to the Organization and all accounts within it.
+
+Going forward, Organization permissions are assigned using explicit role assignments with explicit scopes. Roles are segmented into Organization-scoped roles which govern Organization-owned resources, and account-scoped roles which can be targeted at all accounts or a subset of accounts within the Organization. This revised approach allows maximum flexibility, and enables the principle of least privilege. Cloudflare's RBAC model is additive, so users effective permissions are the union of all the permissions they have been assigned.
+
+:::note
+If you were assigned as an Organization Super Administrator before the addition of this feature, your membership was backfilled with explicit roles for Organization Super Administrator and account Super Administrator. POSTs to the `/organizations/{organization_id}/members` endpoint which lack a "policies" object will be automatically set with roles for Organization Super Administrator and account Super Administrator to match legacy behavior.
+:::
+
+[Learn more about Cloudflare user roles](/fundamentals/manage-members/roles/)
