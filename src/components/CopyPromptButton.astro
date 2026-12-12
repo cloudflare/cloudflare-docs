@@ -8,6 +8,11 @@ import type {
 
 interface Props {
 	prompt?: string;
+	label?: string;
+	/** Optional next-action label shown after a successful copy. */
+	copiedLabel?: string;
+	/** Show copy feedback above the button; copiedLabel replaces the success tooltip. */
+	feedback?: boolean;
 	/** Agent ids shown in the icon row. */
 	agentIds?: readonly AgentId[];
 	class?: string;
@@ -21,12 +26,25 @@ interface Props {
 
 const {
 	prompt = AGENT_SETUP_PROMPT,
+	label = "Copy prompt",
+	copiedLabel,
+	feedback = false,
 	agentIds = ["claude", "cursor", "codex", "opencode"] as const,
 	class: className = "",
 	tooltip,
 	variant = "secondary",
 	size = "lg",
 } = Astro.props;
+
+// Include the existing SVG bytes in the HTML to avoid separate icon requests.
+const agentIcons = import.meta.glob<string>(
+	"../../public/icons/agents/*/*.svg",
+	{ query: "?raw", import: "default", eager: true },
+);
+
+function iconSource(id: AgentId, theme: "light" | "dark") {
+	return `data:image/svg+xml,${encodeURIComponent(agentIcons[`../../public/icons/agents/${id}/${theme}.svg`])}`;
+}
 
 const featuredAgents = AGENTS.filter((a) =>
 	(agentIds as readonly string[]).includes(a.id),
@@ -40,8 +58,15 @@ const featuredAgents = AGENTS.filter((a) =>
 	type="button"
 	data-prompt={prompt}
 	data-tooltip={tooltip}
+	data-copy-feedback={feedback ? "true" : undefined}
+	data-copied-label={copiedLabel}
 >
-	<span class="inline-flex items-center gap-2.5 text-base font-medium">
+	<span
+		class:list={[
+			"inline-flex items-center gap-2.5 font-medium",
+			size === "lg" ? "text-base" : "text-sm",
+		]}
+	>
 		<span
 			class="relative flex h-5 shrink-0 items-center justify-start gap-[3px]"
 			aria-hidden="true"
@@ -49,27 +74,44 @@ const featuredAgents = AGENTS.filter((a) =>
 			{featuredAgents.map((agent) => (
 				<>
 					<img
-						src={`/icons/agents/${agent.id}/light.svg`}
+						src={iconSource(agent.id, "light")}
 						alt=""
-						class="block h-5 w-5 dark:hidden"
-						loading="lazy"
-						decoding="async"
+						draggable="false"
+						class:list={[
+							"block dark:hidden",
+							size === "lg" ? "h-5 w-5" : "h-4 w-4",
+						]}
+						loading="eager"
+						decoding="sync"
 					/>
 					<img
-						src={`/icons/agents/${agent.id}/dark.svg`}
+						src={iconSource(agent.id, "dark")}
 						alt=""
-						class="hidden h-5 w-5 dark:block"
-						loading="lazy"
-						decoding="async"
+						draggable="false"
+						class:list={[
+							"hidden dark:block",
+							size === "lg" ? "h-5 w-5" : "h-4 w-4",
+						]}
+						loading="eager"
+						decoding="sync"
 					/>
 				</>
 			))}
 		</span>
-		<span class="group-data-[copied=true]/copy:hidden">Copy prompt</span>
-		<span class="hidden group-data-[copied=true]/copy:inline">
-			Prompt copied!
-		</span>
+		{feedback && !copiedLabel ? (
+			<span>{label}</span>
+		) : (
+			<span class="grid">
+				<span class="col-start-1 row-start-1 group-data-[copied=true]/copy:invisible">
+					{label}
+				</span>
+				<span class="invisible col-start-1 row-start-1 group-data-[copied=true]/copy:visible">
+					{copiedLabel ?? "Prompt copied!"}
+				</span>
+			</span>
+		)}
 	</span>
+	<span class="sr-only" role="status" data-copy-prompt-status />
 </Button>
 
 <script>

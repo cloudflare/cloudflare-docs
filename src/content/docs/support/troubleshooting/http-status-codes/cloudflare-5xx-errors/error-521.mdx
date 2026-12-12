@@ -7,9 +7,21 @@ products:
   - support
 ---
 
+import { Render } from "~/components";
+
 ## Error 521: web server is down
 
 Error `521` occurs when the origin web server refuses connections from Cloudflare. Security solutions at your origin may block legitimate connections from certain [Cloudflare IP addresses](https://www.cloudflare.com/ips).
+
+<Render
+	file="http-error-observability"
+	product="support"
+	params={{
+		errorCode: "521",
+		agentDiagnosis:
+			"Prioritize diagnosing the refused connection: check whether the origin is running and listening on the configured origin port, including any Origin Rules destination-port override, and whether its firewall allows Cloudflare IP addresses. If you cannot access the origin, ask me for its service and firewall logs.",
+	}}
+/>
 
 ### Common causes
 
@@ -27,5 +39,5 @@ Contact your hosting provider or site administrator and share the necessary [err
 - Confirm [Cloudflare IP addresses](https://www.cloudflare.com/ips) are not blocked or rate limited.
 - Allow all [Cloudflare IP ranges](https://www.cloudflare.com/ips) in your origin web server's firewall or other security software.
 - Confirm that — if you have your **SSL/TLS mode** set to **Full** or **Full (Strict**) — your origin supports HTTPS and/or you have installed a [Cloudflare Origin Certificate](/ssl/origin-configuration/origin-ca) or a certificate matching the [requirements for these modes](/ssl/origin-configuration/ssl-modes/#custom-ssltls).
-- Ensure that your origin web server application is actively bound and listening on the port required by your SSL/TLS mode: Port 80 for **Flexible**, or Port 443 for **Full** and **Full (Strict)**.
+- Ensure your origin web server is listening on the configured origin port, including any [Origin Rules destination-port override](/rules/origin-rules/features/#destination-port). The default ports are `80` for **Flexible** and `443` for **Full** and **Full (strict)**.
 - Find additional troubleshooting information on the [Cloudflare Community](https://community.cloudflare.com/t/community-tip-fixing-error-521-web-server-is-down/42461).

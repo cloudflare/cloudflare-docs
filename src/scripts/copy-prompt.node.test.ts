@@ -78,6 +78,103 @@ test("does not report success when clipboard access is rejected", async () => {
 	await Promise.resolve();
 
 	expect(button.dataset.copied).toBeUndefined();
+	expect(document.querySelector(".tippy-content")?.textContent).toBe(
+		"Couldn't copy the prompt. Try again.",
+	);
+});
+
+test("keeps default success feedback at 1.5 seconds after retrying a failed copy", async () => {
+	writeText.mockRejectedValueOnce(new Error("Clipboard access denied"));
+	const button = createButton("Investigate my website errors.");
+	bindCopyPromptButtons();
+	button.click();
+	await Promise.resolve();
+	expect(document.querySelector("[data-tippy-root]")).not.toBeNull();
+
+	button.click();
+	await Promise.resolve();
+	expect(button.dataset.copied).toBe("true");
+	expect(
+		document.querySelector<HTMLElement>("[data-tippy-root]")?.style.visibility,
+	).toBe("hidden");
+	await vi.advanceTimersByTimeAsync(1499);
+	expect(button.dataset.copied).toBe("true");
+	await vi.advanceTimersByTimeAsync(1);
+	expect(button.dataset.copied).toBeUndefined();
+});
+
+function createFeedbackButton(copiedLabel?: string) {
+	const button = createButton("Set up my 522 Monitor.");
+	button.dataset.copyFeedback = "true";
+	if (copiedLabel) button.dataset.copiedLabel = copiedLabel;
+	button.innerHTML =
+		'<span>Set up a Monitor with your agent</span><span role="status" data-copy-prompt-status></span>';
+	bindCopyPromptButtons();
+	return { button, status: button.querySelector('[role="status"]')! };
+}
+
+test("announces successful copy and retry feedback without replacing the CTA", async () => {
+	const { button, status } = createFeedbackButton();
+	writeText.mockRejectedValueOnce(new Error("denied"));
+	button.click();
+	await Promise.resolve();
+	expect(status.textContent).toBe("Couldn't copy the prompt. Try again.");
+	expect(button.dataset.copied).toBeUndefined();
+
+	button.click();
+	await Promise.resolve();
+	expect(writeText).toHaveBeenLastCalledWith("Set up my 522 Monitor.");
+	expect(status.textContent).toBe("Prompt copied. Paste into your agent.");
+	expect(button.firstElementChild?.textContent).toBe(
+		"Set up a Monitor with your agent",
+	);
+	await vi.advanceTimersByTimeAsync(2000);
+	expect(status.textContent).toBe("");
+});
+
+test("shows the next action only after copy succeeds and retains it for 1.5 seconds", async () => {
+	let finishCopy!: () => void;
+	writeText.mockImplementationOnce(
+		() =>
+			new Promise<void>((resolve) => {
+				finishCopy = resolve;
+			}),
+	);
+	const { button, status } = createFeedbackButton("Now paste into your agent");
+	button.click();
+	expect(button.dataset.copied).toBeUndefined();
+	finishCopy();
+	await Promise.resolve();
+	expect(button.dataset.copied).toBe("true");
+	expect(status.textContent).toBe("Prompt copied. Paste into your agent.");
+	await vi.advanceTimersByTimeAsync(1000);
+	expect(button.dataset.copied).toBe("true");
+	await vi.advanceTimersByTimeAsync(500);
+	expect(button.dataset.copied).toBeUndefined();
+	expect(status.textContent).toBe("");
+});
+
+test("ignores clicks while copying and resets the feedback timer on another copy", async () => {
+	let finishCopy!: () => void;
+	writeText.mockImplementationOnce(
+		() =>
+			new Promise<void>((resolve) => {
+				finishCopy = resolve;
+			}),
+	);
+	const { button, status } = createFeedbackButton();
+	button.click();
+	button.click();
+	expect(writeText).toHaveBeenCalledTimes(1);
+	finishCopy();
+	await Promise.resolve();
+	await vi.advanceTimersByTimeAsync(1000);
+	button.click();
+	await Promise.resolve();
+	await vi.advanceTimersByTimeAsync(1000);
+	expect(status.textContent).toBe("Prompt copied. Paste into your agent.");
+	await vi.advanceTimersByTimeAsync(1000);
+	expect(status.textContent).toBe("");
 });
 
 test.each([
