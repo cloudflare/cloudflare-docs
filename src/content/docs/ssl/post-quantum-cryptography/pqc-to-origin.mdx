@@ -40,24 +40,34 @@ Before automatic key exchange selects a preference, Enterprise zones with no com
 
 [Automatic key exchange](/ssl/origin-configuration/automatic-key-exchange/) is on by default for new zones. It selects one preferred key share across the zone. A hybrid-capable origin can receive a classical key share first.
 
-To require hybrid key agreement, review the [compliance requirements](/ssl/origin-configuration/automatic-key-exchange/#compliance-requirements). **Post-quantum hybrid** requires TLS 1.3 and a supported hybrid group on each affected connection, including when automatic selection is off. This setting is independent of [post-quantum signatures](#post-quantum-signatures).
+Select [**Post-quantum hybrid**](/ssl/origin-configuration/automatic-key-exchange/#compliance-requirements) to have Cloudflare offer only hybrid groups. This setting also applies when automatic key exchange is off. It does not require [post-quantum signatures](#post-quantum-signatures).
+
+If every connection must use hybrid key exchange, configure your origin to accept only TLS 1.3 and supported hybrid groups.
 
 The [Origin Post-Quantum Encryption API](/api/resources/origin_post_quantum_encryption/methods/update/) is deprecated. Cloudflare uses its value only when your zone has no saved key share preference and no compliance requirement. Turning off automatic key exchange keeps any saved preference.
 
 :::note
-If a destination cannot meet the **Post-quantum hybrid** requirement, Cloudflare can return [error 525](/support/troubleshooting/http-status-codes/cloudflare-5xx-errors/error-525/). This includes outbound `fetch()` calls from [Workers](/workers/) running under that zone. To allow classical key exchange, leave **Post-quantum hybrid** unchecked. Turning on **Automatic key exchange** does not relax this requirement.
+With **Post-quantum hybrid**, a TLS 1.3 server that supports only classical groups can cause [error 525](/support/troubleshooting/http-status-codes/cloudflare-5xx-errors/error-525/). Include outbound HTTPS `fetch()` requests from [Workers](/workers/) when you review the destinations that your zone uses.
 :::
 
 #### Origin server
 
-To check whether your origin server supports `X25519MLKEM768`, use the `bssl` tool of [BoringSSL](https://github.com/google/boringssl):
+To test whether your origin supports `X25519MLKEM768`, use the `bssl` tool from [BoringSSL](https://github.com/google/boringssl).
+
+Use the origin IP address and port in `-connect`. A proxied hostname can send the test to Cloudflare's edge.
+
+Use the Server Name Indication (SNI) hostname that Cloudflare sends to your origin in `-server-name`. The server can use this name to select the correct site.
 
 <Example>
 ```bash
-bssl client -connect <YOUR_ORIGIN>:443 -curves X25519MLKEM768
+bssl client -connect 192.0.2.1:443 \
+  -server-name origin.example.com \
+  -curves X25519MLKEM768
 ```
 
-Verify that the `ECDHE curve` in the handshake output indicates `X25519MLKEM768`. This test offers a single group. To check which group Cloudflare negotiated, inspect `OriginTLSKeyExchangeGroup` in your [HTTP requests logs](/logs/logpush/logpush-job/datasets/zone/http_requests/).
+Look for `ECDHE group: X25519MLKEM768` in the output. This test offers a single group. If the origin requires a client certificate, supply the certificate and private key with `-cert` and `-key`.
+
+To see which group Cloudflare negotiated, read `OriginTLSKeyExchangeGroup` in your [HTTP requests logs](/logs/logpush/logpush-job/datasets/zone/http_requests/).
 
 </Example>
 
@@ -82,7 +92,9 @@ ML-DSA private keys must be provided in the [seed-only encoding](https://datatra
 
 ### Generate an ML-DSA certificate authority and leaf certificate
 
-The following commands create a private certificate authority and a leaf certificate that chains to it, using ML-DSA-44. Repeat once for an AOP client certificate, and once for a COTS server-facing certificate if you manage that side too.
+These commands create a private certificate authority (CA) and a leaf certificate that it signs. Both use ML-DSA-44.
+
+If you configure both features, run the commands in two separate directories. Use `aop/` for the client certificate and `origin/` for the server certificate. This keeps the second set of files from overwriting the first. For the server certificate, replace `origin.example.com` with your origin hostname.
 
 ```bash
 # Private ML-DSA-44 CA (30-year validity)
@@ -129,7 +141,7 @@ openssl x509 -in leaf.crt -noout -subject -issuer -dates -ext subjectAltName
 
 ML-DSA client certificates are supported with both [zone-level](/ssl/origin-configuration/authenticated-origin-pull/set-up/zone-level/) and [per-hostname](/ssl/origin-configuration/authenticated-origin-pull/set-up/per-hostname/) AOP. Generate an ML-DSA CA and leaf cert as described in [Generate an ML-DSA certificate authority and leaf certificate](#generate-an-ml-dsa-certificate-authority-and-leaf-certificate), then follow the setup guide for the scope you are configuring. The [global AOP](/ssl/origin-configuration/authenticated-origin-pull/set-up/global/) scope uses a Cloudflare-provided certificate and is not configurable.
 
-On the origin server side, install the ML-DSA CA certificate (the `ca.crt` file generated earlier) so that your TLS server can verify the client certificate that Cloudflare presents. For nginx, this looks like:
+Install the client CA certificate (`aop/ca.crt` in this example) on the origin. The server uses it to verify the client certificate that Cloudflare presents. For example, use these settings in nginx.
 
 ```txt
 ssl_client_certificate /etc/ssl/cloudflare-aop-ca.crt;
@@ -140,7 +152,7 @@ Refer to the [AOP setup guide for origin servers](/ssl/origin-configuration/auth
 
 ### Set up Custom Origin Trust Store with an ML-DSA CA
 
-Upload the ML-DSA CA certificate (the `ca.crt` file generated earlier) as a [Custom Origin Trust Store](/ssl/origin-configuration/custom-origin-trust-store/) entry. Cloudflare can then validate an origin certificate that chains to that CA and meets the other requirements of [Full (strict) encryption mode](/ssl/origin-configuration/ssl-modes/full-strict/).
+Upload the server CA certificate (`origin/ca.crt` in this example) to your [Custom Origin Trust Store](/ssl/origin-configuration/custom-origin-trust-store/). Cloudflare can then validate an origin certificate that chains to that CA and meets the [Full (strict) requirements](/ssl/origin-configuration/ssl-modes/full-strict/).
 
 :::caution
 Uploading a Custom Origin Trust Store CA replaces the default publicly trusted CAs for the zone. Cloudflare will no longer trust origin certificates signed by public CAs on that zone while the COTS entry is in place. Refer to [Custom Origin Trust Store — Limitations](/ssl/origin-configuration/custom-origin-trust-store/#limitations) for details.
@@ -156,21 +168,28 @@ ssl_protocols       TLSv1.3;
 
 ### Verify end-to-end
 
-Use a client with ML-DSA support to test your origin directly. For example, with OpenSSL 3.5.0 or later, use the client certificate and key for AOP and the CA that issued the origin server certificate.
+If you configured both features, test the origin directly with [OpenSSL `s_client`](https://docs.openssl.org/3.5/man1/openssl-s_client/) 3.5.0 or later. Run this command from the directory that contains `origin/` and `aop/`.
+
+- Replace `192.0.2.1` with the origin IP address.
+- Replace `origin.example.com` in both places with the origin hostname. `-servername` selects the site. `-verify_hostname` checks the name on the server certificate.
+- Use the server CA certificate for `-CAfile`. Use the AOP client certificate and its private key for `-cert` and `-key`.
 
 ```bash
 openssl s_client \
-  -connect origin.example.com:443 \
+  -connect 192.0.2.1:443 \
   -servername origin.example.com \
-  -CAfile ca.crt \
-  -cert leaf.crt \
-  -key leaf.key \
+  -verify_hostname origin.example.com \
+  -verify_return_error \
+  -tls1_3 \
+  -CAfile origin/ca.crt \
+  -cert aop/leaf.crt \
+  -key aop/leaf.key \
   -brief
 ```
 
-Check the handshake signature type for ML-DSA. The negotiated TLS group describes key agreement separately. Using an ML-DSA certificate does not force `X25519MLKEM768`.
+With the example certificates, look for `Verification: OK` and `Signature type: mldsa44`. The `-verify_return_error` flag stops the handshake if certificate verification fails. The signature type describes authentication. The negotiated TLS group shows which key agreement the connection used.
 
-This direct connection bypasses Cloudflare. Also check a proxied request and your origin's TLS logs to confirm that the origin accepts Cloudflare's client certificate.
+This test connects directly to the origin. Send a separate request through Cloudflare. Use the origin's TLS logs to make sure that it accepted Cloudflare's client certificate.
 
 ### Avoid downgrades
 

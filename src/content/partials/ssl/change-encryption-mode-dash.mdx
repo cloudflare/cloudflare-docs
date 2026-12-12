@@ -11,5 +11,7 @@ To change your encryption mode in the dashboard:
    <DashButton url="/?to=/:account/:zone/ssl-tls" />
 
 2. Select **Configure**.
-3. Under **Encryption mode**, select **Automatic SSL/TLS** or select the individual mode you want to use.
+3. Under **Encryption mode**, select the individual mode that you want to use.
 4. Select **Save** in the **Encryption mode** section.
+
+To let Cloudflare manage upgrades, use [Automatic SSL/TLS](/ssl/origin-configuration/ssl-modes/#automatic-ssltls-default). This schedules a scan. It does not switch your zone to a specific mode when you select **Save**.

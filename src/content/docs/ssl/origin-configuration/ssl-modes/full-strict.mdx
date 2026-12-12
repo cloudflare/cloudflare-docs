@@ -30,7 +30,7 @@ Your origin certificate must meet all of the following requirements.
 
 - It is within its validity period, meaning `notBeforeDate < now() < notAfterDate`.
 - It chains to a trusted certificate authority (CA). By default, this can be a [publicly trusted CA](https://github.com/cloudflare/cfssl_trust) or [Cloudflare Origin CA](/ssl/origin-configuration/origin-ca/). If you upload CAs to a [Custom Origin Trust Store](/ssl/origin-configuration/custom-origin-trust-store/), Cloudflare uses the uploaded CAs in place of the default trust store.
-- It contains a Common Name (CN) or Subject Alternative Name (SAN) that matches the requested or target hostname.
+- A DNS name in the Subject Alternative Name (SAN) extension matches the requested or target hostname. Cloudflare uses the Common Name (CN) only if the certificate has no SAN extension.
 
 :::note
 

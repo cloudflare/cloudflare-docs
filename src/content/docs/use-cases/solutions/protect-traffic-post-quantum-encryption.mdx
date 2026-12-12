@@ -68,8 +68,10 @@ For an origin behind Cloudflare Tunnel, use the [connector settings](#private-ap
 
 </Steps>
 
-:::caution[Before disabling classical fallback]
-Before you select **Post-quantum hybrid**, make sure that every destination supports TLS 1.3 and a compatible hybrid group. Include origins that Cloudflare cannot scan and external APIs that your Workers call. If a destination cannot negotiate a hybrid exchange, Cloudflare can return HTTP `525`. Refer to [origin key exchange settings](/ssl/origin-configuration/automatic-key-exchange/#configuration-options).
+:::caution[Before you select Post-quantum hybrid]
+Make sure that every destination supports TLS 1.3 and a compatible hybrid group. Include origins that Cloudflare cannot scan and external APIs that your Workers call. A TLS 1.3 server that supports only classical groups can cause [error 525](/support/troubleshooting/http-status-codes/cloudflare-5xx-errors/error-525/).
+
+If every connection must use hybrid key exchange, configure the origin to accept only TLS 1.3 and supported hybrid groups. Refer to [origin key exchange settings](/ssl/origin-configuration/automatic-key-exchange/#compliance-requirements).
 :::
 
 ### Authenticate a direct origin connection
@@ -193,7 +195,8 @@ Outbound HTTPS `fetch()` calls from Workers running under your zone use the [zon
 
    <DashButton url="/?to=/:account/:zone/ssl-tls" />
 
-2. To let Cloudflare update the preferred key share, keep **Automatic key exchange** on. Compliance requirements apply even when you turn it off. Before you select **Post-quantum hybrid**, review all destinations that the zone uses. Cloudflare can return HTTP `525` for an incompatible destination.
+2. To let Cloudflare update the preferred key share, keep **Automatic key exchange** on.
+3. Before you select **Post-quantum hybrid**, make sure that every destination supports a compatible hybrid group. A TLS 1.3 destination that supports only classical groups can cause error `525`.
 
 </Steps>
 

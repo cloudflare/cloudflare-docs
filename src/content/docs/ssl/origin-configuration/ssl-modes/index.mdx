@@ -37,7 +37,13 @@ To understand how the various encryption modes affect your cache, refer to the s
 
 Cloudflare checks proxied `A`, `AAAA`, and `CNAME` hostnames using the `Cloudflare-SSLDetector` user agent. When comparing web pages, the crawler follows `robots.txt` rules that explicitly target this user agent. When evaluating a change from HTTP to HTTPS at the origin, Cloudflare compares content served over both protocols. For an upgrade from **Full** to **Full (strict)**, Cloudflare checks whether the origin works with certificate validation.
 
-Cloudflare chooses one mode for the zone. It uses the lowest recommendation among the hostnames it can assess. For example, if one hostname is ready for **Full (strict)** but another can only use **Full**, Cloudflare can select **Full**. To require HTTPS to the origin even for HTTP visits, Enterprise customers can manually select [Strict (SSL-Only Origin Pull)](/ssl/origin-configuration/ssl-modes/ssl-only-origin-pull/).
+Cloudflare also checks for HTTP `5xx` responses when it tests a stronger mode. For example, if an origin returns `5xx` with **Full (strict)**, that test fails.
+
+Cloudflare chooses one mode for the zone. It uses the lowest recommendation across eligible hostnames. If one hostname supports **Full (strict)** and another supports only **Full**, Cloudflare can select **Full**.
+
+Cloudflare skips some hostnames. An inconclusive result can stop the upgrade for the whole zone. For example, this can happen if Cloudflare cannot resolve a hostname in DNS.
+
+To require HTTPS to the origin even for HTTP visits, Enterprise customers can manually select [Strict (SSL-Only Origin Pull)](/ssl/origin-configuration/ssl-modes/ssl-only-origin-pull/).
 
 :::note
 Automatic SSL/TLS will not change your setting to a less secure encryption mode. For example, if your origin certificate expires, the encryption mode will not change from **Full (strict)** to **Full**. You must ensure the validity of your origin SSL/TLS configuration at all times.
@@ -50,7 +56,7 @@ Cloudflare checks for invalid certificates and compares TLS handshake and connec
 #### Additional details
 
 - **Schedule**. Cloudflare normally schedules scans about once a month. If the scheduled day does not occur in a month, the next scan can be more than a month away. The dashboard shows an estimated date for encryption mode checks. Automatic key exchange runs on a separate schedule.
-- **Eligibility**. Active [Page Rules](/rules/page-rules/) that set the SSL mode prevent a scan. Cloudflare can also skip zones with Cache Reserve. Cloudflare can exclude hostnames that it cannot assess.
+- **Eligibility**. Active [Page Rules](/rules/page-rules/) that set the SSL mode prevent a scan. Cloudflare can also skip zones with Cache Reserve.
 - **When scans stop**. Switching to **Custom SSL/TLS** stops automatic upgrades. Cloudflare can also stop scans when the zone is already at its maximum mode. This is **Full (strict)** on non-Enterprise plans and **Strict (SSL-Only Origin Pull)** on Enterprise plans.
 - **Notifications**. Cloudflare groups successful upgrades into weekly email digests. Cloudflare uses the zone owner’s email address when available. Otherwise, it looks for a user with permission to edit SSL settings.
 

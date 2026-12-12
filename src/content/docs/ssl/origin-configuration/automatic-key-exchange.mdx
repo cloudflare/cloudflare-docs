@@ -22,9 +22,9 @@ Your [SSL/TLS encryption mode](/ssl/origin-configuration/ssl-modes/) controls wh
 
 Cloudflare can scan eligible origins when your zone uses **Full**, **Full (strict)**, or **Strict (SSL-Only Origin Pull)**. Cloudflare skips paused zones and zones that use **Off** or **Flexible**. It can also skip a scan during an automatic encryption mode upgrade.
 
-Automatic key exchange is available on all plans. The preference applies to new TLS 1.3 connections for the zone. This includes outbound HTTPS `fetch()` requests from [Workers](/workers/). When Cloudflare reuses a connection, it does not start a new TLS handshake.
+Automatic key exchange is available on all plans. The zone's preference applies to new TLS 1.3 connections that Cloudflare makes directly to origins. This includes outbound HTTPS `fetch()` requests from [Workers](/workers/) in the zone. When Cloudflare reuses a connection, it does not start a new TLS handshake.
 
-[Cloudflare Tunnel](/cloudflare-one/networks/connectors/cloudflare-tunnel/) negotiates a separate connection between `cloudflared` and Cloudflare.
+The preference does not apply to [Cloudflare Tunnel](/cloudflare-one/networks/connectors/cloudflare-tunnel/). The connection between Cloudflare and `cloudflared` uses separate TLS settings.
 
 Cloudflare cannot scan every type of origin. Refer to [Origins that Cloudflare does not scan](#origins-that-cloudflare-does-not-scan).
 
@@ -86,7 +86,7 @@ Scan results may also not match your traffic when Cloudflare connects to your or
 - A Cloudflare for SaaS [SNI rewrite](/cloudflare-for-platforms/cloudflare-for-saas/start/advanced-settings/custom-origin/#sni-rewrites) sets the SNI to the `Host` header or another hostname.
 - Requests for Cloudflare for SaaS custom hostnames that go to your fallback origin use the custom hostname as the SNI.
 
-If Cloudflare cannot scan any of your zone's origins, it does not select a preference. A preference that Cloudflare selected earlier remains in use. If Cloudflare can scan only some origins, only those results contribute to the selection. The preference still applies to new TLS 1.3 connections for the zone, including connections to origins that Cloudflare did not scan.
+If Cloudflare cannot scan any origins, it keeps any saved preference. If it can scan only some origins, it uses only their results to select a preference. The preference also applies to new TLS 1.3 connections to direct origins that Cloudflare did not scan.
 
 ## Configuration options
 
@@ -115,27 +115,31 @@ The switch controls future scans.
 | On      | Cloudflare periodically scans eligible origins and tests changes to the zone's preferred key share. |
 | Off     | Cloudflare stops scanning and keeps any saved preference.                                           |
 
-If your policy allows classical key exchange, clear **Post-quantum hybrid**. Cloudflare can still use a hybrid group when both sides support it.
+If your policy allows classical key exchange, clear **Post-quantum hybrid**. The origin can still select a hybrid group if Cloudflare offers one that the origin supports.
 
 To [update automatic key exchange](/api/resources/ssl/subresources/auto_origin_tls_kex/methods/edit/), send `PATCH /zones/{zone_id}/settings/auto_origin_tls_kex` with `{"enabled": true}` or `{"enabled": false}`.
 
 ### Compliance requirements
 
-Compliance requirements limit which groups Cloudflare can use on new TLS connections to your origins. They also apply to outbound HTTPS `fetch()` requests from [Workers](/workers/) in the zone. These requirements apply even when automatic key exchange is off. They do not require post-quantum certificates or change the cipher suites that visitors use.
+Use these settings to choose which key exchange groups Cloudflare offers on direct TLS connections to your origins. They also apply to outbound HTTPS `fetch()` requests from [Workers](/workers/) in the zone. Turning off automatic key exchange does not clear these settings.
 
-| Selection                                       | API value         | Requirements for your destination                                                                                                                                  |
-| ----------------------------------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| No selection                                    | `[]`              | No additional restriction. The groups Cloudflare offers depend on the zone's settings and preferred key share.                                                     |
-| Post-quantum hybrid                             | `["pqh"]`         | TLS 1.3 and a supported hybrid key agreement, such as `X25519MLKEM768`.                                                                                            |
-| Federal Information Processing Standards (FIPS) | `["fips"]`        | An allowed group, such as `P-256`, `P-384`, `P-521`, or `X25519MLKEM768`. Before TLS 1.3, the destination must support ECDHE. Static RSA key exchange is excluded. |
-| Post-quantum hybrid and FIPS                    | `["pqh", "fips"]` | TLS 1.3 and a hybrid group allowed by both requirements, such as `X25519MLKEM768`.                                                                                 |
+The table lists what a destination needs to support to meet each requirement. These settings do not require post-quantum certificates or change the cipher suites that visitors use.
 
-The FIPS setting only restricts key exchange. It does not set a minimum TLS version or restrict certificate signatures. You can still use an RSA certificate with ECDHE. The [Minimum TLS Version](/ssl/edge-certificates/additional-options/minimum-tls/) setting controls visitor connections. To require a minimum version for origin connections, set it on your origin server.
+| Selection                                       | API value         | Requirements for your destination                                                                                                                                                      |
+| ----------------------------------------------- | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| No selection                                    | `[]`              | No additional restriction. The groups Cloudflare offers depend on the zone's settings and preferred key share.                                                                         |
+| Post-quantum hybrid                             | `["pqh"]`         | TLS 1.3 and a supported hybrid key agreement, such as `X25519MLKEM768`.                                                                                                                |
+| Federal Information Processing Standards (FIPS) | `["fips"]`        | An allowed group, such as `P-256`, `P-384`, `P-521`, or `X25519MLKEM768`. Before TLS 1.3, the server needs ECDHE key exchange. Static RSA key exchange does not meet this requirement. |
+| Post-quantum hybrid and FIPS                    | `["pqh", "fips"]` | TLS 1.3 and a hybrid group allowed by both requirements, such as `X25519MLKEM768`.                                                                                                     |
+
+FIPS applies to key exchange. It sets no minimum TLS version and does not restrict certificate signatures. An RSA certificate can still work with ECDHE-RSA. The [Minimum TLS Version](/ssl/edge-certificates/additional-options/minimum-tls/) setting controls visitor connections.
+
+To enforce a requirement on every connection, configure your origin to accept only the allowed TLS versions, groups, and cipher suites. For example, for hybrid key exchange, allow only TLS 1.3 and supported hybrid groups.
 
 When you change requirements, Cloudflare stops using a saved preference that is no longer allowed. A later scan can select a new preference if automatic key exchange is on.
 
 :::caution
-Before you select a requirement, make sure that every destination supports it. Include origins that Cloudflare cannot scan and third-party APIs that Workers call. If a destination cannot meet the requirement, the handshake can fail and Cloudflare can return [error 525](/support/troubleshooting/http-status-codes/cloudflare-5xx-errors/error-525/). For example, a server that supports only TLS 1.2 cannot meet **Post-quantum hybrid**.
+Before you select a requirement, make sure that every destination supports it. Include origins that Cloudflare cannot scan and third-party APIs that Workers call. If Cloudflare and the destination have no group in common, the TLS 1.3 handshake fails. For example, a TLS 1.3 server that supports only classical groups can cause [error 525](/support/troubleshooting/http-status-codes/cloudflare-5xx-errors/error-525/) with **Post-quantum hybrid**.
 :::
 
 To [replace the compliance requirements](/api/resources/origin_tls_compliance_modes/methods/update/), send `PUT /zones/{zone_id}/settings/origin_tls_compliance_modes` with the complete list, for example `{"value": ["pqh", "fips"]}`. Send `{"value": []}` to clear both requirements.
