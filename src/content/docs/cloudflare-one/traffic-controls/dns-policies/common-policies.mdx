@@ -178,9 +178,9 @@ You can implement policies to block websites hosted in countries categorized as 
 
 <Tabs syncKey="dashPlusAPI"> <TabItem label="Dashboard">
 
-| Selector                        | Operator | Value                                                                                                                                                          | Action |
-| ------------------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
-| Resolved Country IP Geolocation | in       | _Afghanistan_, _Belarus_, _Congo (Kinshasa)_, _Cuba_, _Iran_, _Iraq_, _Korea, North_, _Myanmar_, _Russian Federation_, _Sudan_, _Syria_, _Ukraine_, _Zimbabwe_ | Block  |
+| Selector                        | Operator | Value                                                                                                                                                 | Action |
+| ------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
+| Resolved Country IP Geolocation | in       | _Afghanistan_, _Belarus_, _Congo (Kinshasa)_, _Cuba_, _Iran_, _Iraq_, _Korea, North_, _Myanmar_, _Russian Federation_, _Sudan_, _Ukraine_, _Zimbabwe_ | Block  |
 
 </TabItem>
 
@@ -193,7 +193,7 @@ cf zero-trust gateway rules create \
   --enabled true \
   --action block \
   --filters dns \
-  --traffic 'any(dns.dst.geo.country[*] in {"AF" "BY" "CD" "CU" "IR" "IQ" "KP" "MM" "RU" "SD" "SY" "UA" "ZW"})'
+  --traffic 'any(dns.dst.geo.country[*] in {"AF" "BY" "CD" "CU" "IR" "IQ" "KP" "MM" "RU" "SD" "UA" "ZW"})'
 ```
 
 </TabItem>
@@ -210,7 +210,7 @@ cf zero-trust gateway rules create \
 		action: "block",
 		filters: ["dns"],
 		traffic:
-			'any(dns.dst.geo.country[*] in {"AF" "BY" "CD" "CU" "IR" "IQ" "KP" "MM" "RU" "SD" "SY" "UA" "ZW"})',
+			'any(dns.dst.geo.country[*] in {"AF" "BY" "CD" "CU" "IR" "IQ" "KP" "MM" "RU" "SD" "UA" "ZW"})',
 		identity: "",
 	}}
 />
