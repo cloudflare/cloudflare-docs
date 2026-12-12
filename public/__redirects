@@ -2611,6 +2611,7 @@
 /workers/configuration/previews/ /workers/versions-and-deployments/version-urls/ 301
 /workers/versions-and-deployments/preview-urls/ /workers/versions-and-deployments/version-urls/ 301
 /workers/configuration/versions-and-deployments/ /workers/versions-and-deployments/ 301
+/workers/configuration/compatibility-flags/new-module-registry/ /workers/configuration/compatibility-flags/#new-module-registry 301
 /workers/configuration/versions-and-deployments/gradual-deployments/ /workers/versions-and-deployments/gradual-deployments/ 301
 /workers/configuration/versions-and-deployments/version-overrides/ /workers/versions-and-deployments/version-overrides/ 301
 /workers/configuration/versions-and-deployments/rollbacks/ /workers/versions-and-deployments/rollbacks/ 301
