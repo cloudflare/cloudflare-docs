@@ -35,6 +35,7 @@ You need at least `Editor` access to the Worker that implements the Durable Obje
 
 - Queries executed by Data Studio send requests to your remote, deployed objects and incur [usage billing](/durable-objects/platform/pricing/) for requests, duration, rows read, and rows written. You should use Data Studio as you would handle your production, running objects.
 - In the **Query** tab when running all statements, each SQL statement is sent as a separate Durable Object request.
+- To inspect a SQLite-backed Durable Object's database locally without waking the object or sending live requests to it, refer to [Export SQLite database](/durable-objects/observability/export-database/).
 
 ## Audit logging
 
