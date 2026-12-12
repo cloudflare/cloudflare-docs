@@ -1,5 +1,49 @@
 ---
+params:
+  - replicasURL
+  - loglevelURL
 ---
+
+import { Details, Render, TabItem } from "~/components";
+
+{/* Emits TabItems only. Wrap the Render in <Tabs syncKey="dashPlusAPI"> on the including page. */}
+
+<TabItem label="Cloudflare CLI">
+
+The [Cloudflare CLI (`cf`)](/cf/) runs `cloudflared tail` for you with your `cf` sign-in, so you do not need to authenticate `cloudflared`.
+
+1. [Install `cf` and sign in](/cf/get-started/).
+
+2. Stream logs for a specific tunnel:
+
+   ```sh
+   cf tunnels tail <TUNNEL_ID>
+   ```
+
+3. If you are running multiple <a href={props.replicasURL}>replicas</a>, you can specify which replica to stream logs from:
+
+   ```sh
+   cf tunnels tail <TUNNEL_ID> --connector-id <CONNECTOR_ID>
+   ```
+
+   To find the replica's connector ID, run `cf tunnels connections list --tunnel-id <TUNNEL_ID>`.
+
+4. To filter the logs, use the following flags:
+
+   | Flag       | Values                                                   |
+   | ---------- | -------------------------------------------------------- |
+   | `--event`  | `cloudflared`, `http`, `tcp`, or `udp`. Can be repeated. |
+   | `--level`  | `debug`, `info`, `warn`, or `error`.                     |
+   | `--sample` | A fraction greater than `0.0` and no greater than `1.0`. |
+
+   For example, to stream only HTTP errors:
+
+   ```sh
+   cf tunnels tail <TUNNEL_ID> --event http --level error
+   ```
+
+</TabItem>
+<TabItem label="cloudflared">
 
 The `cloudflared` daemon can stream logs from any tunnel in your account to the local command line. `cloudflared` must be installed on both your local machine and the origin server.
 
@@ -20,3 +64,23 @@ The `cloudflared` daemon can stream logs from any tunnel in your account to the 
    ```sh
    cloudflared tail --output=json <UUID> | jq .
    ```
+
+3. If you are running multiple <a href={props.replicasURL}>replicas</a>, you can specify which replica to stream logs from:
+
+   ```sh
+   cloudflared tail --connector-id <CONNECTOR_ID> <UUID>
+   ```
+
+   To find the replica's connector ID, go to **Networking** > **Tunnels** and select your tunnel. All active replicas appear in the **Connectors** list on the tunnel overview page.
+
+<Details header="Log filtering options">
+	<Render
+		file="tunnel/logs/filter-logs"
+		product="cloudflare-one"
+		params={{
+			loglevelURL: props.loglevelURL,
+		}}
+	/>
+</Details>
+
+</TabItem>
