@@ -64,6 +64,7 @@ To configure these settings with the [Cloudflare CLI (`cf`)](/cf/), pass `--rule
 | [File uploads](#file-uploads) | `--rule-settings-biso-admin-controls-upload` | `enabled`, `disabled` |
 | [Keyboard](#keyboard) | `--rule-settings-biso-admin-controls-keyboard` | `enabled`, `enable_read_only_actions` (_Allow read-only actions_), `disabled` |
 | [Printing](#printing) | `--rule-settings-biso-admin-controls-printing` | `enabled`, `disabled` |
+| [Watermarks](#watermarks) | `--rule-settings-biso-admin-controls-wm-id` | Watermark ID (UUID). If omitted, no watermark is applied. |
 
 ### Copy (from remote to client)
 
@@ -150,6 +151,20 @@ The keyboard setting and clipboard settings compose independently. The following
 
 - _Allow_: (Default) Users can print isolated web pages to their local machine.
 - _Do not allow_: Prohibits users from printing isolated web pages to their local machine.
+
+:::note
+If a policy applies a [watermark](#watermarks) and allows printing, users can print the page, but the printed copy does not include the watermark.
+:::
+
+### Watermarks <Badge text="Beta" variant="note" />
+
+Use the **Watermarks** setting to overlay a visible [watermark](/cloudflare-one/reusable-components/watermarks/) on isolated pages. Watermarks deter screenshots of sensitive content and help trace them to a specific user. The watermark tiles across the full viewport and stays fixed on the browser window.
+
+No watermark is applied unless you select one for a policy. You create and manage watermark configurations in [**Reusable components** > **Watermarks**](/cloudflare-one/reusable-components/watermarks/).
+
+If a policy references a watermark that cannot be loaded, the page is blocked instead of served without a watermark.
+
+Watermarks apply to what users see on screen. Printed pages, downloaded files, and copied text do not include the watermark.
 
 ## Custom block dialog <Badge text="Beta" variant="note" />
 

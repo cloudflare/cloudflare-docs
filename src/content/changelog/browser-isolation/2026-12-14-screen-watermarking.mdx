@@ -1,0 +1,20 @@
+---
+title: Use screen watermarking with Browser Isolation to protect sensitive data (beta)
+description: Visible watermarks in Browser Isolation deter screenshots of sensitive content and help trace leaks to a specific user.
+products:
+  - browser-isolation
+  - cloudflare-one
+date: 2026-12-14
+---
+
+Browser Isolation now supports visible [watermarks](/cloudflare-one/reusable-components/watermarks/) in beta. When a page matches an HTTP isolation policy with a watermark, Browser Isolation overlays identifying information on the page. The watermark tiles across the full viewport and stays fixed on the browser window, so even a cropped screenshot is traceable.
+
+![Watermark configuration in the Cloudflare dashboard with a preview of the watermark tiled across an isolated page](~/assets/images/changelog/browser-isolation/screen-watermarking.png)
+
+Watermark text supports template variables such as `{{user.email}}`, `{{timestamp}}`, and `{{rule.id}}`. You can also add a company logo and adjust opacity and rotation. If a watermark cannot be loaded, the page is blocked instead of served without a watermark.
+
+Watermarks apply to what users see on screen. If a policy allows printing, users can still print the page, but the printed copy does not include the watermark.
+
+To get started, go to **Zero Trust** > **Reusable components** > **Watermarks** and create a watermark. Then select it under **Isolation settings** > **Watermarks** in an HTTP policy with the _Isolate_ action.
+
+For more information, refer to [Watermarks](/cloudflare-one/reusable-components/watermarks/).
