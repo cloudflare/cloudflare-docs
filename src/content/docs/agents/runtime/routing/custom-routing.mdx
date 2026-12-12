@@ -104,6 +104,8 @@ export function Profile() {
 }
 ```
 
+Write `basePath` without a leading slash. From `agents` 0.35.1, the client drops it, and `basePath: "/"` connects to the site root. Clients from 0.35.0 and earlier send `basePath: "/me"` to `//me`, which this Worker does not serve. For more information, refer to [Empty path segments](/agents/runtime/routing/#empty-path-segments).
+
 The [`WebSockets` capability](/agents/runtime/capabilities/websockets/) sends an identity frame when a client connects, so `agent.name` and `onIdentity` report the name the server chose. If the identity changes when the client reconnects, for example after the user signs in as someone else, `onIdentityChange` runs.
 
 The identity frame includes the object's name. If the name is private, such as an internal user ID, do not send it. Set `protocol: false` on `WebSockets`, and send your own frames from `onConnect`. For more information, refer to [Control the protocol per connection](/agents/runtime/capabilities/websockets/#control-the-protocol-per-connection).

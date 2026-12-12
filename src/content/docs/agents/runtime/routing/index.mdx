@@ -71,7 +71,7 @@ Bind the class as a SQLite-backed Durable Object:
 
 `routeAgentRequest()` handles both HTTP requests and WebSocket upgrades. It returns:
 
-- `null` when the path does not start with the prefix, so your Worker can handle other routes.
+- `null` when the path does not start with the prefix, so your Worker can handle other routes. From `agents` 0.35.1, it also returns `null` when the path has an empty segment before the name. For more information, refer to [Empty path segments](#empty-path-segments).
 - A `400` response when the path matches the prefix but no Durable Object binding matches.
 - The object's response otherwise.
 
@@ -90,6 +90,25 @@ https://example.com/agents/my-agent/alice/settings
 - **The sub-path** is anything after the name. The object receives the full URL, so `onRequest()` can route on `/settings`.
 
 To change the `agents` segment, pass the [`prefix` option](/agents/runtime/routing/options/#prefix).
+
+## Empty path segments
+
+From `agents` 0.35.1, `routeAgentRequest()` does not route a path with an empty segment before the name, such as `//agents/my-agent/alice` or `/agents//my-agent/alice`. It returns `null` for them. Earlier releases dropped the empty segments and routed both paths to `alice`. Empty segments after the name, as in `/agents/my-agent/alice//settings`, still reach the object.
+
+The 0.35.1 clients drop the slashes that would add an empty segment:
+
+- `useAgent`, `AgentClient`, and `agentFetch()` drop leading slashes from `basePath`, and leading and trailing slashes from `prefix`.
+- `basePath: "/"` connects to the site root, `/`. Earlier releases connected to `//`. `useAgentChat()` then loads history from `/get-messages`.
+- `addMcpServer()` drops leading and trailing slashes from `agentsPrefix`.
+
+`routeAgentRequest()` does not drop slashes from its own `prefix` option. Write it without a slash at either end.
+
+### Upgrade to agents 0.35.1
+
+You only need to make changes if a client sets `basePath` or `prefix` with a stray slash, or if you added an MCP server with such an `agentsPrefix`:
+
+1. **Update the client with the server, or remove the slash.** Clients from 0.35.0 and earlier, and PartySocket used directly, send a stray slash as an empty segment. A 0.35.1 server does not route a `basePath` that starts with `/` and points at an agent, such as `/agents/my-agent/alice`. It also does not route a `prefix` that starts or ends with `/`. Removing the slash also works with older clients.
+2. **Add affected MCP servers again.** An MCP server added before 0.35.1 with an `agentsPrefix` that starts or ends with `/`, and no `callbackPath`, keeps its old callback URL. That URL no longer routes. Once the server next needs authorizing, remove it with `removeMcpServer()` and add it again. For more information, refer to [OAuth callback](/agents/model-context-protocol/apis/client-api/#oauth-callback).
 
 ## Several agent classes
 

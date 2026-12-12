@@ -80,7 +80,7 @@ A header you add in the hook is only trustworthy if clients cannot reach the obj
 
 Check the `className` and `name` the hooks receive instead of parsing `request.url` yourself. They are what the router resolved, so the check and the routing always agree on which object a request reaches.
 
-A check in front of `routeAgentRequest()` that reads the pathname itself, for example with `url.pathname.startsWith("/agents/")` and `url.pathname.split("/")[3]`, must parse every URL the same way the router does. The two can disagree. In `agents` 0.35.0 and earlier, the router ignores empty path segments, so it routes `//agents/user-agent/alice` to the object `alice`. That path does not start with `/agents/`, so the pathname check does not run for it.
+A check in front of `routeAgentRequest()` that reads the pathname itself, for example with `url.pathname.startsWith("/agents/")` and `url.pathname.split("/")[3]`, must parse every URL the same way the router does. The two can disagree. In `agents` 0.35.0 and earlier, the router ignores empty path segments, so it routes `//agents/user-agent/alice` to the object `alice`. That path does not start with `/agents/`, so the pathname check does not run for it. From 0.35.1, the router [does not route that path](/agents/runtime/routing/#empty-path-segments), but the hooks are still the check that always agrees with the router.
 
 If your Worker checks the URL before calling `routeAgentRequest()`, move that check into `onBeforeConnect` and `onBeforeRequest`.
 
