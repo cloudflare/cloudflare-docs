@@ -20,7 +20,7 @@ When a Worker running in production has an error that prevents it from returning
 | Error code | Meaning                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `1101`     | Worker threw a JavaScript exception.                                                                                                                                                                                                                                                                                                                                                                                                        |
-| `1102`     | Worker exceeded its [CPU time limit](/workers/platform/limits/#cpu-time) or [memory limit](/workers/platform/limits/#memory).                                                                                                                                                                                                                                                                                                               |
+| `1102`     | Worker exceeded its [CPU time limit](/workers/platform/limits/#exceeded-cpu) or [memory limit](/workers/platform/limits/#exceeded-memory). Refer to [Error 1102: Worker exceeded resource limits](#error-1102-worker-exceeded-resource-limits).                                                                                                                                                                                             |
 | `1103`     | Worker execution is blocked. Check whether a [Workers spending limit](/workers/platform/spend-management/#what-stops-at-the-limit) was reached. If no spending limit explains the block, contact [Cloudflare Support](/support/contacting-cloudflare-support/).                                                                                                                                                                             |
 | `1105`     | Cloudflare could not get a usable response from the Workers runtime. Refer to [Error 1105: Temporarily unavailable](#error-1105-temporarily-unavailable).                                                                                                                                                                                                                                                                                   |
 | `1019`     | Worker hit [loop limit](#loop-limit).                                                                                                                                                                                                                                                                                                                                                                                                       |
@@ -32,6 +32,16 @@ When a Worker running in production has an error that prevents it from returning
 | `10162`    | Module has an unsupported Content-Type.                                                                                                                                                                                                                                                                                                                                                                                                     |
 
 Other `11xx` errors generally indicate a problem with the Workers runtime itself. Refer to the [status page](https://www.cloudflarestatus.com) if you are experiencing an error.
+
+### Error 1102: Worker exceeded resource limits
+
+Cloudflare returns error `1102` when a Worker exceeds its [CPU time limit](/workers/platform/limits/#cpu-time) (`exceededCpu`) or [memory limit](/workers/platform/limits/#memory) (`exceededMemory`).
+
+If the invocation outcome is `exceededCpu` after upgrading from Workers Free to Workers Paid, check whether you uploaded the serving [Worker version](/workers/versions-and-deployments/#versions) before the upgrade. Cloudflare sets the default CPU time limit at upload time, so an existing version does not automatically receive the [Workers Paid CPU time limit for its invocation type](/workers/platform/limits/#cpu-time).
+
+If you uploaded the version before the upgrade, deploy a new version (for example, run [`npx wrangler deploy`](/workers/wrangler/commands/workers/#deploy)) and retest. You do not need to change your code or configuration. If `exceededCpu` persists, refer to [Error: exceeded CPU time limit](/workers/platform/limits/#exceeded-cpu).
+
+If the invocation outcome is `exceededMemory`, redeploying does not change the memory limit. Refer to [Error: exceeded memory limit](/workers/platform/limits/#exceeded-memory).
 
 ### Error 1105: Temporarily unavailable
 
@@ -269,11 +279,12 @@ To inherit a binding from a specific version, use the [Versions](/api/resources/
 
 The following runtime messages and outcomes can help you investigate a Worker failure. They are distinct from the [codes on Cloudflare error pages](#error-pages-generated-by-workers).
 
-| Error message                                            | Meaning                                                                                                          |
-| -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `Network connection lost`                                | Connection failure. Catch a `fetch` or binding invocation and retry it.                                          |
-| `Memory limit`<br/>`would be exceeded`<br/> `before EOF` | Trying to read a stream or buffer that would take you over the [memory limit](/workers/platform/limits/#memory). |
-| `daemonDown`                                             | The runtime could not serve the request. Refer to [error 1105](#error-1105-temporarily-unavailable).             |
+| Error message                                            | Meaning                                                                                                                                           |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Network connection lost`                                | Connection failure. Catch a `fetch` or binding invocation and retry it.                                                                           |
+| `Memory limit`<br/>`would be exceeded`<br/> `before EOF` | Trying to read a stream or buffer that would take you over the [memory limit](/workers/platform/limits/#memory).                                  |
+| `daemonDown`                                             | The runtime could not serve the request. Refer to [error 1105](#error-1105-temporarily-unavailable).                                              |
+| `exceededCpu`                                            | Worker exceeded its [CPU time limit](/workers/platform/limits/#exceeded-cpu). Refer to [error 1102](#error-1102-worker-exceeded-resource-limits). |
 
 ## Identify errors: Workers Metrics
 
@@ -289,12 +300,12 @@ To review whether your application is experiencing any downtime or returning any
 
 The **Errors by invocation status** chart shows the number of errors broken down into the following categories:
 
-| Error                      | Meaning                                                         |
-| -------------------------- | --------------------------------------------------------------- |
-| `Uncaught Exception`       | Your Worker code threw a JavaScript exception during execution. |
-| `Exceeded CPU Time Limits` | Worker exceeded CPU time limit or other resource constraints.   |
-| `Exceeded Memory`          | Worker exceeded the memory limit during execution.              |
-| `Internal`                 | An internal error occurred in the Workers runtime.              |
+| Error                      | Meaning                                                                                                                                                                                          |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `Uncaught Exception`       | Your Worker code threw a JavaScript exception during execution.                                                                                                                                  |
+| `Exceeded CPU Time Limits` | Worker exceeded its [CPU time limit](/workers/platform/limits/#exceeded-cpu) (`exceededCpu`) or other resource constraints. Refer to [error 1102](#error-1102-worker-exceeded-resource-limits). |
+| `Exceeded Memory`          | Worker exceeded the memory limit during execution.                                                                                                                                               |
+| `Internal`                 | An internal error occurred in the Workers runtime.                                                                                                                                               |
 
 The **Client disconnected by type** chart shows the number of client disconnect errors broken down into the following categories:
 
