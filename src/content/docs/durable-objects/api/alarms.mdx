@@ -166,6 +166,7 @@ export class AlarmExample extends DurableObject {
 		if (currentAlarm == null) {
 			this.storage.setAlarm(Date.now() + 10 * SECONDS);
 		}
+		return new Response("Alarm is set");
 	}
 	async alarm() {
 		// The alarm handler will be invoked whenever an alarm fires.
@@ -182,7 +183,7 @@ export class AlarmExample extends DurableObject {
 ```python
 import time
 
-from workers import DurableObject, WorkerEntrypoint
+from workers import DurableObject, Response, WorkerEntrypoint
 
 class Default(WorkerEntrypoint):
     async def fetch(self, request):
@@ -200,6 +201,7 @@ class AlarmExample(DurableObject):
         current_alarm = await self.storage.getAlarm()
         if current_alarm is None:
             self.storage.setAlarm(int(time.time() * 1000) + 10 * SECONDS)
+        return Response("Alarm is set")
 
     async def alarm(self):
         # The alarm handler will be invoked whenever an alarm fires.
@@ -223,7 +225,7 @@ class MyDurableObject extends DurableObject {
 	async alarm(alarmInfo) {
 		if (alarmInfo?.retryCount != 0) {
 			console.log(
-				"This alarm event has been attempted ${alarmInfo?.retryCount} times before.",
+				`This alarm event has been attempted ${alarmInfo?.retryCount} times before.`,
 			);
 		}
 	}
