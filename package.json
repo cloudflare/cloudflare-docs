@@ -31,6 +31,7 @@
 		"start": "astro dev",
 		"sync": "astro sync",
 		"test": "vitest",
+		"test:error-observability": "vitest run src/components/http-error-observability.astro.test.ts src/components/CopyPromptButton.astro.test.ts src/components/cf/DashButton.astro.test.ts src/scripts/copy-prompt.node.test.ts",
 		"test:prebuild": "vitest --project Node --project Astro",
 		"test:postbuild": "vitest --project Workers",
 		"flue:dev": "NODE_OPTIONS=--max-old-space-size=8192 pnpm --dir .flue exec vite dev",

@@ -7,9 +7,21 @@ products:
   - support
 ---
 
+import { Render } from "~/components";
+
 ## Error 520: web server returns an unknown error
 
 This error occurs when the origin server returns an empty, unknown, or unexpected response to Cloudflare.
+
+<Render
+	file="http-error-observability"
+	product="support"
+	params={{
+		errorCode: "520",
+		agentDiagnosis:
+			"Prioritize diagnosing the origin failure: correlate failing requests with origin server logs to check for crashes, malformed responses, oversized headers, or HTTP/2 errors. If you cannot access the origin, ask me for the relevant logs from my hosting provider.",
+	}}
+/>
 
 ### Common causes
 
@@ -33,14 +45,12 @@ This error is often triggered by:
 
 :::note
 
-As a temporary workaround, you can set the affected DNS record to [DNS-only](/dns/proxy-status/) in the Cloudflare **DNS** app or [temporarily pause Cloudflare](/fundamentals/manage-domains/pause-cloudflare/).
+As a temporary workaround, you can set the affected DNS record to [DNS-only](/dns/proxy-status/) in the Cloudflare **DNS** app or [temporarily pause Cloudflare](/fundamentals/manage-domains/pause-cloudflare/). This bypasses Cloudflare proxy protections. If the origin uses only an Origin CA certificate, visitors may see [untrusted certificate errors](/ssl/origin-configuration/origin-ca/troubleshooting/#neterr_cert_authority_invalid).
 
 :::
 
 - Contact your hosting provider or site administrator and share the necessary [error details](/support/troubleshooting/http-status-codes/cloudflare-5xx-errors/#required-error-details-for-hosting-provider) to assist with troubleshooting. Request a review of your origin web server error logs for crashes and check for [common causes](/support/troubleshooting/http-status-codes/cloudflare-5xx-errors/error-520/#common-causes) mentioned in the previous section.
-
 - If HTTP/2 is enabled at your origin server, ensure it is correctly set up. Cloudflare connects to servers who announce support of HTTP/2 connections via [ALPN](https://blog.cloudflare.com/introducing-http2). If the origin web server accepts the HTTP/2 connection but then does not respect or support the protocol, an HTTP `520` error will be returned. You can disable the [HTTP/2 to Origin](/speed/optimization/protocol/http2-to-origin/#disable-http2-to-origin) in **Speed** > **Settings** > **Protocol Optimization** on the Cloudflare dashboard.
-
 - If `520` errors continue after contacting your hosting provider or site administrator, provide the following information to [Cloudflare Support](/support/contacting-cloudflare-support/):
   - Full URL(s) of the resource requested when the error occurred.
   - Cloudflare [**cf-ray**](/fundamentals/reference/cloudflare-ray-id/) from the `520` error message.
@@ -51,21 +61,17 @@ As a temporary workaround, you can set the affected DNS record to [DNS-only](/dn
 
 ## Diagnosing origin connectivity using OriginResponseStatus in logs
 
-When reviewing Cloudflare Logs (via [Logpush](/logs/logpush/) `http_requests` dataset), the `OriginResponseStatus` field shows the HTTP status code returned by your origin.
+When reviewing the Logpush `http_requests` dataset, [`OriginResponseStatus`](/logs/logpush/logpush-job/datasets/zone/http_requests/#originresponsestatus) records the origin response status. A value of `0` means no origin HTTP response status was recorded. It does not establish why.
 
-An `OriginResponseStatus` value of **`0`** has two distinct meanings depending on context:
+Check the request context before interpreting that value:
 
-- **No origin contact (cache hit or revalidated response):** The request was served from cache and Cloudflare did not contact the origin. Filter these out when calculating origin error rates — they do not indicate an origin problem.
-- **Failed origin connection:** Cloudflare attempted to contact the origin but received no HTTP response. The origin either dropped the TCP connection before sending response headers, timed out before sending headers, or sent a malformed response that Cloudflare could not parse. Cloudflare generates the error page itself (typically a 520 or 500).
-
-To distinguish between the two, check the `CacheStatus` field in the same log record:
-
-- `CacheStatus` is `hit` or `revalidated` → no origin contact; `OriginResponseStatus = 0` is expected
-- `CacheStatus` is `miss` or `expired` → Cloudflare contacted the origin; `OriginResponseStatus = 0` indicates a failed connection
+- **Cache:** Review [`CacheCacheStatus`](/logs/logpush/logpush-job/datasets/zone/http_requests/#cachecachestatus). A cache hit can be served without contacting the origin. A [revalidated response](/cache/concepts/cache-responses/#revalidated) involves a conditional request to confirm that the cached resource is unchanged. It does not mean there was no origin contact.
+- **Workers:** The initial request to a Worker can have `OriginResponseStatus = 0` even when a separate Worker subrequest reaches the origin. Refer to [Worker subrequests](/logs/faq/worker-subrequests/).
+- **Origin failures:** If Cloudflare attempted an origin request but received no valid HTTP response, correlate the edge status, timestamp, and Ray ID with origin logs. Connection failures, timeouts, and malformed responses require different checks.
 
 :::caution
 
-Do not conclude your origin returned a 5xx error solely because `OriginResponseStatus = 0`. Always check `CacheStatus` first to determine whether Cloudflare contacted the origin at all.
+Do not conclude that the origin returned a 5xx error or that a connection failed solely from `OriginResponseStatus = 0`. A cache status of `miss` or `expired` alone does not identify the failure's cause.
 
 :::
 

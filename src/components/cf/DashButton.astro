@@ -17,9 +17,11 @@ interface Props {
 	url: string;
 	zeroTrust?: boolean;
 	buttonName?: string;
+	/** Render a validated dashboard link within a paragraph. */
+	inline?: boolean;
 }
 
-const { url, zeroTrust = false, buttonName } = Astro.props;
+const { url, zeroTrust = false, buttonName, inline = false } = Astro.props;
 
 const routes = zeroTrust
 	? ZeroTrustRoutes
@@ -39,6 +41,12 @@ const baseUrl = zeroTrust
 const { href } = new URL(route.deeplink, baseUrl);
 ---
 
-<LinkButton {href} target="_blank">
-	Go to <strong>{name}</strong>&nbsp;&#8599;
-</LinkButton>
+{inline ? (
+	<a {href} target="_blank" rel="noopener noreferrer">
+		<slot>Go to {name} &#8599;</slot>
+	</a>
+) : (
+	<LinkButton {href} target="_blank">
+		Go to <strong>{name}</strong>&nbsp;&#8599;
+	</LinkButton>
+)}
