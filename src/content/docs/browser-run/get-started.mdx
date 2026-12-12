@@ -23,7 +23,7 @@ Quick Actions can be used via the REST API or directly from a Cloudflare Worker 
 ### Prerequisites
 
 - Sign up for a [Cloudflare account](https://dash.cloudflare.com/sign-up/workers-and-pages).
-- Create a [Cloudflare API Token](/fundamentals/api/get-started/create-token/) with `Browser Rendering - Edit` permissions.
+- Create a [Cloudflare API Token](/fundamentals/api/get-started/create-token/) with `Browser Run - Edit` permissions.
 
 ### Example: Take a screenshot
 
@@ -59,14 +59,14 @@ Browser Sessions give you full control over a headless browser. You can connect 
 ### Prerequisites
 
 - Sign up for a [Cloudflare account](https://dash.cloudflare.com/sign-up/workers-and-pages).
-- Create a [Cloudflare API Token](/fundamentals/api/get-started/create-token/) with `Browser Rendering - Edit` permissions.
+- Create a [Cloudflare API Token](/fundamentals/api/get-started/create-token/) with `Browser Run - Edit` permissions.
 
 ### Create a browser session
 
 A single API call gives you a live browser session you can see and interact with:
 
 <CURL
-	url="https://api.cloudflare.com/client/v4/accounts/$ACCOUNT_ID/browser-rendering/devtools/browser"
+	url="https://api.cloudflare.com/client/v4/accounts/$ACCOUNT_ID/browser-run/devtools/browser"
 	method="POST"
 	headers={{
 		Authorization: "Bearer $CLOUDFLARE_API_TOKEN",
