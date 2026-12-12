@@ -8,9 +8,11 @@ products:
   - workers
 ---
 
+import { CliVariant, CliVariants } from "~/components";
+
 **Previews** give each branch an isolated, production-like environment under the same Worker. Each Preview is [configured with its own variables, secrets, and bindings](/workers/previews/configuration/), served on its own [URL](/workers/previews/custom-domains/), and has its own [observability](/workers/previews/test-and-debug/).
 
-Worker Previews requires `Wrangler 4.135.0` or later. Update the project dependency because project commands do not use a newer global installation.
+Worker Previews works with the [Cloudflare CLI (`cf`)](/cf/projects/#deploy-a-preview) or `Wrangler 4.135.0` and later. If using Wrangler, update the project dependency because project commands do not use a newer global installation.
 
 ![Worker dashboard showing the Preview dropdown and an overview of bindings, metrics, and deployments](~/assets/images/workers/previews/previews-dash-overview.png)
 
@@ -18,12 +20,28 @@ Used [Version URLs](/workers/versions-and-deployments/version-urls/) or [Wrangle
 
 ## How it works
 
+<CliVariants>
+<CliVariant cli="wrangler">
+
 Running `npx wrangler preview` creates or updates a Preview for your current branch under the same Worker. As you use `npx wrangler deploy` for production, use `npx wrangler preview` to test a branch before merging.
 
 | Branch          | Command                | What happens                                        |
 | --------------- | ---------------------- | --------------------------------------------------- |
 | `main`          | `npx wrangler deploy`  | Deploys to production with production settings.     |
 | `feature/login` | `npx wrangler preview` | Creates or updates a Preview with its own settings. |
+
+</CliVariant>
+<CliVariant cli="cf">
+
+Running `cf previews deploy` creates or updates a Preview for your current branch under the same Worker. As you use `cf deploy` for production, use `cf previews deploy` to test a branch before merging.
+
+| Branch          | Command              | What happens                                        |
+| --------------- | -------------------- | --------------------------------------------------- |
+| `main`          | `cf deploy`          | Deploys to production with production settings.     |
+| `feature/login` | `cf previews deploy` | Creates or updates a Preview with its own settings. |
+
+</CliVariant>
+</CliVariants>
 
 ### URLs
 
@@ -41,11 +59,11 @@ To prevent search engines from indexing your Preview, use its `workers.dev` URL,
 
 ### Settings and isolation
 
-Previews do not inherit production settings. Define them in the `previews` block of your Wrangler configuration file. When you run `npx wrangler preview` on a branch, Wrangler creates or updates its Preview using that branch's `previews` block. For more information, refer to [Configuration](/workers/previews/configuration/).
+Previews do not inherit production settings. Define Preview-specific settings using `isPreview` in [`cloudflare.config.ts`](/cf/projects/cloudflare-config/) or the `previews` block of your Wrangler configuration file. When you deploy a Preview on a branch, Cloudflare creates or updates that Preview using the current branch's configuration. For more information, refer to [Configuration](/workers/previews/configuration/).
 
-Since secrets cannot be stored in the configuration file or version control, use commands to apply [secrets](/workers/previews/configuration/#secrets) to all new Previews or to an individual Preview.
+Since secrets cannot be stored in the configuration file or version control, use CLI commands or `--secrets-file` to apply [secrets](/workers/previews/configuration/#secrets) to your Previews.
 
-Cloudflare automatically provisions a new [Durable Object namespace](/workers/previews/resources/#durable-objects) and [container instances](/workers/previews/resources/#containers) for each Preview. KV, D1, R2, and other resources are isolated when you bind the Preview to a separate resource. For the full matrix, refer to [Resources and isolation](/workers/previews/resources/).
+Cloudflare automatically provisions a new [Durable Object namespace](/workers/previews/resources/#durable-objects) and (with Wrangler) [container instances](/workers/previews/resources/#containers) for each Preview. KV, D1, R2, and other resources are isolated when you bind the Preview to a separate resource. For the full matrix, refer to [Resources and isolation](/workers/previews/resources/).
 
 Workflow bindings use existing Workflows and do not create Preview-specific Workflows. Service bindings from a Preview always call a deployed Worker and cannot target another Worker's Preview. Routes and Cron Triggers target production. Queue consumers cannot target a Preview. For workarounds and details, refer to [Limitations](/workers/previews/resources/#limitations).
 
@@ -65,7 +83,7 @@ When a limit is reached, Cloudflare automatically deletes the oldest to make roo
 - **Preview limit**: the Preview that was deployed to least recently is deleted.
 - **Deployment limit**: the oldest deployment in that Preview is deleted.
 
-You can also delete Previews yourself with `npx wrangler preview delete --name <preview-name>`. For a pull request cleanup example, refer to [Delete closed pull request Previews](/workers/previews/examples/#delete-closed-pull-request-previews).
+You can also delete Previews yourself with `cf previews delete <preview-name> --worker <worker-name>` or `npx wrangler preview delete --name <preview-name>`. For a pull request cleanup example, refer to [Delete closed pull request Previews](/workers/previews/examples/#delete-closed-pull-request-previews).
 
 ## Next steps
 

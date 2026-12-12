@@ -8,7 +8,7 @@ products:
   - workers
 ---
 
-import { WranglerConfig, Render } from "~/components";
+import { CliVariant, CliVariants, Render, WranglerConfig } from "~/components";
 import CompatibilityFlags from "~/components/cf/CompatibilityFlags.astro";
 
 Compatibility flags enable specific features. They can be useful if you want to help the Workers team test upcoming changes that are not yet enabled by default, or if you need to hold back a change that your code depends on but still want to apply other compatibility changes.
@@ -19,13 +19,27 @@ Compatibility flags will often have a date in which they are enabled by default,
 
 You may provide a list of `compatibility_flags`, which enable or disable specific changes.
 
-#### Via Wrangler
+### Via configuration file {/* via-wrangler */}
 
-Compatibility flags can be set in a Worker's [Wrangler configuration file](/workers/wrangler/configuration/).
+Set compatibility flags in [`cloudflare.config.ts`](/cf/projects/cloudflare-config/) (`worker.compatibilityFlags`) or your [Wrangler configuration file](/workers/wrangler/configuration/) (`compatibility_flags`).
 
-This example enables the specific flag `formdata_parser_supports_files`, which is described [below](/workers/configuration/compatibility-flags/#formdata-parsing-supports-file). As of the specified date, `2021-09-14`, this particular flag was not yet enabled by default, but, by specifying it in `compatibility_flags`, we can enable it anyway. `compatibility_flags` can also be used to disable changes that became the default in the past.
+This example enables the specific flag `formdata_parser_supports_files`, which is described in [Flags history](#flags-history). As of the specified date, `2021-09-14`, this particular flag was not yet enabled by default, but specifying it in compatibility flags enables it anyway. Compatibility flags can also be used to disable changes that became the default in the past.
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "my-worker",
+		entrypoint,
+		// Opt into backwards-incompatible changes through September 14, 2021.
+		compatibilityDate: "2021-09-14",
+		// Also opt into an upcoming fix to the FormData API.
+		compatibilityFlags: ["formdata_parser_supports_files"],
+	},
+});`}
+>
 
 ```jsonc
 {
@@ -40,11 +54,11 @@ This example enables the specific flag `formdata_parser_supports_files`, which i
 
 </WranglerConfig>
 
-#### Via the Cloudflare Dashboard
+### Via the Cloudflare Dashboard
 
 Compatibility flags can be updated in the Workers settings on the [Cloudflare dashboard](https://dash.cloudflare.com/).
 
-#### Via the Cloudflare API
+### Via the Cloudflare API
 
 Compatibility flags can be set when uploading a Worker using the [Workers Script API](/api/resources/workers/subresources/scripts/methods/update/) or [Workers Versions API](/api/resources/workers/subresources/scripts/subresources/versions/methods/create/) in the request body's `metadata` field.
 
@@ -58,13 +72,52 @@ For compatibility dates through `2024-09-22`, add `nodejs_compat_v2` alongside `
 
 A [growing subset](/workers/runtime-apis/nodejs/) of Node.js APIs are available directly as [Runtime APIs](/workers/runtime-apis/nodejs/), with no need to add polyfills to your own code.
 
+<CliVariants>
+<CliVariant cli="wrangler">
+
 <Render file="nodejs_compat" product="workers" />
+
+</CliVariant>
+<CliVariant cli="cf">
+
+For compatibility dates of `2026-08-04` or later (including new projects created with `cf init`), Workers enables both `nodejs_compat` and `nodejs_compat_v2` by default without additional configuration.
+
+For earlier compatibility dates, add `nodejs_compat` to `compatibilityFlags` in [`cloudflare.config.ts`](/cf/projects/cloudflare-config/):
+
+```ts title="cloudflare.config.ts"
+import { defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "my-worker",
+		entrypoint,
+		compatibilityDate: "2026-08-03",
+		compatibilityFlags: ["nodejs_compat"],
+	},
+});
+```
+
+</CliVariant>
+</CliVariants>
 
 For compatibility dates of `2026-08-04` or later, Workers enables both `nodejs_compat` and `nodejs_compat_v2` by default. These flags are not used for these compatibility dates because the compatibility date enables the same behavior. Wrangler, Miniflare, the Cloudflare Vite plugin, and the Workers Vitest plugin ignore these redundant flags when starting the runtime. Existing projects do not need to remove them when updating their compatibility date. Omit them from new configurations.
 
 To turn off Node.js compatibility completely for a compatibility date of `2026-08-04` or later, remove `nodejs_compat` and `nodejs_compat_v2` if present. Then add both of the following flags:
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "my-worker",
+		entrypoint,
+		compatibilityDate: "$today",
+		compatibilityFlags: ["no_nodejs_compat", "no_nodejs_compat_v2"],
+	},
+});`}
+>
 
 ```jsonc
 {
@@ -79,7 +132,19 @@ To turn off Node.js compatibility completely for a compatibility date of `2026-0
 
 The Node.js `AsyncLocalStorage` API is a particularly useful feature for Workers. To enable only the `AsyncLocalStorage` API, use the `nodejs_als` compatibility flag.
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "my-worker",
+		entrypoint,
+		compatibilityDate: "$today",
+		compatibilityFlags: ["nodejs_als"],
+	},
+});`}
+>
 
 ```jsonc
 {

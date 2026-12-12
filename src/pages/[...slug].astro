@@ -1,5 +1,6 @@
 ---
 import DocsLayout from "../layouts/DocsLayout.astro";
+import { Aside } from "@/components/ui/aside";
 import { getEntries } from "astro:content";
 import {
 	getDocsStaticPaths,
@@ -57,6 +58,9 @@ const { entry, Content, headings } = await getDocsPageProps(Astro);
 
 const currentSlug = Astro.url.pathname.replace(/\/$/, "") || "/";
 const sectionSegment = currentSlug.split("/").filter(Boolean)[0];
+const isWranglerSection =
+	currentSlug === "/workers/wrangler" ||
+	currentSlug.startsWith("/workers/wrangler/");
 
 // Starlight `template: "splash"`: no sidebar/TOC and no default title (the body
 // brings its own h1), but keeps the centered container — unlike `mode: "custom"`.
@@ -222,5 +226,22 @@ const rssHref =
 		externalLink,
 	}}
 >
+	{isWranglerSection && (
+		<Aside type="note" title="Cloudflare CLI (cf)">
+			<p>
+				<a href="/cf/">
+					Cloudflare CLI (<code>cf</code>)
+				</a>{" "}
+				is the new CLI for all of Cloudflare, including Workers and every other
+				Cloudflare product. Start new projects with{" "}
+				<a href="/cf/get-started/">
+					<code>cf</code>
+				</a>
+				, or refer to{" "}
+				<a href="/cf/wrangler/migrate/">Migrate a Wrangler project</a> to move
+				an existing Wrangler project.
+			</p>
+		</Aside>
+	)}
 	<Content components={components} />
 </DocsLayout>

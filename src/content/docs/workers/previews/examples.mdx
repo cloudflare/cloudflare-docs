@@ -8,11 +8,13 @@ products:
   - workers
 ---
 
-Use `npx wrangler preview` directly in automation. Before you start, review [Resources and isolation](/workers/previews/resources/).
+import { CliVariant, CliVariants } from "~/components";
+
+Use `cf previews deploy` or `npx wrangler preview` directly in automation. Before you start, review [Resources and isolation](/workers/previews/resources/).
 
 ## Workers Builds
 
-If your Worker is connected to Cloudflare, enable [Preview Builds](/workers/ci-cd/builds/build-branches/#configure-preview-builds) and confirm the [Preview command](/workers/ci-cd/builds/configuration/#preview-command) is `npx wrangler preview`. Workers Builds creates the Preview. For GitHub and GitLab repositories, it also comments the Preview URL on the pull request.
+If your Worker is connected to Cloudflare, enable [Preview Builds](/workers/ci-cd/builds/build-branches/#configure-preview-builds) and confirm the [Preview command](/workers/ci-cd/builds/configuration/#preview-command) is `cf previews deploy` (for `cf` projects) or `npx wrangler preview` (for Wrangler projects). Workers Builds creates the Preview. For GitHub and GitLab repositories, it also comments the Preview URL on the pull request.
 
 ## GitHub Actions
 
@@ -33,6 +35,9 @@ Repository secrets are unavailable to forked pull requests by default. Before ex
 ### Create and comment on a Preview
 
 This workflow creates one Preview per pull request and comments its URL:
+
+<CliVariants>
+<CliVariant cli="wrangler">
 
 ```yaml title=".github/workflows/preview.yml"
 name: Preview
@@ -67,6 +72,46 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 ```
+
+</CliVariant>
+<CliVariant cli="cf">
+
+```yaml title=".github/workflows/preview.yml"
+name: Preview
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, closed]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  preview:
+    if: github.event.action != 'closed'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - id: preview
+        name: Create or update Preview
+        run: |
+          set -o pipefail
+          output="$(npx cf previews deploy --preview-name "pr-${{ github.event.pull_request.number }}")"
+          printf '%s\n' "$output"
+          preview_url="$(printf '%s' "$output" | jq -er '.preview_urls[0]')"
+          echo "preview_url=$preview_url" >> "$GITHUB_OUTPUT"
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      - name: Comment Preview URL
+        run: gh pr comment "${{ github.event.pull_request.number }}" --body "Preview: ${{ steps.preview.outputs.preview_url }}"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+```
+
+</CliVariant>
+</CliVariants>
 
 Add required install or build steps before the Preview step. GitHub-hosted Ubuntu runners include `jq`, which the workflow uses to read the Preview URL.
 
@@ -109,6 +154,9 @@ For hosted browser checks, use the Browser Run [screenshot endpoint](/browser-ru
 
 The workflow trigger above includes the `closed` event. Add this cleanup job under `jobs`:
 
+<CliVariants>
+<CliVariant cli="wrangler">
+
 ```yaml title=".github/workflows/preview.yml"
 cleanup:
   if: github.event.action == 'closed'
@@ -122,31 +170,77 @@ cleanup:
         CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
 ```
 
+</CliVariant>
+<CliVariant cli="cf">
+
+```yaml title=".github/workflows/preview.yml"
+cleanup:
+  if: github.event.action == 'closed'
+  runs-on: ubuntu-latest
+  steps:
+    - uses: actions/checkout@v4
+    - name: Delete Preview
+      run: npx cf previews delete "pr-${{ github.event.pull_request.number }}" --worker <WORKER_NAME> --force
+      env:
+        CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+```
+
+</CliVariant>
+</CliVariants>
+
 ### Use wrangler-action instead
 
-If you prefer a wrapper, use [`cloudflare/wrangler-action`](https://github.com/cloudflare/wrangler-action). It exposes Preview URLs as outputs and can create a GitHub Deployment.
+If you prefer a wrapper for Wrangler projects, use [`cloudflare/wrangler-action`](https://github.com/cloudflare/wrangler-action). It exposes Preview URLs as outputs and can create a GitHub Deployment.
 
 ## Monorepo with multiple Workers
 
 Preview names are scoped to a Worker. In a monorepo, each Worker can have a Preview with the same pull request name:
+
+<CliVariants>
+<CliVariant cli="wrangler">
 
 ```sh
 cd workers/api && npx wrangler preview --name "pr-123"
 cd ../web && npx wrangler preview --name "pr-123"
 ```
 
+</CliVariant>
+<CliVariant cli="cf">
+
+```sh
+cd workers/api && cf previews deploy --preview-name "pr-123"
+cd ../web && cf previews deploy --preview-name "pr-123"
+```
+
+</CliVariant>
+</CliVariants>
+
 :::caution[Service bindings do not connect sibling Previews]
 Deploying `workers/api` and `workers/web` with the same Preview name does not connect them. Any service binding in `workers/web` always calls a deployed Worker, never the `pr-123` Preview of `workers/api`. If `workers/web` keeps its production service binding to `api`, requests read and write production data even when the `api` Preview uses isolated resources.
 
-To avoid hitting production, point `previews.services` at a dedicated staging Worker, or pass the `api` Preview URL to `workers/web` over HTTP instead of using a service binding. For details, refer to [Service bindings](/workers/previews/resources/#service-bindings).
+To avoid hitting production, point your Preview service binding at a dedicated staging Worker, or pass the `api` Preview URL to `workers/web` over HTTP instead of using a service binding. For details, refer to [Service bindings](/workers/previews/resources/#service-bindings).
 :::
 
 ## Other CI systems
 
 For other CI systems, run:
 
+<CliVariants>
+<CliVariant cli="wrangler">
+
 ```sh
 npx wrangler preview --name "$BRANCH_NAME" --json
 ```
+
+</CliVariant>
+<CliVariant cli="cf">
+
+```sh
+cf previews deploy --preview-name "$BRANCH_NAME"
+```
+
+</CliVariant>
+</CliVariants>
 
 Use the JSON output to post the Preview URL to your review tool.

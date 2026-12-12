@@ -8,7 +8,7 @@ products:
   - workers
 ---
 
-import { LinkButton } from "~/components";
+import { CliVariant, CliVariants, LinkButton } from "~/components";
 
 :::note[Browser support]
 
@@ -75,7 +75,18 @@ The log viewer supports the following:
 
 At this time, the log viewer does not support logging class instances or their properties (for example, `request.url`).
 
+<CliVariants>
+<CliVariant cli="wrangler">
+
 If you need a more complete development experience with full debugging capabilities, you can use [Wrangler](/workers/wrangler/install-and-update/) locally. To clone an existing Worker from your dashboard for local development, sign up and use the [`wrangler init --from-dash`](/workers/wrangler/commands/general/#init) command once your worker is deployed.
+
+</CliVariant>
+<CliVariant cli="cf">
+
+If you need a more complete development experience with full debugging capabilities, use the [Cloudflare CLI (`cf`)](/cf/get-started/) locally with [`cf dev`](/cf/projects/#start-development). To clone an existing Worker from your dashboard for local development, run [`wrangler init --from-dash`](/workers/wrangler/commands/general/#init) and then convert the project with [`cf migrate`](/cf/wrangler/migrate/).
+
+</CliVariant>
+</CliVariants>
 
 ## Share
 

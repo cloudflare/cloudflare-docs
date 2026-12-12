@@ -1,14 +1,19 @@
 ---
 pcx_content_type: concept
 title: Version URLs
-description: Test a specific Worker version uploaded with wrangler versions upload.
+description: Test a specific Worker version uploaded with cf workers versions create or wrangler versions upload.
 sidebar:
   order: 6
 products:
   - workers
 ---
 
-import { DashButton, WranglerConfig } from "~/components";
+import {
+	CliVariant,
+	CliVariants,
+	DashButton,
+	WranglerConfig,
+} from "~/components";
 
 Version URLs, previously called preview URLs, let you access an uploaded version of your Worker before deploying it to production. A Version URL uses that Worker version's existing configuration and resources instead of creating a separate environment.
 
@@ -42,19 +47,34 @@ Every time you create a new [version](/workers/versions-and-deployments/#version
 
 New versions are created when you run:
 
-- [`wrangler deploy`](/workers/wrangler/commands/workers/#deploy)
-- [`wrangler versions upload`](/workers/wrangler/commands/workers/#versions-upload)
+- [`cf deploy`](/cf/projects/#deploy) or [`wrangler deploy`](/workers/wrangler/commands/workers/#deploy)
+- [`cf workers versions create`](/cf/projects/#upload-a-version) or [`wrangler versions upload`](/workers/wrangler/commands/workers/#versions-upload)
 - Dashboard code edits that save a new version
 
 If Version URLs are enabled, the URL is public and available after version creation.
 
-### View Version URLs with Wrangler
+### View Version URLs with the CLI {/* view-version-urls-with-wrangler */}
+
+<CliVariants>
+<CliVariant cli="wrangler">
 
 The [`wrangler versions upload`](/workers/wrangler/commands/workers/#versions-upload) command uploads a new version of your Worker and returns a Version URL for that version.
 
 ```sh
 npx wrangler versions upload
 ```
+
+</CliVariant>
+<CliVariant cli="cf">
+
+The [`cf workers versions create`](/cf/projects/#upload-a-version) command uploads a new version of your Worker and returns a Version URL for that version.
+
+```sh
+cf workers versions create
+```
+
+</CliVariant>
+</CliVariants>
 
 ### View Version URLs in the dashboard
 
@@ -72,9 +92,22 @@ Aliased Version URLs let you assign a readable alias to a specific Worker versio
 
 Create an alias during version upload with `--preview-alias`:
 
+<CliVariants>
+<CliVariant cli="wrangler">
+
 ```sh
 npx wrangler versions upload --preview-alias staging
 ```
+
+</CliVariant>
+<CliVariant cli="cf">
+
+```sh
+cf workers versions create --preview-alias staging
+```
+
+</CliVariant>
+</CliVariants>
 
 The alias points at the version uploaded by that command:
 
@@ -96,8 +129,8 @@ To use details about the signed-in user in your Worker, read the [user identity]
 
 When no Version URL setting exists, Version URLs follow the same default as your `workers.dev` route:
 
-- If `workers_dev` is enabled, Version URLs are enabled by default.
-- If `workers_dev` is disabled, Version URLs are disabled by default.
+- If `workersDev` (or `workers_dev` in Wrangler) is enabled, Version URLs are enabled by default.
+- If `workersDev` (or `workers_dev` in Wrangler) is disabled, Version URLs are disabled by default.
 - Disabling Version URLs disables routing to Version URLs and aliased Version URLs.
 
 ### From the dashboard
@@ -108,17 +141,29 @@ When no Version URL setting exists, Version URLs follow the same default as your
 4. Find **Version URLs**.
 5. Select **Enable** or **Disable**.
 
-### From Wrangler config
+### From configuration file {/* from-wrangler-config */}
 
-To enable Version URLs, add `preview_urls` to your Wrangler config:
+To enable Version URLs, set `previewUrls` in [`cloudflare.config.ts`](/cf/projects/cloudflare-config/) or `preview_urls` in your Wrangler configuration file:
 
 :::note
 
-The Wrangler configuration field is still named `preview_urls`.
+The configuration field is still named `previewUrls` (in `cloudflare.config.ts`) and `preview_urls` (in Wrangler).
 
 :::
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "my-worker",
+		entrypoint,
+		compatibilityDate: "$today",
+		previewUrls: true,
+	},
+});`}
+>
 
 ```jsonc
 {
@@ -130,7 +175,19 @@ The Wrangler configuration field is still named `preview_urls`.
 
 To disable Version URLs:
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "my-worker",
+		entrypoint,
+		compatibilityDate: "$today",
+		previewUrls: false,
+	},
+});`}
+>
 
 ```jsonc
 {
@@ -140,7 +197,7 @@ To disable Version URLs:
 
 </WranglerConfig>
 
-If `preview_urls` is omitted, Wrangler does not change an existing Version URL setting. Set `preview_urls` explicitly to change it.
+If the setting is omitted, deploying does not change an existing Version URL setting. Set `previewUrls` (or `preview_urls`) explicitly to change it.
 
 ## Limits
 
@@ -156,4 +213,4 @@ If `preview_urls` is omitted, Wrangler does not change an existing Version URL s
 - Version URLs are not generated for Workers that implement a [Durable Object](/durable-objects/), including [Containers](/containers/) and [Sandbox](/sandbox/) Workers. To test Durable Objects in isolation, use [Previews](/workers/previews/). For Containers testing options, refer to [Deploy Containers](/containers/guides/deploy/#before-production).
 - Version URLs are not generated for [Workers for Platforms](/cloudflare-for-platforms/workers-for-platforms/) [user Workers](/cloudflare-for-platforms/workers-for-platforms/how-workers-for-platforms-works/#user-workers).
 - You cannot configure Version URLs to run on a subdomain other than [`workers.dev`](/workers/configuration/routing/workers-dev/).
-- You cannot view logs for Version URLs with Workers Logs, Wrangler tail, or Logpush.
+- You cannot view logs for Version URLs with Workers Logs, `cf observability tail`, Wrangler tail, or Logpush.

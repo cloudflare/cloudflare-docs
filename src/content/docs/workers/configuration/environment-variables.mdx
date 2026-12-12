@@ -7,7 +7,16 @@ products:
   - workers
 ---
 
-import { Render, TabItem, Tabs, TypeScriptExample, WranglerConfig, DashButton } from "~/components";
+import {
+	CliVariant,
+	CliVariants,
+	DashButton,
+	Render,
+	TabItem,
+	Tabs,
+	TypeScriptExample,
+	WranglerConfig,
+} from "~/components";
 
 ## Background
 
@@ -15,9 +24,20 @@ You can add environment variables, which are a type of binding, to attach text s
 
 Text strings and JSON values are not encrypted and are useful for storing application configuration.
 
-## Add environment variables via Wrangler
+## Add environment variables via configuration {/* add-environment-variables-via-wrangler */}
 
-To add env variables using Wrangler, define text and JSON via the `[vars]` configuration in your Wrangler file. In the following example, `API_HOST` and `API_ACCOUNT_ID` are text values and `SERVICE_X_DATA` is a JSON value.
+<CliVariants>
+<CliVariant cli="wrangler">
+
+To add environment variables using Wrangler, define text and JSON values via `vars` in your Wrangler configuration file. In the following example, `API_HOST` and `API_ACCOUNT_ID` are text values and `SERVICE_X_DATA` is a JSON value.
+
+</CliVariant>
+<CliVariant cli="cf">
+
+To add environment variables using `cf`, define `bindings.text()` and `bindings.json()` entries under `worker.env` in [`cloudflare.config.ts`](/cf/projects/cloudflare-config/#declare-bindings). In the following example, `API_HOST` and `API_ACCOUNT_ID` are text values and `SERVICE_X_DATA` is a JSON value.
+
+</CliVariant>
+</CliVariants>
 
 <Render file="envvar-example" product="workers" />
 
@@ -88,7 +108,10 @@ This approach is useful when you need to:
 
 For more details, refer to [Importing `env` as a global](/workers/runtime-apis/bindings/#importing-env-as-a-global).
 
-### Configuring different environments in Wrangler
+### Configure different environments {/* configuring-different-environments-in-wrangler */}
+
+<CliVariants>
+<CliVariant cli="wrangler">
 
 [Environments in Wrangler](/workers/wrangler/environments) let you specify different configurations for the same Worker, including different values for `vars` in each environment.
 As `vars` is a [non-inheritable key](/workers/wrangler/configuration/#non-inheritable-keys), they are not inherited by environments and must be specified for each environment.
@@ -122,9 +145,46 @@ The example below sets up two environments, `staging` and `production`, with dif
 
 </WranglerConfig>
 
-To run Wrangler commands in specific environments, you can pass in the `--env` or `-e` flag. For example, you can develop the Worker in an environment called `staging` by running `npx wrangler dev --env staging`, and deploy it with `npx wrangler deploy --env staging`.
+To run Wrangler commands in specific environments, pass the `--env` or `-e` flag. For example, develop the Worker in the `staging` environment by running `npx wrangler dev --env staging`, and deploy it with `npx wrangler deploy --env staging`.
 
-Learn about [environments in Wrangler](/workers/wrangler/environments).
+For more information, refer to [Environments](/workers/wrangler/environments/).
+
+</CliVariant>
+<CliVariant cli="cf">
+
+Use [modes](/cf/projects/#modes) in `cloudflare.config.ts` to return a complete configuration for each environment, including different values for `API_HOST`:
+
+```ts title="cloudflare.config.ts"
+import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig(({ mode }) => {
+	const apiHost =
+		mode === "staging"
+			? "staging.example.com"
+			: mode === "production"
+				? "production.example.com"
+				: "api.example.com";
+
+	return {
+		worker: {
+			name: mode === "staging" ? "my-worker-staging" : "my-worker",
+			entrypoint,
+			compatibilityDate: "<COMPATIBILITY_DATE>",
+			env: {
+				API_HOST: bindings.text(apiHost),
+			},
+		},
+	};
+});
+```
+
+Pass `--mode` (or `-m`) to select a mode. For example, develop the Worker in `staging` mode with `cf dev --mode staging`, and deploy it with `cf deploy --mode staging`.
+
+For more information, refer to [Modes](/cf/projects/#modes).
+
+</CliVariant>
+</CliVariants>
 
 ## Add environment variables via the dashboard
 
@@ -174,7 +234,7 @@ BAR =  "abc"
 BAZ = { "a": 123 }
 ```
 
-Environment variables can be added using either the `wrangler.{json|jsonc|toml}` file or via the Cloudflare
+Environment variables can be added using `cloudflare.config.ts`, a `wrangler.{json|jsonc|toml}` file, or the Cloudflare
 dashboard UI.
 
 The values of `process.env.FOO` and `process.env.BAR` will each be the
