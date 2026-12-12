@@ -11,6 +11,7 @@ sidebar:
 ---
 
 import {
+	APIRequest,
 	Tabs,
 	TabItem,
 	GlossaryTooltip,
@@ -62,9 +63,15 @@ If you cannot add the prefix, or if validation does not pass, refer to [Troubles
 
    Set `asn` to `13335` to use Cloudflare's ASN. To use your own ASN, enter its number without the `AS` prefix. Your IRR route and ROA must authorize the selected ASN.
 
-   ```bash
-   curl "https://api.cloudflare.com/client/v4/accounts/$ACCOUNT_ID/addressing/prefixes" --request POST --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" --json '{"cidr":"203.0.113.0/24","asn":13335,"delegate_loa_creation":true}'
-   ```
+   <APIRequest
+   	path="/accounts/{account_id}/addressing/prefixes"
+   	method="POST"
+   	json={{
+   		cidr: "203.0.113.0/24",
+   		asn: 13335,
+   		delegate_loa_creation: true,
+   	}}
+   />
 
    ```json title="Response" {3,16}
    {
@@ -199,9 +206,10 @@ If you publish an ASPA for your ASN, use your RIR's RPKI tooling to confirm its 
 
 After publishing the required ownership tokens and updating any ASPA, use the [Validate Prefix endpoint](/api/resources/addressing/subresources/prefixes/methods/validate/) to queue validation:
 
-```bash
-curl "https://api.cloudflare.com/client/v4/accounts/$ACCOUNT_ID/addressing/prefixes/$PREFIX_ID/validate" --request POST --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN"
-```
+<APIRequest
+	path="/accounts/{account_id}/addressing/prefixes/{prefix_id}/validate"
+	method="POST"
+/>
 
 Checks run asynchronously. Use the [Prefix Details endpoint](/api/resources/addressing/subresources/prefixes/methods/get/) to monitor the results. You do not need to submit repeated validation requests while checks are pending.
 
@@ -233,14 +241,19 @@ Each prefix requires a default service binding that covers the entire prefix. Cl
 2. If necessary, use the [List Prefixes endpoint](/api/resources/addressing/subresources/prefixes/methods/list/) to find the prefix `id`.
 3. Use the [Create Service Binding endpoint](/api/resources/addressing/subresources/prefixes/subresources/service_bindings/methods/create/) to bind the entire prefix to the default service.
 
-   ```bash
-   curl "https://api.cloudflare.com/client/v4/accounts/$ACCOUNT_ID/addressing/prefixes/$PREFIX_ID/bindings" --request POST --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" --json '{"cidr":"203.0.113.0/24","service_id":"<DEFAULT_SERVICE_ID>"}'
-   ```
+   <APIRequest
+   	path="/accounts/{account_id}/addressing/prefixes/{prefix_id}/bindings"
+   	method="POST"
+   	json={{
+   		cidr: "203.0.113.0/24",
+   		service_id: "<DEFAULT_SERVICE_ID>",
+   	}}
+   />
 
 </Steps>
 
 :::note[BGP prefix provisioning]
-Cloudflare automatically creates a corresponding BGP prefix in a withdrawn state. Allow at least five hours for provisioning before you advertise the BGP prefix.
+Cloudflare automatically creates a corresponding BGP prefix in a withdrawn state. Provisioning takes about five hours. Wait until provisioning is complete before you advertise the BGP prefix.
 :::
 
 :::note[Magic Transit]
@@ -266,9 +279,14 @@ Suppose `203.0.113.0/24` uses Spectrum by default, but addresses `203.0.113.16` 
 
 Use the [Create Service Binding endpoint](/api/resources/addressing/subresources/prefixes/subresources/service_bindings/methods/create/) to create the more-specific binding.
 
-```bash
-curl "https://api.cloudflare.com/client/v4/accounts/$ACCOUNT_ID/addressing/prefixes/$PREFIX_ID/bindings" --request POST --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" --json '{"cidr":"203.0.113.16/29","service_id":"<SERVICE_ID>"}'
-```
+<APIRequest
+	path="/accounts/{account_id}/addressing/prefixes/{prefix_id}/bindings"
+	method="POST"
+	json={{
+		cidr: "203.0.113.16/29",
+		service_id: "<SERVICE_ID>",
+	}}
+/>
 
 The initial provisioning state in the response is `provisioning`:
 
@@ -292,7 +310,7 @@ The initial provisioning state in the response is `provisioning`:
 Creating or deleting a service binding takes four to six hours to propagate across Cloudflare's network. Use the [Get Service Binding endpoint](/api/resources/addressing/subresources/prefixes/subresources/service_bindings/methods/get/) to monitor its status. Wait until all bindings are active before you advertise the BGP prefix.
 
 :::note
-Magic Transit can only be the default binding for an entire prefix. For more information, refer to [Service binding scope](/byoip/service-bindings/#scope).
+A Magic Transit service binding must cover the entire prefix. You cannot bind only part of a prefix to Magic Transit. To send some IP addresses in a Magic Transit prefix to CDN or Spectrum, create more-specific bindings for those IP addresses. For more information, refer to [Service binding scope](/byoip/service-bindings/#scope).
 :::
 
 ## 3. Advertise the BGP prefix
@@ -307,9 +325,13 @@ After the default binding and any more-specific bindings are active, advertise t
 
 2. Use the [Update BGP Prefix endpoint](/api/resources/addressing/subresources/prefixes/subresources/bgp_prefixes/methods/edit/) to advertise the prefix.
 
-   ```bash
-   curl "https://api.cloudflare.com/client/v4/accounts/$ACCOUNT_ID/addressing/prefixes/$PREFIX_ID/bgp/prefixes/$BGP_PREFIX_ID" --request PATCH --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" --json '{"on_demand":{"advertised":true}}'
-   ```
+   <APIRequest
+   	path="/accounts/{account_id}/addressing/prefixes/{prefix_id}/bgp/prefixes/{bgp_prefix_id}"
+   	method="PATCH"
+   	json={{
+   		on_demand: { advertised: true },
+   	}}
+   />
 
 </Steps>
 
