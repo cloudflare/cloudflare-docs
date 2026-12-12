@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 256" width="760" height="256" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" role="img" aria-labelledby="title desc">
+<title id="title">One isolate, two requests</title>
+<desc id="desc">Request A uses 48 MB, then waits for the network. Request B runs using 32 MB. With 16 MB of other data, 96 MB is in use. Request B finishes, the thread is briefly idle and the same Request A resumes with its original 48 MB.</desc>
+<rect width="760" height="256" fill="white"/>
+<rect x="4" y="5" width="752" height="246" rx="10" fill="white" stroke="#85858f" stroke-width="1.4" stroke-dasharray="5 4"/>
+<g font-size="15" font-weight="700" fill="#242429">
+<text x="24" y="33">One isolate · memory while Request B runs</text><text x="736" y="33" text-anchor="end">96 of 128 MB in use</text>
+<text x="24" y="142">One JavaScript thread over time</text><text x="736" y="142" text-anchor="end" fill="#595960" font-weight="500" font-size="13">Time →</text></g>
+<rect x="24" y="47" width="87" height="42" rx="4" fill="#e6e6eb"/><rect x="113" y="47" width="265" height="42" rx="4" fill="#ffe3c6"/><rect x="380" y="47" width="176" height="42" rx="4" fill="#d8e9ff"/><rect x="558" y="47" width="178" height="42" rx="4" fill="#edf6ef"/>
+<g font-size="14" text-anchor="middle" fill="#242429" font-weight="600">
+<text x="67" y="64" font-size="12">Other</text><text x="67" y="80" font-size="12">16 MB</text><text x="245" y="73">Request A · 48 MB</text><text x="468" y="73">Request B · 32 MB</text><text x="647" y="73" fill="#14653c">32 MB free</text></g>
+<path d="M24 109H736" stroke="#dedee4"/>
+<g fill="#ffe3c6"><rect x="24" y="156" width="147" height="39" rx="4"/><rect x="559" y="156" width="177" height="39" rx="4"/></g>
+<rect x="173" y="156" width="253" height="39" rx="4" fill="#d8e9ff"/><rect x="428" y="156" width="129" height="39" rx="4" fill="#f4f4f6"/>
+<g text-anchor="middle" fill="#242429" font-weight="650" font-size="14"><text x="97" y="172">Request A</text><text x="300" y="172">Request B</text><text x="493" y="181" fill="#565661">Thread idle</text><text x="647" y="172">Request A</text></g>
+<g text-anchor="middle" fill="#34343a" font-weight="500" font-size="13"><text x="97" y="189">Starts · 48 MB</text><text x="300" y="189">Runs · 32 MB</text><text x="647" y="189">Resumes · 48 MB</text></g>
+<path d="M173 202v9H557v-9" stroke="#ac530e" fill="none" stroke-width="1.4"/>
+<text x="365" y="233" text-anchor="middle" font-size="14" font-weight="550" fill="#914100">Request A waits for the network and keeps its 48 MB.</text>
+</svg>

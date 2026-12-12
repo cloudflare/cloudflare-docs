@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 284" width="760" height="284" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" role="img" aria-labelledby="title desc">
+<title id="title">One ChatRoom class, three distinct Durable Objects</title><desc id="desc">The Worker routes requests to three objects by name. Each orange box represents a different object ID. All three can share one isolate. Here, A and B share isolate 1 and C runs in isolate 2. Each dashed outline marks one JavaScript thread and one 128 MB limit. Each total includes 8 MB of other data.</desc>
+<defs><marker id="arrow" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto"><path d="M2 1.5L10 6 2 10.5" fill="none" stroke="#202024" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></marker></defs>
+<rect width="760" height="284" fill="white"/>
+<text x="84" y="22" text-anchor="middle" fill="#202024" font-size="15" font-weight="700">Worker</text>
+<text x="331" y="22" text-anchor="middle" fill="#202024" font-size="15" font-weight="700">ChatRoom class · 3 object IDs</text>
+<text x="609" y="22" text-anchor="middle" fill="#202024" font-size="15" font-weight="700">Memory per isolate</text>
+<rect x="5" y="39" width="158" height="228" fill="#e8f1ff" rx="6" stroke="none" stroke-width="1.3" stroke-dasharray="none"/>
+<text x="84" y="119" text-anchor="middle" fill="#202024" font-size="17" font-weight="700">1,100 req/s</text>
+<text x="84" y="146" text-anchor="middle" fill="#56565f" font-size="14" font-weight="500">Route each call</text>
+<text x="84" y="165" text-anchor="middle" fill="#56565f" font-size="14" font-weight="500">by room ID</text>
+<rect x="208" y="35" width="546" height="137" fill="#fff" rx="9" stroke="#70707c" stroke-width="1.3" stroke-dasharray="6 4"/>
+<rect x="208" y="183" width="546" height="94" fill="#fff" rx="9" stroke="#70707c" stroke-width="1.3" stroke-dasharray="6 4"/>
+<text x="224" y="57" text-anchor="start" fill="#202024" font-size="15" font-weight="700">Isolate 1 · 2 objects</text>
+<text x="736" y="57" text-anchor="end" fill="#56565f" font-size="13" font-weight="600">1 JavaScript thread · 128 MB</text>
+<text x="224" y="205" text-anchor="start" fill="#202024" font-size="15" font-weight="700">Isolate 2 · 1 object</text>
+<text x="736" y="205" text-anchor="end" fill="#56565f" font-size="13" font-weight="600">1 JavaScript thread · 128 MB</text>
+<rect x="224" y="69" width="218" height="40" fill="#fdf1e4" rx="6" stroke="#e9aa66" stroke-width="1.3" stroke-dasharray="none"/>
+<text x="236" y="86" fill="#202024" font-size="14" font-weight="700">Room A</text><text x="236" y="101" fill="#56565f" font-size="11">Name: room:A</text>
+<text x="430" y="94" text-anchor="end" fill="#202024" font-size="13" font-weight="550">900 req/s · 64 MB</text>
+<path d="M163 89H221" fill="none" stroke="#202024" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="224" y="120" width="218" height="40" fill="#fdf1e4" rx="6" stroke="#e9aa66" stroke-width="1.3" stroke-dasharray="none"/>
+<text x="236" y="137" fill="#202024" font-size="14" font-weight="700">Room B</text><text x="236" y="152" fill="#56565f" font-size="11">Name: room:B</text>
+<text x="430" y="145" text-anchor="end" fill="#202024" font-size="13" font-weight="550">100 req/s · 40 MB</text>
+<path d="M163 140H221" fill="none" stroke="#202024" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="224" y="222" width="218" height="40" fill="#fdf1e4" rx="6" stroke="#e9aa66" stroke-width="1.3" stroke-dasharray="none"/>
+<text x="236" y="239" fill="#202024" font-size="14" font-weight="700">Room C</text><text x="236" y="254" fill="#56565f" font-size="11">Name: room:C</text>
+<text x="430" y="247" text-anchor="end" fill="#202024" font-size="13" font-weight="550">100 req/s · 32 MB</text>
+<path d="M163 242H221" fill="none" stroke="#202024" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="466" y="89" text-anchor="start" fill="#202024" font-size="14" font-weight="700">112 MB used</text>
+<text x="737" y="89" text-anchor="end" fill="#56565f" font-size="14" font-weight="600">16 MB free</text>
+<rect x="466" y="99" width="134.5" height="15" fill="#f6821f" rx="2" stroke="none" stroke-width="1.3" stroke-dasharray="none"/>
+<rect x="601.5" y="99" width="83.6875" height="15" fill="#ffb76d" rx="2" stroke="none" stroke-width="1.3" stroke-dasharray="none"/>
+<rect x="686.1875" y="99" width="15.9375" height="15" fill="#7c8190" rx="2" stroke="none" stroke-width="1.3" stroke-dasharray="none"/>
+<rect x="703.125" y="99" width="32.875" height="15" fill="#e7e7ec" rx="2" stroke="none" stroke-width="1.3" stroke-dasharray="none"/>
+<text x="466" y="135" text-anchor="start" fill="#202024" font-size="13" font-weight="550">Rooms A and B share this limit.</text>
+<text x="466" y="155" text-anchor="start" fill="#b42323" font-size="13" font-weight="650">A 24 MB buffer will not fit.</text>
+<text x="466" y="236" text-anchor="start" fill="#202024" font-size="14" font-weight="700">40 MB used</text>
+<text x="737" y="236" text-anchor="end" fill="#56565f" font-size="14" font-weight="600">88 MB free</text>
+<rect x="466" y="246" width="66.75" height="15" fill="#f6821f" rx="2" stroke="none" stroke-width="1.3" stroke-dasharray="none"/>
+<rect x="533.75" y="246" width="15.9375" height="15" fill="#7c8190" rx="2" stroke="none" stroke-width="1.3" stroke-dasharray="none"/>
+<rect x="550.6875" y="246" width="185.3125" height="15" fill="#e7e7ec" rx="2" stroke="none" stroke-width="1.3" stroke-dasharray="none"/>
+</svg>
