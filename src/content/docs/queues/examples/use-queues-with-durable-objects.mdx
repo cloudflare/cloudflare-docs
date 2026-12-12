@@ -20,13 +20,40 @@ The following example shows you how to write a Worker script to publish to [Clou
 
 Prerequisites:
 
-- A [queue created](/queues/get-started/#3-create-a-queue) via the Cloudflare dashboard or the [wrangler CLI](/workers/wrangler/install-and-update/).
-- A [configured **producer** binding](/queues/configuration/configure-queues/#producer-worker-configuration) in the Cloudflare dashboard or Wrangler file.
-- A [Durable Object namespace binding](/workers/wrangler/configuration/#durable-objects).
+- A [queue created](/queues/get-started/#2-create-a-queue) via the Cloudflare dashboard, [Wrangler](/workers/wrangler/install-and-update/), or the [Cloudflare CLI (`cf`)](/cf/get-started/).
+- A [configured **producer** binding](/queues/configuration/configure-queues/#producer-worker-configuration) in the Cloudflare dashboard or your Worker configuration file (`wrangler.jsonc`, `wrangler.toml`, or `cloudflare.config.ts`).
+- A Durable Object namespace binding configured in [Wrangler](/workers/wrangler/configuration/#durable-objects) or [`cloudflare.config.ts`](/cf/projects/cloudflare-config/).
 
-Configure your Wrangler file as follows:
+Configure your Worker as follows:
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`
+import { bindings, defineConfig, exports } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "my-worker",
+		entrypoint,
+		compatibilityDate: "$today",
+		env: {
+			YOUR_QUEUE: bindings.queue({
+				name: "my-queue",
+			}),
+			YOUR_DO_CLASS: bindings.durableObject({
+				worker: "my-worker",
+				exportName: "YourDurableObject",
+			}),
+		},
+		exports: {
+			YourDurableObject: exports.durableObject({
+				storage: "sqlite",
+			}),
+		},
+	},
+});
+`}
+>
 
 ```jsonc
 {

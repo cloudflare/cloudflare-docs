@@ -14,18 +14,36 @@ products:
   - workers
 ---
 
-import { WranglerConfig } from "~/components";
+import { CliVariant, CliVariants, PackageManagers, WranglerConfig } from "~/components";
 
 The following example shows you how to publish messages to a Queue from a Worker. The example uses a Worker that receives a JSON payload from the request body and writes it as-is to the Queue, but in a real application you might have more logic before you queue a message.
 
 ## Prerequisites
 
-- A [queue created](/queues/get-started/#3-create-a-queue) via the [Cloudflare dashboard](https://dash.cloudflare.com) or the [wrangler CLI](/workers/wrangler/install-and-update/).
-- A [configured **producer** binding](/queues/configuration/configure-queues/#producer-worker-configuration) in the Cloudflare dashboard or Wrangler file.
+- A [queue created](/queues/get-started/#2-create-a-queue) via the [Cloudflare dashboard](https://dash.cloudflare.com), [Wrangler](/workers/wrangler/install-and-update/), or the [Cloudflare CLI (`cf`)](/cf/get-started/).
+- A [configured **producer** binding](/queues/configuration/configure-queues/#producer-worker-configuration) in the Cloudflare dashboard or your Worker configuration file (`wrangler.jsonc`, `wrangler.toml`, or `cloudflare.config.ts`).
 
-Configure your Wrangler file as follows:
+Configure your Worker as follows:
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`
+import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "my-worker",
+		entrypoint,
+		compatibilityDate: "$today",
+		env: {
+			YOUR_QUEUE: bindings.queue({
+				name: "my-queue",
+			}),
+		},
+	},
+});
+`}
+>
 
 ```jsonc
 {
@@ -87,9 +105,12 @@ export default {
 
 To deploy this Worker:
 
-```sh
-npx wrangler deploy
-```
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="deploy"
+	cfCommand="cf deploy"
+/>
 
 ### 2. Send a test message
 
@@ -109,4 +130,15 @@ This will issue a HTTP POST request, and if successful, return a HTTP 200 with a
 - If you receive a HTTP 400, this is because you attempted to send malformed JSON to your queue.
 - If you receive a HTTP 500, this is because the message was not written to your Queue successfully.
 
+<CliVariants>
+<CliVariant cli="wrangler">
+
 You can use [`wrangler tail`](/workers/observability/logs/real-time-logs/) to debug the output of `console.log`.
+
+</CliVariant>
+<CliVariant cli="cf">
+
+You can use `cf observability tail --worker my-worker` to stream `console.log` output. Turn on [Workers Logs](/workers/observability/logs/workers-logs/) for the Worker first.
+
+</CliVariant>
+</CliVariants>
