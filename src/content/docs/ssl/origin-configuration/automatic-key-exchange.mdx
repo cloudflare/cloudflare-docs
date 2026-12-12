@@ -12,51 +12,67 @@ tags:
 
 import { DashButton, Steps } from "~/components";
 
-Automatic key exchange allows Cloudflare to establish faster connections to origin servers by predicting which key agreements origins support. When establishing a TLS 1.3 connection to the origin, Cloudflare sends a key share for the predicted key agreement in the initial ClientHello, which can remove one network round trip by avoiding a [HelloRetryRequest](https://www.rfc-editor.org/rfc/rfc8446.html#section-4.1.4).
+Cloudflare uses automatic key exchange to choose which [key share](https://datatracker.ietf.org/doc/html/rfc8446#section-4.2.8) to send first to your origins. A key share contains public data that helps both sides agree on a secret key. Cloudflare chooses one preference for the whole zone.
 
-This feature is separate from your [SSL/TLS encryption mode](/ssl/origin-configuration/ssl-modes/). The encryption mode controls whether Cloudflare uses HTTPS and validates your origin certificate. Automatic key exchange controls the [key shares](https://datatracker.ietf.org/doc/html/rfc8446#section-4.2.8) sent when starting an HTTPS connection. The same preference is applied for all of a zone's origins.
+When Cloudflare starts a TLS 1.3 connection, it sends the preferred key share in its first message (`ClientHello`). If the origin accepts the share, Cloudflare can avoid an extra round trip. If the origin needs a different share, it can request one with a [HelloRetryRequest](https://www.rfc-editor.org/rfc/rfc8446.html#section-4.1.4).
+
+Your [SSL/TLS encryption mode](/ssl/origin-configuration/ssl-modes/) controls whether Cloudflare uses HTTPS and validates the origin certificate. Automatic key exchange does not change that mode.
 
 ## Requirements and scope
 
-Automatic key exchange applies when the connection meets these requirements:
+Cloudflare can scan eligible origins when your zone uses **Full**, **Full (strict)**, or **Strict (SSL-Only Origin Pull)**. Cloudflare skips paused zones and zones that use **Off** or **Flexible**. It can also skip a scan during an automatic encryption mode upgrade.
 
-- Your zone uses **Full**, **Full (strict)**, or **Strict (SSL-Only Origin Pull)** mode.
-- Your origin negotiates TLS 1.3 with Cloudflare.
-- Your zone does not connect through Cloudflare Tunnel.
+Automatic key exchange is available on all plans. The preference applies to new TLS 1.3 connections for the zone. This includes outbound HTTPS `fetch()` requests from [Workers](/workers/). When Cloudflare reuses a connection, it does not start a new TLS handshake.
 
-Automatic key exchange is available on all plans. It only affects new TLS connections. Requests that reuse an existing connection do not perform another key exchange.
-
-[Cloudflare Tunnel](/cloudflare-one/networks/connectors/cloudflare-tunnel/) uses a separate post-quantum connection between `cloudflared` and Cloudflare.
-
-The setting applies to all outbound connections for the zone, including `fetch()` requests from [Workers](/workers/). If the zone has multiple active origins, Cloudflare derives one preference from their traffic-weighted results.
+[Cloudflare Tunnel](/cloudflare-one/networks/connectors/cloudflare-tunnel/) negotiates a separate connection between `cloudflared` and Cloudflare.
 
 Cloudflare cannot scan every type of origin. Refer to [Origins that Cloudflare does not scan](#origins-that-cloudflare-does-not-scan).
 
 ## How automatic selection works
 
-Cloudflare scans active origins approximately once per month. The first scan can start several weeks after you turn on automatic key exchange. The scan checks the TLS key agreements that each origin supports and prefers.
+Cloudflare schedules a scan about once a month. The first scan can take several weeks. If your scan falls on the 31st, Cloudflare skips months with fewer than 31 days. The key exchange scan and the [Automatic SSL/TLS scan](/ssl/origin-configuration/ssl-modes/#automatic-ssltls-default) run on separate schedules.
 
-Until a scan selects a preference, Cloudflare uses default key agreements for the zone. If no compliance requirement is set, Enterprise zones advertise only classical key agreements by default: `X25519`, `P-256`, `P-384`, and `P-521`. Origins of these zones cannot negotiate `X25519MLKEM768` until automatic key exchange selects it. Zones on other plans also advertise `X25519MLKEM768` by default and send an `X25519` key share first.
+The key exchange scan tests TLS 1.3 handshakes. It does not request web pages or check the validity of the origin certificate. A successful scan does not establish that an origin meets the requirements for **Full (strict)**.
 
-When an origin supports both classical and post-quantum key agreements, Cloudflare prefers a post-quantum key agreement.
+A key exchange group specifies how the two sides agree on a key. A hybrid group combines a classical algorithm with a post-quantum algorithm. For example, `X25519MLKEM768` combines `X25519` with ML-KEM.
 
-Cloudflare then applies the selected preference in stages:
+Until Cloudflare saves a preference, the default groups depend on your plan. If you have no compliance requirements, these defaults apply.
 
-1. Cloudflare sends the selected key share to 1% of traffic.
-2. Cloudflare monitors the HelloRetryRequest rate.
-3. A healthy change increases through 10%, 25%, 50%, 75%, and 100% of traffic.
-4. An unhealthy change rolls back to the previous setting.
+| Plan                    | Default behavior                                                                                                                             |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Enterprise              | Cloudflare offers only classical groups (`X25519`, `P-256`, `P-384`, and `P-521`). The origin cannot select `X25519MLKEM768` from this list. |
+| Free, Pro, and Business | Cloudflare also offers `X25519MLKEM768` and sends an `X25519` key share first.                                                               |
 
-For each connection, Cloudflare sends the preferred key share first. Cloudflare also advertises the other key agreements allowed by your compliance requirements. An origin can request another advertised key share with a HelloRetryRequest. This adds one round trip but does not break the connection.
+After Cloudflare saves a preference, it can offer `X25519MLKEM768` on any plan, even if it sends a classical key share first. If you used the [deprecated API](#origin-post-quantum-encryption-api), your zone can have different defaults.
 
-After a successful rollout, Cloudflare keeps the preference until a later scan finds a better option. Cloudflare selects `X25519MLKEM768` when the origin supports it and compliance requirements allow it. If the only post-quantum key agreement that the origin supports is an obsolete draft [hybrid key agreement](/ssl/post-quantum-cryptography/#hybrid-key-agreement), such as `X25519Kyber768Draft00`, Cloudflare selects that key agreement. Otherwise, Cloudflare selects a supported classical key agreement.
+Cloudflare selects a preference in three steps.
+
+1. Cloudflare ranks the groups that each hostname supports. It prefers `X25519MLKEM768`, then older hybrid groups, then classical groups.
+2. Cloudflare counts each hostname’s share of origin requests toward its highest-ranked group. It uses a traffic sample from the last 24 hours. Hostnames outside the sample have no weight. If Cloudflare has no sample, it gives each scanned hostname equal weight.
+3. Cloudflare excludes groups that do not meet your compliance requirements. The remaining group with the most traffic wins. Cloudflare uses the same ranking to break ties. If no group qualifies, the scan ends without a new preference.
+
+For example, one hostname supports only classical groups and receives 80% of requests. A second hostname supports hybrid groups and receives 20%. Cloudflare can send a classical key share first to both hostnames. The second hostname can still request a hybrid share if Cloudflare offers that group.
+
+Cloudflare tests each new preference in stages.
+
+1. Cloudflare starts by testing the selected key share on 1% of traffic.
+2. Cloudflare monitors HelloRetryRequests. If the selected share is classical, a retry that negotiates a hybrid group does not count against the change.
+3. If the trial goes well, Cloudflare usually increases the share to 10%, 25%, 50%, 75%, and 100% of traffic. The intermediate steps can vary.
+4. Cloudflare rolls back the trial if the retry rate increases significantly or if there is insufficient data at the final stage.
+
+If the trial succeeds, Cloudflare saves the preference. It stays in effect until another trial replaces it or a compliance requirement excludes it.
+
+To check a connection that reached your origin, inspect `OriginTLSKeyExchangeGroup` in [HTTP requests logs](/logs/logpush/logpush-job/datasets/zone/http_requests/). `ClientTLSKeyExchangeGroup` describes the separate connection from the visitor to Cloudflare.
 
 ### Origins that Cloudflare does not scan
 
-Cloudflare scans only the origins of proxied `A`, `AAAA`, and `CNAME` records in your zone. Each scan connects on port `443` and sends the record's hostname as the Server Name Indication (SNI).
+Cloudflare starts with proxied `A`, `AAAA`, and `CNAME` records in your zone. It can limit scans to the 100 hostnames with the most origin traffic. If traffic data is unavailable, Cloudflare can scan a subset of DNS records.
+
+Cloudflare connects to port `443` and sends the hostname as the Server Name Indication (SNI). Each connection uses one address. Cloudflare prefers IPv4 when available. A successful scan of one address does not establish that every server behind the hostname supports the same groups.
 
 Cloudflare does not scan these origins:
 
+- Cloudflare-managed zones with no customer origin, such as the default `workers.dev` and `pages.dev` domains.
 - [Load Balancing](/load-balancing/) pool endpoints. This includes a load balancer that you use as a Cloudflare for SaaS [custom origin](/cloudflare-for-platforms/cloudflare-for-saas/start/advanced-settings/custom-origin/) or as the target of an Origin Rules [DNS record override](/rules/origin-rules/features/#dns-record).
 - Origins of records in another zone, such as a custom origin or a DNS record override target in a different zone of your account.
 - Origins of DNS-only records, such as a DNS record override target that is not proxied.
@@ -70,7 +86,7 @@ Scan results may also not match your traffic when Cloudflare connects to your or
 - A Cloudflare for SaaS [SNI rewrite](/cloudflare-for-platforms/cloudflare-for-saas/start/advanced-settings/custom-origin/#sni-rewrites) sets the SNI to the `Host` header or another hostname.
 - Requests for Cloudflare for SaaS custom hostnames that go to your fallback origin use the custom hostname as the SNI.
 
-If Cloudflare cannot scan any of your zone's origins, it does not select a preference. A preference that Cloudflare selected earlier remains in use. If Cloudflare can scan only some origins, it selects the preference from those origins. The preference still applies to all of the zone's connections, including connections to origins that Cloudflare did not scan.
+If Cloudflare cannot scan any of your zone's origins, it does not select a preference. A preference that Cloudflare selected earlier remains in use. If Cloudflare can scan only some origins, only those results contribute to the selection. The preference still applies to new TLS 1.3 connections for the zone, including connections to origins that Cloudflare did not scan.
 
 ## Configuration options
 
@@ -81,52 +97,51 @@ To configure automatic key exchange in the dashboard:
 
    <DashButton url="/?to=/:account/:zone/ssl-tls" />
 
-2. Under **Origin connection & post-quantum encryption**, turn **Automatic key exchange** on or off.
-3. Select any **Compliance requirements**. These requirements apply only to TLS 1.3 connections. Leave both options unselected to allow all supported key agreements.
+2. Select **Configure**.
+3. Under **Origin connection & post-quantum encryption**, turn **Automatic key exchange** on or off.
+4. Review the [compliance requirements](#compliance-requirements) and select **Save** in the same section.
 </Steps>
 
-The settings provide two separate controls. **Automatic key exchange** controls whether Cloudflare scans your origins and updates the preferred key share. **Compliance requirements** control which key agreements Cloudflare may use for automatic selection on TLS 1.3 connections.
+If the switch is unavailable, make sure that your zone uses an eligible encryption mode. You can use a custom encryption mode and automatic key exchange together. Each section has its own **Save** button.
 
 ### Automatic key exchange
 
-Automatic key exchange is on for all existing zones and on by default for new zones.
+Automatic key exchange is on by default for new zones. Check the setting for your zone in the dashboard or with the [API](/api/resources/ssl/subresources/auto_origin_tls_kex/methods/get/).
 
-The setting has these options:
+The switch controls future scans.
 
-| Setting | Behavior                                                                                                                                        |
-| ------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| On      | Cloudflare scans your origins and sends the zone's preferred key share.                                                                         |
-| Off     | Cloudflare does not scan your origins or update the preferred key share. A preferred key share that Cloudflare already selected remains in use. |
+| Setting | Behavior                                                                                            |
+| ------- | --------------------------------------------------------------------------------------------------- |
+| On      | Cloudflare periodically scans eligible origins and tests changes to the zone's preferred key share. |
+| Off     | Cloudflare stops scanning and keeps any saved preference.                                           |
 
-Turning off automatic key exchange does not change your compliance requirements.
+If your policy allows classical key exchange, clear **Post-quantum hybrid**. Cloudflare can still use a hybrid group when both sides support it.
+
+To [update automatic key exchange](/api/resources/ssl/subresources/auto_origin_tls_kex/methods/edit/), send `PATCH /zones/{zone_id}/settings/auto_origin_tls_kex` with `{"enabled": true}` or `{"enabled": false}`.
 
 ### Compliance requirements
 
-Compliance requirements apply only to TLS 1.3 connections. They filter the key agreements that Cloudflare can advertise or select. Automatic key exchange never selects an algorithm outside this allowed set.
+Compliance requirements limit which groups Cloudflare can use on new TLS connections to your origins. They also apply to outbound HTTPS `fetch()` requests from [Workers](/workers/) in the zone. These requirements apply even when automatic key exchange is off. They do not require post-quantum certificates or change the cipher suites that visitors use.
 
-The available selections are:
+| Selection                                       | API value         | Requirements for your destination                                                                                                                                  |
+| ----------------------------------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| No selection                                    | `[]`              | No additional restriction. The groups Cloudflare offers depend on the zone's settings and preferred key share.                                                     |
+| Post-quantum hybrid                             | `["pqh"]`         | TLS 1.3 and a supported hybrid key agreement, such as `X25519MLKEM768`.                                                                                            |
+| Federal Information Processing Standards (FIPS) | `["fips"]`        | An allowed group, such as `P-256`, `P-384`, `P-521`, or `X25519MLKEM768`. Before TLS 1.3, the destination must support ECDHE. Static RSA key exchange is excluded. |
+| Post-quantum hybrid and FIPS                    | `["pqh", "fips"]` | TLS 1.3 and a hybrid group allowed by both requirements, such as `X25519MLKEM768`.                                                                                 |
 
-| Selection                                       | API value         | Behavior                                                    |
-| ----------------------------------------------- | ----------------- | ----------------------------------------------------------- |
-| No selection                                    | `[]`              | Allows supported classical and post-quantum key agreements. |
-| Post-quantum hybrid                             | `["pqh"]`         | Allows only hybrid post-quantum key agreements.             |
-| Federal Information Processing Standards (FIPS) | `["fips"]`        | Allows only key agreements that meet FIPS requirements.     |
-| Post-quantum hybrid and FIPS                    | `["pqh", "fips"]` | Allows only key agreements that satisfy both requirements.  |
+The FIPS setting only restricts key exchange. It does not set a minimum TLS version or restrict certificate signatures. You can still use an RSA certificate with ECDHE. The [Minimum TLS Version](/ssl/edge-certificates/additional-options/minimum-tls/) setting controls visitor connections. To require a minimum version for origin connections, set it on your origin server.
 
-A change to compliance requirements applies to new connections. If the preferred key share for the zone is not in the new allowed set, Cloudflare does not use it. The next scan selects a preference from the new allowed set.
+When you change requirements, Cloudflare stops using a saved preference that is no longer allowed. A later scan can select a new preference if automatic key exchange is on.
 
 :::caution
-When a compliance requirement is set, Cloudflare restricts outbound TLS 1.3 connections to only the key agreements permitted by that requirement. Destination servers that do not support the required key exchange algorithm will fail the TLS handshake and return a [`525` error](/support/troubleshooting/http-status-codes/cloudflare-5xx-errors/error-525/).
-
-For example, **Post-quantum hybrid** causes Cloudflare to advertise only hybrid post-quantum key agreements, such as `X25519MLKEM768`. **FIPS** causes Cloudflare to advertise only FIPS-approved curves. In both cases, destinations that do not support the required algorithm will return `525`.
-
-This restriction applies to all TLS 1.3 connections made in the context of the zone, including outbound `fetch()` calls from [Workers](/workers/) running under that zone.
-
-If any service your origin or Workers connect to does not support the required key exchange algorithm, do not set a compliance requirement. Use **Automatic key exchange** (the default) to negotiate the best mutually supported key agreement.
+Before you select a requirement, make sure that every destination supports it. Include origins that Cloudflare cannot scan and third-party APIs that Workers call. If a destination cannot meet the requirement, the handshake can fail and Cloudflare can return [error 525](/support/troubleshooting/http-status-codes/cloudflare-5xx-errors/error-525/). For example, a server that supports only TLS 1.2 cannot meet **Post-quantum hybrid**.
 :::
+
+To [replace the compliance requirements](/api/resources/origin_tls_compliance_modes/methods/update/), send `PUT /zones/{zone_id}/settings/origin_tls_compliance_modes` with the complete list, for example `{"value": ["pqh", "fips"]}`. Send `{"value": []}` to clear both requirements.
 
 ## Origin Post-Quantum Encryption API
 
-The [Origin Post-Quantum Encryption API](/api/resources/origin_post_quantum_encryption/methods/update/) is deprecated. A value set through this API applies only while the zone has no preferred key share selected by automatic key exchange and no compliance requirement. Cloudflare ignores the value after automatic key exchange selects a preferred key share or after you set a compliance requirement.
+The [Origin Post-Quantum Encryption API](/api/resources/origin_post_quantum_encryption/methods/update/) is deprecated. Cloudflare uses its value only when your zone has no saved key share preference and no compliance requirement. Turning off automatic key exchange keeps any saved preference.
 
 Use **Automatic key exchange** and **Compliance requirements** to configure post-quantum key agreement behavior.

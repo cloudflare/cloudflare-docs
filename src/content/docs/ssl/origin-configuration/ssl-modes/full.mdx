@@ -16,18 +16,18 @@ import { Stream, Render, TabItem, Tabs } from "~/components";
 When you set your encryption mode to **Full**, Cloudflare allows HTTPS connections between your visitor and Cloudflare and makes connections to the origin using the scheme requested by the visitor. If your visitor uses `http`, then Cloudflare connects to the origin using plaintext HTTP and vice versa.
 
 <Stream
-  id="a1e79096a2b042e0525a8543c232279a"
-  title="Configure Full encryption mode"
-  thumbnail="https://imagedelivery.net/xDOJvHcv1KwTQn6S-BGFIw/c0c41f09-2d73-4ee5-8b71-dbb271ed1800/public"
+	id="a1e79096a2b042e0525a8543c232279a"
+	title="Configure Full encryption mode"
+	thumbnail="https://imagedelivery.net/xDOJvHcv1KwTQn6S-BGFIw/c0c41f09-2d73-4ee5-8b71-dbb271ed1800/public"
 />
 
 ## Use when
 
-Choose **Full** mode when your origin can support an SSL certification, but — for various reasons — it cannot support a valid, publicly trusted certificate.
+Use **Full** when your origin supports HTTPS but Cloudflare cannot validate its certificate. Cloudflare can trust certificates from [Cloudflare Origin CA](/ssl/origin-configuration/origin-ca/) or a [Custom Origin Trust Store](/ssl/origin-configuration/custom-origin-trust-store/). If your origin uses one of these certificates, review the requirements for [Full (strict)](/ssl/origin-configuration/ssl-modes/full-strict/).
 
 :::note
 
-In addition to **Full** encryption, you can also set up [Authenticated Origin Pulls](/ssl/origin-configuration/authenticated-origin-pull/) to ensure all requests to your origin are evaluated before receiving a response.
+You can also set up [Authenticated Origin Pulls](/ssl/origin-configuration/authenticated-origin-pull/). Your origin can then verify the client certificate that Cloudflare presents on HTTPS connections. Cloudflare still does not validate the origin certificate in **Full** mode.
 
 :::
 

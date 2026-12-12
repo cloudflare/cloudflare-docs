@@ -1,7 +1,7 @@
 ---
 title: SSL/TLS Recommender
 pcx_content_type: concept
-description: Get recommendations for the optimal SSL/TLS encryption mode.
+description: Use Automatic SSL/TLS in place of the deprecated SSL/TLS Recommender.
 products:
   - ssl
 sidebar:
@@ -10,52 +10,16 @@ sidebar:
     text: Deprecated
 ---
 
-import { Render, TabItem, Tabs, DashButton } from "~/components";
+The SSL/TLS Recommender was designed to suggest a stronger encryption mode by email. The Recommender is deprecated. [Automatic SSL/TLS](/ssl/origin-configuration/ssl-modes/#automatic-ssltls-default) uses origin checks to test and apply upgrades.
 
-The SSL/TLS Recommender helps you choose which [Encryption mode](/ssl/origin-configuration/ssl-modes/) is best for your application.
+## Manage encryption mode upgrades
 
-:::caution
+1. In the dashboard, go to **SSL/TLS** > **Overview** and select **Configure**.
+2. Under **Encryption mode**, select **Automatic SSL/TLS** to allow upgrades or select an individual mode to manage it yourself.
+3. Select **Save**.
 
-Cloudflare is deprecating our SSL/TLS Recommender in favor of [Automatic SSL/TLS](/ssl/origin-configuration/ssl-modes/#automatic-ssltls-default).
-
-:::
-
-## Availability
-
-|  | Free | Pro | Business | Enterprise |
-| - | - | - | - | - |
-| Availability | Yes | Yes | Yes | Yes |
-
-## Common tasks
-
-### Enable SSL/TLS recommendations
-
-<Render file="ssl-recommender-prereqs" product="ssl" />
-
-Then, you can enable the SSL/TLS recommender.
-
-<Tabs syncKey="dashPlusAPI"> <TabItem label="Dashboard">
-
-To enable SSL/TLS recommendations in the dashboard:
-
-1. In the Cloudflare dashboard, go to the **SSL/TLS Overview** page.
-
-   <DashButton url="/?to=/:account/:zone/ssl-tls" />
-
-2. For **SSL/TLS Recommender**, switch the toggle to **On**.
-
-</TabItem> <TabItem label="API">
-
-To adjust your SSL/TLS Recommender enrollment with the API, send a [`PATCH`](/api/resources/ssl/subresources/recommendations/methods/get/) request with the `enabled` parameter set to your desired setting (`true` or `false`).
-
-</TabItem> </Tabs>
-
-### Manually trigger a new scan
-
-Once you enable it, the recommender runs future scans periodically — typically every two days — and sends notifications if new recommendations become available.
-
-To manually re-trigger a new scan, disable and then [re-enable SSL/TLS recommendations](#enable-ssltls-recommendations).
+With the API, [check your enrollment](/api/resources/ssl/subresources/automatic_upgrader/methods/get/) or [update it](/api/resources/ssl/subresources/automatic_upgrader/methods/patch/) using the `ssl_automatic_mode` setting. The values are `auto` and `custom`.
 
 ## How it works
 
-<Render file="ssl-recommender-post-setup" product="ssl" />
+Automatic SSL/TLS schedules periodic scans. Changing your enrollment does not request an immediate scan. Refer to [scan eligibility and frequency](/ssl/origin-configuration/ssl-modes/#additional-details) and [Cloudflare site crawling](/fundamentals/reference/cloudflare-site-crawling/) for details.
