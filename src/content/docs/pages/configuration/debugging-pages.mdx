@@ -94,6 +94,8 @@ If your custom domain is [proxied](/dns/proxy-status/) through Cloudflare, reque
 
 If new content does not appear after a deployment, check for Cache Rules or legacy Page Rules, such as **Cache Everything**, that cache responses on your custom domain. Refer to [Caching and performance](/pages/configuration/serving-pages/#caching-and-performance) for guidance on changing these rules and purging stale content.
 
+If a file you removed from your project still returns its old content on your custom domain after a successful deployment and cache purge, Pages may be serving a retained copy of that file. The production `pages.dev` alias can also serve a retained copy because retained copies are kept per URL. Only the unique URL of the latest deployment reliably returns `404` for the removed file. The response can have a `Cache-Control: public, s-maxage=604800` header and an `Age` header that keeps increasing. Purging your zone's cache does not clear retained copies, and they expire on their own within seven days. Refer to [Asset retention](/pages/configuration/serving-pages/#asset-retention) for how to block the path in the meantime.
+
 A DNS-only comparison bypasses your zone's HTTP settings, including security rules, but still uses Pages-managed settings. It does not isolate every custom domain issue. [Custom domains for branch aliases](/pages/how-to/custom-branch-aliases/) require proxied DNS records. Unproxied records route to the production branch instead.
 
 If a request returns [Error 1010](/support/troubleshooting/http-status-codes/cloudflare-1xxx-errors/error-1010/), check [Browser Integrity Check on Pages](/pages/platform/known-issues/#browser-integrity-check-on-pages). Turning off or skipping this check in your zone does not turn it off in Pages.
