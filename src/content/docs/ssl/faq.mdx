@@ -105,3 +105,24 @@ If you need an RSA certificate before the next renewal, you can:
 
 For more details, refer to [Certificate type](/ssl/edge-certificates/universal-ssl/limitations/#certificate-type).
 
+### Will my `_acme-challenge` `CNAME` record conflict with Cloudflare's automatic certificate-validation `TXT` records?
+
+No. When Cloudflare performs [DNS-01 validation](https://www.rfc-editor.org/rfc/rfc8555#section-8.4) for a Universal SSL certificate, it may temporarily add `TXT` records at `_acme-challenge.<YOUR_DOMAIN>`. If you have configured a `CNAME` record at that hostname to delegate validation to another provider, Cloudflare automatically combines both sets of validation records when answering `TXT` queries.
+
+The certificate authority can access both:
+
+- The temporary `TXT` records added by Cloudflare.
+- The `TXT` records published at your `CNAME` target.
+
+For example, if your `CNAME` target contains `provider-token` and Cloudflare adds `cloudflare-token`, a `TXT` query for `_acme-challenge.example.com` returns the equivalent of:
+
+```txt
+_acme-challenge.example.com. TXT "cloudflare-token"
+_acme-challenge.example.com. TXT "provider-token"
+```
+
+Cloudflare does not return the `CNAME` record alongside these `TXT` records and removes duplicate records.
+
+You do not need to enable `CNAME` flattening or change your existing DNS configuration. Cloudflare combines the records dynamically when answering the query. It does not modify your `CNAME` record or the records at its target.
+
+This behavior applies specifically to external `TXT` queries for `_acme-challenge` hostnames. It does not change `CNAME` handling for other record types or hostnames.
