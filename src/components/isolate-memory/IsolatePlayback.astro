@@ -1,0 +1,234 @@
+---
+interface Props {
+	scenario: "requests" | "queue";
+}
+
+const { scenario } = Astro.props;
+const requests = [
+	{ text: "A starts and holds 48 MB.", first: 48, second: 0 },
+	{
+		text: "A waits for the network. B runs and holds 32 MB.",
+		first: 48,
+		second: 32,
+	},
+	{
+		text: "B releases its buffer. The thread is idle while A waits.",
+		first: 48,
+		second: 0,
+	},
+	{ text: "A resumes with the same 48 MB.", first: 48, second: 0 },
+	{
+		text: "A releases its buffer. Only the original 16 MB remains.",
+		first: 0,
+		second: 0,
+	},
+];
+const queue = [
+	{ text: "Request 1 runs in Room A.", total: 1, running: 1 },
+	{ text: "Requests 2 through 5 wait for Room A.", total: 5, running: 1 },
+	{
+		text: "Requests 2 through 7 wait. The runtime rejects request 8.",
+		total: 8,
+		running: 1,
+	},
+	{
+		text: "The caller slows down. Requests 1 through 5 finish, 6 runs, and 7 waits.",
+		total: 7,
+		running: 6,
+	},
+];
+---
+
+<cfdocs-isolate-playback>
+	<div class="controls not-content" hidden>
+		<button type="button" data-play>
+			Play {scenario === "queue" ? "burst" : "requests"}
+		</button>
+		<button type="button" data-next>
+			Next step
+		</button>
+		<button type="button" data-reset>
+			Show overview
+		</button>
+	</div>
+	<div class="overview">
+		<slot />
+	</div>
+	<div class="frames not-content" aria-live="polite" aria-atomic="true">
+		{scenario === "requests"
+			? requests.map(({ text, first, second }) => (
+					<div hidden>
+						<strong>One isolate: {16 + first + second} of 128 MB</strong>
+						<div class="memory" aria-hidden="true">
+							<span style="width:12.5%">16</span>
+							{first > 0 && (
+								<span class="first" style="width:37.5%">
+									A · 48
+								</span>
+							)}
+							{second > 0 && (
+								<span class="second" style="width:25%">
+									B · 32
+								</span>
+							)}
+						</div>
+						{text} {112 - first - second} MB free.
+					</div>
+				))
+			: queue.map(({ text, total, running }) => (
+					<div hidden>
+						<strong>Room A: one circle per request</strong>
+						<div class="queue" aria-hidden="true">
+							{Array.from({ length: total }, (_, index) => index + 1).map(
+								(number) => (
+									<span
+										class:list={{
+											done: number < running,
+											active: number === running,
+											rejected: number === 8,
+										}}
+									>
+										{number}
+									</span>
+								),
+							)}
+						</div>
+						{text}
+					</div>
+				))}
+	</div>
+</cfdocs-isolate-playback>
+
+<script>
+	class IsolatePlaybackElement extends HTMLElement {
+		private timer?: number;
+
+		connectedCallback() {
+			const frames = this.querySelectorAll<HTMLElement>(".frames > div");
+			const overview = this.querySelector<HTMLElement>(".overview")!;
+			const play = this.querySelector<HTMLButtonElement>("[data-play]")!;
+			const label = play.textContent;
+			let step = -1;
+
+			const pause = () => {
+				window.clearInterval(this.timer);
+				this.timer = undefined;
+				play.textContent =
+					step === -1
+						? label
+						: step === frames.length - 1
+							? "Replay"
+							: "Resume";
+			};
+			const show = (index: number) => {
+				step = index;
+				overview.hidden = step !== -1;
+				frames.forEach((frame, position) => {
+					frame.hidden = position !== step;
+				});
+				if (step === frames.length - 1) pause();
+			};
+			const advance = () => show((step + 1) % frames.length);
+			play.onclick = () => {
+				if (this.timer !== undefined) return pause();
+				if (step === -1 || step === frames.length - 1) advance();
+				play.textContent = "Pause";
+				this.timer = window.setInterval(advance, 2400);
+			};
+			this.querySelector<HTMLButtonElement>("[data-next]")!.onclick = () => {
+				advance();
+				pause();
+			};
+			this.querySelector<HTMLButtonElement>("[data-reset]")!.onclick = () => {
+				show(-1);
+				pause();
+			};
+			this.querySelector<HTMLElement>(".controls")!.hidden = false;
+		}
+
+		disconnectedCallback() {
+			window.clearInterval(this.timer);
+		}
+	}
+	customElements.define("cfdocs-isolate-playback", IsolatePlaybackElement);
+</script>
+
+<style>
+	cfdocs-isolate-playback {
+		display: block;
+		margin-block: 1rem;
+	}
+	.controls:not([hidden]),
+	.queue,
+	.memory {
+		display: flex;
+		gap: 0.35rem;
+		margin-block: 0.75rem;
+	}
+	.controls {
+		flex-wrap: wrap;
+	}
+	button {
+		border: 1px solid var(--nb-border);
+		border-radius: 0.4rem;
+		padding: 0.3rem 0.65rem;
+		cursor: pointer;
+		font: inherit;
+	}
+	button:hover {
+		background: var(--nb-muted);
+	}
+	.frames > div {
+		padding: 1rem;
+		border: 1px dashed currentColor;
+		border-radius: 0.5rem;
+	}
+	.memory {
+		gap: 0;
+		background: #e4f4e9;
+	}
+	span {
+		text-align: center;
+		font-size: 0.85rem;
+		line-height: 2rem;
+		color: #202024;
+		background: #dddde2;
+		font-weight: 600;
+	}
+	.first {
+		background: #ffe3c6;
+	}
+	.second {
+		background: #d8e9ff;
+	}
+	.queue {
+		flex-wrap: wrap;
+	}
+	.queue span {
+		width: 2rem;
+		border-radius: 50%;
+		background: #ffbf42;
+	}
+	.queue .active {
+		background: #b8490c;
+		color: white;
+	}
+	.queue .done {
+		background: #157a43;
+		color: white;
+	}
+	.queue .rejected {
+		background: white;
+		color: #b42323;
+		box-shadow: inset 0 0 0 2px;
+	}
+	@media print {
+		.overview {
+			display: block !important;
+		}
+		.controls:not([hidden]),
+		.frames {
+			display: none;
+		}
+	}
+</style>

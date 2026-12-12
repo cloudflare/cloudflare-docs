@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 104" width="760" height="104" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" role="img" aria-labelledby="title desc">
+<title id="title">Room A can delay Room B without rejecting a request</title><desc id="desc">Each orange box is one Durable Object. The dashed outlines are isolates. In isolate 1, Room B waits while Room A runs JavaScript. Room C has a different thread in isolate 2.</desc>
+<defs><marker id="arrow" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto"><path d="M2 1.5L10 6 2 10.5" fill="none" stroke="#202024" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></marker></defs>
+<rect width="760" height="104" fill="white"/>
+<rect x="5" y="5" width="488" height="94" fill="#fff" rx="9" stroke="#70707c" stroke-width="1.3" stroke-dasharray="6 4"/>
+<rect x="508" y="5" width="247" height="94" fill="#fff" rx="9" stroke="#70707c" stroke-width="1.3" stroke-dasharray="6 4"/>
+<text x="249" y="27" text-anchor="middle" fill="#202024" font-size="14" font-weight="700">Isolate 1 · one shared JavaScript thread</text>
+<text x="631" y="27" text-anchor="middle" fill="#202024" font-size="14" font-weight="700">Isolate 2 · separate thread</text>
+<rect x="21" y="37" width="222" height="51" fill="#fdf1e4" rx="6" stroke="#e9aa66" stroke-width="1.3" stroke-dasharray="none"/>
+<text x="132" y="57" text-anchor="middle" fill="#202024" font-size="14" font-weight="700">Room A</text>
+<text x="132" y="76" text-anchor="middle" fill="#202024" font-size="13" font-weight="500">Parsing a large file</text>
+<rect x="256" y="37" width="222" height="51" fill="#fdf1e4" rx="6" stroke="#e9aa66" stroke-width="1.3" stroke-dasharray="none"/>
+<text x="367" y="57" text-anchor="middle" fill="#202024" font-size="14" font-weight="700">Room B</text>
+<text x="367" y="76" text-anchor="middle" fill="#202024" font-size="13" font-weight="500">Waiting for the thread</text>
+<rect x="520" y="37" width="222" height="51" fill="#fdf1e4" rx="6" stroke="#e9aa66" stroke-width="1.3" stroke-dasharray="none"/>
+<text x="631" y="57" text-anchor="middle" fill="#202024" font-size="14" font-weight="700">Room C</text>
+<text x="631" y="76" text-anchor="middle" fill="#202024" font-size="13" font-weight="500">Finishing its own work</text>
+</svg>

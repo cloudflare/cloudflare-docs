@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 125" width="760" height="125" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" role="img" aria-labelledby="title desc">
+<title id="title">One writer, two delivery objects</title><desc id="desc">The Worker sends writes to Room A. Room A saves and numbers the message, then sends one copy to each delivery object. Each object serves only its own viewers.</desc>
+<defs><marker id="arrow" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto"><path d="M2 1.5L10 6 2 10.5" fill="none" stroke="#202024" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></marker></defs>
+<rect width="760" height="125" fill="white"/>
+<rect x="6" y="37" width="122" height="50" fill="#e8f1ff" rx="6" stroke="none" stroke-width="1.3" stroke-dasharray="none"/>
+<text x="67" y="59" text-anchor="middle" fill="#202024" font-size="15" font-weight="700">Worker</text>
+<text x="67" y="77" text-anchor="middle" fill="#56565f" font-size="12" font-weight="500">New message</text>
+<path d="M128 62H170" fill="none" stroke="#202024" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="173" y="24" width="165" height="76" fill="#fdf1e4" rx="6" stroke="none" stroke-width="1.3" stroke-dasharray="none"/>
+<text x="255" y="48" text-anchor="middle" fill="#202024" font-size="15" font-weight="700" font-family="ui-monospace,Menlo,Consolas,monospace">room:A</text>
+<text x="255" y="69" text-anchor="middle" fill="#202024" font-size="13" font-weight="500">Order and save</text>
+<text x="255" y="87" text-anchor="middle" fill="#202024" font-size="13" font-weight="500">message #42</text>
+<path d="M338 62H394V31H440" fill="none" stroke="#202024" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M394 62V94H440" fill="none" stroke="#202024" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="371" y="52" text-anchor="middle" fill="#202024" font-size="13" font-weight="600">#42</text>
+<text x="371" y="87" text-anchor="middle" fill="#202024" font-size="13" font-weight="600">#42</text>
+<rect x="443" y="8" width="147" height="46" fill="#fdf1e4" rx="6" stroke="none" stroke-width="1.3" stroke-dasharray="none"/>
+<text x="516" y="36" text-anchor="middle" fill="#202024" font-size="14" font-weight="600" font-family="ui-monospace,Menlo,Consolas,monospace">room:A:leaf:0</text>
+<path d="M590 31H632" fill="none" stroke="#202024" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<circle cx="649" cy="25" r="6" fill="#95959f"/>
+<circle cx="671" cy="25" r="6" fill="#95959f"/>
+<circle cx="693" cy="25" r="6" fill="#95959f"/>
+<circle cx="715" cy="25" r="6" fill="#95959f"/>
+<circle cx="737" cy="25" r="6" fill="#95959f"/>
+<text x="693" y="48" text-anchor="middle" fill="#56565f" font-size="13" font-weight="500">Viewer group 1</text>
+<rect x="443" y="71" width="147" height="46" fill="#fdf1e4" rx="6" stroke="none" stroke-width="1.3" stroke-dasharray="none"/>
+<text x="516" y="99" text-anchor="middle" fill="#202024" font-size="14" font-weight="600" font-family="ui-monospace,Menlo,Consolas,monospace">room:A:leaf:1</text>
+<path d="M590 94H632" fill="none" stroke="#202024" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<circle cx="649" cy="88" r="6" fill="#95959f"/>
+<circle cx="671" cy="88" r="6" fill="#95959f"/>
+<circle cx="693" cy="88" r="6" fill="#95959f"/>
+<circle cx="715" cy="88" r="6" fill="#95959f"/>
+<circle cx="737" cy="88" r="6" fill="#95959f"/>
+<text x="693" y="111" text-anchor="middle" fill="#56565f" font-size="13" font-weight="500">Viewer group 2</text>
+</svg>

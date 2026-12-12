@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 188" width="760" height="188" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" role="img" aria-labelledby="title desc">
+<title id="title">Use a stable name for each room</title><desc id="desc">On the left, all room URLs reach global. On the right, the Worker selects a different object for each room. The total traffic is unchanged.</desc>
+<defs><marker id="arrow" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto"><path d="M2 1.5L10 6 2 10.5" fill="none" stroke="#202024" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></marker></defs>
+<rect width="760" height="188" fill="white"/>
+<path d="M380 7V179" fill="none" stroke="#d8d8df" stroke-width="1.5" stroke-linejoin="round"/>
+<text x="190" y="21" text-anchor="middle" fill="#b42323" font-size="15" font-weight="700">Before: one fixed name</text>
+<text x="68" y="50" text-anchor="middle" fill="#56565f" font-size="13" font-weight="600" font-family="ui-monospace,Menlo,Consolas,monospace">/rooms/A</text>
+<path d="M68 59V78H190" fill="none" stroke="#b42323" stroke-width="1.5" stroke-linejoin="round"/>
+<text x="190" y="50" text-anchor="middle" fill="#56565f" font-size="13" font-weight="600" font-family="ui-monospace,Menlo,Consolas,monospace">/rooms/B</text>
+<path d="M190 59V78H190" fill="none" stroke="#b42323" stroke-width="1.5" stroke-linejoin="round"/>
+<text x="312" y="50" text-anchor="middle" fill="#56565f" font-size="13" font-weight="600" font-family="ui-monospace,Menlo,Consolas,monospace">/rooms/C</text>
+<path d="M312 59V78H190" fill="none" stroke="#b42323" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M190 78V96" fill="none" stroke="#202024" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="101" y="99" width="178" height="52" fill="#fdecec" rx="6" stroke="#efb1b1" stroke-width="1.3" stroke-dasharray="none"/>
+<text x="190" y="120" text-anchor="middle" fill="#202024" font-size="15" font-weight="700" font-family="ui-monospace,Menlo,Consolas,monospace">global</text>
+<text x="190" y="139" text-anchor="middle" fill="#56565f" font-size="13" font-weight="550">1,100 req/s</text>
+<text x="190" y="177" text-anchor="middle" fill="#b42323" font-size="13" font-weight="600">All histories go through one object.</text>
+<text x="570" y="21" text-anchor="middle" fill="#157a43" font-size="15" font-weight="700">After: one name per room</text>
+<text x="448" y="50" text-anchor="middle" fill="#56565f" font-size="13" font-weight="600" font-family="ui-monospace,Menlo,Consolas,monospace">/rooms/A</text>
+<path d="M448 59V96" fill="none" stroke="#202024" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="394" y="99" width="108" height="52" fill="#fdf1e4" rx="6" stroke="none" stroke-width="1.3" stroke-dasharray="none"/>
+<text x="448" y="120" text-anchor="middle" fill="#202024" font-size="14" font-weight="700" font-family="ui-monospace,Menlo,Consolas,monospace">room:A</text>
+<text x="448" y="139" text-anchor="middle" fill="#56565f" font-size="13" font-weight="500">900 req/s</text>
+<text x="570" y="50" text-anchor="middle" fill="#56565f" font-size="13" font-weight="600" font-family="ui-monospace,Menlo,Consolas,monospace">/rooms/B</text>
+<path d="M570 59V96" fill="none" stroke="#202024" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="516" y="99" width="108" height="52" fill="#fdf1e4" rx="6" stroke="none" stroke-width="1.3" stroke-dasharray="none"/>
+<text x="570" y="120" text-anchor="middle" fill="#202024" font-size="14" font-weight="700" font-family="ui-monospace,Menlo,Consolas,monospace">room:B</text>
+<text x="570" y="139" text-anchor="middle" fill="#56565f" font-size="13" font-weight="500">100 req/s</text>
+<text x="692" y="50" text-anchor="middle" fill="#56565f" font-size="13" font-weight="600" font-family="ui-monospace,Menlo,Consolas,monospace">/rooms/C</text>
+<path d="M692 59V96" fill="none" stroke="#202024" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="638" y="99" width="108" height="52" fill="#fdf1e4" rx="6" stroke="none" stroke-width="1.3" stroke-dasharray="none"/>
+<text x="692" y="120" text-anchor="middle" fill="#202024" font-size="14" font-weight="700" font-family="ui-monospace,Menlo,Consolas,monospace">room:C</text>
+<text x="692" y="139" text-anchor="middle" fill="#56565f" font-size="13" font-weight="500">100 req/s</text>
+<text x="570" y="177" text-anchor="middle" fill="#157a43" font-size="13" font-weight="600">Each object owns one history.</text>
+</svg>

@@ -1,0 +1,155 @@
+---
+interface Props {
+	scenario: "files" | "jobs" | "overlap";
+}
+
+const { scenario } = Astro.props;
+const controls = {
+	files: [["Files per export", 1, 5, 3]],
+	jobs: [["Memory for the script (MB)", 0, 128, 92]],
+	overlap: [
+		["Memory already in use (MB)", 0, 128, 16],
+		["Memory per job (MB)", 1, 128, 48],
+	],
+} as const;
+const options = {
+	files: "Run two exports at once",
+	jobs: "Run the script in a Dynamic Worker",
+};
+---
+
+<cfdocs-memory-estimate class="not-content" data-scenario={scenario} hidden>
+	{scenario === "jobs" && (
+		<label>
+			Example placement
+			<select>
+				<option value="3">A, B, and C together</option>
+				<option value="2">A and B together, C separate</option>
+				<option value="1">Each job in a separate isolate</option>
+			</select>
+		</label>
+	)}
+	{controls[scenario].map(([label, min, max, value]) => (
+		<label>
+			{label}: <b>{value}</b>
+			<input type="range" min={min} max={max} value={value} />
+		</label>
+	))}
+	{scenario !== "overlap" && (
+		<label>
+			<input type="checkbox" /> {options[scenario]}
+		</label>
+	)}
+	<div aria-live="polite" aria-atomic="true"></div>
+	<small>
+		Each bar compares estimated demand with the 128 MB limit. These estimates do
+		not predict when a request will fail.
+	</small>
+</cfdocs-memory-estimate>
+
+<script>
+	class MemoryEstimateElement extends HTMLElement {
+		connectedCallback() {
+			const sliders = this.querySelectorAll<HTMLInputElement>(
+				'input[type="range"]',
+			);
+			const option = this.querySelector<HTMLInputElement>(
+				'input[type="checkbox"]',
+			);
+			const results = this.querySelector("div")!;
+			const update = () => {
+				sliders.forEach((slider) => {
+					slider.closest("label")!.querySelector("b")!.textContent =
+						slider.value;
+				});
+				const value = sliders[0].valueAsNumber;
+				const rows: [string, number][] = [];
+				switch (this.dataset.scenario) {
+					case "files": {
+						const count = value * (option?.checked ? 2 : 1);
+						rows.push(
+							["Buffer entire files", 16 + count * 40],
+							["Stream files", 16 + count * 2],
+						);
+						break;
+					}
+					case "jobs": {
+						const together = Number(this.querySelector("select")!.value);
+						const jobs = ["A", "B", "C"];
+						const shared = jobs.slice(0, together).join(", ");
+						rows.push([
+							`Isolate 1 (${shared})`,
+							8 + together * 12 + (option?.checked ? 0 : value),
+						]);
+						jobs
+							.slice(together)
+							.forEach((job, index) =>
+								rows.push([`Isolate ${index + 2} (${job})`, 8 + 12]),
+							);
+						if (option?.checked) rows.push(["Dynamic Worker", 8 + value]);
+						break;
+					}
+					case "overlap":
+						for (const count of [1, 2, 3])
+							rows.push([
+								count === 1 ? "1 job" : `${count} jobs`,
+								value + count * sliders[1].valueAsNumber,
+							]);
+				}
+				results.replaceChildren(
+					...rows.map(([name, total]) => {
+						const row = document.createElement("div");
+						const bar = document.createElement("progress");
+						bar.max = 128;
+						bar.value = Math.min(128, total);
+						bar.setAttribute("aria-hidden", "true");
+						const balance =
+							total > 128 ? `${total - 128} MB over` : `${128 - total} MB free`;
+						row.append(`${name}: ${total} MB needed · ${balance}`, bar);
+						return row;
+					}),
+				);
+			};
+			this.oninput = update;
+			update();
+			this.hidden = false;
+		}
+	}
+	customElements.define("cfdocs-memory-estimate", MemoryEstimateElement);
+</script>
+
+<style>
+	cfdocs-memory-estimate:not([hidden]) {
+		display: grid;
+		gap: 0.6rem;
+		margin-block: 1rem;
+		padding: 1rem;
+		border: 1px solid var(--nb-border);
+		border-radius: 0.5rem;
+		font-variant-numeric: tabular-nums;
+	}
+	select {
+		display: block;
+		max-width: 100%;
+		border: 1px solid var(--nb-border);
+		padding: 0.25rem;
+		background: var(--nb-background);
+	}
+	input[type="range"],
+	div :global(progress) {
+		display: block;
+		width: 100%;
+		margin: 0.25rem 0;
+	}
+	div :global(progress) {
+		accent-color: #3476bd;
+	}
+	div :global(progress[value="128"]) {
+		accent-color: #c14b0d;
+	}
+	@media print {
+		cfdocs-memory-estimate:not([hidden]) {
+			display: none;
+		}
+	}
+</style>
