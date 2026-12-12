@@ -30,12 +30,12 @@ In this page, Account A owns the prefix, and Account B receives the delegation.
 
 In the dashboard, you create and remove delegations in the **Edit IP Prefixes** form. The form has these limits:
 
-| Requirement                                 | Dashboard (Edit IP Prefixes form) | API |
-| ------------------------------------------- | --------------------------------- | --- |
-| Delegate the entire prefix                  | Yes       | Yes |
-| Delegate part of the prefix (a smaller CIDR) | No        | Yes |
-| Delegate to an account that you are not a member of | No  | Yes |
-| Delegate to an account that is not in your first 50 accounts, sorted by name | No | Yes |
+| What you want to delegate                               | Dashboard | API |
+| ------------------------------------------------------- | --------- | --- |
+| The entire prefix                                       | Yes       | Yes |
+| Part of the prefix (a smaller CIDR)                     | No        | Yes |
+| To an account that you are not a member of              | No        | Yes |
+| To an account outside your first 50 accounts, by name   | No        | Yes |
 
 On the **BYOIP addresses** tab, the dashboard shows an account name only for your first 50 accounts. For other delegated accounts, it shows the account ID. The delegation is still valid.
 
