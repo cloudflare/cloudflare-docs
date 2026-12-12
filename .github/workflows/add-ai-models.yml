@@ -39,13 +39,9 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Fetch model data
-        env:
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: |
           set -euo pipefail
           node bin/fetch-ai-models.js
-          pnpm exec tsx bin/fetch-catalog-models.ts
 
       - name: Stage new models
         id: models
@@ -54,13 +50,13 @@ jobs:
           destination="$RUNNER_TEMP/new-ai-models"
           manifest="$RUNNER_TEMP/new-ai-models.txt"
           mkdir -p "$destination"
-          git ls-files --others --exclude-standard -- src/content/workers-ai-models src/content/catalog-models > "$manifest"
+          git ls-files --others --exclude-standard -- src/content/workers-ai-models > "$manifest"
           while IFS= read -r file; do
             mkdir -p "$destination/$(dirname "$file")"
             cp "$file" "$destination/$file"
           done < "$manifest"
-          git restore --source=HEAD --staged --worktree -- src/content/workers-ai-models src/content/catalog-models
-          git clean -fd -- src/content/workers-ai-models src/content/catalog-models
+          git restore --source=HEAD --staged --worktree -- src/content/workers-ai-models
+          git clean -fd -- src/content/workers-ai-models
           count=$(wc -l < "$manifest" | tr -d ' ')
           echo "count=$count" >> "$GITHUB_OUTPUT"
 
