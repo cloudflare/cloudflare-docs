@@ -8,33 +8,33 @@ sidebar:
 head:
   - tag: title
     content: Full (strict) - SSL/TLS encryption modes
-description: Similar to Full Mode, but with added validation of the origin server’s certificate, which can be issued by a public CA like Let’s Encrypt or by Cloudflare Origin CA.
+description: Full (strict) follows the visitor's request scheme and validates the origin certificate when connecting over HTTPS.
 ---
 
 import { Render, TabItem, Tabs } from "~/components";
 
-When you set your encryption mode to **Full (strict)**, Cloudflare does everything in [Full mode](/ssl/origin-configuration/ssl-modes/full/) but also enforces more stringent requirements for origin certificates.
+Like [Full mode](/ssl/origin-configuration/ssl-modes/full/), **Full (strict)** connects to the origin over HTTP for HTTP requests and HTTPS for HTTPS requests. On HTTPS connections, Cloudflare also validates the origin certificate.
 
 ```mermaid
 flowchart LR
     accTitle: Full - Strict SSL/TLS Encryption
-    accDescr: With an encryption mode of Full (strict), your application encrypts traffic going to and coming from Cloudflare.
+    accDescr: For an HTTPS request, Cloudflare encrypts both connections and validates the origin certificate.
     A[Visitor] <--Encrypted--> B((Cloudflare))<--Encrypted--> C[("Origin server (verified) #9989;")]
 ```
 
 ## Use when
 
-For the best security, choose **Full (strict)** mode whenever possible (unless you are an [Enterprise customer](/ssl/origin-configuration/ssl-modes/ssl-only-origin-pull/)).
+Choose **Full (strict)** when your origin meets the certificate requirements below. Enterprise customers who require HTTPS to the origin even for HTTP visits can use [Strict (SSL-Only Origin Pull)](/ssl/origin-configuration/ssl-modes/ssl-only-origin-pull/).
 
-Your origin needs to be able to support an SSL certificate that is:
+Your origin certificate must meet all of the following requirements.
 
-- Unexpired, meaning the certificate presents `notBeforeDate < now() < notAfterDate`.
-- Issued by a [publicly trusted certificate authority](https://github.com/cloudflare/cfssl_trust) or [Cloudflare’s Origin CA](/ssl/origin-configuration/origin-ca/).
-- Contains a Common Name (CN) or Subject Alternative Name (SAN) that matches the requested or target hostname.
+- It is within its validity period, meaning `notBeforeDate < now() < notAfterDate`.
+- It chains to a trusted certificate authority (CA). By default, this can be a [publicly trusted CA](https://github.com/cloudflare/cfssl_trust) or [Cloudflare Origin CA](/ssl/origin-configuration/origin-ca/). If you upload CAs to a [Custom Origin Trust Store](/ssl/origin-configuration/custom-origin-trust-store/), Cloudflare uses the uploaded CAs in place of the default trust store.
+- It contains a Common Name (CN) or Subject Alternative Name (SAN) that matches the requested or target hostname.
 
 :::note
 
-In addition to **Full (strict)** encryption, you can also set up [Authenticated Origin Pulls](/ssl/origin-configuration/authenticated-origin-pull/) to ensure all requests to your origin are evaluated before receiving a response.
+You can also set up [Authenticated Origin Pulls](/ssl/origin-configuration/authenticated-origin-pull/). Your origin can then verify the client certificate that Cloudflare presents on HTTPS connections.
 
 :::
 

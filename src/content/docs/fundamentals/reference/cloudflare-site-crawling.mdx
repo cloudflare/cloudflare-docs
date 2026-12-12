@@ -24,9 +24,9 @@ Cloudflare will crawl your site when you have specific products enabled:
   - `POOL_ID` is a 16-character string associated with the load balancing pool ID being monitored.
 - [**Prefetch URLs**](/speed/optimization/content/prefetch-urls/)
   - _User-Agent_: `Mozilla/5.0 (compatible; CloudFlare-Prefetch/0.1; +http://www.cloudflare.com/)`
-- [**SSL/TLS recommender**](/ssl/origin-configuration/ssl-tls-recommender/)
+- [**Automatic SSL/TLS**](/ssl/origin-configuration/ssl-modes/#automatic-ssltls-default) and the deprecated [SSL/TLS Recommender](/ssl/origin-configuration/ssl-tls-recommender/)
   - _User-Agent_: `Cloudflare-SSLDetector`
-  - This crawler ignores your `robots.txt` file unless there are rules explicitly targeting the user agent.
+  - This crawler ignores your `robots.txt` file unless there are rules explicitly targeting the user agent. [Automatic key exchange](/ssl/origin-configuration/automatic-key-exchange/) uses separate TLS probes that do not fetch pages.
 - [**Security Insights**](/security/security-insights/review-insights/)
   - _User-Agent_: `Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/92.0.4515.107 Safari/537.36 (compatible; +https://developers.cloudflare.com/security-center/)`
 

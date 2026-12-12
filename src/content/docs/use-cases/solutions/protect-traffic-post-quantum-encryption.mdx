@@ -56,11 +56,11 @@ For an origin behind Cloudflare Tunnel, use the [connector settings](#private-ap
 
 <Steps>
 
-1. Go to **SSL/TLS** > **Overview** and select [**Automatic SSL/TLS**](/use-cases/solutions/encrypt-all-keep-site-secure/#use-automatic-ssltls). Cloudflare selects the most secure encryption mode your origin supports.
+1. Go to **SSL/TLS** > **Overview** > **Configure**. Check that your zone uses **Full**, **Full (strict)**, or **Strict (SSL-Only Origin Pull)**. You can use [Automatic SSL/TLS](/use-cases/solutions/encrypt-all-keep-site-secure/#use-automatic-ssltls) or select a mode yourself.
 
    <DashButton url="/?to=/:account/:zone/ssl-tls" />
 
-2. Under **Origin connection & post-quantum encryption**, turn on **Automatic key exchange**. Cloudflare prefers post-quantum hybrid key exchange when the origin supports it and retains compatibility when it does not.
+2. Under **Origin connection & post-quantum encryption**, turn on [**Automatic key exchange**](/ssl/origin-configuration/automatic-key-exchange/) and select **Save**. Cloudflare chooses one preferred key share for the zone. It can take several weeks to select a preference. Until then, Enterprise zones without a compliance requirement advertise only classical groups by default.
 
 3. If you use HTTP Requests Logpush, include `OriginTLSKeyExchangeGroup` and `ClientTLSKeyExchangeGroup` in the job. In your log destination, find a request that reached the origin. Look for `X25519MLKEM768` in the origin field; the client field describes the visitor connection. Refer to the [visibility walkthrough](https://blog.cloudflare.com/post-quantum-visibility/) for examples.
 
@@ -69,7 +69,7 @@ For an origin behind Cloudflare Tunnel, use the [connector settings](#private-ap
 </Steps>
 
 :::caution[Before disabling classical fallback]
-Before selecting **Post-quantum hybrid**, confirm that your origins and any external APIs called by your Workers support hybrid key exchange. This setting applies to all outbound TLS 1.3 connections in the zone. If a destination cannot negotiate a hybrid exchange, Cloudflare can return HTTP `525`. Refer to [origin key exchange settings](/ssl/origin-configuration/automatic-key-exchange/#configuration-options).
+Before you select **Post-quantum hybrid**, make sure that every destination supports TLS 1.3 and a compatible hybrid group. Include origins that Cloudflare cannot scan and external APIs that your Workers call. If a destination cannot negotiate a hybrid exchange, Cloudflare can return HTTP `525`. Refer to [origin key exchange settings](/ssl/origin-configuration/automatic-key-exchange/#configuration-options).
 :::
 
 ### Authenticate a direct origin connection
@@ -189,11 +189,11 @@ Outbound HTTPS `fetch()` calls from Workers running under your zone use the [zon
 
 <Steps>
 
-1. Open **SSL/TLS** > **Overview** > **Origin connection & post-quantum encryption**.
+1. Open **SSL/TLS** > **Overview** > **Configure** > **Origin connection & post-quantum encryption**.
 
    <DashButton url="/?to=/:account/:zone/ssl-tls" />
 
-2. Keep **Automatic key exchange** on for compatibility. Before selecting **Post-quantum hybrid**, check all affected destinations, not just the API called by one Worker. Cloudflare can return HTTP `525` for an incompatible destination.
+2. To let Cloudflare update the preferred key share, keep **Automatic key exchange** on. Compliance requirements apply even when you turn it off. Before you select **Post-quantum hybrid**, review all destinations that the zone uses. Cloudflare can return HTTP `525` for an incompatible destination.
 
 </Steps>
 
