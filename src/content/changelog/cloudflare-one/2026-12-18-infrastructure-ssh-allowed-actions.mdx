@@ -1,0 +1,23 @@
+---
+title: Control SSH actions per policy with Access for Infrastructure (beta)
+description: Allow or deny interactive shell, remote command execution, SFTP, and port forwarding for each infrastructure policy.
+date: 2026-12-18
+products:
+  - cloudflare-one
+  - access
+---
+
+[Access for Infrastructure](/cloudflare-one/access-controls/applications/non-http/infrastructure-apps/) now lets you choose what users can do after they connect to an SSH target. Previously, every user who could connect received an interactive shell, remote command execution, and SFTP, and port forwarding was not supported.
+
+![Allowed SSH actions in the Connection context of an infrastructure policy, with interactive shell and remote command execution turned on](~/assets/images/changelog/access/infrastructure-ssh-allowed-actions.png)
+
+Allowed SSH actions are configured per policy, so different user groups can get different permissions on the same targets. For each policy, you can independently allow or deny:
+
+- **Interactive shell** — Users can open a terminal on the target.
+- **Remote command execution** — Users can run a single command without a terminal, such as `ssh <target> 'ls -la'`. Automation tools like Ansible use this action.
+- **SFTP** — Users can transfer files over SFTP. On OpenSSH 9.0 and later, this action also controls `scp`.
+- **Port forwarding** — Users can forward TCP connections through the target with `ssh -L`, `ssh -D`, or `ssh -W`. SSH command logs and Logpush record the destination host and port of each forward.
+
+New policies created in the dashboard allow interactive shell and remote command execution. Existing policies keep their current behavior until you change them. When a user matches multiple policies, they can perform any action that a matching policy allows.
+
+This feature is in beta and available on all Zero Trust plans. For more information, refer to [Allowed SSH actions](/cloudflare-one/networks/connectors/cloudflare-tunnel/use-cases/ssh/ssh-infrastructure-access/#allowed-ssh-actions).

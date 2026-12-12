@@ -11,7 +11,14 @@ sidebar:
   label: SSH with Access for Infrastructure
 ---
 
-import { Tabs, TabItem, Render, APIRequest, DashButton } from "~/components";
+import {
+	Tabs,
+	TabItem,
+	Render,
+	APIRequest,
+	Badge,
+	DashButton,
+} from "~/components";
 
 [Access for Infrastructure](/cloudflare-one/access-controls/applications/non-http/infrastructure-apps/) provides granular control over how users can connect to your SSH servers. Like the [self-managed SSH keys](/cloudflare-one/networks/connectors/cloudflare-tunnel/use-cases/ssh/ssh-device-client/) method, it uses the Cloudflare One Client on user devices and Cloudflare Tunnel on the server to create a secure, private connection through Cloudflare's network. Access for Infrastructure adds application-level policies with per-target and per-username controls, as well as SSH command logging.
 
@@ -127,13 +134,179 @@ Users can use any SSH client while logged in to the Cloudflare One Client. If th
 ssh <username>@<target IP>
 ```
 
-Access for Infrastructure also supports `scp`, `sftp`, and `rsync` commands. Refer to [Known limitations](#known-limitations) for a list of unsupported SSH commands and features.
+Access for Infrastructure also supports `scp`, `sftp`, `rsync`, and port forwarding, subject to the policy's [allowed SSH actions](#allowed-ssh-actions). Refer to [Known limitations](#known-limitations) for a list of unsupported SSH commands and features.
 
 To learn more about user connections, refer to the [Access for Infrastructure documentation](/cloudflare-one/access-controls/applications/non-http/infrastructure-apps/#4-connect-as-a-user).
+
+## Allowed SSH actions <Badge text="Beta" variant="caution" size="small" />
+
+A single SSH connection can carry several types of activity, such as an interactive shell, file transfers, and port forwarding. Allowed SSH actions control which of these activities users can perform after they connect.
+
+You configure allowed SSH actions on each Access policy. This lets you grant different permissions to different groups of users on the same targets.
+
+### Available actions
+
+| Action                       | API field               | Description                                                                                                                     | Example clients                                                   |
+| ---------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| **Interactive shell**        | `shell`                 | Opens an interactive terminal on the target.                                                                                    | `ssh <username>@<target IP>`                                      |
+| **Remote command execution** | `exec`                  | Runs a single command without opening an interactive terminal.                                                                  | `ssh <username>@<target IP> 'ls -la'`, Ansible, `rsync`, `scp -O` |
+| **SFTP**                     | `sftp`                  | Transfers files with the SSH File Transfer Protocol (SFTP).                                                                     | `sftp`, `scp` on OpenSSH 9.0 and later, WinSCP, Cyberduck         |
+| **Port forwarding**          | `local_port_forwarding` | Forwards TCP connections from the user's device to hosts that the target can reach. Covers local, dynamic, and standard I/O forwarding. | `ssh -L`, `ssh -D`, `ssh -W`                                      |
+
+Terminal settings, environment variables, window size changes, and signals are always allowed. For example, `ssh -N -L` only requires port forwarding.
+
+### Default behavior
+
+The actions a policy allows depend on how the policy was created:
+
+- **New policies created in the dashboard**: Allow interactive shell and remote command execution.
+- **Existing policies**: Allow interactive shell, remote command execution, and SFTP. Port forwarding is denied. These policies keep this behavior until you configure allowed SSH actions on them.
+- **Policies created with the API or Terraform without `capabilities`**: Behave the same as existing policies.
+
+Every policy must allow at least one action.
+
+### Multiple matching policies
+
+When a user matches more than one policy, the user can perform every action that any matching policy allows. To restrict a user, configure allowed SSH actions on every policy that the user matches.
+
+A policy without allowed SSH actions configured still allows interactive shell, remote command execution, and SFTP. If a user matches this policy, the user keeps those actions even if another matching policy denies them.
+
+### Block file transfers
+
+On OpenSSH 9.0 and later, `scp` uses SFTP. The **SFTP** action controls both `sftp` and `scp` on these clients.
+
+Remote command execution can run any command on the target, including `rsync` and legacy `scp` (`scp -O` or clients older than OpenSSH 9.0). To block all file transfers, deny both **SFTP** and **Remote command execution**.
+
+### Port forwarding security
+
+:::caution
+Port forwarding lets users reach any host and port that the target can reach. This traffic bypasses Gateway and other Access policies. Cloudflare logs only the destination host and port, not the forwarded traffic.
+:::
+
+Port forwarding gives users network access from the target. It does not open a new port on the target. A dynamic forward (`ssh -D`) turns the connection into a SOCKS proxy, so a user can reach many destinations through one forward. A user who forwards with `ssh -g` also lets other devices on their local network use the forward.
+
+To limit what users can reach through port forwarding:
+
+- Configure [`PermitOpen`](https://man.openbsd.org/sshd_config#PermitOpen) or [`AllowTcpForwarding`](https://man.openbsd.org/sshd_config#AllowTcpForwarding) in the target's `sshd_config` file. The target's SSH server opens each forward as the logged-in user, so these settings apply.
+- Use network segmentation to restrict which hosts the target can reach.
+
+### Denied actions
+
+When a user attempts a denied action, the request is refused before it reaches the target. Other activity on the same connection keeps working.
+
+SSH clients do not receive a reason for the denial. For example:
+
+- If a user opens a shell without permission, OpenSSH prints `shell request failed on channel 0` and closes the connection.
+- If a user forwards a port without permission, OpenSSH prints `open failed: administratively prohibited`.
+
+Allowed SSH actions are evaluated when the user connects. Policy changes apply to new connections, not to connections that are already open.
+
+### Configure allowed SSH actions
+
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
+1. In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Zero Trust** > **Access controls** > **Applications**.
+2. Locate your infrastructure application and select **Configure**.
+3. Select the **Policies** tab.
+4. Create a new policy or select an existing policy to edit.
+5. In **Connection context**, go to **Allowed SSH actions** and turn on each action that you want to allow.
+6. Select **Save policy**.
+
+</TabItem>
+<TabItem label="API">
+
+Set the `capabilities` object in the policy's `connection_rules.ssh`. Each field is a boolean, and at least one field must be `true`. Omitted fields default to `false`.
+
+The following example updates a policy on an infrastructure application. The policy allows SFTP and port forwarding, and denies interactive shell and remote command execution:
+
+<APIRequest
+	path="/accounts/{account_id}/access/apps/{app_id}/policies/{policy_id}"
+	method="PUT"
+	json={{
+		name: "Allow database tunnels",
+		decision: "allow",
+		include: [
+			{
+				group: {
+					id: "<GROUP_ID>",
+				},
+			},
+		],
+		connection_rules: {
+			ssh: {
+				usernames: ["ubuntu"],
+				capabilities: {
+					shell: false,
+					exec: false,
+					sftp: true,
+					local_port_forwarding: true,
+				},
+			},
+		},
+	}}
+/>
+
+:::caution
+A `PUT` request replaces the entire policy. If the request omits `capabilities`, the policy resets to the [default behavior](#default-behavior) for existing policies. To avoid this, send a `GET` request first and include the existing `capabilities` object in your `PUT` request.
+:::
+
+</TabItem>
+<TabItem label="Terraform (v5)">
+
+Using the `connection_rules` attribute within an inline policy on a [`cloudflare_zero_trust_access_application`](https://registry.terraform.io/providers/cloudflare/cloudflare/latest/docs/resources/zero_trust_access_application) resource, set the `capabilities` attribute. For example, the following policy allows SFTP and port forwarding, and denies interactive shell and remote command execution:
+
+```tf
+resource "cloudflare_zero_trust_access_application" "infra-app" {
+	account_id = var.cloudflare_account_id
+	name       = "Example infrastructure app"
+	type       = "infrastructure"
+
+	target_criteria = [{
+		port     = 22
+		protocol = "SSH"
+		target_attributes = {
+			hostname = ["infra-access-target"]
+		}
+	}]
+
+	policies = [{
+		name     = "Allow database tunnels"
+		decision = "allow"
+		include = [{
+			group = {
+				id = "<GROUP_ID>"
+			}
+		}]
+		connection_rules = {
+			ssh = {
+				usernames = ["ubuntu"]
+				capabilities = {
+					shell                 = false
+					exec                  = false
+					sftp                  = true
+					local_port_forwarding = true
+				}
+			}
+		}
+	}]
+}
+```
+
+:::caution
+Terraform provider versions that do not support `capabilities` reset the policy to the [default behavior](#default-behavior) for existing policies whenever they update it. This includes actions configured in the dashboard.
+:::
+
+</TabItem>
+</Tabs>
 
 ## SSH command logs
 
 SSH command logs contain the actual SSH commands that a user ran on the target. Customers on all plans can store SSH logs on Cloudflare and download the logs from the dashboard. [Downloadable logs](#download-encrypted-ssh-logs) are encrypted using a public key provided by the customer and are not visible to Cloudflare. Delivery of downloadable SSH logs is best effort; for guaranteed delivery, Enterprise customers can [configure a Logpush job](#export-ssh-logs-with-logpush) to send SSH logs to storage destinations. Logpush payloads are not encrypted with a customer-provided public key.
+
+For port forwards, SSH command logs record the destination host and port of each forward. The contents of forwarded traffic are not logged. In Logpush, these values appear in the `DestinationHost` and `DestinationPort` fields.
+
+Requests for a denied [SSH action](#allowed-ssh-actions) do not appear in SSH command logs. The exception is a denied port forward, which appears in the logs like an allowed forward.
 
 ### Download encrypted SSH logs
 
@@ -209,10 +382,12 @@ Cloudflare's SSH proxy defaults to post-quantum encryption across both ingress a
 
 The following SSH features are not supported:
 
-- Local and remote port forwarding
+- Remote port forwarding (`ssh -R`)
 - `ProxyJump`
 - SSH agent forwarding
 - X11 forwarding
+
+Local, dynamic, and standard I/O port forwarding are controlled by [allowed SSH actions](#allowed-ssh-actions).
 
 ### Session duration
 
