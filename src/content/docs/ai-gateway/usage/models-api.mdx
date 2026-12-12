@@ -1,0 +1,219 @@
+---
+title: Models API
+pcx_content_type: reference
+description: List the models available through AI Gateway, with their capabilities, providers, prices, and input and output schemas.
+sidebar:
+  order: 5
+products:
+  - ai-gateway
+---
+
+The Models API returns the models in the [AI model catalog](/ai/models/). Use it to find model IDs, compare providers and prices, and get the input schema for a model.
+
+Use the `model_id` from the Models API as the `model` value when you call the [REST API](/ai-gateway/usage/rest-api/).
+
+:::note
+The Models API lists third-party models. It does not list Workers AI (`@cf/`) models. To list Workers AI models, use [Search models](/api/resources/ai/subresources/models/methods/list/).
+:::
+
+## Endpoints
+
+The Models API has these endpoints:
+
+| Endpoint                                   | Returns                                               |
+| ------------------------------------------ | ----------------------------------------------------- |
+| `GET /ai/catalog/models`                   | A paginated list of models                            |
+| `GET /ai/catalog/models/{model_id}`        | One model, with its examples and input/output schemas |
+| `GET /ai/catalog/models/{model_id}/schema` | The input and output JSON schemas for one model       |
+
+The base URL is `https://api.cloudflare.com/client/v4`. A `model_id` contains a slash, for example `anthropic/claude-haiku-5.5`. Use it in the path as is. Do not encode the slash as `%2F`.
+
+The Models API is public. You do not need an API token or an account ID to call it.
+
+## Rate limits
+
+The Models API accepts 120 requests per minute from each IP address. If you send more, it returns a `429` error with a `Retry-After` header. Wait that number of seconds before you try again.
+
+List responses can be up to five minutes old. Single-model and schema responses can be up to 30 seconds old.
+
+## List models
+
+To list models, send a `GET` request to `/ai/catalog/models`:
+
+```bash
+curl "https://api.cloudflare.com/client/v4/ai/catalog/models?author=anthropic&modality=text-generation&per_page=2"
+```
+
+```json output
+{
+	"success": true,
+	"result": [
+		{
+			"model_id": "anthropic/claude-fable-5",
+			"name": "Claude Fable 5",
+			"author": "anthropic",
+			"modality": "text-generation",
+			"context_length": 1000000,
+			"max_output_tokens": 128000,
+			"zdr": false,
+			"request_formats": ["anthropic-messages"],
+			"model_providers": [
+				{
+					"provider": "anthropic",
+					"byok_only": false,
+					"rates": [
+						{
+							"key": null,
+							"label": null,
+							"description": null,
+							"rates": [
+								{
+									"key": "input_tokens",
+									"label": "Input",
+									"unit": "per_1m_tokens",
+									"value": 10
+								},
+								{
+									"key": "output_tokens",
+									"label": "Output",
+									"unit": "per_1m_tokens",
+									"value": 50
+								}
+							]
+						}
+					]
+				}
+			]
+		}
+	],
+	"result_info": {
+		"count": 2,
+		"page": 1,
+		"per_page": 2,
+		"total_count": 15
+	},
+	"errors": [],
+	"messages": []
+}
+```
+
+The example output shows only some fields of the first model. For all fields, refer to [Model object](#model-object).
+
+### Query parameters
+
+All query parameters are optional:
+
+| Parameter            | Description                                                                                                                               |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `author`             | Returns models from one author. The author is the part of `model_id` before the slash, for example `openai`. Partial values do not match. |
+| `examples`           | Set to `true` to include each model's `examples` in the list. Defaults to `false`. The single-model endpoint always includes examples.    |
+| `modality`           | Returns models of one type, for example `text-generation`, `text-to-image`, or `text-to-speech`.                                          |
+| `order_by`           | Sorts by `name` or `created_at`. Defaults to `name`.                                                                                      |
+| `order_by_direction` | `asc` or `desc`. Defaults to `asc`.                                                                                                       |
+| `page`               | The page number. Defaults to `1`.                                                                                                         |
+| `per_page`           | The number of models on each page, from `1` to `100`. Defaults to `20`.                                                                   |
+| `search`             | Returns models where the `model_id`, `name`, or `description` contains this text.                                                         |
+| `tags`               | A comma-separated list of tags, for example `Reasoning,Coding`. Returns models that have all of the tags. Tags are case-sensitive.        |
+
+The list does not include the `schema` field. To get a model's schemas, use the single-model or schema endpoint.
+
+To get every model, request each page until the number of models you have equals `result_info.total_count`.
+
+Examples can contain base64-encoded images and audio, so `examples=true` can make a page several megabytes in size. To get the examples for one model, use the single-model endpoint.
+
+## Get a model
+
+To get one model, send a `GET` request to `/ai/catalog/models/{model_id}`:
+
+```bash
+curl "https://api.cloudflare.com/client/v4/ai/catalog/models/anthropic/claude-haiku-5.5"
+```
+
+The response contains the [model object](#model-object), with its `examples` and its `schema`.
+
+## Get a model schema
+
+To get only the input and output JSON schemas for a model, send a `GET` request to `/ai/catalog/models/{model_id}/schema`:
+
+```bash
+curl "https://api.cloudflare.com/client/v4/ai/catalog/models/anthropic/claude-haiku-5.5/schema"
+```
+
+```json output
+{
+	"success": true,
+	"result": {
+		"model_id": "anthropic/claude-haiku-5.5",
+		"version": "1.0.0",
+		"schema": {
+			"input": {
+				"type": "object",
+				"properties": {
+					"max_tokens": {},
+					"messages": {},
+					"metadata": {},
+					"stream": {},
+					"system": {}
+				}
+			},
+			"output": {}
+		}
+	},
+	"errors": [],
+	"messages": []
+}
+```
+
+The example output leaves out the property definitions.
+
+## Model object
+
+A model object has these fields:
+
+| Field               | Type                 | Description                                                                                         |
+| ------------------- | -------------------- | --------------------------------------------------------------------------------------------------- |
+| `model_id`          | `string`             | The ID to use as `model` in requests, for example `openai/gpt-5.5`.                                 |
+| `name`              | `string`             | The display name.                                                                                   |
+| `description`       | `string`             | A description of the model.                                                                         |
+| `author`            | `string` or `null`   | The organization that made the model.                                                               |
+| `modality`          | `string`             | The type of model, for example `text-generation`.                                                   |
+| `tags`              | `string[]`           | Capability tags, for example `Reasoning` or `Coding`.                                               |
+| `context_length`    | `number` or `null`   | The maximum number of tokens in the context window.                                                 |
+| `max_output_tokens` | `number` or `null`   | The maximum number of tokens in one response.                                                       |
+| `request_formats`   | `string[]` or `null` | The REST API formats the model accepts: `chat-completions`, `responses`, or `anthropic-messages`.   |
+| `supports_async`    | `boolean`            | Whether the model supports asynchronous requests.                                                   |
+| `zdr`               | `boolean`            | Whether the model supports Zero Data Retention (ZDR).                                               |
+| `zdr_comment`       | `string` or `null`   | More information about ZDR for the model.                                                           |
+| `model_providers`   | `object[]` or `null` | The providers that serve the model, in routing order. Refer to [Model providers](#model-providers). |
+| `examples`          | `object[]`           | Example requests and responses. The list includes this field only when `examples=true`.             |
+| `schema`            | `object` or `null`   | The `input` and `output` JSON schemas. Only the single-model endpoint includes this field.          |
+| `external_info`     | `string` or `null`   | A link to the model documentation from the provider.                                                |
+| `terms`             | `string` or `null`   | A link to the terms of use for the model.                                                           |
+| `created_at`        | `string`             | When the model was added to the catalog.                                                            |
+
+The response can include other fields that the AI model catalog uses for display. Do not depend on them.
+
+### Model providers
+
+Each item in `model_providers` describes one provider that serves the model:
+
+| Field       | Type                 | Description                                                                                                                                                            |
+| ----------- | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `provider`  | `string`             | The provider ID. Use this ID in the `cf-aig-allowed-providers` and `cf-aig-provider-order` headers.                                                                    |
+| `byok_only` | `boolean`            | If `true`, the provider runs only with your own provider key (BYOK). Cloudflare does not bill for it through [Unified Billing](/ai-gateway/features/unified-billing/). |
+| `rates`     | `object[]` or `null` | The prices for this provider, in groups. Each group has a `rates` list.                                                                                                |
+
+Each rate has a `key`, a `label`, a `unit`, and a `value` in US dollars. When `unit` is `per_1m_tokens`, the value is the price for one million tokens. Other rates, such as image prices, have a `unit` of `null`. Use the `label` to show what the rate charges for.
+
+For more information about providers, refer to [Multi-provider routing](/ai-gateway/features/routing/multi-provider-routing/).
+
+## Errors
+
+The Models API returns these errors:
+
+| Status | Code   | Message                           | Cause                                            |
+| ------ | ------ | --------------------------------- | ------------------------------------------------ |
+| `400`  | `7003` | `Invalid query parameter: <name>` | A query parameter has a value that is not valid. |
+| `404`  | `7004` | `Model not found`                 | No public model has this `model_id`.             |
+| `404`  | `7004` | `Schema not found`                | The model does not have a schema.                |
+| `429`  | `7005` | `Rate limit exceeded`             | You sent too many requests.                      |
