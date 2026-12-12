@@ -156,8 +156,9 @@ export default defineConfig({
 If the project already uses the Cloudflare Vite plugin, install
 `@cloudflare/vite-plugin@2` in the same way. Version 2.0 reads
 `cloudflare.config.ts` and has no `configPath` option. Remove `configPath` if
-`vite.config.ts` passes it to `cloudflare()`. `cf` supports the latest release
-of the Cloudflare Vite plugin 2.0.
+`vite.config.ts` passes it to `cloudflare()`, and update any `auxiliaryWorkers`
+entries as described in [Multi-Worker projects](#multi-worker-projects). `cf`
+supports the latest release of the Cloudflare Vite plugin 2.0.
 
 ## Run the migration
 
@@ -617,6 +618,73 @@ cf deploy
 `cf deploy` builds the project, uploads a new Worker Version, and deploys it.
 For deployment options, refer to [Develop, build, and deploy](/cf/projects/).
 To deploy from CI, refer to [Use cf in CI](/cf/ci/).
+
+## Multi-Worker projects {/* multi-worker-projects */}
+
+If your repository has multiple Workers that you previously ran together with
+`wrangler dev -c ./app/wrangler.jsonc -c ./api/wrangler.jsonc`, migrate each
+Wrangler configuration file separately:
+
+```sh
+cf migrate --wrangler-config ./app/wrangler.jsonc
+cf migrate --wrangler-config ./api/wrangler.jsonc
+```
+
+`cf dev` does not accept `-c` flags to start multiple configuration files in a
+single command. How you run the Workers locally depends on how they interact.
+
+### Separate terminals
+
+When your Workers communicate only through service bindings or tail consumers,
+run `cf dev` in a separate terminal for each Worker directory (`./app` and
+`./api`). Each session loads its own `cloudflare.config.ts` and connects
+through the local dev registry.
+
+### Single dev session with `auxiliaryWorkers`
+
+When a Worker binds to a Durable Object or Workflow defined in another Worker,
+or when Queue producers and consumers live in separate Workers, run them in a
+single `cf dev` session. Use the [Vite bundler](#choose-a-bundler)
+(`@cloudflare/vite-plugin` 2.0) and define the additional Workers under
+`auxiliaryWorkers` in `vite.config.ts`.
+
+Pass each auxiliary Worker an inline `config` object in the camelCase
+[Worker configuration format](/cf/projects/cloudflare-config/#configure-the-worker),
+with `entrypoint` resolved relative to Vite's project root:
+
+```ts title="app/vite.config.ts"
+import { cloudflare } from "@cloudflare/vite-plugin";
+import { defineConfig } from "vite";
+
+export default defineConfig({
+	plugins: [
+		cloudflare({
+			auxiliaryWorkers: [
+				{
+					config: {
+						name: "api-worker",
+						entrypoint: "../api/src/index.ts",
+						compatibilityDate: "<COMPATIBILITY_DATE>",
+					},
+					// Omit from app's Build Output if you build and deploy ./api separately.
+					devOnly: true,
+				},
+			],
+		}),
+	],
+});
+```
+
+Without `devOnly: true`, `cf build` writes both the primary Worker and every
+auxiliary Worker into `.cloudflare/output/v1/`. Deploy the primary Worker with
+`cf deploy --prebuilt`, and deploy each auxiliary Worker with
+`cf deploy --prebuilt --worker <WORKER_NAME>`.
+
+To get compile-time type checking on cross-Worker service, Durable Object, and
+Workflow bindings across `cloudflare.config.ts` files, export the target Worker
+with `defineWorker()`. For more information, refer to
+[Type cross-Worker bindings](/cf/projects/cloudflare-config/#type-cross-worker-bindings)
+and [Developing with multiple Workers](/workers/local-development/multi-workers/).
 
 ## Remove the Wrangler configuration
 
