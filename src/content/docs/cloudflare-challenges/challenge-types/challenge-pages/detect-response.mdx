@@ -30,3 +30,13 @@ fetch("/my-api-endpoint").then((response) => {
 	}
 });
 ```
+
+## Cross-origin requests
+
+For cross-origin fetch/XHR requests, the browser only exposes non-CORS-safelisted response headers (such as `cf-mitigated`) if they are listed in the `Access-Control-Expose-Headers` response header. To allow client-side code to read `cf-mitigated` on a challenged cross-origin endpoint without overwriting your origin's normal CORS headers, add a [Response Header Transform Rule](/rules/transform/response-header-modification/) matching both the API endpoint and challenge responses (for example, `cf.response.error_type in {"managed_challenge" "iuam" "legacy_challenge" "country_challenge" "precursor_interstitial"}`) that sets:
+
+- `Access-Control-Expose-Headers: cf-mitigated`
+- An appropriate `Access-Control-Allow-Origin` value for your application (must be an explicit origin, not `*`, for credentialed requests)
+- `Access-Control-Allow-Credentials: true` if your requests include credentials or cookies (such as `cf_clearance`)
+
+If a non-simple cross-origin request triggers a CORS preflight (`OPTIONS`) request and that `OPTIONS` request itself is challenged, the browser rejects the request with a CORS error before client-side code can read `cf-mitigated`.
