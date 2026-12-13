@@ -42,7 +42,7 @@ jobs:
           reuse() {
             echo "reused=false" >> "$GITHUB_OUTPUT"
             echo "::notice::Not reusing a merge queue build: $1"
-            rm -rf dist
+            rm -rf dist "$RUNNER_TEMP/dist-artifact"
             exit 0
           }
 
@@ -51,7 +51,14 @@ jobs:
             || reuse "could not list merge queue runs"
           [ -n "$run_id" ] || reuse "no successful merge queue run for $GITHUB_SHA"
 
-          gh run download "$run_id" --name dist --dir dist || reuse "could not download dist from run $run_id"
+          rm -rf dist "$RUNNER_TEMP/dist-artifact"
+          gh run download "$run_id" --name dist --dir "$RUNNER_TEMP/dist-artifact" || reuse "could not download dist from run $run_id"
+          if [ -f "$RUNNER_TEMP/dist-artifact/dist.tar.zst" ]; then
+            node bin/pack-dist-artifact.mjs unpack "$RUNNER_TEMP/dist-artifact/dist.tar.zst" || reuse "could not unpack dist.tar.zst from run $run_id"
+            rm -rf "$RUNNER_TEMP/dist-artifact"
+          else
+            mv "$RUNNER_TEMP/dist-artifact" dist
+          fi
 
           grep -q 'data-domain-script="b1e05d49-f072-4bae-9116-bdb78af15448"' dist/index.html || reuse "OneTrust ID is not the production one"
           [ -f dist/.well-known/ard.json ] || reuse "dist/.well-known is missing"

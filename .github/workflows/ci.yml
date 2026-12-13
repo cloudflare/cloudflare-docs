@@ -218,13 +218,20 @@ jobs:
           pnpm run build:incremental:parallel 2>&1 | tee build.log
           echo "succeeded=true" >> "$GITHUB_OUTPUT"
 
+      # Both `publish-worker-preview` (same-repo PRs) and `publish-production.yml`
+      # (`merge_group`) consume `dist`. Pack `dist` with multi-threaded zstd while
+      # deduplicating unmodified `src/assets` images (~146 MiB vs 2.1 GiB).
+      - name: Pack build artifact
+        if: ${{ github.event_name == 'merge_group' || github.event.pull_request.head.repo.full_name == github.repository }}
+        run: node bin/pack-dist-artifact.mjs pack "$RUNNER_TEMP/dist.tar.zst"
+
       - name: Upload build artifact
         if: ${{ github.event_name == 'merge_group' || github.event.pull_request.head.repo.full_name == github.repository }}
         uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7
         with:
           name: dist
-          path: dist
-          include-hidden-files: true
+          path: ${{ runner.temp }}/dist.tar.zst
+          compression-level: 0
 
       - name: Tests (Workers)
         run: pnpm run test:postbuild
@@ -321,7 +328,10 @@ jobs:
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
         with:
           name: dist
-          path: dist
+          path: ${{ runner.temp }}/dist-artifact
+
+      - name: Unpack build artifact
+        run: node bin/pack-dist-artifact.mjs unpack "$RUNNER_TEMP/dist-artifact/dist.tar.zst"
 
       - name: Deploy Worker Preview
         id: deploy
