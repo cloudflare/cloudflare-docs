@@ -25,7 +25,7 @@ You can use domain verification if you have at least one active zone in your per
 
 - **Verify your email first**: Enter the one-time code sent to your sign-in email. Without it, recovery stops here.
 - **Choose a second verification method**: Choose **Billing details** or **Domain verification**.
-- **Domain verification**: Cloudflare lists the active zones you can use, each with a unique, single-use token. To show that you control one of those domains, publish its token in one of two ways:
+- **Domain verification**: Cloudflare randomly selects up to five active zones from your account and provides a single-use verification token. To show that you control one of those domains, publish the token in one of two ways:
   - Create a file at `/cf-2fa-verify.txt` that contains only the token.
   - Add `<meta name="cf-2fa-verify" content="YOUR_TOKEN">` to the `<head>` of the domain's homepage.
 
