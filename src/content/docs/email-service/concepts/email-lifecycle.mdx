@@ -16,18 +16,22 @@ Email Sending and Email Routing follow distinct processing pipelines. The outbou
 
 ## Outbound flow (Email Sending)
 
-Every email sent through Cloudflare Email Service follows this processing pipeline:
+Cloudflare checks each submission before attempting delivery. Cloudflare can queue a message before or during the first SMTP delivery attempt. The diagram shows the possible delivery outcomes:
 
 ```mermaid
 flowchart LR
-    A[Request Received] --> B["Rate Limit, Authentication & Suppression Check"] --> E[Delivery Attempt]
-    E --> G{Success?}
-    G -->|Yes, successfully delivered| F[Final Status & Metrics]
-    G -->|No - Soft Bounce| H[Retry with Exponential Backoff]
-    G -->|No - Hard Bounce| F
-    H -->|Retries remaining| E
-    H -->|Max retries exceeded| F
+    A[Submission] --> B["Validation, limits, and suppression checks"]
+    B -->|Pass| E[SMTP delivery attempt]
+    B -->|Reject| R[Submission error]
+    E -->|Accepted by receiving server| D[Delivered]
+    E -->|Permanent failure| F[Delivery failed]
+    E -->|Temporary failure| T{Retry scheduled?}
+    T -->|Yes| Q[Queued for retry]
+    Q -->|When retry is due| E
+    T -->|No| F
 ```
+
+The [Workers binding](/email-service/api/send-emails/workers-api/#return-value-and-message-id) can return once Cloudflare queues the message or after a receiving mail server accepts it. When you track [Email Sending events](/email-service/reference/event-subscriptions/), `message.delivered` means the receiving server accepted the message. The receiving provider decides where to place it.
 
 ### Stage details
 
@@ -46,16 +50,14 @@ flowchart LR
 
    When on, Email Service removes suppressed recipients and processes the remaining recipients. Email Service does not process unsubscribe links, so add unsubscribed recipients manually.
 
-5. **Delivery attempt:** The system connects to the recipient's mail server and attempts message delivery via SMTP. When delivery fails, the system applies different retry logic based on the failure type:
-   - **Soft bounces (4xx responses)**: The system retries delivery using exponential backoff timing
-   - **Hard bounces (5xx responses)**: The system marks the email as permanently failed with no retry attempts
-6. **Server response handling:** The system processes SMTP response codes from the recipient server to determine the final email status:
-   - **2xx codes**: The email was delivered successfully
-   - **4xx codes**: Temporary failure occurred and the email will be retried
-   - **5xx codes**: Permanent failure occurred and the email cannot be delivered
-7. **Final status and metrics:** Based on the server response, the system assigns emails one of these final statuses:
-   - **Delivered**: The email was successfully accepted by the recipient server
-   - **Delivery failed**: The email permanently failed delivery (hard bounce) or exceeded the maximum retry attempts (soft bounce). This status appears as `deliveryFailed` when querying the [GraphQL Analytics API](/email-service/observability/metrics-analytics/).
+5. **Delivery attempt:** Cloudflare attempts to deliver the message to the recipient's mail server over SMTP.
+6. **Server response handling:** Cloudflare uses the recipient server's SMTP response to decide whether to retry:
+   - **2xx codes:** The recipient server accepts the message.
+   - **4xx codes:** The recipient server reports a temporary failure (soft bounce). Cloudflare retries with exponential backoff if it can queue a retry and has attempts remaining.
+   - **5xx codes:** The recipient server reports a permanent failure (hard bounce). Cloudflare does not retry.
+7. **Final status and metrics:** Cloudflare records the delivery outcome:
+   - **Delivered:** The recipient's mail server accepted the message. The receiving provider decides whether to put it in the inbox or spam folder.
+   - **Delivery failed:** Delivery failed permanently, or a temporary failure ended without further retries. This status appears as `deliveryFailed` in the [GraphQL Analytics API](/email-service/observability/metrics-analytics/).
 
 ## Inbound flow (Email Routing)
 
