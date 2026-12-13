@@ -165,6 +165,8 @@ jobs:
   build:
     name: Build
     runs-on: ubuntu-latest
+    env:
+      DEPLOYMENT_ENV: ${{ github.event_name == 'merge_group' && 'production' || 'preview' }}
     outputs:
       succeeded: ${{ steps.build.outputs.succeeded }}
     permissions:
@@ -190,28 +192,34 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      # Read-only restore from the cache warmed on `production` (see
+      # warm-astro-cache.yml). Saving per-PR caches would only be visible to
+      # the same PR ref and would quickly evict shared caches under GitHub's
+      # 10 GB repo limit. Keys include DEPLOYMENT_ENV because `astro:env/server`
+      # inlines it into compiled page modules (OneTrust UUID, lastUpdated).
       - name: Restore Astro cache
-        uses: actions/cache@668228422ae6a00e4ad889ee87cd7109ec5666a7 # v5
+        uses: actions/cache/restore@668228422ae6a00e4ad889ee87cd7109ec5666a7 # v5
         with:
           path: |
             node_modules/.astro
-          key: astro-cache-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.event.pull_request.head.sha || github.sha }}
+            .tmp/middlecache/v1/cloudflare-api-schemas
+          key: astro-cache-v3-${{ runner.os }}-${{ env.DEPLOYMENT_ENV }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.event.pull_request.head.sha || github.sha }}
           restore-keys: |
-            astro-cache-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-
-            astro-cache-${{ runner.os }}-
+            astro-cache-v3-${{ runner.os }}-${{ env.DEPLOYMENT_ENV }}-${{ hashFiles('pnpm-lock.yaml') }}-
+            astro-cache-v3-${{ runner.os }}-${{ env.DEPLOYMENT_ENV }}-
 
       - name: Build
         id: build
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           NODE_OPTIONS: "--max-old-space-size=8192"
-          DEPLOYMENT_ENV: ${{ github.event_name == 'merge_group' && 'production' || 'preview' }}
         run: |
           set -o pipefail
-          pnpm run build:parallel 2>&1 | tee build.log
+          pnpm run build:incremental:parallel 2>&1 | tee build.log
           echo "succeeded=true" >> "$GITHUB_OUTPUT"
 
       - name: Upload build artifact
+        if: ${{ github.event_name == 'merge_group' || github.event.pull_request.head.repo.full_name == github.repository }}
         uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7
         with:
           name: dist

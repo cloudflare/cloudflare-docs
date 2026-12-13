@@ -19,6 +19,11 @@ import { DEFAULT_OG_IMAGE } from "~/util/page-head";
 import { getEffectiveSchemaId } from "~/util/openapi-schema";
 import { getDirectoryEntryBySection } from "~/util/directory";
 import {
+	buildChangelogHashLookup,
+	DOCS_AUXILIARY_DATA_COLLECTIONS,
+	hashCollections,
+} from "~/util/incremental-cache";
+import {
 	pageHasRuntimeHeadings,
 	scrapeRenderedHeadings,
 } from "../util/rendered-toc";
@@ -29,11 +34,19 @@ const NOINDEX_PRODUCTS = ["email-security"];
 
 export const prerender = true;
 export const getStaticPaths = (async (...args: Parameters<GetStaticPaths>) => {
-	const paths = await getDocsStaticPaths(...args);
-	// APIRequest output on docs pages is derived from the pinned OpenAPI schema
-	// rather than the page's MDX, so the schema id must ride along in the
-	// incremental-build cacheKey or a schema bump would serve stale curl examples.
-	const schemaId = await getEffectiveSchemaId();
+	const [paths, schemaId, dataHash, changelogHashes] = await Promise.all([
+		getDocsStaticPaths(...args),
+		// APIRequest output on docs pages is derived from the pinned OpenAPI schema
+		// rather than the page's MDX, so the schema id must ride along in the
+		// incremental-build cacheKey or a schema bump would serve stale curl examples.
+		getEffectiveSchemaId(),
+		// Auxiliary YAML/JSON/data collections read by docs layouts and components
+		// (sidebar, glossary, notifications, warp-releases, compatibility-flags, etc.).
+		hashCollections(DOCS_AUXILIARY_DATA_COLLECTIONS),
+		// Changelog entries are only embedded on docs pages using <ProductChangelog>,
+		// so scope this digest per product/area to avoid invalidating unrelated pages.
+		buildChangelogHashLookup(),
+	]);
 	// Docs pages whose URLs are owned by a custom route (not the catch-all).
 	// These remain in the docs collection for sidebar metadata but should not
 	// be rendered by [...slug].astro to avoid route conflicts.
@@ -45,11 +58,15 @@ export const getStaticPaths = (async (...args: Parameters<GetStaticPaths>) => {
 				return !(typeof slug === "string" && blocklist.has(slug));
 			})
 			// A path without a cacheKey opts out of reuse; keep it that way.
-			.map((p) =>
-				p.cacheKey === undefined
-					? p
-					: { ...p, cacheKey: `${p.cacheKey}:openapi-${schemaId}` },
-			)
+			.map((p) => {
+				if (p.cacheKey === undefined) return p;
+				const entry = p.props?.entry as { body?: string } | undefined;
+				const body = typeof entry?.body === "string" ? entry.body : "";
+				const suffix = body.includes("ProductChangelog")
+					? `:openapi-${schemaId}:data-${dataHash}:cl-${changelogHashes.forBody(body)}`
+					: `:openapi-${schemaId}:data-${dataHash}`;
+				return { ...p, cacheKey: `${p.cacheKey}${suffix}` };
+			})
 	);
 }) satisfies GetStaticPaths;
 
