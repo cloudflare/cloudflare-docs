@@ -129,7 +129,7 @@ To use prepaid AI Gateway credits for Workers AI, use the model-in-path endpoint
 
 ### Veo video results
 
-For `google/veo-3.1` and `google/veo-3.1-fast`, `video` contains the first video URL. The `videos` array contains every generated video URL in the order Google returned them, even when there is only one video. The URLs are presigned and expire after 24 hours. Download any videos you want to keep before the URLs expire.
+For `google/veo-3.1` and `google/veo-3.1-fast`, `video` is the URL of the first generated video. The `videos` array contains the URLs of all generated videos. When one video is generated, `videos` contains only the URL in `video`. The URLs expire after 24 hours. Download any videos you want to keep before the URLs expire.
 
 For example, the model result for one video is:
 
@@ -140,7 +140,7 @@ For example, the model result for one video is:
 }
 ```
 
-Legacy responses may contain only `video`. If `videos` is absent, use `video` as the only available result.
+If the response does not include `videos`, use `video`.
 
 ### Background requests and webhooks
 
