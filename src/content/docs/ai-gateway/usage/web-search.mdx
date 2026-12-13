@@ -289,7 +289,22 @@ The following models do not accept web search through AI Gateway:
 
 ## Pricing and logging
 
-Web search requests are billed at the upstream provider's web-search rates and flow through [Unified Billing](/ai-gateway/features/unified-billing/) along with the rest of the model call. AI Gateway does not charge a separate web-search fee.
+AI Gateway adds the provider's web search fee to the request cost, on top of token costs. [Unified Billing](/ai-gateway/features/unified-billing/) charges the fee with the rest of the model call, at the provider's public rate and with no markup.
+
+AI Gateway applies these fees:
+
+| Models                                                   | Search tool                  | Fee                            |
+| -------------------------------------------------------- | ---------------------------- | ------------------------------ |
+| Claude on Anthropic and Vertex AI                        | Web search                   | $10 per 1,000 searches         |
+| Gemini 3 and newer on Google AI Studio and Vertex AI     | Grounding with Google Search | $14 per 1,000 search queries   |
+| Gemini 2.5 and earlier on Google AI Studio and Vertex AI | Grounding with Google Search | $35 per 1,000 grounded prompts |
+| OpenAI                                                   | `web_search`                 | $10 per 1,000 calls            |
+| OpenAI reasoning models                                  | `web_search_preview`         | $10 per 1,000 calls            |
+| OpenAI non-reasoning models                              | `web_search_preview`         | $25 per 1,000 calls            |
+
+Gemini 2.5 and earlier models bill one grounded prompt per request, however many queries they run. Google's free search allowances do not apply to Unified Billing requests.
+
+Requests that use [Bring Your Own Keys (BYOK)](/ai-gateway/configuration/bring-your-own-keys/) are not charged, because the provider bills you directly. Their cost in logs and analytics includes the fees.
 
 Web search tool calls and their results are visible in AI Gateway [logs](/ai-gateway/observability/logging/) alongside the rest of the request and response.
 
