@@ -7,7 +7,7 @@ products:
   - workers
 sidebar:
   order: 1
-reviewed: 2026-09-24
+reviewed: 2026-12-14
 ---
 
 import {
@@ -20,11 +20,11 @@ import {
 	TypeScriptExample,
 } from "~/components";
 
-With a Cloudflare Worker as the origin of a Spectrum application, you can run a TCP or UDP service directly in the Worker. For TCP, you can also use the Worker to proxy connections to a backend service.
+Use a Cloudflare Worker as the origin of a Spectrum application to handle TCP connections or UDP datagrams at Cloudflare's edge with Anycast routing and DDoS protection — without managing Layer 4 servers.
 
-- Collect UDP telemetry from connected devices.
-- Handle messages from multiplayer game clients.
-- Forward [bidirectional gRPC streams](/containers/examples/bidirectional-grpc/) to a Cloudflare Container.
+**UDP (receive, process, and reply at the edge):** collect device telemetry or syslog datagrams into [Queues](/queues/) or [Workers Analytics Engine](/analytics/analytics-engine/), route multiplayer game messages to [Durable Objects](/durable-objects/) over RPC, or run lightweight request-response protocols. Workers can reply on the inbound flow, but cannot open outbound UDP sockets to a backend.
+
+**TCP (handle or proxy byte streams):** run lightweight TCP services directly in a Worker, forward [bidirectional gRPC streams](/containers/examples/bidirectional-grpc/) or existing TCP servers (such as MQTT and custom binary protocols) to a [Cloudflare Container](/containers/), or proxy connections to a backend service.
 
 :::note[Public beta]
 Spectrum applications with Worker origins are in public beta.
@@ -44,21 +44,21 @@ Cloudflare bills [Workers usage](/workers/platform/pricing/) separately from you
 
 ## Deploy a Worker
 
-Create a [Worker project](/cf/get-started/first-worker/) in the same account as your zone. If you already have a deployed Worker with a `connect()` handler, [create the Spectrum application](#create-the-spectrum-application).
+Create a [Worker project](/cf/get-started/first-worker/) in the same account as your zone. If you already have a deployed Worker with a `connect()` handler, go to [Create the Spectrum application](#create-the-spectrum-application).
 
-Spectrum calls the Worker's [`connect()` handler](/workers/runtime-apis/handlers/connect/) once per TCP connection or UDP flow. To test with an echo service, replace `src/index.ts` with the example for your protocol.
+Spectrum calls the Worker's [`connect()` handler](/workers/runtime-apis/handlers/connect/) once per TCP connection or UDP flow (grouped by client IP address and source port). To verify end-to-end delivery with an echo service, replace `src/index.ts` with the example for your protocol.
 
 ### TCP
 
-Pipe the incoming byte stream back to the client.
+Pipe the incoming byte stream back to the client:
 
 <TypeScriptExample filename="src/index.ts">
 
 ```ts
 export default {
-    async connect(socket: Socket) {
-        await socket.readable.pipeTo(socket.writable);
-    },
+	async connect(socket: Socket): Promise<void> {
+		await socket.readable.pipeTo(socket.writable);
+	},
 } satisfies ExportedHandler;
 ```
 
@@ -66,45 +66,39 @@ export default {
 
 ### UDP
 
-Read and write one [datagram](/workers/runtime-apis/handlers/connect/#udp-flows) at a time to preserve message boundaries. The Worker can reply to the client on the same flow, but it cannot open a new UDP socket to a backend.
+Each chunk read from `socket.readable` is one complete [datagram](/workers/runtime-apis/handlers/connect/#udp-flows) (`Uint8Array`), and each `writer.write()` call sends one datagram back to the client. Unlike TCP, you do not need to frame a byte stream. The Worker can reply on the same flow, but cannot open an outbound UDP socket to a backend.
 
 <TypeScriptExample filename="src/index.ts">
 
 ```ts
 export default {
-    async connect(socket: Socket): Promise<void> {
-        const reader = socket.readable.getReader();
-        const writer = socket.writable.getWriter();
+	async connect(socket: Socket): Promise<void> {
+		const writer = socket.writable.getWriter();
 
-        try {
-            while (true) {
-                const { done, value: datagram } = await reader.read();
-                if (done) {
-                    break;
-                }
-                await writer.write(datagram);
-            }
-        } finally {
-            reader.releaseLock();
-            writer.releaseLock();
-        }
-    },
+		try {
+			for await (const datagram of socket.readable) {
+				await writer.write(datagram);
+			}
+		} finally {
+			writer.releaseLock();
+		}
+	},
 } satisfies ExportedHandler;
 ```
 
 </TypeScriptExample>
 
+This echo handler verifies end-to-end delivery. For production UDP patterns — including ingesting telemetry with Queues and routing packets to a Durable Object over RPC — refer to [UDP flows in the `connect()` handler](/workers/runtime-apis/handlers/connect/#udp-flows).
+
 ### Deploy the echo service
 
-From your project directory, deploy the Worker with the [Cloudflare CLI](/cf/get-started/).
+From your project directory, deploy the Worker with the [Cloudflare CLI (`cf`)](/cf/get-started/) or Wrangler:
 
-```sh
-cf deploy
-```
+<PackageManagers type="exec" pkg="wrangler" args="deploy" cfCommand="cf deploy" />
 
 ## Create the Spectrum application
 
-Choose a hostname and a single port. The CLI and API examples use `tcp.example.com` and `tcp/50051`. For UDP, replace the hostname with `udp.example.com` and set `protocol` to `udp/9000`. Substitute your own domain and port in either case.
+Choose a hostname and a single port for your application (for example, `tcp.example.com` on `tcp/50051`, or `udp.example.com` on `udp/9000`). Substitute your own domain, port, and Worker tag in the examples.
 
 For TCP, this setup passes traffic through without [TLS termination](#terminate-tls-with-spectrum-enterprise).
 
@@ -125,11 +119,11 @@ The dashboard steps depend on whether the zone has Spectrum Enterprise.
 3. Under **Application Configuration**, select **Workers** as the **Application Type**. For **Transport**, select **TCP** or **UDP**. If you only see **Workers (tcp)**, you can use that option for TCP.
 4. In **Subdomain**, enter the subdomain that clients will connect to. The dashboard adds your zone name after it.
 5. In **Edge Port**, enter a single port.
-6. In **Origin Worker**, select the Worker that will receive the connections. The list shows deployed Workers that export a `connect()` handler.
+6. In **Origin Worker**, select the Worker that will receive the connections or flows. The list shows deployed Workers that export a `connect()` handler.
 7. Select **Add Application**.
 </Steps>
 
-These applications have no TLS or advanced options. Spectrum passes the TCP payload to the Worker without terminating TLS.
+These applications have no TLS or advanced options. Spectrum passes traffic to the Worker without terminating TLS.
 
 **Zone with Spectrum Enterprise**
 
@@ -143,7 +137,7 @@ These applications have no TLS or advanced options. Spectrum passes the TCP payl
 4. In **Subdomain**, enter the subdomain that clients will connect to. The dashboard adds your zone name after it.
 5. In **Edge Port**, enter a single port.
 6. Under **Origin Configuration**, select **Worker** as the **Origin type**.
-7. In **Origin Worker**, select the Worker that will receive the connections. The list shows deployed Workers that export a `connect()` handler.
+7. In **Origin Worker**, select the Worker that will receive the connections or flows. The list shows deployed Workers that export a `connect()` handler.
 8. For TCP, leave **Edge TLS Termination** turned off to pass the TCP payload to the Worker without terminating TLS.
 9. Select **Add Application**.
 </Steps>
@@ -158,20 +152,33 @@ These applications have no TLS or advanced options. Spectrum passes the TCP payl
    <PackageManagers
       type="dlx"
       pkg="cf@latest"
+      managers={["npm", "yarn", "pnpm"]}
       args="workers scripts search --name <WORKER_NAME>"
    />
 
    Copy the Worker ID, also called the Worker tag, from the result.
 
-2. Create the Spectrum application:
+2. Create a TCP or UDP Spectrum application. Replace the zone, hostname, port, and Worker tag with your values.
+
+   **TCP:**
 
    <PackageManagers
       type="dlx"
       pkg="cf@latest"
+      managers={["npm", "yarn", "pnpm"]}
       args={`spectrum apps create --zone example.com --body '{"dns":{"type":"CNAME","name":"tcp.example.com"},"protocol":"tcp/50051","traffic_type":"worker","origin_worker_id":"<WORKER_TAG>"}'`}
    />
 
-   Replace the zone, hostname, port, and Worker tag with your values. The explicit `--body` sends only the fields supported without Spectrum Enterprise. Additional CLI defaults, such as `tls` or `proxy_protocol`, require Spectrum Enterprise.
+   **UDP:**
+
+   <PackageManagers
+      type="dlx"
+      pkg="cf@latest"
+      managers={["npm", "yarn", "pnpm"]}
+      args={`spectrum apps create --zone example.com --body '{"dns":{"type":"CNAME","name":"udp.example.com"},"protocol":"udp/9000","traffic_type":"worker","origin_worker_id":"<WORKER_TAG>"}'`}
+   />
+
+   The explicit `--body` sends only the fields supported without Spectrum Enterprise. Additional CLI defaults, such as `tls` or `proxy_protocol`, require Spectrum Enterprise.
 </Steps>
 
 </TabItem>
@@ -188,7 +195,9 @@ These applications have no TLS or advanced options. Spectrum passes the TCP payl
 
    In the response, find the Worker by its `id` and copy its `tag`.
 
-2. Create the Spectrum application:
+2. Create a TCP or UDP Spectrum application.
+
+   **TCP:**
 
    <APIRequest
       path="/zones/{zone_id}/spectrum/apps"
@@ -199,6 +208,22 @@ These applications have no TLS or advanced options. Spectrum passes the TCP payl
           name: "tcp.example.com",
         },
         protocol: "tcp/50051",
+        traffic_type: "worker",
+        origin_worker_id: "<WORKER_TAG>",
+      }}
+   />
+
+   **UDP:**
+
+   <APIRequest
+      path="/zones/{zone_id}/spectrum/apps"
+      method="POST"
+      json={{
+        dns: {
+          type: "CNAME",
+          name: "udp.example.com",
+        },
+        protocol: "udp/9000",
         traffic_type: "worker",
         origin_worker_id: "<WORKER_TAG>",
       }}
@@ -224,21 +249,25 @@ Refer to [Configuration options](/spectrum/reference/configuration-options/#work
 
 ## Verify the connection
 
-Use Netcat (`nc`) to test your protocol. Replace the example hostname and port with those of your Spectrum application.
+Use Netcat (`nc`) to test your protocol. Replace the example hostname and port with those of your Spectrum application:
 
 ```sh
 # TCP
-nc tcp.example.com 50051
+printf "hello\n" | nc tcp.example.com 50051
 
 # UDP
-nc -u udp.example.com 9000
+printf "hello\n" | nc -u -w 1 udp.example.com 9000
 ```
 
-Enter a message and confirm the Worker echoes it. If your service terminates TLS behind the Worker, use that service's TLS client instead.
+```txt output
+hello
+```
 
-Spectrum [drops fragmented UDP packets](/spectrum/reference/limitations/#udp). If small messages arrive but larger ones do not, reduce the datagram size to avoid fragmentation.
+If your service terminates TLS behind the Worker, use that service's TLS client instead.
 
-If you receive no reply, check the protocol, port, Worker tag, and, for UDP, the compatibility date or flag. Review the Worker's [real-time logs](/workers/observability/logs/real-time-logs/) to confirm the handler ran.
+Spectrum [drops fragmented UDP packets](/spectrum/reference/limitations/#udp). Keep UDP payloads under 1,200 bytes to stay safely within the standard 1,500-byte Ethernet MTU. If small messages arrive and larger messages do not, reduce your datagram size.
+
+Unlike TCP, UDP does not return a connection error when delivery fails. If you receive no reply, check the protocol, port, Worker tag, and — for UDP — that your compatibility date is `2026-12-16` or later (or that `udp_ingress` is enabled). Review the Worker's [real-time logs](/workers/observability/logs/real-time-logs/) to confirm the handler ran.
 
 If you created the application only for testing, [delete it](/api/resources/spectrum/subresources/apps/methods/delete/) when you finish.
 

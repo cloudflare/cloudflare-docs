@@ -1,6 +1,6 @@
 ---
 title: Inbound UDP for Workers is now in public beta
-description: Use Cloudflare Spectrum to receive UDP datagrams in a Worker and reply directly to clients.
+description: Use Cloudflare Spectrum to receive UDP datagrams in a Worker, process them with Cloudflare bindings, and reply directly to clients.
 products:
   - spectrum
 date: 2026-12-16
@@ -8,29 +8,58 @@ date: 2026-12-16
 
 import { TypeScriptExample } from "~/components";
 
-You can now use a Cloudflare Worker as the origin of a Spectrum UDP application. This lets you collect telemetry from devices or handle multiplayer game messages without running a UDP server.
+You can now use a Cloudflare Worker as the origin of a Spectrum UDP application. Instead of provisioning and scaling UDP servers, you can accept UDP datagrams globally with Spectrum DDoS protection, process them at Cloudflare's edge with [Queues](/queues/), [Durable Objects](/durable-objects/), [Workers Analytics Engine](/analytics/analytics-engine/), or `fetch()`, and reply directly to clients.
 
-Spectrum invokes your Worker's [`connect()` handler](/workers/runtime-apis/handlers/connect/#udp-flows) once per UDP flow. Each read delivers one datagram as a `Uint8Array`, and each write sends one datagram back to the client. This Worker echoes each datagram it receives.
+Worker-origin Spectrum UDP applications are available on Pro and Business zones without Spectrum Enterprise (one UDP and one TCP Worker-origin application per zone, each on a single port) and on Enterprise zones with the Spectrum Enterprise add-on.
+
+```mermaid
+flowchart LR
+    Client["UDP client<br/>(IP and port)"] <-->|Datagrams| Spectrum
+    Spectrum <-->|One UDP flow| Worker["Worker connect()<br/>Read, process, reply"]
+    Worker -->|Bindings / RPC / fetch| Platform["Queues, Durable Objects,<br/>Analytics Engine, or HTTP"]
+```
+
+## Ingest UDP datagrams in a Worker
+
+Spectrum groups datagrams from the same client IP address and source port into a single UDP flow and invokes your Worker's [`connect()` handler](/workers/runtime-apis/handlers/connect/#udp-flows) once for that flow. Each chunk from `socket.readable` is one complete datagram (`Uint8Array`), and each write to `socket.writable` sends one datagram back to the client.
+
+The following Worker receives UDP telemetry datagrams from devices, forwards each message to a Queue with the client's address, and replies with an `OK` acknowledgment datagram:
 
 <TypeScriptExample filename="src/index.ts">
 
 ```ts
+interface Env {
+	TELEMETRY: Queue;
+}
+
+const decoder = new TextDecoder();
+const ack = new TextEncoder().encode("OK");
+
 export default {
-	async connect(socket: Socket) {
+	async connect(socket: Socket, env: Env): Promise<void> {
+		const { remoteAddress } = await socket.opened;
 		const writer = socket.writable.getWriter();
+
 		try {
 			for await (const datagram of socket.readable) {
-				await writer.write(datagram);
+				await env.TELEMETRY.send({
+					source: remoteAddress,
+					payload: decoder.decode(datagram),
+					receivedAt: Date.now(),
+				});
+				await writer.write(ack);
 			}
 		} finally {
 			writer.releaseLock();
 		}
 	},
-} satisfies ExportedHandler;
+} satisfies ExportedHandler<Env>;
 ```
 
 </TypeScriptExample>
 
-UDP ingress is enabled by default for compatibility dates on or after `2026-12-16`. For earlier dates, add the [`udp_ingress`](/workers/configuration/compatibility-flags/#udp-ingress) [compatibility flag](/workers/configuration/compatibility-flags/#setting-compatibility-flags).
+For stateful protocols — such as multiplayer games or long-lived device sessions — pass datagram bytes over [Workers RPC](/workers/runtime-apis/rpc/) to a Durable Object and write any returned reply bytes back on `socket.writable`.
 
-For plan requirements and setup instructions, refer to [Route TCP or UDP traffic to a Worker](/spectrum/how-to/route-traffic-to-a-worker/).
+UDP ingress is enabled by default for compatibility dates on or after `2026-12-16`. For earlier dates, add the [`udp_ingress`](/workers/configuration/compatibility-flags/#udp-ingress) [compatibility flag](/workers/configuration/compatibility-flags/#setting-compatibility-flags). You can test UDP `connect()` handlers locally with `cf dev` or `wrangler dev`.
+
+To get started, refer to [UDP flows in the `connect()` handler](/workers/runtime-apis/handlers/connect/#udp-flows) and [Route TCP or UDP traffic to a Worker](/spectrum/how-to/route-traffic-to-a-worker/).
