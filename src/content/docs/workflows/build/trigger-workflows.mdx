@@ -101,6 +101,101 @@ Because `MyWorkflow` is declared under `worker.exports`, your Worker accesses it
 </CliVariant>
 </CliVariants>
 
+### Create and get instances from a Worker
+
+<CliVariants>
+<CliVariant cli="wrangler">
+
+This example shows how you can manage Workflows from within a Worker, including:
+
+- Retrieving the status of an existing Workflow instance by its ID
+- Creating (triggering) a new Workflow instance
+- Returning the status of a given instance ID
+
+<TypeScriptExample filename="src/index.ts">
+
+```ts
+interface Env {
+	MY_WORKFLOW: Workflow;
+}
+
+export default {
+	async fetch(req: Request, env: Env) {
+		// Get instanceId from query parameters
+		const instanceId = new URL(req.url).searchParams.get("instanceId");
+
+		// If an ?instanceId=<id> query parameter is provided, fetch the status
+		// of an existing Workflow by its ID.
+		if (instanceId) {
+			let instance = await env.MY_WORKFLOW.get(instanceId);
+			return Response.json({
+				status: await instance.status(),
+			});
+		}
+
+		// Else, create a new instance of our Workflow, passing in any (optional)
+		// params and return the ID.
+		const newId = crypto.randomUUID();
+		let instance = await env.MY_WORKFLOW.create({ id: newId });
+		return Response.json({
+			id: instance.id,
+			details: await instance.status(),
+		});
+	},
+};
+```
+
+</TypeScriptExample>
+
+</CliVariant>
+<CliVariant cli="cf">
+
+This example shows how you can manage Workflows from within a Worker using `ctx.exports`, including:
+
+- Retrieving the status of an existing Workflow instance by its ID
+- Creating (triggering) a new Workflow instance
+- Returning the status of a given instance ID
+
+<TypeScriptExample filename="src/index.ts">
+
+```ts
+export default {
+	async fetch(req: Request, env: Env, ctx: ExecutionContext) {
+		// Get instanceId from query parameters
+		const instanceId = new URL(req.url).searchParams.get("instanceId");
+
+		// If an ?instanceId=<id> query parameter is provided, fetch the status
+		// of an existing Workflow by its ID.
+		if (instanceId) {
+			let instance = await ctx.exports.MyWorkflow.get(instanceId);
+			return Response.json({
+				status: await instance.status(),
+			});
+		}
+
+		// Else, create a new instance of our Workflow, passing in any (optional)
+		// params and return the ID.
+		const newId = crypto.randomUUID();
+		let instance = await ctx.exports.MyWorkflow.create({ id: newId });
+		return Response.json({
+			id: instance.id,
+			details: await instance.status(),
+		});
+	},
+};
+```
+
+</TypeScriptExample>
+
+</CliVariant>
+</CliVariants>
+
+:::note
+
+The remaining examples on this page call methods on `env.MY_WORKFLOW`. When calling a Workflow declared in `exports` in the same Worker, call the same methods on `ctx.exports.MyWorkflow` instead.
+
+:::
+
 ### Schedule a Workflow directly
 
 If you want to create Workflow instances on a recurring interval, add `schedules` (up to 100 cron expressions per account) to your Workflow configuration:
@@ -149,6 +244,8 @@ export default defineConfig({
 
 Each matching cron expression creates a new Workflow instance automatically. Use this when you want to run a Workflow on a schedule without defining top-level `triggers.crons` and a separate `scheduled` handler.
 
+Use the latest Wrangler release when configuring Workflow schedules. If your local Wrangler schema does not recognize `schedules` yet, update Wrangler before deploying.
+
 </CliVariant>
 <CliVariant cli="cf">
 
@@ -174,100 +271,13 @@ On [Workers Paid](/workers/platform/pricing/#workers), Workflow instances create
 
 This also applies to a Workflow with a [concurrency limit](/workflows/build/concurrency-limits/#per-workflow-concurrency-limits): instances created by `schedules` are not held back by the limit during the one-hour window. After the window, the instance yields and is queued until both your account and the Workflow have a free slot.
 
-<CliVariants>
-<CliVariant cli="wrangler">
+#### Update, remove, and inspect schedules
 
-Use the latest Wrangler release when configuring Workflow schedules. If your local Wrangler schema does not recognize `schedules` yet, update Wrangler before deploying.
+Configure schedules on the Worker that defines the Workflow. When you [update the Workflow definition](/api/resources/workflows/methods/update/), include every schedule you want to keep. Set `schedules` to `[]` to remove them all. Deploying another Worker that binds to this Workflow leaves its schedules unchanged.
 
-The following example shows how you can manage Workflows from within a Worker, including:
+To see which schedules are configured, use [Get Workflow details](/api/resources/workflows/methods/get/). Each entry in `schedules` has a `cron` expression and a `next_instance` value, which is the ID of the next scheduled instance. A missing or empty `schedules` field means no schedules are configured. You can also view, add, and remove schedules on the **Settings** page for your Workflow in the Cloudflare dashboard.
 
-- Retrieving the status of an existing Workflow instance by its ID
-- Creating (triggering) a new Workflow instance
-- Returning the status of a given instance ID
-
-<TypeScriptExample filename="src/index.ts">
-
-```ts
-interface Env {
-	MY_WORKFLOW: Workflow;
-}
-
-export default {
-	async fetch(req: Request, env: Env) {
-		// Get instanceId from query parameters
-		const instanceId = new URL(req.url).searchParams.get("instanceId");
-
-		// If an ?instanceId=<id> query parameter is provided, fetch the status
-		// of an existing Workflow by its ID.
-		if (instanceId) {
-			let instance = await env.MY_WORKFLOW.get(instanceId);
-			return Response.json({
-				status: await instance.status(),
-			});
-		}
-
-		// Else, create a new instance of our Workflow, passing in any (optional)
-		// params and return the ID.
-		const newId = crypto.randomUUID();
-		let instance = await env.MY_WORKFLOW.create({ id: newId });
-		return Response.json({
-			id: instance.id,
-			details: await instance.status(),
-		});
-	},
-};
-```
-
-</TypeScriptExample>
-
-</CliVariant>
-<CliVariant cli="cf">
-
-The following example shows how you can manage Workflows from within a Worker using `ctx.exports`, including:
-
-- Retrieving the status of an existing Workflow instance by its ID
-- Creating (triggering) a new Workflow instance
-- Returning the status of a given instance ID
-
-<TypeScriptExample filename="src/index.ts">
-
-```ts
-export default {
-	async fetch(req: Request, env: Env, ctx: ExecutionContext) {
-		// Get instanceId from query parameters
-		const instanceId = new URL(req.url).searchParams.get("instanceId");
-
-		// If an ?instanceId=<id> query parameter is provided, fetch the status
-		// of an existing Workflow by its ID.
-		if (instanceId) {
-			let instance = await ctx.exports.MyWorkflow.get(instanceId);
-			return Response.json({
-				status: await instance.status(),
-			});
-		}
-
-		// Else, create a new instance of our Workflow, passing in any (optional)
-		// params and return the ID.
-		const newId = crypto.randomUUID();
-		let instance = await ctx.exports.MyWorkflow.create({ id: newId });
-		return Response.json({
-			id: instance.id,
-			details: await instance.status(),
-		});
-	},
-};
-```
-
-</TypeScriptExample>
-
-</CliVariant>
-</CliVariants>
-
-:::note
-
-The remaining examples on this page call methods on `env.MY_WORKFLOW`. When calling a Workflow declared in `exports` in the same Worker, call the same methods on `ctx.exports.MyWorkflow` instead.
-
-:::
+Workflow schedules are separate from Worker [Cron Triggers](/workers/configuration/cron-triggers/) (`triggers.crons`).
 
 ### Inspect a Workflow's status
 
@@ -579,6 +589,13 @@ export class ParentWorkflow extends WorkflowEntrypoint<Env, Params> {
 </TypeScriptExample>
 
 If the child Workflow fails to start, the step will fail and be retried according to your retry configuration. Once the child instance is successfully created, it runs independently from the parent.
+
+### Deployments and versions
+
+- **Code that new instances run**: New instances of a Workflow always run the currently deployed Worker code. After you deploy a Worker version to 100% of traffic, every new instance runs that version.
+- **Version of a running instance**: To check which Worker version an instance runs, add a [version metadata binding](/workers/runtime-apis/bindings/version-metadata/) to your Worker and log `this.env.CF_VERSION_METADATA.id` from your Workflow.
+
+For more information on how versions and deployments work, refer to [Versions and deployments](/workers/versions-and-deployments/).
 
 ## REST API (HTTP)
 
