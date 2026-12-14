@@ -189,7 +189,7 @@ app.post("*", async (c) => {
 		},
 	);
 
-	const outcome = await verifyResult.json<{ success: boolean }>;
+	const outcome = await verifyResult.json<{ success: boolean }>();
 
 	// If verification fails, return an error
 	if (!outcome.success) {
