@@ -9,28 +9,17 @@ products:
   - email-service
 ---
 
-import { WranglerConfig } from "~/components";
+import { Render, TypeScriptExample } from "~/components";
 
 This example generates a login link and emails it with Cloudflare Email Service.
 
-Configure the email binding in your Wrangler configuration file:
-
-<WranglerConfig>
-
-```jsonc
-{
-	"send_email": [{ "name": "EMAIL" }],
-	"vars": {
-		"DOMAIN": "yourdomain.com",
-	},
-}
-```
-
-</WranglerConfig>
+<Render file="send-binding-with-domain" product="email-service" />
 
 The Worker exposes a `POST /send-magic-link` route. It checks the email address, generates a random token, and emails a login link.
 
-```typescript
+<TypeScriptExample filename="src/index.ts">
+
+```ts
 interface Env {
 	EMAIL: SendEmail;
 	DOMAIN: string;
@@ -52,9 +41,9 @@ async function handleSendMagicLink(
 	request: Request,
 	env: Env,
 ): Promise<Response> {
-	const { email } = await request.json();
+	const { email } = await request.json<{ email?: unknown }>();
 
-	if (!email || !isValidEmail(email)) {
+	if (typeof email !== "string" || !isValidEmail(email)) {
 		return new Response(JSON.stringify({ error: "Invalid email" }), {
 			status: 400,
 		});
@@ -94,6 +83,8 @@ function isValidEmail(email: string): boolean {
 	return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 }
 ```
+
+</TypeScriptExample>
 
 ## Next steps
 
