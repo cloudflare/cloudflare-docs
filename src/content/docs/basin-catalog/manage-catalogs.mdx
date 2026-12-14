@@ -9,16 +9,14 @@ sidebar:
 ---
 
 import {
-	Render,
+	CliVariant,
+	CliVariants,
+	DashButton,
+	LinkCard,
 	PackageManagers,
 	Steps,
-	FileTree,
-	Tabs,
 	TabItem,
-	TypeScriptExample,
-	WranglerConfig,
-	LinkCard,
-	DashButton,
+	Tabs,
 } from "~/components";
 
 Learn how to:
@@ -26,6 +24,8 @@ Learn how to:
 - Enable and disable [Basin Catalog](/basin-catalog/) on your buckets.
 - Enable and disable [table maintenance](/basin-catalog/table-maintenance/) features like compaction and snapshot expiration.
 - Authenticate Iceberg engines using API tokens.
+
+Use the dashboard, the [Cloudflare CLI (`cf`)](/cf/get-started/), or [Wrangler](/workers/wrangler/install-and-update/). The CLI commands operate on the R2 bucket in your Cloudflare account. Replace `<BUCKET_NAME>` with its name.
 
 <a id="enable-r2-data-catalog-on-a-bucket"></a>
 
@@ -48,12 +48,27 @@ Enabling the catalog on a bucket turns on the REST catalog interface and provide
 </Steps>
 
 </TabItem>
-<TabItem label='Wrangler CLI'>
-To enable the catalog on your bucket, run the `basin catalog enable` command:
+<TabItem label='CLI'>
 
-<PackageManagers type="exec" pkg="wrangler" args={"basin catalog enable <BUCKET_NAME>"} />
+Enable Basin Catalog on an [existing R2 bucket](/r2/buckets/create-buckets/):
 
-After enabling, Wrangler will return your catalog URI and warehouse name.
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="basin catalog enable <BUCKET_NAME>"
+	cfCommand="cf basin-catalog enable <BUCKET_NAME>"
+/>
+
+Save the warehouse name and catalog URI. In the `cf` output, use `name` and `catalog_uri`. If the URI is missing, copy **Catalog URI** from the catalog detail page in the dashboard.
+
+To check the status of an existing catalog, run:
+
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="basin catalog get <BUCKET_NAME>"
+	cfCommand="cf basin-catalog get <BUCKET_NAME>"
+/>
 
 </TabItem>
 </Tabs>
@@ -76,22 +91,65 @@ When you disable the catalog on a bucket, it immediately stops serving requests 
 </Steps>
 
 </TabItem>
-<TabItem label='Wrangler CLI'>
-To disable the catalog on your bucket, run the `basin catalog disable` command:
+<TabItem label='CLI'>
 
-<PackageManagers type="exec" pkg="wrangler" args={"basin catalog disable <BUCKET_NAME>"} />
+Disable the catalog without deleting its metadata or data files:
+
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="basin catalog disable <BUCKET_NAME>"
+	cfCommand="cf basin-catalog disable <BUCKET_NAME>"
+/>
 
 </TabItem>
 </Tabs>
 
+## Prepare for table maintenance
+
+Compaction and snapshot expiration require a service credential with read and write access to both Basin Catalog and R2 storage. The dashboard prompts you to generate a credential if the catalog does not have one.
+
+<CliVariants>
+<CliVariant cli="wrangler">
+
+To enable maintenance at the catalog level, set the `R2_CATALOG_TOKEN` environment variable to a [read-write API token](#authenticate-your-iceberg-engine). Wrangler stores the token you pass with `--token` as the catalog's service credential. Use the same token for both operations unless you intend to replace the credential. Table-level commands use the catalog's existing credential.
+
+</CliVariant>
+<CliVariant cli="cf">
+
+Check the catalog's service credential before you enable either operation:
+
+```sh
+cf basin-catalog credentials status <BUCKET_NAME>
+```
+
+If the status is `valid`, reuse the existing credential. If it is `absent` or `invalid`, [create a read-write API token](#authenticate-your-iceberg-engine), store it in the `R2_CATALOG_TOKEN` environment variable, and run:
+
+```sh
+cf basin-catalog credentials create <BUCKET_NAME> --token "$R2_CATALOG_TOKEN"
+```
+
+Check the current settings at the scope you plan to change. For the entire catalog, run:
+
+```sh
+cf basin-catalog maintenance-configs get <BUCKET_NAME>
+```
+
+For one table, replace `<NAMESPACE>` and `<TABLE>` with the namespace and table names:
+
+```sh
+cf basin-catalog namespaces tables maintenance-configs get <TABLE> \
+  --bucket-name <BUCKET_NAME> --namespace <NAMESPACE>
+```
+
+The `update` examples send only the settings for the selected operation. Run the corresponding `get` command again to verify the change.
+
+</CliVariant>
+</CliVariants>
+
 ## Enable compaction
 
-Compaction improves query performance by combining the many small files created during data ingestion into fewer, larger files according to the set `target file size`. For more information about compaction and why it is valuable, refer to [About compaction](/basin-catalog/table-maintenance/).
-:::note[API token permission requirements]
-Table maintenance operations such as compaction and snapshot expiration require a Cloudflare API token with both R2 storage and Basin Catalog read/write permissions to act as a service credential.
-
-Refer to [Authenticate your Iceberg engine](#authenticate-your-iceberg-engine) for details on creating a token with the required permissions.
-:::
+[Compaction](/basin-catalog/table-maintenance/) improves query performance by combining small files into larger files of a target size.
 
 <Tabs syncKey='CLIvDash'>
 <TabItem label='Dashboard'>
@@ -107,37 +165,26 @@ Refer to [Authenticate your Iceberg engine](#authenticate-your-iceberg-engine) f
 6. Select **Save**.
 </Steps>
 
-:::note
-If no service credential has been generated for this catalog, the dashboard will prompt you to generate one. Compaction requires a credential to access and rewrite files in your bucket.
-:::
-
 </TabItem>
-<TabItem label='Wrangler CLI'>
+<TabItem label='CLI'>
 
-To enable the compaction on your catalog, run the `basin catalog compaction enable` command:
-
-Enable catalog-level compaction:
+[Set up a service credential](#prepare-for-table-maintenance). To enable compaction with a target file size of 128 MB for the entire catalog, run:
 
 <PackageManagers
 	type="exec"
 	pkg="wrangler"
-	args="basin catalog compaction enable <BUCKET_NAME> --target-size 128 --token <API_TOKEN>"
+	args='basin catalog compaction enable <BUCKET_NAME> --target-size 128 --token "$R2_CATALOG_TOKEN"'
+	cfCommand="cf basin-catalog maintenance-configs update <BUCKET_NAME> --compaction-state enabled --compaction-target-size-mb 128"
 />
 
-Enable compaction for a specific table:
+To enable compaction for only one table instead, run:
 
 <PackageManagers
 	type="exec"
 	pkg="wrangler"
 	args="basin catalog compaction enable <BUCKET_NAME> <NAMESPACE> <TABLE> --target-size 128"
+	cfCommand="cf basin-catalog namespaces tables maintenance-configs update <TABLE> --bucket-name <BUCKET_NAME> --namespace <NAMESPACE> --compaction-state enabled --compaction-target-size-mb 128"
 />
-
-:::note[Table-level vs Catalog-level compaction]
-
-- **Catalog-level**: Applies to all tables in the bucket; requires an API token as a service credential.
-- **Table-level**: Applies to a specific table only.
-
-:::
 
 </TabItem>
 </Tabs>
@@ -163,9 +210,7 @@ Disabling compaction will prevent the process from running for all tables (catal
 </Steps>
 
 </TabItem>
-<TabItem label='Wrangler CLI'>
-
-To disable the compaction on your catalog, run the `basin catalog compaction disable` command:
+<TabItem label='CLI'>
 
 Disable catalog-level compaction:
 
@@ -173,14 +218,16 @@ Disable catalog-level compaction:
 	type="exec"
 	pkg="wrangler"
 	args="basin catalog compaction disable <BUCKET_NAME>"
+	cfCommand="cf basin-catalog maintenance-configs update <BUCKET_NAME> --compaction-state disabled"
 />
 
-Disable compaction for a specific table:
+To disable compaction for only one table instead, run:
 
 <PackageManagers
 	type="exec"
 	pkg="wrangler"
 	args="basin catalog compaction disable <BUCKET_NAME> <NAMESPACE> <TABLE>"
+	cfCommand="cf basin-catalog namespaces tables maintenance-configs update <TABLE> --bucket-name <BUCKET_NAME> --namespace <NAMESPACE> --compaction-state disabled"
 />
 
 </TabItem>
@@ -190,8 +237,10 @@ Disable compaction for a specific table:
 
 Snapshot expiration automatically removes old table snapshots and any unreferenced data files to reduce metadata overhead and storage costs. You can configure:
 
-- **Max snapshot age** - Snapshots older than this duration are expired. Specify a value followed by a unit (`d` for days, `h` for hours, `m` for minutes, `s` for seconds). For example, `7d` expires snapshots older than 7 days.
+- **Max snapshot age** - Snapshots older than this duration are eligible for expiration.
 - **Min snapshots to keep** - The minimum number of snapshots to retain, regardless of age.
+
+Review your [retention policy](/basin-catalog/table-maintenance/#choose-the-right-retention-policy) before enabling snapshot expiration. You cannot restore expired snapshots.
 
 <Tabs syncKey='CLIvDash'>
 <TabItem label='Dashboard'>
@@ -209,28 +258,24 @@ Snapshot expiration automatically removes old table snapshots and any unreferenc
 </Steps>
 
 </TabItem>
-<TabItem label='Wrangler CLI'>
+<TabItem label='CLI'>
 
-:::note
-Snapshot expiration commands are available as of Wrangler version 4.56.0.
-:::
-
-To enable snapshot expiration on your catalog, run the `basin catalog snapshot-expiration enable` command:
-
-Enable catalog-level snapshot expiration:
+[Set up a service credential](#prepare-for-table-maintenance). To expire snapshots older than seven days across the catalog while keeping at least 10 snapshots per table, run:
 
 <PackageManagers
 	type="exec"
 	pkg="wrangler"
-	args="basin catalog snapshot-expiration enable <BUCKET_NAME> --token <API_TOKEN> --older-than-days 7 --retain-last 10"
+	args='basin catalog snapshot-expiration enable <BUCKET_NAME> --token "$R2_CATALOG_TOKEN" --older-than-days 7 --retain-last 10'
+	cfCommand="cf basin-catalog maintenance-configs update <BUCKET_NAME> --snapshot-expiration-state enabled --snapshot-expiration-max-snapshot-age 7d --snapshot-expiration-min-snapshots-to-keep 10"
 />
 
-Enable snapshot expiration for a specific table:
+To configure only one table instead, use the table command. This example expires snapshots older than two days and keeps at least five:
 
 <PackageManagers
 	type="exec"
 	pkg="wrangler"
 	args="basin catalog snapshot-expiration enable <BUCKET_NAME> <NAMESPACE> <TABLE> --older-than-days 2 --retain-last 5"
+	cfCommand="cf basin-catalog namespaces tables maintenance-configs update <TABLE> --bucket-name <BUCKET_NAME> --namespace <NAMESPACE> --snapshot-expiration-state enabled --snapshot-expiration-max-snapshot-age 2d --snapshot-expiration-min-snapshots-to-keep 5"
 />
 
 </TabItem>
@@ -255,7 +300,7 @@ Disabling snapshot expiration prevents the process from running for all tables (
 </Steps>
 
 </TabItem>
-<TabItem label='Wrangler CLI'>
+<TabItem label='CLI'>
 
 Disable catalog-level snapshot expiration:
 
@@ -263,14 +308,16 @@ Disable catalog-level snapshot expiration:
 	type="exec"
 	pkg="wrangler"
 	args="basin catalog snapshot-expiration disable <BUCKET_NAME>"
+	cfCommand="cf basin-catalog maintenance-configs update <BUCKET_NAME> --snapshot-expiration-state disabled"
 />
 
-Disable snapshot expiration for a specific table:
+To disable snapshot expiration for only one table instead, run:
 
 <PackageManagers
 	type="exec"
 	pkg="wrangler"
 	args="basin catalog snapshot-expiration disable <BUCKET_NAME> <NAMESPACE> <TABLE>"
+	cfCommand="cf basin-catalog namespaces tables maintenance-configs update <TABLE> --bucket-name <BUCKET_NAME> --namespace <NAMESPACE> --snapshot-expiration-state disabled"
 />
 
 </TabItem>
@@ -368,12 +415,13 @@ To learn more about how to create API tokens for Basin Catalog using the API, in
 
 [Local Uploads](/r2/buckets/local-uploads/) writes object data to a nearby location, then asynchronously copies it to your bucket. Data is queryable immediately and remains strongly consistent. This can significantly improve latency of writes from Apache Iceberg clients outside of the region of the respective Basin Catalog bucket.
 
-To enable R2 Local Uploads, you can use the following Wrangler command:
+To enable R2 Local Uploads, run:
 
 <PackageManagers
 	type="exec"
 	pkg="wrangler"
 	args="r2 bucket local-uploads enable <BUCKET_NAME>"
+	cfCommand="cf r2 buckets local-uploads replace <BUCKET_NAME> --enabled true"
 />
 
 ## Limitations
