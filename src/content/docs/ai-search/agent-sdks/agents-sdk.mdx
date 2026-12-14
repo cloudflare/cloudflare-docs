@@ -195,7 +195,7 @@ export class SearchAgent extends AIChatAgent {
 		const ai = createAI({ binding: this.env.AI });
 
 		const result = streamText({
-			model: ai("@cf/zai-org/glm-5.2"),
+			model: ai("@cf/zai-org/glm-5.3"),
 			system:
 				"You are a support assistant. Use search_knowledge_base to find " +
 				"relevant content before answering, and cite what you use.",

@@ -298,7 +298,7 @@ const instance = aiSearch.get(INSTANCE_NAME);
 const workersai = createWorkersAI({ binding: env.AI });
 
 const { text } = await generateText({
-	model: workersai("@cf/zai-org/glm-5.2"),
+	model: workersai("@cf/zai-org/glm-5.3"),
 	messages: [{ role: "user", content: query }],
 	tools: {
 		search_knowledge_base: tool({

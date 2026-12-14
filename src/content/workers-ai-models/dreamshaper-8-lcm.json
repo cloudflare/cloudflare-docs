@@ -97,5 +97,5 @@
             "description": "The generated image in PNG format"
         }
     },
-    "deprecated": false
+    "deprecated": true
 }

@@ -67,12 +67,16 @@ export class ImageProcessingWorkflow extends WorkflowEntrypoint {
 		});
 
 		const description = await step.do('generate description', async () => {
-			const imageArray = Array.from(new Uint8Array(imageData));
-			return await this.env.AI.run('@cf/llava-hf/llava-1.5-7b-hf', {
-				image: imageArray,
-				prompt: 'Describe this image in one sentence',
-				max_tokens: 50,
+			let binary = '';
+			for (const byte of new Uint8Array(imageData)) {
+				binary += String.fromCharCode(byte);
+			}
+			const { caption } = await this.env.AI.run('@cf/moondream/moondream3.1-9B-A2B', {
+				task: 'caption',
+				image: `data:image/jpeg;base64,${btoa(binary)}`,
+				caption_length: 'short',
 			});
+			return caption;
 		});
 
 		await step.waitForEvent('await approval', {

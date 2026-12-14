@@ -302,7 +302,7 @@ export class Chat extends AIChatAgent<Env> {
 		const workersai = createWorkersAI({ binding: this.env.AI });
 
 		const result = streamText({
-			model: workersai("@cf/zai-org/glm-5.2"),
+			model: workersai("@cf/zai-org/glm-5.3"),
 			system:
 				"You help maintain a knowledge base. Use codemode to search existing " +
 				"content and to save new documents. Search before you answer.",

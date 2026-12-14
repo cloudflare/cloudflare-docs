@@ -40,7 +40,7 @@ const response = await fetch(API_URL, {
 
 ## Upload from AI generated images
 
-You can use an AI Worker to generate an image and then upload that image to store it in Cloudflare Images. For more information about using Workers AI to generate an image, refer to the [SDXL-Lightning Model](/workers-ai/models/stable-diffusion-xl-lightning).
+You can use an AI Worker to generate an image and then upload that image to store it in Cloudflare Images. For more information about using Workers AI to generate an image, refer to the [FLUX.1 schnell model](/workers-ai/models/flux-1-schnell/).
 
 <TypeScriptExample>
 
@@ -49,10 +49,10 @@ const API_URL =
 	"https://api.cloudflare.com/client/v4/accounts/<ACCOUNT_ID>/images/v1";
 const TOKEN = "YOUR_TOKEN_HERE";
 
-const stream = await env.AI.run("@cf/bytedance/stable-diffusion-xl-lightning", {
+const { image } = await env.AI.run("@cf/black-forest-labs/flux-1-schnell", {
 	prompt: YOUR_PROMPT_HERE,
 });
-const bytes = await new Response(stream).bytes();
+const bytes = Uint8Array.from(atob(image), (c) => c.charCodeAt(0));
 
 const formData = new FormData();
 formData.append("file", new File([bytes], "image.jpg"));
