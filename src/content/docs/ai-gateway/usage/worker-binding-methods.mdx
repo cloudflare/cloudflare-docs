@@ -14,7 +14,7 @@ products:
   - ai-gateway
 ---
 
-import { Render, TypeScriptExample, WranglerConfig } from "~/components";
+import { Render, TypeScriptExample } from "~/components";
 
 The AI binding (`env.AI`) lets you call AI models and access AI Gateway features directly from your Worker.
 
@@ -22,23 +22,7 @@ For a step-by-step setup guide, refer to [Set up Workers AI with AI Gateway](/ai
 
 ## Configuration
 
-Add an AI binding to your [Wrangler configuration file](/workers/wrangler/configuration/):
-
-<WranglerConfig>
-
-```jsonc
-{
-	"ai": {
-		"binding": "AI",
-	},
-}
-```
-
-</WranglerConfig>
-
-The binding is accessible in your Worker code as `env.AI`.
-
-<Render file="wrangler-typegen" product="workers" />
+<Render file="worker-binding" product="ai-gateway" />
 
 ## `env.AI.run()`
 
@@ -171,7 +155,7 @@ await gateway.patchLog("my-log-id", {
 
 ### `getLog()`
 
-Retrieves details of a specific log entry. If the `AiGatewayLog` type is missing, run [`wrangler types`](/workers/languages/typescript/#generate-types).
+Retrieves details of a specific log entry. If the `AiGatewayLog` type is missing, [regenerate your types](#configuration).
 
 ```typescript
 const log = await gateway.getLog("my-log-id");

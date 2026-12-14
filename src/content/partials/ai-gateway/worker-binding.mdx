@@ -1,0 +1,45 @@
+---
+{}
+---
+
+import { PackageManagers, WranglerConfig } from "~/components";
+
+Add a [Workers AI binding](/workers-ai/configuration/bindings/) named `AI` to your Worker configuration. Keep your existing Worker name, entrypoint, and other settings.
+
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "hello-ai",
+		compatibilityDate: "$today",
+		entrypoint,
+		env: {
+			AI: bindings.ai({ dev: { remote: true } }),
+		},
+	},
+});`}
+>
+
+```jsonc
+{
+	"ai": {
+		"binding": "AI",
+		"remote": true,
+	},
+}
+```
+
+</WranglerConfig>
+
+Workers AI runs inference on Cloudflare, even during local development. Requests through `env.AI` count toward your [Workers AI usage](/workers-ai/platform/pricing/).
+
+If you use TypeScript, regenerate your types after changing the binding:
+
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="types"
+	cfCommand="cf workers types"
+/>
