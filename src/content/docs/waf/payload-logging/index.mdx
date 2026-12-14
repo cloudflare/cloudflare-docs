@@ -40,6 +40,8 @@ For scope precedence and migration details, refer to [Configure payload logging]
 
 Payload logging supports WAF managed rules and custom rules. It does not currently support rate limiting rules.
 
+If a custom rule matches on [WAF attack score](/waf/detections/attack-score/), the logged payload contains the score that matched the rule instead of the request content. Payload logging does not show which parts of the request contributed to that score.
+
 Once configured, the WAF saves supported payloads and encrypts them with your public key. If multiple rules inspect the same request field, the logged payload refers to the last match for that field.
 
 :::caution[Important]
