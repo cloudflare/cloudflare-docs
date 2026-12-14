@@ -1,20 +1,20 @@
 ---
 title: HTTP API
 pcx_content_type: reference
-description: Use Agent Memory from services that call the Cloudflare API directly.
+description: Use the Cloudflare CLI or HTTP API to manage Agent Memory namespaces, store memories, and recall them by profile.
 products:
   - agent-memory
 sidebar:
   order: 2
 ---
 
-Use the HTTP API to call Agent Memory from services that do not run inside [Cloudflare Workers](/workers/). For Workers applications, use the [Workers API](/agent-memory/api/workers-api/) through an `agent_memory` binding.
+Use the HTTP API to call Agent Memory from services that do not run inside [Cloudflare Workers](/workers/). For Workers applications, use the [Workers API](/agent-memory/api/workers-api/) through an Agent Memory binding.
 
 The HTTP API uses namespaces and profiles. A namespace scopes profiles for your application, and each profile is an isolated memory store. Profiles are created automatically when you first write to them.
 
 ## Authentication
 
-All requests require an [API token](/fundamentals/api/get-started/create-token/) with the appropriate Agent Memory permissions.
+The `curl` examples require an [API token](/fundamentals/api/get-started/create-token/) with the appropriate Agent Memory permissions.
 
 Include your API token in the `Authorization` header:
 
@@ -23,6 +23,32 @@ Authorization: Bearer <API_TOKEN>
 ```
 
 For information about calling the Cloudflare API, refer to [Make API calls](/fundamentals/api/how-to/make-api-calls/).
+
+## Cloudflare CLI (cf)
+
+You can also call the API from your terminal. [Install the Cloudflare CLI and sign in](/cf/get-started/). The commands operate on your Cloudflare account, not a local simulation.
+
+Create a test namespace, or skip this command if `support-agent` already exists:
+
+```sh
+cf agent-memory create-namespace --name support-agent
+```
+
+Store a preference in the `demo-user` profile. Pass the profile name as the first argument and the namespace name with `--namespace-name`:
+
+```sh
+cf agent-memory remember demo-user --namespace-name support-agent \
+  --content "The user prefers concise answers."
+```
+
+After Agent Memory indexes the memory, query the same profile:
+
+```sh
+cf agent-memory recall demo-user --namespace-name support-agent \
+  --query "How should I answer this user?"
+```
+
+The CLI prints the contents of the HTTP response's `result` field. Run `cf agent-memory --help` to list all available commands.
 
 ## Namespace management
 
