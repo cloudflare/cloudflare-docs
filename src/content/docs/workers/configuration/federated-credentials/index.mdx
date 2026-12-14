@@ -1,0 +1,179 @@
+---
+pcx_content_type: overview
+title: Federated credentials (OIDC)
+description: Connect Workers to AWS, Google Cloud, Anthropic, OpenAI, or any provider that supports OpenID Connect (OIDC) workload identity without storing static API keys.
+sidebar:
+  group:
+    badge:
+      text: Beta
+products:
+  - workers
+---
+
+import {
+	CardGrid,
+	LinkCard,
+	PackageManagers,
+	TypeScriptExample,
+	WranglerConfig,
+} from "~/components";
+
+export const exampleAwsCfConfig = `import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "orders-worker",
+		entrypoint,
+		compatibilityDate: "$today",
+		env: {
+			ORDERS_AWS: bindings.federatedCredential({
+				provider: "aws",
+				roleArn: "arn:aws:iam::123456789012:role/orders-worker",
+				region: "eu-west-1",
+			}),
+		},
+	},
+});`;
+
+Connect your Worker to AWS, Google Cloud, Anthropic, OpenAI, or any service that supports OpenID Connect (OIDC) workload identity — including Microsoft Azure, HashiCorp Vault, Kubernetes, and your own APIs — without storing API keys. For built-in providers, Cloudflare proves your Worker's identity and attaches short-lived credentials outside your Worker so your code never sees a secret.
+
+With a federated credential binding, calling an authenticated cloud API looks like a regular `fetch()` call:
+
+<WranglerConfig removeSchema cfConfig={exampleAwsCfConfig}>
+
+```toml
+[[federated_credentials]]
+binding = "ORDERS_AWS"
+provider = "aws"
+role_arn = "arn:aws:iam::123456789012:role/orders-worker"
+region = "eu-west-1"
+```
+
+</WranglerConfig>
+
+<TypeScriptExample filename="src/index.ts">
+
+```ts
+export default {
+	async fetch(_request: Request, env: Env): Promise<Response> {
+		const s3Response = await env.ORDERS_AWS.fetch(
+			"https://orders-bucket.s3.eu-west-1.amazonaws.com/latest.json",
+		);
+
+		return Response.json({ s3Status: s3Response.status });
+	},
+} satisfies ExportedHandler<Env>;
+```
+
+</TypeScriptExample>
+
+You configure trust once on the provider side, declare the binding, and call `env.<BINDING>.fetch()` (or pass the binding to an official SDK). Cloudflare handles token exchange, caching, and request signing outside your Worker.
+
+## Choose a provider
+
+### Built-in providers (`federated_credentials`)
+
+Use `federated_credentials` for AWS, Google Cloud, Anthropic, and OpenAI. Cloudflare exchanges the OIDC token and signs outbound requests outside your Worker — no static keys stored, and no credentials in Worker memory.
+
+<CardGrid>
+	<LinkCard
+		title="AWS"
+		description="Call Amazon Web Services (AWS) APIs with automatic STS federation and SigV4 signing."
+		href="/workers/configuration/federated-credentials/aws/"
+	/>
+	<LinkCard
+		title="Google Cloud"
+		description="Call Google Cloud and Google Workspace APIs without service account JSON keys."
+		href="/workers/configuration/federated-credentials/google-cloud/"
+	/>
+	<LinkCard
+		title="Anthropic"
+		description="Call the Claude API with the official SDK or fetch() without static API keys."
+		href="/workers/configuration/federated-credentials/anthropic/"
+	/>
+	<LinkCard
+		title="OpenAI"
+		description="Call the OpenAI API with the official SDK or fetch() without static API keys."
+		href="/workers/configuration/federated-credentials/openai/"
+	/>
+</CardGrid>
+
+### Any other OIDC provider (`oidc_tokens`)
+
+Use `oidc_tokens` for any other service that supports OIDC workload identity — such as Microsoft Azure, HashiCorp Vault, Kubernetes, or your own APIs. No static keys are stored, and your Worker mints a short-lived JWT with `getToken()`.
+
+<CardGrid>
+	<LinkCard
+		title="OIDC tokens"
+		description="Mint short-lived OIDC JWTs with getToken() for Microsoft Azure, HashiCorp Vault, Kubernetes, or your own backend APIs."
+		href="/workers/configuration/federated-credentials/oidc-tokens/"
+	/>
+	<LinkCard
+		title="Custom provider gateways"
+		description="Isolate oidc_tokens inside a dedicated gateway Worker so application Workers never touch tokens."
+		href="/workers/configuration/federated-credentials/custom-provider-gateways/"
+	/>
+</CardGrid>
+
+Calling an API that does not support OIDC workload identity? Store static keys in [Workers secrets](/workers/configuration/secrets/) (or [Secrets Store](/secrets-store/) when shared across Workers).
+
+## How it works
+
+With `federated_credentials`, neither the OIDC JSON Web Token (JWT) nor the temporary provider credential enters your Worker's memory:
+
+```mermaid
+flowchart LR
+    accTitle: Federated credential binding request flow
+    accDescr: Your Worker calls env.ORDERS_AWS.fetch without holding any credentials. Outside Worker memory, Cloudflare validates the destination host, exchanges an OIDC JWT for temporary provider credentials on a cache miss, attaches the credentials, and sends the request to the provider API.
+
+    subgraph WORKER["Your Worker (no secrets)"]
+        W["env.ORDERS_AWS.fetch(req)"]
+    end
+
+    subgraph CF["Cloudflare runtime (outside Worker memory)"]
+        B["Federated credential binding<br/>Validate host, get temp credentials,<br/>and sign request"]
+    end
+
+    subgraph PROVIDER["External provider"]
+        T["Token endpoint"]
+        P["Provider API"]
+    end
+
+    W -->|"1. HTTPS request"| B
+    B -->|"2. OIDC JWT (on cache miss)"| T
+    T -->|"3. Temporary credential"| B
+    B -->|"4. Authenticated request"| P
+    P -->|"5. Response"| W
+```
+
+When your Worker calls `env.<BINDING>.fetch(request)`, Cloudflare executes three steps outside your Worker:
+
+1. **Prove your Worker's identity.** On a cache miss, Cloudflare signs a five-minute OIDC JWT bound to your account ID and Worker ID.
+2. **Exchange and cache outside your Worker.** Cloudflare exchanges the JWT at the provider token endpoint and caches the temporary credential in isolated runtime memory — never at rest and never inside your Worker.
+3. **Validate and authenticate the request.** Cloudflare checks the URL against the provider host allowlist, strips caller authentication headers, blocks redirects, attaches the provider credential (such as an AWS SigV4 signature or an OAuth bearer token), and streams the request and response.
+
+Keeping credentials outside Worker memory reduces the risk of credential leakage through accidental logging, compromised dependencies, Server-Side Request Forgery (SSRF), or prompt-injected AI agents.
+
+## Develop and test
+
+Because OIDC identity is tied to a deployed Worker, `federated_credentials` and `oidc_tokens` are not available yet in `wrangler dev` or `cf dev`. To test against real provider trust policies during development, deploy a [Preview](/workers/previews/):
+
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="preview"
+	cfCommand="cf previews deploy"
+/>
+
+For automated unit tests, stub `fetch()`, `handle()`, or `getToken()` in [`@cloudflare/vitest-plugin`](/workers/testing/vitest-integration/).
+
+## Reference and security model
+
+Refer to [Reference and security model](/workers/configuration/federated-credentials/oidc-identity/) for:
+
+- [Finding your account ID, Worker ID, and Preview ID](/workers/configuration/federated-credentials/oidc-identity/#find-your-account-id-and-worker-id)
+- [Configuring Previews and local testing](/workers/configuration/federated-credentials/oidc-identity/#previews)
+- [Security model and separate OIDC issuers](/workers/configuration/federated-credentials/oidc-identity/#security-model)
+- [Handling binding errors](/workers/configuration/federated-credentials/oidc-identity/#handle-errors)
+- [OIDC discovery, JWT claims, and platform limitations](/workers/configuration/federated-credentials/oidc-identity/#issuers-and-oidc-discovery)

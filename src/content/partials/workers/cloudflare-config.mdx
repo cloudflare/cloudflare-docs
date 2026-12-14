@@ -259,15 +259,15 @@ page also need `allowImportingTsExtensions`:
 
 The builder API includes these methods:
 
-| Area                 | Builder methods                                                                                           |
-| -------------------- | --------------------------------------------------------------------------------------------------------- |
-| Inline values        | `text`, `json`, `secret`                                                                                  |
-| Storage and data     | `d1`, `kv`, `r2`, `hyperdrive`, `analyticsEngineDataset`, `artifacts`, `pipeline`                         |
-| AI and media         | `ai`, `aiSearch`, `aiSearchNamespace`, `agentMemory`, `browser`, `images`, `media`, `stream`, `vectorize` |
-| Messaging            | `queue`, `sendEmail`                                                                                      |
-| Worker composition   | `assets`, `dispatchNamespace`, `durableObject`, `worker`, `workerLoader`, `workflow`                      |
-| Network and security | `mtlsCertificate`, `rateLimit`, `secretsStoreSecret`, `vpcNetwork`, `vpcService`                          |
-| Platform metadata    | `flagship`, `logfwdr`, `versionMetadata`                                                                  |
+| Area                 | Builder methods                                                                                                                                                            |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Inline values        | `text`, `json`, `secret`                                                                                                                                                   |
+| Storage and data     | `d1`, `kv`, `r2`, `hyperdrive`, `analyticsEngineDataset`, `artifacts`, `pipeline`                                                                                          |
+| AI and media         | `ai`, `aiSearch`, `aiSearchNamespace`, `agentMemory`, `browser`, `images`, `media`, `stream`, `vectorize`                                                                  |
+| Messaging            | `queue`, `sendEmail`                                                                                                                                                       |
+| Worker composition   | `assets`, `dispatchNamespace`, `durableObject`, `worker`, `workerLoader`, `workflow`                                                                                       |
+| Network and security | `federatedCredential`, `mtlsCertificate`, `oidcToken`, `rateLimit`, `secretsStoreSecret`, `vpcNetwork`, `vpcService`                                                       |
+| Platform metadata    | `flagship`, `logfwdr`, `versionMetadata`                                                                                                                                   |
 
 Required options differ by binding. TypeScript completion shows the options
 for each builder.

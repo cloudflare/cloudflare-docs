@@ -286,9 +286,9 @@ This allows you to run your [dynamic dispatch Worker](/cloudflare-for-platforms/
 
 ### Unsupported remote bindings
 
-Certain bindings are not supported for remote connections (i.e. with `remote: true`) during local development. These will always use local simulations or local values.
+Certain bindings are not supported for remote connections (with `remote: true`) during local development. Most of these always use local simulations or local values; Federated credentials and OIDC tokens have no local simulation and are unavailable in local development.
 
-Wrangler ignores `remote: true` on these bindings and usually warns about an unexpected field. Version Metadata ignores it without a warning. Queues does not warn either and continues routing to the local queue. Refer to [Supported bindings per development mode](/workers/local-development/bindings-per-env/).
+Wrangler ignores `remote: true` on most of these bindings and usually warns about an unexpected field. Version Metadata ignores it without a warning, Queues continues routing to the local queue without a warning, and Federated credentials and OIDC tokens return a configuration error. Refer to [Supported bindings per development mode](/workers/local-development/bindings-per-env/).
 
 - [**Durable Objects**](/workers/wrangler/configuration/#durable-objects): Enabling remote connections for Durable Objects may be supported in the future, but currently will always run locally. However, using Durable Objects in combination with remote bindings is possible. Refer to [Using remote resources with Durable Objects and Workflows](#using-remote-resources-with-durable-objects-and-workflows) below.
 - [**Workflows**](/workflows/): Enabling remote connections for Workflows may be supported in the future, but currently will only run locally. However, using Workflows in combination with remote bindings is possible. Refer to [Using remote resources with Durable Objects and Workflows](#using-remote-resources-with-durable-objects-and-workflows) below.
@@ -299,6 +299,7 @@ Wrangler ignores `remote: true` on these bindings and usually warns about an une
 - [**Version Metadata**](/workers/runtime-apis/bindings/version-metadata/): Since your Worker code is running locally, version metadata (like commit hash, version tags) associated with a specific deployed version is not applicable or accurate.
 - [**Queues**](/queues/configuration/local-development/): Producer bindings send messages to the local queue, even if you set `remote: true`.
 - [**Rate Limiting**](/workers/runtime-apis/bindings/rate-limit/#configuration): Local development sessions typically should not share or affect rate limits of your deployed Workers. Rate limiting logic should be tested against local simulations.
+- [**Federated credentials**](/workers/configuration/federated-credentials/) and [**OIDC tokens**](/workers/configuration/federated-credentials/oidc-tokens/): Neither binding has a local signer or supports remote binding connections (setting `remote: true` returns a configuration error), and `wrangler dev --remote` rejects both bindings because remote dev has no deployed Worker identity. Test them by deploying a [Preview](/workers/previews/) (`npx wrangler preview` or `cf previews deploy`) or deploying your Worker.
 
 :::note
 If you have use-cases for connecting to any of the remote resources above, please [open a feature request](https://github.com/cloudflare/workers-sdk/issues) in our [`workers-sdk` repository](https://github.com/cloudflare/workers-sdk).

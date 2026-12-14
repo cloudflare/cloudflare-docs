@@ -11,12 +11,7 @@ products:
   - workers
 ---
 
-import {
-	Render,
-	Type,
-	MetaInfo,
-	WranglerConfig,
-} from "~/components";
+import { Render, Type, MetaInfo, WranglerConfig } from "~/components";
 import { FileTree } from "~/components";
 
 Wrangler optionally uses a configuration file to customize the development and deployment setup for a Worker.
@@ -125,10 +120,8 @@ Top-level keys apply to the Worker as a whole (and therefore all environments). 
 
 - `keep_vars` <Type text="boolean" /> <MetaInfo text="optional" />
   - Whether Wrangler should keep variables configured in the dashboard on deploy. Refer to [source of truth](#source-of-truth).
-
 - `addresses` <Type text="string[]" /> <MetaInfo text="optional" />
   - A list of inbound email addresses that [Email Routing](/email-service/configuration/email-routing-addresses/#configure-rules-with-wrangler) routes to this Worker. Each entry is either a literal recipient address (for example, `support@example.com`) or a `*@domain` catch-all (for example, `*@example.com`). Catch-all entries support apex domains only. When you deploy the Worker or its triggers, Wrangler reconciles the Worker's managed Email Routing rules with this list.
-
 - `send_metrics` <Type text="boolean" /> <MetaInfo text="optional" />
   - Whether Wrangler should send usage data to Cloudflare for this project. Defaults to `true`. You can learn more about this in our [data policy](https://github.com/cloudflare/workers-sdk/tree/main/packages/wrangler/telemetry.md).
 - `dependencies_instrumentation` <Type text="object" /> <MetaInfo text="optional" />
@@ -258,9 +251,12 @@ Non-inheritable keys are configurable at the top-level, but cannot be inherited 
   - `required` <Type text="string[]" /> <MetaInfo text="optional" /> — A list of secret names that must be set to deploy your Worker.
 - `secrets_store_secrets` <Type text="object" /> <MetaInfo text="optional" />
   - A list of Secrets Store bindings that your worker should be bound to. Refer to [Secrets Store](/secrets-store/).
-
 - `flagship` <Type text="object" /> <MetaInfo text="optional" />
   - A list of Flagship apps that your Worker should be bound to. Refer to [Flagship](#flagship).
+- `federated_credentials` <Type text="object" /> <MetaInfo text="optional" />
+  - A list of federated credential bindings that authenticate outbound requests to supported cloud and AI providers without exposing tokens to Worker code. Refer to [Federated credentials](#federated-credentials).
+- `oidc_tokens` <Type text="object" /> <MetaInfo text="optional" />
+  - A list of OIDC token bindings that issue short-lived OpenID Connect JWTs for your Worker identity. Refer to [OIDC tokens](#oidc-tokens).
 
 ## Types of routes
 
@@ -538,7 +534,6 @@ To bind D1 databases to your Worker, assign an array of the below object to the 
   - The ID of the database. The database ID is available when you first use `wrangler d1 create` or when you call `wrangler d1 list`, and uniquely identifies your database.
 - `preview_database_id` <Type text="string" /> <MetaInfo text="optional" />
   - The preview ID of this D1 database. If provided, `wrangler dev` uses this ID. Otherwise, it uses `database_id`. This option is recommended when using `wrangler dev --remote` to avoid using your production database.
-
 - `migrations_dir` <Type text="string" /> <MetaInfo text="optional" />
   - The migration directory containing the migration files. By default, `wrangler d1 migrations create` creates a folder named `migrations`. You can use `migrations_dir` to specify a different folder containing the migration files (for example, if you have a mono-repo setup, and want to use a single D1 instance across your apps/packages).
   - For more information, refer to [D1 Wrangler `migrations` commands](/workers/wrangler/commands/d1/#d1-migrations-create) and [D1 migrations](/d1/reference/migrations/).
@@ -781,10 +776,8 @@ Example:
 
 - `binding` <Type text="string" /> <MetaInfo text="required" />
   - The binding name used to refer to the Flagship app. The binding must be [a valid JavaScript variable name](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Grammar_and_types#variables).
-
 - `app_id` <Type text="string" /> <MetaInfo text="optional" />
   - The ID of the Flagship app.
-
 - `remote` <Type text="boolean" /> <MetaInfo text="optional" />
   - During local development, Flagship bindings use a [local flag store](/flagship/configuration/#local-development) by default. Set `remote` to `true` to evaluate against the remote app instead.
 
@@ -1228,6 +1221,90 @@ Example of a Wrangler configuration file that includes an mTLS certificate bindi
 
 mTLS certificate bindings can then be used at runtime to communicate with secured origins via their [`fetch` method](/workers/runtime-apis/bindings/mtls).
 
+### Federated credentials
+
+[Federated credential bindings](/workers/configuration/federated-credentials/) authenticate outbound requests to AWS, Google Cloud, Anthropic, and OpenAI using short-lived OpenID Connect (OIDC) federation without exposing tokens or provider credentials to Worker code.
+
+Assign an array of provider objects to the `federated_credentials` key. Each entry requires `binding` and `provider`, plus provider-specific fields.
+
+- `binding` <Type text="string" /> <MetaInfo text="required" />
+  - The binding name exposed on `env`.
+- `provider` <Type text="string" /> <MetaInfo text="required" />
+  - Target provider: `"aws"`, `"gcp"`, `"anthropic"`, or `"openai"`.
+- `audience` <Type text="string" /> <MetaInfo text="optional" />
+  - Overrides the JWT `aud` claim (`1` to `2,048` printable ASCII characters, no whitespace).
+
+Provider-specific fields:
+
+- **AWS (`provider = "aws"`):**
+  - `role_arn` <Type text="string" /> <MetaInfo text="required" /> — IAM role ARN (`arn:aws:iam::<12-digit-account-id>:role/<role-name>`).
+  - `region` <Type text="string" /> <MetaInfo text="required" /> — AWS region for the STS exchange (for example, `"eu-west-1"`).
+- **Google Cloud (`provider = "gcp"`):**
+  - `workload_identity_provider` <Type text="string" /> <MetaInfo text="required" /> — Resource name using the numeric project number (`projects/<PROJECT_NUMBER>/locations/global/workloadIdentityPools/<POOL_ID>/providers/<PROVIDER_ID>`). Pool and provider IDs must be 4 to 32 characters of `[a-z0-9-]` and cannot start with `gcp-`.
+  - `service_account` <Type text="string" /> <MetaInfo text="optional" /> — Service account email for impersonation or domain-wide delegation.
+  - `scopes` <Type text="string[]" /> <MetaInfo text="optional" /> — 1 to 20 OAuth scopes under `https://www.googleapis.com/auth/`. Defaults to `["https://www.googleapis.com/auth/cloud-platform"]`. Required when `subject` is set.
+  - `subject` <Type text="string" /> <MetaInfo text="optional" /> — Workspace user email for keyless domain-wide delegation (requires `service_account` and `scopes`).
+- **Anthropic (`provider = "anthropic"`):**
+  - `organization_id` <Type text="string" /> <MetaInfo text="required" /> — Lowercase Anthropic organization UUID.
+  - `federation_rule_id` <Type text="string" /> <MetaInfo text="required" /> — Federation rule ID (`fdrl_...`).
+  - `workspace_id` <Type text="string" /> <MetaInfo text="optional" /> — Workspace ID (`wrkspc_...`). Required when the rule applies to multiple workspaces or all workspaces.
+  - `service_account_id` <Type text="string" /> <MetaInfo text="optional" /> — Service account ID (`svac_...`). Optional check that the rule targets that exact service account.
+- **OpenAI (`provider = "openai"`):**
+  - `identity_provider_id` <Type text="string" /> <MetaInfo text="required" /> — OpenAI Workload Identity Provider ID (`wip_...`).
+  - `service_account_id` <Type text="string" /> <MetaInfo text="required" /> — OpenAI service account ID (`svc_acct_...`).
+
+Example:
+
+<WranglerConfig>
+
+```toml
+[[federated_credentials]]
+binding = "ORDERS_AWS"
+provider = "aws"
+role_arn = "arn:aws:iam::123456789012:role/orders-worker"
+region = "eu-west-1"
+
+[[federated_credentials]]
+binding = "ANALYTICS_GCP"
+provider = "gcp"
+workload_identity_provider = "projects/123456789012/locations/global/workloadIdentityPools/workers/providers/cloudflare"
+service_account = "analytics@my-project.iam.gserviceaccount.com"
+```
+
+</WranglerConfig>
+
+To configure federated credential bindings for [Previews](/workers/previews/), declare them under `previews.federated_credentials`.
+
+### OIDC tokens
+
+[OIDC token bindings](/workers/configuration/federated-credentials/oidc-tokens/) issue short-lived OpenID Connect JWTs (each with a unique `jti`) for your Worker identity through `env.<BINDING>.getToken()`. Each binding is scoped to one fixed audience.
+
+- `binding` <Type text="string" /> <MetaInfo text="required" />
+  - The binding name exposed on `env`.
+- `audience` <Type text="string" /> <MetaInfo text="required" />
+  - The `aud` claim of every issued JWT (`1` to `2,048` printable ASCII characters, no whitespace).
+- `alg` <Type text="string" /> <MetaInfo text="optional" />
+  - Signing algorithm: `"ES256"` (default) or `"RS256"`.
+
+Example:
+
+<WranglerConfig>
+
+```toml
+[[oidc_tokens]]
+binding = "API_TOKEN"
+audience = "https://api.example.com"
+
+[[oidc_tokens]]
+binding = "AZURE_OIDC"
+audience = "api://AzureADTokenExchange"
+alg = "RS256"
+```
+
+</WranglerConfig>
+
+To configure OIDC token bindings for [Previews](/workers/previews/), declare them under `previews.oidc_tokens`.
+
 ### Workers AI
 
 [Workers AI](/workers-ai/) allows you to run machine learning models, on the Cloudflare network, from your own code –
@@ -1476,24 +1553,19 @@ The following options are available:
   - Limit container placement to specific geographic regions. Valid values: `"ENAM"`, `"WNAM"`, `"EEUR"`, `"WEUR"`, `"APAC"`, `"SAM"`, `"ME"`, `"OC"`, `"AFR"`.
 - `constraints.jurisdiction` <Type text="string" /> <MetaInfo text="optional" />
   - Restrict containers to compliance boundaries. Valid values: `"eu"`, `"fedramp"`.
-
 - `observability` <Type text="object" /> <MetaInfo text="optional" />
   - Configures observability for this container application when deploying with `wrangler deploy`.
   - If omitted, Wrangler uses the top-level [`observability`](#observability) setting as a fallback for that container.
   - If set, it overrides the top-level `observability` setting for that container.
-
 - `observability.enabled` <Type text="boolean" /> <MetaInfo text="optional" />
   - Shorthand for `observability.logs.enabled`.
-
 - `observability.logs.enabled` <Type text="boolean" /> <MetaInfo text="optional" />
   - Whether logs for this container are persisted to Cloudflare's observability platform.
-
 - `observability.target_instance_percentage` <Type text="number" /> <MetaInfo text="optional" />
   - Apply application-level observability changes to this percentage of running instances.
   - Must be an integer from `1` to `99`.
   - Cannot be used with `observability.target_instance_count`.
   - Requires observability to be enabled for the container.
-
 - `observability.target_instance_count` <Type text="number" /> <MetaInfo text="optional" />
   - Apply application-level observability changes to this many running instances.
   - Must be a positive integer.
@@ -1839,7 +1911,6 @@ You can configure various aspects of local development, such as the local protoc
   - Port for the local dev server's inspector (DevTools) to listen on. Defaults to `9229`. If you do not set this and the default port is in use, Wrangler picks another available port. Set this when you run several dev servers at once and need each inspector on a predictable port. The [`--inspector-port`](/workers/wrangler/commands/workers/#dev) flag overrides this value.
 - `inspector_ip` <Type text="string" /> <MetaInfo text="optional" />
   - IP address for the local dev server's inspector to listen on. Defaults to `127.0.0.1`.
-
 - `local_protocol` <Type text="string" /> <MetaInfo text="optional" />
   - Protocol that local dev server listens to requests on. Defaults to `http`.
 - `upstream_protocol` <Type text="string" /> <MetaInfo text="optional" />
@@ -2128,27 +2199,27 @@ A common example of using a redirected configuration is where a custom build too
 - First, the user writes code that uses Cloudflare Workers resources, configured via a user's Wrangler configuration file like the following:
 
   <WranglerConfig>
-      
-        ```jsonc
-        {
-        	"$schema": "./node_modules/wrangler/config-schema.json",
-        	"name": "my-worker",
-        	"main": "src/index.ts",
-            "upload_source_maps": true,
-        	"vars": {
-        		"MY_VARIABLE": "production variable",
-        	},
-        	"env": {
-        		"staging": {
-        			"vars": {
-        				"MY_VARIABLE": "staging variable",
-        			},
-        		},
-        	},
-        }
-        ```
-      
-        </WranglerConfig>
+        
+          ```jsonc
+          {
+          	"$schema": "./node_modules/wrangler/config-schema.json",
+          	"name": "my-worker",
+          	"main": "src/index.ts",
+              "upload_source_maps": true,
+          	"vars": {
+          		"MY_VARIABLE": "production variable",
+          	},
+          	"env": {
+          		"staging": {
+          			"vars": {
+          				"MY_VARIABLE": "staging variable",
+          			},
+          		},
+          	},
+          }
+          ```
+        
+          </WranglerConfig>
 
   This configuration points `main` at the user's code entry-point and defines the `MY_VARIABLE` variable in two different environments.
 
@@ -2162,13 +2233,13 @@ A common example of using a redirected configuration is where a custom build too
   It also creates a `.wrangler/deploy/config.json` file that redirects Wrangler to the new, generated deployment configuration file:
 
   <FileTree>
-      		- dist/
-      			- index.js
-      			- wrangler.jsonc
-      		- .wrangler/
-      			- deploy/
-      				- config.json
-        </FileTree>
+        		- dist/
+        			- index.js
+        			- wrangler.jsonc
+        		- .wrangler/
+        			- deploy/
+        				- config.json
+          </FileTree>
 
 The generated `dist/wrangler.jsonc` might contain:
 

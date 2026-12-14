@@ -1,0 +1,462 @@
+---
+pcx_content_type: how-to
+title: Custom provider gateways
+description: Isolate oidc_tokens inside a dedicated gateway Worker behind Service bindings or Workers RPC for Azure and custom OIDC providers.
+sidebar:
+  order: 7
+products:
+  - workers
+---
+
+import { Steps, TypeScriptExample, WranglerConfig } from "~/components";
+
+export const rpcGatewayCfConfig = `import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "custom-provider-gateway",
+		entrypoint,
+		compatibilityDate: "$today",
+		workersDev: false,
+		env: {
+			PARTNER_TOKEN: bindings.oidcToken({
+				audience: "https://api.partner.example.com",
+			}),
+		},
+	},
+});`;
+
+export const rpcCallerCfConfig = `import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "team-app",
+		entrypoint,
+		compatibilityDate: "$today",
+		env: {
+			PARTNER_API: bindings.worker({
+				worker: "custom-provider-gateway",
+				exportName: "PartnerGateway",
+			}),
+		},
+	},
+});`;
+
+export const azureGatewayCfConfig = `import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "azure-storage-gateway",
+		entrypoint,
+		compatibilityDate: "$today",
+		workersDev: false,
+		env: {
+			AZURE_OIDC: bindings.oidcToken({
+				audience: "api://AzureADTokenExchange",
+				alg: "RS256",
+			}),
+			AZURE_TENANT_ID: bindings.text("<AZURE_TENANT_ID>"),
+			AZURE_CLIENT_ID: bindings.text("<AZURE_CLIENT_ID>"),
+			STORAGE_ACCOUNT: bindings.text("<STORAGE_ACCOUNT>"),
+		},
+	},
+});`;
+
+export const azureCallerCfConfig = `import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "reports-worker",
+		entrypoint,
+		compatibilityDate: "$today",
+		env: {
+			AZURE_STORAGE: bindings.worker({
+				worker: "azure-storage-gateway",
+			}),
+		},
+	},
+});`;
+
+When multiple Workers need access to a provider without a built-in [`federated_credentials`](/workers/configuration/federated-credentials/) adapter — such as Microsoft Azure, HashiCorp Vault, or an internal partner API — avoid adding [`oidc_tokens`](/workers/configuration/federated-credentials/oidc-tokens/) bindings to every application Worker.
+
+Instead, put `oidc_tokens` inside one dedicated **gateway Worker** (`workers_dev = false`) and call it over a [Service binding](/workers/runtime-apis/bindings/service-bindings/). Application Workers get the same isolation boundary as `federated_credentials`: they never see OpenID Connect (OIDC) JSON Web Tokens (JWTs) or exchanged provider access tokens.
+
+```mermaid
+flowchart LR
+    accTitle: Custom provider gateway Worker architecture
+    accDescr: An application Worker without an oidc_tokens binding calls a trusted gateway Worker over a Service binding. The gateway Worker calls getToken, exchanges the JWT at the provider token endpoint, caches the access token, and sends the authorized request to the provider API.
+
+    subgraph APP["Application Worker (no tokens)"]
+        A["env.GATEWAY.call() / fetch()"]
+    end
+
+    subgraph GW_BOX["Gateway Worker (workers_dev = false)"]
+        GW["Calls getToken(), exchanges and<br/>caches token, enforces RPC or host rules"]
+    end
+
+    subgraph PARTNER["Custom provider"]
+        Token["Token endpoint"]
+        API["Provider API"]
+    end
+
+    A -->|"1. Service binding"| GW
+    GW -->|"2. OIDC JWT (on cache miss)"| Token
+    Token -->|"3. Short-lived access token"| GW
+    GW -->|"4. Authorized HTTPS request"| API
+    API -->|"5. Response"| GW
+```
+
+This pattern gives you four benefits:
+
+- **No token exposure to callers:** Application Workers never hold the OIDC JWT or provider access token.
+- **Least-privilege surface:** The gateway exposes only validated [Workers RPC](/workers/runtime-apis/bindings/service-bindings/rpc/) methods or an explicit HTTPS host allowlist.
+- **No public attack surface:** Setting `workers_dev = false` (`workersDev: false`) and omitting public routes ensures only Workers on your account with an explicit Service binding can reach the gateway.
+- **Centralized auth and caching:** One team maintains the OIDC trust policy, token exchange, and error handling.
+
+## Option 1: Workers RPC gateway (custom API)
+
+Use a named `WorkerEntrypoint` when callers should invoke specific domain operations rather than arbitrary HTTP requests.
+
+<Steps>
+
+1. Configure the gateway Worker with `workers_dev = false` (`workersDev: false`) and the `oidc_tokens` binding:
+
+   <WranglerConfig cfConfig={rpcGatewayCfConfig}>
+
+   ```toml
+   name = "custom-provider-gateway"
+   main = "src/index.ts"
+   compatibility_date = "$today"
+   workers_dev = false
+
+   [[oidc_tokens]]
+   binding = "PARTNER_TOKEN"
+   audience = "https://api.partner.example.com"
+   ```
+
+   </WranglerConfig>
+
+2. Implement `PartnerGateway` to exchange `getToken()`, cache the short-lived provider access token in memory with a refresh margin, and validate arguments before calling the upstream API:
+
+   <TypeScriptExample filename="gateway/src/index.ts">
+
+   ```ts
+   import { WorkerEntrypoint } from "cloudflare:workers";
+
+   interface CachedToken {
+   	token: string;
+   	fetchedAt: number;
+   	refreshAt: number;
+   }
+
+   let cached: CachedToken | undefined;
+
+   async function getAccessToken(env: Env): Promise<string> {
+   	const now = Date.now();
+   	if (cached && now < cached.refreshAt) {
+   		return cached.token;
+   	}
+
+   	const assertion = await env.PARTNER_TOKEN.getToken();
+   	const response = await fetch("https://auth.partner.example.com/oauth/token", {
+   		method: "POST",
+   		headers: { "Content-Type": "application/x-www-form-urlencoded" },
+   		body: new URLSearchParams({
+   			grant_type: "urn:ietf:params:oauth:grant-type:token-exchange",
+   			subject_token_type: "urn:ietf:params:oauth:token-type:jwt",
+   			subject_token: assertion,
+   		}),
+   		redirect: "manual",
+   	});
+
+   	if (!response.ok) {
+   		cached = undefined;
+   		throw new Error(`Partner token exchange failed (${response.status})`);
+   	}
+
+   	const data = (await response.json()) as {
+   		access_token?: unknown;
+   		expires_in?: unknown;
+   	};
+   	if (
+   		typeof data.access_token !== "string" ||
+   		!data.access_token ||
+   		typeof data.expires_in !== "number" ||
+   		!Number.isFinite(data.expires_in) ||
+   		data.expires_in <= 0
+   	) {
+   		cached = undefined;
+   		throw new Error("Invalid token exchange response");
+   	}
+
+   	const lifetimeMs = data.expires_in * 1000;
+   	const refreshMarginMs = Math.min(5 * 60_000, lifetimeMs / 3);
+   	cached = {
+   		token: data.access_token,
+   		fetchedAt: now,
+   		refreshAt: now + lifetimeMs - refreshMarginMs,
+   	};
+   	return cached.token;
+   }
+
+   export class PartnerGateway extends WorkerEntrypoint<Env> {
+   	async listRecords(prefix: string): Promise<{ records: string[] }> {
+   		if (!/^[a-z0-9/_-]{1,128}$/i.test(prefix)) {
+   			throw new Error("Invalid prefix");
+   		}
+
+   		const token = await getAccessToken(this.env);
+   		const url = new URL("https://api.partner.example.com/v1/records");
+   		url.searchParams.set("prefix", prefix);
+
+   		const response = await fetch(url, {
+   			headers: { Authorization: `Bearer ${token}` },
+   			redirect: "manual",
+   		});
+
+   		if (
+   			response.status === 401 &&
+   			cached &&
+   			Date.now() - cached.fetchedAt >= 60_000
+   		) {
+   			cached = undefined;
+   		}
+
+   		if (!response.ok) {
+   			throw new Error(`Partner API error (${response.status})`);
+   		}
+
+   		return (await response.json()) as { records: string[] };
+   	}
+   }
+
+   export default {
+   	fetch(): Response {
+   		return new Response("Use the PartnerGateway RPC entrypoint", {
+   			status: 400,
+   		});
+   	},
+   };
+   ```
+
+   </TypeScriptExample>
+
+3. Bind an application Worker to `PartnerGateway` using a Service binding — no `oidc_tokens` binding and no secrets:
+
+   <WranglerConfig cfConfig={rpcCallerCfConfig}>
+
+   ```toml
+   name = "team-app"
+   main = "src/index.ts"
+   compatibility_date = "$today"
+
+   [[services]]
+   binding = "PARTNER_API"
+   service = "custom-provider-gateway"
+   entrypoint = "PartnerGateway"
+   ```
+
+   </WranglerConfig>
+
+   <TypeScriptExample filename="team-app/src/index.ts">
+
+   ```ts
+   export default {
+   	async fetch(request: Request, env: Env): Promise<Response> {
+   		const prefix = new URL(request.url).searchParams.get("prefix") ?? "orders/";
+   		const result = await env.PARTNER_API.listRecords(prefix);
+   		return Response.json(result);
+   	},
+   } satisfies ExportedHandler<Env>;
+   ```
+
+   </TypeScriptExample>
+
+</Steps>
+
+## Option 2: Host-allowlisted `fetch()` gateway (Azure Blob Storage)
+
+To build a reusable `fetch()` binding for a provider without a built-in `federated_credentials` adapter — such as Azure Blob Storage — isolate `oidc_tokens` inside a gateway Worker that validates the target host, exchanges the JWT at Microsoft Entra ID, and streams the authenticated request.
+
+Because Microsoft Entra ID federated identity credentials require `RS256` signatures and the audience `api://AzureADTokenExchange`, set `alg = "RS256"` on the gateway binding.
+
+<Steps>
+
+1. Configure the Azure gateway Worker with `workers_dev = false` (`workersDev: false`), the `RS256` OIDC token binding, and your non-secret Entra and storage identifiers:
+
+   <WranglerConfig cfConfig={azureGatewayCfConfig}>
+
+   ```toml
+   name = "azure-storage-gateway"
+   main = "src/index.ts"
+   compatibility_date = "$today"
+   workers_dev = false
+
+   [[oidc_tokens]]
+   binding = "AZURE_OIDC"
+   audience = "api://AzureADTokenExchange"
+   alg = "RS256"
+
+   [vars]
+   AZURE_TENANT_ID = "<AZURE_TENANT_ID>"
+   AZURE_CLIENT_ID = "<AZURE_CLIENT_ID>"
+   STORAGE_ACCOUNT = "<STORAGE_ACCOUNT>"
+   ```
+
+   </WranglerConfig>
+
+   Deploy the gateway Worker, then add a federated identity credential on your Microsoft Entra app registration with the printed issuer (`https://oidc.cloudflare.com/accounts/<ACCOUNT_ID>`), subject (`worker:<WORKER_ID>`), and audience (`api://AzureADTokenExchange`).
+
+2. Implement the gateway `fetch()` handler to allow only your storage account host, replace any caller `Authorization` header with the Entra access token, and block redirects:
+
+   <TypeScriptExample filename="azure-gateway/src/index.ts">
+
+   ```ts
+   interface CachedToken {
+   	token: string;
+   	fetchedAt: number;
+   	refreshAt: number;
+   }
+
+   let cached: CachedToken | undefined;
+
+   async function getAzureToken(env: Env): Promise<string> {
+   	const now = Date.now();
+   	if (cached && now < cached.refreshAt) {
+   		return cached.token;
+   	}
+
+   	const assertion = await env.AZURE_OIDC.getToken();
+   	const response = await fetch(
+   		`https://login.microsoftonline.com/${env.AZURE_TENANT_ID}/oauth2/v2.0/token`,
+   		{
+   			method: "POST",
+   			headers: { "Content-Type": "application/x-www-form-urlencoded" },
+   			body: new URLSearchParams({
+   				grant_type: "client_credentials",
+   				client_id: env.AZURE_CLIENT_ID,
+   				client_assertion_type:
+   					"urn:ietf:params:oauth:client-assertion-type:jwt-bearer",
+   				client_assertion: assertion,
+   				scope: "https://storage.azure.com/.default",
+   			}),
+   			redirect: "manual",
+   		},
+   	);
+
+   	if (!response.ok) {
+   		cached = undefined;
+   		throw new Error(`Entra token exchange failed (${response.status})`);
+   	}
+
+   	const data = (await response.json()) as {
+   		access_token?: unknown;
+   		expires_in?: unknown;
+   	};
+   	if (
+   		typeof data.access_token !== "string" ||
+   		!data.access_token ||
+   		typeof data.expires_in !== "number" ||
+   		!Number.isFinite(data.expires_in) ||
+   		data.expires_in <= 0
+   	) {
+   		cached = undefined;
+   		throw new Error("Invalid Entra token response");
+   	}
+
+   	const lifetimeMs = data.expires_in * 1000;
+   	const refreshMarginMs = Math.min(5 * 60_000, lifetimeMs / 3);
+   	cached = {
+   		token: data.access_token,
+   		fetchedAt: now,
+   		refreshAt: now + lifetimeMs - refreshMarginMs,
+   	};
+   	return cached.token;
+   }
+
+   export default {
+   	async fetch(request: Request, env: Env): Promise<Response> {
+   		const url = new URL(request.url);
+   		const allowedHost = `${env.STORAGE_ACCOUNT}.blob.core.windows.net`;
+
+   		if (
+   			url.protocol !== "https:" ||
+   			url.hostname !== allowedHost ||
+   			url.port !== "" ||
+   			url.username !== "" ||
+   			url.password !== ""
+   		) {
+   			return new Response("Host not allowed", { status: 403 });
+   		}
+
+   		const token = await getAzureToken(env);
+   		const headers = new Headers(request.headers);
+   		headers.set("Authorization", `Bearer ${token}`);
+   		if (!headers.has("x-ms-version")) {
+   			headers.set("x-ms-version", "2023-11-03");
+   		}
+
+   		const response = await fetch(url, {
+   			method: request.method,
+   			headers,
+   			body:
+   				request.method === "GET" || request.method === "HEAD"
+   					? undefined
+   					: request.body,
+   			redirect: "manual",
+   		});
+
+   		if (
+   			response.status === 401 &&
+   			cached &&
+   			Date.now() - cached.fetchedAt >= 60_000
+   		) {
+   			cached = undefined;
+   		}
+
+   		return response;
+   	},
+   } satisfies ExportedHandler<Env>;
+   ```
+
+   </TypeScriptExample>
+
+3. Bind your application Worker to `azure-storage-gateway` over a Service binding and call `fetch()` without holding any OIDC or Azure tokens:
+
+   <WranglerConfig cfConfig={azureCallerCfConfig}>
+
+   ```toml
+   name = "reports-worker"
+   main = "src/index.ts"
+   compatibility_date = "$today"
+
+   [[services]]
+   binding = "AZURE_STORAGE"
+   service = "azure-storage-gateway"
+   ```
+
+   </WranglerConfig>
+
+   <TypeScriptExample filename="reports-worker/src/index.ts">
+
+   ```ts
+   export default {
+   	async fetch(_request: Request, env: Env): Promise<Response> {
+   		return env.AZURE_STORAGE.fetch(
+   			"https://<STORAGE_ACCOUNT>.blob.core.windows.net/reports/latest.json",
+   		);
+   	},
+   } satisfies ExportedHandler<Env>;
+   ```
+
+   </TypeScriptExample>
+
+</Steps>
+
+:::caution[Never forward an OIDC token binding or token over RPC]
+Do not return `env.<BINDING>` or a raw token string from an RPC method or HTTP response. Passing the binding or its JWT to another Worker lets the recipient authenticate as your gateway Worker subject. Expose only the specific operations or allowlisted upstream requests callers are permitted to make.
+:::
