@@ -1,6 +1,6 @@
 ---
 title: Send bindings
-description: Email Service send binding restrictions and Wrangler configuration variants.
+description: Restrict which addresses a Worker can send email to or from with the Cloudflare CLI or Wrangler.
 pcx_content_type: configuration
 sidebar:
   order: 6
@@ -10,20 +10,50 @@ products:
 
 import { WranglerConfig } from "~/components";
 
-When you add a `send_email` binding to a Worker, you can restrict its sender and recipient addresses. The following Wrangler configuration variants apply these restrictions. For the binding API, refer to the [Email Sending Workers API](/email-service/api/send-emails/workers-api/).
+Use the [Cloudflare CLI (`cf`)](/cf/get-started/) or Wrangler to restrict which addresses a Worker can send email to or from. Restrictions apply to each binding separately. For the binding API, refer to the [Email Sending Workers API](/email-service/api/send-emails/workers-api/).
 
 ## Binding types
 
-Each `send_email` entry supports a different restriction choice. The sender address must belong to an onboarded Email Service domain.
+Configure a binding with `bindings.sendEmail()` in `cloudflare.config.ts` or a `send_email` entry in your Wrangler configuration. Without restrictions, the binding allows any address your plan supports. The sender must belong to an onboarded Email Service domain. On the Workers Free plan, recipients must be [verified destination addresses](/email-service/platform/limits/#verified-destination-addresses).
 
-- **No restriction attribute**: The binding adds no recipient restriction of its own. Your plan still limits who you can send to: on the Workers Free plan, only [verified destination addresses](/email-service/platform/limits/#verified-destination-addresses).
-- **`destination_address`**: The binding can only send to the single destination address configured here. If you call `send()` with a raw [`EmailMessage`](/email-service/api/send-emails/workers-api/#legacy-emailmessage-api) whose recipient is empty, the configured address is used. A structured `send()` call must still set `to`, `cc`, or `bcc`.
-- **`allowed_destination_addresses`**: The binding can only send to addresses listed in this allowlist.
-- **`allowed_sender_addresses`**: The binding can only send from the addresses listed in this allowlist.
+| Restriction | `cloudflare.config.ts` | Wrangler |
+| --- | --- | --- |
+| Send to one fixed recipient | `destinationAddress` | `destination_address` |
+| Send only to listed recipients | `allowedDestinationAddresses` | `allowed_destination_addresses` |
+| Send only from listed senders | `allowedSenderAddresses` | `allowed_sender_addresses` |
 
-A send to a recipient outside `destination_address` or `allowed_destination_addresses` fails with `E_RECIPIENT_NOT_ALLOWED`. A send from an address outside `allowed_sender_addresses` fails with `E_SENDER_NOT_VERIFIED`. Refer to [error codes](/email-service/api/send-emails/workers-api/#error-codes).
+Choose either a fixed recipient or a recipient list, not both. You can combine either option with a sender list.
 
-<WranglerConfig>
+If a raw [`EmailMessage`](/email-service/api/send-emails/workers-api/#legacy-emailmessage-api) has no recipient, `send()` uses the fixed recipient. A structured `send()` call must still set `to`, `cc`, or `bcc`.
+
+Sending to a recipient outside the restriction fails with `E_RECIPIENT_NOT_ALLOWED`. Sending from an address outside the sender list fails with `E_SENDER_NOT_VERIFIED`. Refer to [error codes](/email-service/api/send-emails/workers-api/#error-codes).
+
+The following examples show four independent bindings. Keep only the bindings your Worker needs.
+
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "email-sending-worker",
+		entrypoint,
+		compatibilityDate: "$today",
+		env: {
+			EMAIL: bindings.sendEmail(),
+			NOTIFY_OPS: bindings.sendEmail({
+				destinationAddress: "ops@yourdomain.com",
+			}),
+			EMAIL_TEAM: bindings.sendEmail({
+				allowedDestinationAddresses: ["alice@yourdomain.com", "bob@yourdomain.com"],
+			}),
+			RESTRICTED_EMAIL: bindings.sendEmail({
+				allowedSenderAddresses: ["noreply@yourdomain.com", "support@yourdomain.com"],
+			}),
+		},
+	},
+});`}
+>
 
 ```jsonc
 {
