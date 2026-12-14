@@ -7,13 +7,22 @@ products:
   - durable-objects
 ---
 
-import { Details } from "~/components";
+import { Card, Details } from "~/components";
 import IsolatePlayback from "~/components/isolate-memory/IsolatePlayback.astro";
 import MemoryEstimate from "~/components/isolate-memory/MemoryEstimate.astro";
 
-An [isolate](/workers/reference/how-workers-works/#isolates) is an environment where Cloudflare runs your code. All requests and Durable Objects in an isolate share its [128 MB memory limit](/workers/platform/limits/#memory).
+An [isolate](/workers/reference/how-workers-works/#isolates) is an environment where Cloudflare runs your code. You can estimate how much memory your application needs without knowing how many isolates you have.
 
-Cloudflare decides which requests and objects run together. You can estimate memory use without knowing how many isolates you have. Start with the data your code keeps between requests. Then add the memory each overlapping request needs.
+<Card title="Key takeaways" titleAs="p">
+
+- **Memory is limited per isolate.** The [128 MB limit](/workers/platform/limits/#memory) applies to everything running in an isolate, including loaded code, retained state, and concurrent requests.
+- **Your architecture determines what can share memory.** Cloudflare decides how many isolates run each Worker and which requests share them. You can [run file exports in a separate Worker](#move-work-to-another-isolate) so they use a different memory budget from your API.
+- **Requests can overlap.** An isolate runs JavaScript on one thread at a time, but multiple requests can hold memory while waiting for I/O.
+- **Workers scale across requests. Durable Objects scale across IDs.** Cloudflare can spread requests to a Worker across isolates. Calls to the same Durable Object ID reach the same object. Routing messages by room splits the work between Rooms A and B, even if they share an isolate.
+- **Separate objects do not guarantee separate resources.** Durable Objects of the same class can share an isolate. Each has its own state, storage, and request limit, but memory exhaustion can affect every active object in that isolate.
+- **Design for overlapping workloads.** Limit retained state, stream large payloads, and test concurrent requests. Adding more objects or increasing CPU limits does not guarantee more memory.
+
+</Card>
 
 | If you want to…                                 | Start here                                                                        |
 | ----------------------------------------------- | --------------------------------------------------------------------------------- |
@@ -223,7 +232,9 @@ Cloudflare chooses where to run each request to a Worker. Your application selec
 
 ### Move work to another isolate
 
-Suppose you deploy `api` and `export` as separate ES module Workers. They run in different isolates even if they use identical code. When `api` calls `export` through a [Service binding](/workers/runtime-apis/bindings/service-bindings/), each isolate has its own 128 MB limit. The Workers use the same thread by default, so the export might not finish faster.
+Suppose your API handles both `/search` and `/export` in one Worker. Adding a route for `/export` does not give file exports a separate memory budget.
+
+Instead, deploy two Workers, `api` and `export`. In this example, both use the [ES modules format](/workers/reference/migrate-to-module-workers/), which means each uses `export default` to define its request handler. The two Workers run in different isolates even if they use identical code. When `api` calls `export` through a [Service binding](/workers/runtime-apis/bindings/service-bindings/), each isolate has its own 128 MB limit. The Workers use the same thread by default, so the export might not finish faster.
 
 If you need to run code supplied at runtime, you can use a [Dynamic Worker](/dynamic-workers/). Pass a reference to the input rather than copying the entire file between isolates.
 
