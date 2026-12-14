@@ -8,7 +8,15 @@ sidebar:
   order: 4
 ---
 
-import { DashButton, PackageManagers, Steps } from "~/components";
+import {
+	CliVariant,
+	CliVariants,
+	DashButton,
+	PackageManagers,
+	Steps,
+	TabItem,
+	Tabs,
+} from "~/components";
 
 Table maintenance encompasses a set of operations that keep your Apache Iceberg tables performant and cost-efficient over time. As data is written, updated, and deleted, tables accumulate metadata and files that can degrade query performance over time.
 
@@ -27,6 +35,11 @@ By enabling automatic table maintenance, Basin Catalog ensures your tables remai
 
 ## View and queue table maintenance
 
+Use the dashboard or the [Cloudflare CLI (`cf`)](/cf/get-started/) to check maintenance for a table in your Cloudflare account.
+
+<Tabs syncKey="CLIvDash">
+<TabItem label="Dashboard">
+
 The **Maintenance** tab for each table shows the compaction and snapshot expiration configuration, schedule, and next eligibility time. It also provides a paginated history of maintenance runs with their status and duration.
 
 <Steps>
@@ -42,16 +55,52 @@ The **Maintenance** tab for each table shows the compaction and snapshot expirat
 
 The **Recent runs** section displays five runs per page. Expand a run to view metrics for its manifest rewrite, compaction, and snapshot expiration operations. For manually queued runs, the expanded details include a searchable `request_id`.
 
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Replace `my-bucket`, `my-namespace`, and `my-table` with your bucket, namespace, and table names. To check the table's maintenance settings, run:
+
+```sh
+cf basin-catalog namespaces tables maintenance-configs get my-table \
+  --bucket-name my-bucket --namespace my-namespace
+```
+
+To list maintenance runs for the table, run:
+
+```sh
+cf basin-catalog namespaces tables maintenance-runs list \
+  --bucket-name my-bucket --namespace my-namespace --table-name my-table
+```
+
+</TabItem>
+</Tabs>
+
 ### Queue compaction manually
 
 Manual queueing requests compaction for the selected table. The request enters the same queue used by automatic maintenance and starts when the scheduler next polls for eligible work.
+
+<Tabs syncKey="CLIvDash">
+<TabItem label="Dashboard">
 
 <Steps>
 1. From the table's **Maintenance** tab, select **Queue maintenance**.
 2. In the confirmation dialog, select **Queue maintenance**.
 </Steps>
 
-The dashboard checks your permissions before accepting the request. Queueing can also return the following errors:
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+```sh
+cf basin-catalog namespaces tables maintenance-configs queue compaction \
+  --bucket-name my-bucket --namespace my-namespace --table-name my-table
+```
+
+Save the `request_id` from the response. After the run starts, use this ID to find it in the [maintenance history](#view-and-queue-table-maintenance).
+
+</TabItem>
+</Tabs>
+
+Queueing can return the following errors:
 
 - `40903`: A maintenance executor conflict prevents the request from being queued.
 - `42901`: The daily accepted-request limit has been reached.
@@ -74,22 +123,24 @@ Compacted files are prefixed with `compacted-` in the `/data/` directory of a re
 
 ### Examples
 
-Enable catalog-level compaction:
+Before you enable compaction with `cf` or Wrangler, [set up a service credential](/basin-catalog/manage-catalogs/#prepare-for-table-maintenance). Choose the command for the scope you want to change.
+
+Enable compaction across the catalog with a target file size of 128 MB:
 
 <PackageManagers
 	type="exec"
 	pkg="wrangler"
-	args={
-		"basin catalog compaction enable my-bucket --target-size 128 --token $R2_CATALOG_TOKEN"
-	}
+	args='basin catalog compaction enable my-bucket --target-size 128 --token "$R2_CATALOG_TOKEN"'
+	cfCommand="cf basin-catalog maintenance-configs update my-bucket --compaction-state enabled --compaction-target-size-mb 128"
 />
 
-Enable compaction for a specific table:
+Enable compaction for one table with a target file size of 256 MB:
 
 <PackageManagers
 	type="exec"
 	pkg="wrangler"
 	args="basin catalog compaction enable my-bucket my-namespace my-table --target-size 256"
+	cfCommand="cf basin-catalog namespaces tables maintenance-configs update my-table --bucket-name my-bucket --namespace my-namespace --compaction-state enabled --compaction-target-size-mb 256"
 />
 
 Disable catalog-level compaction:
@@ -98,6 +149,7 @@ Disable catalog-level compaction:
 	type="exec"
 	pkg="wrangler"
 	args="basin catalog compaction disable my-bucket"
+	cfCommand="cf basin-catalog maintenance-configs update my-bucket --compaction-state disabled"
 />
 
 Disable compaction for a specific table:
@@ -106,13 +158,14 @@ Disable compaction for a specific table:
 	type="exec"
 	pkg="wrangler"
 	args="basin catalog compaction disable my-bucket my-namespace my-table"
+	cfCommand="cf basin-catalog namespaces tables maintenance-configs update my-table --bucket-name my-bucket --namespace my-namespace --compaction-state disabled"
 />
 
 For more details on managing compaction, refer to [Manage catalogs](/basin-catalog/manage-catalogs/).
 
 ### Choose the right target file size
 
-You can configure the target file size for compaction. Currently, the minimum is 64 MB and the maximum is 512 MB.
+Choose a target file size of 64, 128, 256, or 512 MB.
 
 Different compute engines have different optimal file sizes, so check their documentation.
 
@@ -138,31 +191,43 @@ Every write to an Iceberg table—whether an insert, update, or delete—creates
 
 Snapshot expiration uses two parameters to determine which snapshots to remove:
 
-- `--older-than-days`: Remove snapshots older than this many days (default: 30 days)
-- `--retain-last`: Always keep this minimum number of recent snapshots (default: 5 snapshots)
+<CliVariants>
+<CliVariant cli="wrangler">
+
+- `--older-than-days`: Set the maximum snapshot age in days (default: 30).
+- `--retain-last`: Set the minimum number of recent snapshots to keep (default: 5).
+
+</CliVariant>
+<CliVariant cli="cf">
+
+- `--snapshot-expiration-max-snapshot-age`: Set the maximum snapshot age as a duration. Use `d` for days, `h` for hours, `m` for minutes, or `s` for seconds. For example, `7d` means seven days.
+- `--snapshot-expiration-min-snapshots-to-keep`: Set the minimum number of recent snapshots to keep. Specify at least `1`.
+
+</CliVariant>
+</CliVariants>
 
 Both conditions must be met for a snapshot to be expired. This ensures you always retain recent snapshots even if they are older than the age threshold.
 
 ### Examples
 
-Enable snapshot expiration for the catalog. This example keeps at least 10 snapshots and expires snapshots older than seven days:
+[Set up a service credential](/basin-catalog/manage-catalogs/#prepare-for-table-maintenance) before you enable snapshot expiration. Choose a retention policy that meets your recovery needs. You cannot restore expired snapshots.
+
+Enable snapshot expiration for the catalog. This example keeps at least 10 snapshots per table and expires snapshots older than seven days:
 
 <PackageManagers
 	type="exec"
 	pkg="wrangler"
-	args={
-		"basin catalog snapshot-expiration enable my-bucket --token $R2_CATALOG_TOKEN --older-than-days 7 --retain-last 10"
-	}
+	args='basin catalog snapshot-expiration enable my-bucket --token "$R2_CATALOG_TOKEN" --older-than-days 7 --retain-last 10'
+	cfCommand="cf basin-catalog maintenance-configs update my-bucket --snapshot-expiration-state enabled --snapshot-expiration-max-snapshot-age 7d --snapshot-expiration-min-snapshots-to-keep 10"
 />
 
-Enable snapshot expiration for a table. This example keeps at least five snapshots and expires snapshots older than two days:
+To enable snapshot expiration for one table instead, use the table command. This example keeps at least five snapshots and expires snapshots older than two days:
 
 <PackageManagers
 	type="exec"
 	pkg="wrangler"
-	args={
-		"basin catalog snapshot-expiration enable my-bucket my-namespace my-table --token $R2_CATALOG_TOKEN --older-than-days 2 --retain-last 5"
-	}
+	args="basin catalog snapshot-expiration enable my-bucket my-namespace my-table --older-than-days 2 --retain-last 5"
+	cfCommand="cf basin-catalog namespaces tables maintenance-configs update my-table --bucket-name my-bucket --namespace my-namespace --snapshot-expiration-state enabled --snapshot-expiration-max-snapshot-age 2d --snapshot-expiration-min-snapshots-to-keep 5"
 />
 
 Disable snapshot expiration for a catalog:
@@ -171,6 +236,7 @@ Disable snapshot expiration for a catalog:
 	type="exec"
 	pkg="wrangler"
 	args="basin catalog snapshot-expiration disable my-bucket"
+	cfCommand="cf basin-catalog maintenance-configs update my-bucket --snapshot-expiration-state disabled"
 />
 
 ### Choose the right retention policy
