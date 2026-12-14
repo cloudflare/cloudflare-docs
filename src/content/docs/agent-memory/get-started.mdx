@@ -9,6 +9,8 @@ sidebar:
 ---
 
 import {
+	CliVariant,
+	CliVariants,
 	LinkCard,
 	PackageManagers,
 	Render,
@@ -22,7 +24,18 @@ This guide uses the [Agents SDK](/agents/) to expose memory recall as a model-ca
 
 ## Prerequisites
 
+<CliVariants>
+<CliVariant cli="wrangler">
+
 <Render file="prereqs" product="workers" />
+
+</CliVariant>
+<CliVariant cli="cf">
+
+[Install the Cloudflare CLI (`cf`) and sign in](/cf/get-started/).
+
+</CliVariant>
+</CliVariants>
 
 You also need access to Agent Memory.
 
@@ -36,6 +49,9 @@ Do not call `ingest()` after every model turn. Instead, batch ingestion after th
 
 Create a Worker project:
 
+<CliVariants>
+<CliVariant cli="wrangler">
+
 <PackageManagers type="create" pkg="cloudflare@latest" args="memory-agent" />
 
 <Render
@@ -46,6 +62,16 @@ Create a Worker project:
 		lang: "TypeScript",
 	}}
 />
+
+</CliVariant>
+<CliVariant cli="cf">
+
+```sh
+cf init memory-agent
+```
+
+</CliVariant>
+</CliVariants>
 
 Move into the project directory:
 
@@ -59,31 +85,64 @@ Install the dependencies used by this guide:
 
 ## 2. Create a namespace
 
-A [namespace](/agent-memory/concepts/namespaces-profiles/) scopes the memory profiles for your application. Create one with Wrangler:
+A [namespace](/agent-memory/concepts/namespaces-profiles/) scopes the memory profiles for your application. Create a namespace in your Cloudflare account:
 
-<PackageManagers type="exec" pkg="wrangler" args="agent-memory namespace create my-agent" />
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="agent-memory namespace create my-agent"
+	cfCommand="cf agent-memory create-namespace --name my-agent"
+/>
 
 You will use the namespace name, `my-agent`, in your Worker binding.
 
 ## 3. Configure bindings
 
-Add an `agent_memory` binding to your Wrangler configuration, and register your agent's Durable Object.
+Configure the `MEMORY` and `AI` bindings and register `ChatAgent` as a SQLite-backed Durable Object. During local development, Agent Memory and Workers AI use remote resources and can incur charges. Use a test namespace and sample data.
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig, exports } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "memory-agent",
+		entrypoint,
+		compatibilityDate: "$today",
+		compatibilityFlags: ["nodejs_compat"],
+		env: {
+			AI: bindings.ai({ dev: { remote: true } }),
+			ChatAgent: bindings.durableObject({
+				worker: "memory-agent",
+				exportName: "ChatAgent",
+			}),
+			MEMORY: bindings.agentMemory({
+				namespace: "my-agent",
+				dev: { remote: true },
+			}),
+		},
+		exports: {
+			ChatAgent: exports.durableObject({ storage: "sqlite" }),
+		},
+	},
+});`}
+>
 
 ```toml
 name = "memory-agent"
-main = "src/server.ts"
+main = "src/index.ts"
 upload_source_maps = true
 compatibility_date = "$today"
 compatibility_flags = ["nodejs_compat"]
 
 [ai]
 binding = "AI"
+remote = true
 
 [[agent_memory]]
 binding = "MEMORY"
 namespace = "my-agent"
+remote = true
 
 [[durable_objects.bindings]]
 name = "ChatAgent"
@@ -96,9 +155,7 @@ new_sqlite_classes = ["ChatAgent"]
 
 </WranglerConfig>
 
-Generate local TypeScript types for your bindings:
-
-<PackageManagers type="exec" pkg="wrangler" args="types" />
+The Agents SDK uses the `ChatAgent` binding on `env` to route requests with `routeAgentRequest()`. The Worker uses [`ctx.exports.ChatAgent`](/workers/runtime-apis/context/#exports) for typed RPC calls to the same class.
 
 ## 4. Add memory recall as a tool
 
@@ -106,9 +163,9 @@ The model cannot use memory just because your application has a memory binding. 
 
 This guide builds the agent on a Durable Object with the Agents SDK [Lifecycle](/agents/runtime/lifecycle/). The [`Sessions`](/agents/runtime/capabilities/sessions/) capability stores the conversation. `agents/sessions` is experimental, so its API may change between releases.
 
-Create `src/server.ts`. It defines the system prompt and a `search_memory` tool that calls `recall()`:
+Replace the contents of `src/index.ts` with the following code. It defines the system prompt and a `search_memory` tool that calls `recall()`:
 
-<TypeScriptExample filename="src/server.ts">
+<TypeScriptExample filename="src/index.ts">
 
 ```ts
 import { DurableObject } from "cloudflare:workers";
@@ -158,7 +215,7 @@ export class ChatAgent extends DurableObject<Env> {
 }
 
 export default {
-	async fetch(request: Request, env: Env) {
+	async fetch(request, env): Promise<Response> {
 		return (
 			(await routeAgentRequest(request, env)) ??
 			new Response("Not found", { status: 404 })
@@ -169,15 +226,19 @@ export default {
 
 </TypeScriptExample>
 
+Generate local TypeScript types for your bindings and exports:
+
+<PackageManagers type="exec" pkg="wrangler" args="types" cfCommand="cf workers types" />
+
 The system prompt is as important as the tool. It tells the model when to call `search_memory`, when not to call it, and how to treat recalled memory. The prompt is the same on every turn, so the model provider can keep it in its prompt cache.
 
 ## 5. Extract memories from conversation
 
 Next, give your agent a way to add durable memories. In a chat agent, the usual path is to store the conversation in a session, then call `ingest()` after the user goes idle. The [`Scheduler`](/agents/runtime/capabilities/scheduler/) capability runs the ingest later, even if the Durable Object is evicted in the meantime.
 
-Replace the imports at the top of `src/server.ts`:
+Replace the imports at the top of `src/index.ts`:
 
-<TypeScriptExample filename="src/server.ts">
+<TypeScriptExample filename="src/index.ts">
 
 ```ts
 import { DurableObject } from "cloudflare:workers";
@@ -200,7 +261,7 @@ import { Sessions } from "agents/sessions";
 
 Add the ingestion delay near the top of the file, after the imports:
 
-<TypeScriptExample filename="src/server.ts">
+<TypeScriptExample filename="src/index.ts">
 
 ```ts
 const MEMORY_INGEST_DELAY_SECONDS = 10;
@@ -210,7 +271,7 @@ const MEMORY_INGEST_DELAY_SECONDS = 10;
 
 Then update `ChatAgent` with the following shape. The comment marks where to keep `memoryTools()` from step 4.
 
-<TypeScriptExample filename="src/server.ts">
+<TypeScriptExample filename="src/index.ts">
 
 ```ts
 export class ChatAgent extends DurableObject<Env> {
@@ -305,11 +366,11 @@ export class ChatAgent extends DurableObject<Env> {
 
 Replace the default export with a small test endpoint. Each `conversationId` maps to a separate Durable Object with its own session history. The Worker calls `chat()` over [RPC](/durable-objects/best-practices/create-durable-object-stubs-and-send-requests/):
 
-<TypeScriptExample filename="src/server.ts">
+<TypeScriptExample filename="src/index.ts">
 
 ```ts
 export default {
-	async fetch(request: Request, env: Env) {
+	async fetch(request, env, ctx): Promise<Response> {
 		const url = new URL(request.url);
 
 		if (request.method === "POST" && url.pathname === "/chat") {
@@ -322,7 +383,7 @@ export default {
 				return Response.json({ error: "Missing message" }, { status: 400 });
 			}
 
-			const agent = env.ChatAgent.getByName(conversationId);
+			const agent = ctx.exports.ChatAgent.getByName(conversationId);
 			const response = await agent.chat(message);
 			return Response.json({ response });
 		}
@@ -355,9 +416,9 @@ If the model can call a memory-write tool, add system prompt instructions that d
 
 ## 7. Test the app
 
-Start local development:
+Start the development server on port `8787`:
 
-<PackageManagers type="exec" pkg="wrangler" args="dev" />
+<PackageManagers type="exec" pkg="wrangler" args="dev" cfCommand="cf dev --port 8787" />
 
 Ask the first conversation to remember a durable preference:
 
