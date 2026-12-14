@@ -278,6 +278,16 @@ If you enable Dynamic Client Registration on a Descope MCP Server resource, also
 
 [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/cloudflare/ai/tree/main/demos/remote-mcp-server-descope-auth)
 
+#### 9in
+
+Get started with a remote MCP server that uses [9in](https://9in.io/docs/mcp)'s hosted login as its authorization server. MCP clients register themselves through Dynamic Client Registration or Client ID Metadata Documents, users sign in (email, social login or enterprise SSO) and approve each client on a consent screen, and every access token is bound to the one MCP server it was issued for. The example checks a scope per tool (`notes:read`, `notes:write`) and keeps each user's notes in KV. A sandbox 9in tenant for it can be created with one request, before you have an account.
+
+:::note
+Clients that register themselves can only request the APIs and scopes you allow on the **AI Agents & MCP** page of the 9in console, and users always see the consent screen for them.
+:::
+
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/9in-io/mcp-server-template/tree/main/cloudflare)
+
 For every option, refer to the [Workers OAuth Provider documentation](https://github.com/cloudflare/workers-oauth-provider#readme). If you run an existing `OAuthProvider` deployment, which combines both roles in one Worker, refer to the [1.x migration guide](https://github.com/cloudflare/workers-oauth-provider/blob/main/docs/migration-1.x.md).
 
 ## Use authentication context in tools
