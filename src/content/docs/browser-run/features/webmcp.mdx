@@ -15,7 +15,7 @@ import { CliVariant, CliVariants, Example, Render } from "~/components";
 
 Browser Run supports WebMCP through two browser backends:
 
-- **Chrome Lab**: Start a session with `lab=true`, `cf browser-run devtools browser create --lab`, `wrangler browser create --lab`, or `lab: true` in the `launch()` options of `@cloudflare/puppeteer` or `@cloudflare/playwright`.
+- **Chrome Lab**: Start a [lab session](/browser-run/features/lab/) with `lab=true`, `cf browser-run devtools browser create --lab`, `wrangler browser create --lab`, or `lab: true` in the `launch()` options of `@cloudflare/puppeteer` or `@cloudflare/playwright`.
 - **[Kitesurf](/browser-run/kitesurf/)**: Add `browser=kitesurf` to the CDP WebSocket URL.
 
 Pages register tools with `document.modelContext`, as defined in the [WebMCP Community Group draft](https://webmachinelearning.github.io/webmcp/). Both backends support the `WebMCP` CDP domain, which CDP clients and [Chrome DevTools MCP](#using-an-ai-agent) use to list and run page tools. You can also run tools from the **Application** > **WebMCP** panel in Chrome DevTools, in the live view of a Lab session or in the [Kitesurf playground](https://kitesurf.dev/).

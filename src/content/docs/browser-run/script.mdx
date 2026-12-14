@@ -62,12 +62,12 @@ The request body requires `code` (string), a JavaScript function expression. Bro
 
 ### Query parameters
 
-| Parameter    | Type      | Required | Default | Description                                                                                                                                                       |
-| ------------ | --------- | -------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `keep_alive` | `number`  | No       | `60000` | Session idle timeout in milliseconds. The value must be between `10000` and `1200000`, inclusive.                                                                 |
-| `lab`        | `boolean` | No       | `false` | Uses Browser Run's experimental pool when set to `true`. These browser instances enable experimental Chrome features for testing before they reach stable Chrome. |
-| `recording`  | `boolean` | No       | `false` | [Records the browser session](/browser-run/features/session-recording/) when set to `true`.                                                                       |
-| `browser`    | `string`  | No       | —       | Selects the browser backend. The accepted value is `kitesurf`. Refer to [Run a script on Kitesurf](#run-a-script-on-kitesurf).                                    |
+| Parameter    | Type      | Required | Default | Description                                                                                                                    |
+| ------------ | --------- | -------- | ------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `keep_alive` | `number`  | No       | `60000` | Session idle timeout in milliseconds. The value must be between `10000` and `1200000`, inclusive.                              |
+| `lab`        | `boolean` | No       | `false` | Uses Browser Run's experimental pool when set to `true`. Refer to [Lab sessions](/browser-run/features/lab/).                  |
+| `recording`  | `boolean` | No       | `false` | [Records the browser session](/browser-run/features/session-recording/) when set to `true`.                                    |
+| `browser`    | `string`  | No       | —       | Selects the browser backend. The accepted value is `kitesurf`. Refer to [Run a script on Kitesurf](#run-a-script-on-kitesurf). |
 
 :::note[Looking for more parameters?]
 Visit the [Browser Run API reference](/api/resources/browser_rendering/subresources/script/methods/create/) for all available parameters, such as selecting the runner with `library` and capping the script run with `timeout`.
