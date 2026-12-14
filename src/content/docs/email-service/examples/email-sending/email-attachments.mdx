@@ -9,24 +9,11 @@ products:
   - email-service
 ---
 
-import { WranglerConfig } from "~/components";
+import { Render } from "~/components";
 
 This example demonstrates how to send emails with various types of attachments including PDFs, inline images, and file uploads.
 
-Configure the email binding in your Wrangler configuration file:
-
-<WranglerConfig>
-
-```jsonc
-{
-	"send_email": [{ "name": "EMAIL" }],
-	"vars": {
-		"DOMAIN": "yourdomain.com",
-	},
-}
-```
-
-</WranglerConfig>
+<Render file="send-binding-with-domain" product="email-service" />
 
 ```typescript
 interface Env {
