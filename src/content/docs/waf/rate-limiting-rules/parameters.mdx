@@ -46,7 +46,7 @@ Use one or more of the following characteristics:
 | Dashboard value                                             | API value                                                                                                                 | Notes                                                                                                                                                                                                                                                    |
 | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | N/A (implicitly included)                                   | `cf.colo.id`(mandatory)                                                                                                   | [Do not use in expressions](#do-not-use-cfcoloid-as-a-field-in-expressions)                                                                                                                                                                              |
-| IP                                                          | `ip.src`                                                                                                                  | [Incompatible with **IP with NAT support**](#incompatible-characteristics)                                                                                                                                                                               |
+| IP                                                          | `ip.src`                                                                                                                  | [Incompatible with **IP with NAT support**](#incompatible-characteristics). Refer to [IPv6 address handling](#ipv6-address-handling). |
 | IP with NAT support                                         | `cf.unique_visitor_id`                                                                                                    | [Incompatible with **IP**](#incompatible-characteristics)                                                                                                                                                                                                |
 | **Clearance UUID**                                          | `http.request.clearance.uuid`                                                                                             | Available with Advanced Rate Limiting. Use `http.request.clearance.uuid ne ""` in the counting expression to exclude requests without a valid clearance cookie.                                                                                          |
 | **Header value of** (enter header name)                     | `http.request.headers["<header_name>"]`                                                                                   | [Use lowercased header name in API](#use-a-lowercased-header-name-for-api-users) and [Missing field versus empty value](#missing-field-versus-empty-value)                                                                                               |
@@ -218,6 +218,18 @@ The action behavior can be one of the following:
   ![Chart displaying the behavior of a rate limiting configured to throttle requests above the configured limit](~/assets/images/waf/rate-limiting-rules/behavior-throttle.png)
 
 ## Notes about rate limiting characteristics
+
+### IPv6 address handling
+
+Rate limiting rules that use the **IP** characteristic (`ip.src`) count each IPv6 address separately. Two addresses in the same `/64` prefix have separate counters.
+
+This differs from [legacy Rate Limiting](/waf/reference/legacy/old-rate-limiting/), which counted all addresses in an IPv6 `/64` prefix as the same source address.
+
+With [Advanced Rate Limiting](/waf/rate-limiting-rules/#availability), use a **Custom** characteristic with the [`cidr6()`](/ruleset-engine/rules-language/functions/#cidr6) function to count IPv6 addresses in the same `/64` prefix together:
+
+```txt
+cidr6(ip.src, 64)
+```
 
 ### Use cases of IP with NAT support
 
