@@ -30,14 +30,6 @@ import {
 import type { GetStaticPaths } from "astro";
 
 const NOINDEX_PRODUCTS = ["email-security"];
-// Components that read `getChangelogs()`, which also filters future-dated
-// entries against wall-clock time (`src/util/changelog.ts`). Docs pages using
-// these opt out of incremental reuse so newly-live entries cannot go stale.
-const CHANGELOG_COMPONENTS = [
-	"ProductChangelog",
-	"ChangelogSection",
-	"AvailableChangelogFeeds",
-];
 
 export const prerender = true;
 export const getStaticPaths = (async (...args: Parameters<GetStaticPaths>) => {
@@ -55,6 +47,14 @@ export const getStaticPaths = (async (...args: Parameters<GetStaticPaths>) => {
 	// These remain in the docs collection for sidebar metadata but should not
 	// be rendered by [...slug].astro to avoid route conflicts.
 	const blocklist = new Set(["waf/change-log/changelog"]);
+	// Components that read `getChangelogs()`, which also filters future-dated
+	// entries against wall-clock time (`src/util/changelog.ts`). Docs pages using
+	// these opt out of incremental reuse so newly-live entries cannot go stale.
+	const changelogComponents = [
+		"ProductChangelog",
+		"ChangelogSection",
+		"AvailableChangelogFeeds",
+	];
 	return (
 		paths
 			.filter((p) => {
@@ -66,7 +66,7 @@ export const getStaticPaths = (async (...args: Parameters<GetStaticPaths>) => {
 				if (p.cacheKey === undefined) return p;
 				const entry = p.props?.entry as { body?: string } | undefined;
 				const body = typeof entry?.body === "string" ? entry.body : "";
-				if (CHANGELOG_COMPONENTS.some((name) => body.includes(name))) {
+				if (changelogComponents.some((name) => body.includes(name))) {
 					return { ...p, cacheKey: undefined };
 				}
 				return {
