@@ -596,13 +596,26 @@ function bindingLines(): CodeLine[] {
 						"}),",
 					);
 				}
-				return refsLine(4, [
+				const arg = argumentFor(ref);
+				const singleLine = refsLine(4, [
 					`${binding}: bindings.`,
 					{ ref },
 					"(",
-					...argumentFor(ref),
+					...arg,
 					"),",
 				]);
+				if (
+					singleLine.text.length + 2 > MAX_IMPORT_LINE_LENGTH &&
+					arg.length === 1 &&
+					arg[0] === "{ /* settings */ }"
+				) {
+					return [
+						refsLine(4, [`${binding}: bindings.`, { ref }, "({"]),
+						plainLine(6, "/* settings */"),
+						plainLine(4, "}),"),
+					];
+				}
+				return singleLine;
 			}),
 			plainLine(2, "},"),
 		]),
