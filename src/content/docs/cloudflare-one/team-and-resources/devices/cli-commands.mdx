@@ -1,0 +1,102 @@
+---
+pcx_content_type: reference
+title: Device CLI commands
+description: Manage devices, device posture, and device settings with the Cloudflare CLI (cf).
+sidebar:
+  order: 10
+products:
+  - cloudflare-one
+---
+
+import { CfCommand, CfNamespace } from "~/components";
+
+Use the [Cloudflare CLI (`cf`)](/cf/) to manage devices, device posture, and device settings. To get started, install `cf` and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Zero Trust Read** permission (or **Zero Trust Write** to make changes).
+
+:::note
+`cf zero-trust devices` commands operate on remote Cloudflare resources only (`--local` is not supported).
+
+- `cf` does not yet support [device profiles](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/configure/device-profiles/), [Split Tunnels](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/configure/route-traffic/split-tunnels/), [Local Domain Fallback](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/configure/route-traffic/local-domains/), or revoking and unrevoking device registrations. Use the dashboard or the API for these tasks.
+- `posture rules update` and `networks update` replace the whole object. Pass the current `--name`, `--type`, `--match`, and all `--input-*` or `--network-config-*` values along with your changes. Values that you omit are removed.
+- `settings update`, `ip-profiles update`, `deployment-groups update`, and `posture integrations update` only change the values that you pass.
+- `devices list` and `registrations list` return one page of results. Pagination metadata, including the `cursor` for the next page, is written to standard error as a `result_info:` line. For details, refer to [Paginate results](/cf/get-started/resources/#paginate-results).
+- Pass `-f` (`--force`) to `delete` and `bulk-delete` commands to skip the confirmation prompt in scripts, CI, or coding agents.
+
+:::
+
+## `zero-trust devices`
+
+List, inspect, tag, and delete the physical devices enrolled in your Zero Trust organization. Deleting a device also deletes all of its [device registrations](/cloudflare-one/team-and-resources/devices/device-registration/).
+
+<CfCommand command="zero-trust devices list" headingLevel={3} />
+
+<CfCommand command="zero-trust devices get" headingLevel={3} />
+
+<CfCommand command="zero-trust devices update" headingLevel={3} />
+
+<CfCommand command="zero-trust devices delete" headingLevel={3} />
+
+## `zero-trust devices registrations`
+
+List, inspect, and delete [device registrations](/cloudflare-one/team-and-resources/devices/device-registration/), and retrieve [admin override codes](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/configure/settings/#allow-admin-override-codes) for a registration. Each registration includes its `virtual_ipv4` and `virtual_ipv6` [device IPs](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/configure/device-ips/) and, when revoked, a `revoked_at` timestamp.
+
+<CfNamespace namespace="zero-trust devices registrations" headingLevel={3} />
+
+## `zero-trust devices posture rules`
+
+Create and manage [Cloudflare One Client checks](/cloudflare-one/reusable-components/posture-checks/client-checks/) and [service provider checks](/cloudflare-one/integrations/service-providers/). Set the check with `--type`, the operating systems it runs on with `--match` (for example, `--match '[{"platform":"windows"}]'`), and the check attributes with the `--input-*` options. `--schedule` sets the [polling frequency](/cloudflare-one/reusable-components/posture-checks/#polling-frequency) and `--expiration` sets how long a posture result stays [valid](/cloudflare-one/reusable-components/posture-checks/#expiration), for example `1h`.
+
+<CfNamespace namespace="zero-trust devices posture rules" headingLevel={3} />
+
+## `zero-trust devices posture integrations`
+
+Create and manage [service provider integrations](/cloudflare-one/integrations/service-providers/) that send device posture signals to Cloudflare. `posture integrations create` tests the credentials against the provider's API and fails if the provider cannot be reached or the credentials are not valid.
+
+<CfNamespace namespace="zero-trust devices posture integrations" headingLevel={3} />
+
+## `zero-trust devices networks`
+
+Create and manage [managed networks](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/configure/managed-networks/) that the Cloudflare One Client detects with a TLS endpoint.
+
+<CfNamespace namespace="zero-trust devices networks" headingLevel={3} />
+
+## `zero-trust devices ip-profiles`
+
+Create and manage [device IP profiles](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/configure/device-ips/#create-an-ip-profile) that assign IPv4 subnets to devices based on user identity. Write the rules as a [wirefilter expression](/cloudflare-one/traffic-controls/expression-syntax/) in `--match`, for example `--match 'identity.email == "user@example.com"'`. To create the subnets, use [`cf network subnets warp create`](#cf-network-subnets-warp-create).
+
+<CfNamespace namespace="zero-trust devices ip-profiles" headingLevel={3} />
+
+## `network subnets warp`
+
+Create and manage the [device IP subnets](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/configure/device-ips/) that device IP profiles assign addresses from.
+
+<CfNamespace namespace="network subnets warp" headingLevel={3} />
+
+## `zero-trust devices deployment-groups`
+
+Create and manage [deployment groups](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/deployment/mdm-deployment/client-version-assignments/) that assign a target Cloudflare One Client version to devices in one or more device profiles.
+
+<CfNamespace namespace="zero-trust devices deployment-groups" headingLevel={3} />
+
+## `zero-trust devices client-versions`
+
+List the Cloudflare One Client versions and target environments that you can assign in a deployment group.
+
+<CfNamespace namespace="zero-trust devices client-versions" headingLevel={3} />
+
+## `zero-trust devices override-codes`
+
+Generate device-specific and account-wide [uninstall codes](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/configure/settings/uninstall-protection/#generate-an-uninstall-code) for devices with uninstall protection turned on.
+
+<CfNamespace namespace="zero-trust devices override-codes" headingLevel={3} />
+
+## `zero-trust devices settings`
+
+Review and change [global device client settings](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/configure/settings/#global-device-client-settings), such as the Gateway proxy, root certificate installation, unique device IPs, the admin override code timeout, and [External Emergency Disconnect](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/configure/settings/emergency-disconnect/#set-up-external-emergency-disconnect).
+
+<CfNamespace namespace="zero-trust devices settings" headingLevel={3} />
+
+## `zero-trust devices emergency-disconnect`
+
+Check and change the [Disconnect the Cloudflare One Client on all devices](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/configure/settings/#disconnect-the-cloudflare-one-client-on-all-devices) setting. `emergency-disconnect set --disconnect true` disconnects every Windows, macOS, and Linux device in your organization and requires the Super Administrator role.
+
+<CfNamespace namespace="zero-trust devices emergency-disconnect" headingLevel={3} />

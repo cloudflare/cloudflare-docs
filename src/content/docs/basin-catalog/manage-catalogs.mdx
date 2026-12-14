@@ -287,6 +287,8 @@ Basin Catalog supports both read-only and read-write tokens:
 
 Use a read-only token for query engines and clients that only read data (such as Basin SQL, DuckDB, or PyIceberg readers), and a read-write token for engines and pipelines that create tables or write data.
 
+To limit a token to specific catalogs, namespaces, tables, or views, refer to [Role-based access control](/basin-catalog/platform/role-based-access-control/).
+
 :::note[Vended credentials inherit your token's R2 storage permissions]
 
 When an engine loads credentials from the catalog, Basin Catalog returns SigV4 credentials that inherit the R2 storage permissions of the API token used to authenticate. A token with read-only Basin Catalog access but read-write R2 storage access can still be used to write objects (including catalog metadata files) to the underlying bucket. To ensure read-only access to your data, scope the R2 storage permission to read-only as well.

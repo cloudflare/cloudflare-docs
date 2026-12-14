@@ -13,7 +13,7 @@ tags:
   - Android
 ---
 
-import { Details, Render } from "~/components";
+import { Details, Render, Steps, TabItem, Tabs } from "~/components";
 
 <Details header="Feature availability">
 | [Client modes](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/configure/modes/)    | [Zero Trust plans](https://www.cloudflare.com/teams-pricing/) |
@@ -37,7 +37,38 @@ HTTP tests run periodically from devices that have the [Cloudflare One Client](/
 
 ## Create a test
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
 <Render file="dex/http-test-create-steps" product="cloudflare-one" />
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Cloudflare DEX Write** permission.
+
+<Steps>
+1. Create the test with [`cf zero-trust dex tests create`](/cloudflare-one/insights/dex/cli-commands/#cf-zero-trust-dex-tests-create):
+
+   ```sh
+   cf zero-trust dex tests create \
+     --name "Internal Jira" \
+     --data-kind http \
+     --data-method GET \
+     --data-host https://jira.example.com \
+     --interval 0h30m0s \
+     --enabled true
+   ```
+
+   - `--data-host`: The URL of the website or application that you want to test. Both public and private hostnames are supported. If testing a private hostname, ensure that the domain is on your [local domain fallback](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/configure/route-traffic/local-domains/) list.
+   - `--interval`: How often the test runs, between `0h5m0s` and `1h0m0s`. Use the full `<hours>h<minutes>m<seconds>s` format. Shorter forms such as `30m` are rejected.
+   - `--target-policies`: (Optional) Scope the test to one or more [DEX rules](/cloudflare-one/insights/dex/rules/), for example `--target-policies '[{"id":"<RULE_ID>"}]'`. If you omit this option, the test runs on all supported devices connected to your Zero Trust organization.
+
+2. Note the `test_id` in the output. After the test is created and running, you can [view the results](/cloudflare-one/insights/dex/tests/view-results/) of your test.
+</Steps>
+
+</TabItem>
+</Tabs>
 
 ## Test results
 

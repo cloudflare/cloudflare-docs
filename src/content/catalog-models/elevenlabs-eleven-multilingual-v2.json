@@ -1,9 +1,10 @@
 {
 	"model_id": "elevenlabs/eleven-multilingual-v2",
-	"provider_id": "elevenlabs",
 	"name": "Eleven Multilingual v2",
 	"description": "ElevenLabs' multilingual text-to-speech model for generating natural speech across many languages with ElevenLabs voices.",
 	"task": "Text-to-Speech",
+	"author": "elevenlabs",
+	"modality": "text-to-speech",
 	"tags": [
 		"Text-to-Speech",
 		"Audio Generation",
@@ -65,6 +66,7 @@
 		"Voices": "Supports ElevenLabs voice IDs"
 	},
 	"request_formats": null,
+	"provider_id": "elevenlabs",
 	"providers": null,
 	"provider_details": [
 		{
@@ -74,7 +76,32 @@
 			}
 		}
 	],
+	"model_providers": [
+		{
+			"provider": "elevenlabs",
+			"pricing": {
+				"input_characters": 0.0001
+			},
+			"rates": [
+				{
+					"key": null,
+					"label": null,
+					"description": null,
+					"rates": [
+						{
+							"key": "input_characters",
+							"label": "Per character",
+							"unit": null,
+							"value": 0.0001
+						}
+					]
+				}
+			],
+			"byok_only": false
+		}
+	],
 	"banner": null,
+	"pinned": false,
 	"created_at": "2026-07-24 20:04:40",
 	"schema": {
 		"input": {

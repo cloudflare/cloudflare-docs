@@ -8,7 +8,7 @@ sidebar:
   order: 1
 ---
 
-import { Steps } from "~/components";
+import { Steps, Tabs, TabItem } from "~/components";
 
 Quick Tunnels create a temporary `trycloudflare.com` URL for a local service. You do not need a Cloudflare account or domain.
 
@@ -18,7 +18,7 @@ Quick Tunnels are for testing and development. For production, [create a Cloudfl
 
 ## Prerequisites
 
-- [Install `cloudflared`](/tunnel/downloads/).
+- [Install the Cloudflare CLI (`cf`)](/cf/get-started/) or [install `cloudflared`](/tunnel/downloads/). You do not need to sign in to `cf` to create a Quick Tunnel. If `cloudflared` is not installed, `cf` offers to download it.
 - Start a local HTTP server. This example uses `http://localhost:8080`.
 
 ## Create a Quick Tunnel
@@ -27,27 +27,55 @@ Quick Tunnels are for testing and development. For production, [create a Cloudfl
 
 1. In a terminal, start a Quick Tunnel:
 
+   <Tabs syncKey="dashPlusAPI">
+   <TabItem label="Cloudflare CLI">
+
+   ```sh
+   cf tunnels quick-start http://localhost:8080
+   ```
+
+   </TabItem>
+   <TabItem label="cloudflared">
+
    ```sh
    cloudflared tunnel --url http://localhost:8080
    ```
 
-2. Open the `trycloudflare.com` URL printed by `cloudflared`.
+   </TabItem>
+   </Tabs>
+
+2. Open the `trycloudflare.com` URL printed in the terminal.
 
 </Steps>
 
-Anyone with the URL can access your local service. The URL stops working when you stop the `cloudflared` process.
+Anyone with the URL can access your local service. The URL stops working when you stop the `cf` or `cloudflared` process.
 
 ## Restrict access by email
 
 Use `--allowed-mail` to require email authentication. Visitors receive a one-time PIN before they can access your service.
 
+`--allowed-mail` requires `cloudflared` 2026.9.2 or later. If you use `cf` and an older `cloudflared` is in your `PATH`, [update `cloudflared`](/tunnel/guides/update-cloudflared/) first.
+
 <Steps>
 
 1. Start a Quick Tunnel with an allowed email address:
 
+   <Tabs syncKey="dashPlusAPI">
+   <TabItem label="Cloudflare CLI">
+
+   ```sh
+   cf tunnels quick-start http://localhost:8080 --allowed-mail alice@example.com
+   ```
+
+   </TabItem>
+   <TabItem label="cloudflared">
+
    ```sh
    cloudflared tunnel --url http://localhost:8080 --allowed-mail alice@example.com
    ```
+
+   </TabItem>
+   </Tabs>
 
 2. Share the generated URL with the allowed visitor.
 
@@ -63,30 +91,72 @@ The visitor does not need a Cloudflare account.
 
 Repeat `--allowed-mail` to allow multiple email addresses:
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Cloudflare CLI">
+
+```sh
+cf tunnels quick-start http://localhost:8080 \
+  --allowed-mail alice@example.com \
+  --allowed-mail bob@example.com
+```
+
+</TabItem>
+<TabItem label="cloudflared">
+
 ```sh
 cloudflared tunnel --url http://localhost:8080 \
   --allowed-mail alice@example.com \
   --allowed-mail bob@example.com
 ```
 
+</TabItem>
+</Tabs>
+
 ### Use a comma-separated list
 
 Separate multiple email addresses with commas:
+
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Cloudflare CLI">
+
+```sh
+cf tunnels quick-start http://localhost:8080 \
+  --allowed-mail 'alice@example.com,bob@example.com'
+```
+
+</TabItem>
+<TabItem label="cloudflared">
 
 ```sh
 cloudflared tunnel --url http://localhost:8080 \
   --allowed-mail 'alice@example.com,bob@example.com'
 ```
 
+</TabItem>
+</Tabs>
+
 ### Allow an email domain
 
 Use `*@example.com` to allow every address from a domain. Enclose wildcard values in quotes to prevent shell expansion:
+
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Cloudflare CLI">
+
+```sh
+cf tunnels quick-start http://localhost:8080 --allowed-mail '*@example.com'
+```
+
+</TabItem>
+<TabItem label="cloudflared">
 
 ```sh
 cloudflared tunnel --url http://localhost:8080 --allowed-mail '*@example.com'
 ```
 
-To change who can access the service, stop `cloudflared` and start a new Quick Tunnel. Access ends for everyone when the process stops.
+</TabItem>
+</Tabs>
+
+To change who can access the service, stop the process and start a new Quick Tunnel. Access ends for everyone when the process stops.
 
 ## Limitations
 

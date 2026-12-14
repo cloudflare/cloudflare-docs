@@ -1,0 +1,12 @@
+id: sDNDb7
+name: Agent Readiness
+entry:
+  title: Agent Readiness
+  url: /agent-readiness/
+  group: Core platform
+  additional_groups: [AI]
+  tags: [AI]
+meta:
+  title: Cloudflare Agent Readiness docs
+  description: Configure site and page insights for participating search and AI services.
+  author: "@cloudflare"

@@ -1,9 +1,9 @@
 ---
 pcx_content_type: integration-guide
-description: Turn off IPsec anti-replay protection on a Check Point Security Gateway for use with Cloudflare WAN anycast IPsec tunnels. Requires administrator access to SmartConsole, GuiDBedit, and expert-mode access to the Security Gateway.
+description: Configure redundant route-based IPsec tunnels between a Check Point Next-Generation Firewall (NGFW) Security Gateway running Gaia and Cloudflare WAN, including Policy-Based Routing, anti-replay protection, and failover testing.
 products:
   - cloudflare-wan
-title: Check Point
+title: Check Point Next-Generation Firewall (NGFW)
 ---
 
 import { Render } from "~/components";
@@ -11,13 +11,4 @@ import { Render } from "~/components";
 <Render
 	file="cloudflare-wan/third-party/check-point"
 	product="networking-services"
-	params={{
-		antiReplayLink: "/cloudflare-wan/reference/anti-replay-protection/",
-		tunnelInstabilityLink:
-			"/cloudflare-wan/troubleshooting/tunnel-health/#ipsec-tunnel-instability-or-packet-drops",
-		antiReplayMismatchLink:
-			"/cloudflare-wan/troubleshooting/ipsec-troubleshoot/#anti-replay-mismatch",
-		configureTunnelsLink:
-			"/cloudflare-wan/configuration/how-to/configure-tunnel-endpoints/",
-	}}
 />

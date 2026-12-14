@@ -318,9 +318,9 @@ Writes the application's process identifier (PID) to this file after the first s
 | ------------------------------------------------------ | --------------------- |
 | `cloudflared tunnel run --post-quantum <UUID or NAME>` | `TUNNEL_POST_QUANTUM` |
 
-By default, Cloudflare Tunnel connections over [`quic`](#protocol) are encrypted using [post-quantum cryptography (PQC)](/ssl/post-quantum-cryptography/) but will fall back to non-PQ if there are issues connecting. If the `--post-quantum` flag is provided, `quic` connections are only allowed to use PQ key agreements, with no fallback to non-PQ.
+By default, Cloudflare Tunnel connections are encrypted using [post-quantum cryptography (PQC)](/ssl/post-quantum-cryptography/) but will fall back to non-PQ if there are issues connecting. If the `--post-quantum` flag is provided, connections are only allowed to use PQ key agreements, with no fallback to non-PQ.
 
-Post-quantum key agreements are not supported when using `http2` protocol.
+Starting in `cloudflared` version 2026.5.0, post-quantum key agreements are supported over both the `quic` and `http2` [protocols](#protocol). In earlier versions, post-quantum key agreements are only supported over `quic`, and the `--post-quantum` flag forces `cloudflared` to use `quic`.
 
 ### `protocol`
 
@@ -331,6 +331,12 @@ Post-quantum key agreements are not supported when using `http2` protocol.
 Specifies the protocol used to establish a connection between `cloudflared` and the Cloudflare global network. Available values are `auto`, `http2`, and `quic`.
 
 The `auto` value will automatically configure the `quic` protocol. If `cloudflared` is unable to establish UDP connections, it will fallback to using the `http2` protocol.
+
+:::note[Protocol selection and performance]
+Cloudflare applies the same request concurrency and rate limits to tunnels regardless of whether `cloudflared` connects over `quic` or `http2`. Throughput differences between the two protocols stem from transport behavior (such as TCP head-of-line blocking under packet loss on `http2` versus independent streams on `quic`) and network path conditions rather than Cloudflare throttling.
+
+To inspect connection-level transport metrics, refer to <a href={props.metricsURL}>Tunnel metrics</a>.
+:::
 
 ### `region`
 

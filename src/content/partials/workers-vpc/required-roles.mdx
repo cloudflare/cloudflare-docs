@@ -3,6 +3,8 @@
 
 ---
 
+import { CliVariant, CliVariants } from "~/components";
+
 Workers VPC uses the following account roles:
 
 - `Connectivity Directory Read` to view Workers VPC Services and Tunnels.
@@ -11,11 +13,27 @@ Workers VPC uses the following account roles:
 
 For role definitions, refer to [Roles](/fundamentals/manage-members/roles/#account-scoped-roles).
 
+<CliVariants>
+<CliVariant cli="wrangler">
+
 If your roles were recently updated and commands are still failing, refresh Wrangler authentication:
 
 ```sh
 npx wrangler logout
 npx wrangler login
 ```
+
+</CliVariant>
+<CliVariant cli="cf">
+
+If your roles were recently updated and commands are still failing, refresh `cf` authentication:
+
+```sh
+cf auth logout
+cf auth login
+```
+
+</CliVariant>
+</CliVariants>
 
 If you authenticate with an API token (`CLOUDFLARE_API_TOKEN`), ensure the token belongs to a user with the required roles.

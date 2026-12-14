@@ -13,6 +13,8 @@ reviewed: 2026-09-24
 ---
 
 import {
+	CliVariant,
+	CliVariants,
 	PackageManagers,
 	Render,
 	Steps,
@@ -45,9 +47,46 @@ Clone a private repository into a sandbox while the access token stays in your W
    CMD ["sleep", "infinity"]
    ```
 
-2. In `wrangler.jsonc`, name the repository, declare the token as a secret, and build the `Dockerfile` as a named image. Replace `<OWNER>/<REPOSITORY>` with your repository:
+2. In your Worker configuration, name the repository, declare the token as a secret, and build the `Dockerfile` as a named image. Replace `<OWNER>/<REPOSITORY>` with your repository:
 
-   <WranglerConfig>
+   <WranglerConfig
+   	cfConfig={[
+   		'import { bindings, defineConfig, defineContainer, exports } from "cf/config";',
+   		'import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };',
+   		"",
+   		"const myContainer = defineContainer({",
+   		'\tname: "sandbox-linux-mycontainer",',
+   		'\tschedulingPolicy: "durable-object",',
+   		"\timages: {",
+   		"\t\tgit: {",
+   		'\t\t\tdockerfile: "./Dockerfile",',
+   		"\t\t},",
+   		"\t},",
+   		"});",
+   		"",
+   		"export default defineConfig({",
+   		"\tworker: {",
+   		'\t\tname: "sandbox-linux",',
+   		"\t\tentrypoint,",
+   		'\t\tcompatibilityDate: "$today",',
+   		"\t\tobservability: {",
+   		"\t\t\tenabled: true,",
+   		"\t\t},",
+   		"\t\tenv: {",
+   		'\t\t\tREPOSITORY: bindings.text("<OWNER>/<REPOSITORY>"),',
+   		"\t\t\tGITHUB_TOKEN: bindings.secret(),",
+   		"\t\t},",
+   		"\t\texports: {",
+   		"\t\t\tMyContainer: exports.durableObject({",
+   		'\t\t\t\tstorage: "sqlite",',
+   		"\t\t\t\tcontainer: myContainer,",
+   		"\t\t\t}),",
+   		"\t\t},",
+   		"\t},",
+   		"\tcontainers: [myContainer],",
+   		"});",
+   	].join("\n")}
+   >
 
    ```jsonc
    {
@@ -73,11 +112,27 @@ Clone a private repository into a sandbox while the access token stays in your W
 
    </WranglerConfig>
 
-   <PackageManagers type="exec" pkg="wrangler" args="types" />
+   <PackageManagers
+   	type="exec"
+   	pkg="wrangler"
+   	args="types"
+   	cfCommand="cf workers types"
+   />
 
-3. Store the token when Wrangler prompts for it:
+3. <CliVariants>
+   <CliVariant cli="wrangler">
+
+   Store the token when Wrangler prompts for it:
 
    <PackageManagers type="exec" pkg="wrangler" args="secret put GITHUB_TOKEN" />
+
+   </CliVariant>
+   <CliVariant cli="cf">
+
+   Put `GITHUB_TOKEN` in an uncommitted JSON or `.env` file so you can upload it with [`cf deploy --secrets-file`](/cf/projects/#deploy) in Step 7.
+
+   </CliVariant>
+   </CliVariants>
 
 4. Add an entrypoint to your Worker that accepts only the requests that fetch the repository, and adds the token:
 
@@ -173,7 +228,7 @@ Clone a private repository into a sandbox while the access token stays in your W
 
    ```ts title="src/index.ts"
    if (url.pathname === "/clone" && request.method === "POST") {
-   	const sandbox = env.MY_CONTAINER.getByName("repo");
+   	const sandbox = ctx.exports.MyContainer.getByName("repo");
    	const { exitCode, stderr } = await sandbox.clone();
    	return new Response(stderr, { status: exitCode === 0 ? 200 : 500 });
    }
@@ -187,9 +242,14 @@ Clone a private repository into a sandbox while the access token stays in your W
 
 7. Deploy your Worker:
 
-   <PackageManagers type="exec" pkg="wrangler" args="deploy" />
+   <PackageManagers
+   	type="exec"
+   	pkg="wrangler"
+   	args="deploy"
+   	cfCommand="cf deploy --secrets-file <SECRETS_FILE>"
+   />
 
-8. Send a `POST` request to `/clone` on the `workers.dev` URL that Wrangler prints:
+8. Send a `POST` request to `/clone` on the `workers.dev` URL printed by the deploy command:
 
    ```sh
    curl https://<YOUR_WORKER>.<YOUR_SUBDOMAIN>.workers.dev/clone --request POST

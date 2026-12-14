@@ -14,7 +14,7 @@ import { Render } from "~/components";
 
 Workers lets you optimize images with a custom URL scheme.
 
-You can set image optimization parameters on a `fetch()` subrequest in a Worker using the `cf.image` property. This is the same underlying mechanism as the [URL interface](/images/optimization/transformations/overview/#url-interface), but gives you programmatic control over every image request.
+You can set image optimization parameters on a `fetch()` subrequest in a Worker using the `cf.image` property. This is the same underlying mechanism as the [URL interface](/images/optimization/transformations/url/), but gives you programmatic control over every image request.
 
 To work with image bytes directly instead of URLs, use the [Images binding](/images/optimization/binding/).
 
@@ -90,7 +90,7 @@ The script preview of the Worker editor ignores `fetch()` options, and will alwa
 
 ## Local development
 
-When running `wrangler dev`, `cf.image` transformations are applied locally using a low fidelity mock.
+When running `wrangler dev` or `cf dev`, `cf.image` transformations are applied locally using a low fidelity mock.
 
 A subset of options are supported, including resize, rotate, format, and background colour. Unsupported options are ignored.
 

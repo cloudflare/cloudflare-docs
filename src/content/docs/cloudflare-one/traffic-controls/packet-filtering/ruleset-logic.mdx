@@ -23,7 +23,7 @@ You have two options for configuring a security policy:
 - Enforce a positive security model, which blocks everything and creates allow rules for specific required traffic.
 - Begin with a minimal ruleset to block specific traffic and, by default, everything else is permitted.
 
-Traffic is matched in order of the configured rules. As soon as traffic is matched by an enabled rule, it is no longer validated against the later rules. Disabled rules are skipped entirely — traffic is not evaluated against them. In the dashboard under **Traffic policies** > **Firewall policies**, rule order begins from the top and flows down your list of rules.
+Traffic is matched in order of the configured rules. As soon as traffic is matched by an enabled rule, it is no longer validated against the later rules. Disabled rules are skipped entirely — traffic is not evaluated against them. In the dashboard under **Traffic controls** > **Firewall policies**, rule order begins from the top and flows down your list of rules.
 
 For example, permitting all TCP traffic in a rule #4 would mean all TCP traffic is permitted. A rule #5 to block traffic for IP address `x.x.x.x` would not be checked.
 

@@ -10,7 +10,7 @@ tags:
   - SAML
 ---
 
-import { Render, TabItem, Tabs, APIRequest } from "~/components";
+import { APIRequest, Render, Steps, TabItem, Tabs } from "~/components";
 
 <Render file="warp/device-profiles-intro" product="cloudflare-one" />
 
@@ -114,16 +114,60 @@ Send a `POST` request to the [Devices API](/api/resources/zero_trust/subresource
 
 To verify the last active device profile for a specific device:
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
+<Steps>
 1. In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Zero Trust** > **Team & Resources** > **Devices**.
 2. Under devices, find your device.
 3. Review the device profile under **Last active device profile**.
+</Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Zero Trust Read** permission.
+
+List the device with [`cf zero-trust devices list`](/cloudflare-one/team-and-resources/devices/cli-commands/#cf-zero-trust-devices-list) and include the device profile of its last active registration:
+
+```sh
+cf zero-trust devices list \
+  --search "<DEVICE_NAME>" \
+  --include last_seen_registration.policy
+```
+
+The device profile `id` and `name` are in the `last_seen_registration.policy` field.
+
+</TabItem>
+</Tabs>
 
 To verify the last active device profile for a user's devices:
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
+<Steps>
 1. In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Zero Trust** > **Team & Resources** > **Users**.
 2. Under **User name**, find the user you would like to investigate.
 3. Select **Devices** to see all devices used by the user.
 4. Find the device you want to investigate and verify the last active device profile for that device under the **Device profile** column.
+</Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+List the devices last used by the user and include the device profile of each device's last active registration:
+
+```sh
+cf zero-trust devices list \
+  --last-seen-user-email user@example.com \
+  --include last_seen_registration.policy
+```
+
+To review the device profile of each of the user's device registrations, run `cf zero-trust devices registrations list --search user@example.com --include policy` and review the `policy` field.
+
+</TabItem>
+</Tabs>
 
 Alternatively, you can use [DEX remote captures](/cloudflare-one/insights/dex/diagnostics/client-packet-capture/) to collect client diagnostic logs. The device profile UUID is shown in your [detection report](/cloudflare-one/insights/dex/diagnostics/client-packet-capture/#diagnostics-analyzer-beta) under `Profile ID`.
 

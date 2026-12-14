@@ -201,9 +201,7 @@ export default {
 		// The gateway's cache is disabled, so it runs on every request.
 		// Pass the authenticated userId to the cached entrypoint via props —
 		// this becomes part of the cache key.
-		return ctx.exports.CachedAPI.fetch(forwarded, {
-			props: { userId },
-		});
+		return ctx.exports.CachedAPI({ props: { userId } }).fetch(forwarded);
 	},
 } satisfies ExportedHandler<Env>;
 

@@ -10,13 +10,13 @@ products:
 ---
 
 import {
-	Render,
-	WranglerConfig,
-	TabItem,
-	Tabs,
-	PackageManagers,
-	Details,
+	CliVariant,
+	CliVariants,
 	DashButton,
+	Details,
+	PackageManagers,
+	TypeScriptExample,
+	WranglerConfig,
 } from "~/components";
 
 [Stagehand](https://www.stagehand.dev/) is an open-source, AI-powered browser automation library. Stagehand lets you combine code with natural-language instructions powered by AI, eliminating the need to dictate exact steps or specify selectors. With Stagehand, your agents are more resilient to website changes and easier to maintain, helping you build more reliably and flexibly.
@@ -62,13 +62,32 @@ npm ci
 
 ### 2. Configure your Worker
 
-Update your Wrangler configuration file to include the bindings for Browser Run and [Workers AI](/workers-ai/):
+Update your Worker configuration file to include the bindings for Browser Run and [Workers AI](/workers-ai/):
 
 :::note
-Your Worker configuration must include the `nodejs_compat` compatibility flag and a `compatibility_date` of 2025-09-15 or later.
+Your Worker configuration must include the `nodejs_compat` compatibility flag and a compatibility date of `2025-09-15` or later.
 :::
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "stagehand-example",
+		entrypoint,
+		compatibilityFlags: ["nodejs_compat"],
+		compatibilityDate: "$today",
+		observability: {
+			enabled: true,
+		},
+		env: {
+			BROWSER: bindings.browser(),
+			AI: bindings.ai({ dev: { remote: true } }),
+		},
+	},
+});`}
+>
 	```jsonc
 	{
 		"name": "stagehand-example",
@@ -89,9 +108,12 @@ Your Worker configuration must include the `nodejs_compat` compatibility flag an
 	```
 </WranglerConfig>
 
-If you are using the [Cloudflare Vite plugin](https://developers.cloudflare.com/workers/vite-plugin/), you need to include the following [alias](https://vite.dev/config/shared-options.html#resolve-alias) in `vite.config.ts`:
+<CliVariants>
+<CliVariant cli="wrangler">
 
-```ts
+If you are using the [Cloudflare Vite plugin](/workers/vite-plugin/), include the following [alias](https://vite.dev/config/shared-options.html#resolve-alias) in `vite.config.ts`:
+
+```ts title="vite.config.ts"
 export default defineConfig({
 	// ...
 	resolve: {
@@ -102,16 +124,35 @@ export default defineConfig({
 });
 ```
 
-If you are not using the Cloudflare Vite plugin, you need to include the following [module alias](https://developers.cloudflare.com/workers/wrangler/configuration/#module-aliasing) to the wrangler configuration:
+If you are not using the Cloudflare Vite plugin, add the [module alias](/workers/wrangler/configuration/#module-aliasing) to your Wrangler configuration:
 
 ```jsonc
 {
 	// ...
 	"alias": {
-		"playwright": "@cloudflare/playwright",
-	},
+		"playwright": "@cloudflare/playwright"
+	}
 }
 ```
+
+</CliVariant>
+<CliVariant cli="cf">
+
+Add the [resolve alias](https://vite.dev/config/shared-options.html#resolve-alias) to `vite.config.ts` so Vite resolves `playwright` to `@cloudflare/playwright`:
+
+```ts title="vite.config.ts"
+export default defineConfig({
+	// ...
+	resolve: {
+		alias: {
+			playwright: "@cloudflare/playwright",
+		},
+	},
+});
+```
+
+</CliVariant>
+</CliVariants>
 
 ### 3. Write the Worker code
 
@@ -119,7 +160,9 @@ Copy [workersAIClient.ts](https://github.com/cloudflare/browser-run/blob/main/pa
 
 Then, in your Worker code, import the `workersAIClient.ts` file and use it to configure a new `Stagehand` instance:
 
-```ts title="src/index.ts"
+<TypeScriptExample filename="src/index.ts">
+
+```ts
 import { Stagehand } from "@browserbasehq/stagehand";
 import { z } from "zod";
 import { endpointURLString } from "@cloudflare/playwright";
@@ -168,6 +211,8 @@ export default {
 	},
 };
 ```
+
+</TypeScriptExample>
 
 :::note
 
@@ -236,9 +281,22 @@ If you want to use a model outside of Workers AI, you can configure Stagehand to
 
 In this example, you will configure Stagehand to use [OpenAI](https://openai.com/). You will need an OpenAI API key. Cloudflare recommends storing your API key as a [secret](/workers/configuration/secrets/).
 
-```bash
-npx wrangler secret put OPENAI_API_KEY
+<CliVariants>
+<CliVariant cli="wrangler">
+
+<PackageManagers type="exec" pkg="wrangler" args="secret put OPENAI_API_KEY" />
+
+</CliVariant>
+<CliVariant cli="cf">
+
+Declare `OPENAI_API_KEY: bindings.secret()` under `worker.env` in `cloudflare.config.ts`, add `OPENAI_API_KEY=<YOUR_API_KEY>` to an uncommitted `.env` file, and upload it during deployment with [`cf deploy --secrets-file`](/cf/projects/#deploy):
+
+```sh
+cf deploy --secrets-file .env
 ```
+
+</CliVariant>
+</CliVariants>
 
 Then, configure Stagehand with your provider, model, and API key.
 

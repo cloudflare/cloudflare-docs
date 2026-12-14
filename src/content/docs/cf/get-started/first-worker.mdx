@@ -48,24 +48,35 @@ these files:
 			- index.d.ts
 	- src/
 		- index.ts
+	- test/
+		- index.test.ts
 	- .gitignore
 	- cloudflare.config.ts
 	- package.json
 	- tsconfig.json
 	- vite.config.ts
+	- vitest.config.ts
 </FileTree>
 
 - `src/index.ts` is the Worker.
 - `cloudflare.config.ts` describes the Worker in TypeScript.
 - `vite.config.ts` adds the [Cloudflare Vite plugin](/workers/vite-plugin/),
   which runs your code in the Workers runtime during development and builds
-  it for deployment.
-- `package.json` has `dev`, `build`, and `deploy` scripts that run the
-  matching `cf` commands. It lists `cf` and the Vite plugin 2.0 beta
-  (`@cloudflare/vite-plugin@beta`), which `cf` uses, but not Wrangler.
+  it for deployment. The project uses [Vite+](https://viteplus.dev/), which
+  includes Vite and Vitest.
+- `test/index.test.ts` and `vitest.config.ts` run a test against the Worker in
+  the Workers runtime.
+- `package.json` has `dev`, `build`, and `deploy` scripts that run the matching
+  `cf` commands, and `check`, `format`, `test`, and `typecheck` scripts that run
+  Vite+. It lists `cf` and the Cloudflare Vite plugin 2.0 as development
+  dependencies.
 - `.cloudflare/types/index.d.ts` holds generated binding and runtime types. The
   Vite plugin updates it when you run `cf dev` or `cf build`. The generated
   `.gitignore` excludes `.cloudflare/`.
+
+With pnpm, `cf init` also writes `pnpm-workspace.yaml`, which approves the
+build scripts that the project's dependencies need. With Yarn, it writes
+`.yarnrc.yml`.
 
 The Worker reads a `WORLD` binding and returns a greeting:
 
@@ -121,8 +132,8 @@ The Worker responds with `Hello World!`.
 Change the response in `src/index.ts`, save the file, and refresh the page. The
 development server picks up the change without a restart.
 
-In this project, `cf dev` does not accept options such as `--port`. To change
-the port, set `server.port` in `vite.config.ts`.
+`cf dev` passes other options to the development server. For example, to use
+another port, run `cf dev --port 8788`.
 
 ## 3. Deploy
 
@@ -176,6 +187,8 @@ Worker name, framework, build command, and output directory. After you confirm,
 `cf` changes the project. For a Vite app, it:
 
 - Installs `cf` and `@cloudflare/vite-plugin` as development dependencies.
+- Creates a missing `package.json` or `tsconfig.json` and installs required
+  tooling, preserving existing scripts and compiler settings.
 - Adds the Cloudflare plugin to `vite.config.ts`, or creates the file.
 - Creates `cloudflare.config.ts`, with observability turned on.
 - Adds a `deploy` script that runs `cf deploy`.
@@ -199,17 +212,16 @@ setup the first time you use them. In CI, they apply the changes without
 asking, so run `cf init .` locally and commit the result first. For details,
 refer to [Automatic configuration](/cf/projects/#automatic-configuration).
 
-Plain Vite apps work with this flow. `cf` also detects other frameworks, such
-as Astro, React Router, and SvelteKit, but detection does not mean the project
-builds. For example, Astro 6 and later does not build with `cf` during the
-beta.
+`cf` detects plain Vite apps and frameworks such as Astro, React Router, and
+SvelteKit. For automatic configuration with Astro, use Astro 7 or later.
 
 :::caution[Wrangler projects]
-Do not run `cf init .`, `cf dev`, `cf build`, or `cf deploy` in a project that
-has a `wrangler.jsonc`, `wrangler.json`, or `wrangler.toml` file. The automatic
-setup ignores the Wrangler configuration and can produce a Worker that does not
-match it. To convert a Wrangler project, use `cf migrate` instead. Refer to
-[Migrate a Wrangler project](/cf/wrangler/migrate/).
+In a project that has a `wrangler.jsonc`, `wrangler.json`, or `wrangler.toml`
+file without `cloudflare.config.ts`, `cf init .`, `cf dev`, `cf build`, and
+`cf deploy` detect the Wrangler file and offer to run `cf migrate` in a
+terminal, or stop without changing files when declined, when multiple Wrangler
+configs exist, or in CI. To convert a Wrangler project directly, run
+`cf migrate`. Refer to [Migrate a Wrangler project](/cf/wrangler/migrate/).
 :::
 
 ## Next steps

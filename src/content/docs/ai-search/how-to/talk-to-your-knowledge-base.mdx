@@ -10,11 +10,13 @@ products:
 ---
 
 import {
-	Render,
-	PackageManagers,
-	WranglerConfig,
-	TypeScriptExample,
+	CliVariant,
+	CliVariants,
 	LinkCard,
+	PackageManagers,
+	Render,
+	TypeScriptExample,
+	WranglerConfig,
 } from "~/components";
 import AiSearchVoiceDiagram from "~/components/AiSearchVoiceDiagram.astro";
 
@@ -49,6 +51,10 @@ npm create cloudflare@latest voice-knowledge-base -- --template cloudflare/agent
 cd voice-knowledge-base
 ```
 
+:::note
+The `cloudflare/agents-starter` template generates a Wrangler configuration by default. If you use the Cloudflare CLI (`cf`), refer to [Migrate a Wrangler project](/cf/wrangler/migrate/) to convert the project to `cloudflare.config.ts`.
+:::
+
 Voice ships in the `agents` package. Update it to the latest version:
 
 <PackageManagers pkg="agents@latest" />
@@ -57,9 +63,35 @@ The [`agents/voice`](/agents/agent-class/communication-channels/voice/) entry po
 
 ## 2. Add the AI Search binding
 
-Add an [AI Search binding](/ai-search/api/search/workers-binding/) to your [Wrangler configuration file](/workers/wrangler/configuration/), alongside the Workers AI binding and the agent's Durable Object. Replace `my-instance` with the name of your instance.
+Add an [AI Search binding](/ai-search/api/search/workers-binding/) to your Worker configuration file ([`cloudflare.config.ts`](/cf/projects/cloudflare-config/) or your [Wrangler configuration file](/workers/wrangler/configuration/)), alongside the Workers AI binding and the agent's Durable Object. Replace `my-instance` with the name of your instance.
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig, exports } from "cf/config";
+import * as entrypoint from "./src/server.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "voice-knowledge-base",
+		entrypoint,
+		compatibilityDate: "$today",
+		compatibilityFlags: ["nodejs_compat"],
+		exports: {
+			TalkToDocs: exports.durableObject({ storage: "sqlite" }),
+		},
+		env: {
+			AI: bindings.ai({ dev: { remote: true } }),
+			AI_SEARCH: bindings.aiSearch({
+				name: "my-instance",
+				dev: { remote: true },
+			}),
+			TalkToDocs: bindings.durableObject({
+				worker: "voice-knowledge-base",
+				exportName: "TalkToDocs",
+			}),
+		},
+	},
+});`}
+>
 
 ```jsonc
 {
@@ -99,12 +131,17 @@ Add an [AI Search binding](/ai-search/api/search/workers-binding/) to your [Wran
 </WranglerConfig>
 
 :::note
-The AI Search binding requires a `compatibility_date` of `2026-03-27` or later.
+The AI Search binding requires a compatibility date of `2026-03-27` or later.
 :::
 
 Regenerate your binding types so `env.AI` and `env.AI_SEARCH` are typed:
 
-<PackageManagers type="exec" pkg="wrangler" args="types" />
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="types"
+	cfCommand="cf workers types"
+/>
 
 ## 3. Answer from your knowledge base
 
@@ -274,7 +311,20 @@ The hook handles the microphone and playback, so there is no push-to-talk button
 
 Start a local development server:
 
+<CliVariants>
+<CliVariant cli="wrangler">
+
 <PackageManagers type="run" args="dev" />
+
+</CliVariant>
+<CliVariant cli="cf">
+
+```sh
+cf dev
+```
+
+</CliVariant>
+</CliVariants>
 
 Open the app in your browser, select **Start call** and allow microphone access, then ask a question that your content can answer. You will see your words transcribed in real time, and the agent speaks its answer from your knowledge base. The `status` value moves through `listening`, `thinking`, and `speaking` as it works.
 
@@ -282,7 +332,12 @@ Open the app in your browser, select **Start call** and allow microphone access,
 
 Deploy your agent to make it available on the Internet:
 
-<PackageManagers type="exec" pkg="wrangler" args="deploy" />
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="deploy"
+	cfCommand="cf deploy"
+/>
 
 ## Talk to your knowledge base with multiple people
 

@@ -159,13 +159,28 @@ Precedence: `options` > `env vars` > SDK defaults
 
 **Type**: Environment variables
 
-Control SDK logging for debugging and monitoring. Set these in your Worker's `wrangler.jsonc` file.
+Control SDK logging for debugging and monitoring. Set these in your Worker configuration.
 
 **Available options**:
 - `SANDBOX_LOG_LEVEL` - Minimum log level: `debug`, `info`, `warn`, `error`. **Default**: `info`
 - `SANDBOX_LOG_FORMAT` - Output format: `json`, `pretty`. **Default**: `json`
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "my-sandbox-worker",
+		entrypoint,
+		compatibilityDate: "$today",
+		env: {
+			SANDBOX_LOG_LEVEL: bindings.text("debug"),
+			SANDBOX_LOG_FORMAT: bindings.text("pretty"),
+		},
+	},
+});`}
+>
 ```jsonc
 {
 	"vars": {

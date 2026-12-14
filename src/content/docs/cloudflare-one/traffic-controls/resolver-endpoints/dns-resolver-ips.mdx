@@ -10,13 +10,40 @@ sidebar:
   order: 2
 ---
 
+import { Steps, TabItem, Tabs } from "~/components";
+
 When you create a DNS location, Gateway assigns IPv4/IPv6 addresses and DoT/DoH hostnames to that location. These are the IP addresses and hostnames you send your DNS queries to for Gateway to resolve.
 
 To view the resolver endpoint IP addresses and hostnames for a DNS location:
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
+<Steps>
 1. In [Cloudflare One](https://one.dash.cloudflare.com/), go to **Traffic controls** > **Resolver endpoints**.
 2. Select the DNS location, then select **Edit**.
 3. Go to **Setup instructions**. The addresses and hostnames will appear in **Your configuration**.
+</Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Zero Trust Read** permission.
+
+Get the DNS location with [`cf zero-trust gateway locations get`](/cloudflare-one/traffic-controls/cli-commands/#cf-zero-trust-gateway-locations-get). To find the location ID, run `cf zero-trust gateway locations list`.
+
+```sh
+cf zero-trust gateway locations get <LOCATION_ID>
+```
+
+The output includes the following values:
+
+- `ipv4_destination` and `ipv4_destination_backup`: The IPv4 DNS resolver addresses.
+- `ip`: The IPv6 DNS resolver address.
+- `doh_subdomain`: The unique subdomain of the location. The DoT hostname is `<DOH_SUBDOMAIN>.cloudflare-gateway.com`, and the DoH URL is `https://<DOH_SUBDOMAIN>.cloudflare-gateway.com/dns-query`.
+
+</TabItem>
+</Tabs>
 
 ## DNS query location matching
 

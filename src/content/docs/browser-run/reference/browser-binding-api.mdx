@@ -12,9 +12,24 @@ import { TypeScriptExample, WranglerConfig } from "~/components";
 
 The Browser Run binding provides typed methods for browser session management from a [Cloudflare Worker](/workers/). Use these methods to acquire a session, connect a browser client, route browser requests through another Worker, and manage DevTools targets.
 
-Configure a [browser binding](/browser-run/reference/wrangler/#bindings) in your Wrangler configuration:
+Configure a [browser binding](/browser-run/reference/configuration/#bindings) in your Worker configuration:
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "browser-binding-example",
+		entrypoint,
+		compatibilityDate: "$today",
+		compatibilityFlags: ["nodejs_compat"],
+		env: {
+			BROWSER: bindings.browser(),
+		},
+	},
+});`}
+>
 
 ```toml
 name = "browser-binding-example"
@@ -31,18 +46,19 @@ binding = "BROWSER"
 
 ## Session methods
 
-| Method                                | Description                                                                                                               |
-| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `acquire(options?)`                   | Creates a browser session and returns its session ID. Set `targets: true` to include the session's current targets.       |
-| `connectSession(sessionId, options?)` | Returns a connection object with a session-pinned `webSocket` Fetcher for connecting a CDP client to an existing session. |
-| `launch(options?)`                    | Acquires a session and returns the same connection result as `connectSession()`.                                          |
-| `getLiveView(sessionId, options?)`    | Creates a Live View URL for a session or target.                                                                          |
-| `listSessions(options?)`              | Lists active sessions in the account.                                                                                     |
-| `history(options?)`                   | Lists recent active and closed sessions.                                                                                  |
-| `limits()`                            | Returns the current session limits and usage values.                                                                      |
-| `getSession(sessionId)`               | Returns session details or `null` when the session does not exist.                                                        |
-| `closeSession(sessionId)`             | Closes a session and returns `closing` or `closed`.                                                                       |
-| `devtools`                            | Provides typed methods for the DevTools JSON endpoints.                                                                   |
+| Method                                | Description                                                                                                                                   |
+| ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `acquire(options?)`                   | Creates a browser session and returns its session ID. Set `targets: true` to include the session's current targets.                           |
+| `connectSession(sessionId, options?)` | Returns a connection object with a session-pinned `webSocket` Fetcher for connecting a CDP client to an existing session.                     |
+| `launch(options?)`                    | Acquires a session and returns the same connection result as `connectSession()`.                                                              |
+| `getLiveView(sessionId, options?)`    | Creates a Live View URL for a session or target.                                                                                              |
+| `listSessions(options?)`              | Lists active sessions in the account.                                                                                                         |
+| `history(options?)`                   | Lists recent active and closed sessions.                                                                                                      |
+| `limits()`                            | Returns the current session limits and usage values.                                                                                          |
+| `getSession(sessionId)`               | Returns session details or `null` when the session does not exist.                                                                            |
+| `closeSession(sessionId)`             | Closes a session and returns `closing` or `closed`.                                                                                           |
+| `script(code, options?)`              | Runs a [custom script](/browser-run/script/#use-the-browser-binding) in a new session, or in an existing one when `options.sessionId` is set. |
+| `devtools`                            | Provides typed methods for the DevTools JSON endpoints.                                                                                       |
 
 ## Acquire and connect to a session
 
@@ -52,7 +68,7 @@ binding = "BROWSER"
 
 ```ts
 interface Env {
-	BROWSER: Fetcher;
+	BROWSER: BrowserRun;
 }
 
 type CdpResponse = {
@@ -86,8 +102,8 @@ function sendCdpCommand(
 			reject(new Error("CDP connection closed before the command completed"));
 		};
 
-		const onMessage = (event: MessageEvent<string>) => {
-			const message = JSON.parse(event.data) as CdpResponse;
+		const onMessage = (event: MessageEvent) => {
+			const message = JSON.parse(String(event.data)) as CdpResponse;
 			if (message.id !== id) return;
 
 			cleanup();
@@ -146,7 +162,7 @@ Use `launch()` when you do not need to separate acquisition from connection:
 
 ```ts
 interface Env {
-	BROWSER: Fetcher;
+	BROWSER: BrowserRun;
 }
 
 async function useLaunch(env: Env): Promise<unknown> {

@@ -15,7 +15,7 @@ import { Details, Render } from "~/components";
 
 <Details header="Feature availability">
 
-| [Client modes](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/configure/modes/)                               | [Zero Trust plans](https://www.cloudflare.com/teams-pricing/) |
+| [Client modes](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/configure/modes/)                      | [Zero Trust plans](https://www.cloudflare.com/teams-pricing/) |
 | ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
 | <ul><li> Traffic and DNS mode</li><li> DNS only mode </li><li> Traffic only mode </li><li> Local proxy mode </li></ul> | All plans                                                     |
 
@@ -63,11 +63,13 @@ Devices enrolled via a service token are identified by the email address `non_id
 
 <Details header="Example Gateway network policy">
 
-| Selector                     | Operator | Value                                           | Logic |
-| ---------------------------- | -------- | ----------------------------------------------- | ----- |
-| Destination IP               | in list  | `Active Directory servers`                      | And   |
-| User email                   | in       | `non_identity@<team-name>.cloudflareaccess.com` | And   |
-| Passed Device Posture Checks | in       | `Windows 10 or higher (OS version)`             |       |
+| Selector       | Operator | Value                                           | Logic |
+| -------------- | -------- | ----------------------------------------------- | ----- |
+| Destination IP | in list  | `Active Directory servers`                      | And   |
+| User email     | in       | `non_identity@<team-name>.cloudflareaccess.com` | And   |
+| Device OS      | is       | _Windows_, version `>= 10.0`                    |       |
+
+To add the OS version condition, select **Device OS**, choose _Windows_, and select **Add version** with the `>=` operator. [Device attributes](/cloudflare-one/traffic-controls/device-attributes/) do not require a separate posture check.
 
 | Action |
 | ------ |

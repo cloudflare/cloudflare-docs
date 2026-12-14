@@ -9,6 +9,8 @@ products:
   - workers
 ---
 
+import { TypeScriptExample } from "~/components";
+
 The Workers Vitest plugin has the following known issues:
 
 ### Coverage
@@ -19,17 +21,37 @@ Native code coverage via [V8](https://v8.dev/blog/javascript-code-coverage) is n
 
 Vitest's [fake timers](https://vitest.dev/guide/mocking.html#timers) do not apply to KV, R2 and cache simulators. For example, you cannot expire a KV key by advancing fake time.
 
+Fake timers change JavaScript time, including `Date.now()`, but do not change SQLite functions such as `CURRENT_TIMESTAMP`. To control timestamps in SQL, pass JavaScript time as a bound parameter:
+
+<TypeScriptExample>
+
+```ts
+const row = ctx.storage.sql.exec("SELECT ? AS now", Date.now()).one();
+```
+
+</TypeScriptExample>
+
+Advancing fake time does not trigger Durable Object alarms. Use [`runDurableObjectAlarm()`](/workers/testing/vitest-integration/test-apis/#durable-objects) to trigger them explicitly.
+
 ### Dynamic `import()` statements with `exports` and Durable Objects
 
 Dynamic `import()` statements do not work inside `export default { ... }` handlers when writing integration tests with `exports.default.fetch()`, or inside Durable Object event handlers. You must import and call your handlers directly, or use static `import` statements in the global scope.
 
 ### WebSockets
 
-Using WebSockets with Durable Objects is not supported with per-file storage isolation. To work around this, run your tests with shared storage using `--max-workers=1 --no-isolate`.
+Durable Object WebSockets support per-file storage isolation with `@cloudflare/vitest-plugin` and with `@cloudflare/vitest-pool-workers` 0.13.0 and later.
+
+The legacy Vitest 3 pool requires shared storage for these tests. To use per-file isolation, first [migrate from Vitest 3 to Vitest 4](/workers/testing/vitest-integration/migration-guides/migrate-from-vitest-3-to-vitest-4/). You can then [migrate to the Vitest plugin](/workers/testing/vitest-integration/migration-guides/migrate-to-vitest-plugin/). To share state across test files, refer to [Isolation model](/workers/testing/vitest-integration/isolation-and-concurrency/#isolation-model).
 
 ### Storage isolation
 
-Storage isolation is per test file. The test runner will undo any writes to storage at the end of each test file as detailed in the [isolation and concurrency documentation](/workers/testing/vitest-integration/isolation-and-concurrency/). Cloudflare recommends the following actions to avoid common issues:
+By default, each test file has its own local storage environment. Tests within the same file share local KV, R2, D1, Durable Object, and Cache API state.
+
+The integration ignores the removed `isolatedStorage` and `singleWorker` options at runtime. TypeScript reports them as unknown properties when you specify them directly in a type-checked `cloudflareTest()` options object literal.
+
+If tests in the same file affect each other, refer to [Clean up state between tests in the same file](/workers/testing/vitest-integration/isolation-and-concurrency/#clean-up-state-between-tests-in-the-same-file) for cleanup and isolation patterns.
+
+When working with per-file storage isolation, Cloudflare recommends the following actions to avoid common issues:
 
 #### Await all storage operations
 

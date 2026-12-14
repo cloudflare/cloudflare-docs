@@ -9,15 +9,15 @@ publish_future_dated_entry: true
 
 import { TypeScriptExample } from "~/components";
 
-Wrangler now provides `createTestHarness()`, an API for running integration tests against Workers built with [Wrangler or the Cloudflare Vite plugin](/workers/testing/test-harness/configure/#configure-worker-projects) from any Node.js test runner.
+Wrangler now provides `createTestHarness()`, an API for running integration tests against Workers built with [Wrangler or the Cloudflare Vite plugin](/workers/testing/test-server/configure/#configure-worker-projects) from any Node.js test runner.
 
 The test harness starts a local Worker server with [helpers for dispatching requests, resetting storage, and inspecting runtime logs](/workers/wrangler/api/#createtestharness).
 
 This is useful for tests that need to:
 
-- [Route requests across multiple Workers](/workers/testing/test-harness/interact-with-workers/#test-route-dispatch-across-workers)
-- [Mock outbound `fetch()` requests](/workers/testing/test-harness/integrations/#mock-service-worker) with Node.js request mocking libraries such as [MSW](https://mswjs.io/)
-- [Run Playwright tests against a Worker](/workers/testing/test-harness/integrations/#playwright)
+- [Route requests across multiple Workers](/workers/testing/test-server/interact-with-workers/#test-route-dispatch-across-workers)
+- [Mock outbound `fetch()` requests](/workers/testing/test-server/integrations/#mock-service-worker) with Node.js request mocking libraries such as [MSW](https://mswjs.io/)
+- [Run Playwright tests against a Worker](/workers/testing/test-server/integrations/#playwright)
 
 For example, this test starts two Workers and mocks an upstream API:
 
@@ -79,4 +79,4 @@ test("routes requests to each Worker", async ({ expect }) => {
 
 Cloudflare now recommends `createTestHarness()` for integration tests instead of [`unstable_startWorker()`](/workers/testing/unstable_startworker/) or [`unstable_dev()`](/workers/wrangler/api/#unstable_dev). To start a development server programmatically, use the Vite [`createServer()`](https://vite.dev/guide/api-javascript.html#createserver) API with the [Cloudflare Vite plugin](/workers/vite-plugin/).
 
-For more information about `createTestHarness()`, refer to the [Integration test harness guide](/workers/testing/test-harness/).
+For more information about `createTestHarness()`, refer to the [Integration test harness guide](/workers/testing/test-server/).

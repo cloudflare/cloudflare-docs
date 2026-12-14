@@ -10,7 +10,7 @@ products:
 
 VPC Services can be managed as infrastructure using the [`cloudflare_connectivity_directory_service`](https://registry.terraform.io/providers/cloudflare/cloudflare/latest/docs/resources/connectivity_directory_service) resource in the [Cloudflare Terraform provider](/terraform/).
 
-This maps directly to the [connectivity directory](/api/resources/connectivity/subresources/directory/subresources/services/) — the underlying API that the dashboard and Wrangler CLI also use to create and manage VPC Services. The same [VPC Service configuration fields](/workers-vpc/configuration/vpc-services/#vpc-service-configuration) (type, host, ports, tunnel ID) apply regardless of how the service is created.
+This maps directly to the [connectivity directory](/api/resources/connectivity/subresources/directory/subresources/services/) — the underlying API that the dashboard, Cloudflare CLI (`cf`), and Wrangler also use to create and manage VPC Services. The same [VPC Service configuration fields](/workers-vpc/configuration/vpc-services/#vpc-service-configuration) (type, host, ports, tunnel ID) apply regardless of how the service is created.
 
 :::note
 Requires Cloudflare Terraform provider v5.13.0 or later.
@@ -128,11 +128,56 @@ resource "cloudflare_connectivity_directory_service" "my_database" {
 ```
 
 Valid values for `cert_verification_mode` are:
+
 - `verify_full` (default)
 - `verify_ca`
 - `disabled`
 
 Refer to [TLS certificate verification mode](/workers-vpc/configuration/vpc-services/#tls-certificate-verification-mode) for details.
+
+### Custom CA and client certificates
+
+To verify an origin that uses a private certificate authority (CA), or to present a client certificate for mutual TLS (mTLS), upload the certificates with `cloudflare_mtls_certificate` and reference their IDs in `tls_settings`. When you set `certificate_authority` or `client_certificate`, `cert_verification_mode` is required, and a custom CA cannot be combined with `disabled`.
+
+```tf
+resource "cloudflare_mtls_certificate" "private_ca" {
+  account_id   = var.account_id
+  name         = "private-ca"
+  ca           = true
+  certificates = file("${path.module}/ca.pem")
+}
+
+resource "cloudflare_mtls_certificate" "client" {
+  account_id   = var.account_id
+  name         = "private-client"
+  ca           = false
+  certificates = file("${path.module}/client.pem")
+  private_key  = file("${path.module}/client-key.pem")
+}
+
+resource "cloudflare_connectivity_directory_service" "my_database" {
+  account_id   = var.account_id
+  name         = "my-postgres-db"
+  type         = "tcp"
+  tcp_port     = 5432
+  app_protocol = "postgresql"
+
+  host = {
+    hostname = "db.internal.example"
+    resolver_network = {
+      tunnel_id = var.tunnel_id
+    }
+  }
+
+  tls_settings = {
+    certificate_authority  = cloudflare_mtls_certificate.private_ca.id
+    client_certificate     = cloudflare_mtls_certificate.client.id
+    cert_verification_mode = "verify_full"
+  }
+}
+```
+
+Custom CA and client certificate support requires version 5.29.0 or later of the Cloudflare Terraform provider. Refer to [Custom CA and client certificates](/workers-vpc/configuration/vpc-services/#custom-ca-and-client-certificates) for details.
 
 ### Port configuration
 
@@ -142,7 +187,7 @@ For TCP services, `tcp_port` is required.
 
 ## Workers binding configuration
 
-Once a VPC Service exists, bind it to a Worker using the `vpc_service` binding type in the `bindings` array of a `cloudflare_worker_version` resource. This is equivalent to the [`vpc_services` array in Wrangler configuration](/workers-vpc/configuration/vpc-services/#workers-binding-configuration).
+Once a VPC Service exists, bind it to a Worker using the `vpc_service` binding type in the `bindings` array of a `cloudflare_worker_version` resource. This is equivalent to the [Workers binding configuration](/workers-vpc/configuration/vpc-services/#workers-binding-configuration) in `cloudflare.config.ts` or your Wrangler configuration file.
 
 ```tf
 resource "cloudflare_worker_version" "my_worker_version" {
@@ -199,7 +244,7 @@ data "cloudflare_connectivity_directory_service" "existing" {
 }
 ```
 
-This is useful for binding to a VPC Service that is managed outside of your Terraform configuration (for example, created through the dashboard or Wrangler CLI).
+This is useful for binding to a VPC Service that is managed outside of your Terraform configuration (for example, created through the dashboard, `cf`, or Wrangler).
 
 ### List VPC Services
 

@@ -58,6 +58,7 @@ The RPC system also supports a number of types that are not Structured Cloneable
 - [ReadableStream](/workers/runtime-apis/streams/readablestream/) and [WritableStream](/workers/runtime-apis/streams/writablestream/), with automatic streaming flow control.
 - [Request](/workers/runtime-apis/request/) and [Response](/workers/runtime-apis/response/), for conveniently representing HTTP messages.
 - RPC stubs themselves, even if the stub was received from a third Worker.
+- [`AbortSignal`](/workers/runtime-apis/web-standards/#abortcontroller-and-abortsignal), with the [`enable_abortsignal_rpc`](/workers/configuration/compatibility-flags/#pass-abortsignal-over-rpc) flag. The receiver's signal aborts when the sender's does. To cancel a call, disposing it is usually better; refer to [Canceling calls](/workers/runtime-apis/rpc/lifecycle/#canceling-calls).
 
 ## Functions
 

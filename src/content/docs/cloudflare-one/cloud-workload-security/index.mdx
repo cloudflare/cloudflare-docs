@@ -95,7 +95,7 @@ A [tenant structure](/cloudflare-one/cloud-workload-security/guides/policy-refer
 
 Use workloads to apply different security profiles to different environments. For example, production accounts can require stricter policies than non-production accounts.
 
-Create separate policy sets for production and non-production. Use workload filters to target AWS accounts or organizational units, or Cloudflare accounts or organizations.
+Create separate policy sets for production and non-production. Use workload filters to target AWS accounts or organizational units, Cloudflare accounts or organizations, or Google Cloud projects.
 
 Include the matching workload in each policy set. Attach both policy sets to the same deployment.
 
@@ -106,5 +106,6 @@ Include the matching workload in each policy set. Attach both policy sets to the
 - [Manage policy reference resources](/cloudflare-one/cloud-workload-security/guides/policy-reference/) to reuse Rego code, metadata, and cloud hierarchies.
 - [Proxy configuration](/cloudflare-one/cloud-workload-security/configuration/) to choose authentication, connection, and caching settings.
 - [Troubleshooting](/cloudflare-one/cloud-workload-security/troubleshooting/) to diagnose proxy, client, and policy issues.
+- [Cloud workload security CLI commands](/cloudflare-one/cloud-workload-security/cli-commands/) to manage CWS resources from a terminal, a script, or a coding agent with the [Cloudflare CLI (`cf`)](/cf/).
 
-For availability, proxy deployment options, and connection requirements, refer to [Platform](/cloudflare-one/cloud-workload-security/platform/).
+For availability, supported cloud providers, proxy deployment options, and connection requirements, refer to [Platform](/cloudflare-one/cloud-workload-security/platform/).

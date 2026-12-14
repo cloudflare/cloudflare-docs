@@ -1,0 +1,154 @@
+---
+pcx_content_type: example
+title: Send Stream error alerts
+summary: Use event subscriptions and Queues to send an alert to your own endpoint when a video or live input fails.
+description: Use event subscriptions and Queues to send an alert to your own endpoint when a video or live input fails.
+sidebar:
+  order: 12
+tags:
+  - TypeScript
+products:
+  - stream
+  - queues
+---
+
+import { PackageManagers, Render, WranglerConfig } from "~/components";
+
+This example uses [event subscriptions](/stream/event-subscriptions/) to send two Stream events, `video_state.errored` and `live_input.errored`, to a queue. A Worker reads the queue and forwards each error to an alert endpoint, such as a chat webhook or an incident management service.
+
+## Prerequisites
+
+- A [Cloudflare account](https://dash.cloudflare.com/sign-up) with Stream enabled
+- The [Wrangler CLI](/workers/wrangler/install-and-update/)
+- An HTTPS endpoint that accepts JSON `POST` requests
+
+## 1. Create a queue
+
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="queues create stream-alerts"
+/>
+
+## 2. Create a Worker
+
+Create a new Worker project with C3 (`create-cloudflare` CLI):
+
+<PackageManagers type="create" pkg="cloudflare@latest" args={"stream-alerts"} />
+
+<Render
+	file="c3-post-run-steps-hello-world"
+	product="workers"
+	params={{
+		type: "Worker only",
+		lang: "TypeScript",
+	}}
+/>
+
+Then, move into your new project directory:
+
+```sh
+cd stream-alerts
+```
+
+## 3. Configure the Worker
+
+In your [Wrangler configuration file](/workers/wrangler/configuration/), register the Worker as a consumer of the queue:
+
+<WranglerConfig>
+
+```jsonc
+{
+	"$schema": "./node_modules/wrangler/config-schema.json",
+	"name": "stream-alerts",
+	"main": "src/index.ts",
+	"compatibility_date": "$today",
+	"queues": {
+		"consumers": [{ "queue": "stream-alerts" }],
+	},
+}
+```
+
+</WranglerConfig>
+
+Store the endpoint URL as a [secret](/workers/configuration/secrets/):
+
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="secret put ALERT_WEBHOOK_URL"
+/>
+
+## 4. Write the queue handler
+
+Replace the contents of `src/index.ts` with the following code:
+
+```ts title="src/index.ts"
+interface StreamErrorEvent {
+	type: "cf.stream.video_state.errored" | "cf.stream.live_input.errored";
+	payload: {
+		id: string;
+		status: string | { errorReasonCode: string; errorReasonText: string };
+	};
+	metadata: {
+		eventTimestamp: string;
+	};
+}
+
+export default {
+	async queue(batch, env): Promise<void> {
+		for (const message of batch.messages) {
+			const { type, payload, metadata } = message.body;
+
+			const response = await fetch(env.ALERT_WEBHOOK_URL, {
+				method: "POST",
+				headers: { "content-type": "application/json" },
+				body: JSON.stringify({
+					event: type,
+					id: payload.id,
+					reason: payload.status,
+					timestamp: metadata.eventTimestamp,
+				}),
+			});
+
+			if (response.ok) {
+				message.ack();
+			} else {
+				console.error(`Alert endpoint returned ${response.status}`);
+				message.retry({ delaySeconds: 30 });
+			}
+		}
+	},
+} satisfies ExportedHandler<Env, StreamErrorEvent>;
+```
+
+If your service expects a specific request format, change the `body`. For example, [Slack incoming webhooks](https://api.slack.com/messaging/webhooks) expect a `text` field, and [Discord webhooks](https://discord.com/developers/docs/resources/webhook#execute-webhook) expect a `content` field.
+
+Run the following command to generate the `Env` type for your secret:
+
+<PackageManagers type="exec" pkg="wrangler" args="types" />
+
+## 5. Deploy the Worker
+
+<PackageManagers type="exec" pkg="wrangler" args="deploy" />
+
+## 6. Subscribe the queue to error events
+
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="queues subscription create stream-alerts --source stream --events video_state.errored,live_input.errored"
+/>
+
+## 7. Test
+
+[Upload](/stream/uploading-videos/) a file that is not a video, such as a text file renamed to `.mp4`. Stream sends `video_state.errored`, and your endpoint receives a request body similar to the following:
+
+```json
+{
+	"event": "video_state.errored",
+	"id": "6b9e68b07dfee8cc2d116e4c51d6a957",
+	"reason": "ERR_NON_VIDEO: The file was not recognized as a valid video file.",
+	"timestamp": "2026-12-01T02:41:03.208Z"
+}
+```

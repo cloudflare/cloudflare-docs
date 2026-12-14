@@ -1,0 +1,47 @@
+---
+title: "WAF Emergency Release - 2026-12-08"
+description: Cloudflare WAF managed and free rulesets 2026-12-08 release
+date: 2026-12-08
+---
+
+import { RuleID } from "~/components";
+
+This release includes emergency updates to the Cloudflare Managed Ruleset and the Cloudflare Free Ruleset to address newly discovered vulnerabilities.
+
+<table style="width: 100%">
+	<thead>
+		<tr>
+			<th>Ruleset</th>
+			<th>Rule ID</th>
+			<th>Legacy Rule ID</th>
+			<th>Description</th>
+			<th>Previous Action</th>
+			<th>New Action</th>
+			<th>Comments</th>
+		</tr>
+	</thead>
+	<tbody>
+		<tr>
+			<td>Cloudflare Free Ruleset</td>
+			<td>
+				<RuleID id="8f89a098d2044554b8453ed79b19a3c6" />
+			</td>
+			<td>N/A</td>
+			<td>Code Injection - Anomalous URL Path</td>
+			<td>N/A</td>
+			<td>Block</td>
+			<td>This is a new detection.</td>
+		</tr>
+		<tr>
+			<td>Cloudflare Managed Ruleset</td>
+			<td>
+				<RuleID id="3b3c51a2e244426bb8fd21cde82384ae" />
+			</td>
+			<td>N/A</td>
+			<td>Code Injection - Anomalous URL Path</td>
+			<td>Block</td>
+			<td>N/A</td>
+			<td>This is a new detection.</td>
+		</tr>
+	</tbody>
+</table>
