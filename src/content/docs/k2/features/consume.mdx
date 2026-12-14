@@ -8,7 +8,7 @@ sidebar:
   order: 2
 ---
 
-import { Details, Steps } from "~/components";
+import { APIRequest, Details, Steps, TabItem, Tabs } from "~/components";
 
 Consumers read records from a K2 stream through a [subscription](/k2/concepts/#subscriptions), which
 tracks which records have been processed. Each subscription on a stream reads
@@ -110,6 +110,31 @@ A get request returns a single subscription:
 
 A stream can have up to 100 subscriptions. If you create a subscription on a stream that already
 has 100, K2 returns a `422` error with code `10219`. Delete an existing subscription to create a new one.
+
+### Check consumer lag
+
+To check how far each subscription is behind the end of the stream, use the account management API instead of the stream endpoint. Your token needs `K2 Config Read` permission. Set `CLOUDFLARE_ACCOUNT_ID` to your [account ID](/fundamentals/account/find-account-and-zone-ids/) and `STREAM_ID` to the [stream ID](/k2/configuration/#inspect-a-stream).
+
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Cloudflare CLI (cf)">
+
+```sh
+cf k2 streams subscriptions list --stream-id "$STREAM_ID"
+```
+
+</TabItem>
+<TabItem label="REST API">
+
+<APIRequest
+	path="/accounts/{account_id}/k2/streams/{stream_id}/subscriptions"
+	method="GET"
+	parameters={{ account_id: "$CLOUDFLARE_ACCOUNT_ID" }}
+/>
+
+</TabItem>
+</Tabs>
+
+When `lag.status` is `available`, `lag.records` measures the distance in records from the subscription's committed position to the end of the stream. It includes records in flight. If K2 cannot measure lag, `lag.records` is `null`, not zero.
 
 ## Request a batch
 
