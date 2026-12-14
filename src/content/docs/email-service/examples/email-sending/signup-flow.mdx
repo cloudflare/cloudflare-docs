@@ -9,13 +9,31 @@ products:
   - email-service
 ---
 
-import { WranglerConfig } from "~/components";
+import { TypeScriptExample, WranglerConfig } from "~/components";
 
 This example demonstrates a complete user registration system with welcome emails and email verification.
 
-Configure the email binding and KV namespaces in your Wrangler configuration file:
+Use the [Cloudflare CLI (`cf`)](/cf/get-started/) or Wrangler to configure the email binding, two KV namespaces, and text variables. Replace `yourdomain.com` with your [sending domain](/email-service/configuration/domains/) and `Acme Inc.` with your company name.
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "signup-worker",
+		entrypoint,
+		compatibilityDate: "$today",
+		env: {
+			EMAIL: bindings.sendEmail(),
+			USERS: bindings.kv(),
+			VERIFICATION_TOKENS: bindings.kv(),
+			DOMAIN: bindings.text("yourdomain.com"),
+			COMPANY_NAME: bindings.text("Acme Inc."),
+		},
+	},
+});`}
+>
 
 ```jsonc
 {
@@ -38,7 +56,9 @@ Configure the email binding and KV namespaces in your Wrangler configuration fil
 
 The Worker exposes two routes. `POST /signup` stores a pending user in KV and sends a combined welcome and verification email with a tokenized link. If sending fails, the user remains unverified and can retry `POST /signup` to receive a new token. `GET /verify` validates the current token and marks the user as verified.
 
-```typescript
+<TypeScriptExample filename="src/index.ts">
+
+```ts
 interface Env {
 	EMAIL: SendEmail;
 	USERS: KVNamespace;
@@ -73,10 +93,18 @@ export default {
 };
 
 async function handleSignup(request: Request, env: Env): Promise<Response> {
-	const { email, firstName } = await request.json();
+	const { email, firstName } = await request.json<{
+		email?: unknown;
+		firstName?: unknown;
+	}>();
 
 	// Validate input
-	if (!email || !firstName || !isValidEmail(email)) {
+	if (
+		typeof email !== "string" ||
+		!isValidEmail(email) ||
+		typeof firstName !== "string" ||
+		!firstName
+	) {
 		return new Response(JSON.stringify({ error: "Invalid input" }), {
 			status: 400,
 		});
@@ -211,6 +239,8 @@ function isValidEmail(email: string): boolean {
 	return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 }
 ```
+
+</TypeScriptExample>
 
 :::note[Production considerations]
 In production, apply [rate limiting](/workers/runtime-apis/bindings/rate-limit/) to `POST /signup` to prevent abuse from repeated resend requests. Re-issuing a token replaces `verificationToken` on the user record and deletes the previous key, which invalidates older verification links even while KV deletes propagate.
