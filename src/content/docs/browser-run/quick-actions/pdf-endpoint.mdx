@@ -152,6 +152,8 @@ curl -X POST 'https://api.cloudflare.com/client/v4/accounts/<accountId>/browser-
 
 The options `rejectResourceTypes` and `rejectRequestPattern` can be used to block requests during rendering. The opposite can also be done, _only_ allow certain requests using `allowResourceTypes` and `allowRequestPattern`.
 
+Each `rejectRequestPattern` and `allowRequestPattern` entry is a JavaScript regular expression written as a string, without the surrounding `/` delimiters. It is matched against the full request URL.
+
 ```bash
 curl -X POST https://api.cloudflare.com/client/v4/accounts/<accountId>/browser-run/pdf \
   -H 'Authorization: Bearer <apiToken>' \
@@ -159,7 +161,7 @@ curl -X POST https://api.cloudflare.com/client/v4/accounts/<accountId>/browser-r
   -d '{
   "url": "https://cloudflare.com/",
   "rejectResourceTypes": ["image"],
-  "rejectRequestPattern": ["/^.*\\.(css)"]
+  "rejectRequestPattern": ["\\.css$"]
 }' \
   --output "cloudflare.pdf"
 ```
