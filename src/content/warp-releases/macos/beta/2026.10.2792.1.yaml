@@ -10,7 +10,7 @@ releaseNotes: |-
   **Additional changes and improvements**
 
   - The client now verifies the TLS handshake signature, in addition to the certificate fingerprint, when connecting to managed network endpoints, external emergency disconnect endpoints, and DEX HTTP test targets with untrusted certificates. This prevents these endpoints from being spoofed with only their public certificate. Administrators who need the previous managed network behavior can set the `managed_network_disable_signature_verification` MDM parameter to true. Emergency disconnect and DEX tests have no opt-out.
-  - Added support for the Antivirus device posture check on macOS using administrator-specified antivirus or EDR system extensions (team ID and bundle ID).
+  - Added support for the [Antivirus device posture check](/cloudflare-one/reusable-components/posture-checks/client-checks/antivirus/) on macOS using administrator-specified antivirus or EDR system extensions (team ID and bundle ID).
   - Added a 30-second timeout to disk encryption device posture checks so stalled checks do not block posture reporting, and fixed macOS disk encryption checks reporting an empty disk list instead of an error when system disk commands fail.
   - The Profile tab and `warp-cli settings` now display the name of the applied device profile alongside its copyable ID when provided by the API, as well as the currently detected managed network (or "None detected") on Zero Trust registrations.
   - Consumer accounts can now choose their tunnel protocol (Default, MASQUE, MASQUE over HTTPS/TCP, or WireGuard) in Settings, and choose between the Network Extension and daemon tunnel providers using `warp-cli tunnel provider set network-extension|daemon` or `warp-cli tunnel provider reset`.
