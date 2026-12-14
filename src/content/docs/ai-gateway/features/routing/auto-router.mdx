@@ -191,7 +191,46 @@ Auto Router ranks and selects from the following models when they match `cf-aig-
 
 ## Use with OpenCode
 
-[OpenCode](https://opencode.ai/) can use Auto Router as a custom model. Set the `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_GATEWAY_ID`, and `CLOUDFLARE_API_TOKEN` environment variables, then add this `opencode.json` file to your project root:
+[OpenCode](https://opencode.ai/) can use Auto Router as a custom model. Set `CLOUDFLARE_ACCOUNT_ID` to your Cloudflare account ID, `CLOUDFLARE_GATEWAY_ID` to your gateway slug, and `CLOUDFLARE_API_TOKEN` to an [AI Gateway token with Run permission](/ai-gateway/configuration/authentication/).
+
+Run `opencode --version` to check your installed version. Add the matching configuration to `opencode.json` in your project root. If you already have an OpenCode configuration file, merge the example into it instead of replacing it.
+
+<Tabs syncKey="opencodeVersion">
+<TabItem label="OpenCode V2">
+
+```json title="opencode.json"
+{
+	"$schema": "https://opencode.ai/config.json",
+	"providers": {
+		"cloudflare-auto-gateway": {
+			"name": "Cloudflare AI Gateway",
+			"package": "@opencode/ai/providers/openai-compatible",
+			"settings": {
+				"baseURL": "https://gateway.ai.cloudflare.com/v1/{env:CLOUDFLARE_ACCOUNT_ID}/{env:CLOUDFLARE_GATEWAY_ID}/compat"
+			},
+			"headers": {
+				"cf-aig-authorization": "Bearer {env:CLOUDFLARE_API_TOKEN}"
+			},
+			"models": {
+				"cloudflare/auto": {
+					"name": "Cloudflare Auto",
+					"capabilities": {
+						"input": ["text", "image"],
+						"output": ["text"]
+					},
+					"limit": {
+						"context": 1000000,
+						"output": 32000
+					}
+				}
+			}
+		}
+	}
+}
+```
+
+</TabItem>
+<TabItem label="OpenCode V1">
 
 ```json title="opencode.json"
 {
@@ -229,21 +268,24 @@ Auto Router ranks and selects from the following models when they match `cf-aig-
 }
 ```
 
-Start OpenCode with `opencode` and select **Cloudflare Auto**. For more OpenCode configuration options, refer to [OpenCode](/ai-gateway/integrations/coding-agents/opencode/).
+</TabItem>
+</Tabs>
+
+Start OpenCode with `opencode`, then open `/models` and select **Cloudflare Auto**. For more OpenCode configuration options, refer to [OpenCode](/ai-gateway/integrations/coding-agents/opencode/).
 
 ### Install the AI Gateway plugin
 
 The [@cloudflare/aig-opencode-plugin](https://www.npmjs.com/package/@cloudflare/aig-opencode-plugin) plugin shows which model Auto Router selected for each request. It requires OpenCode 1.18.29 or later. To install it, run the command for your OpenCode version, then restart OpenCode:
 
-<Tabs>
-<TabItem label="OpenCode 2">
+<Tabs syncKey="opencodeVersion">
+<TabItem label="OpenCode V2">
 
 ```sh
 opencode plugin add @cloudflare/aig-opencode-plugin
 ```
 
 </TabItem>
-<TabItem label="OpenCode 1">
+<TabItem label="OpenCode V1">
 
 ```sh
 opencode plugin @cloudflare/aig-opencode-plugin --global
