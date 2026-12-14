@@ -199,7 +199,11 @@ Review descriptions of common error messages you may see when working with TCP S
 
 ### `proxy request failed, cannot connect to the specified address`
 
-Your socket is connecting to an address that was disallowed. Examples of a disallowed address include Cloudflare IPs, `localhost`, and private network IPs.
+This error can indicate a connection to a disallowed address. Examples include Cloudflare IPs, `localhost`, and private network IPs.
+
+It can also occur when the upstream TCP connection times out. The error alone does not prove that Cloudflare disallowed the destination.
+
+Check the destination IP address and port against the documented restrictions. For an allowed destination, investigate connection failures separately from address restrictions. A successful connection from another network does not establish reachability from Workers.
 
 If you need to connect to addresses on port `80` or `443` to make HTTP requests, use [`fetch`](/workers/runtime-apis/fetch/).
 
