@@ -6,29 +6,46 @@ sidebar:
 head:
   - tag: title
     content: Get started with Workers Analytics Engine
-description: Set up and access Network Analytics.
+description: Bind a Workers Analytics Engine dataset to a Worker, write data points, and query them with the Cloudflare CLI or SQL API.
 products:
   - workers-analytics-engine
 ---
 
-import { DirectoryListing, WranglerConfig } from "~/components"
+import { DirectoryListing, PackageManagers, TypeScriptExample, WranglerConfig } from "~/components";
 
 ## 1. Name your dataset and add it to your Worker
 
-Add the following to your [Wrangler configuration file](/workers/wrangler/configuration/) to create a [binding](/workers/runtime-apis/bindings/) to a Workers Analytics Engine dataset. A dataset is like a table in SQL: the rows and columns should have consistent meaning.
+In a Worker project, use the [Cloudflare CLI (`cf`)](/cf/get-started/) or [Wrangler](/workers/wrangler/configuration/) to configure a dataset [binding](/workers/runtime-apis/bindings/). This example uses `WEATHER` in Worker code and `weather` as the table name in SQL.
 
 :::note
-You do not need to manually create a dataset in the Cloudflare dashboard. Workers Analytics Engine datasets are created automatically the first time you write to them after defining the binding in your Wrangler configuration.
+Workers Analytics Engine creates the dataset when your deployed Worker writes its first data point.
 :::
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "weather-writer",
+		compatibilityDate: "$today",
+		entrypoint,
+		env: {
+			WEATHER: bindings.analyticsEngineDataset({ name: "weather" }),
+		},
+	},
+});`}
+>
 
 ```jsonc
 {
+	"name": "weather-writer",
+	"main": "src/index.ts",
+	"compatibility_date": "$today",
 	"analytics_engine_datasets": [
 		{
-			"binding": "<BINDING_NAME>",
-			"dataset": "<DATASET_NAME>"
+			"binding": "WEATHER",
+			"dataset": "weather"
 		}
 	]
 }
@@ -38,18 +55,22 @@ You do not need to manually create a dataset in the Cloudflare dashboard. Worker
 
 ## 2. Write data points from your Worker
 
-You can write data points to your Worker by calling the `writeDataPoint()` method that is exposed on the binding that you just created.
+Call `writeDataPoint()` on the `WEATHER` binding to record one reading per request:
 
-```js
-async fetch(request, env) {
-  env.WEATHER.writeDataPoint({
-    'blobs': ["Seattle", "USA", "pro_sensor_9000"], // City, State
-    'doubles': [25, 0.5],
-    'indexes': ["a3cd45"]
-  });
-  return new Response("OK!");
-}
+<TypeScriptExample filename="src/index.ts">
+```ts
+export default {
+	fetch(_request, env) {
+		env.WEATHER.writeDataPoint({
+			blobs: ["Seattle", "Washington", "pro_sensor_9000"],
+			doubles: [25, 0.5],
+			indexes: ["a3cd45"],
+		});
+		return new Response("OK!");
+	},
+} satisfies ExportedHandler<Env>;
 ```
+</TypeScriptExample>
 
 :::note
 
@@ -62,36 +83,37 @@ A data point is a structured event that consists of:
 * **Doubles** (numbers) — The numeric values that you want to record in your data point.
 * **Indexes** — (strings) — Used as a [sampling](/analytics/analytics-engine/sql-api/#sampling) key.
 
-In the example above, suppose you are collecting air quality samples. Each data point written represents a reading from your weather sensor. The blobs define city, state, and sensor model — the dimensions you want to be able to filter queries on later. The doubles define the numeric temperature and air pressure readings. And the index is the ID of your customer. You may want to include [context about the incoming request](/workers/runtime-apis/request/), such as geolocation, to add additional data to your datapoint.
+Each data point represents a reading from a weather sensor. The blobs record the city, state, and sensor model. The doubles record temperature (`double1`) and relative humidity (`double2`). The index identifies the customer.
 
 Currently, the `writeDataPoint()` API accepts ordered arrays of values. This means that you must provide fields in a consistent order. While the `indexes` field accepts an array, you currently must only provide a single index. If you attempt to provide multiple indexes, your data point will not be recorded.
 
+Deploy the Worker:
+
+<PackageManagers type="exec" pkg="wrangler" args="deploy" cfCommand="cf deploy" />
+
+Open the deployed Worker URL. Each request returns `OK!` and writes a reading to `weather`.
+
 ## 3. Query data using the SQL API
 
-You can query the data you have written in two ways:
+You can query your data with these APIs:
 
-* [**SQL API**](/analytics/analytics-engine/sql-api) — Best for writing your own queries and integrating with external tools like Grafana.
+* [**SQL API**](/analytics/analytics-engine/sql-api/) — Best for writing your own queries and integrating with external tools like Grafana.
 * [**GraphQL API**](/analytics/graphql-api/) — This is the same API that powers the Cloudflare dashboard.
-
-For the purpose of this example, we will use the SQL API.
-
-### Create an API token
-
-Create an [API Token](https://dash.cloudflare.com/profile/api-tokens) that has the `Account Analytics Read` permission.
 
 ### Write your first query
 
-The following query returns the top 10 cities that had the highest average humidity readings when the temperature was above zero:
+Save this query as `weather.sql`. It returns the 10 cities with the highest average humidity when the temperature was above zero.
 
-```sql
+```sql title="weather.sql"
 SELECT
   blob1 AS city,
   SUM(_sample_interval * double2) / SUM(_sample_interval) AS avg_humidity
-FROM WEATHER
+FROM weather
 WHERE double1 > 0
 GROUP BY city
 ORDER BY avg_humidity DESC
 LIMIT 10
+FORMAT JSON
 ```
 
 :::note
@@ -99,12 +121,24 @@ LIMIT 10
 We are using a custom averaging function to take [sampling](/analytics/analytics-engine/sql-api/#sampling) into account.
 :::
 
-You can run this query by making an HTTP request to the SQL API:
+Run the query with `cf` or send it directly to the SQL API. If you wrote only the sample reading, expect one row for `Seattle` with an `avg_humidity` of `0.5`.
 
-```bash
-curl "https://api.cloudflare.com/client/v4/accounts/{account_id}/analytics_engine/sql" \
---header "Authorization: Bearer <API_TOKEN>" \
---data "SELECT blob1 AS city, SUM(_sample_interval * double2) / SUM(_sample_interval) AS avg_humidity FROM WEATHER WHERE double1 > 0 GROUP BY city ORDER BY avg_humidity DESC LIMIT 10"
+#### Cloudflare CLI (cf)
+
+[Sign in to `cf`](/cf/get-started/#sign-in) with access to read analytics for the Worker's account. Run this command from the directory containing `weather.sql`:
+
+```sh
+cf analytics-engine sql query --file weather.sql
+```
+
+#### REST API
+
+[Create an API token](/analytics/analytics-engine/sql-api/#authentication) with the **Account Analytics Read** permission. Set `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` in your shell, then send the same file:
+
+```sh
+curl "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/analytics_engine/sql" \
+  --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+  --data-binary @weather.sql
 ```
 
 Refer to the [Workers Analytics Engine SQL Reference](/analytics/analytics-engine/sql-reference/) for a full list of supported SQL functionality.
@@ -118,7 +152,7 @@ SELECT
   intDiv(toUInt32(timestamp), 300) * 300 AS t,
   blob1 AS city,
   SUM(_sample_interval * double2) / SUM(_sample_interval) AS avg_humidity
-FROM WEATHER
+FROM weather
 WHERE
   timestamp >= NOW() - INTERVAL '1' DAY
   AND double1 > 0
