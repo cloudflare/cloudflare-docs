@@ -14,9 +14,10 @@ R2 implements the S3 API to allow users and their applications to migrate with e
 The API is available via the `https://<ACCOUNT_ID>.r2.cloudflarestorage.com` endpoint. Find your [account ID in the Cloudflare dashboard](/fundamentals/account/find-account-and-zone-ids/).
 
 :::note[API token `last_used_on` not updated]
-API tokens used with the R2 S3-compatible API authenticate at the Cloudflare edge. These requests do not update the `last_used_on` field on your API token. To verify bucket activity, check object modification timestamps in the Cloudflare dashboard or enable [Data Access Logs](/r2/buckets/data-access-logs/) for per-request visibility.
-:::
+API tokens used with the R2 S3-compatible API authenticate at the Cloudflare edge. These requests do not update the `last_used_on` field of the API token, so an empty or old value does not mean that the token is unused.
 
+Object modification timestamps change only on writes and do not show which token made a change. To check whether a token is in use, turn on [Data Access Logs](/r2/buckets/data-access-logs/) for each bucket the token can access, and filter events on `actor.accessKeyId`, which is the Access Key ID of the token. Data Access Logs are best effort, only record requests with status codes below `400` made after you turn them on, and are not available for buckets with a jurisdiction. The absence of events does not prove that a token is unused. For all limitations, refer to [Data Access Logs](/r2/buckets/data-access-logs/).
+:::
 
 ## How to read this page
 
