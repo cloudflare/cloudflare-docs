@@ -8,17 +8,17 @@ products:
   - workers
 ---
 
-import { WranglerConfig } from "~/components";
+import { CliVariant, CliVariants, WranglerConfig } from "~/components";
 
 Previews are the recommended way to test changes before production.
 
 ## Quick comparison
 
-| Workflow                                                            | Best for                                                                | Command                        |
-| ------------------------------------------------------------------- | ----------------------------------------------------------------------- | ------------------------------ |
-| **Previews**                                                        | Full environments for branches and pull requests under the same Worker. | `npx wrangler preview`         |
-| **[Version URLs](/workers/versions-and-deployments/version-urls/)** | An uploaded version of your code that uses production resources.        | `wrangler versions upload`     |
-| **[Wrangler environments](/workers/wrangler/environments/)**        | Separately deployed Workers.                                            | `wrangler deploy --env <name>` |
+| Workflow                                                            | Best for                                                                | Command (`cf`)                 | Command (Wrangler)             |
+| ------------------------------------------------------------------- | ----------------------------------------------------------------------- | ------------------------------ | ------------------------------ |
+| **Previews**                                                        | Full environments for branches and pull requests under the same Worker. | `cf previews deploy`           | `npx wrangler preview`         |
+| **[Version URLs](/workers/versions-and-deployments/version-urls/)** | An uploaded version of your code that uses production resources.        | `cf workers versions create`   | `wrangler versions upload`     |
+| **[Modes](/cf/projects/#modes) / [Wrangler environments](/workers/wrangler/environments/)** | Separately deployed Workers.                                    | `cf deploy --mode <name>`      | `wrangler deploy --env <name>` |
 
 ## Version URLs
 
@@ -32,32 +32,71 @@ Do not use Version URLs for branch or pull request testing. Use [Previews](/work
 
 Use Version URLs only when you need to inspect one specific uploaded version before deploying it to production traffic.
 
-Version URLs are created from Worker versions, including versions uploaded with `wrangler versions upload`. They are tied to the [Versions and Deployments](/workers/versions-and-deployments/) workflow.
+Version URLs are created from Worker versions, including versions uploaded with `cf workers versions create` or `wrangler versions upload`. They are tied to the [Versions and Deployments](/workers/versions-and-deployments/) workflow.
 
 Version URLs are the right fit for:
 
 - Inspecting one uploaded version before a production deployment or gradual deployment.
-- Workflows built around `wrangler versions upload` and `wrangler versions deploy`.
+- Workflows built around `cf workers versions create` / `cf workers deployments create` or `wrangler versions upload` / `wrangler versions deploy`.
 
 ### Migrate from aliased Version URLs to Previews
 
-If you are using aliased Version URLs created with `wrangler versions upload --preview-alias` for branch or pull request previews, switch to Previews instead. Aliased Version URLs do not create branch-isolated resources, and they stop working when their version is deleted under [version retention](/workers/versions-and-deployments/#version-retention).
+If you are using aliased Version URLs created with `--preview-alias` (`cf workers versions create --preview-alias` or `wrangler versions upload --preview-alias`) for branch or pull request previews, switch to Previews instead. Aliased Version URLs do not create branch-isolated resources, and they stop working when their version is deleted under [version retention](/workers/versions-and-deployments/#version-retention).
 
-| What you do today                                  | What to do instead                                                                                             |
-| -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `wrangler versions upload --preview-alias staging` | `npx wrangler preview --name staging`                                                                          |
-| Share an aliased Version URL for PR review         | Share a [Preview URL](/workers/previews/) or [custom domain Preview URL](/workers/previews/custom-domains/).   |
-| Set `preview_urls = true` for aliased Version URLs | Use [Preview settings](/workers/previews/configuration/) for branch-specific variables, secrets, and bindings. |
+| What you do today                                                                         | What to do instead                                                                                             |
+| ----------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `cf workers versions create --preview-alias staging` or `wrangler versions upload --preview-alias staging` | `cf previews deploy --preview-name staging` or `npx wrangler preview --name staging`           |
+| Share an aliased Version URL for PR review                                                | Share a [Preview URL](/workers/previews/) or [custom domain Preview URL](/workers/previews/custom-domains/).   |
+| Set `previewUrls: true` / `preview_urls = true` for aliased Version URLs                  | Use [Preview settings](/workers/previews/configuration/) for branch-specific variables, secrets, and bindings. |
 
-Previews give you branch isolation, Preview-specific settings, custom domain support, and automatic resource isolation for Durable Objects and Containers.
+Previews give you branch isolation, Preview-specific settings, custom domain support, and automatic resource isolation for Durable Objects (and Containers in Wrangler).
 
-## Wrangler environments
+## Environments and modes {/* wrangler-environments */}
 
-Wrangler environments create separately named Workers, such as `my-worker-staging`. Use them when development, staging, or other environments need persistent Workers with different settings, routes, or custom domains.
+[Modes](/cf/projects/#modes) in `cloudflare.config.ts` and [Wrangler environments](/workers/wrangler/environments/) create separately named Workers, such as `my-worker-staging`. Use them when development, staging, or other environments need persistent Workers with different settings, routes, or custom domains.
 
-You can create branch Previews under a Wrangler environment. Define its Preview settings in `env.staging.previews`:
+You can create branch Previews under a staging Worker by combining `mode` with `isPreview` (in `cloudflare.config.ts`) or defining `env.staging.previews` (in Wrangler):
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig(({ mode, isPreview }) => {
+	if (mode === "dev") {
+		return {
+			worker: {
+				name: "my-worker-dev",
+				entrypoint,
+				compatibilityDate: "$today",
+				env: { ENVIRONMENT: bindings.text("development") },
+			},
+		};
+	}
+
+	if (mode === "staging") {
+		return {
+			worker: {
+				name: "my-worker-staging",
+				entrypoint,
+				compatibilityDate: "$today",
+				env: {
+					ENVIRONMENT: bindings.text(
+						isPreview ? "staging-preview" : "staging",
+					),
+				},
+			},
+		};
+	}
+
+	return {
+		worker: {
+			name: "my-worker",
+			entrypoint,
+			compatibilityDate: "$today",
+		},
+	};
+});`}
+>
 
 ```jsonc
 {
@@ -86,9 +125,12 @@ You can create branch Previews under a Wrangler environment. Define its Preview 
 
 </WranglerConfig>
 
-In this example, `dev` has no `previews` block and remains a persistent Worker environment. `staging` includes a `previews` block for branch Previews.
+In this example, `dev` remains a persistent Worker environment, while `staging` uses Preview-specific settings for branch Previews.
 
-Then include the environment when you run the Preview command:
+Then include the mode or environment when you run the Preview command:
+
+<CliVariants>
+<CliVariant cli="wrangler">
 
 ```sh
 npx wrangler preview --env staging
@@ -107,3 +149,19 @@ npx wrangler preview delete --env staging --name <PREVIEW_NAME>
 If you omit `--env staging`, Wrangler targets the top-level Worker instead of the staging Worker.
 
 :::
+
+</CliVariant>
+<CliVariant cli="cf">
+
+```sh
+cf previews deploy --mode staging
+```
+
+This creates or updates the branch Preview under `my-worker-staging`. When deleting that Preview, pass the staging Worker's name to `--worker`:
+
+```sh
+cf previews delete <PREVIEW_NAME> --worker my-worker-staging
+```
+
+</CliVariant>
+</CliVariants>

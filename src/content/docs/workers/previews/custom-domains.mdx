@@ -9,6 +9,8 @@ products:
 ---
 
 import {
+	CliVariant,
+	CliVariants,
 	DashButton,
 	Details,
 	Steps,
@@ -28,16 +30,20 @@ Preview URLs can use a custom domain, `workers.dev`, or both. Enable at least on
 
 Configure Previews in the same system that manages your custom domain:
 
-| Managed with | Configuration                                             |
-| ------------ | --------------------------------------------------------- |
-| Wrangler     | Use the **Wrangler** tab, then run `npx wrangler deploy`. |
-| Dashboard    | Use the **Dashboard** tab.                                |
-| Terraform    | Update and apply your Terraform configuration.            |
+| Managed with           | Configuration                                                     |
+| ---------------------- | ----------------------------------------------------------------- |
+| Cloudflare CLI (`cf`)  | Use the **CLI** tab, then run `cf deploy`.                        |
+| Wrangler               | Use the **CLI** tab, then run `npx wrangler deploy`.              |
+| Dashboard              | Use the **Dashboard** tab.                                        |
+| Terraform              | Update and apply your Terraform configuration.                    |
 
 ## Enable custom domain Preview URLs
 
 <Tabs syncKey="customDomainSetup">
-<TabItem label="Wrangler">
+<TabItem label="CLI">
+
+<CliVariants>
+<CliVariant cli="wrangler">
 
 The following example configures `app.example.com` for Preview traffic only. Add `previews_enabled` and set `enabled` to `false`, then run `npx wrangler deploy` to apply the configuration.
 
@@ -60,10 +66,45 @@ The following example configures `app.example.com` for Preview traffic only. Add
 
 Choose which traffic the custom domain serves:
 
-| Traffic                | `previews_enabled` | `enabled`        |
-| ---------------------- | ------------------ | ---------------- |
-| Preview only           | `true`             | `false`          |
+| Traffic                | `previews_enabled` | `enabled`          |
+| ---------------------- | ------------------ | ------------------ |
+| Preview only           | `true`             | `false`            |
 | Production and Preview | `true`             | Omit or set `true` |
+
+</CliVariant>
+<CliVariant cli="cf">
+
+The following example configures `app.example.com` for Preview traffic only in `cloudflare.config.ts`. Set `previews: true` and `production: false`, then run `cf deploy` to apply the configuration.
+
+```ts title="cloudflare.config.ts"
+import { defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "my-worker",
+		entrypoint,
+		compatibilityDate: "<COMPATIBILITY_DATE>",
+		domains: [
+			{
+				hostname: "app.example.com",
+				production: false,
+				previews: true,
+			},
+		],
+	},
+});
+```
+
+Choose which traffic the custom domain serves (at least one of `production` or `previews` must be `true`):
+
+| Traffic                | `previews` | `production` |
+| ---------------------- | ---------- | ------------ |
+| Preview only           | `true`     | `false`      |
+| Production and Preview | `true`     | `true`       |
+
+</CliVariant>
+</CliVariants>
 
 </TabItem>
 <TabItem label="Dashboard">
@@ -101,7 +142,10 @@ Preview URLs add another subdomain to your hostname. For example, `app.preview.e
 Production and Preview `workers.dev` URLs are configured separately.
 
 <Tabs syncKey="workersDevPreviewSetup">
-<TabItem label="Wrangler">
+<TabItem label="CLI">
+
+<CliVariants>
+<CliVariant cli="wrangler">
 
 Set `preview_urls` in your Wrangler configuration file, then run `npx wrangler deploy`.
 
@@ -116,6 +160,30 @@ Set `preview_urls` in your Wrangler configuration file, then run `npx wrangler d
 </WranglerConfig>
 
 If `preview_urls` is omitted, Wrangler does not change an existing Preview URL setting. If no setting exists, its initial value depends on `workers_dev`. Set `preview_urls` explicitly to change the Preview URL setting.
+
+</CliVariant>
+<CliVariant cli="cf">
+
+Set `previewUrls: true` in `cloudflare.config.ts`, then run `cf deploy`:
+
+```ts title="cloudflare.config.ts"
+import { defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "my-worker",
+		entrypoint,
+		compatibilityDate: "<COMPATIBILITY_DATE>",
+		previewUrls: true,
+	},
+});
+```
+
+If `previewUrls` is omitted, `cf deploy` does not change an existing Preview URL setting. Set `previewUrls` explicitly to change the Preview URL setting.
+
+</CliVariant>
+</CliVariants>
 
 </TabItem>
 <TabItem label="Dashboard">

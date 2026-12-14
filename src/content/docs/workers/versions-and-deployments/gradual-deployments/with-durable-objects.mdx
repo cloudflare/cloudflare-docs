@@ -6,7 +6,7 @@ sidebar:
   order: 2
 ---
 
-import { PackageManagers } from "~/components";
+import { CliVariant, CliVariants, PackageManagers } from "~/components";
 
 To provide [global uniqueness](/durable-objects/platform/known-issues/#global-uniqueness), only one version of each [Durable Object](/durable-objects/) can run at a time. This means that gradual deployments work slightly differently for Durable Objects.
 
@@ -47,9 +47,24 @@ To deploy your request-serving Worker and Durable Object class families independ
 
 Versions of Worker bundles that change Durable Object class lifecycle cannot be uploaded. This applies to both the declarative [`exports`](/durable-objects/reference/durable-objects-migrations/) field and the legacy [`migrations`](/durable-objects/reference/durable-object-class-migrations-legacy/) array. This is because Durable Object lifecycle changes are atomic operations. Once a lifecycle change is deployed, rollbacks cannot take place to any version prior to the one that included the change.
 
+<CliVariants>
+<CliVariant cli="wrangler">
+
 Wrangler versions before `4.131.0` may return error code `10211` when `wrangler versions upload` encounters a pending Durable Object migration. Apply the migration with `wrangler deploy`:
 
 <PackageManagers type="exec" pkg="wrangler" args="deploy" />
+
+</CliVariant>
+<CliVariant cli="cf">
+
+Apply pending Durable Object lifecycle changes with `cf deploy`:
+
+```sh
+cf deploy
+```
+
+</CliVariant>
+</CliVariants>
 
 To limit the blast radius of these deployments, Durable Object lifecycle changes should be deployed independently of other code changes.
 

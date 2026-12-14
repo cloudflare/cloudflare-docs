@@ -9,9 +9,9 @@ sidebar:
   order: 5
 ---
 
-import { DashButton } from "~/components";
+import { CliVariant, CliVariants, DashButton } from "~/components";
 
-You can roll back to a previously deployed [version](/workers/versions-and-deployments/#versions) of your Worker using [Wrangler](/workers/wrangler/commands/general/#rollback) or the Cloudflare dashboard. A rollback creates a new [deployment](/workers/versions-and-deployments/#deployments) set to 100% of traffic for the selected version. It applies to your Worker's routes and domains.
+You can roll back to a previously deployed [version](/workers/versions-and-deployments/#versions) of your Worker using the [Cloudflare CLI (`cf`)](/cf/), [Wrangler](/workers/wrangler/commands/general/#rollback), or the Cloudflare dashboard. A rollback creates a new [deployment](/workers/versions-and-deployments/#deployments) set to 100% of traffic for the selected version. It applies to your Worker's routes and domains.
 
 The change takes time to reach every location on Cloudflare's network. Pages loaded before rollback can still request the newer version's assets. When planning rollbacks, check whether the older version includes those files. Refer to [Version skew and static assets](/workers/versions-and-deployments/version-skew/#older-pages-and-rollbacks) for ways to handle these requests.
 
@@ -20,9 +20,30 @@ You can roll back from any deployment, including:
 - A single-version deployment (rolling back replaces the current version with the selected version).
 - A [split deployment](/workers/versions-and-deployments/gradual-deployments/) with two versions (rolling back replaces both versions with the selected version at 100% traffic).
 
-## Via Wrangler
+## Via the CLI {/* via-wrangler */}
+
+<CliVariants>
+<CliVariant cli="wrangler">
 
 To roll back to a specified version of your Worker via Wrangler, use the [`wrangler rollback`](/workers/wrangler/commands/general/#rollback) command.
+
+</CliVariant>
+<CliVariant cli="cf">
+
+List recent versions to find the version ID you want to restore, then create a deployment routing 100% of traffic to that version:
+
+```sh
+cf workers versions list --worker <WORKER_NAME>
+cf workers deployments create \
+	--worker <WORKER_NAME> \
+	--strategy percentage \
+	--versions '[{"version_id":"<PREVIOUS_VERSION_ID>","percentage":100}]'
+```
+
+If a secret changed between versions and deployment checks block the rollback, pass `--bypass-deployment-checks`.
+
+</CliVariant>
+</CliVariants>
 
 ## Via the Cloudflare Dashboard
 

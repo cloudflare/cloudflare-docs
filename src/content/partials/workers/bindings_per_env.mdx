@@ -4,9 +4,9 @@
 
 ## Local development
 
-**Local support**: During local development, your Worker code runs locally. Bindings use local resources by default where they support them. You can use local bindings in [`wrangler dev`](/workers/wrangler/commands/general/#dev) and the [Cloudflare Vite plugin](/workers/vite-plugin/).
+**Local support**: During local development, your Worker code runs locally. Bindings use local resources by default where they support them. You can use local bindings in [`cf dev`](/cf/projects/#start-development), [`wrangler dev`](/workers/wrangler/commands/general/#dev), and the [Cloudflare Vite plugin](/workers/vite-plugin/).
 
-**Remote binding connections**: Allows you to connect to remote resources on a [per-binding basis](/workers/local-development/#remote-bindings). This is supported in [`wrangler dev`](/workers/wrangler/commands/general/#dev) and the [Cloudflare Vite plugin](/workers/vite-plugin/).
+**Remote binding connections**: Allows you to connect to remote resources on a [per-binding basis](/workers/local-development/#remote-bindings). This is supported in [`cf dev`](/cf/projects/#start-development), [`wrangler dev`](/workers/wrangler/commands/general/#dev), and the [Cloudflare Vite plugin](/workers/vite-plugin/).
 
 | Binding                                 | Local support | Remote binding connections |
 | --------------------------------------- | :-----------: | :------------------------: |
@@ -32,17 +32,17 @@
 | **Vectorize**                           |      ❌       |             ✅             |
 | **Workflows**                           |      ✅       |          ❌ [^2]           |
 
-[^1]: Local development runs Puppeteer, Playwright, Chrome DevTools Protocol (CDP), and `.quickAction()` calls against local Chrome with [limited feature support](/browser-run/faq/#does-local-development-support-all-browser-run-features). Wrangler downloads Chrome on first use if it is not already cached. Set `remote: true` to use Cloudflare's managed Browser Run service.
+[^1]: Local development runs Puppeteer, Playwright, Chrome DevTools Protocol (CDP), and `.quickAction()` calls against local Chrome with [limited feature support](/browser-run/faq/#does-local-development-support-all-browser-run-features). Local development downloads Chrome on first use if it is not already cached. Set `dev: { remote: true }` (in `cloudflare.config.ts`) or `remote: true` (in Wrangler) to use Cloudflare's managed Browser Run service.
 
 [^2]: Refer to [Using remote resources with Durable Objects and Workflows](/workers/local-development/#using-remote-resources-with-durable-objects-and-workflows) for recommended workarounds.
 
 [^3]: Local simulation logs outgoing emails and saves message content and attachments to local files without delivering them. Refer to [Test email sending locally](/email-service/observability/local-development/sending/).
 
-[^4]: Local simulation supports [image metadata and a subset of transformations](/images/optimization/binding/#interact-with-your-images-binding-locally). Set `remote: true` for the full Images API.
+[^4]: Local simulation supports [image metadata and a subset of transformations](/images/optimization/binding/#interact-with-your-images-binding-locally). Set `dev: { remote: true }` (in `cloudflare.config.ts`) or `remote: true` (in Wrangler) for the full Images API.
 
-[^5]: Set `localConnectionString` to connect directly to a database without Hyperdrive. Set `remote: true` to use your deployed configuration. Refer to [Hyperdrive local development](/hyperdrive/configuration/local-development/).
+[^5]: Set `dev: { connectionString }` (in `cloudflare.config.ts`) or `localConnectionString` (in Wrangler) to connect directly to a database without Hyperdrive. Set `dev: { remote: true }` or `remote: true` to use your deployed configuration. Refer to [Hyperdrive local development](/hyperdrive/configuration/local-development/).
 
-[^6]: `remote: true` does not make Queue producer bindings send to deployed queues in local development. Messages stay in the [local Queues environment](/queues/configuration/local-development/).
+[^6]: Remote binding mode (`dev: { remote: true }` or `remote: true`) does not make Queue producer bindings send to deployed queues in local development. Messages stay in the [local Queues environment](/queues/configuration/local-development/).
 
 [^7]: Local simulation stores videos without transcoding them and does not support `createDirectUpload()`. Refer to [Stream binding local development](/stream/manage-video-library/bindings/#local-development) for other limitations.
 
@@ -52,7 +52,7 @@ For automated tests that need to run offline without Cloudflare credentials, ref
 
 During remote development, all of your Worker code is uploaded and executed on Cloudflare's infrastructure, and bindings always connect to remote resources. **We recommend using local development with remote binding connections instead** for faster iteration and debugging.
 
-Supported only in [`wrangler dev --remote`](/workers/wrangler/commands/general/#dev) - there is **no Vite plugin equivalent**.
+Supported only in [`wrangler dev --remote`](/workers/wrangler/commands/general/#dev) – there is **no `cf dev` or Vite plugin equivalent**.
 
 | Binding                                 | Remote development |
 | --------------------------------------- | :----------------: |

@@ -5,7 +5,26 @@
 
 import { WranglerConfig } from "~/components";
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "my-worker-dev",
+		entrypoint,
+		compatibilityDate: "$today",
+		env: {
+			API_HOST: bindings.text("example.com"),
+			API_ACCOUNT_ID: bindings.text("example_user"),
+			SERVICE_X_DATA: bindings.json({
+				URL: "service-x-api.dev.example",
+				MY_ID: 123,
+			}),
+		},
+	},
+});`}
+>
 
 ```jsonc
 {

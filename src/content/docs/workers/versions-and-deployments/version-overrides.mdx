@@ -20,7 +20,7 @@ curl -s https://example.com -H 'Cloudflare-Workers-Version-Overrides: my-worker-
 
 :::caution[Version must be in current deployment]
 
-A version override will only be applied if the specified version is in the current deployment. The versions in the current deployment can be found using the [`wrangler deployments list`](/workers/wrangler/commands/general/#deployments-list) command or on the [**Workers & Pages** page of the Cloudflare dashboard > select your Worker > **Deployments** > **Active Deployment**](https://dash.cloudflare.com/?to=/:account/workers/services/view/:worker/production/deployments).
+A version override will only be applied if the specified version is in the current deployment. The versions in the current deployment can be found using `cf workers deployments list --worker <WORKER_NAME>`, [`wrangler deployments list`](/workers/wrangler/commands/general/#deployments-list), or on the [**Workers & Pages** page of the Cloudflare dashboard > select your Worker > **Deployments** > **Active Deployment**](https://dash.cloudflare.com/?to=/:account/workers/services/view/:worker/production/deployments).
 
 {/* To be removed/changed once this limit is increased for skew protection */}
 Workers currently only supports serving **two** different versions in one deployment. Follow the instructions for [gradual deployments](/workers/versions-and-deployments/gradual-deployments/#use-gradual-deployments) to ensure the requested version is in the current deployment. You can set the new version to 0% traffic to avoid normal traffic being routed to it.
@@ -82,7 +82,27 @@ This approach requires a proxied hostname on your Cloudflare zone. The Transform
 
    Configure the [version metadata binding](/workers/runtime-apis/bindings/version-metadata/) and [assets binding](/workers/static-assets/binding/). This example runs the Worker for `/` to generate HTML:
 
-   <WranglerConfig>
+   <WranglerConfig
+   	cfConfig={[
+   		'import { bindings, defineConfig } from "cf/config";',
+   		'import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };',
+   		"",
+   		"export default defineConfig({",
+   		"\tworker: {",
+   		'\t\tname: "my-worker",',
+   		"\t\tentrypoint,",
+   		'\t\tcompatibilityDate: "$today",',
+   		"\t\tassets: {",
+   		'\t\t\trunWorkerFirst: ["/"],',
+   		"\t\t},",
+   		"\t\tenv: {",
+   		"\t\t\tCF_VERSION_METADATA: bindings.versionMetadata(),",
+   		"\t\t\tASSETS: bindings.assets(),",
+   		"\t\t},",
+   		"\t},",
+   		"});",
+   	].join("\n")}
+   >
 
    ```jsonc
    {
@@ -191,7 +211,7 @@ In this example, your deployment is initially configured to route all traffic to
 | :----------------------------------: | :--------: |
 | db7cd8d3-4425-4fe7-8c81-01bf963b6067 |    100%    |
 
-Create a new deployment using [`wrangler versions deploy`](/workers/wrangler/commands/general/#versions-deploy) and specify 0% for the new version whilst keeping the previous version at 100%.
+Create a new deployment using `cf workers deployments create` or [`wrangler versions deploy`](/workers/wrangler/commands/general/#versions-deploy) and specify 0% for the new version whilst keeping the previous version at 100%.
 
 |              Version ID              | Percentage |
 | :----------------------------------: | :--------: |
@@ -228,7 +248,7 @@ Alternatively, you can set an override header explicitly:
 <TypeScriptExample>
 
 ```ts
-// Replace the version ID with the target version from `wrangler versions list`.
+// Replace the version ID with the target version from `cf workers versions list` or `wrangler versions list`.
 export default {
 	async fetch(request: Request, env: Env): Promise<Response> {
 		const response = await env.MY_SERVICE.fetch("https://example.com/", {

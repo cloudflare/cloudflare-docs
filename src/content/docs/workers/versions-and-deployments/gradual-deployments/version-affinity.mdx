@@ -121,7 +121,24 @@ Add the redirect logic to both versions in the deployment.
 
 Configure these page routes to run your Worker first. Otherwise, matching static assets bypass its code. For example:
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "my-worker",
+		entrypoint,
+		compatibilityDate: "$today",
+		assets: {
+			runWorkerFirst: ["/"],
+		},
+		env: {
+			ASSETS: bindings.assets(),
+		},
+	},
+});`}
+>
 
 ```jsonc
 {

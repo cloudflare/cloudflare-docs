@@ -11,11 +11,22 @@ import { PackageManagers, TypeScriptExample } from "~/components";
 
 You can expose your local dev server over a [Cloudflare Tunnel](/tunnel/) when you need to share a preview, test a webhook, or access your app from another device.
 
-This page covers tunnel support in [Wrangler](/workers/wrangler/commands/general/#dev) and the [Cloudflare Vite plugin](/workers/vite-plugin/).
+This page covers tunnel support in [Wrangler](/workers/wrangler/commands/general/#dev) and the [Cloudflare Vite plugin](/workers/vite-plugin/). Because [`cf dev`](/cf/projects/#how-cf-runs-your-project) delegates to your project's dev server (the Cloudflare Vite plugin or Wrangler), the same shortcuts and configuration options work when starting your server with `cf dev`.
 
 ## Start a tunnel
 
-You can start a tunnel with Wrangler or the Cloudflare Vite plugin for the current session. This gives you either a random `*.trycloudflare.com` hostname via a [Quick Tunnel](/tunnel/get-started/quick-tunnels/), or a stable hostname via a [named tunnel](/tunnel/get-started/#create-a-tunnel).
+You can start a tunnel with Wrangler or the Cloudflare Vite plugin (directly or through `cf dev`) for the current session. This gives you either a random `*.trycloudflare.com` hostname via a [Quick Tunnel](/tunnel/get-started/quick-tunnels/), or a stable hostname via a [named tunnel](/tunnel/get-started/#create-a-tunnel).
+
+**Cloudflare CLI (`cf`)**
+
+Run `cf dev`, then use the shortcut for your project's dev server (`t + Enter` for the Cloudflare Vite plugin, or `[t]` for Wrangler) to start or close the tunnel. To forward Wrangler tunnel flags through `cf dev` in a Wrangler-backed project, place them after `--`:
+
+```sh
+cf dev -- --tunnel
+cf dev -- --tunnel-name=my-tunnel
+```
+
+In a Vite-backed project, configure `tunnel` in `vite.config.ts` as shown under **Cloudflare Vite plugin** below.
 
 **Wrangler**
 

@@ -9,7 +9,12 @@ products:
   - workers
 ---
 
-import { Render, PackageManagers, WranglerConfig, Steps } from "~/components";
+import {
+	PackageManagers,
+	Render,
+	Steps,
+	WranglerConfig,
+} from "~/components";
 
 You can build, run, and test your Worker code on your own local machine before deploying it to Cloudflare's network. This is made possible through [Miniflare](/workers/testing/miniflare/), a simulator that executes your Worker code in a local [`workerd`](https://github.com/cloudflare/workerd) process. `workerd` also powers the hosted Workers platform.
 
@@ -32,24 +37,43 @@ When developing Workers, it's important to understand two distinct concepts:
 
 You can start a local development server using:
 
-1. The Cloudflare Workers CLI [**Wrangler**](/workers/wrangler/), using the built-in [`wrangler dev`](/workers/wrangler/commands/general/#dev) command.
+1. The [Cloudflare CLI (`cf`)](/cf/projects/#start-development), which runs your framework's dev server or the installed Cloudflare build tool (the Cloudflare Vite plugin or Wrangler):
+
+```sh
+cf dev
+```
+
+2. The Cloudflare Workers CLI [**Wrangler**](/workers/wrangler/), using the built-in [`wrangler dev`](/workers/wrangler/commands/general/#dev) command:
 
 <PackageManagers type="exec" pkg="wrangler" args="dev" />
 
-2. [**Vite**](https://vite.dev/), using the [**Cloudflare Vite plugin**](/workers/vite-plugin/).
+3. [**Vite**](https://vite.dev/), using the [**Cloudflare Vite plugin**](/workers/vite-plugin/):
 
 <PackageManagers type="exec" pkg="vite" args="dev" />
 
-Both Wrangler and the Cloudflare Vite plugin use [Miniflare](/workers/testing/miniflare/) under the hood, and are developed and maintained by the Cloudflare team. For guidance on choosing when to use Wrangler versus Vite, see our guide [Choosing between Wrangler & Vite](/workers/local-development/wrangler-vs-vite/).
+All three use [Miniflare](/workers/testing/miniflare/) under the hood and are developed and maintained by the Cloudflare team. For guidance on choosing when to use Wrangler versus Vite, refer to [Choosing between Wrangler & Vite](/workers/local-development/wrangler-vs-vite/).
 
+- [Get started with the Cloudflare CLI (`cf`)](/cf/get-started/first-worker/)
 - [Get started with Wrangler](/workers/wrangler/install-and-update/)
 - [Get started with the Cloudflare Vite plugin](/workers/vite-plugin/get-started/)
 
 ### Inbound TCP and gRPC
 
-To receive raw TCP connections locally, export a [`connect()` handler](/workers/runtime-apis/handlers/connect/) and configure a TCP listener in `wrangler.jsonc`:
+To receive raw TCP connections locally, export a [`connect()` handler](/workers/runtime-apis/handlers/connect/) and configure a TCP listener in your Worker configuration:
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { defineConfig, triggers } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "my-worker",
+		entrypoint,
+		compatibilityDate: "$today",
+		triggers: [triggers.connect({ protocol: "tcp", port: 8788 })],
+	},
+});`}
+>
 ```jsonc
 {
 	"connect": [{ "protocol": "tcp", "port": 8788 }],
@@ -63,10 +87,10 @@ Refer to [Bidirectional gRPC with Workers and Containers](/containers/examples/b
 
 ### Defaults
 
-By default, running `wrangler dev` / `vite dev` (when using the [Vite plugin](/workers/vite-plugin/get-started/)) means that:
+By default, running `cf dev`, `wrangler dev`, or `vite dev` (with the [Vite plugin](/workers/vite-plugin/get-started/)) means that:
 
 - Your Worker code runs on your local machine.
-- Bindings in your [Wrangler configuration](/workers/wrangler/configuration/) use local resources where supported.
+- Bindings in [`cloudflare.config.ts`](/cf/projects/cloudflare-config/) or your [Wrangler configuration](/workers/wrangler/configuration/) use local resources where supported.
 - The local `workerd` runtime runs with `TZ=UTC` so that `Date` and `Intl` APIs inside your Worker observe UTC, matching the production Cloudflare runtime regardless of your machine's timezone.
 
 ### Bindings during local development
@@ -77,15 +101,32 @@ During local development, your Worker code interacts with these bindings using t
 
 - By default, bindings connect to **local resource simulations** where supported. Bindings with no local simulation — such as [Workers AI](/workers-ai/configuration/bindings/), [Vectorize](/vectorize/), [Media Transformations](/stream/transform-videos/bindings/), and [mTLS](/workers/wrangler/configuration/#mtls-certificates) — require a remote binding connection. Refer to [Supported bindings per development mode](/workers/local-development/bindings-per-env/) for the full breakdown.
 - You can override this default behavior and **connect to the remote resource** on a per-binding basis with [remote bindings](/workers/local-development/#remote-bindings). This lets you connect to real, production resources while still running your Worker code locally.
-- Run `wrangler dev --local` to disable all [remote binding connections](#remote-bindings). Bindings without local support do not work in this mode. The flag does not block outbound network requests from your Worker. Use it when you are offline or not logged in and your configuration would otherwise connect to a remote binding, such as Workers AI, Media Transformations, or a binding that supports `remote: true` and has it enabled. Without the flag, Wrangler can exit before starting the local server with `Failed to start the remote proxy session`.
+- In Wrangler, run `wrangler dev --local` to disable all [remote binding connections](#remote-bindings). Bindings without local support do not work in this mode. The flag does not block outbound network requests from your Worker. Use it when you are offline or not logged in and your configuration would otherwise connect to a remote binding, such as Workers AI, Media Transformations, or a binding that supports `remote: true` and has it enabled. Without the flag, Wrangler can exit before starting the local server with `Failed to start the remote proxy session`.
 
 ## Remote bindings
 
-**Remote bindings** are bindings that are configured to connect to the deployed, remote resource during local development _instead_ of the locally simulated resource. Remote bindings are supported by [**Wrangler**](/workers/wrangler/), the [**Cloudflare Vite plugin**](/workers/vite-plugin/), and the `@cloudflare/vitest-plugin` package. You can configure remote bindings by setting `remote: true` in the binding definition.
+**Remote bindings** are bindings that are configured to connect to the deployed, remote resource during local development _instead_ of the locally simulated resource. Remote bindings are supported by the [**Cloudflare CLI (`cf`)**](/cf/projects/), [**Wrangler**](/workers/wrangler/), the [**Cloudflare Vite plugin**](/workers/vite-plugin/), and the `@cloudflare/vitest-plugin` package. Configure remote bindings with `dev: { remote: true }` in `cloudflare.config.ts` or `remote: true` in Wrangler configuration.
 
 ### Example configuration
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "my-worker",
+		entrypoint,
+		compatibilityDate: "$today",
+		env: {
+			screenshots_bucket: bindings.r2({
+				name: "screenshots-bucket",
+				dev: { remote: true },
+			}),
+		},
+	},
+});`}
+>
 
 ```jsonc title="wrangler.jsonc"
 {
@@ -104,15 +145,35 @@ During local development, your Worker code interacts with these bindings using t
 
 </WranglerConfig>
 
-With remote bindings, your Worker still **runs locally**. For a binding that supports remote connections, `remote: true` routes calls such as `env.MY_KV.put()` to the deployed resource. When you omit `remote`, each binding uses its default behavior. For example, KV uses its local simulation, while Workers AI uses the remote service.
+With remote bindings, your Worker still **runs locally**. For a binding that supports remote connections, enabling remote mode routes calls such as `env.MY_KV.put()` to the deployed resource. When you omit it, each binding uses its default behavior. For example, KV uses its local simulation, while Workers AI uses the remote service.
 
 ### Integration with environments
 
-Remote Bindings work well together with [Workers Environments](/workers/wrangler/environments). To protect production data, you can create a development or staging environment and specify different resources in your [Wrangler configuration](/workers/wrangler/configuration/) than you would use for production.
+Remote bindings work well together with [modes](/cf/projects/#modes) in `cloudflare.config.ts` or [Wrangler environments](/workers/wrangler/environments/). To protect production data, configure a staging mode or environment that points to separate non-production resources.
 
-**For example:**
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
 
-<WranglerConfig>
+export default defineConfig(({ mode }) => {
+	const isStaging = mode === "staging";
+	return {
+		worker: {
+			name: isStaging ? "my-worker-staging" : "my-worker",
+			entrypoint,
+			compatibilityDate: "$today",
+			env: {
+				screenshots_bucket: bindings.r2({
+					name: isStaging
+						? "preview-screenshots-bucket"
+						: "screenshots-bucket",
+					...(isStaging ? { dev: { remote: true } } : {}),
+				}),
+			},
+		},
+	};
+});`}
+>
 
 ```jsonc title="wrangler.jsonc"
 {
@@ -143,7 +204,7 @@ Remote Bindings work well together with [Workers Environments](/workers/wrangler
 
 </WranglerConfig>
 
-Running `wrangler dev -e staging` (or `CLOUDFLARE_ENV=staging vite dev`) with the above configuration means that:
+Running `cf dev --mode staging`, `wrangler dev -e staging`, or `CLOUDFLARE_ENV=staging vite dev` with this configuration means that:
 
 - Your Worker code runs locally
 - All calls made to `env.screenshots_bucket` will use the `preview-screenshots-bucket` resource, rather than the production `screenshots-bucket`.
@@ -154,13 +215,27 @@ We recommend configuring specific bindings to connect to their remote counterpar
 
 If you need to run automated tests completely offline without Cloudflare credentials or remote usage charges, refer to [Offline and local binding support](/workers/testing/vitest-integration/#offline-and-local-binding-support).
 
-The following bindings are recommended to have `remote: true` in your Wrangler configuration:
+The following bindings are recommended to have `dev: { remote: true }` (in `cloudflare.config.ts`) or `remote: true` (in Wrangler configuration):
 
 #### [Browser Run](/workers/wrangler/configuration/#browser-run):
 
 Use a remote binding to access Cloudflare's managed Browser Run service. By default, local development runs Puppeteer, Playwright, Chrome DevTools Protocol (CDP), and `.quickAction()` calls against local Chrome with [limited feature support](/browser-run/faq/#does-local-development-support-all-browser-run-features).
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "my-worker",
+		entrypoint,
+		compatibilityDate: "$today",
+		env: {
+			MY_BROWSER: bindings.browser({ dev: { remote: true } }),
+		},
+	},
+});`}
+>
 ```jsonc title="wrangler.jsonc"
 {
 	"browser": {
@@ -175,7 +250,21 @@ Use a remote binding to access Cloudflare's managed Browser Run service. By defa
 
 To utilize actual AI models deployed on Cloudflare's network for inference. There is no current local simulation for Workers AI.
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "my-worker",
+		entrypoint,
+		compatibilityDate: "$today",
+		env: {
+			AI: bindings.ai({ dev: { remote: true } }),
+		},
+	},
+});`}
+>
 ```jsonc title="wrangler.jsonc"
 {
 	"ai": {
@@ -190,7 +279,24 @@ To utilize actual AI models deployed on Cloudflare's network for inference. Ther
 
 To connect to your production Vectorize indexes for accurate vector search and similarity operations. There is no current local simulation for Vectorize.
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "my-worker",
+		entrypoint,
+		compatibilityDate: "$today",
+		env: {
+			MY_VECTORIZE_INDEX: bindings.vectorize({
+				name: "my-prod-index",
+				dev: { remote: true },
+			}),
+		},
+	},
+});`}
+>
 ```jsonc title="wrangler.jsonc"
 {
 	"vectorize": [
@@ -208,7 +314,21 @@ To connect to your production Vectorize indexes for accurate vector search and s
 
 Use the remote binding to transform videos while your Worker runs locally. Media Transformations has no local simulation.
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "my-worker",
+		entrypoint,
+		compatibilityDate: "$today",
+		env: {
+			MEDIA: bindings.media({ dev: { remote: true } }),
+		},
+	},
+});`}
+>
 ```jsonc title="wrangler.jsonc"
 {
 	"media": {
@@ -223,7 +343,24 @@ Use the remote binding to transform videos while your Worker runs locally. Media
 
 To verify that the certificate exchange and validation process work as expected. There is no current local simulation for mTLS bindings.
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "my-worker",
+		entrypoint,
+		compatibilityDate: "$today",
+		env: {
+			MY_CLIENT_CERT_FETCHER: bindings.mtlsCertificate({
+				id: "<YOUR_UPLOADED_CERT_ID>",
+				dev: { remote: true },
+			}),
+		},
+	},
+});`}
+>
 ```jsonc title="wrangler.jsonc"
 {
 	"mtls_certificates": [
@@ -242,7 +379,21 @@ To verify that the certificate exchange and validation process work as expected.
 
 To connect to a high-fidelity version of the Images API, and verify that all transformations work as expected. Local simulation for Cloudflare Images is [limited with only a subset of features](/images/optimization/binding/#interact-with-your-images-binding-locally).
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "my-worker",
+		entrypoint,
+		compatibilityDate: "$today",
+		env: {
+			IMAGES: bindings.images({ dev: { remote: true } }),
+		},
+	},
+});`}
+>
 ```jsonc title="wrangler.jsonc"
 {
 	"images": {
@@ -255,20 +406,37 @@ To connect to a high-fidelity version of the Images API, and verify that all tra
 </WranglerConfig>
 
 :::note
-Workers AI and Media Transformations use remote resources by default. If you omit `remote`, Wrangler warns that the binding uses a remote resource. Set `remote: true` to suppress the warning.
+Workers AI and Media Transformations use remote resources by default. If you omit `remote`, local development warns that the binding uses a remote resource. Set `dev: { remote: true }` (in `cloudflare.config.ts`) or `remote: true` (in Wrangler) to suppress the warning.
 
-Vectorize and mTLS require `remote: true` to connect. If you omit `remote`, Wrangler warns and does not connect either binding. Wrangler rejects `remote: false` for all four binding types because none have a local simulation.
+Vectorize and mTLS require remote mode to connect. If you omit it, local development warns and does not connect either binding. Setting `remote: false` is rejected for all four binding types because none have a local simulation.
 :::
 
 #### [Hyperdrive](/hyperdrive/configuration/local-development/):
 
-Set `remote: true` to use your deployed Hyperdrive configuration while your Worker runs locally. To connect directly to a database instead, configure `localConnectionString` without `remote: true`.
+Set `dev: { remote: true }` (in `cloudflare.config.ts`) or `remote: true` (in Wrangler) to use your deployed Hyperdrive configuration while your Worker runs locally. To connect directly to a database instead, configure `dev: { connectionString }` (in `cloudflare.config.ts`) or `localConnectionString` (in Wrangler) without `remote: true`.
 
 #### [Dispatch Namespaces](/cloudflare-for-platforms/workers-for-platforms/reference/local-development/):
 
-Workers for Platforms users can configure `remote: true` in dispatch namespace binding definitions:
+Workers for Platforms users can configure remote bindings in dispatch namespace binding definitions:
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "my-worker",
+		entrypoint,
+		compatibilityDate: "$today",
+		env: {
+			DISPATCH_NAMESPACE: bindings.dispatchNamespace({
+				namespace: "testing",
+				dev: { remote: true },
+			}),
+		},
+	},
+});`}
+>
 ```jsonc title="wrangler.jsonc"
 {
 	"dispatch_namespaces": [
@@ -378,7 +546,7 @@ For tooling authors integrating remote bindings with [Miniflare](/workers/testin
 
 ## `wrangler dev --remote` (Legacy)
 
-Separate from Miniflare-powered local development, Wrangler also offers a fully remote development mode via [`wrangler dev --remote`](/workers/wrangler/commands/general/#dev). Remote development is [**not** supported in the Vite plugin](/workers/local-development/wrangler-vs-vite/).
+Separate from Miniflare-powered local development, Wrangler also offers a fully remote development mode via [`wrangler dev --remote`](/workers/wrangler/commands/general/#dev). Remote development is [**not** supported in `cf dev` or the Vite plugin](/workers/local-development/wrangler-vs-vite/).
 
 <PackageManagers type="exec" pkg="wrangler" args="dev --remote" />
 

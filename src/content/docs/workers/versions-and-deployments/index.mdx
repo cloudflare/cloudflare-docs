@@ -9,7 +9,7 @@ sidebar:
   order: 11
 ---
 
-import { DashButton } from "~/components";
+import { CliVariant, CliVariants, DashButton } from "~/components";
 
 Every time you change your Worker's code or configuration, Workers creates a **version**. A **deployment** determines which version(s) are actively serving traffic.
 
@@ -52,7 +52,7 @@ Traffic percentages control routing by default. A [version override](/workers/ve
 
 ## Default behavior
 
-When you run [`wrangler deploy`](/workers/wrangler/commands/workers/#deploy), Workers creates a version and sets its deployment to 100% of traffic.
+When you run [`cf deploy`](/cf/projects/#deploy) or [`wrangler deploy`](/workers/wrangler/commands/workers/#deploy), Workers creates a version and sets its deployment to 100% of traffic.
 
 Deployment changes take time to reach every location on Cloudflare's network. During this time, locations can use different versions. A browser makes separate requests for HTML and its assets. Those requests can use different versions, even when you deploy to 100% of traffic. Refer to [Version skew and static assets](/workers/versions-and-deployments/version-skew/) for examples and strategies.
 
@@ -60,9 +60,25 @@ You can decouple them so that uploading a version and deploying it are independe
 
 ## View versions and deployments
 
-### Via Wrangler
+### Via the CLI {/* via-wrangler */}
+
+<CliVariants>
+<CliVariant cli="wrangler">
 
 Wrangler allows you to view the 100 most recent versions and deployments. Refer to the [`versions list`](/workers/wrangler/commands/workers/#versions-list) and [`deployments list`](/workers/wrangler/commands/workers/#deployments-list) documentation for the commands.
+
+</CliVariant>
+<CliVariant cli="cf">
+
+Use `cf workers versions list` and `cf workers deployments list` to view your Worker's recent versions and deployments:
+
+```sh
+cf workers versions list --worker <WORKER_NAME>
+cf workers deployments list --worker <WORKER_NAME>
+```
+
+</CliVariant>
+</CliVariants>
 
 ### Via the Cloudflare dashboard
 

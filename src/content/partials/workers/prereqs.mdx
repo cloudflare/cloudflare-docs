@@ -3,7 +3,7 @@
 
 ---
 
-import { Render, Details } from "~/components";
+import { CliVariant, CliVariants, Details, Render } from "~/components";
 
 1. Sign up for a [Cloudflare account](https://dash.cloudflare.com/sign-up/workers-and-pages).
 2. Install [`Node.js`](https://docs.npmjs.com/downloading-and-installing-node-js-and-npm).
@@ -11,5 +11,16 @@ import { Render, Details } from "~/components";
 <Details header="Node.js version manager">
 <Render file="nodejs-version-manager" product="workers" />
 
+<CliVariants>
+<CliVariant cli="wrangler">
+
 For supported Node.js versions, refer to the [Wrangler system requirements](/workers/wrangler/install-and-update/#install-wrangler).
+
+</CliVariant>
+<CliVariant cli="cf">
+
+For supported Node.js versions, refer to the [Cloudflare CLI (`cf`) requirements](/cf/get-started/#requirements).
+
+</CliVariant>
+</CliVariants>
 </Details>

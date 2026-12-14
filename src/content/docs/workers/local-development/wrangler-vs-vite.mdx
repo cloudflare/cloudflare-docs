@@ -12,7 +12,9 @@ reviewed: 2026-07-26
 
 Wrangler and the Cloudflare Vite plugin both provide local development environments for Workers. Both support backend Workers, local and remote bindings, and multi-Worker applications.
 
-Choose based on the build tools your project uses. You can also use the Vite plugin for development and builds while using Wrangler for deployment and other Workers commands.
+If you use the [Cloudflare CLI (`cf`)](/cf/projects/), `cf dev` runs your framework's dev server or your project's installed Cloudflare build tool (the Cloudflare Vite plugin by default for new projects created with `cf init`, or Wrangler).
+
+Choose based on the build tools your project uses. You can also use the Vite plugin for development and builds while using `cf` or Wrangler for deployment and other Cloudflare commands.
 
 ## Compare Wrangler and Vite
 
@@ -25,14 +27,14 @@ Choose based on the build tools your project uses. You can also use the Vite plu
 | Multi-Worker development                       | Supported                                          | Supported                                                      |
 | Frontend and server-side rendering frameworks  | Use the framework build output                     | Integrates with Vite-powered frameworks                        |
 | Build pipeline                                 | Uses Wrangler's bundler or a custom build          | Uses Vite transformations, Hot Module Replacement, and plugins |
-| Deployment and resource management             | Supported                     | Use Wrangler after `vite build`                                |
+| Deployment and resource management             | Supported                     | Use `cf deploy` (v2) or Wrangler (v1) after building           |
 | [Rust Workers](/workers/languages/rust/)       | Supported | Not supported                         |
 | [Python Workers](/workers/languages/python/)   | Use [`pywrangler`](/workers/languages/python/) instead of `wrangler`             | Not supported                               |
 
-Use the [Cloudflare Vite plugin](/workers/vite-plugin/) when your project already uses Vite or would benefit from its build pipeline. Vite is valid for standalone backend Workers, not only frontend applications.
+Use the [Cloudflare Vite plugin](/workers/vite-plugin/) when your project already uses Vite, uses [`cloudflare.config.ts`](/cf/projects/cloudflare-config/), or would benefit from Vite's build pipeline. Vite is valid for standalone backend Workers, not only frontend applications.
 
-Use [`wrangler dev`](/workers/wrangler/commands/general/#dev) when your project does not use Vite or you want a direct command-line workflow. Wrangler also provides deployment and resource management commands.
+Use [`wrangler dev`](/workers/wrangler/commands/general/#dev) when your project uses a Wrangler configuration file without Vite, or when you need Wrangler-only capabilities such as `--remote` development.
 
 For local development that requires deployed resources, both tools support [remote bindings](/workers/local-development/#remote-bindings). Your Worker runs locally while selected bindings connect to deployed Cloudflare resources.
 
-For configuration differences when moving an existing project, refer to [Migrating from wrangler dev](/workers/vite-plugin/reference/migrating-from-wrangler-dev/).
+For configuration differences when moving an existing project, refer to [Migrating from wrangler dev](/workers/vite-plugin/reference/migrating-from-wrangler-dev/) or [Migrate from Wrangler to `cf`](/cf/wrangler/migrate/).
