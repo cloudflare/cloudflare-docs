@@ -36,7 +36,7 @@ jobs:
       - name: Check out repo
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
         with:
-          fetch-depth: ${{ matrix.env == 'production' && 0 || 1 }}
+          fetch-depth: ${{ matrix.env == 'preview' && 1 || 0 }}
 
       - name: Set up pnpm
         uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v5
@@ -78,6 +78,7 @@ jobs:
           key: astro-cache-v3-${{ runner.os }}-${{ matrix.env }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}-${{ github.run_id }}
 
       - name: Prune superseded Astro caches
+        if: github.ref == 'refs/heads/production'
         continue-on-error: true
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -85,8 +86,12 @@ jobs:
           PREFIX: astro-cache-v3-${{ runner.os }}-${{ matrix.env }}-
           CURRENT_KEY: astro-cache-v3-${{ runner.os }}-${{ matrix.env }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}-${{ github.run_id }}
         run: |
-          ids=$(gh api "repos/$REPO/actions/caches?ref=refs/heads/production&key=$PREFIX&per_page=100" \
-            | jq -r --arg current "$CURRENT_KEY" '.actions_caches[] | select(.key != $current) | .id')
+          caches=$(gh api "repos/$REPO/actions/caches?ref=refs/heads/production&key=$PREFIX&per_page=100")
+          if ! jq -e --arg current "$CURRENT_KEY" 'any(.actions_caches[]; .key == $current)' <<<"$caches" >/dev/null; then
+            echo "Replacement cache $CURRENT_KEY not found; skipping prune."
+            exit 0
+          fi
+          ids=$(jq -r --arg current "$CURRENT_KEY" '.actions_caches[] | select(.key != $current) | .id' <<<"$caches")
           for id in $ids; do
             gh api -X DELETE "repos/$REPO/actions/caches/$id" || true
           done

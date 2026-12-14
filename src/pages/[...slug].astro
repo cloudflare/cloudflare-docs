@@ -19,7 +19,6 @@ import { DEFAULT_OG_IMAGE } from "~/util/page-head";
 import { getEffectiveSchemaId } from "~/util/openapi-schema";
 import { getDirectoryEntryBySection } from "~/util/directory";
 import {
-	buildChangelogHashLookup,
 	DOCS_AUXILIARY_DATA_COLLECTIONS,
 	hashCollections,
 } from "~/util/incremental-cache";
@@ -31,10 +30,18 @@ import {
 import type { GetStaticPaths } from "astro";
 
 const NOINDEX_PRODUCTS = ["email-security"];
+// Components that read `getChangelogs()`, which also filters future-dated
+// entries against wall-clock time (`src/util/changelog.ts`). Docs pages using
+// these opt out of incremental reuse so newly-live entries cannot go stale.
+const CHANGELOG_COMPONENTS = [
+	"ProductChangelog",
+	"ChangelogSection",
+	"AvailableChangelogFeeds",
+];
 
 export const prerender = true;
 export const getStaticPaths = (async (...args: Parameters<GetStaticPaths>) => {
-	const [paths, schemaId, dataHash, changelogHashes] = await Promise.all([
+	const [paths, schemaId, dataHash] = await Promise.all([
 		getDocsStaticPaths(...args),
 		// APIRequest output on docs pages is derived from the pinned OpenAPI schema
 		// rather than the page's MDX, so the schema id must ride along in the
@@ -43,9 +50,6 @@ export const getStaticPaths = (async (...args: Parameters<GetStaticPaths>) => {
 		// Auxiliary YAML/JSON/data collections read by docs layouts and components
 		// (sidebar, glossary, notifications, warp-releases, compatibility-flags, etc.).
 		hashCollections(DOCS_AUXILIARY_DATA_COLLECTIONS),
-		// Changelog entries are only embedded on docs pages using <ProductChangelog>,
-		// so scope this digest per product/area to avoid invalidating unrelated pages.
-		buildChangelogHashLookup(),
 	]);
 	// Docs pages whose URLs are owned by a custom route (not the catch-all).
 	// These remain in the docs collection for sidebar metadata but should not
@@ -62,10 +66,13 @@ export const getStaticPaths = (async (...args: Parameters<GetStaticPaths>) => {
 				if (p.cacheKey === undefined) return p;
 				const entry = p.props?.entry as { body?: string } | undefined;
 				const body = typeof entry?.body === "string" ? entry.body : "";
-				const suffix = body.includes("ProductChangelog")
-					? `:openapi-${schemaId}:data-${dataHash}:cl-${changelogHashes.forBody(body)}`
-					: `:openapi-${schemaId}:data-${dataHash}`;
-				return { ...p, cacheKey: `${p.cacheKey}${suffix}` };
+				if (CHANGELOG_COMPONENTS.some((name) => body.includes(name))) {
+					return { ...p, cacheKey: undefined };
+				}
+				return {
+					...p,
+					cacheKey: `${p.cacheKey}:openapi-${schemaId}:data-${dataHash}`,
+				};
 			})
 	);
 }) satisfies GetStaticPaths;
