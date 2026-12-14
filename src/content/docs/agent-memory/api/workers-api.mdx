@@ -8,27 +8,57 @@ sidebar:
   order: 1
 ---
 
-import { LinkCard, MetaInfo, Type, WranglerConfig } from "~/components";
+import {
+	CliVariant,
+	CliVariants,
+	LinkCard,
+	MetaInfo,
+	Type,
+	WranglerConfig,
+} from "~/components";
 
 Use the Workers API to access Agent Memory from your [Worker](/workers/). The binding connects your Worker to a [namespace](/agent-memory/concepts/namespaces-profiles/) containing profiles, which are isolated memory stores for your agent.
 
 ## Configure the binding
 
-Add an `agent_memory` entry to your Wrangler configuration. The `binding` field is the variable name you use in Worker code, and the `namespace` field is the Agent Memory namespace to bind to.
+Add a binding named `MEMORY` to your Worker configuration. Replace `<NAMESPACE_NAME>` with the name of an [existing namespace](/agent-memory/get-started/#2-create-a-namespace). Your Worker accesses the namespace through `env.MEMORY`.
 
-<WranglerConfig>
+This example connects to the remote namespace during local development. Use a test namespace to avoid changing production data.
+
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "my-worker",
+		entrypoint,
+		compatibilityDate: "$today",
+		env: {
+			MEMORY: bindings.agentMemory({
+				namespace: "<NAMESPACE_NAME>",
+				dev: { remote: true },
+			}),
+		},
+	},
+});`}
+>
 
 ```toml
 [[agent_memory]]
 binding = "MEMORY"
 namespace = "<NAMESPACE_NAME>"
+remote = true
 ```
 
 </WranglerConfig>
 
-To bind multiple namespaces, add multiple entries to the `agent_memory` array.
+To bind multiple namespaces, give each binding a different name.
 
 ## Generated types
+
+<CliVariants>
+<CliVariant cli="wrangler">
 
 Run `npx wrangler types` to generate the binding type in `worker-configuration.d.ts`:
 
@@ -37,6 +67,14 @@ interface Env {
 	MEMORY: AgentMemoryNamespace;
 }
 ```
+
+</CliVariant>
+<CliVariant cli="cf">
+
+Run `cf workers types` to generate `.cloudflare/types/index.d.ts`. TypeScript infers `env.MEMORY` as `AgentMemoryNamespace` from `cloudflare.config.ts`.
+
+</CliVariant>
+</CliVariants>
 
 ## Namespace methods
 
