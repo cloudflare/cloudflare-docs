@@ -47,21 +47,31 @@ When you add a provider key from the dashboard, AI Gateway creates and names the
 
 #### API
 
-If you use the API to configure BYOK, create the Secrets Store secret before you create the provider configuration. Name the secret with this format:
+If you use the API to configure BYOK, create the Secrets Store secret before you create the provider configuration. AI Gateway reads the secret by name and does not use the `secret_id` that Secrets Store returns. The secret must have the exact name the gateway reads.
 
-```txt
-{gateway_id}_{provider_slug}_{alias}
-```
+That name depends on the gateway's `secret_name_format`:
 
-For example, for gateway `my-gateway`, provider `anthropic`, and alias `default`, create the Secrets Store secret as:
+- `id`: names start with the gateway ID. Existing gateways use this format.
+- `internal_id`: names start with `cf-aig-` and the gateway's `internal_id`. AI Gateway assigns this UUID when it creates the gateway and never reuses it. A gateway on this format never reads another gateway's secrets, including those of a deleted gateway with the same ID.
 
-```txt
-my-gateway_anthropic_default
-```
+The following table shows the name of a provider key in each format:
 
-Then create the provider configuration with the same `provider_slug` and `alias` values.
+| `secret_name_format` | Secret name                                    | Example                                                         |
+| -------------------- | ---------------------------------------------- | --------------------------------------------------------------- |
+| `id`                 | `{gateway_id}_{provider_slug}_{alias}`         | `my-gateway_anthropic_default`                                  |
+| `internal_id`        | `cf-aig-{internal_id}-{provider_slug}-{alias}` | `cf-aig-59bbdef5-49fc-4cc1-a2bc-ea6c027dc7b9-anthropic-default` |
 
-The `secret_id` returned by Secrets Store is not used by AI Gateway for runtime lookup, so API-created secrets must follow the naming convention.
+The gateway's API response includes its `secret_name_format` and its `secret_name_prefix`, the start of every secret name it reads. The provider configuration's response includes `secret_name`, the full name of the secret the gateway reads for that key.
+
+To store a key for a gateway with the API:
+
+1. Create the gateway, or get an existing one, and copy `secret_name_prefix` from the response.
+2. In Secrets Store, create the secret. Name it `secret_name_prefix` followed by the rest of the name for the gateway's format. For example, `anthropic-default` on `internal_id`, or `anthropic_default` on `id`.
+3. Create the provider configuration with the same `provider_slug` and `alias` values.
+
+A new gateway gets the default format for your account, which is changing from `id` to `internal_id`. A gateway keeps the format it was created with. To keep the `id` format for a new gateway, set `secret_name_format` to `id` when you create it.
+
+For a [custom provider](/ai-gateway/configuration/custom-providers/), `provider_slug` also depends on the format. On `internal_id`, use the custom provider's `id` in both the secret name and the provider configuration. The custom provider does not read a key stored under its slug. On `id`, use the custom provider's slug.
 
 ### Update your applications
 
