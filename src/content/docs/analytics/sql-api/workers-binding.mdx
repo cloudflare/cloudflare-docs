@@ -6,15 +6,40 @@ sidebar:
   order: 4
 ---
 
-import { TypeScriptExample, WranglerConfig } from "~/components";
+import { CliVariant, CliVariants, TypeScriptExample, WranglerConfig } from "~/components";
 
 The Analytics SQL binding lets a Cloudflare Worker query SQL API datasets without making an HTTP request or managing an API token. Each binding is scoped to the Cloudflare account that owns the Worker.
 
 ## Configure the binding
 
+<CliVariants>
+<CliVariant cli="cf">
+
+With the [Cloudflare CLI (`cf`)](/cf/get-started/), add `bindings.analyticsSql()` to `worker.env` in `cloudflare.config.ts`.
+
+</CliVariant>
+<CliVariant cli="wrangler">
+
 Add an Analytics SQL binding to your Worker's Wrangler configuration. The `analytics` key requires Wrangler 4.145.0 or later.
 
-<WranglerConfig>
+</CliVariant>
+</CliVariants>
+
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "analytics-query",
+		compatibilityDate: "$today",
+		entrypoint,
+		env: {
+			ANALYTICS_SQL: bindings.analyticsSql(),
+		},
+	},
+});`}
+>
 
 ```jsonc
 {
@@ -26,13 +51,13 @@ Add an Analytics SQL binding to your Worker's Wrangler configuration. The `analy
 
 </WranglerConfig>
 
-The `binding` value determines how you access the binding on your Worker's `env` object.
+This example makes the binding available as `env.ANALYTICS_SQL`.
 
 ## Query from a Worker
 
 Call the binding's `query()` method with a SQL statement and optional parameters:
 
-<TypeScriptExample>
+<TypeScriptExample filename="src/index.ts">
 
 ```ts
 interface Env {
