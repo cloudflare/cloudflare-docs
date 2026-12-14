@@ -47,7 +47,7 @@ Use these metrics together to identify where in the connection a problem occurs.
 
 ## User-Agent header
 
-On Windows, macOS and Linux, every HTTP test request, including requests that follow a redirect, carries a `User-Agent` header that identifies it as DEX test traffic:
+Starting with [Cloudflare One Client version 2026.9.3927.0](/cloudflare-one/changelog/cloudflare-one-client/), DEX HTTP tests send a default `User-Agent` header. Its value depends on the operating system:
 
 | System  | `User-Agent` value                  |
 | ------- | ----------------------------------- |
@@ -55,12 +55,10 @@ On Windows, macOS and Linux, every HTTP test request, including requests that fo
 | macOS   | `cloudflare-dex/m-<CLIENT_VERSION>` |
 | Linux   | `cloudflare-dex/l-<CLIENT_VERSION>` |
 
-`<CLIENT_VERSION>` is the version of the Cloudflare One Client on the device. To find DEX test requests in your application logs, or to write a rule for them, match on the `cloudflare-dex/` prefix rather than a full value, since the version changes with every client update. For example, in a Cloudflare WAF custom rule: `starts_with(http.user_agent, "cloudflare-dex/")`.
-
-You cannot change this header or add other headers to an HTTP test. Clients earlier than MIN_VERSION do not send the `cloudflare-dex` User-Agent, so rules that match on it will not apply to those devices.
+`<CLIENT_VERSION>` is the version of the Cloudflare One Client on the device. To find DEX test requests in your application logs across client updates, match the `cloudflare-dex/` prefix instead of the full value.
 
 :::caution
-Any HTTP client can send this `User-Agent`. Do not use it as the only condition for skipping security rules. Combine it with a condition that cannot be spoofed, such as your organization's Gateway egress IPs.
+Any HTTP client can send this `User-Agent`. Do not use it alone to grant access or skip security checks.
 :::
 
 ## Export DEX application test logs
