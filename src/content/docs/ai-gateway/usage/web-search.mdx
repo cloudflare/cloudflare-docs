@@ -18,12 +18,12 @@ How you enable web search depends on the provider. Activation is either a tool e
 
 ## Supported providers
 
-| Provider  | Endpoint                       | Activation                                                                         |
-| --------- | ------------------------------ | ---------------------------------------------------------------------------------- |
-| Anthropic | `POST /ai/v1/messages`         | `tools: [{ "type": "web_search_20250305", "name": "web_search", "max_uses": N }]`  |
-| OpenAI    | `POST /ai/v1/responses`        | `tools: [{ "type": "web_search_preview" }]`                                        |
-| xAI       | `POST /ai/v1/responses`        | `tools: [{ "type": "web_search" }]`                                                |
-| Alibaba   | `POST /ai/v1/chat/completions` | top-level `"enable_search": true`                                                  |
+| Provider  | Endpoint                       | Activation                                                                        |
+| --------- | ------------------------------ | --------------------------------------------------------------------------------- |
+| Anthropic | `POST /ai/v1/messages`         | `tools: [{ "type": "web_search_20250305", "name": "web_search", "max_uses": N }]` |
+| OpenAI    | `POST /ai/v1/responses`        | `tools: [{ "type": "web_search_preview" }]`                                       |
+| xAI       | `POST /ai/v1/responses`        | `tools: [{ "type": "web_search" }]`                                               |
+| Alibaba   | `POST /ai/v1/chat/completions` | top-level `"enable_search": true`                                                 |
 
 For providers whose product is search itself — Perplexity and Parallel — refer to [Search-first providers](#search-first-providers).
 
@@ -289,20 +289,7 @@ The following models do not accept web search through AI Gateway:
 
 ## Pricing and logging
 
-AI Gateway adds the provider's web search fee to the request cost, on top of token costs. [Unified Billing](/ai-gateway/features/unified-billing/) charges the fee with the rest of the model call, at the provider's public rate and with no markup.
-
-AI Gateway applies these fees:
-
-| Models                                                   | Search tool                  | Fee                            |
-| -------------------------------------------------------- | ---------------------------- | ------------------------------ |
-| Claude on Anthropic and Vertex AI                        | Web search                   | $10 per 1,000 searches         |
-| Gemini 3 and newer on Google AI Studio and Vertex AI     | Grounding with Google Search | $14 per 1,000 search queries   |
-| Gemini 2.5 and earlier on Google AI Studio and Vertex AI | Grounding with Google Search | $35 per 1,000 grounded prompts |
-| OpenAI                                                   | `web_search`                 | $10 per 1,000 calls            |
-| OpenAI reasoning models                                  | `web_search_preview`         | $10 per 1,000 calls            |
-| OpenAI non-reasoning models                              | `web_search_preview`         | $25 per 1,000 calls            |
-
-Gemini 2.5 and earlier models bill one grounded prompt per request, however many queries they run. Google's free search allowances do not apply to Unified Billing requests.
+AI Gateway adds the provider's web search fee to the request cost, on top of token costs. [Unified Billing](/ai-gateway/features/unified-billing/) charges the fee with the rest of the model call, at the provider's public rate and with no markup. Google's free search allowances do not apply to Unified Billing requests.
 
 Requests that use [Bring Your Own Keys (BYOK)](/ai-gateway/configuration/bring-your-own-keys/) are not charged, because the provider bills you directly. Their cost in logs and analytics includes the fees.
 
