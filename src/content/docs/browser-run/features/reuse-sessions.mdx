@@ -329,7 +329,7 @@ If your WebSocket client exposes the failed upgrade response, log the session ID
 
 | HTTP status    | What it means                            | What to do                                                                                                                           |
 | -------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `401` or `403` | Authentication or authorization failed.  | Before retrying, check your bearer token, the account ID in the URL, and the token's `Browser Rendering - Edit` permission for that account. |
+| `401` or `403` | Authentication or authorization failed.  | Before retrying, check your bearer token, the account ID in the URL, and the token's `Browser Run - Edit` permission for that account. |
 | `404`          | No matching session exists in the account. | Check the session ID and account ID, then look up your active sessions.                                                               |
 | `410`          | The session cannot accept a connection.  | Try a different active session.                                                                                                     |
 | `429`          | The service limited the request rate.    | Wait for `Retry-After` if present. Otherwise, retry the same session with bounded exponential backoff.                               |
