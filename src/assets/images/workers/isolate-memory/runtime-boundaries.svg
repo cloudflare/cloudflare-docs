@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 316" width="760" height="316" font-family="system-ui,sans-serif" font-size="17" fill="#202024" role="img" aria-labelledby="title desc">
+  <title id="title">Where the memory limit applies</title>
+  <desc id="desc">A machine can run several processes. One process is shown with two isolates. A thread executes JavaScript in one isolate and later in another. Each isolate has its own 128 MB memory limit.</desc>
+  <rect width="760" height="316" fill="white"/>
+  <rect x="4" y="4" width="752" height="308" rx="10" stroke="#a5a5af" fill="#f6f6f8"/>
+  <text x="23" y="33" font-size="19" font-weight="650">Machine</text>
+  <text x="735" y="33" text-anchor="end" fill="#56565f">One runtime process shown</text>
+  <rect x="23" y="49" width="714" height="244" rx="8" stroke="#b9b9c2" fill="white"/>
+  <text x="43" y="78" font-weight="650">Runtime process</text>
+  <g fill="none" stroke="#70707c" stroke-width="1.6" stroke-dasharray="6 4">
+    <rect x="43" y="95" width="325" height="94" rx="8"/>
+    <rect x="392" y="95" width="325" height="94" rx="8"/>
+  </g>
+  <g text-anchor="middle" font-size="19" font-weight="650">
+    <text x="205" y="127">Isolate 1</text>
+    <text x="554" y="127">Isolate 2</text>
+  </g>
+  <g text-anchor="middle">
+    <text x="205" y="162">128 MB memory limit</text>
+    <text x="554" y="162">128 MB memory limit</text>
+  </g>
+  <text x="43" y="221" font-weight="650">One thread over time</text>
+  <rect x="43" y="234" width="306" height="41" fill="#ededf1" rx="5"/>
+  <rect x="411" y="234" width="306" height="41" fill="#ededf1" rx="5"/>
+  <path d="M360 254h39m-8-8 8 8-8 8" fill="none" stroke="#50505a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <g text-anchor="middle">
+    <text x="196" y="261">Runs code in isolate 1</text>
+    <text x="564" y="261">Runs code in isolate 2</text>
+  </g>
+</svg>

@@ -11,25 +11,53 @@ import { Details } from "~/components";
 import IsolatePlayback from "~/components/isolate-memory/IsolatePlayback.astro";
 import MemoryEstimate from "~/components/isolate-memory/MemoryEstimate.astro";
 
-An [isolate](/workers/reference/how-workers-works/#isolates) is an environment where Cloudflare runs your code. The [128 MB memory limit](/workers/platform/limits/#memory) applies to the whole isolate. Each request or Durable Object in that isolate shares the same limit.
+An [isolate](/workers/reference/how-workers-works/#isolates) is an environment where Cloudflare runs your code. All requests and Durable Objects in an isolate share its [128 MB memory limit](/workers/platform/limits/#memory).
 
-Cloudflare decides which requests and objects run together. You do not need an isolate count to tune your application. Measure how much data each operation keeps in memory and how many operations overlap.
+Cloudflare decides which requests and objects run together. You can estimate memory use without knowing how many isolates you have. Start with the data your code keeps between requests. Then add the memory each overlapping request needs.
 
-## Memory and CPU time
+| If you want to…                                 | Start here                                                                        |
+| ----------------------------------------------- | --------------------------------------------------------------------------------- |
+| Estimate how much memory your code needs        | [How isolate memory works](#how-isolate-memory-works)                             |
+| Handle concurrent requests or large responses   | [Workers](#workers)                                                               |
+| Manage state and traffic for individual objects | [Durable Objects](#durable-objects)                                               |
+| Decide whether to move work to another isolate  | [Choose where work runs](#choose-where-work-runs)                                 |
+| Investigate slow requests, errors, or resets    | [Measure and diagnose resource problems](#measure-and-diagnose-resource-problems) |
 
-Only one thread runs JavaScript in an isolate at a time. When a request waits for the network, another request can run. Both requests can still hold data in memory.
+## How isolate memory works
 
-For example, an isolate already uses 16 MB. Request A holds 48 MB while it waits. Request B uses another 32 MB, so the isolate needs 96 MB while both requests are active:
+A request can stop running JavaScript while it waits for a response and still hold data in memory. If another request starts in the same isolate, both requests count toward the same limit.
 
-<IsolatePlayback scenario="requests">
+<Details header="How machines, processes, threads, and isolates fit together">
 
-![Request A keeps 48 MB while B runs with 32 MB. The same A resumes after the network responds.](~/assets/images/workers/isolate-memory/isolate-resources.svg)
+A machine can run several runtime processes. Each process can host many [isolates](/workers/reference/security-model/#isolation). A thread executes code and can switch between isolates. Sharing a thread does not combine their memory limits.
 
-</IsolatePlayback>
+![One process on a machine hosts two isolates. A thread runs code in each at different times. Each dashed outline has a separate 128 MB limit.](~/assets/images/workers/isolate-memory/runtime-boundaries.svg)
 
-Request A appears twice because it pauses and resumes. Count its 48 MB only once.
+</Details>
 
-Use these measurements to distinguish memory pressure from slow execution:
+### What uses memory
+
+An imported library might build a lookup table before the first request handler runs. Even a small bundle can allocate a large table when it loads.
+
+| What uses memory            | Examples                                                       | How to count it                                              |
+| --------------------------- | -------------------------------------------------------------- | ------------------------------------------------------------ |
+| Application baseline        | Lookup tables and validation schemas created when modules load | Count shared data once per isolate.                          |
+| State kept between requests | Cached records or conversation history                         | Add the data your application retains after requests finish. |
+| Active requests             | Parsed JSON, temporary buffers, and output waiting to be sent  | Add the data each request holds at the same time.            |
+
+For example, an AI agent might build input validators for hundreds of tools at startup. All the validators take up memory even if a request uses only one tool.
+
+Suppose two requests each hold 32 MB. With a 16 MB baseline for selected tools, the agent needs 80 MB in total. Loading all tools raises the baseline to 80 MB. The same two requests now bring the total to 144 MB, or 16 MB over the limit.
+
+Set the number of overlapping requests to zero to compare startup costs:
+
+<MemoryEstimate scenario="baseline" />
+
+Import only the tools the agent offers. If the model only needs tool descriptions, generate them at build time. Keep input validation for each tool you run.
+
+### Memory and CPU time
+
+Only one thread runs JavaScript in an isolate at a time. Increasing the CPU limit does not add memory or another JavaScript thread.
 
 | Resource                                       | What counts                                                          | What to check                                            |
 | ---------------------------------------------- | -------------------------------------------------------------------- | -------------------------------------------------------- |
@@ -37,44 +65,114 @@ Use these measurements to distinguish memory pressure from slow execution:
 | [CPU time](/workers/platform/limits/#cpu-time) | Time spent running code, excluding network waits                     | Repeated parsing, calculations, and loops                |
 | Elapsed time                                   | Time from start to finish, including waits                           | Slow storage operations, external calls, and queued work |
 
-Increasing the CPU limit does not add memory or another JavaScript thread.
+### Overlapping requests
 
-## Workers: limit how much each request buffers
+For example, an isolate has a 16 MB application baseline. Request A holds 48 MB while it waits. Request B uses another 32 MB, so the isolate needs 96 MB while both requests are active:
 
-Cloudflare can [route requests](/workers/reference/how-workers-works/#distributed-execution) to the same Worker instance or different instances. An export that works alone can fail when another export starts in the same isolate.
+<IsolatePlayback scenario="requests">
 
-Suppose an export reads three 40 MB files. The isolate already uses 16 MB. Compare two ways to read the same files:
+![Request A keeps 48 MB while B runs with 32 MB. The same A resumes after the network responds.](~/assets/images/workers/isolate-memory/isolate-resources.svg)
+
+</IsolatePlayback>
+
+Request A appears twice because it pauses and resumes. Count its 48 MB only once. The animation estimates how much data the code still needs. After the code drops its last reference to a buffer, memory use may stay high until the runtime collects it.
+
+At a steady 100 requests per second and an average response time of 0.1 seconds, about 10 requests overlap across the service on average. If the average response time rises to one second, about 100 overlap. This estimate does not tell you the peak or how many requests share an isolate.
+
+To estimate demand in one isolate, compare one, two, and three simultaneous requests. With 16 MB already in use, two 48 MB requests need 112 MB. A third raises demand to 160 MB.
+
+<MemoryEstimate scenario="overlap" />
+
+## Workers
+
+A Worker can handle many requests without keeping state between them. For a file export, memory use depends on how many files each request buffers and how many exports overlap.
+
+### How Workers distribute requests
+
+Cloudflare can [route requests](/workers/reference/how-workers-works/#distributed-execution) to the same instance or different instances of your Worker. You do not configure the number of isolates. Adding a route does not reserve memory for that route.
+
+In this example, three clients request exports from one Worker. Each blue box represents one request holding a 40 MB file. Each dashed outline represents an isolate with a 16 MB baseline.
+
+![Export requests A and B share an isolate and need 96 MB together including the baseline. Request C runs in another isolate and needs 56 MB including its baseline.](~/assets/images/workers/isolate-memory/worker-requests.svg)
+
+Keep request data in local variables. Another request in the same isolate can access mutable module-level data. A request in a different isolate cannot rely on that data being present.
+
+### Buffering and streaming
+
+Suppose an export reads three 40 MB files at once. The isolate already uses 16 MB. Compare buffering the files with streaming them. This example assumes a 2 MB buffer per stream. Your buffer sizes may differ.
 
 ![Three full files require 136 MB including other data. Three 2 MB streaming buffers require 22 MB in total.](~/assets/images/workers/isolate-memory/worker-buffers.svg)
 
 If the Worker only forwards a file, return the upstream response directly. Calling `arrayBuffer()` or `text()` first buffers the whole body. To transform a file, [process it in chunks](/workers/runtime-apis/streams/) when possible.
 
-If you need the whole file, release each file before reading the next. One file plus the existing data requires about 56 MB. Two exports that each hold two files need 176 MB together.
+If you need the whole file, process one file at a time and drop references to it before reading the next. One file plus the existing data requires about 56 MB. Two exports that each hold two files need 176 MB together.
 
 <MemoryEstimate scenario="files" />
 
-Keep request data in local variables. Another request in the same isolate can access mutable module-level data. A request in a different isolate cannot rely on that data being present.
+### When a Worker exceeds the memory limit
 
-If a Worker [exceeds the memory limit](/workers/platform/limits/#memory), Cloudflare lets requests in progress finish and creates a new isolate for subsequent requests. Under very heavy load, Cloudflare may cancel some incoming requests. A new isolate does not give an existing request more memory.
+When a Worker isolate [exceeds its memory limit](/workers/platform/limits/#memory), Cloudflare normally routes subsequent requests to a new isolate and tries to let requests in progress finish. Those requests can still fail if the runtime shuts down the original isolate. A replacement isolate does not give an existing request more memory. Under very heavy load, Cloudflare may also cancel incoming requests.
 
-## Durable Objects: separate identity from memory
+If an export fails with error 1102, [check the invocation outcome](#troubleshoot-workers) before changing your code. The error can indicate either a memory or a CPU limit.
 
-Requests for the same [Durable Object ID](/durable-objects/api/id/) reach the same object. Each object has its own state and storage. Different IDs do not guarantee different isolates.
+## Durable Objects
 
-For example, a Worker routes chat messages to three rooms. Each orange box represents one Durable Object. Each dashed outline represents one isolate:
+A Durable Object coordinates work for one identity, such as a chat room. Calls to the same [object ID](/durable-objects/api/id/) in a namespace reach the same object. Each object has its own instance fields and storage. Different IDs do not guarantee different isolates.
+
+### Classes, namespaces, and objects
+
+A chat application uses the `CHAT_ROOMS` binding to look up rooms in a namespace. Each room is a separate instance of the `ChatRoom` class. In this example, the class defines how rooms handle messages, and the room ID selects which conversation receives each message.
+
+Each orange box represents one room. Each dashed outline represents one isolate. Rooms A and B share a memory limit but keep separate message histories.
 
 ![Rooms A and B use 112 MB in one isolate. Room C uses 40 MB in another. Each isolate has a 128 MB limit.](~/assets/images/workers/isolate-memory/room-memory.svg)
 
-The same application has several resource boundaries:
+| Boundary  | What it means for the chat application                                                                                                                                                     |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Class     | `ChatRoom` defines how each room behaves. The [class quota](/durable-objects/platform/limits/) counts this class once, regardless of how many rooms you create.                            |
+| Namespace | A namespace groups object names and IDs. The `CHAT_ROOMS` binding gives the Worker access to this namespace. Its three rooms receive 1,100 requests per second in total.                   |
+| Object    | The [soft limit of 1,000 requests per second](/durable-objects/platform/limits/) applies to each object. Compare it with Room A's 900 requests per second, not the total across all rooms. |
+| Isolate   | Room A uses 64 MB, Room B uses 40 MB, and other data uses 8 MB. They have 16 MB left. Neither can use the 88 MB available in Room C's isolate.                                             |
 
-| Boundary  | Scope in this example                                                                                                                                                                             |
-| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Object    | Room A receives 900 requests per second. The [soft limit of 1,000 requests per second](/durable-objects/platform/limits/) applies to each object. Slow calls can cause a backlog at a lower rate. |
-| Class     | `ChatRoom` defines the behavior of every room. A cache limit in this class applies to each instance. The account quota counts classes, not rooms.                                                 |
-| Namespace | The `CHAT_ROOMS` binding lets the Worker look up rooms by name. The namespace receives 1,100 requests per second across three IDs: 900 for A, 100 for B, and 100 for C.                           |
-| Isolate   | A uses 64 MB, B uses 40 MB, and other data uses 8 MB. Only 16 MB remains. Neither room can use the 88 MB available in the other isolate.                                                          |
+### Shared isolate placement
 
-An incoming HTTP request or WebSocket message refreshes the [CPU budget](/durable-objects/platform/limits/#sqlite-backed-durable-objects-general-limits) for the receiving object. With the default budget, an object with 5 seconds left gets 30 seconds, not 35.
+An object can run alone or [share an isolate](/durable-objects/best-practices/architecture-guidance/#shared-isolates) with other objects of the same class. These are possible placements, not stages that traffic triggers:
+
+![The same three rooms can run in three isolates, share two isolates, or all share one isolate.](~/assets/images/workers/isolate-memory/placement-options.svg)
+
+A [location hint](/durable-objects/reference/data-location/) can influence the initial region. It does not select an isolate or reserve a thread. Reaching the soft request limit does not split one ID across multiple objects.
+
+Rooms A and B can share [module-level variables](/durable-objects/reference/in-memory-state/). Keep each room's cache on the instance, for example in `this.messages`, and limit its size. If Room A exhausts their shared memory and the isolate shuts down, both active rooms lose their in-memory state. Unfinished calls can fail. Save messages in durable storage so each room can reload its history after a reset.
+
+To estimate memory for rooms of similar size, count the baseline once and add each room's cache. Then add the memory held by active requests across those rooms.
+
+For example, two rooms each cache 40 MB. Two requests each hold another 12 MB. With an 8 MB baseline, the isolate needs 112 MB. Add a third room without changing the request count to see the cost of its cache.
+
+<MemoryEstimate scenario="rooms" />
+
+Room B can run while A waits for the network. If A parses a large file or runs a slow synchronous database query, B waits until A yields. Room C can run at the same time if Cloudflare schedules it on another thread. A separate isolate does not reserve a thread.
+
+![Room B waits while A parses a file in isolate 1. In this example, C runs on another thread in isolate 2.](~/assets/images/workers/isolate-memory/room-thread.svg)
+
+### Request queues and overload
+
+A room can fall behind even below the soft limit. If Room A accepts 900 requests and finishes 700 in one second, it has 200 more unfinished requests. Some may have started already. At 600 arrivals and 700 completions per second, it clears that backlog in two seconds.
+
+In this example, request 1 parses a large file, so later requests wait. Each circle represents one request to Room A. The eight requests do not represent a fixed queue limit:
+
+<IsolatePlayback scenario="queue">
+
+![Requests queue behind the first call. The runtime rejects request 8. The backlog shrinks as the caller slows down.](~/assets/images/workers/isolate-memory/room-queue.svg)
+
+</IsolatePlayback>
+
+If request 1 instead waits for a network `fetch()`, Room A can start another request before the first finishes. Both can hold data in memory. By default, [input gates](/durable-objects/best-practices/rules-of-durable-objects/#understand-how-input-and-output-gates-work) block new requests while the object waits for a write to its own storage.
+
+If `error.overloaded` is true, do not retry the call. [Check the error message and logs](#troubleshoot-durable-objects) for a queue, request rate, CPU, or memory limit. If a quiet room reports a queue error, check for bursts or slow operations in other rooms in the same namespace at that time.
+
+When the runtime delivers an HTTP request or WebSocket message to the object's code, it refreshes the object's [CPU budget](/durable-objects/platform/limits/#sqlite-backed-durable-objects-general-limits). With the default budget, an object with 5 seconds left gets 30 seconds, not 35.
+
+Load-test many active IDs together. Compare busy and quiet rooms. Choose a [target rate](/durable-objects/best-practices/architecture-guidance/#message-throughput-limits) below both the soft limit and the rate each room sustains. Check that the backlog clears after each burst.
 
 ### Route independent work by ID
 
@@ -96,94 +194,118 @@ If saving messages is fast but delivery is slow, assign each viewer to one [deli
 
 ![Room A sends two copies of each numbered message instead of one copy per viewer.](~/assets/images/workers/isolate-memory/room-delivery.svg)
 
-This reduces the number of sends from A. It does not make writes faster.
+This reduces the number of sends from A. It does not make writes faster or guarantee that viewers receive messages in order. Viewers can use the sequence numbers to detect gaps and request missing messages from the saved history.
 
 </Details>
 
-### Account for different placements
+## Choose where work runs
 
-For most accounts, an object typically runs alone in its isolate. Objects of the same class can also [share an isolate](/durable-objects/best-practices/architecture-guidance/#shared-isolates). These are possible placements, not stages that traffic triggers:
+Measure the largest input, temporary buffers, and output that your code holds at the same time. Compare one operation with several concurrent operations before splitting the work.
 
-![The same three rooms can run in three isolates, share two isolates, or all share one isolate.](~/assets/images/workers/isolate-memory/placement-options.svg)
+### When to change your architecture
 
-A [location hint](/durable-objects/reference/data-location/) can influence the initial region. It does not select an isolate or reserve a thread. Reaching the soft request limit does not split one ID across multiple objects.
+| What you observe                                        | Try first                                           | If that is not enough                                                                                        |
+| ------------------------------------------------------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| High memory use at startup                              | Remove unused dependencies and initialization work. | Move optional functionality to a separate Worker.                                                            |
+| Large request or response buffers                       | Stream the body in chunks.                          | Move the step that needs the entire file to another Worker.                                                  |
+| Requests fit individually but exceed the limit together | Limit concurrent operations.                        | Distribute independent steps across Workers.                                                                 |
+| One object falls behind                                 | Reduce synchronous work per call.                   | [Route independent updates to other IDs](#route-independent-work-by-id).                                     |
+| Several objects retain too much data together           | Limit each object's cache.                          | Move memory-intensive processing out of the objects.                                                         |
+| One operation needs more than 128 MB by itself          | Split it into smaller steps.                        | Another isolate has the same limit. Consider a [Container](/containers/platform/limits/) with enough memory. |
 
-## Requests that arrive faster than they finish
+<Details header="Compare Worker requests and Durable Object IDs">
 
-At 100 requests per second, an average response time of 0.1 seconds means about 10 requests overlap across the service. If responses take a full second, about 100 overlap. A Worker can hold more buffers without any increase in traffic.
+Cloudflare chooses where to run each request to a Worker. Your application selects a Durable Object by ID. Cloudflare still chooses which objects share an isolate.
 
-For a Durable Object, compare arrivals and completions for the same ID. If Room A accepts 900 requests and finishes 700 in one second, its backlog grows by 200. At 600 arrivals and 700 completions per second, it clears that backlog in two seconds.
+![One Worker handles requests A and B in one isolate and C in another. Two ChatRoom objects share an isolate while a third runs separately.](~/assets/images/workers/isolate-memory/what-shares-an-isolate.svg)
 
-This smaller example follows eight requests to Room A. The circles represent requests, not a fixed queue capacity:
+</Details>
 
-<IsolatePlayback scenario="queue">
+### Move work to another isolate
 
-![Requests queue behind the first call. The runtime rejects request 8. The backlog shrinks as the caller slows down.](~/assets/images/workers/isolate-memory/room-queue.svg)
+Suppose you deploy `api` and `export` as separate ES module Workers. They run in different isolates even if they use identical code. When `api` calls `export` through a [Service binding](/workers/runtime-apis/bindings/service-bindings/), each isolate has its own 128 MB limit. The Workers use the same thread by default, so the export might not finish faster.
 
-</IsolatePlayback>
+If you need to run code supplied at runtime, you can use a [Dynamic Worker](/dynamic-workers/). Pass a reference to the input rather than copying the entire file between isolates.
 
-If `error.overloaded` is true, do not retry the call. Reduce traffic and skip optional updates. For other failures, [retry only when safe](/durable-objects/best-practices/error-handling/) and `error.retryable` is true. Use a fresh stub, limit attempts, and apply exponential backoff.
-
-Room B can run while A waits for the network. If A parses a large file or runs a slow synchronous database query, B waits for their shared thread:
-
-![Room B waits for A in isolate 1. Room C can continue in isolate 2.](~/assets/images/workers/isolate-memory/room-thread.svg)
-
-## When to move work to another isolate
-
-Measure your largest input, temporary buffers, and output together. Compare one job with several concurrent jobs:
-
-| What you find                                         | What to try first                                                                                                                              |
-| ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| Memory grows as you read a file.                      | Stream the file in chunks.                                                                                                                     |
-| Each job fits, but several exceed the limit together. | Start fewer jobs at once. If they must overlap, move the most memory-intensive step to a separate Worker.                                      |
-| One job needs more than 128 MB on its own.            | Another isolate has the same limit. Split the job into smaller steps or choose a [Container](/containers/platform/limits/) with enough memory. |
-
-### Move the step that uses 92 MB
+<Details header="Example: move a script that uses 92 MB of memory to a Dynamic Worker">
 
 Suppose three `Job` objects share an isolate. Each holds 12 MB of state, and other data uses 8 MB. Together they need 44 MB. Job A runs a custom script that needs another 92 MB.
 
-Creating a fourth object does not guarantee separate memory. Instead, keep the job ID, progress, and file location in A. Pass an [R2 object key](/r2/) to a [Dynamic Worker](/dynamic-workers/) that runs the script.
+Creating a fourth object does not guarantee separate memory. Instead, keep the job ID, progress, and file location in A. Pass an [R2 object key](/r2/) to a Dynamic Worker that runs the script.
 
-Give the script a [custom binding](/dynamic-workers/usage/bindings/) that can read the input and write the result. Return the new key so A avoids buffering the file.
+In the loader Worker, expose a [custom binding](/dynamic-workers/usage/bindings/) that streams the input from R2 and the result back to R2. Return the new key to A. This way, neither A nor the loader needs to buffer the entire file.
 
 Compare the memory each isolate needs before and after the change:
 
 ![One isolate needs 136 MB. Moving the script to a Dynamic Worker leaves 44 MB in the original isolate and requires 100 MB in the new one.](~/assets/images/workers/isolate-memory/execution-paths.svg)
 
-Each isolate adds 8 MB of overhead in this example. Total memory use increases, but each isolate stays within its limit. Allow space for any data you copy between them.
+This example assumes one script execution and an 8 MB baseline per isolate. Total memory use increases, but each isolate stays within its limit. The loader can [reuse an isolate](/dynamic-workers/api-reference/#get) when you call `get()` with the same ID. Include overlapping requests and any data you copy between isolates in your estimate.
 
 Change the example placement to compare memory demand. In production, Cloudflare chooses the placement:
 
 <MemoryEstimate scenario="jobs" />
 
-For code you already deploy, call another Worker through a [service binding](/workers/runtime-apis/bindings/service-bindings/). The Workers have separate memory but use the same thread by default. Moving work can solve a memory problem without making the job faster.
+</Details>
 
-## Test your workload
+## Measure and diagnose resource problems
 
-Use [heap snapshots](/workers/observability/dev-tools/memory-usage/) to inspect one operation locally. In a staging deployment, replay the same traffic with a smaller batch or cache. Include slow clients, bursts, and many active object IDs.
+If you have an error message, go to [Troubleshoot Workers](#troubleshoot-workers) or [Troubleshoot Durable Objects](#troubleshoot-durable-objects). If a Worker calls a Durable Object, compare both sets of metrics over the same time period.
 
-For example, with 16 MB already in use, two simultaneous 48 MB jobs need 112 MB. A third raises demand to 160 MB. Change the estimates to match your workload:
+### Read memory metrics
 
-<MemoryEstimate scenario="overlap" />
+| What to check                  | [Workers](/workers/observability/metrics-and-analytics/#memory-usage) | [Durable Objects](/durable-objects/observability/metrics-and-analytics/#memory-usage) |
+| ------------------------------ | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| What the chart measures        | Memory in the entire isolate, including overlapping requests          | Memory in the entire isolate, including other objects and loaded dependencies         |
+| When Cloudflare samples memory | One isolate reading per sampled invocation                            | Periodically while objects are active                                                 |
+| What to compare                | Deployment times, request sizes, and concurrent requests              | Active IDs, retained state, and traffic per ID                                        |
 
-Compare memory, CPU time, errors, and response times for busy and quiet IDs. Choose a [target rate](/durable-objects/best-practices/architecture-guidance/#message-throughput-limits) below both the soft limit and the rate your workload sustains. Check that the backlog clears after each burst.
+P50 is the median sample. A 99th percentile (P99) of 96 MB means 99% of samples measured 96 MB or less. It does not reserve 32 MB for the next request. A short spike can fall between samples.
 
-### Interpret memory samples
+Filtering to Room A still includes Room B's memory if they share an isolate. Do not add the rooms' P99 values. They can include the same memory, and even in separate isolates their peaks can occur at different times. If the caller runs in another isolate, its buffers do not appear in the object's chart, even when both belong to the same project.
 
-[Workers metrics](/workers/observability/metrics-and-analytics/#memory-usage) report isolate memory at invocation time. [Durable Objects metrics](/durable-objects/observability/metrics-and-analytics/#memory-usage) sample periodically while objects are active. Even when you filter to Room A, the chart includes B if the rooms share an isolate. Adding their readings would count the same memory twice.
+### Identify memory usage patterns
 
-A 99th percentile (P99) of 96 MB means 99% of samples measured 96 MB or less. It does not reserve 32 MB for the next request. A short spike can fall between samples.
+Compare changes in memory use with traffic and deployment times. The chart alone cannot identify which code allocated the memory.
 
-## Troubleshoot slow or failed requests
+| What you observe                            | What to test                                                                                                                      |
+| ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| Memory stays high even with little traffic. | Compare a freshly loaded application with one that has filled its caches. Check which modules initialize large tables or schemas. |
+| Memory rises after a deployment.            | Compare the dependencies and startup code in both versions under similar traffic.                                                 |
+| Memory spikes during bursts.                | Send the same requests one at a time. If the peak drops, stream large bodies or limit concurrent operations.                      |
+| Memory grows after repeated requests.       | Compare heap snapshots. Check whether caches or message histories keep growing. Limit their size.                                 |
+| A small request fails with a memory error.  | Check the baseline, retained state, and overlapping work. The failed request might not account for most of the memory.            |
 
-When a Worker calls a Durable Object, check both during the same period. Use the error or symptom to choose what to change:
+### Profile your application
 
-| Symptom                                                                                                  | What to check                                                                              | What to change                                                                                                            |
-| -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------- |
-| Worker [error 1102](/workers/platform/limits/#memory)                                                    | Check the invocation outcome for `exceededMemory` or `exceededCpu`.                        | Buffer less data for memory errors. For CPU errors, [profile the slow step](/workers/observability/dev-tools/cpu-usage/). |
-| Downloads fail under load                                                                                | Check whether the client received the entire file.                                         | Stream the response and test with slow clients.                                                                           |
-| Slow responses with low CPU time                                                                         | Time storage operations and external calls separately.                                     | Limit simultaneous calls and release unused buffers.                                                                      |
-| [Too many requests queued](/durable-objects/observability/troubleshooting/#durable-object-is-overloaded) | Check bursts and reconnects per ID.                                                        | Stagger reconnects and combine optional updates.                                                                          |
-| `Too much data queued`                                                                                   | Check payload sizes as well as request counts.                                             | Store large attachments separately and send a reference.                                                                  |
-| `Requests queued for too long`                                                                           | Check slow queries and synchronous work.                                                   | Index slow queries and move notifications out of the write path.                                                          |
-| Storage is full                                                                                          | Compare stored bytes to the [per-object storage limit](/durable-objects/platform/limits/). | Archive old records. Freeing working memory does not create storage space.                                                |
+1. If you use [Wrangler bundling](/workers/wrangler/bundling/), run `npx wrangler deploy --dry-run --outdir dist --metafile` with your deployment configuration. Check `dist/bundle-meta.json` for unexpected dependencies. The file reports bundle sizes, not runtime memory use.
+2. Take a [local heap snapshot](/workers/observability/dev-tools/memory-usage/) after a minimal request. Run the operation several times. When the requests finish, take another snapshot. Compare the snapshots to see which objects remain and what holds references to them.
+3. Capture a [production heap profile](/workers/observability/profiling-in-production/) while the Worker or Durable Object handles requests. The profile samples new allocations during the capture. It cannot tell you which objects remain in memory or what startup code allocated before the capture.
+4. After you change the code, replay the same workload on both versions. Compare median and P99 memory, errors, and response times during quiet periods and bursts.
+
+Include slow clients and bursts in your staging tests. Change one batch size, cache limit, or concurrency setting at a time.
+
+### Troubleshoot Workers
+
+For error 1102, check the invocation outcome in analytics or Logpush. The [invocation status summary](/workers/observability/metrics-and-analytics/#invocation-statuses) can group CPU and memory failures under `exceededResources`.
+
+| Symptom                                                              | What to check                                                                      | What to change                                                                  |
+| -------------------------------------------------------------------- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| [Error 1102](/workers/platform/limits/#memory) with `exceededMemory` | Compare memory with traffic and deployment times.                                  | [Reduce startup allocations or buffered data](#identify-memory-usage-patterns). |
+| `Memory limit would be exceeded before EOF`                          | Check for a whole-body read. This error alone does not mean the isolate shut down. | Stream the body instead of buffering it.                                        |
+| Error 1102 with `exceededCpu`                                        | [Profile the slow step](/workers/observability/dev-tools/cpu-usage/).              | Avoid repeated parsing and split up CPU-intensive work.                         |
+| Downloads fail under load                                            | Check whether the client received the entire file.                                 | Stream the response and test with slow clients.                                 |
+| Slow responses with low CPU time                                     | Time storage operations and external calls separately.                             | Limit simultaneous calls and release unused buffers.                            |
+
+### Troubleshoot Durable Objects
+
+| Symptom                                                                                                  | What to check                                                                                                                    | What to change                                                                                                            |
+| -------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| [Too many requests queued](/durable-objects/observability/troubleshooting/#durable-object-is-overloaded) | Check bursts and reconnects per ID.                                                                                              | Stagger reconnects and combine optional updates.                                                                          |
+| `Too much data queued`                                                                                   | Check payload sizes as well as request counts.                                                                                   | Store large attachments separately and send a reference.                                                                  |
+| `Requests queued for too long`                                                                           | Check slow queries and synchronous work.                                                                                         | Index slow queries and move notifications out of the write path.                                                          |
+| `Too many requests for the same object within a 10 second window`                                        | Check for a burst of calls to one ID.                                                                                            | Stagger reconnects and combine updates to that ID.                                                                        |
+| Storage is full                                                                                          | Check [account storage limits](/durable-objects/platform/limits/) and, for SQLite-backed objects, the per-object limit.          | Archive old records. Freeing working memory does not create storage space.                                                |
+| Memory rises with the number of active objects                                                           | Compare memory with the same set of active IDs.                                                                                  | Reduce the cache size per object and repeat the test.                                                                     |
+| An object resets                                                                                         | Check logs for CPU or memory exhaustion, a [code update, or a storage timeout](/durable-objects/observability/troubleshooting/). | For CPU errors, reduce work per call. For memory errors, limit caches and batch sizes across objects sharing the isolate. |
+
+After a stub throws an exception, create a new stub for the next call. If `error.overloaded` is true, do not retry the failed call. For other failures, [retry only when safe](/durable-objects/best-practices/error-handling/) and `error.retryable` is true. Limit attempts and apply exponential backoff.

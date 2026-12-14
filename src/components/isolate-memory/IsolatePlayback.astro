@@ -12,19 +12,19 @@ const requests = [
 		second: 32,
 	},
 	{
-		text: "B releases its buffer. The thread is idle while A waits.",
+		text: "B no longer needs its buffer. The thread is idle while A waits.",
 		first: 48,
 		second: 0,
 	},
 	{ text: "A resumes with the same 48 MB.", first: 48, second: 0 },
 	{
-		text: "A releases its buffer. Only the original 16 MB remains.",
+		text: "A finishes. The application still needs its original 16 MB.",
 		first: 0,
 		second: 0,
 	},
 ];
 const queue = [
-	{ text: "Request 1 runs in Room A.", total: 1, running: 1 },
+	{ text: "Request 1 parses a large file in Room A.", total: 1, running: 1 },
 	{ text: "Requests 2 through 5 wait for Room A.", total: 5, running: 1 },
 	{
 		text: "Requests 2 through 7 wait. The runtime rejects request 8.",
@@ -58,7 +58,7 @@ const queue = [
 		{scenario === "requests"
 			? requests.map(({ text, first, second }) => (
 					<div hidden>
-						<strong>One isolate: {16 + first + second} of 128 MB</strong>
+						<strong>Estimated demand: {16 + first + second} of 128 MB</strong>
 						<div class="memory" aria-hidden="true">
 							<span style="width:12.5%">16</span>
 							{first > 0 && (
@@ -72,7 +72,7 @@ const queue = [
 								</span>
 							)}
 						</div>
-						{text} {112 - first - second} MB free.
+						{text} {112 - first - second} MB below the limit.
 					</div>
 				))
 			: queue.map(({ text, total, running }) => (
@@ -196,7 +196,7 @@ const queue = [
 		font-weight: 600;
 	}
 	.first {
-		background: #ffe3c6;
+		background: #a8d2ff;
 	}
 	.second {
 		background: #d8e9ff;

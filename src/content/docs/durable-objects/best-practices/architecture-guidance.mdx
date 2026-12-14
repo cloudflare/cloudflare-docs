@@ -298,7 +298,7 @@ Staying within the [per-request CPU limit](/durable-objects/platform/limits/) do
 - **Load-test many active objects together.** Include realistic traffic and bursts, not just requests to one object. Measure tail latency across objects while CPU-heavy operations run.
 - **Shard for coordination and capacity, not dedicated compute.** Sharding can distribute work, but does not guarantee a separate isolate for each shard. Keep headroom and validate the combined workload after sharding.
 
-For examples of how to estimate memory across active objects and reduce contention, refer to [Manage isolate memory](/workers/reference/isolate-memory/).
+For examples of how to estimate memory across active objects and reduce contention, refer to [Manage isolate memory for Durable Objects](/workers/reference/isolate-memory/#durable-objects).
 
 ### Limits at a glance {/* limits-at-a-glance */}
 

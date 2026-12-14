@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 167" width="760" height="167" font-family="system-ui,sans-serif" font-size="14" fill="#202024" role="img" aria-labelledby="title desc">
 <rect width="100%" height="100%" fill="white"/>
-<title id="title">Three possible placements of the same ChatRoom objects</title><desc id="desc">Each of the three columns shows Rooms A, B and C once. On the left, each runs separately. In the middle, A and B share an isolate while C runs separately. On the right, all three share one isolate. Each dashed box has a 128 MB limit and one JavaScript thread.</desc>
+<title id="title">Three possible placements of the same ChatRoom objects</title><desc id="desc">Each of the three columns shows Rooms A, B and C once. On the left, each runs separately. In the middle, A and B share an isolate while C runs separately. On the right, all three share one isolate. Each dashed box marks a 128 MB memory limit.</desc>
 <defs>
   <g id="room-set" text-anchor="middle" font-weight="620">
     <rect x="13" y="39" width="121" height="28" rx="5" stroke="#e9aa66" fill="#fdf1e4"/><text x="73" y="58">Room A</text>

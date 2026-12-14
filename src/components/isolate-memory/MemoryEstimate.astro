@@ -1,24 +1,71 @@
 ---
 interface Props {
-	scenario: "files" | "jobs" | "overlap";
+	scenario: "baseline" | "rooms" | "files" | "jobs" | "overlap";
 }
 
 const { scenario } = Astro.props;
 const controls = {
+	baseline: [
+		["Baseline with all tools (MB)", 0, 128, 80],
+		["Overlapping requests", 0, 6, 2],
+		["Memory per request (MB)", 1, 128, 32],
+	],
+	rooms: [
+		["Application baseline (MB)", 0, 128, 8],
+		["Rooms in this isolate", 1, 6, 2],
+		["Cache per room (MB)", 0, 128, 40],
+		["Active requests across all rooms", 0, 8, 2],
+		["Memory per request (MB)", 1, 128, 12],
+	],
 	files: [["Files per export", 1, 5, 3]],
-	jobs: [["Memory for the script (MB)", 0, 128, 92]],
+	jobs: [["Working memory per script execution (MB)", 0, 128, 92]],
 	overlap: [
 		["Memory already in use (MB)", 0, 128, 16],
-		["Memory per job (MB)", 1, 128, 48],
+		["Memory per request (MB)", 1, 128, 48],
 	],
 } as const;
 const options = {
 	files: "Run two exports at once",
 	jobs: "Run the script in a Dynamic Worker",
 };
+const segmented = scenario === "baseline" || scenario === "rooms";
+const segments = [
+	["base", "Baseline"],
+	...(scenario === "rooms" ? [["cache", "Room caches"]] : []),
+	["requests", "Requests"],
+];
 ---
 
 <cfdocs-memory-estimate class="not-content" data-scenario={scenario} hidden>
+	{segmented && (
+		<fieldset>
+			<legend>One isolate · 128 MB limit</legend>
+			<div class="comparison" aria-live="polite" aria-atomic="true">
+				{(scenario === "rooms"
+					? ["Room workload"]
+					: ["Selected tools", "All tools"]
+				).map((name) => (
+					<div class="estimate">
+						<strong>{name}</strong>
+						<span class="balance"></span>
+						<div class="bar" aria-hidden="true">
+							{segments.map(([key]) => (
+								<span class={key}></span>
+							))}
+							<span class="excess"></span>
+						</div>
+						<div class="key">
+							{segments.map(([key, label]) => (
+								<span class={key}>
+									{label} <span data-value></span>
+								</span>
+							))}
+						</div>
+					</div>
+				))}
+			</div>
+		</fieldset>
+	)}
 	{scenario === "jobs" && (
 		<label>
 			Example placement
@@ -31,24 +78,70 @@ const options = {
 	)}
 	{controls[scenario].map(([label, min, max, value]) => (
 		<label>
-			{label}: <b>{value}</b>
+			{label}: <span data-value>{value}</span>
 			<input type="range" min={min} max={max} value={value} />
 		</label>
 	))}
-	{scenario !== "overlap" && (
+	{(scenario === "files" || scenario === "jobs") && (
 		<label>
 			<input type="checkbox" /> {options[scenario]}
 		</label>
 	)}
-	<div aria-live="polite" aria-atomic="true"></div>
+	{segmented ? (
+		<button type="button">Reset example</button>
+	) : (
+		<>
+			<template>
+				<div class="estimate">
+					<span data-name></span>
+					<span class="balance"></span>
+					<div class="bar" aria-hidden="true">
+						<span class="requests"></span>
+						<span class="excess"></span>
+					</div>
+				</div>
+			</template>
+			<div class="results" aria-live="polite" aria-atomic="true"></div>
+		</>
+	)}
 	<small>
-		Each bar compares estimated demand with the 128 MB limit. These estimates do
-		not predict when a request will fail.
+		The line marks 128 MB. Stripes show estimated demand above the limit, not
+		when a request will fail.
 	</small>
 </cfdocs-memory-estimate>
 
 <script>
 	class MemoryEstimateElement extends HTMLElement {
+		private compare(estimates: number[][]) {
+			const totals = estimates.map((amounts) =>
+				amounts.reduce((sum, amount) => sum + amount, 0),
+			);
+			const scale = Math.max(128, ...totals);
+			this.style.setProperty("--limit", `${(128 / scale) * 100}%`);
+			this.querySelectorAll<HTMLElement>(".estimate").forEach((row, index) => {
+				const total = totals[index];
+				const balance =
+					total > 128
+						? `${total - 128} MB over`
+						: total === 128
+							? "at limit"
+							: `${128 - total} MB free`;
+				row.querySelector(".balance")!.textContent =
+					`${total} MB needed · ${balance}`;
+				row.style.setProperty("--total", `${(total / scale) * 100}%`);
+				row.toggleAttribute("data-over", total > 128);
+				const amounts = estimates[index];
+				row
+					.querySelectorAll<HTMLElement>(".bar > span:not(.excess)")
+					.forEach((block, position) => {
+						block.style.width = `${(amounts[position] / scale) * 100}%`;
+					});
+				row.querySelectorAll(".key [data-value]").forEach((label, position) => {
+					label.textContent = `${amounts[position]} MB`;
+				});
+			});
+		}
+
 		connectedCallback() {
 			const sliders = this.querySelectorAll<HTMLInputElement>(
 				'input[type="range"]',
@@ -56,15 +149,29 @@ const options = {
 			const option = this.querySelector<HTMLInputElement>(
 				'input[type="checkbox"]',
 			);
-			const results = this.querySelector("div")!;
+			const results = this.querySelector(".results");
 			const update = () => {
 				sliders.forEach((slider) => {
-					slider.closest("label")!.querySelector("b")!.textContent =
+					slider.closest("label")!.querySelector("[data-value]")!.textContent =
 						slider.value;
 				});
-				const value = sliders[0].valueAsNumber;
+				const values = Array.from(sliders, (slider) => slider.valueAsNumber);
+				const value = values[0];
 				const rows: [string, number][] = [];
 				switch (this.dataset.scenario) {
+					case "baseline": {
+						const [baseline, count, size] = values;
+						this.compare([
+							[16, count * size],
+							[baseline, count * size],
+						]);
+						return;
+					}
+					case "rooms": {
+						const [baseline, rooms, cache, count, size] = values;
+						this.compare([[baseline, rooms * cache, count * size]]);
+						return;
+					}
 					case "files": {
 						const count = value * (option?.checked ? 2 : 1);
 						rows.push(
@@ -92,25 +199,29 @@ const options = {
 					case "overlap":
 						for (const count of [1, 2, 3])
 							rows.push([
-								count === 1 ? "1 job" : `${count} jobs`,
-								value + count * sliders[1].valueAsNumber,
+								count === 1 ? "1 request" : `${count} requests`,
+								value + count * values[1],
 							]);
 				}
-				results.replaceChildren(
-					...rows.map(([name, total]) => {
-						const row = document.createElement("div");
-						const bar = document.createElement("progress");
-						bar.max = 128;
-						bar.value = Math.min(128, total);
-						bar.setAttribute("aria-hidden", "true");
-						const balance =
-							total > 128 ? `${total - 128} MB over` : `${128 - total} MB free`;
-						row.append(`${name}: ${total} MB needed · ${balance}`, bar);
+				const template = this.querySelector("template")!;
+				results!.replaceChildren(
+					...rows.map(([name]) => {
+						const row = template.content.cloneNode(true) as DocumentFragment;
+						row.querySelector("[data-name]")!.textContent = `${name}: `;
 						return row;
 					}),
 				);
+				this.compare(rows.map(([, total]) => [total]));
 			};
 			this.oninput = update;
+			const reset = this.querySelector("button");
+			if (reset)
+				reset.onclick = () => {
+					sliders.forEach((slider) => {
+						slider.value = slider.defaultValue;
+					});
+					update();
+				};
 			update();
 			this.hidden = false;
 		}
@@ -128,6 +239,101 @@ const options = {
 		border-radius: 0.5rem;
 		font-variant-numeric: tabular-nums;
 	}
+	cfdocs-memory-estimate[data-scenario="baseline"],
+	cfdocs-memory-estimate[data-scenario="rooms"] {
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+		column-gap: 1.25rem;
+		font-size: 0.9rem;
+	}
+	fieldset {
+		grid-column: 1 / -1;
+		min-width: 0;
+		padding: 0;
+		border: none;
+	}
+	legend {
+		font-weight: 600;
+		font-size: 1rem;
+	}
+	.estimate {
+		margin-block: 0.75rem;
+	}
+	.balance {
+		display: inline-block;
+		margin-inline-start: 0.4rem;
+	}
+	[data-over] .balance {
+		font-weight: 600;
+	}
+	.bar {
+		display: flex;
+		position: relative;
+		height: 1.65rem;
+		margin-block: 0.4rem;
+		background: linear-gradient(
+			to right,
+			var(--nb-muted) var(--limit),
+			transparent var(--limit)
+		);
+	}
+	.bar::after {
+		content: "";
+		position: absolute;
+		inset-block: -0.2rem;
+		left: var(--limit);
+		border-left: 2px solid currentColor;
+	}
+	.bar .base,
+	.key .base::before {
+		background: #9999ad;
+	}
+	.bar .cache,
+	.key .cache::before {
+		background: #f69246;
+	}
+	.bar .requests,
+	.key .requests::before {
+		background: #65a7eb;
+	}
+	[data-over] .excess {
+		position: absolute;
+		inset-block: 0;
+		left: var(--limit);
+		width: calc(var(--total) - var(--limit));
+		background: repeating-linear-gradient(
+			135deg,
+			#a31e28 0 3px,
+			transparent 3px 7px
+		);
+	}
+	.key {
+		display: flex;
+		flex-wrap: wrap;
+		column-gap: 1rem;
+		font-size: 0.82rem;
+	}
+	.key > span::before {
+		content: "";
+		display: inline-block;
+		width: 0.7rem;
+		height: 0.7rem;
+		margin-inline-end: 0.3rem;
+	}
+	button {
+		place-self: center start;
+		border: 1px solid var(--nb-border);
+		border-radius: 0.4rem;
+		padding: 0.3rem 0.65rem;
+		cursor: pointer;
+	}
+	small {
+		grid-column: 1 / -1;
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		.bar span:not(.excess) {
+			transition: width 150ms ease;
+		}
+	}
 	select {
 		display: block;
 		max-width: 100%;
@@ -135,17 +341,13 @@ const options = {
 		padding: 0.25rem;
 		background: var(--nb-background);
 	}
-	input[type="range"],
-	div :global(progress) {
+	input[type="range"] {
 		display: block;
 		width: 100%;
 		margin: 0.25rem 0;
 	}
-	div :global(progress) {
-		accent-color: #3476bd;
-	}
-	div :global(progress[value="128"]) {
-		accent-color: #c14b0d;
+	.results .bar {
+		height: 0.75rem;
 	}
 	@media print {
 		cfdocs-memory-estimate:not([hidden]) {

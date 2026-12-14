@@ -18,7 +18,7 @@
 <text x="10" y="67" text-anchor="start" fill="#202024" font-size="14" font-weight="700">1. Keeping up</text>
 <circle cx="165" cy="62" r="13" fill="#b8490c" stroke="none" stroke-width="2"/>
 <text x="165" y="67" text-anchor="middle" fill="#fff" font-size="14" font-weight="700">1</text>
-<text x="463" y="59" text-anchor="start" fill="#202024" font-size="14" font-weight="650">Request 1 runs.</text>
+<text x="463" y="59" text-anchor="start" fill="#202024" font-size="14" font-weight="650">Request 1 parses a large file.</text>
 <text x="463" y="78" text-anchor="start" fill="#56565f" font-size="13" font-weight="500">No requests are waiting.</text>
 </g>
 <path d="M5 89H755" fill="none" stroke="#d8d8df" stroke-width="1.5" stroke-linejoin="round"/>

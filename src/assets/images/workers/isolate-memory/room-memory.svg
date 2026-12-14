@@ -1,20 +1,22 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 284" width="760" height="284" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" role="img" aria-labelledby="title desc">
-<title id="title">One ChatRoom class, three distinct Durable Objects</title><desc id="desc">The Worker routes requests to three objects by name. Each orange box represents a different object ID. All three can share one isolate. Here, A and B share isolate 1 and C runs in isolate 2. Each dashed outline marks one JavaScript thread and one 128 MB limit. Each total includes 8 MB of other data.</desc>
+<title id="title">One ChatRoom class, three distinct Durable Objects</title><desc id="desc">The Worker routes requests to three objects by name. Each orange box represents a different object ID. All three can share one isolate. Here, A and B share isolate 1 and C runs in isolate 2. Each dashed outline marks a separate 128 MB memory limit. Each total includes 8 MB of other data.</desc>
 <defs><marker id="arrow" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto"><path d="M2 1.5L10 6 2 10.5" fill="none" stroke="#202024" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></marker></defs>
 <rect width="760" height="284" fill="white"/>
-<text x="84" y="22" text-anchor="middle" fill="#202024" font-size="15" font-weight="700">Worker</text>
+<text x="84" y="22" text-anchor="middle" fill="#202024" font-size="15" font-weight="700">Namespace</text>
 <text x="331" y="22" text-anchor="middle" fill="#202024" font-size="15" font-weight="700">ChatRoom class · 3 object IDs</text>
 <text x="609" y="22" text-anchor="middle" fill="#202024" font-size="15" font-weight="700">Memory per isolate</text>
-<rect x="5" y="39" width="158" height="228" fill="#e8f1ff" rx="6" stroke="none" stroke-width="1.3" stroke-dasharray="none"/>
+<rect x="5" y="39" width="158" height="228" fill="#f1f1f4" rx="6"/>
+<text x="84" y="71" text-anchor="middle" fill="#56565f" font-size="14">Binding</text>
+<text x="84" y="92" text-anchor="middle" fill="#202024" font-size="16" font-weight="650">CHAT_ROOMS</text>
 <text x="84" y="119" text-anchor="middle" fill="#202024" font-size="17" font-weight="700">1,100 req/s</text>
-<text x="84" y="146" text-anchor="middle" fill="#56565f" font-size="14" font-weight="500">Route each call</text>
-<text x="84" y="165" text-anchor="middle" fill="#56565f" font-size="14" font-weight="500">by room ID</text>
+<text x="84" y="146" text-anchor="middle" fill="#56565f" font-size="14" font-weight="500">The Worker routes</text>
+<text x="84" y="165" text-anchor="middle" fill="#56565f" font-size="14" font-weight="500">each call by ID</text>
 <rect x="208" y="35" width="546" height="137" fill="#fff" rx="9" stroke="#70707c" stroke-width="1.3" stroke-dasharray="6 4"/>
 <rect x="208" y="183" width="546" height="94" fill="#fff" rx="9" stroke="#70707c" stroke-width="1.3" stroke-dasharray="6 4"/>
 <text x="224" y="57" text-anchor="start" fill="#202024" font-size="15" font-weight="700">Isolate 1 · 2 objects</text>
-<text x="736" y="57" text-anchor="end" fill="#56565f" font-size="13" font-weight="600">1 JavaScript thread · 128 MB</text>
+<text x="736" y="57" text-anchor="end" fill="#56565f" font-size="13" font-weight="600">128 MB memory limit</text>
 <text x="224" y="205" text-anchor="start" fill="#202024" font-size="15" font-weight="700">Isolate 2 · 1 object</text>
-<text x="736" y="205" text-anchor="end" fill="#56565f" font-size="13" font-weight="600">1 JavaScript thread · 128 MB</text>
+<text x="736" y="205" text-anchor="end" fill="#56565f" font-size="13" font-weight="600">128 MB memory limit</text>
 <rect x="224" y="69" width="218" height="40" fill="#fdf1e4" rx="6" stroke="#e9aa66" stroke-width="1.3" stroke-dasharray="none"/>
 <text x="236" y="86" fill="#202024" font-size="14" font-weight="700">Room A</text><text x="236" y="101" fill="#56565f" font-size="11">Name: room:A</text>
 <text x="430" y="94" text-anchor="end" fill="#202024" font-size="13" font-weight="550">900 req/s · 64 MB</text>
