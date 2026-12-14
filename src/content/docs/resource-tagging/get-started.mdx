@@ -12,7 +12,19 @@ This guide walks you through verifying that tagging works on your account and ma
 
 - At least one user with the Super Administrator, Workers Admin, or Tag Admin role. These roles can create, update, and delete tags.
 - The API is the preferred interface for managing tags. You can also use the dashboard under **Manage Account** > **Resource Tagging**, but you should be comfortable making authenticated HTTP requests for automation workflows.
-- An API token with the required permissions. [Account Owned Tokens](/fundamentals/api/get-started/account-owned-tokens/) are recommended for automation.
+- An [Account Owned Token](/fundamentals/api/get-started/account-owned-tokens/) with the required tag permissions. Account Owned Tokens are preferred. User API tokens with the same permissions are also accepted. Both use the `Authorization: Bearer` header.
+
+Set `API_TOKEN` to your Account Owned Token for the examples in this guide.
+
+### Global API Keys
+
+Global API Keys are supported but not recommended. To use one, send both the `X-Auth-Email` and `X-Auth-Key` headers instead of the Bearer header:
+
+```bash
+curl "https://api.cloudflare.com/client/v4/accounts/$ACCOUNT_ID/tags/keys" \
+  -H "X-Auth-Email: $CLOUDFLARE_EMAIL" \
+  -H "X-Auth-Key: $CLOUDFLARE_GLOBAL_API_KEY"
+```
 
 ## 1. Verify tagging is enabled
 
