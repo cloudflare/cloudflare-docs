@@ -39,6 +39,7 @@ entries:
           - Currently, customers do not have the ability to choose the location of the Cloudflare-managed R2 bucket for Log Explorer.
       gkm:
         status: out-of-scope
+    review: true
   - product: Audit Logs
     controls:
       regional_services:

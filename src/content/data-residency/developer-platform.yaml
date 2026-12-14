@@ -17,6 +17,7 @@ entries:
           - Logs and analytics are not available when Customer Metadata Boundary is set to EU.
       gkm:
         status: out-of-scope
+    review: true
   - product: AI Gateway
     controls:
       regional_services:
@@ -73,6 +74,7 @@ entries:
         status: requirements
         requirements:
           - Only when using [Custom Domain](/pages/configuration/custom-domains/) set to a region.
+    review: true
   - product: Cloudflare D1
     controls:
       regional_services:
@@ -90,6 +92,24 @@ entries:
     last_verified: "2026-10-15"
     evidence:
       - /d1/configuration/data-location/
+  - product: Containers
+    controls:
+      regional_services:
+        status: supported
+        notes:
+          - Regional Services applies to the hostname that receives the request. It does not place Containers.
+      storage:
+        status: requirements
+        requirements:
+          - To control where Container instances run, use a [jurisdiction constraint](/containers/concepts/placement/#jurisdictional-constraints) or a [Durable Object jurisdiction](/durable-objects/reference/data-location/#restrict-durable-objects-to-a-jurisdiction), depending on the scheduling policy.
+        impact:
+          - These settings do not determine where Container images or snapshots are stored.
+      cmb:
+        status: supported
+        impact:
+          - Logs / Analytics not available outside US region when using Customer Metadata Boundary.
+      gkm:
+        status: out-of-scope
   - product: Durable Objects
     controls:
       regional_services:
@@ -137,6 +157,7 @@ entries:
         status: requirements
         requirements:
           - Only when using Workers Routes & Domains and Custom Certificate.
+    review: true
   - product: R2
     controls:
       regional_services:
@@ -252,7 +273,6 @@ entries:
           - Applies to the `*.workers.dev` subdomain, per the [Workers configuration guide](/data-localization/how-to/workers/#customer-metadata-boundary).
       gkm:
         status: not-supported
-    review: true
   - product: Workers Analytics Engine (WAE)
     controls:
       regional_services:

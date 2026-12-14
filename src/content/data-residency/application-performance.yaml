@@ -25,6 +25,7 @@ entries:
         status: supported
       gkm:
         status: out-of-scope
+    review: true
   - product: DNS
     controls:
       regional_services:
@@ -61,6 +62,7 @@ entries:
           - Logs / Analytics not available outside US region when using Customer Metadata Boundary.
       gkm:
         status: supported
+    review: true
   - product: Load Balancing
     controls:
       regional_services:
@@ -69,8 +71,6 @@ entries:
         status: out-of-scope
       cmb:
         status: supported
-        impact:
-          - Logs / Analytics not available outside US region when using Customer Metadata Boundary.
       gkm:
         status: supported
   - product: Network Error Logging (NEL)
@@ -103,6 +103,7 @@ entries:
         status: not-supported
       gkm:
         status: not-supported
+    review: true
   - product: Stream Delivery
     controls:
       regional_services:
