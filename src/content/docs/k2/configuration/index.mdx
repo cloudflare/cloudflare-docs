@@ -8,13 +8,13 @@ sidebar:
   order: 5
 ---
 
-import { Details } from "~/components";
+import { APIRequest, TabItem, Tabs } from "~/components";
 
-K2 streams can be created, updated, and deleted with the REST API.
+Use the [Cloudflare CLI (`cf`)](/cf/get-started/) or the REST API to manage streams in your account. For examples of how to create and delete a stream, refer to [Get started](/k2/get-started/).
 
 To create, update, or delete streams, your API token needs the `K2 Config Write` permission. To get or list streams, it needs the `K2 Config Read` permission.
 
-{/* TODO: Add Dashboard and Wrangler instructions once they support K2 streams. */}
+The examples use `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` as [environment variables](/cf/get-started/#authenticate-automation).
 
 ## Stream settings
 
@@ -22,7 +22,7 @@ To create, update, or delete streams, your API token needs the `K2 Config Write`
 | ------------------- | ------- | -------- | ------------------- | ----------------------------------------------------------------------------------------------- |
 | `name`              | string  | Yes      | None                | 1 to 128 letters, numbers, or underscores. Must be unique in your account. Not case-sensitive.  |
 | `retention_seconds` | integer | No       | `604800`            | How long K2 retains records, from `3600` (one hour) to `2592000` (30 days).                     |
-| `http`              | object  | Yes      | None                | Configures the HTTP input. Refer to [HTTP input](#http-input).                                  |
+| `http`              | object  | No       | `{ enabled: false }` | Configures the HTTP input. Refer to [HTTP input](#http-input).                                  |
 | `worker_binding`    | object  | No       | `{ enabled: true }` | Configures the Workers binding input. Refer to [Workers binding input](#workers-binding-input). |
 
 At least one of `http` or `worker_binding` must be enabled.
@@ -41,11 +41,11 @@ An input is a way for producers to write records to a stream. K2 supports two in
 | Field            | Type             | Required | Description                                                                                                                            |
 | ---------------- | ---------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------- |
 | `enabled`        | boolean          | Yes      | Enables the `/produce` endpoint.                                                                                                       |
-| `authentication` | boolean          | No       | Requires an API token with the `K2 Produce` permission to produce. If omitted or `false`, anyone with the stream endpoint can produce. |
+| `authentication` | boolean          | No       | Requires an API token with the `K2 Produce` permission. Defaults to `true` when you first enable HTTP. |
 | `cors.origins`   | array of strings | No       | Origins allowed to produce from a browser. Refer to [CORS](#cors).                                                                     |
 
 :::caution
-If you do not set `authentication` to `true`, the `/produce` endpoint is public. Anyone who knows the stream ID can write records to the stream.
+If you set `authentication` to `false`, the `/produce` endpoint is public. Anyone who knows the stream ID can write records to the stream.
 :::
 
 #### Authentication
@@ -61,7 +61,7 @@ Configure `cors.origins` to allow browsers to produce records from a web page. E
 - An `http://` or `https://` origin, such as `https://example.com`. Origins cannot include a path, query string, fragment, or credentials.
 - `*`, to allow any origin. If you use `*`, it must be the only entry.
 
-You can configure up to five origins. Each origin must be unique.
+You can configure up to five unique origins. When you first enable HTTP, K2 allows all origins by default. Set `origins` to `[]` to block cross-origin browser requests.
 
 ### Workers binding input
 
@@ -79,20 +79,80 @@ default is `604800` (seven days).
 
 K2 deletes expired records in the background. Records can remain readable for some time after their retention period ends, so do not rely on retention to remove data at an exact time.
 
-## Update a stream
+## Inspect a stream
 
-To change a stream's settings, send a `PATCH` request with the settings to change. You can update `retention_seconds`, `http`, and `worker_binding`. Include at least one of these fields.
+List your streams and find the `id` of the stream you want to inspect:
+
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Cloudflare CLI (cf)">
 
 ```sh
-curl "https://api.cloudflare.com/client/v4/accounts/$ACCOUNT_ID/k2/streams/$STREAM_ID" \
-  --request PATCH \
-  --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
-  --header "Content-Type: application/json" \
-  --data '{
-    "retention_seconds": 86400,
-    "worker_binding": { "enabled": false }
-  }'
+cf k2 streams list
 ```
+
+</TabItem>
+<TabItem label="REST API">
+
+<APIRequest
+	path="/accounts/{account_id}/k2/streams"
+	method="GET"
+	parameters={{ account_id: "$CLOUDFLARE_ACCOUNT_ID" }}
+/>
+
+</TabItem>
+</Tabs>
+
+Set `STREAM_ID` to that ID, then check the stream's current inputs and retention period:
+
+```sh
+export STREAM_ID=<STREAM_ID>
+```
+
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Cloudflare CLI (cf)">
+
+```sh
+cf k2 streams get "$STREAM_ID"
+```
+
+</TabItem>
+<TabItem label="REST API">
+
+<APIRequest
+	path="/accounts/{account_id}/k2/streams/{stream_id}"
+	method="GET"
+	parameters={{ account_id: "$CLOUDFLARE_ACCOUNT_ID" }}
+/>
+
+</TabItem>
+</Tabs>
+
+## Update a stream
+
+Update only the settings you want to change. K2 accepts a `PATCH` with at least one of `retention_seconds`, `http`, or `worker_binding`. Include `enabled` for each input you specify. At least one input must stay enabled.
+
+K2 preserves omitted HTTP settings, including `authentication` and `cors`, even when you disable HTTP. When you enable HTTP again, K2 restores those settings.
+
+### Change retention and disable a binding
+
+This example sets retention to one day and stops Workers from producing through bindings. Before you run it, [check that HTTP is enabled](#inspect-a-stream) and that you no longer need records older than one day.
+
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Cloudflare CLI (cf)">
+
+```sh
+cf k2 streams update "$STREAM_ID" --retention-seconds 86400 --worker-binding-enabled=false
+```
+
+</TabItem>
+<TabItem label="REST API">
+
+<APIRequest
+	path="/accounts/{account_id}/k2/streams/{stream_id}"
+	method="PATCH"
+	parameters={{ account_id: "$CLOUDFLARE_ACCOUNT_ID" }}
+	json={{ retention_seconds: 86400, worker_binding: { enabled: false } }}
+/>
 
 The response contains the updated stream:
 
@@ -119,7 +179,38 @@ The response contains the updated stream:
 }
 ```
 
-When you update an input, the new object replaces the existing one. For
-example, to add a CORS origin to the HTTP input, send the complete `http`
-object, including `enabled` and `authentication`. To disable an input, set it
-to `{ "enabled": false }`. You cannot disable both inputs.
+</TabItem>
+</Tabs>
+
+### Add a CORS origin
+
+First, [inspect the stream](#inspect-a-stream). Updating `http.cors.origins` replaces the list. Include every origin you want to keep. If the list contains `*`, it already allows all origins.
+
+For example, if HTTP is enabled and the only allowed origin is `https://example.com`, add `https://shop.example.com` without changing authentication:
+
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Cloudflare CLI (cf)">
+
+```sh
+cf k2 streams update "$STREAM_ID" --http-enabled \
+  --http-cors-origins https://example.com \
+  --http-cors-origins https://shop.example.com
+```
+
+</TabItem>
+<TabItem label="REST API">
+
+<APIRequest
+	path="/accounts/{account_id}/k2/streams/{stream_id}"
+	method="PATCH"
+	parameters={{ account_id: "$CLOUDFLARE_ACCOUNT_ID" }}
+	json={{
+		http: {
+			enabled: true,
+			cors: { origins: ["https://example.com", "https://shop.example.com"] },
+		},
+	}}
+/>
+
+</TabItem>
+</Tabs>
