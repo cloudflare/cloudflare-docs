@@ -1,6 +1,6 @@
 ---
 title: How to use Web Search API
-description: Send web search requests through AI Gateway with the REST API or the Workers AI binding, bring your own provider key, and use web search as a tool for models.
+description: Search the web through AI Gateway with the Cloudflare CLI, REST API, or Workers AI binding. Use your own provider key or give a model a web search tool.
 pcx_content_type: how-to
 sidebar:
   order: 3
@@ -11,7 +11,15 @@ products:
   - web-search
 ---
 
-import { DashButton, Steps, TabItem, Tabs, WranglerConfig } from "~/components";
+import {
+	DashButton,
+	PackageManagers,
+	Steps,
+	TabItem,
+	Tabs,
+	TypeScriptExample,
+	WranglerConfig,
+} from "~/components";
 import SchemaDisplay from "~/components/models/SchemaDisplay.astro";
 
 export const sharedInputProperties = {
@@ -86,6 +94,18 @@ export const bindingInputSchema = {
 	required: ["gatewayId", "query"],
 };
 
+export const cliInputSchema = {
+	type: "object",
+	properties: {
+		"--options-gateway-id": bindingInputSchema.properties.gatewayId,
+		"--query": sharedInputProperties.query,
+		"--provider": sharedInputProperties.provider,
+		"--limit": sharedInputProperties.limit,
+		"--byok-alias": sharedInputProperties.byokAlias,
+	},
+	required: ["--options-gateway-id", "--query"],
+};
+
 export const outputSchema = {
 	type: "object",
 	properties: {
@@ -136,13 +156,25 @@ export const outputSchema = {
 	},
 };
 
-You can call Web Search API from any backend with the REST API, or from a Worker with the AI binding. Both methods route requests through an [AI Gateway](/ai-gateway/).
+You can call Web Search API from your terminal with the [Cloudflare CLI (`cf`)](/cf/get-started/), from any backend with the REST API, or from a Worker with the AI binding. All three methods route requests through an [AI Gateway](/ai-gateway/).
 
 ## Prerequisites
 
 - A Cloudflare account. If you do not have one, [sign up](https://dash.cloudflare.com/sign-up).
 - An AI Gateway. Every account has a gateway named `default`, or you can [create a gateway](/ai-gateway/get-started/).
 - [AI Gateway credits](/ai-gateway/features/unified-billing/#load-credits) loaded on your account, or a [provider API key](#bring-your-own-key-byok) stored on your gateway.
+
+## Cloudflare CLI
+
+After you [sign in](/cf/get-started/#sign-in), run `cf ai websearch` with your gateway ID and query. This example requests up to five results from Ceramic.ai through the `default` gateway:
+
+```sh
+cf ai websearch \
+  --options-gateway-id default \
+  --query "What are some fun things to do in Salt Lake City as fall approaches?" \
+  --provider ceramic \
+  --limit 5
+```
 
 ## REST API
 
@@ -178,9 +210,25 @@ Call Web Search API from a Worker with the `websearch()` method on the [AI bindi
 
 <Steps>
 
-1. Add an AI binding to your Wrangler configuration file:
+1. Add an AI binding to your Worker configuration. The binding sends searches to Cloudflare even during local development. Standard [search charges](/web-search/providers/) apply.
 
-   <WranglerConfig>
+   <WranglerConfig
+     cfConfig={[
+       'import { bindings, defineConfig } from "cf/config";',
+       'import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };',
+       "",
+       "export default defineConfig({",
+       "	worker: {",
+       '		name: "web-search-worker",',
+       "		entrypoint,",
+       '		compatibilityDate: "$today",',
+       "		env: {",
+       "			AI: bindings.ai({ dev: { remote: true } }),",
+       "		},",
+       "	},",
+       "});",
+     ].join("\n")}
+   >
 
    ```toml
    name = "web-search-worker"
@@ -190,13 +238,24 @@ Call Web Search API from a Worker with the `websearch()` method on the [AI bindi
 
    [ai]
    binding = "AI"
+   remote = true
    ```
 
    </WranglerConfig>
 
-2. Call `env.AI.websearch()` with your gateway ID and query:
+2. If you use TypeScript, regenerate your Worker types:
 
-   ```ts title="src/index.ts"
+   <PackageManagers
+     type="exec"
+     pkg="wrangler"
+     args="types"
+     cfCommand="cf workers types"
+   />
+
+3. Call `env.AI.websearch()` with your gateway ID and query:
+
+   <TypeScriptExample filename="src/index.ts">
+   ```ts
    export default {
    	async fetch(request, env): Promise<Response> {
    		const response = await env.AI.websearch({
@@ -212,6 +271,7 @@ Call Web Search API from a Worker with the `websearch()` method on the [AI bindi
    	},
    } satisfies ExportedHandler<Env>;
    ```
+   </TypeScriptExample>
 
 </Steps>
 
@@ -222,6 +282,11 @@ Call Web Search API from a Worker with the `websearch()` method on the [AI bindi
 Set `provider` to choose a [search provider](/web-search/providers/). If you do not set a provider, Web Search API uses Ceramic.ai as default.
 
 <Tabs syncKey="webSearchMethod">
+<TabItem label="Cloudflare CLI (cf)">
+
+<SchemaDisplay schema={cliInputSchema} hideSearch title="Input" />
+
+</TabItem>
 <TabItem label="REST API">
 
 ```json
@@ -294,6 +359,17 @@ If you have an existing account with a search provider, you can use your own API
 </Steps>
 
 <Tabs syncKey="webSearchMethod">
+<TabItem label="Cloudflare CLI (cf)">
+
+```sh
+cf ai websearch \
+  --options-gateway-id default \
+  --query "What is Cloudflare Workers?" \
+  --provider exa \
+  --byok-alias default
+```
+
+</TabItem>
 <TabItem label="REST API">
 
 ```bash
