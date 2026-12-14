@@ -19,6 +19,22 @@ import mdxRenderer from "@astrojs/mdx/server.js";
 import { render, type CollectionEntry } from "astro:content";
 import { components } from "~/mdx-components";
 
+let containerPromise: Promise<experimental_AstroContainer> | undefined;
+
+function getContainer(): Promise<experimental_AstroContainer> {
+	if (!containerPromise) {
+		containerPromise = experimental_AstroContainer.create({}).then((c) => {
+			c.addServerRenderer({ name: "astro:jsx", renderer: mdxRenderer });
+			c.addServerRenderer({
+				name: "@astrojs/react",
+				renderer: reactRenderer,
+			});
+			return c;
+		});
+	}
+	return containerPromise;
+}
+
 export async function entryToString(
 	entry: CollectionEntry<"docs" | "changelog">,
 	locals: App.Locals,
@@ -27,12 +43,7 @@ export async function entryToString(
 		return entry.rendered.html;
 	}
 
-	const container = await experimental_AstroContainer.create({});
-	container.addServerRenderer({ name: "astro:jsx", renderer: mdxRenderer });
-	container.addServerRenderer({
-		name: "@astrojs/react",
-		renderer: reactRenderer,
-	});
+	const container = await getContainer();
 
 	const { Content } = await render(entry);
 
