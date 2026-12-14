@@ -1942,6 +1942,7 @@
 /spectrum/getting-started/getting-started/ /spectrum/get-started/ 301
 /spectrum/getting-started/proxy-protocol/ /spectrum/how-to/enable-proxy-protocol/ 301
 /spectrum/how-to/cname-origins/ /spectrum/get-started/#create-a-spectrum-application-using-a-cname-record 301
+/spectrum/how-to/route-tcp-traffic-to-a-worker/ /spectrum/how-to/route-traffic-to-a-worker/ 301
 # speed
 /fundamentals/speed/ /speed/ 301
 /fundamentals/network/ /fundamentals/ 301

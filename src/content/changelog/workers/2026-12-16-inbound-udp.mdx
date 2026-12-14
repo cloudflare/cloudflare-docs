@@ -1,0 +1,36 @@
+---
+title: Inbound UDP for Workers is now in public beta
+description: Use Cloudflare Spectrum to receive UDP datagrams in a Worker and reply directly to clients.
+products:
+  - spectrum
+date: 2026-12-16
+---
+
+import { TypeScriptExample } from "~/components";
+
+You can now use a Cloudflare Worker as the origin of a Spectrum UDP application. This lets you collect telemetry from devices or handle multiplayer game messages without running a UDP server.
+
+Spectrum invokes your Worker's [`connect()` handler](/workers/runtime-apis/handlers/connect/#udp-flows) once per UDP flow. Each read delivers one datagram as a `Uint8Array`, and each write sends one datagram back to the client. This Worker echoes each datagram it receives.
+
+<TypeScriptExample filename="src/index.ts">
+
+```ts
+export default {
+	async connect(socket: Socket) {
+		const writer = socket.writable.getWriter();
+		try {
+			for await (const datagram of socket.readable) {
+				await writer.write(datagram);
+			}
+		} finally {
+			writer.releaseLock();
+		}
+	},
+} satisfies ExportedHandler;
+```
+
+</TypeScriptExample>
+
+UDP ingress is enabled by default for compatibility dates on or after `2026-12-16`. For earlier dates, add the [`udp_ingress`](/workers/configuration/compatibility-flags/#udp-ingress) [compatibility flag](/workers/configuration/compatibility-flags/#setting-compatibility-flags).
+
+For plan requirements and setup instructions, refer to [Route TCP or UDP traffic to a Worker](/spectrum/how-to/route-traffic-to-a-worker/).
