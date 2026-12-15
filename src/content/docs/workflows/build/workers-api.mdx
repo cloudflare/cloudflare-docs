@@ -882,7 +882,7 @@ This is useful when you are scheduling multiple instances at once. A call to `cr
   - `options` - either a `count` of instances to create with shared options, or a list of `instances`, each with its own options.
 
 :::note
-To use the object form of `createBatch` in local development and get its types from `wrangler types`, use Wrangler 4.148.0 or later. Local validation for `locationHint` requires Wrangler 4.171.0 or later.
+To use the object form of `createBatch` in local development and get its types from `wrangler types`, use Wrangler 4.148.0 or later.
 :::
 
 To create instances that share the same options, pass `count` with optional `params`, `retention`, and `locationHint`. Each instance receives a generated ID:
