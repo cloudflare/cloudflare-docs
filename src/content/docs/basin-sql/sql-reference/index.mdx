@@ -53,7 +53,7 @@ SET stats.enabled = true;
 :::note
 Stats require that [compaction](/basin-catalog/table-maintenance/) is enabled [Basin Catalog](/basin-catalog/). 
 
-For append-only tables, Basin SQL scans the entire table the first time it generates statistics. Subsequent runs only scan files that have changed. For tables with updates or deletes, Basin SQL scans the entire table each time it generates statistics.
+Currently, stats generation is limited to 100GB per-table snapshot. This will be raised in the near future. For append-only tables, Basin SQL scans the entire table the first time it generates statistics. Subsequent runs only scan files that have changed. For tables with updates or deletes, Basin SQL scans the entire table each time it generates statistics.
 
 There is no additional Basin SQL charge for enabling automatic table statistics. Standard R2 request charges apply when reading data files.
 :::
