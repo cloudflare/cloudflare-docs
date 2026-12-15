@@ -86,13 +86,13 @@ export default defineConfig({
 
 </WranglerConfig>
 
-Add `.secrets.json` to `.gitignore`. Create the file in the project root and replace `<API_TOKEN>` with your token:
+Add `.env` to `.gitignore`. In the project root, create a `.env` file and replace `<API_TOKEN>` with your token.
 
-```json title=".secrets.json"
-{
-	"API_TOKEN": "<API_TOKEN>"
-}
+```txt title=".env"
+API_TOKEN="<API_TOKEN>"
 ```
+
+Include only secrets for this Worker. The `--secrets-file` flag uploads every key in the file.
 
 ### Worker script
 
@@ -177,8 +177,8 @@ Deploy the Worker and upload `API_TOKEN` as a secret with the same command:
 <PackageManagers
 	type="exec"
 	pkg="wrangler"
-	args="deploy --secrets-file .secrets.json"
-	cfCommand="cf deploy --secrets-file .secrets.json"
+	args="deploy --secrets-file .env"
+	cfCommand="cf deploy --secrets-file .env"
 />
 
 Open the deployed Worker URL to view readings from the last 24 hours.
