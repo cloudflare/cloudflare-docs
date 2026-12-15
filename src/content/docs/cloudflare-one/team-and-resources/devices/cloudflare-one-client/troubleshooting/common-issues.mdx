@@ -73,6 +73,46 @@ Configure NCSI to detect the client's local DNS proxy and use active probing by 
 ### Setup Wizard ends prematurely
 This usually indicates a missing dependency, such as .NET Framework `4.7.2` or later. Legacy systems (like Windows 10 Enterprise 1607) may require a manual update of the [.NET Framework Runtime](https://dotnet.microsoft.com/en-us/download/dotnet-framework/net472).
 
+### Stuck on "Connecting" because the tunnel interface fails to initialize
+On Windows, the Cloudflare One Client creates a virtual network adapter named `Cloudflare WARP Interface Tunnel` using the [Wintun](https://www.wintun.net/) driver. If Windows cannot install this adapter, the client stays in the `Connecting` state and never connects.
+
+This is a Windows driver issue on the device, not a problem with your Cloudflare One configuration or with Cloudflare's network. The same issue can affect other applications that use the Wintun driver, such as WireGuard-based VPN clients.
+
+In your [client diagnostic logs](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/troubleshooting/diagnostic-logs/):
+- `warp-status.txt` shows `Ok(Connecting(InitializingTunnelInterface))`.
+- `daemon.log` shows errors similar to the following:
+
+  ```txt
+  ERROR wintun: Failed to setup adapter (problem code: 0x1C, ntstatus: 0xC0000490)
+  ERROR actor_connection::handler: Connection startup error error=IoError(... "failed to create wintun adapter: Wintun API Error: ..." ...)
+  ```
+
+Problem code `0x1C` corresponds to Windows Device Manager [error Code 28](https://learn.microsoft.com/en-us/windows-hardware/drivers/install/cm-prob-failed-install), which means the drivers for the device are not installed. Connectivity tests that run inside the tunnel, such as the trace in `connectivity.txt`, also fail because the tunnel interface does not exist. These failures are a symptom of the adapter issue, not a firewall issue.
+
+**Common causes**:
+- **Stale adapter**: A leftover `Cloudflare WARP Interface Tunnel` device from a previous installation exists without a working driver.
+- **Pending restart**: Windows has a restart pending, which can prevent new drivers from being installed.
+- **Driver installation blocked**: Endpoint security or device control software, or a Group Policy [device installation restriction](https://learn.microsoft.com/en-us/windows/client-management/client-tools/manage-device-installation-with-group-policy), prevents the Wintun driver from being installed.
+
+**Solution**:
+1. Uninstall the Cloudflare One Client.
+2. Open PowerShell as an administrator and export the list of installed drivers to a text file:
+
+   ```powershell
+   dism /online /get-drivers /format:table > C:\drivers.txt
+   ```
+
+3. Open `C:\drivers.txt` and find the entries for `wintun` or `wireguard`. Note the **Published Name** of each entry (for example, `oem42.inf`).
+4. Remove each driver you noted, replacing `oemNN.inf` with its published name:
+
+   ```powershell
+   pnputil.exe /d oemNN.inf
+   ```
+
+5. [Reinstall the Cloudflare One Client](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/download/) and connect.
+
+If the issue persists, check whether endpoint security software or Group Policy is blocking driver installation on the device. The Windows setup log at `C:\Windows\INF\setupapi.dev.log` records why a driver installation failed. Include this file with your [client diagnostic logs](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/troubleshooting/diagnostic-logs/) when you [contact Cloudflare Support](/support/contacting-cloudflare-support/).
+
 ## Other environment issues
 
 ### WSL2 connectivity
