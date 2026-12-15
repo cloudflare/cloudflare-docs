@@ -2104,6 +2104,7 @@ Source maps are uploaded by default for JavaScript and TypeScript Workers. Frame
   - When unset, Wrangler uploads source maps and skips any it cannot resolve. This is the default from Wrangler 4.150.0. Earlier versions only upload source maps when this is set to `true`.
   - When set to `true`, Wrangler fails the upload if a source map cannot be resolved.
   - When set to `false`, Wrangler does not upload source maps.
+  - From Wrangler X.Y.Z, this also covers WebAssembly modules. Wrangler uploads the source map named in a module's `sourceMappingURL` custom section. For Rust Workers, refer to [Rust and WebAssembly Workers](/workers/observability/source-maps/#rust-and-webassembly-workers).
 
 Example:
 

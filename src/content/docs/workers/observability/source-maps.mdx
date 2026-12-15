@@ -99,10 +99,55 @@ The source map is retrieved after your Worker invocation completes — it's an a
 
 When Cloudflare attempts to remap a stack trace to the Worker's source map, it does so line-by-line, remapping as much as possible. If a line of the stack trace cannot be remapped for any reason, Cloudflare will leave that line of the stack trace unchanged, and continue to the next line of the stack trace.
 
+## Rust and WebAssembly Workers
+
+Wrangler also uploads source maps for WebAssembly modules, such as the module that [`worker-build`](https://github.com/cloudflare/workers-rs/tree/main/worker-build) builds for a [Rust Worker](/workers/languages/rust/). Stack traces from WebAssembly code then show Rust file names and line numbers.
+
+WebAssembly source maps require:
+
+- `worker-build` 0.X.Y or later, with a `wasm-bindgen` dependency of 0.2.131 or later. With an earlier `wasm-bindgen`, `worker-build` warns and builds without a source map. Builds with `--emscripten` also write a source map.
+- Wrangler X.Y.Z or later.
+- A [compatibility date](/workers/configuration/compatibility-dates/) of `2026-12-01` or later, or the [`wasm_source_url_support`](/workers/configuration/compatibility-flags/#name-webassembly-modules-after-their-module-in-stack-traces) compatibility flag.
+
+To write a source map, turn on `source-map` for the release profile in `Cargo.toml`:
+
+```toml
+[package.metadata.wasm-pack.profile.release]
+source-map = true
+```
+
+The source map needs debug information, so `worker-build` raises the release profile's `debug` setting to `"limited"` for the build and prints a warning when it does. The deployed module does not include the debug information. `worker-build` writes the source map next to the module and names it in the module's `sourceMappingURL` custom section. When you deploy, Wrangler reads that section, loads the source map from the module's directory, and uploads it with the module. `upload_source_maps` controls WebAssembly source maps in the same way as JavaScript source maps. To check what Wrangler uploads, run `wrangler deploy --dry-run --outdir <DIRECTORY>`, which writes the source map to that directory. Wrangler skips a `sourceMappingURL` that is a remote URL, and does not support inline `data:` source maps.
+
+Without a source map, a WebAssembly frame shows a function index and a byte offset in the module:
+
+```txt
+at my_worker::parse_port (index_bg.wasm:wasm-function[146]:0xf081)
+```
+
+With a source map, the same frame shows the Rust source location:
+
+```txt
+at my_worker::parse_port (src/lib.rs:3:19)
+```
+
+Remapped WebAssembly frames appear in the same places as remapped JavaScript frames: uncaught exceptions in [real-time logs](/workers/observability/logs/real-time-logs/), [Tail Workers](/workers/observability/logs/tail-workers/), [Workers Logs](/workers/observability/logs/workers-logs/), and [Workers Issues](/workers/observability/issues/).
+
+The source map also describes the functions that the compiler inlined, so each inlined call appears as its own frame, with the function's name.
+
+WebAssembly source maps have these limits:
+
+- Source maps from `--emscripten` builds do not describe inlined functions, so their frames show function names only when the module keeps its name section. `worker-build` removes the name section when the release profile has `debug = 0`, the default. To keep it, set `debug = "limited"` in `[profile.release]`.
+- A stack trace inside a log message, such as a `workers-rs` panic message, is not remapped in your logs.
+- An exception from asynchronous Rust code can reach logs without a stack trace to remap.
+- [`wrangler dev`](/workers/wrangler/commands/general/#dev) does not remap WebAssembly frames.
+- WebAssembly source maps count toward the [source map size limits](#limits).
+
+The Cloudflare CLI (`cf`) does not support Rust Workers yet. Use Wrangler to deploy them.
+
 ## Limits
 
 :::note[Wrangler version]
-Minimum required Wrangler version for source maps: 3.46.0. Check your version by running `wrangler --version`.
+Minimum required Wrangler version for source maps: 3.46.0. WebAssembly source maps require Wrangler X.Y.Z. Check your version by running `wrangler --version`.
 :::
 
 | Description                                     | Limit  |

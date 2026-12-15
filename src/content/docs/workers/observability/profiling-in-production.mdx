@@ -35,6 +35,8 @@ Enable source maps before capturing a profile so the flamegraph shows readable f
 
 Wrangler uploads source maps by default from Wrangler 4.150.0. On earlier versions, set `upload_source_maps` to `true` in your [Wrangler configuration](/workers/wrangler/configuration/), then deploy your Worker. Refer to [Source maps and stack traces](/workers/observability/source-maps/) for details.
 
+For Rust Workers with a [WebAssembly source map](/workers/observability/source-maps/#rust-and-webassembly-workers), the flamegraph shows the Rust file and starting line of each WebAssembly function, without per-line positions or inlined frames. Function names come from the module's name section, which `worker-build` removes when the release profile has `debug = 0`, the default. To keep it, set `debug = "limited"` in `[profile.release]`.
+
 ## Capture a profile
 
 ### Use dashboard
