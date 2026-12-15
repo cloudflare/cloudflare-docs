@@ -116,6 +116,10 @@ To improve traffic resilience, assign your dedicated egress IPs to different Clo
 
 :::tip[Fallback egress IPs]
 If the location for your primary egress IPs goes down and there is no secondary backup IP address configured in the egress policy, Gateway will not properly route your traffic. Cloudflare recommends you always configure a fallback egress IP for every egress policy.
+
+Cloudflare recommends choosing fallback egress IPs in different geographic regions from your primary egress IPs. This helps reduce the impact of data center changes, maintenance, or Internet routing changes that degrade performance for users in specific locations.
+
+For example, if you have multiple dedicated egress IPs in the Middle East, include a fallback egress IP in Central Europe to reduce the impact of geographic routing anomalies on user experience.
 :::
 
 ### IP geolocation
