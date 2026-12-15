@@ -1,6 +1,6 @@
 ---
 title: Cloudflare's managed OHTTP Gateway is now available
-description: Add a managed Oblivious HTTP gateway to your zone to receive IP-blinded requests without operating gateway infrastructure.
+description: Add a managed Oblivious HTTP gateway to your zone to receive requests without seeing client IP addresses.
 date: 2026-12-10
 ---
 
@@ -8,7 +8,7 @@ import APICodeExample from "~/components/cf/APICodeExample.astro";
 
 [Cloudflare OHTTP Gateway](/ohttp-gateway/) is now available as an add-on to Pro, Business, and Enterprise CDN plans. It implements an [RFC 9458](https://www.rfc-editor.org/rfc/rfc9458.html)Oblivious HTTP (OHTTP) gateway, making the privacy-preserving technology behind [Flo Health's Anonymous Mode](https://www.theverge.com/2022/9/14/23351957/flo-period-tracker-privacy-anonymous-mode?cf_target_id=3094E2532A439FC1AA9F01F58B224FB6) and [Apple's Private Cloud Compute](https://security.apple.com/documentation/private-cloud-compute/requestflow?cf_target_id=4F6947A8013F4FBD4EA4EE80534FA8AD#Network-transport) more broadly accessible.
 
-Enable OHTTP Gateway on your zone to start receiving encrypted OHTTP requests. Forward requests through a third-party relay to hide client IPs from the OHTTP Gateway and your app servers. OHTTP Gateway will handle decryption and key management so your servers only see plain HTTP. You'll pay $5/million requests, with a free tier of 1 million requests/month.
+Enable OHTTP Gateway on your zone to start receiving encrypted OHTTP requests. The client sends encrypted requests to a third-party relay; the relay forwards them to your zone's OHTTP Gateway; and Cloudflare decrypts them without seeing or exposing client IP addresses. Your servers only see plain HTTP. You'll pay $5/million requests, with a free tier of 1 million requests/month.
 
 Turn on the OHTTP Gateway in Cloudflare Dashboard or via API:
 
