@@ -36,6 +36,8 @@ Workflows Wrangler commands manage Workflows and their instances from the comman
 
 The [Workflows REST API](/api/resources/workflows/methods/list/) and Wrangler accept your permissions on the Worker that hosts the Workflow class: the Worker whose deployment created or last updated the Workflow. Members and API tokens with [Workers roles for individual Workers](/workers/authorization/workers/#grant-access-to-all-or-selected-workers) can manage that Worker's Workflows. Account-wide access, a role that applies to all Workers in the account, keeps working as before.
 
+To use these roles with Wrangler, [authenticate with an account-owned API token](/workers/authorization/#use-granular-permissions-with-wrangler). `wrangler login` does not support per-Worker permissions.
+
 | Minimum Workers role for the Worker | What you can do with its Workflows                                                                                                                                                    |
 | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `Metadata Read-Only`                | List and get Workflows and their versions. List instances.                                                                                                                            |
@@ -49,6 +51,8 @@ To move a Workflow to another Worker, you need `Editor` for both the current Wor
 Wrangler checks each Workflow before uploading your Worker. If you add a new Workflow, ask someone with account-wide access to deploy it once. You can then redeploy it with `Editor` for the Worker.
 
 You also need account-wide access to delete Workflows, delete instances individually or in batches, manage account-level Workflows settings or concurrency settings, and use the Workflows pages in the Cloudflare dashboard.
+
+To delete a Workflow or a single instance, you need a role that can delete Workers, such as `Admin` at the Workers product scope. `Editor` at the Workers product scope is not enough.
 
 ### List results and access errors
 
