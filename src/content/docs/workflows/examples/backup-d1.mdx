@@ -18,9 +18,9 @@ In this example, we implement a Workflow that runs on a schedule using `schedule
 
 When the Workflow is triggered, it fetches the REST API to initiate an export job for a specific database. Then it fetches the same endpoint to check if the backup job is ready and the SQL dump is available to download.
 
-The Workflow saves the bookmark after each active response. When the export completes, the Workflow streams the file to R2 in the same step. A terminal D1 export error stops the Workflow.
+D1 cancels an export that is not polled, so the Workflow starts the export, polls it, and streams the file to R2 in one step. If the step fails, Workflows retries it, and the retry starts a new export. If D1 reports that the export failed, the Workflow stops without retrying.
 
-This example provides simplified steps for backing up a [D1](/d1) database to help you understand the possibilities of Workflows. In every step, it uses the [default](/workflows/build/sleeping-and-retrying) sleeping and retrying configuration. In a real-world scenario, more steps and additional logic would likely be needed.
+This example provides simplified steps for backing up a [D1](/d1) database to help you understand the possibilities of Workflows. The step uses the [default](/workflows/build/sleeping-and-retrying) retry configuration, which allows 10 minutes for each attempt. If your database takes longer to export, set a longer `timeout` for the step. In a real-world scenario, more steps and additional logic would likely be needed.
 
 ```ts
 import {
@@ -41,9 +41,13 @@ type Env = {
 
 type ExportResponse = {
 	result:
-		| { status: "active"; at_bookmark: string }
-		| { status: "error"; error: string }
-		| { status: "complete"; result: { filename: string; signed_url: string } };
+		| { success: true; status: "active"; at_bookmark: string }
+		| {
+				success: true;
+				status: "complete";
+				result: { filename: string; signed_url: string };
+		  }
+		| { success: false; status?: "error"; error: string };
 };
 
 export class backupWorkflow extends WorkflowEntrypoint<Env> {
@@ -57,39 +61,52 @@ export class backupWorkflow extends WorkflowEntrypoint<Env> {
 		headers.append("Content-Type", "application/json");
 		headers.append("Authorization", `Bearer ${this.env.D1_REST_API_TOKEN}`);
 
-		let bookmark: string | undefined;
-		for (let poll = 0; ; poll++) {
-			const nextBookmark: string | null = await step.do(
-				`Export ${databaseId}, request ${poll + 1}`,
-				async () => {
-					const res = await fetch(url, {
-						method,
-						headers,
-						body: JSON.stringify({
-							output_format: "polling",
-							current_bookmark: bookmark,
-						}),
-					});
-					if (!res.ok) throw new Error(`D1 export returned HTTP ${res.status}`);
+		// D1 cancels an export that is not polled, so start the export, poll it,
+		// and store the file in one step. If the step fails, the retry starts
+		// a new export.
+		await step.do(`Export ${databaseId} to R2`, async () => {
+			let bookmark: string | undefined;
+			while (true) {
+				const res = await fetch(url, {
+					method,
+					headers,
+					body: JSON.stringify({
+						output_format: "polling",
+						current_bookmark: bookmark,
+					}),
+				});
+				if (!res.ok) {
+					throw new Error(
+						`D1 export returned HTTP ${res.status}: ${await res.text()}`,
+					);
+				}
 
-					const { result } = await res.json<ExportResponse>();
+				const { result } = await res.json<ExportResponse>();
+				if (!result.success) {
+					// The export failed
 					if (result.status === "error") {
 						throw new NonRetryableError(result.error);
 					}
-					if (result.status === "active") {
-						return result.at_bookmark;
-					}
+					// D1 could not start or find the export. For example, another
+					// export of this database is running. Throw to retry the step.
+					throw new Error(result.error);
+				}
+				if (result.status === "active") {
+					bookmark = result.at_bookmark;
+					continue;
+				}
 
-					const { signed_url, filename } = result.result;
-					const dump = await fetch(signed_url);
-					if (!dump.ok) throw new Error("Failed to fetch dump file");
-					await this.env.BACKUP_BUCKET.put(filename, dump.body);
-					return null;
-				},
-			);
-			if (nextBookmark === null) return;
-			bookmark = nextBookmark;
-		}
+				// The export is complete. The signed URL does not need the API token.
+				const { signed_url, filename } = result.result;
+				const dump = await fetch(signed_url);
+				if (!dump.ok) {
+					throw new Error(`Export download returned HTTP ${dump.status}`);
+				}
+				// Stream the file to R2
+				await this.env.BACKUP_BUCKET.put(filename, dump.body);
+				return;
+			}
+		});
 	}
 }
 
