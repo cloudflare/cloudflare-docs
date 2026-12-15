@@ -63,41 +63,9 @@ After the domain is set up, you can send requests to it. To require users to aut
 
 ## Set up a custom domain via API
 
-You can also create and manage custom domains through the Cloudflare API.
+You can also create, list, get, and delete custom domains through the [Cloudflare API](/api/ai-gateway/custom-domains/).
 
-Unlike the dashboard, the API does not create the DNS record for you. After you create the custom domain, use the returned `cname_target` to create a proxied CNAME record for your hostname.
-
-### Create a custom domain
-
-<CURL
-	url="https://api.cloudflare.com/client/v4/accounts/{account_id}/ai-gateway/gateways/{gateway_id}/custom-domains"
-	method="POST"
-	headers={{ Authorization: "Bearer $CLOUDFLARE_API_TOKEN" }}
-	json={{
-		domain: "ai.example.com",
-		zone_id: "395566f4c8a5b9d2a5fc0d457b007c44",
-	}}
-/>
-
-The response includes the custom domain status and the CNAME target:
-
-```json
-{
-	"success": true,
-	"result": {
-		"hostname": "ai.example.com",
-		"gateway_id": "my-gateway",
-		"status": "pending_dcv",
-		"cname_target": "<cname-target>",
-		"created_at": 1782925200000,
-		"modified_at": 1782925200000
-	}
-}
-```
-
-### Create the DNS record
-
-Create a proxied CNAME record in the zone that owns your custom domain. Set `content` to the `cname_target` returned when you created the custom domain.
+Unlike the dashboard, the API does not create the DNS record for you. After you create the custom domain, create a proxied CNAME record in the zone that owns your hostname. Set `content` to the `cname_target` returned when you created the custom domain.
 
 <CURL
 	url="https://api.cloudflare.com/client/v4/zones/{zone_id}/dns_records"
@@ -112,30 +80,6 @@ Create a proxied CNAME record in the zone that owns your custom domain. Set `con
 />
 
 The custom domain remains in `pending_dcv` until domain control validation completes.
-
-### List custom domains
-
-<CURL
-	url="https://api.cloudflare.com/client/v4/accounts/{account_id}/ai-gateway/gateways/{gateway_id}/custom-domains"
-	method="GET"
-	headers={{ Authorization: "Bearer $CLOUDFLARE_API_TOKEN" }}
-/>
-
-### Get a custom domain
-
-<CURL
-	url="https://api.cloudflare.com/client/v4/accounts/{account_id}/ai-gateway/gateways/{gateway_id}/custom-domains/{hostname}"
-	method="GET"
-	headers={{ Authorization: "Bearer $CLOUDFLARE_API_TOKEN" }}
-/>
-
-### Delete a custom domain
-
-<CURL
-	url="https://api.cloudflare.com/client/v4/accounts/{account_id}/ai-gateway/gateways/{gateway_id}/custom-domains/{hostname}"
-	method="DELETE"
-	headers={{ Authorization: "Bearer $CLOUDFLARE_API_TOKEN" }}
-/>
 
 ## Example requests
 
