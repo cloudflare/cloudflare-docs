@@ -116,10 +116,10 @@ Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth 
    cf ssl mtls-certificates create \
      --name "Device signing CA" \
      --ca true \
-     --certificates @signing-ca.pem
+     --certificates="$(cat signing-ca.pem)"
    ```
 
-   Pass the file with the `@` prefix. If you only use this certificate for posture checks, you do not need to upload its private key. Note the `id` in the output.
+   If you only use this certificate for posture checks, you do not need to upload its private key. Note the `id` in the output.
 
 2. Create the client certificate check with [`cf zero-trust devices posture rules create`](/cloudflare-one/team-and-resources/devices/cli-commands/#cf-zero-trust-devices-posture-rules-create). For example, to check the Windows trust stores:
 

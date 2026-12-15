@@ -58,7 +58,7 @@ Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth 
      --name "IPs imported from CSV" \
      --description "Imported from list-test.csv" \
      --type IP \
-     --items @list-test.json
+     --items "$(cat list-test.json)"
    ```
 
    - `--type`: The **List type**, for example `IP`, `DOMAIN`, `URL`, `EMAIL`, or `SERIAL`.

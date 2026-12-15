@@ -75,7 +75,7 @@ To add many blocked senders at once, as you would with a CSV upload, use [`cf em
 
 ```sh
 cf email-security block-senders bulk-apply \
-  --posts @blocked-senders.json \
+  --posts "$(cat blocked-senders.json)" \
   --patches '[]' \
   --puts '[]' \
   --deletes '[]'

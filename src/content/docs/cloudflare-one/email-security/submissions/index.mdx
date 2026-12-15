@@ -62,7 +62,7 @@ Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth 
    ```sh
    cf email-security submissions create \
      --type reclassification \
-     --messages @submissions.json
+     --messages "$(cat submissions.json)"
    ```
 </Steps>
 

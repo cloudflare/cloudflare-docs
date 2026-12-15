@@ -119,7 +119,7 @@ Your account must have a [Zero Trust subscription](/cloudflare-one/setup/#2-crea
    cf zero-trust cws policies create \
      --name restrict-r2-public-access \
      --filter 'application.name == "Cloudflare" and application.service == "r2" and application.operation == "r2-put-bucket-public-policy"' \
-     --rego-source @cf-r2-no-public-access.rego \
+     --rego-source="$(cat cf-r2-no-public-access.rego)" \
      --entrypoint valid
    ```
 
@@ -288,7 +288,7 @@ Your account must have a [Zero Trust subscription](/cloudflare-one/setup/#2-crea
    cws-proxy --config config.yaml
    ```
 
-   Keep the terminal open. Wait for `remote_config_loaded` and `action_mapper_loaded` in the logs before sending requests. Do not point this terminal's `HTTP_PROXY` or `HTTPS_PROXY` variables at the local proxy.
+   Keep the terminal open. Wait for `proxy_ready` in the logs before sending requests. On versions earlier than 0.3.0, check for `remote_config_loaded` and `action_mapper_loaded` instead. Do not point this terminal's `HTTP_PROXY` or `HTTPS_PROXY` variables at the local proxy.
 
 9. ### Route the CLI through the proxy
 
@@ -318,13 +318,13 @@ Your account must have a [Zero Trust subscription](/cloudflare-one/setup/#2-crea
     First, confirm the policy permits turning off public access:
 
     ```sh
-    cf r2 buckets domains managed update cws-r2-guardrails-demo --enabled false
+    cf r2 buckets domains managed replace cws-r2-guardrails-demo --enabled false
     ```
 
     This request should succeed. Then attempt to turn on public access:
 
     ```sh
-    cf r2 buckets domains managed update cws-r2-guardrails-demo --enabled true
+    cf r2 buckets domains managed replace cws-r2-guardrails-demo --enabled true
     ```
 
     The request should fail with HTTP status `403` and a `CWS.Error` response. Check the managed-domain result again to confirm public access remains off.

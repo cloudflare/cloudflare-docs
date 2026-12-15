@@ -136,7 +136,7 @@ Then instruct the user to enter `/reload` and `/mcp status` inside Vibe. Instruc
 
 ## (Optional) Install the Cloudflare CLI
 
-The Cloudflare CLI, `cf`, is in beta. It covers the whole Cloudflare API, returns JSON by default, and works alongside Wrangler. Ask the user whether they want to install it. If they do not, skip this section.
+The Cloudflare CLI, `cf`, covers the whole Cloudflare API, returns JSON by default, and works alongside Wrangler. Ask the user whether they want to install it. If they do not, skip this section.
 
 Install it globally:
 

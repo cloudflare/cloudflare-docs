@@ -7,4 +7,4 @@ Use this selector to match domains (and optionally, [IP addresses](/cloudflare-o
 
 | UI name             | API example                            | Evaluation phase      |
 | ------------------- | -------------------------------------- | --------------------- |
-| Security Categories | `any(dns.security_category[*] in {1})` | Before DNS resolution |
+| Security Categories | `any(security_categories[*] in {1})` | Before DNS resolution |

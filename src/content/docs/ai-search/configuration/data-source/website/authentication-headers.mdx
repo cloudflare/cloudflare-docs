@@ -14,7 +14,7 @@ You can only crawl domains that you have onboarded onto the same Cloudflare acco
 
 If your website has pages behind authentication or pages that are only visible to logged-in users, you can configure custom HTTP headers to allow the AI Search crawler to access this protected content. You can add up to five custom HTTP headers to the requests AI Search sends when crawling your site.
 
-This setting is labeled **Extra headers** in the dashboard, under **Parser options**. In the [REST API](/ai-search/api/instances/rest-api/) and in Wrangler, it is the `source_params.web_crawler.parse_options.include_headers` field.
+This setting is labeled **Extra headers** in the dashboard, under **Parser options**. In the [REST API](/ai-search/api/instances/rest-api/) and in Wrangler, it is the `source_params.web_crawler.parse_options.include_headers` field. In the [Cloudflare CLI (`cf`)](/ai-search/cli-commands/), pass `--source-params-web-crawler-parse-options-include-headers`.
 
 ## Configure in the dashboard
 

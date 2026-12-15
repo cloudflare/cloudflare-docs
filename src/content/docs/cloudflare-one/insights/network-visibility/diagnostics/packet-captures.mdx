@@ -87,7 +87,7 @@ Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth 
 2. Start the capture with `cf magic-transit pcaps create`:
 
    ```sh
-   cf magic-transit pcaps create --body @pcap.json
+   cf magic-transit pcaps create --body "$(cat pcap.json)"
    ```
 
    Note the `id` in the output. While the capture is in progress, its `status` is `pending`.

@@ -90,7 +90,7 @@ Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth 
      --name "Microsoft Intune" \
      --type intune \
      --integration-config-client-id "<CLIENT_ID>" \
-     --integration-config-client-secret @client-secret.txt \
+     --integration-config-client-secret="$(cat client-secret.txt)" \
      --integration-config-customer-id "<CUSTOMER_ID>" \
      --interval 1h
    rm client-secret.txt

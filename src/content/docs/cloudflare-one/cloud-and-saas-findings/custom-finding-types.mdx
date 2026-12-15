@@ -235,7 +235,7 @@ Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth 
      --severity Medium \
      --asset-vendor MICROSOFT \
      --asset-class MicrosoftUser \
-     --expression @disabled-user.rego \
+     --expression="$(cat disabled-user.rego)" \
      --applies-to-all-integrations true
    ```
 
@@ -250,7 +250,7 @@ Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth 
      --severity Medium \
      --asset-vendor MICROSOFT \
      --asset-class MicrosoftUser \
-     --expression @disabled-user.rego \
+     --expression="$(cat disabled-user.rego)" \
      --applies-to-all-integrations true
    ```
 

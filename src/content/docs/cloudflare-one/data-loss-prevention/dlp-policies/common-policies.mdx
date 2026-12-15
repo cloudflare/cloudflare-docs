@@ -89,21 +89,17 @@ Many Android applications (such as Google Drive) use <GlossaryTooltip term="cert
 <Tabs syncKey="dashPlusAPI">
 <TabItem label="Dashboard">
 
-<Steps>
-1. Set up an [OS version device posture check](/cloudflare-one/reusable-components/posture-checks/client-checks/os-version/) that checks for the Android operating system.
+Create the following HTTP policy using [Device OS](/cloudflare-one/traffic-controls/device-attributes/) directly. No OS posture check is required:
 
-2. Create the following HTTP policy in Gateway:
-
-   | Selector                     | Operator | Value                | Logic | Action         |
-   | ---------------------------- | -------- | -------------------- | ----- | -------------- |
-   | Application                  | in       | _Google Drive_       | And   | Do Not Inspect |
-   | Passed Device Posture Checks | in       | _OS Version Android_ |       |                |
-</Steps>
+| Selector    | Operator | Value          | Logic | Action         |
+| ----------- | -------- | -------------- | ----- | -------------- |
+| Application | in       | _Google Drive_ | And   | Do Not Inspect |
+| Device OS   | is       | _Android_      |       |                |
 
 </TabItem>
 <TabItem label="Cloudflare CLI (cf)">
 
-Use `cf zero-trust gateway rules create` to manage Gateway rules. The DLP CLI command reference does not verify the expression syntax for this Do Not Inspect policy; confirm the posture-check and application selector expressions in a test account before applying the rule.
+Use `cf zero-trust gateway rules create` to manage Gateway rules. The DLP CLI command reference does not verify the expression syntax for this Do Not Inspect policy; use `device.os.type == "android"` in `identity` and confirm the application selector expression before applying the rule.
 
 </TabItem>
 </Tabs>

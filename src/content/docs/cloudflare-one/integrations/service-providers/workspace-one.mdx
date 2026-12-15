@@ -82,14 +82,14 @@ Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth 
      --name "Workspace ONE" \
      --type workspace_one \
      --integration-config-client-id "<CLIENT_ID>" \
-     --integration-config-client-secret @client-secret.txt \
+     --integration-config-client-secret="$(cat client-secret.txt)" \
      --integration-config-auth-url "<REGION_SPECIFIC_TOKEN_URL>" \
      --integration-config-api-url "<REST_API_URL>" \
      --interval 1h
    rm client-secret.txt
    ```
 
-   - `--integration-config-client-id` and `--integration-config-client-secret`: The **Client ID** and **Client Secret** that you copied from Workspace ONE. Pass the secret as `@client-secret.txt`.
+   - `--integration-config-client-id` and `--integration-config-client-secret`: The **Client ID** and **Client Secret** that you copied from Workspace ONE. The example reads the secret from `client-secret.txt`.
    - `--integration-config-auth-url`: The **Region-specific token URL**.
    - `--integration-config-api-url`: The **REST API URL**.
    - `--interval`: The **Polling frequency**, in minutes (`m`) or hours (`h`), for example `30m` or `1h`.

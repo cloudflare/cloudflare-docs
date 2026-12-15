@@ -77,7 +77,7 @@ Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth 
    cf zero-trust devices posture integrations create \
      --name "SentinelOne" \
      --type sentinelone_s2s \
-     --integration-config-client-secret @api-token.txt \
+     --integration-config-client-secret="$(cat api-token.txt)" \
      --integration-config-api-url "https://<S1-DOMAIN>.sentinelone.net" \
      --interval 1h
    rm api-token.txt

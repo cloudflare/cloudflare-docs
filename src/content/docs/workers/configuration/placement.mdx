@@ -232,6 +232,7 @@ The following limitations apply to both Smart Placement and Placement Hints:
   - To influence where Durable Objects run, configure a `locationHint` or `jurisdiction`. For more information, refer to [Durable Objects data location](/durable-objects/reference/data-location/).
 - Workers without a `fetch()` event handler are ignored by placement.
 - [Static assets](/workers/static-assets/) are always served from the location nearest to the incoming request. If your code retrieves assets via the [static assets binding](/workers/static-assets/binding/), assets are served from the location where your Worker runs.
+- Placement does not pass on [`props`](/workers/runtime-apis/context/#props) from a [Service Binding](/workers/runtime-apis/bindings/service-bindings/) when it forwards a `fetch()` call to the Worker's default entrypoint. For that call, `ctx.props` does not contain the values set on the binding. Calls that run in the location where they arrive keep their `props`. If your Worker relies on `ctx.props`, call it through [RPC methods](/workers/runtime-apis/rpc/) or a [named entrypoint](/workers/runtime-apis/bindings/service-bindings/rpc/#named-entrypoints). Placement does not affect those calls.
 
 ### `cf-placement` header
 

@@ -8,11 +8,12 @@ products:
 ---
 
 import {
-	Tabs,
-	TabItem,
-	WranglerConfig,
 	CliVariant,
 	CliVariants,
+	PackageManagers,
+	TabItem,
+	Tabs,
+	WranglerConfig,
 } from "~/components";
 
 This example demonstrates how to access a private REST API that is not exposed to the public internet. In this guide, we will configure a VPC Service for an internal API, create a Worker that makes requests to that API, and deploy the Worker to validate our changes.
@@ -125,9 +126,26 @@ Note the service ID returned for the next step. `cf` returns the service as JSON
 
 ## 3. Configure your Worker
 
-Update your Wrangler configuration file:
+Update your Worker configuration file:
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.js" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "private-api-gateway",
+		entrypoint,
+		compatibilityDate: "$today",
+		env: {
+			INTERNAL_API: bindings.vpcService({
+				id: "<YOUR_SERVICE_ID>",
+				dev: { remote: true },
+			}),
+		},
+	},
+});`}
+>
 ```jsonc
 {
 	"$schema": "./node_modules/wrangler/config-schema.json",
@@ -172,9 +190,12 @@ This guide demonstrates how you could create a simple proxy in your Workers. How
 
 Now, you can deploy and test your Worker that you have created:
 
-```bash
-npx wrangler deploy
-```
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="deploy"
+	cfCommand="cf deploy"
+/>
 
 ```bash
 # Test GET request

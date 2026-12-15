@@ -527,10 +527,10 @@ goodbye from the container gRPC server
    Create request files without printing the PEM values:
 
    ```sh
-   node --input-type=module -e 'import fs from "node:fs"; for (const [name, file] of [["GRPC_TLS_CERT", "cert"], ["GRPC_TLS_KEY", "key"]]) { fs.writeFileSync(`certs/${file}-secret.json`, JSON.stringify({name, value: fs.readFileSync(`certs/${file}.pem`, "utf8"), scopes: ["workers"]}), {mode: 0o600}); }'
+   node --input-type=module -e 'import fs from "node:fs"; for (const [name, file] of [["GRPC_TLS_CERT", "cert"], ["GRPC_TLS_KEY", "key"]]) { fs.writeFileSync(`certs/${file}-secret.json`, JSON.stringify([{name, value: fs.readFileSync(`certs/${file}.pem`, "utf8"), scopes: ["workers"]}]), {mode: 0o600}); }'
    cf auth login
-   cf secrets-store secrets create <SECRETS_STORE_ID> --body @certs/cert-secret.json
-   cf secrets-store secrets create <SECRETS_STORE_ID> --body @certs/key-secret.json
+   cf secrets-store secrets create <SECRETS_STORE_ID> --body "$(cat certs/cert-secret.json)"
+   cf secrets-store secrets create <SECRETS_STORE_ID> --body "$(cat certs/key-secret.json)"
    rm certs/cert-secret.json certs/key-secret.json
    ```
 

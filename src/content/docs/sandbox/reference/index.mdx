@@ -57,9 +57,38 @@ RUN mkdir /workspace
 CMD ["sleep", "infinity"]
 ```
 
-The Wrangler configuration sets `nodejs_compat`, builds the `Dockerfile` as the image named `workspace`, and declares `MyContainer` as a Durable Object class:
+The Worker configuration sets `nodejs_compat`, builds the `Dockerfile` as the image named `workspace`, and declares `MyContainer` as a Durable Object class:
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { defineConfig, defineContainer, exports } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+const myContainer = defineContainer({
+	name: "sandbox-files-mycontainer",
+	schedulingPolicy: "durable-object",
+	images: {
+		workspace: {
+			dockerfile: "./Dockerfile",
+		},
+	},
+});
+
+export default defineConfig({
+	worker: {
+		name: "sandbox-files",
+		entrypoint,
+		compatibilityDate: "$today",
+		compatibilityFlags: ["nodejs_compat"],
+		exports: {
+			MyContainer: exports.durableObject({
+				storage: "sqlite",
+				container: myContainer,
+			}),
+		},
+	},
+	containers: [myContainer],
+});`}
+>
 
 ```jsonc
 {

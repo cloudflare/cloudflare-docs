@@ -23,7 +23,7 @@ import {
 
 TLS inspection (also known as TLS decryption or HTTPS inspection) allows Cloudflare Gateway to perform deeper traffic analysis and take actions like scanning request bodies for sensitive data, upgrading to a remote browser isolation session, and redirecting based on the complete URL and path of requests.
 
-TLS inspection is desirable for security policy involving users accessing sensitive systems, but it can also present challenges. Without TLS inspection turned on, policies can still use user identity, device posture, IP address, resolved domain, SNI, and a number of other attributes that support a Zero Trust security implementation.
+TLS inspection is desirable for security policy involving users accessing sensitive systems, but it can also present challenges. Without TLS inspection turned on, policies can still use user identity, [device attributes](/cloudflare-one/traffic-controls/device-attributes/), device posture, IP address, resolved domain, and SNI.
 
 Organizations are often hesitant to adopt TLS inspection practices due to concerns about interoperability with existing systems due to past experiences with legacy systems that conceptually worked in the same way. However, Cloudflare's approach to TLS inspection is capable, performant, modern, and above all, flexible. We understand that it is never possible to inspect absolutely all traffic — something will always break. Our recommendations keep this practical reality in mind.
 
@@ -88,14 +88,14 @@ If your organization is newly adopting the security framework that requires TLS 
 
 You can build pass-through rules to accommodate any type of device or user group that should not be subject to inspection.
 
-For example, if users are issued a corporate-managed iPhone with limited permissions, set an additional Do Not Inspect policy for all traffic matching the device posture value. That could include the OS type, OS version, or a list of serial numbers (updated via the API with hooks from your MDM tool) for those iPhones:
+For example, use [device attribute selectors](/cloudflare-one/traffic-controls/device-attributes/) to bypass inspection for corporate Windows laptops running version `10.0.26100` or later. Select **Device OS**, choose _Windows_, and select **Add version** with the `>=` operator. Combine this with **Device Serial Number** and a reusable serial number list:
 
 <Tabs syncKey="dashPlusAPI"> <TabItem label="Dashboard">
 
-| Selector              | Operator | Value                                   | Logic | Action         |
-| --------------------- | -------- | --------------------------------------- | ----- | -------------- |
-| Passed Device Posture | in       | _iOS 17 or higher (OS version)_         | And   | Do Not Inspect |
-| Passed Device Posture | in       | _iPhone Serial Numbers (Serial number)_ |       |                |
+| Selector             | Operator | Value                              | Logic | Action         |
+| -------------------- | -------- | ---------------------------------- | ----- | -------------- |
+| Device OS            | is       | _Windows_, version `>= 10.0.26100` | And   | Do Not Inspect |
+| Device Serial Number | in list  | _Corporate laptop serial numbers_  |       |                |
 
 </TabItem> <TabItem label="API">
 
@@ -105,13 +105,13 @@ For example, if users are issued a corporate-managed iPhone with limited permiss
    	path="/accounts/{account_id}/gateway/lists"
    	method="POST"
    	json={{
-   		description: "The serial numbers for administrators",
+        description: "Serial numbers for corporate Windows laptops",
    		items: [
    			{
    				value: "8GE8721RE",
    			},
    		],
-   		name: "Admin Serial Numbers",
+        name: "Corporate laptop serial numbers",
    		type: "SERIAL",
    	}}
    />
@@ -124,9 +124,8 @@ For example, if users are issued a corporate-managed iPhone with limited permiss
 	json={{
 		name: "Do not inspect corporate devices",
 		traffic: "",
-		identity: "",
-		device_posture:
-			'any(device_posture.checks.passed[*] in {"<SERIAL_NUMBER_LIST_UUID>"})',
+		identity:
+			'device.os.type == "windows" and device.os.windows.version >= "10.0.26100" and device.serial_number in $<SERIAL_NUMBER_LIST_UUID>',
 		action: "off",
 		precedence: 14002,
 		enabled: true,

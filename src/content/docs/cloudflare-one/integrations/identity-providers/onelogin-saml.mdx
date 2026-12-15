@@ -107,7 +107,7 @@ Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth 
 2. Add the identity provider with [`cf zero-trust identity-providers create`](/cloudflare-one/integrations/identity-providers/cli-commands/#cf-zero-trust-identity-providers-create):
 
    ```sh
-   cf zero-trust identity-providers create --body @onelogin-saml-idp.json
+   cf zero-trust identity-providers create --body "$(cat onelogin-saml-idp.json)"
    ```
 
 3. Note the `id` in the output. To enable SCIM, refer to [Synchronize users and groups](/cloudflare-one/integrations/identity-providers/generic-saml/#synchronize-users-and-groups).

@@ -61,11 +61,10 @@ When the object depends on who is calling, choose its name from the session. The
 <TypeScriptExample filename="src/index.ts">
 
 ```ts
-import { routeAgentRequest } from "agents/routing";
-
 async function getUserId(request: Request): Promise<string | null> {
-	// Read the user from your session cookie or token.
-	return request.headers.get("x-user-id");
+	// Verify a session cookie or token here.
+	const token = request.headers.get("Authorization");
+	return token ? "user-123" : null;
 }
 
 export default {
@@ -78,15 +77,14 @@ export default {
 			return env.UserAgent.getByName(userId).fetch(request);
 		}
 
-		return (
-			(await routeAgentRequest(request, env)) ??
-			new Response("Not found", { status: 404 })
-		);
+		return new Response("Not found", { status: 404 });
 	},
 } satisfies ExportedHandler<Env>;
 ```
 
 </TypeScriptExample>
+
+This Worker does not call `routeAgentRequest()`. If your Worker does, for example to serve other agents, use its hooks to reject requests for `UserAgent`. Otherwise, a client can skip `/me` and reach any user's object by name at `/agents/user-agent/{name}`. For more information, refer to [Authentication](/agents/runtime/routing/authentication/).
 
 Connect the client to that path with `basePath`. The `agent` option is still required, but it is not used to build the URL:
 

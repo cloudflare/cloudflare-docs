@@ -25,6 +25,7 @@ MCP server portals provide the following capabilities:
 
 - **Streamlined access to multiple MCP servers**: MCP server portals support both unauthenticated MCP servers and MCP servers secured using OAuth (for example, via [Access for SaaS](/cloudflare-one/access-controls/ai-controls/secure-mcp-servers/) or a [third-party OAuth provider](/agents/model-context-protocol/protocol/authorization/)). Users log in to the portal URL through Cloudflare Access and are prompted to authenticate separately to each server that requires OAuth.
 - **MCP protocol compatibility**: The portal supports stateless MCP `2026-07-28` and earlier 2025 Streamable HTTP clients and servers. The portal selects the supported protocol for each connection without requiring protocol settings.
+- **Skills over MCP**: Clients can [discover and read skills](#skills-over-mcp) from upstream servers through the portal.
 - **Customized tools per portal**: Admins can tailor an MCP portal to a particular use case by choosing the specific tools and prompt templates that they want to make available to users through the portal. This allows users to access a curated set of tools and prompts — the less external context exposed to the AI model, the better the AI responses tend to be.
 - **Tool and prompt aliases**: Admins can [rename tools and prompts](#rename-tools-and-prompts-with-aliases) and edit their descriptions at the portal or server level without modifying the upstream MCP server. Aliases help end users find the right tool and help AI agents select the correct one.
 - **Context optimization**: Portals support query parameter options that reduce context window usage by minimizing or hiding tool definitions. Refer to [Optimize context](#optimize-context) for details.
@@ -1162,6 +1163,22 @@ Service tokens do not support per-user OAuth with upstream MCP servers. The port
 ### Device authentication
 
 MCP server portals require a browser-based authentication flow. [Device authentication](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/) (picking up identity from the Cloudflare One Client without a browser redirect) is not currently supported for MCP portals. Users must complete the Access login flow in a browser when first connecting.
+
+## Skills over MCP
+
+MCP server portals support the [MCP Skills extension](https://skills.extensions.modelcontextprotocol.io/specification/beta/skills) (`io.modelcontextprotocol/skills`, SEP-2640). A skill provides workflow instructions in a `SKILL.md` file and can include supporting files. A caller can discover and read skills only from enabled upstream servers they are authorized to use. Access policies apply to servers, not individual skills.
+
+To use skills, [connect to the portal](#connect-to-a-portal) with an [MCP client that supports the Skills extension](https://modelcontextprotocol.io/extensions/client-matrix). No separate portal setting is required. The portal advertises the extension in `server/discover` on MCP `2026-07-28` and in `initialize` on MCP `2025-11-25`.
+
+| Method           | Portal behavior                                                                                                              |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `skills/list`    | Lists available skills. Follow `nextCursor` when present to retrieve more results.                                           |
+| `skills/get`     | Returns the entry for a skill by its portal URI, including its frontmatter and file manifest when the upstream provides one. |
+| `resources/read` | Reads `SKILL.md` or a supporting file using its portal URI.                                                                  |
+
+The portal adds the upstream server ID to each skill and file URI. For example, if the server ID is `engineering`, `skill://code-review/SKILL.md` becomes `skill://engineering/code-review/SKILL.md`. Use the URIs returned by the portal. When authoring skills, use relative paths such as `references/checklist.md` to link to supporting files. The portal does not rewrite absolute `skill://` links inside skill files.
+
+The portal does not support the optional `resources/directory/read` method. [Code Mode](#code-mode) and [context optimization](#optimize-context) do not turn off skill discovery, but they can change how the tools referenced by a skill are exposed to the client.
 
 ## Optimize context
 

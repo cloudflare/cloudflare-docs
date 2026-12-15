@@ -14,13 +14,14 @@ Limits that apply to authoring, deploying, and running Agents are detailed below
 
 Many limits are inherited from those applied to Workers scripts and/or Durable Objects, and are detailed in the [Workers limits](/workers/platform/limits/) documentation.
 
-| Feature                                     | Limit                                                                     |
-| ------------------------------------------- | ------------------------------------------------------------------------- |
-| Max concurrent (running) Agents per account | Tens of millions+ [^1]                                                    |
-| Max definitions per account                 | ~250,000+ [^2]                                                            |
-| Max state stored per unique Agent           | 1 GB                                                                      |
-| Max compute time per Agent                  | 30 seconds (refreshed per HTTP request / incoming WebSocket message) [^3] |
-| Duration (wall clock) per step [^3]         | Unlimited (for example, waiting on a database call or an LLM response)    |
+| Feature                                     | Limit                                                                                       |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| Max concurrent (running) Agents per account | Tens of millions+ [^1]                                                                      |
+| Max definitions per account                 | ~250,000+ [^2]                                                                              |
+| Max state stored per unique Agent           | 10 GB on Workers Paid. Refer to [Durable Objects limits](/durable-objects/platform/limits/) |
+| Max size of one SQLite row or stored value  | 8 MB                                                                                        |
+| Max compute time per Agent                  | 30 seconds (refreshed per HTTP request / incoming WebSocket message) [^3]                   |
+| Duration (wall clock) per step [^3]         | Unlimited (for example, waiting on a database call or an LLM response)                      |
 
 ---
 

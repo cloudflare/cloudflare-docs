@@ -59,7 +59,11 @@ In `wrangler.jsonc`, set `name` to `hello-containers`. Then deploy the Worker an
 
 The starter template uses Wrangler. To deploy it with `cf`, make sure your Node.js version meets the [Cloudflare CLI requirements](/cf/get-started/). Then install `cf`, Vite, and the [Cloudflare Vite plugin v2](/workers/vite-plugin/v2-beta/) as development dependencies:
 
-<PackageManagers pkg="cf vite@8 @cloudflare/vite-plugin@beta" dev />
+<PackageManagers
+	pkg="cf vite@8 @cloudflare/vite-plugin@2"
+	dev
+	managers={["npm", "yarn", "pnpm"]}
+/>
 
 Replace `wrangler.jsonc` with the `cloudflare.config.ts` from [Configuration](#configuration). Add `vite.config.ts` in the project root:
 

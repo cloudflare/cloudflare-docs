@@ -361,15 +361,15 @@ To create a hosted PAC file:
      --name "Office PAC file" \
      --description "Route browser traffic to Gateway" \
      --slug office-pac \
-     --contents @proxy.pac
+     --contents="$(cat proxy.pac)"
    ```
 
-   - `--contents`: The **PAC file JavaScript**, as a string or `@path/to/file.pac`.
+   - `--contents`: The JavaScript source of the PAC file.
    - `--slug`: (Optional) The **URL slug**. If you omit it, Cloudflare generates one. The slug cannot be changed after creation.
 
    The output includes the hosted PAC file `url`.
 
-3. To change the PAC file later, run `cf zero-trust gateway pacfiles update <PACFILE_ID> --name "<NAME>" --description "<DESCRIPTION>" --contents @proxy.pac`. `update` replaces the PAC file, so `--name`, `--description`, and `--contents` are required on every update.
+3. To change the PAC file later, run `cf zero-trust gateway pacfiles update <PACFILE_ID> --name "<NAME>" --description "<DESCRIPTION>" --contents="$(cat proxy.pac)"`. `update` replaces the PAC file, so `--name`, `--description`, and `--contents` are required on every update.
 </Steps>
 
 :::note

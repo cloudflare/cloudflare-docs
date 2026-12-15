@@ -122,7 +122,8 @@ Invalid or incorrectly-named keys in the `cf` object will be silently ignored. C
 
 * `cacheTags` Array\<string> optional
 
-  * This option appends additional [**Cache-Tag**](/cache/how-to/purge-cache/purge-by-tags/) headers to the response from the origin server. This allows for purges of cached content based on tags provided by the Worker, without modifications to the origin server. This is performed using the [**Purge by Tag**](/cache/how-to/purge-cache/purge-by-tags/#purge-using-cache-tags) feature.
+  * Adds [cache tags](/cache/how-to/purge-cache/purge-by-tags/#cache-tag-limits) to the response that `fetch()` caches. Cloudflare combines the origin tags with the Worker tags and ignores tag changes from Cache Response Rules. Cloudflare ignores `cacheTags` when you fetch a hostname on another Cloudflare zone.
+  * The default limit for Worker tags is 1,024 bytes in total. Each comma between tags counts as one byte. Cloudflare processes the array in order. If a tag does not fit, Cloudflare skips that tag and continues with the next one. For example, two 512-byte tags need 1,025 bytes with the comma, so only the first tag fits.
 
 * `cacheTtl` <Type text="number" /> <MetaInfo text="optional" />
 
@@ -361,6 +362,10 @@ All plans have access to:
 * `tlsClientHelloLength` string
 
   * The length of the client hello message sent in a [TLS handshake](https://www.cloudflare.com/learning/ssl/what-happens-in-a-tls-handshake/). For example, `"508"`. Specifically, the length of the bytestring of the client hello.
+
+* `tlsClientKeyExchangeGroup` string | undefined
+
+  * The TLS key exchange group negotiated between the client and Cloudflare, for example, `"X25519MLKEM768"` for a [hybrid post-quantum key exchange](/ssl/post-quantum-cryptography/#hybrid-key-agreement), or `"X25519"` or `"P-256"` for a classical key exchange. Returns `"UNK"` if TLS was used but no group was reported, which does not prove the exchange was classical, and `"NONE"` if no named group was used, for example TLS 1.2 with RSA key exchange. The property is not present if client TLS metadata is unavailable. The value describes the connection to Cloudflare, not the connection from Cloudflare to your origin. Your Worker reads the value after the TLS handshake, so it cannot upgrade a classical connection to post-quantum TLS. Refer to [Warn visitors without post-quantum TLS](/workers/examples/post-quantum-tls-notice/) for an example.
 
 * `tlsClientRandom` string
 

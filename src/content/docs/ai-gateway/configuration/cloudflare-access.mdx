@@ -55,6 +55,8 @@ cloudflared access curl https://ai.example.com/openai/v1/chat/completions -s \
 
 Every request must carry an Access token. Browsers attach the token automatically as a cookie after login. Other clients must send it explicitly. [`cloudflared access curl`](/cloudflare-one/access-controls/authenticate-agents/#make-requests-with-cloudflared-access-curl) handles this for command-line requests using [`cloudflared` on the client device](/cloudflare-one/access-controls/applications/non-http/cloudflared-authentication/).
 
+If you also send your own provider API key in the `Authorization` header (for example, an OpenAI API key), send the Access token in the `cf-access-token` header instead.
+
 The following request runs a Workers AI model through the OpenAI-compatible endpoint:
 
 ```bash

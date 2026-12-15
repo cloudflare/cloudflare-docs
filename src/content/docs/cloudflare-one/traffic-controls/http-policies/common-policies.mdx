@@ -245,17 +245,17 @@ You can select either individual applications or the entire Do Not Inspect set, 
 
 ## Check device posture
 
-Require devices to have certain software installed or other configuration attributes. For instructions on setting up a device posture check, refer to [Enforce device posture](/cloudflare-one/reusable-components/posture-checks/).
+Use [device attribute selectors](/cloudflare-one/traffic-controls/device-attributes/) for OS, hostname, serial number, physical-device ID, hardware, or client version. Use [device posture checks](/cloudflare-one/reusable-components/posture-checks/) for health requirements such as installed software, disk encryption, or endpoint security provider results.
 
 ### Enforce a minimum OS version
 
-Perform an [OS version check](/cloudflare-one/reusable-components/posture-checks/client-checks/os-version/) to ensure users are running at least a minimum version.
+Select **Device OS**, choose _Windows_, and select **Add version** with the `>=` operator. This example allows HTTP traffic from Windows devices running version `10.0.26100` or later without creating an OS posture check.
 
 <Tabs syncKey="dashPlusAPI"> <TabItem label="Dashboard">
 
-| Selector                     | Operator | Value                | Action |
-| ---------------------------- | -------- | -------------------- | ------ |
-| Passed Device Posture Checks | in       | _Minimum OS version_ | Allow  |
+| Selector  | Operator | Value                              | Action |
+| --------- | -------- | ---------------------------------- | ------ |
+| Device OS | is       | _Windows_, version `>= 10.0.26100` | Allow  |
 
 </TabItem>
 
@@ -264,11 +264,11 @@ Perform an [OS version check](/cloudflare-one/reusable-components/posture-checks
 ```sh
 cf zero-trust gateway rules create \
   --name "Require OS version" \
-  --description "Perform an OS version check for minimum version" \
+  --description "Allow Windows devices running the minimum OS version" \
   --enabled true \
   --action allow \
   --filters http \
-  --device-posture 'any(device_posture.checks.passed[*] in {"<POSTURE_CHECK_UUID>"})'
+  --identity 'device.os.type == "windows" and device.os.windows.version >= "10.0.26100"'
 ```
 
 </TabItem>
@@ -280,18 +280,17 @@ cf zero-trust gateway rules create \
 	method="POST"
 	json={{
 		name: "Require OS version",
-		description: "Perform an OS version check for minimum version",
+		description: "Allow Windows devices running the minimum OS version",
 		enabled: true,
 		action: "allow",
 		filters: ["http"],
 		traffic: "",
-		identity: "",
-		device_posture:
-			'any(device_posture.checks.passed[*] in {"<POSTURE_CHECK_UUID>"})',
+		identity:
+			'device.os.type == "windows" and device.os.windows.version >= "10.0.26100"',
 	}}
 />
 
-To get the UUIDs of your device posture checks, use the [List device posture rules](/api/resources/zero_trust/subresources/devices/subresources/posture/methods/list/) endpoint.
+An Allow rule does not block requests that fail its conditions. Add a lower-precedence Block policy for the same destination to enforce this minimum version.
 
 </TabItem> </Tabs>
 

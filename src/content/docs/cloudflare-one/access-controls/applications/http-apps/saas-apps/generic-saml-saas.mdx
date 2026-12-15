@@ -109,7 +109,7 @@ Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth 
 2. Create the application with [`cf zero-trust access applications create`](/cloudflare-one/access-controls/cli-commands/#cf-zero-trust-access-applications-create):
 
    ```sh
-   cf zero-trust access applications create --body @saml-app.json
+   cf zero-trust access applications create --body "$(cat saml-app.json)"
    ```
 
 3. Copy the `sso_endpoint`, `idp_entity_id` (**Access Entity ID or Issuer**), and `public_key` values from the `saas_app` object in the output. To get them again later, run `cf zero-trust access applications get <APP_ID>`.

@@ -88,7 +88,7 @@ Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth 
 3. Start the speed test with [`cf zero-trust dex commands create`](/cloudflare-one/insights/dex/cli-commands/#cf-zero-trust-dex-commands-create):
 
    ```sh
-   cf zero-trust dex commands create --commands @speed-test.json
+   cf zero-trust dex commands create --commands "$(cat speed-test.json)"
    ```
 
 4. To check whether the test has finished, run `cf zero-trust dex commands list --page 1 --per-page 20 --device-id <DEVICE_ID>` and review the `status` of the `speed-test` command.

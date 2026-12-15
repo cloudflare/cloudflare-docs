@@ -323,7 +323,7 @@ const snapshot = await this.ctx.container.snapshotContainer({
 ```
 
 :::note
-The Worker API has no method to list snapshots. Store the returned `id`, for example in Durable Object storage.
+The Worker API has no method to list, inspect, or delete snapshots. Store the returned `id`, for example in Durable Object storage, or use the Cloudflare CLI or API as described in [Manage snapshots](/containers/guides/snapshots/#manage-snapshots).
 :::
 
 #### Parameters

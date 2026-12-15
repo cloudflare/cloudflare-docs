@@ -149,7 +149,7 @@ Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth 
      --name "Custom posture provider" \
      --type custom_s2s \
      --integration-config-access-client-id "<ACCESS_CLIENT_ID>" \
-     --integration-config-access-client-secret @access-client-secret.txt \
+     --integration-config-access-client-secret="$(cat access-client-secret.txt)" \
      --integration-config-api-url "https://api.example.com" \
      --interval 1h
    rm access-client-secret.txt

@@ -95,7 +95,7 @@ cf zero-trust gateway rules create \
   --rule-settings-delete-headers X-Debug-Token X-Internal-Only
 ```
 
-- `--rule-settings-add-headers` and `--rule-settings-set-headers`: The **Add** and **Overwrite** operations, as a JSON object that maps each header name to a list of values, or `@path/to/file.json`.
+- `--rule-settings-add-headers` and `--rule-settings-set-headers`: The **Add** and **Overwrite** operations, as a JSON object that maps each header name to a list of values.
 - `--rule-settings-delete-headers`: The **Remove** operations, as one or more header names separated by spaces.
 - `--enabled true`: Turns on the policy. `cf` creates policies turned off unless you pass this flag.
 

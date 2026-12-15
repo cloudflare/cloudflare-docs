@@ -9,7 +9,7 @@ products:
 
 ---
 
-import { Tabs, TabItem, TypeScriptExample } from "~/components";
+import { TabItem, Tabs, TypeScriptExample } from "~/components";
 
 Adding captions and subtitles to your video library.
 
@@ -109,10 +109,16 @@ const caption = await client.stream.captions.language.create("<VIDEO_UID>", "en"
 See the full Stream [REST API and SDK reference](/api/resources/stream/) for details on using REST API from external applications, with pre-generated SDK's for external TypeScript, Python, or Go applications.
 
 </TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+```sh
+cf stream videos captions language generate <LANGUAGE_TAG> --identifier <VIDEO_UID>
+```
+
+</TabItem>
 <TabItem label="Workers Binding API">
-	<Tabs>
-	<TabItem label="index.ts">
-```ts
+
+```ts title="src/index.ts"
 export default {
 	async fetch(request, env, ctx): Promise<Response> {
 		const videoId = "<VIDEO_UID>";
@@ -121,27 +127,8 @@ export default {
 	},
 } satisfies ExportedHandler<{ STREAM: StreamBinding }>;
 ```
-	</TabItem>
-	<TabItem label="wrangler.jsonc">
-```json
-{
-	"$schema": "node_modules/wrangler/config-schema.json",
-	"name": "<ENTER_WORKER_NAME>",
-	"main": "src/index.ts",
-	"upload_source_maps": true,
-	"compatibility_date": "$today",
-	"observability": {
-		"enabled": true
-	},
-	"stream": {
-		"binding": "STREAM"
-	}
-}
-```
-	</TabItem>
-	</Tabs>
 
-See the full [Workers Stream binding API reference](/stream/manage-video-library/bindings/).
+Configure the `STREAM` binding as shown in the [Workers Stream binding API reference](/stream/manage-video-library/bindings/#setup).
 
 </TabItem>
 </Tabs>
@@ -210,45 +197,36 @@ const caption = await client.stream.captions.language.update("<VIDEO_UID>", "en"
 See the full Stream [REST API and SDK reference](/api/resources/stream/) for details on using REST API from external applications, with pre-generated SDK's for external TypeScript, Python, or Go applications.
 
 </TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+```sh
+cf stream videos captions language upload <LANGUAGE_TAG> \
+	--identifier <VIDEO_UID> \
+	--file <PATH_TO_CAPTION.VTT>
+```
+
+</TabItem>
 <TabItem label="Workers Binding API">
-	<Tabs>
-	<TabItem label="index.ts">
-```ts
+
+```ts title="src/index.ts"
 export default {
 	async fetch(request, env, ctx): Promise<Response> {
 		const videoId = "<VIDEO_UID>";
 		const language = "en";
 		// Obtain a ReadableStream from a file upload, fetch, or other source
 		const captionStream: ReadableStream = request.body!;
-		const caption = await env.STREAM.video(videoId).captions.upload(language, captionStream);
+		const caption = await env.STREAM.video(videoId).captions.upload(
+			language,
+			captionStream,
+		);
 		return new Response(JSON.stringify({ caption }));
 	},
 } satisfies ExportedHandler<{ STREAM: StreamBinding }>;
 ```
-	</TabItem>
-	<TabItem label="wrangler.jsonc">
-```json
-{
-	"$schema": "node_modules/wrangler/config-schema.json",
-	"name": "<ENTER_WORKER_NAME>",
-	"main": "src/index.ts",
-	"upload_source_maps": true,
-	"compatibility_date": "$today",
-	"observability": {
-		"enabled": true
-	},
-	"stream": {
-		"binding": "STREAM"
-	}
-}
-```
-	</TabItem>
-	</Tabs>
 
-See the full [Workers Stream binding API reference](/stream/manage-video-library/bindings/).
+Configure the `STREAM` binding as shown in the [Workers Stream binding API reference](/stream/manage-video-library/bindings/#setup).
 
 </TabItem>
-
 </Tabs>
 
 ### Example Response to Add or Modify a Caption
@@ -300,10 +278,16 @@ const captions = await client.stream.captions.get("<VIDEO_UID>", {
 See the full Stream [REST API and SDK reference](/api/resources/stream/) for details on using REST API from external applications, with pre-generated SDK's for external TypeScript, Python, or Go applications.
 
 </TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+```sh
+cf stream videos captions list --identifier <VIDEO_UID>
+```
+
+</TabItem>
 <TabItem label="Workers Binding API">
-	<Tabs>
-	<TabItem label="index.ts">
-```ts
+
+```ts title="src/index.ts"
 export default {
 	async fetch(request, env, ctx): Promise<Response> {
 		const videoId = "<VIDEO_UID>";
@@ -312,30 +296,10 @@ export default {
 	},
 } satisfies ExportedHandler<{ STREAM: StreamBinding }>;
 ```
-	</TabItem>
-	<TabItem label="wrangler.jsonc">
-```json
-{
-	"$schema": "node_modules/wrangler/config-schema.json",
-	"name": "<ENTER_WORKER_NAME>",
-	"main": "src/index.ts",
-	"upload_source_maps": true,
-	"compatibility_date": "$today",
-	"observability": {
-		"enabled": true
-	},
-	"stream": {
-		"binding": "STREAM"
-	}
-}
-```
-	</TabItem>
-	</Tabs>
 
-See the full [Workers Stream binding API reference](/stream/manage-video-library/bindings/).
+Configure the `STREAM` binding as shown in the [Workers Stream binding API reference](/stream/manage-video-library/bindings/#setup).
 
 </TabItem>
-
 </Tabs>
 
 ### Example response to get the captions associated with a video
@@ -364,13 +328,26 @@ See the full [Workers Stream binding API reference](/stream/manage-video-library
 
 ## Fetch a caption file
 
-To view the WebVTT caption file, you may make a GET request:
+To view the WebVTT caption file, make a `GET` request or use the [Cloudflare CLI (`cf`)](/cf/):
+
+<Tabs>
+<TabItem label="REST API">
 
 ```bash
 curl \
 -H 'Authorization: Bearer <API_TOKEN>' \
 https://api.cloudflare.com/client/v4/accounts/<ACCOUNT_ID>/stream/<VIDEO_UID>/captions/<LANGUAGE_TAG>/vtt
 ```
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+```sh
+cf stream videos captions language vtt get <LANGUAGE_TAG> --identifier <VIDEO_UID>
+```
+
+</TabItem>
+<TabItem label="Workers Binding API">
 
 With the [Workers binding](/stream/manage-video-library/bindings/), `captions.get()` returns the WebVTT file as a `ReadableStream`:
 
@@ -386,6 +363,9 @@ export default {
 ```
 
 </TypeScriptExample>
+
+</TabItem>
+</Tabs>
 
 ### Example response to get the caption file for a video
 
@@ -433,10 +413,16 @@ await client.stream.captions.language.delete("<VIDEO_UID>", "en", {
 See the full Stream [REST API and SDK reference](/api/resources/stream/) for details on using REST API from external applications, with pre-generated SDK's for external TypeScript, Python, or Go applications.
 
 </TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+```sh
+cf stream videos captions language delete <LANGUAGE_TAG> --identifier <VIDEO_UID>
+```
+
+</TabItem>
 <TabItem label="Workers Binding API">
-	<Tabs>
-	<TabItem label="index.ts">
-```ts
+
+```ts title="src/index.ts"
 export default {
 	async fetch(request, env, ctx): Promise<Response> {
 		const videoId = "<VIDEO_UID>";
@@ -445,27 +431,8 @@ export default {
 	},
 } satisfies ExportedHandler<{ STREAM: StreamBinding }>;
 ```
-	</TabItem>
-	<TabItem label="wrangler.jsonc">
-```json
-{
-	"$schema": "node_modules/wrangler/config-schema.json",
-	"name": "<ENTER_WORKER_NAME>",
-	"main": "src/index.ts",
-	"upload_source_maps": true,
-	"compatibility_date": "$today",
-	"observability": {
-		"enabled": true
-	},
-	"stream": {
-		"binding": "STREAM"
-	}
-}
-```
-	</TabItem>
-	</Tabs>
 
-See the full [Workers Stream binding API reference](/stream/manage-video-library/bindings/).
+Configure the `STREAM` binding as shown in the [Workers Stream binding API reference](/stream/manage-video-library/bindings/#setup).
 
 </TabItem>
 </Tabs>

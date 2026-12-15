@@ -273,6 +273,8 @@ Wrangler config must use `WranglerConfig` with TOML input. Use `$today` for `com
 
 Package install commands must use `PackageManagers`.
 
+Do not add Wrangler-only content. New or changed Wrangler commands, config blocks, and workflows must also cover the Cloudflare CLI (`cf`) and `cloudflare.config.ts`, with `cf` as the most prominent path: `cfConfig` on `WranglerConfig`, `cfCommand` on `PackageManagers` and `WranglerCommand`, `cfNamespace` on `WranglerNamespace`, or `CliVariants` for prose that differs. Command reference tabs put `Cloudflare CLI (cf)` first. `cf` runs on Node.js, so do not run it through Bun. Wrangler's own docs (`/workers/wrangler/`), Pages, and Python Workers are exceptions. For the full rules, refer to `.agents/skills/contributing/references/cli-coverage.md`.
+
 ---
 
 ## Components
@@ -282,8 +284,8 @@ Add reusable components to the `~/components` barrel export (`src/components.ts`
 **Mandatory component usage** — do not use bare fences for these:
 
 - Workers JS/TS examples → `TypeScriptExample` (type-only snippets → plain `ts` fence)
-- Wrangler config → `WranglerConfig` (TOML input, use `$today` for `compatibility_date`)
-- Package install/exec commands → `PackageManagers`
+- Wrangler config → `WranglerConfig` (TOML input, use `$today` for `compatibility_date`), with `cfConfig` for the `cloudflare.config.ts` equivalent
+- Package install/exec commands → `PackageManagers` (with `cfCommand` for Wrangler exec commands)
 - Multi-step procedures → `Steps`
 - Dashboard navigation steps → `DashButton` (not bare links)
 

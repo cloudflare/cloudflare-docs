@@ -110,7 +110,7 @@ Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth 
    cf zero-trust access custom-pages create \
      --name "Access denied" \
      --type identity_denied \
-     --custom-html @block-page.html
+     --custom-html="$(cat block-page.html)"
    ```
 
    Set `--type` to `identity_denied` for an identity failure block page or `forbidden` for a non-identity failure block page.

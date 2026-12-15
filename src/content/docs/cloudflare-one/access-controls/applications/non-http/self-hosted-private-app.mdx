@@ -145,7 +145,7 @@ Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth 
 3. Create the application with [`cf zero-trust access applications create`](/cloudflare-one/access-controls/cli-commands/#cf-zero-trust-access-applications-create):
 
    ```sh
-   cf zero-trust access applications create --body @private-app.json
+   cf zero-trust access applications create --body "$(cat private-app.json)"
    ```
 </Steps>
 

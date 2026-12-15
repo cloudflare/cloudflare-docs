@@ -106,7 +106,7 @@ With `persist: true`, the partial message is saved. With `continue: true`, Think
 For pre-stream interruptions, where `ctx.streamId === ""` and `ctx.partialText === ""` but the latest persisted message is still the unanswered user message, Think retries that turn automatically unless `continue` is `false`.
 
 ```ts
-onChatRecovery(ctx: ChatRecoveryContext): ChatRecoveryOptions {
+async onChatRecovery(ctx: ChatRecoveryContext): Promise<ChatRecoveryOptions> {
 	if (!ctx.streamId && !ctx.partialText) {
 		console.log("Recovering a pre-stream interruption");
 	}
