@@ -58,7 +58,21 @@ Each Zektor plan allows 100 connections to PostgreSQL. If other applications als
 
 If your Worker makes several sequential queries per request, run it close to your database with a [Placement Hint](/workers/configuration/placement/#specify-a-host-endpoint). Zektor does not run in a major cloud region, so point the hint at the Zektor host:
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "my-worker",
+		entrypoint,
+		compatibilityDate: "$today",
+		placement: {
+			host: "eu-edge.zektor.io:5432",
+		},
+	},
+});`}
+>
 
 ```jsonc
 {
