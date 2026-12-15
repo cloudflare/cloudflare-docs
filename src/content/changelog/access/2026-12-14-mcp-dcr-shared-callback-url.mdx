@@ -1,5 +1,5 @@
 ---
-title: Automatic OAuth in the dashboard uses the shared callback URL
+title: MCP Server Portal automatic OAuth now uses the shared callback URL for all new server registrations
 description: New automatic OAuth MCP servers use the shared callback URL for administrator authorization.
 date: 2026-12-14
 products:
@@ -7,9 +7,9 @@ products:
   - cloudflare-one
 ---
 
-New [MCP servers](/cloudflare-one/access-controls/ai-controls/mcp-portals/) use the shared callback URL for administrator authorization. This applies to servers using **Automatic** OAuth in the dashboard. The **Use the Cloudflare-hosted OAuth callback** setting does not affect which callback URL is used during administrator authorization. Previously, each server was authorized using its own dashboard callback URL. Upstream OAuth provider allowlists may have needed one entry per server.
+All new [MCP servers](/cloudflare-one/access-controls/ai-controls/mcp-portals/) use the shared callback URL for administrator authorization. This applies to servers using **Automatic** OAuth in the dashboard. The **Use the Cloudflare-hosted OAuth callback** setting does not affect which callback URL is used during administrator authorization. Previously, each server was authorized using its own dashboard callback URL. Upstream OAuth provider allowlists may have needed one entry per server.
 
-Many OAuth providers with Dynamic Client Registration (DCR) accept any redirect URI. These providers need no changes for new servers. Other OAuth providers use a redirect URI allowlist instead. They check it during DCR, after admin sign-in, or both. For these providers, add this URL to the allowlist:
+Many OAuth providers with Dynamic Client Registration (DCR) accept any redirect URI. These providers need no changes for new servers. For providers that use a redirect URI allowlist, add the following url:
 
 ```txt
 https://oauth-callbacks.cloudflareaccess.com/cdn-cgi/access/outbound-oauth-callback
@@ -17,7 +17,7 @@ https://oauth-callbacks.cloudflareaccess.com/cdn-cgi/access/outbound-oauth-callb
 
 Some OAuth providers reject the shared callback URL during DCR. Cloudflare then registers the dashboard callback URL instead.
 
-Existing authorized servers can keep using the dashboard callback URL. Cloudflare recommends moving them to the shared callback URL. To move a server, edit the OAuth provider's redirect URI allowlist. Replace the dashboard callback URL with the shared callback URL. Then, reauthenticate the server from the **MCP servers** tab. This step needs an OAuth provider that checks redirect URIs during DCR. Otherwise, keep the dashboard callback URL in the OAuth provider's allowlist.
+Existing authorized servers can keep using the dashboard callback URL. Cloudflare recommends moving them to the shared callback URL. To move a server, add the above url to the provider's approved redirect URI list. Then, reauthenticate the server from the **MCP servers** tab. This step needs an OAuth provider that checks redirect URIs during DCR. Otherwise, keep the dashboard callback URL in the OAuth provider's allowlist.
 
 **Use the Cloudflare-hosted OAuth callback** only affects how portal users authorize. Portal users authorize the same way as before. When on, users authorize using the shared callback URL. When the setting is off, users authorize using the per-portal callback URL:
 
