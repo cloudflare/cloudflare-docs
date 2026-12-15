@@ -84,6 +84,14 @@ Cloudflare limits each HTTP request body a Durable Object sends to an external s
 
 <Render file="outbound-request-body-limits" product="workers" />
 
+## Authenticated Origin Pulls
+
+For `fetch()` requests to origins not proxied by Cloudflare, [zone-level Authenticated Origin Pulls](/ssl/origin-configuration/authenticated-origin-pull/set-up/zone-level/#workers-subrequests) does not apply to requests originating from Durable Objects, including Durable Object alarms. Zone-level Authenticated Origin Pulls also does not apply to requests made by Workers that a Durable Object calls through service bindings.
+
+If the destination hostname is proxied by Cloudflare, the destination zone's origin settings, including Authenticated Origin Pulls, apply instead.
+
+To present a client certificate regardless of how your Worker is invoked, configure and use a [Workers mTLS certificate binding](/workers/runtime-apis/bindings/mtls/).
+
 ## Frequently Asked Questions
 
 <Render file="do-faq-limits" product="durable-objects" />
