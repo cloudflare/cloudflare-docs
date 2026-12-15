@@ -46,7 +46,7 @@ import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
 
 export default defineConfig({
 	worker: {
-		name: "browser-rendering",
+		name: "browser-run",
 		entrypoint,
 		compatibilityDate: "$today",
 		compatibilityFlags: ["nodejs_compat"],
@@ -62,7 +62,7 @@ export default defineConfig({
 {
 	"$schema": "./node_modules/wrangler/config-schema.json",
 	// Top-level configuration
-	"name": "browser-rendering",
+	"name": "browser-run",
 	"main": "src/index.ts",
 	"compatibility_date": "$today",
 	"upload_source_maps": true,
@@ -113,7 +113,7 @@ import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
 
 export default defineConfig({
 	worker: {
-		name: "browser-rendering",
+		name: "browser-run",
 		entrypoint,
 		compatibilityDate: "$today",
 		env: {
@@ -125,7 +125,7 @@ export default defineConfig({
 
 ```jsonc
 {
-	"name": "browser-rendering",
+	"name": "browser-run",
 	"main": "src/index.ts",
 	"compatibility_date": "$today",
 	"browser": {
