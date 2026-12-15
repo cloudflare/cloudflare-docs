@@ -1,0 +1,75 @@
+---
+summary: Connect Hyperdrive to a Zektor PostgreSQL database.
+pcx_content_type: example
+title: Zektor
+sidebar:
+  order: 15
+description: Connect Hyperdrive to a Zektor managed PostgreSQL database hosted in Germany or Finland.
+products:
+  - hyperdrive
+---
+
+import { Render, Steps, WranglerConfig } from "~/components";
+
+This example connects Hyperdrive to a [Zektor](https://zektor.io) PostgreSQL database. Zektor is a managed PostgreSQL service run by a company in the European Union, with databases hosted in Germany and Finland.
+
+## Prerequisites
+
+Before you begin, you need:
+
+- A Zektor PostgreSQL database. To create one, refer to [Getting started](https://zektor.io/docs/getting-started).
+- A Workers project. Refer to [Get started](/workers/get-started/guide/) to create one.
+- [Wrangler](/workers/wrangler/install-and-update/) or the [Cloudflare CLI (`cf`)](/cf/get-started/), authenticated with your Cloudflare account.
+
+## 1. Get a connection string
+
+Create a role for Hyperdrive, so that you can rotate or revoke its password without affecting other clients:
+
+<Steps>
+
+1. In the [Zektor dashboard](https://zektor.io/databases), open your database.
+2. Under **Roles**, select **New role**.
+3. Enter a name, select `pg_read_all_data` and `pg_write_all_data` (or the permissions your application needs), then select **Create role**.
+4. Leave the endpoint on **Direct** (port `5432`) and copy the connection string. Zektor shows the password only once.
+
+</Steps>
+
+The connection string looks like this:
+
+```txt
+postgresql://AbCdEf123456.zk42:PASSWORD@eu-edge.zektor.io:5432/postgres
+```
+
+The `.zk42` suffix on the username tells Zektor which database to route to. Keep it as part of the username.
+
+Use the direct endpoint on port `5432`. Hyperdrive pools connections itself, so you do not need Zektor's pooled endpoint on port `6432`.
+
+If you restrict inbound connections with IP rules on your Zektor database, allow the [IP address ranges used by Hyperdrive](/hyperdrive/configuration/firewall-and-networking-configuration/).
+
+## 2. Create a database configuration
+
+Zektor accepts only encrypted connections. Its certificate is issued by Let's Encrypt for `eu-edge.zektor.io`, so Hyperdrive's default TLS mode, `require`, validates it without any extra setup.
+
+Each Zektor plan allows 100 connections to PostgreSQL. If other applications also connect to the same database, lower Hyperdrive's [origin connection limit](/hyperdrive/configuration/tune-connection-pool/) so that Hyperdrive leaves room for them.
+
+<Render file="create-hyperdrive-config" product="hyperdrive" />
+
+:::note[Reduce latency with Placement]
+
+If your Worker makes several sequential queries per request, run it close to your database with a [Placement Hint](/workers/configuration/placement/#specify-a-host-endpoint). Zektor does not run in a major cloud region, so point the hint at the Zektor host:
+
+<WranglerConfig>
+
+```jsonc
+{
+	"placement": {
+		"host": "eu-edge.zektor.io:5432"
+	}
+}
+```
+
+</WranglerConfig>
+
+:::
+
+<Render file="create-hyperdrive-config-next-steps" product="hyperdrive" />
