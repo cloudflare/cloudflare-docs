@@ -1,0 +1,34 @@
+---
+title: Use REST API endpoints on AI Gateway custom domains
+description: AI Gateway custom domains now serve the REST API's run, chat completions, responses, and messages endpoints.
+date: 2026-12-15
+---
+
+You can now call the [REST API](/ai-gateway/usage/rest-api/) endpoints through an AI Gateway [custom domain](/ai-gateway/configuration/custom-domains/), such as `ai.example.com`. Previously, custom domains only served the routes available on `gateway.ai.cloudflare.com`: provider-native routes (such as `/openai/v1/chat/completions`) and the OpenAI-compatible `/compat` routes.
+
+The following endpoints are available on your custom domain:
+
+- `POST /run`
+- `POST /v1/chat/completions`
+- `POST /v1/responses`
+- `POST /v1/messages`
+
+Request bodies and model names are the same as on `api.cloudflare.com`. Because the hostname identifies your account and gateway, you do not need the account ID in the URL or the `cf-aig-gateway-id` header. Point the OpenAI or Anthropic SDK at your domain:
+
+```javascript
+import OpenAI from "openai";
+
+const openai = new OpenAI({
+	apiKey: CF_AIG_TOKEN,
+	baseURL: "https://ai.example.com/v1",
+});
+
+const response = await openai.chat.completions.create({
+	model: "anthropic/claude-sonnet-4",
+	messages: [{ role: "user", content: "What is Cloudflare?" }],
+});
+```
+
+Combined with [Cloudflare Access](/ai-gateway/configuration/cloudflare-access/), this lets you give your team a single branded endpoint for every model, protected by your identity provider.
+
+For setup steps and examples, refer to [Custom domains](/ai-gateway/configuration/custom-domains/).
