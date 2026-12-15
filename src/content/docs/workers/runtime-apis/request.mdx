@@ -363,6 +363,10 @@ All plans have access to:
 
   * The length of the client hello message sent in a [TLS handshake](https://www.cloudflare.com/learning/ssl/what-happens-in-a-tls-handshake/). For example, `"508"`. Specifically, the length of the bytestring of the client hello.
 
+* `tlsClientKeyExchangeGroup` string | undefined
+
+  * The TLS key exchange group negotiated between the client and Cloudflare, for example, `"X25519MLKEM768"` for a [hybrid post-quantum key exchange](/ssl/post-quantum-cryptography/#hybrid-key-agreement), or `"X25519"` or `"P-256"` for a classical key exchange. Returns `"UNK"` if TLS was used but no group was reported, which does not prove the exchange was classical, and `"NONE"` if no named group was used, for example TLS 1.2 with RSA key exchange. The property is not present if client TLS metadata is unavailable. The value describes the connection to Cloudflare, not the connection from Cloudflare to your origin. Your Worker reads the value after the TLS handshake, so it cannot upgrade a classical connection to post-quantum TLS. Refer to [Warn visitors without post-quantum TLS](/workers/examples/post-quantum-tls-notice/) for an example.
+
 * `tlsClientRandom` string
 
   * The value of the 32-byte random value provided by the client in a [TLS handshake](https://www.cloudflare.com/learning/ssl/what-happens-in-a-tls-handshake/). Refer to [RFC 8446](https://datatracker.ietf.org/doc/html/rfc8446#section-4.1.2) for more details.
