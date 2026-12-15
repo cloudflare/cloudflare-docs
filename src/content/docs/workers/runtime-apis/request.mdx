@@ -122,7 +122,8 @@ Invalid or incorrectly-named keys in the `cf` object will be silently ignored. C
 
 * `cacheTags` Array\<string> optional
 
-  * This option appends additional [**Cache-Tag**](/cache/how-to/purge-cache/purge-by-tags/) headers to the response from the origin server. This allows for purges of cached content based on tags provided by the Worker, without modifications to the origin server. This is performed using the [**Purge by Tag**](/cache/how-to/purge-cache/purge-by-tags/#purge-using-cache-tags) feature.
+  * Adds [cache tags](/cache/how-to/purge-cache/purge-by-tags/#cache-tag-limits) to the response that `fetch()` caches. Cloudflare combines the origin tags with the Worker tags and ignores tag changes from Cache Response Rules. Cloudflare ignores `cacheTags` when you fetch a hostname on another Cloudflare zone.
+  * The default limit for Worker tags is 1,024 bytes in total. Each comma between tags counts as one byte. Cloudflare processes the array in order. If a tag does not fit, Cloudflare skips that tag and continues with the next one. For example, two 512-byte tags need 1,025 bytes with the comma, so only the first tag fits.
 
 * `cacheTtl` <Type text="number" /> <MetaInfo text="optional" />
 
