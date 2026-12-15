@@ -3,7 +3,7 @@ title: Limits and validation
 pcx_content_type: reference
 sidebar:
   order: 3
-description: API limits, tag key validation rules, and pagination behavior.
+description: API limits, tag validation, pagination, and the Cloudflare-managed Resource Tagging token.
 ---
 
 ## API limits
@@ -71,3 +71,11 @@ Paginated endpoints:
 - `GET /accounts/{account_id}/tags/values/{tag_key}`
 
 Refer to [Filter resources by tag](/resource-tagging/how-to/filter-resources/#pagination) for pagination examples.
+
+## Cloudflare-managed API token
+
+You may see an account-owned token named `Cloudflare Resource Tagging System - Read Only` in your account. Resource Tagging creates it to check whether tagged resources still exist.
+
+Cloudflare manages this token and does not show you its value. You do not need to create it or rotate it with your own API tokens.
+
+If you have concerns about this token, [contact Cloudflare support](/support/contacting-cloudflare-support/).
