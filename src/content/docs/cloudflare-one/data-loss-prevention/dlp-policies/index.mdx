@@ -71,6 +71,10 @@ Gateway scans the final response after the Worker. Modified request bytes are no
 
 Worker context does not include DLP match details. DLP matches cannot select a Forward policy.
 
+### DLP with Custom Functions <Badge text="Beta" variant="caution" />
+
+Use a [Gateway Custom Function](/cloudflare-one/traffic-controls/integrate-workers/custom-functions/) as another condition in a DLP policy. For example, combine a DLP Profile match with a custom user risk score. The function receives metadata without the scanned body or match details. To inspect a detected pattern and adjust its confidence, use a [DLP validation Worker](/cloudflare-one/data-loss-prevention/detection-entries/custom-validation-workers/).
+
 ## 3. Test DLP policy
 
 You can test your DLP policy on any device connected to your [Zero Trust organization](/cloudflare-one/). To perform a basic test:

@@ -28,6 +28,8 @@ A profile can contain one condition or several conditions joined with AND or OR.
 
 Configure the action, action settings, and schedule on each policy. Profiles contain selector conditions only.
 
+Traffic profiles can reference [Custom Functions](/cloudflare-one/traffic-controls/integrate-workers/custom-functions/) (beta) in the same account. The function's return type and the profile's other selectors determine compatible policy types. Remove the reference from the profile before deleting the function.
+
 Gateway evaluates the resulting expression as written. Conditions that contradict each other can prevent a policy from matching.
 
 [Lists](/cloudflare-one/reusable-components/lists/) store values, such as domain names or IP addresses. Profiles store conditions, including selectors, operators, and values. A profile can use a list in one of its conditions.

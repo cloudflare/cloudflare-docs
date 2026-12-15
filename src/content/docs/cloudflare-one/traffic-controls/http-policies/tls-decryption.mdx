@@ -28,6 +28,8 @@ Cloudflare supports connections from users to Gateway over TLS 1.1, 1.2, and 1.3
 
 The [Forward action](/cloudflare-one/traffic-controls/integrate-workers/forward-traffic/) (beta) also requires TLS decryption for HTTPS traffic. Gateway does not invoke a Worker for traffic matching Do Not Inspect. If you configure a Worker to archive decrypted content, that storage is controlled by your Worker code and bindings.
 
+[Custom Functions](/cloudflare-one/traffic-controls/integrate-workers/custom-functions/) (beta) can evaluate metadata during policy matching, including Do Not Inspect conditions. Before decryption, their [context](/cloudflare-one/traffic-controls/integrate-workers/available-context/#custom-functions-context) contains connection and TLS metadata. Parsed HTTP metadata is available only at later HTTP evaluation stages.
+
 ## Turn on TLS decryption
 
 :::note[Prerequisite]

@@ -195,7 +195,7 @@ Gateway inspects the original body before delivering it to the Worker. A body-in
 
 An Allow decision does not skip the Forward phase. A Forward policy does not override a Block decision.
 
-Use request metadata selectors, identity, and device posture conditions to select traffic. Body inspection results, DLP matches, and response selectors cannot select a Worker.
+Use request metadata selectors, identity, device posture, and [Custom Function](#custom-functions) conditions to select traffic. Body inspection results, DLP matches, and response selectors cannot select a Worker. A Custom Function evaluated here receives request-stage metadata, without headers or bodies.
 
 HTTPS traffic requires TLS decryption. Do Not Inspect traffic bypasses Forward. Gateway does not invoke a Worker for CONNECT tunnels, protocol upgrades, or trailers. WebSocket traffic connects directly to the original upstream service and bypasses the Worker. Refer to [Known limitations](/cloudflare-one/traffic-controls/integrate-workers/forward-traffic/#known-limitations) for protocol restrictions and other constraints.
 
@@ -467,6 +467,12 @@ Policies created using the URL selector are case-sensitive.
 :::
 
 Gateway matches HTTP traffic against the following selectors, or criteria:
+
+### Custom Functions
+
+<Render file="gateway/selectors/custom-functions" product="cloudflare-one" />
+
+Custom Functions receive the [context available at the evaluation stage](/cloudflare-one/traffic-controls/integrate-workers/available-context/#custom-functions-context). They can participate in HTTP policy conditions, including Forward, but do not receive request bodies or DLP match details.
 
 ### Access Infrastructure Target
 

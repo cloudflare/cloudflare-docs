@@ -64,8 +64,13 @@ This page lists the default account limits for rules, applications, fields, and 
 | List API requests per minute              | 600   |
 | DNS Logpush jobs                          | 5     |
 | HTTP Logpush jobs                         | 5     |
+| [Custom Functions per account](/cloudflare-one/traffic-controls/integrate-workers/custom-functions/) | 20 |
+| Custom Function execution time | 200 ms |
+| Custom Function string result | 256 UTF-8 bytes |
 
 HTTP policies using [Forward](/cloudflare-one/traffic-controls/integrate-workers/forward-traffic/) (beta) count toward the HTTP policy limit. Invoked Workers are subject to [Workers limits](/workers/platform/limits/), including memory, CPU, subrequest, and background execution limits.
+
+Custom Functions (beta) return a boolean, string, or signed 32-bit integer. Execution errors, timeouts, and invalid results use the function's [configured default](/cloudflare-one/traffic-controls/integrate-workers/custom-functions/#default-values-and-failures). Standard Workers limits and pricing also apply.
 
 For [traffic profiles](/cloudflare-one/traffic-controls/traffic-profiles/), each expression can contain up to 4,096 bytes. The dashboard allows creation of up to 50 profiles. API account quotas can differ.
 

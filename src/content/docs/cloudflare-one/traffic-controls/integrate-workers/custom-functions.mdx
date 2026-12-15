@@ -1,0 +1,216 @@
+---
+title: Custom Functions
+description: Extend Gateway HTTP, network, and egress policy evaluation with typed values computed by Cloudflare Workers.
+pcx_content_type: how-to
+products:
+  - cloudflare-one
+  - workers
+sidebar:
+  badge:
+    text: Beta
+    variant: caution
+  order: 1.5
+---
+
+import {
+	APIRequest,
+	DashButton,
+	PackageManagers,
+	Render,
+	Steps,
+	TypeScriptExample,
+	WranglerConfig,
+} from "~/components";
+
+<Render file="gateway/custom-functions-availability" product="cloudflare-one" />
+
+Custom Functions run your own code during Gateway policy evaluation. A Worker receives connection, identity, and device context and returns a boolean, string, or number. Gateway uses that value as a selector in your policy conditions.
+
+Use a Custom Function to consult a risk service, check an internal entitlement, or combine context using your business logic. For example, a Worker can return a user risk score that a policy compares against a threshold. Start with the [risk-score template](/cloudflare-one/traffic-controls/integrate-workers/worker-templates/risk-score/).
+
+## How it works
+
+Create a Custom Function that binds a deployed Worker to an expression name, return type, and default value. Reference it as `custom.<key>` in the traffic conditions of an HTTP, network, or egress policy. You can combine its value with built-in selectors and use it in compatible [traffic profiles](/cloudflare-one/traffic-controls/traffic-profiles/).
+
+Gateway invokes the named `GatewayCustomSelector` entrypoint through [Workers RPC](/workers/runtime-apis/rpc/) and calls `compute(context)`. Return the value directly. Do not wrap it in a `Response` or an object such as `{ result: value }`.
+
+The function supplies a condition. The policy action still determines whether Gateway blocks, allows, forwards, or routes matching traffic. Policy precedence and inspection order continue to apply.
+
+Custom Functions can select a Worker in a [Forward policy](/cloudflare-one/traffic-controls/integrate-workers/forward-traffic/). The function runs during condition evaluation. Forward then invokes the selected Worker's separate `GatewayMiddleware.handle(request, context, next)` entrypoint.
+
+Custom Functions receive [metadata](/cloudflare-one/traffic-controls/integrate-workers/available-context/#custom-functions-context), rather than the original traffic stream. They cannot read request headers, bodies, files, or DLP matches. Use Forward to transform HTTP requests and responses, or a [DLP validation Worker](/cloudflare-one/data-loss-prevention/detection-entries/custom-validation-workers/) to validate a detected pattern.
+
+## Prerequisites
+
+- Set up [Cloudflare Workers](/workers/get-started/guide/) in the same account as Gateway.
+- Configure a [Workers subdomain](/workers/configuration/routing/workers-dev/) for the account. Your Worker does not need a public route.
+- Route test traffic through Gateway using the connection method required by your [policy type](/cloudflare-one/traffic-controls/#choose-a-connection-method). HTTP request evaluation of HTTPS traffic requires [TLS decryption](/cloudflare-one/traffic-controls/http-policies/tls-decryption/).
+
+## Set up a Custom Function
+
+<Steps>
+
+1. Create a Worker project with the [Cloudflare CLI (`cf`)](/cf/get-started/) or Wrangler.
+
+   <PackageManagers type="exec" pkg="wrangler" args="init gateway-custom-function" cfCommand="cf init gateway-custom-function" />
+
+   In the project directory, configure the Worker:
+
+   <WranglerConfig cfConfig={[
+     'import { defineConfig } from "cf/config";',
+     'import * as worker from "./src/index.ts" with { type: "cf-worker" };',
+     '',
+     'export default defineConfig({',
+     '  worker: {',
+     '    name: "gateway-custom-function",',
+     '    entrypoint: worker,',
+     '    compatibilityDate: "$today",',
+     '    workersDev: false,',
+     '    previewUrls: false,',
+     '  },',
+     '});',
+   ].join("\n")}>
+
+   ```toml
+   name = "gateway-custom-function"
+   main = "src/index.ts"
+   compatibility_date = "$today"
+   workers_dev = false
+   preview_urls = false
+   ```
+
+   </WranglerConfig>
+
+2. Replace `src/index.ts` with a Worker that exports `GatewayCustomSelector` exactly as shown.
+
+   This example returns `true` to verify the integration. Replace its logic with your evaluation before applying it beyond the test policy. The [risk-score template](/cloudflare-one/traffic-controls/integrate-workers/worker-templates/risk-score/) shows a function that reads stored user risk data.
+
+   <TypeScriptExample filename="src/index.ts">
+
+   ```ts
+   import { WorkerEntrypoint } from "cloudflare:workers";
+
+   export class GatewayCustomSelector extends WorkerEntrypoint {
+     async compute(_context: unknown): Promise<boolean> {
+       return true;
+     }
+   }
+   ```
+
+   </TypeScriptExample>
+
+3. Deploy the Worker to the account containing your Gateway policies.
+
+   <PackageManagers type="exec" pkg="wrangler" args="deploy" cfCommand="cf deploy" />
+
+4. In Cloudflare One, go to **Reusable components** > **Custom Functions**, then select **Add a Custom Function**.
+
+   <DashButton url="/?to=/:account/reusable-components/custom-functions" buttonName="Custom Functions" zeroTrust />
+
+5. Enter the following values, then select **Create**:
+
+   | Field | Value |
+   | --- | --- |
+   | Title | `Test evaluation` |
+   | Expression name | `test_evaluation` |
+   | Return type | `boolean` |
+   | Default value | `false` |
+   | Bound worker | `gateway-custom-function` |
+
+6. In **Traffic controls** > **Firewall policies**, add an HTTP or network policy scoped to a test destination and test user. In the selector list, find **Test evaluation** under **Custom Functions**. Set its value to `false` and select the **Block** action.
+
+   <DashButton url="/?to=/:account/gateway/policies" buttonName="Firewall policies" zeroTrust />
+
+7. Save the policy and send matching test traffic. The Worker returns `true`, so this Block condition does not match. Other Gateway policies still apply. Change the Worker to return `false`, redeploy it, and save the Custom Function again. New matching traffic should be blocked by the test policy.
+
+</Steps>
+
+## Return types and expressions
+
+The expression name contains one to 64 lowercase letters or underscores. It must be unique within your account. Gateway supports these return types:
+
+| Return type | Worker result                                 | Expression example               |
+| ----------- | --------------------------------------------- | -------------------------------- |
+| `boolean`   | `true` or `false`                             | `custom.approved`                |
+| `string`    | A string of up to 256 UTF-8 bytes             | `custom.department == "finance"` |
+| `number`    | An integer from `-2147483648` to `2147483647` | `custom.risk_score >= 80`        |
+
+Arrays, objects, `null`, fractional numbers, and strings representing numbers are not valid substitutes. A result with the wrong type uses the configured default. A string longer than 256 UTF-8 bytes also uses the default and is not truncated.
+
+When using the API, put the function condition in `traffic`. Gateway also supports typed expressions such as `custom.boolean["approved"]`, `custom.string["department"]`, and `custom.number["risk_score"]`. The map type must match the function's declared return type.
+
+DNS and resolver policies do not support Custom Functions. Shared policies cannot reference account-specific Custom Functions.
+
+You can create up to 20 active functions per account. Refer to [Gateway account limits](/cloudflare-one/account-limits/#gateway) and [Workers limits](/workers/platform/limits/) for execution limits.
+
+## Configure with the API
+
+Use an API token with permission to edit Gateway policies. Create the function with `POST /accounts/{account_id}/gateway/custom_functions` and this JSON body:
+
+```json
+{
+	"name": "Risk score",
+	"key": "risk_score",
+	"type": "number",
+	"default_value": 100,
+	"worker_id": "<WORKER_ID>"
+}
+```
+
+Use the ID of a deployed Worker in this account. It is a 32-character lowercase hexadecimal identifier. To retrieve Worker identifiers, refer to [List Workers](/api/resources/workers/subresources/beta/subresources/workers/methods/list/).
+
+The default must match the declared JSON type. Its JSON representation cannot exceed 1,024 bytes. Function names must be nonblank and cannot exceed 256 bytes.
+
+Create a policy using [Create a Zero Trust Gateway rule](/api/resources/zero_trust/subresources/gateway/subresources/rules/methods/create/). This example blocks high-risk requests to a test host, including requests where the function falls back to `100`:
+
+<APIRequest
+	path="/accounts/{account_id}/gateway/rules"
+	method="POST"
+	json={{
+		name: "Block high-risk access to example.com",
+		enabled: true,
+		precedence: 1000,
+		action: "block",
+		filters: ["http"],
+		traffic: 'host == "example.com" and custom.number["risk_score"] >= 80',
+	}}
+/>
+
+The function API supports these operations:
+
+| Method   | Path                                                            | Operation                                                                 |
+| -------- | --------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| `GET`    | `/accounts/{account_id}/gateway/custom_functions`               | List functions.                                                           |
+| `GET`    | `/accounts/{account_id}/gateway/custom_functions/{function_id}` | Read a function.                                                          |
+| `PUT`    | `/accounts/{account_id}/gateway/custom_functions/{function_id}` | Update `name`, `default_value`, and `worker_id`. Supply all three fields. |
+| `DELETE` | `/accounts/{account_id}/gateway/custom_functions/{function_id}` | Delete a function after removing its references.                          |
+
+The `key` and `type` cannot change after creation. To change either, create another function and update the policies and profiles that use it.
+
+## Default values and failures
+
+Gateway substitutes the configured default if invocation fails, the Worker throws or times out, or the result is invalid. It then evaluates policy conditions using that value. A function failure does not itself block traffic.
+
+Choose the default together with the policy condition and action. For a Block policy matching `custom.risk_score >= 80`, use a default such as `100` to match on failure. For a Block policy matching `not custom.approved`, use a default of `false`.
+
+An Allow policy with `custom.approved` and a default of `false` simply stops matching on failure. Use a lower-priority catch-all Block policy if all other traffic must be denied.
+
+The `compute()` call has a 200 ms time limit. Keep lookups small and handle external dependency failures deliberately. Forward invocation failures have separate [fail-closed behavior](/cloudflare-one/traffic-controls/integrate-workers/forward-traffic/#known-limitations).
+
+## Invocation and updates
+
+Gateway can reuse results or invoke a function more than once as traffic moves through evaluation stages. Write functions that return a decision value without depending on invocation counts or performing an action exactly once. Use Forward templates for notifications or capture.
+
+Before changing a function, review the policies and profiles that reference it. A new default, Worker binding, or Worker implementation can change all of their decisions. When redeploying a bound Worker, save the Custom Function again to refresh its Worker reference.
+
+Remove references from policies and traffic profiles before deleting a Custom Function. Gateway rejects deletion while references remain, including references through profiles. Deleting the underlying Worker is a separate operation: it leaves the function configured, and invocation failures use its default.
+
+## Troubleshooting
+
+If a function is absent from the selector list, confirm that you created it in the policy's account and selected a supported policy type. Shared policies do not support it.
+
+If policies consistently use the default, confirm the exported class is `GatewayCustomSelector` and its `compute(context)` method returns the declared scalar type. Check for a missing deployment, a deleted Worker, exceptions, timeouts, or oversized strings. Use [Workers Logs](/workers/observability/logs/workers-logs/) to inspect Worker errors without logging identity data or credentials.
+
+Check [context availability](/cloudflare-one/traffic-controls/integrate-workers/available-context/#custom-functions-context) before reading HTTP fields or calling identity, posture, or device getters. An uncaught getter error uses the default.
+
+To verify fallback behavior, use a narrowly scoped test policy and make its Worker throw. Confirm that the default produces the intended policy decision before widening the scope.

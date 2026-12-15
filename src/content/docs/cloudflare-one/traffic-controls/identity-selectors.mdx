@@ -20,6 +20,8 @@ For example, you can create different security rules for different teams — blo
 
 To target devices by OS, hostname, serial number, physical-device ID, hardware, or client version, use [device attribute selectors](/cloudflare-one/traffic-controls/device-attributes/) directly. You can combine these with [device posture checks](/cloudflare-one/reusable-components/posture-checks/) for health requirements such as disk encryption or running processes.
 
+For conditions that require your own business logic or an external lookup, use [Custom Functions](/cloudflare-one/traffic-controls/integrate-workers/custom-functions/) (beta) in HTTP, network, or egress policies. A Worker can read Gateway-provided identity, posture, and device context and return a value for policy evaluation.
+
 ## Gateway identity checks
 
 Gateway checks identity when a user logs in or re-authenticates. To check your users' identities and require re-authentication at regular intervals, you can [enforce a Cloudflare One Client session duration](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/configure/client-sessions/).

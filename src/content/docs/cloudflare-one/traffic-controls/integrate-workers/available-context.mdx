@@ -1,6 +1,6 @@
 ---
 title: Available context
-description: Reference for the request metadata, identity, and device posture Gateway sends to a Worker invoked by a policy using the Forward action.
+description: Reference for the metadata, identity, device posture, and device attributes available to Gateway Forward Workers and Custom Functions.
 pcx_content_type: reference
 products:
   - cloudflare-one
@@ -17,6 +17,8 @@ import { Render, PackageManagers, TypeScriptExample } from "~/components";
 <Render file="gateway/forward-availability" product="cloudflare-one" />
 
 Gateway passes `context` as the second argument to `GatewayMiddleware.handle(request, context, next)`. Context describes the original request when Gateway selects a [Forward policy](/cloudflare-one/traffic-controls/integrate-workers/forward-traffic/). Modifying the `Request` does not update context.
+
+The following sections describe Forward context. [Custom Functions context](#custom-functions-context) has a separate contract and depends on the policy evaluation stage.
 
 Field names use camelCase. Optional fields are omitted when unavailable, and empty metadata lists are omitted. Availability depends on the connection method, destination, and authenticated session. Check optional values before using them.
 
@@ -152,8 +154,68 @@ export class GatewayMiddleware extends WorkerEntrypoint {
 
 </TypeScriptExample>
 
-When the requirement can be expressed using built-in [identity selectors](/cloudflare-one/traffic-controls/identity-selectors/) or [device posture selectors](/cloudflare-one/traffic-controls/http-policies/#device-posture), configure it in your Gateway filtering policy. Use Worker logic for requirements that need custom code.
+When the requirement can be expressed using built-in [identity selectors](/cloudflare-one/traffic-controls/identity-selectors/) or [device posture selectors](/cloudflare-one/traffic-controls/http-policies/#device-posture), configure it in your Gateway filtering policy. Use a [Custom Function](/cloudflare-one/traffic-controls/integrate-workers/custom-functions/) when a condition requires custom code. Use Forward when the Worker needs to process the HTTP request or response.
 
 ## Header representation
 
 Gateway combines repeated `Cookie` headers with semicolons and other repeated headers with commas. `Set-Cookie` values retain separate entries. Use `response.headers.getSetCookie()` to read the individual response cookies. When modifying headers, copy them with `new Headers(response.headers)` to preserve their representation.
+
+## Custom Functions context
+
+Gateway calls `GatewayCustomSelector.compute(context)` with a single metadata object. There is no `Request`, `Response`, or `next()` argument. The function returns a scalar value for [policy evaluation](/cloudflare-one/traffic-controls/integrate-workers/custom-functions/).
+
+Field names use camelCase. Fields unavailable at an evaluation stage are omitted. A provided field whose value is unknown can be `null`. A known empty list is `[]`. Check both missing and `null` values before using optional metadata.
+
+The following fields are available according to the evaluation stage:
+
+| Field | Type | Availability |
+| --- | --- | --- |
+| `srcIp`, `srcPort` | `string`, `number` | All supported stages. Source address as seen by Gateway. |
+| `dstIp`, `dstPort` | `string \| null`, `number \| null` | All supported stages. `null` when the destination is unknown. |
+| `networkProtocol` | `string` | All supported stages. `tcp`, `udp`, `quic`, or `unknown`. |
+| `accountId` | `string` | All supported stages. Cloudflare account identifier. |
+| `onrampType`, `vnetId`, `proxyEndpoint`, `internalSrcIp` | `string \| null` | All supported stages. `null` when unknown. |
+| `detectedProtocol` | `string \| null`, optional | Network filtering. The inferred protocol, or `null` when unknown. |
+| `sni` | `string \| null`, optional | Network filtering and HTTP TLS-handshake evaluation. |
+| `host` | `string`, optional | HTTP stages with a parsed request. The original HTTP host. |
+| `domainCategories` | `readonly number[] \| null`, optional | Network filtering and HTTP evaluation. Category IDs, `[]` when none apply, or `null` when unknown. Omitted for egress and network override evaluation. |
+| `embeddedProtocols` | `readonly string[]`, optional | HTTP stages with a parsed request. An empty array means none detected. |
+| `request` | `{ method?: string; url: string }`, optional | HTTP stages with a parsed request. `url` is normalized. Sandbox evaluation omits `method`. |
+| `response` | `{ status: number }`, optional | HTTP response and download filtering. |
+
+`sni` identifies the TLS server name. HTTP handshake evaluation can fall back to the connection target when the client sends no SNI. `host` identifies the parsed HTTP host. HTTP evaluation provides one or the other according to its stage. Egress and network override evaluation provide neither hostname nor hostname-derived categories.
+
+The function receives no phase identifier or `policyId`. One computed value can serve conditions in multiple policies. Request and response headers, cookies, bodies, file attributes, and DLP match data are not exposed. Body inspection stages provide request or response metadata without the body itself.
+
+### Identity, posture, and device getters
+
+The context exposes three asynchronous getters:
+
+| Getter | Result | Missing data and errors |
+| --- | --- | --- |
+| `identity()` | `Promise<GatewayIdentity \| null>` | Resolves to `null` for an unidentified user. Throws on lookup failure. |
+| `devicePosture()` | `Promise<GatewayDevicePosture>` | Returns `{ checks: { passed: [] } }` when no checks passed or no device is registered. Throws when posture is unavailable. |
+| `device()` | A promise resolving to a device object or `null` | Resolves to `null` without an associated device. Throws when device information is unavailable. |
+
+Identity uses the fields in the [identity reference](#identity). Device posture contains passed check UUIDs as described in [Device posture](#device-posture). Check membership in `checks.passed` without relying on list order.
+
+The `device()` result exposes these fields:
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `id` | `string` | Physical device ID. |
+| `name` | `string`, optional | Device name. |
+| `os` | `{ type?: string; version?: string }`, optional | Operating system family and version. |
+| `serialNumber` | `string`, optional | Device serial number. |
+| `manufacturer` | `string`, optional | Device manufacturer. |
+| `model` | `string`, optional | Device model. |
+| `clientVersion` | `string`, optional | Cloudflare One Client version. |
+| `tags` | `Record<string, string>`, optional | Device tag names and values. |
+
+A registered device can have only its `id` available. Empty attributes are omitted. Prefer built-in [device attribute selectors](/cloudflare-one/traffic-controls/device-attributes/) when they express the condition directly.
+
+Getter failures do not prevent the Worker from running. An uncaught getter error makes Gateway use the function's configured default. Catch an error only when your function can return an appropriate value without that data.
+
+### TypeScript for Custom Functions
+
+`GatewayMiddlewareContext` describes Forward and is not the Custom Functions context type. Declare the fields your `compute()` method uses. You can reuse `GatewayIdentity` and `GatewayDevicePosture` from `@cloudflare/zt-types` for getter results. The [risk-score template](/cloudflare-one/traffic-controls/integrate-workers/worker-templates/risk-score/) demonstrates this approach.

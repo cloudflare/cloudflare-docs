@@ -1,6 +1,6 @@
 ---
 title: Integrate Workers
-description: Run Cloudflare Workers on HTTP traffic permitted by Gateway to transform requests and responses or run background tasks.
+description: Extend Gateway policy evaluation with Custom Functions or transform permitted HTTP requests and responses with the Forward action.
 pcx_content_type: overview
 products:
   - cloudflare-one
@@ -20,7 +20,20 @@ import { Render } from "~/components";
 
 <Render file="gateway/forward-availability" product="cloudflare-one" />
 
-Use Cloudflare Workers to add your own logic to HTTP traffic that passes through Gateway. A Gateway HTTP policy with the **Forward** action sends matching, permitted traffic to a Worker in your account. The Worker can modify a request, transform a response, return its own response, or start background work such as a notification or an R2 write. You can write your own Worker for your use case or adapt a [Worker template](/cloudflare-one/traffic-controls/integrate-workers/worker-templates/).
+Custom Functions are also available in public beta on all Gateway accounts.
+
+Use Cloudflare Workers to extend Gateway policy decisions or process HTTP traffic. Choose the integration that matches your task:
+
+| Task | Integration | Worker entrypoint |
+| --- | --- | --- |
+| Compute a selector value for HTTP, network, or egress policy conditions | [Custom Functions](/cloudflare-one/traffic-controls/integrate-workers/custom-functions/) | `GatewayCustomSelector.compute(context)` |
+| Transform permitted HTTP traffic, return a response, or start background work | [Forward](/cloudflare-one/traffic-controls/integrate-workers/forward-traffic/) | `GatewayMiddleware.handle(request, context, next)` |
+
+Custom Functions return a boolean, string, or number during policy evaluation. Use them for business logic such as external risk or entitlement checks. Gateway combines the result with other policy conditions and applies the matching action. Each function has a [default value](/cloudflare-one/traffic-controls/integrate-workers/custom-functions/#default-values-and-failures) for invocation failures.
+
+## Forward traffic
+
+A Gateway HTTP policy with the **Forward** action sends matching, permitted traffic to a Worker in your account. The Worker can modify a request, transform a response, return its own response, or start background work such as a notification or an R2 write. You can write your own Worker or adapt a [Worker template](/cloudflare-one/traffic-controls/integrate-workers/worker-templates/).
 
 Gateway handles the proxy connection, TLS decryption, and upstream routing. Your Worker receives standard `Request` and `Response` objects and [Gateway context](/cloudflare-one/traffic-controls/integrate-workers/available-context/) about the connection, policy, and user.
 
@@ -30,8 +43,13 @@ A Forward policy does not override a Block policy or replace Gateway inspection.
 
 WebSocket traffic connects directly to the original upstream service and bypasses the Worker. Refer to [Known limitations](/cloudflare-one/traffic-controls/integrate-workers/forward-traffic/#known-limitations) for protocol restrictions and other constraints.
 
+These Forward restrictions describe traffic processing. Custom Functions run during policy evaluation and receive metadata rather than request or response streams.
+
+## Get started
+
 - [Forward traffic](/cloudflare-one/traffic-controls/integrate-workers/forward-traffic/): Deploy a Worker and select it in a Gateway HTTP policy.
-- [Available context](/cloudflare-one/traffic-controls/integrate-workers/available-context/): Read connection metadata, user identity, and device posture.
-- [Worker templates](/cloudflare-one/traffic-controls/integrate-workers/worker-templates/): Start with a small script for notifications, capture, or content transformation.
+- [Custom Functions](/cloudflare-one/traffic-controls/integrate-workers/custom-functions/): Return typed values for policy conditions.
+- [Available context](/cloudflare-one/traffic-controls/integrate-workers/available-context/): Read the metadata available to each integration.
+- [Worker templates](/cloudflare-one/traffic-controls/integrate-workers/worker-templates/): Start with a risk lookup, notification, capture, or transformation.
 
 The [gateway-workers skill](https://github.com/cloudflare/skills/blob/main/skills/gateway-workers/SKILL.md) provides guidance for coding agents building or reviewing Workers used in Forward policies.

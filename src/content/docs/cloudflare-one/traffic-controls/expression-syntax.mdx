@@ -118,6 +118,18 @@ Use the reference in the profile's section: `traffic`, `identity`, or `device_po
 
 Profiles contain selector conditions from one section. They do not contain actions, action settings, or schedules, and cannot reference other profiles.
 
+## Custom Function selectors
+
+Reference a [Custom Function](/cloudflare-one/traffic-controls/integrate-workers/custom-functions/) in the `traffic` expression of an HTTP, network, or egress policy. Use its expression name after `custom.`:
+
+```txt
+host == "example.com" and custom.risk_score >= 80
+```
+
+The function returns a boolean, string, or signed 32-bit integer. Gateway also accepts typed forms such as `custom.boolean["approved"]`, `custom.string["department"]`, and `custom.number["risk_score"]`. A typed reference must match the configured return type.
+
+If invocation fails, Gateway evaluates the expression with the function's [default value](/cloudflare-one/traffic-controls/integrate-workers/custom-functions/#default-values-and-failures). DNS, resolver, and shared policies do not support Custom Functions.
+
 ## Selector names
 
 Use the same selector name across policy types that support the condition. For example, use `ip.src` for Source IP in DNS, HTTP, and network policies, replacing `dns.src_ip`, `http.conn.src_ip`, and `net.src.ip`.
