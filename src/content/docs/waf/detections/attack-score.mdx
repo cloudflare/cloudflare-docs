@@ -44,7 +44,7 @@ The Cloudflare WAF provides the following attack score fields:
 [7]: https://www.cloudflare.com/learning/security/threats/cross-site-scripting/
 [8]: https://www.cloudflare.com/learning/security/what-is-remote-code-execution/
 
-You can use these fields in expressions of [custom rules](/waf/custom-rules/) and [rate limiting rules](/waf/rate-limiting-rules/). Numeric score fields range from `1` to `99`:
+You can use these fields in expressions of [custom rules](/waf/custom-rules/) and [rate limiting rules](/waf/rate-limiting-rules/). You can also use `cf.waf.score` in expressions for [WAF Managed Rules exceptions](/waf/managed-rules/waf-exceptions/). Numeric score fields range from `1` to `99`:
 
 - A score of `1` indicates that the request is almost certainly malicious.
 - A score of `99` indicates that the request is likely clean.
