@@ -202,15 +202,15 @@ package.json @cloudflare/content-engineering
 
 # browser-run
 
-/src/assets/images/browser-run/ @BernardoPe @celso @jonnyparris @kathayl @mchenco @meddulla @omarmosid @Refaerds @ruifigueira @simonabadoiu @cloudflare/product-owners
-/src/content/changelog/browser-run/ @BernardoPe @celso @jonnyparris @kathayl @mchenco @meddulla @omarmosid @Refaerds @ruifigueira @simonabadoiu @cloudflare/product-owners
-/src/content/docs/browser-run/ @BernardoPe @celso @jonnyparris @kathayl @mchenco @meddulla @omarmosid @Refaerds @ruifigueira @simonabadoiu @cloudflare/product-owners
-/src/content/partials/browser-run/ @BernardoPe @celso @jonnyparris @kathayl @mchenco @meddulla @omarmosid @Refaerds @ruifigueira @simonabadoiu @cloudflare/product-owners
-/src/content/release-notes/browser-run.yaml @BernardoPe @celso @jonnyparris @kathayl @mchenco @meddulla @omarmosid @Refaerds @ruifigueira @simonabadoiu @cloudflare/product-owners
-/src/assets/images/changelog/browser-run/ @BernardoPe @celso @jonnyparris @kathayl @mchenco @meddulla @omarmosid @Refaerds @ruifigueira @simonabadoiu @cloudflare/pm-changelogs @cloudflare/product-owners
-/src/content/directory/browser-run.yaml @BernardoPe @celso @jonnyparris @kathayl @mchenco @meddulla @omarmosid @Refaerds @ruifigueira @simonabadoiu @cloudflare/product-owners
-/src/icons/browser-run.svg @BernardoPe @celso @jonnyparris @kathayl @mchenco @meddulla @omarmosid @Refaerds @ruifigueira @simonabadoiu @cloudflare/product-owners
-/public/images/browser-run/ @BernardoPe @celso @jonnyparris @kathayl @mchenco @meddulla @omarmosid @Refaerds @ruifigueira @simonabadoiu @cloudflare/product-owners
+/src/assets/images/browser-run/ @BernardoPe @celso @jonnyparris @kathayl @mchenco @meaganrgamache @meddulla @omarmosid @Refaerds @ruifigueira @simonabadoiu @cloudflare/product-owners
+/src/content/changelog/browser-run/ @BernardoPe @celso @jonnyparris @kathayl @mchenco @meaganrgamache @meddulla @omarmosid @Refaerds @ruifigueira @simonabadoiu @cloudflare/product-owners
+/src/content/docs/browser-run/ @BernardoPe @celso @jonnyparris @kathayl @mchenco @meaganrgamache @meddulla @omarmosid @Refaerds @ruifigueira @simonabadoiu @cloudflare/product-owners
+/src/content/partials/browser-run/ @BernardoPe @celso @jonnyparris @kathayl @mchenco @meaganrgamache @meddulla @omarmosid @Refaerds @ruifigueira @simonabadoiu @cloudflare/product-owners
+/src/content/release-notes/browser-run.yaml @BernardoPe @celso @jonnyparris @kathayl @mchenco @meaganrgamache @meddulla @omarmosid @Refaerds @ruifigueira @simonabadoiu @cloudflare/product-owners
+/src/assets/images/changelog/browser-run/ @BernardoPe @celso @jonnyparris @kathayl @mchenco @meaganrgamache @meddulla @omarmosid @Refaerds @ruifigueira @simonabadoiu @cloudflare/pm-changelogs @cloudflare/product-owners
+/src/content/directory/browser-run.yaml @BernardoPe @celso @jonnyparris @kathayl @mchenco @meaganrgamache @meddulla @omarmosid @Refaerds @ruifigueira @simonabadoiu @cloudflare/product-owners
+/src/icons/browser-run.svg @BernardoPe @celso @jonnyparris @kathayl @mchenco @meaganrgamache @meddulla @omarmosid @Refaerds @ruifigueira @simonabadoiu @cloudflare/product-owners
+/public/images/browser-run/ @BernardoPe @celso @jonnyparris @kathayl @mchenco @meaganrgamache @meddulla @omarmosid @Refaerds @ruifigueira @simonabadoiu @cloudflare/product-owners
 
 # byoip
 
@@ -360,12 +360,12 @@ package.json @cloudflare/content-engineering
 
 # containers
 
-/src/content/docs/containers/ @mikenomitch @th0m @cloudflare/cloudchamber @cloudflare/product-owners
-/src/content/partials/containers/ @mikenomitch @th0m @cloudflare/cloudchamber @cloudflare/product-owners
-/src/assets/images/containers/ @mikenomitch @th0m @cloudflare/cloudchamber @cloudflare/product-owners
-/src/content/changelog/containers/ @mikenomitch @th0m @cloudflare/cloudchamber @cloudflare/pm-changelogs @cloudflare/product-owners
-/src/content/directory/containers.yaml @mikenomitch @th0m @cloudflare/cloudchamber @cloudflare/product-owners
-/src/icons/containers.svg @mikenomitch @th0m @cloudflare/cloudchamber @cloudflare/product-owners
+/src/content/docs/containers/ @meaganrgamache @th0m @cloudflare/cloudchamber @cloudflare/product-owners
+/src/content/partials/containers/ @meaganrgamache @th0m @cloudflare/cloudchamber @cloudflare/product-owners
+/src/assets/images/containers/ @meaganrgamache @th0m @cloudflare/cloudchamber @cloudflare/product-owners
+/src/content/changelog/containers/ @meaganrgamache @th0m @cloudflare/cloudchamber @cloudflare/pm-changelogs @cloudflare/product-owners
+/src/content/directory/containers.yaml @meaganrgamache @th0m @cloudflare/cloudchamber @cloudflare/product-owners
+/src/icons/containers.svg @meaganrgamache @th0m @cloudflare/cloudchamber @cloudflare/product-owners
 
 # d1
 
@@ -432,22 +432,22 @@ package.json @cloudflare/content-engineering
 
 # durable-objects
 
-/src/content/docs/durable-objects/ @danlapid @iglesiasbrandon @irvinebroque @joshthoward @lambrospetrou @mikenomitch @rita3ko @vy-ton @cloudflare/product-owners
-/src/content/partials/durable-objects/ @danlapid @iglesiasbrandon @irvinebroque @joshthoward @lambrospetrou @mikenomitch @rita3ko @vy-ton @cloudflare/product-owners
-/src/content/release-notes/durable-objects.yaml @danlapid @iglesiasbrandon @irvinebroque @joshthoward @lambrospetrou @mikenomitch @rita3ko @vy-ton @cloudflare/product-owners
-/src/assets/images/changelog/durable-objects/ @danlapid @iglesiasbrandon @irvinebroque @joshthoward @lambrospetrou @mikenomitch @rita3ko @vy-ton @cloudflare/pm-changelogs @cloudflare/product-owners
-/src/assets/images/durable-objects/ @danlapid @iglesiasbrandon @irvinebroque @joshthoward @lambrospetrou @mikenomitch @rita3ko @vy-ton @cloudflare/product-owners
-/src/content/changelog/durable-objects/ @danlapid @iglesiasbrandon @irvinebroque @joshthoward @lambrospetrou @mikenomitch @rita3ko @vy-ton @cloudflare/pm-changelogs @cloudflare/product-owners
-/src/content/directory/durable-objects.yaml @danlapid @iglesiasbrandon @irvinebroque @joshthoward @lambrospetrou @mikenomitch @rita3ko @vy-ton @cloudflare/product-owners
-/src/content/glossary/durable-objects.yaml @danlapid @iglesiasbrandon @irvinebroque @joshthoward @lambrospetrou @mikenomitch @rita3ko @vy-ton @cloudflare/product-owners
-/src/icons/durable-objects.svg @danlapid @iglesiasbrandon @irvinebroque @joshthoward @lambrospetrou @mikenomitch @rita3ko @vy-ton @cloudflare/product-owners
+/src/content/docs/durable-objects/ @danlapid @iglesiasbrandon @irvinebroque @joshthoward @lambrospetrou @rita3ko @vy-ton @cloudflare/product-owners
+/src/content/partials/durable-objects/ @danlapid @iglesiasbrandon @irvinebroque @joshthoward @lambrospetrou @rita3ko @vy-ton @cloudflare/product-owners
+/src/content/release-notes/durable-objects.yaml @danlapid @iglesiasbrandon @irvinebroque @joshthoward @lambrospetrou @rita3ko @vy-ton @cloudflare/product-owners
+/src/assets/images/changelog/durable-objects/ @danlapid @iglesiasbrandon @irvinebroque @joshthoward @lambrospetrou @rita3ko @vy-ton @cloudflare/pm-changelogs @cloudflare/product-owners
+/src/assets/images/durable-objects/ @danlapid @iglesiasbrandon @irvinebroque @joshthoward @lambrospetrou @rita3ko @vy-ton @cloudflare/product-owners
+/src/content/changelog/durable-objects/ @danlapid @iglesiasbrandon @irvinebroque @joshthoward @lambrospetrou @rita3ko @vy-ton @cloudflare/pm-changelogs @cloudflare/product-owners
+/src/content/directory/durable-objects.yaml @danlapid @iglesiasbrandon @irvinebroque @joshthoward @lambrospetrou @rita3ko @vy-ton @cloudflare/product-owners
+/src/content/glossary/durable-objects.yaml @danlapid @iglesiasbrandon @irvinebroque @joshthoward @lambrospetrou @rita3ko @vy-ton @cloudflare/product-owners
+/src/icons/durable-objects.svg @danlapid @iglesiasbrandon @irvinebroque @joshthoward @lambrospetrou @rita3ko @vy-ton @cloudflare/product-owners
 
 # dynamic-workers
 
-/src/content/docs/dynamic-workers/ @GregBrimble @irvinebroque @korinne @MattieTK @mikenomitch @WalshyDev @cloudflare/deploy-config @cloudflare/dev-plat-leads @cloudflare/workers-runtime-1 @cloudflare/wrangler @cloudflare/product-owners
-/src/assets/images/dynamic-workers/ @GregBrimble @irvinebroque @korinne @MattieTK @mikenomitch @WalshyDev @cloudflare/deploy-config @cloudflare/dev-plat-leads @cloudflare/workers-runtime-1 @cloudflare/wrangler @cloudflare/product-owners
-/src/content/directory/dynamic-workers.yaml @GregBrimble @irvinebroque @korinne @MattieTK @mikenomitch @WalshyDev @cloudflare/deploy-config @cloudflare/dev-plat-leads @cloudflare/workers-runtime-1 @cloudflare/wrangler @cloudflare/product-owners
-/src/icons/dynamic-workers.svg @GregBrimble @irvinebroque @korinne @MattieTK @mikenomitch @WalshyDev @cloudflare/deploy-config @cloudflare/dev-plat-leads @cloudflare/workers-runtime-1 @cloudflare/wrangler @cloudflare/product-owners
+/src/content/docs/dynamic-workers/ @GregBrimble @irvinebroque @korinne @MattieTK @WalshyDev @cloudflare/deploy-config @cloudflare/dev-plat-leads @cloudflare/workers-runtime-1 @cloudflare/wrangler @cloudflare/product-owners
+/src/assets/images/dynamic-workers/ @GregBrimble @irvinebroque @korinne @MattieTK @WalshyDev @cloudflare/deploy-config @cloudflare/dev-plat-leads @cloudflare/workers-runtime-1 @cloudflare/wrangler @cloudflare/product-owners
+/src/content/directory/dynamic-workers.yaml @GregBrimble @irvinebroque @korinne @MattieTK @WalshyDev @cloudflare/deploy-config @cloudflare/dev-plat-leads @cloudflare/workers-runtime-1 @cloudflare/wrangler @cloudflare/product-owners
+/src/icons/dynamic-workers.svg @GregBrimble @irvinebroque @korinne @MattieTK @WalshyDev @cloudflare/deploy-config @cloudflare/dev-plat-leads @cloudflare/workers-runtime-1 @cloudflare/wrangler @cloudflare/product-owners
 
 # email-security
 
@@ -463,13 +463,13 @@ package.json @cloudflare/content-engineering
 
 # email-service
 
-/src/content/docs/email-service/ @DiogoSantoss @rpots @edevil @ttoino @mtourne @cloudflare/product-owners
-/src/content/changelog/email-service/ @DiogoSantoss @rpots @edevil @ttoino @mtourne @cloudflare/pm-changelogs @cloudflare/product-owners
-/src/assets/images/changelog/email-service/ @DiogoSantoss @rpots @edevil @ttoino @mtourne @cloudflare/pm-changelogs @cloudflare/product-owners
-/src/assets/images/email-service/ @DiogoSantoss @rpots @edevil @ttoino @mtourne @cloudflare/product-owners
-/src/content/partials/email-service/ @DiogoSantoss @rpots @edevil @ttoino @mtourne @cloudflare/product-owners
-/src/content/directory/email-service.yaml @DiogoSantoss @rpots @edevil @ttoino @mtourne @cloudflare/product-owners
-/src/icons/email-service.svg @DiogoSantoss @rpots @edevil @ttoino @mtourne @cloudflare/product-owners
+/src/content/docs/email-service/ @DiogoSantoss @edevil @meaganrgamache @mtourne @rpots @ttoino @cloudflare/product-owners
+/src/content/changelog/email-service/ @DiogoSantoss @edevil @meaganrgamache @mtourne @rpots @ttoino @cloudflare/pm-changelogs @cloudflare/product-owners
+/src/assets/images/changelog/email-service/ @DiogoSantoss @edevil @meaganrgamache @mtourne @rpots @ttoino @cloudflare/pm-changelogs @cloudflare/product-owners
+/src/assets/images/email-service/ @DiogoSantoss @edevil @meaganrgamache @mtourne @rpots @ttoino @cloudflare/product-owners
+/src/content/partials/email-service/ @DiogoSantoss @edevil @meaganrgamache @mtourne @rpots @ttoino @cloudflare/product-owners
+/src/content/directory/email-service.yaml @DiogoSantoss @edevil @meaganrgamache @mtourne @rpots @ttoino @cloudflare/product-owners
+/src/icons/email-service.svg @DiogoSantoss @edevil @meaganrgamache @mtourne @rpots @ttoino @cloudflare/product-owners
 
 # firewall
 
@@ -521,23 +521,23 @@ package.json @cloudflare/content-engineering
 
 # hyperdrive
 
-/src/content/docs/hyperdrive/ @irvinebroque @ivoryibu @knickish @rita3ko @sejoker @thomasgauvin @vy-ton @cloudflare/product-owners
-/src/content/partials/hyperdrive/ @irvinebroque @ivoryibu @knickish @rita3ko @sejoker @thomasgauvin @vy-ton @cloudflare/product-owners
-/src/content/release-notes/hyperdrive.yaml @irvinebroque @ivoryibu @knickish @rita3ko @sejoker @thomasgauvin @vy-ton @cloudflare/product-owners
-/src/assets/images/hyperdrive/ @irvinebroque @ivoryibu @knickish @rita3ko @sejoker @thomasgauvin @vy-ton @cloudflare/product-owners
-/src/content/changelog/hyperdrive/ @irvinebroque @ivoryibu @knickish @rita3ko @sejoker @thomasgauvin @vy-ton @cloudflare/pm-changelogs @cloudflare/product-owners
-/src/content/directory/hyperdrive.yaml @irvinebroque @ivoryibu @knickish @rita3ko @sejoker @thomasgauvin @vy-ton @cloudflare/product-owners
-/src/icons/hyperdrive.svg @irvinebroque @ivoryibu @knickish @rita3ko @sejoker @thomasgauvin @vy-ton @cloudflare/product-owners
+/src/content/docs/hyperdrive/ @irvinebroque @ivoryibu @knickish @meaganrgamache @rita3ko @sejoker @thomasgauvin @vy-ton @cloudflare/product-owners
+/src/content/partials/hyperdrive/ @irvinebroque @ivoryibu @knickish @meaganrgamache @rita3ko @sejoker @thomasgauvin @vy-ton @cloudflare/product-owners
+/src/content/release-notes/hyperdrive.yaml @irvinebroque @ivoryibu @knickish @meaganrgamache @rita3ko @sejoker @thomasgauvin @vy-ton @cloudflare/product-owners
+/src/assets/images/hyperdrive/ @irvinebroque @ivoryibu @knickish @meaganrgamache @rita3ko @sejoker @thomasgauvin @vy-ton @cloudflare/product-owners
+/src/content/changelog/hyperdrive/ @irvinebroque @ivoryibu @knickish @meaganrgamache @rita3ko @sejoker @thomasgauvin @vy-ton @cloudflare/pm-changelogs @cloudflare/product-owners
+/src/content/directory/hyperdrive.yaml @irvinebroque @ivoryibu @knickish @meaganrgamache @rita3ko @sejoker @thomasgauvin @vy-ton @cloudflare/product-owners
+/src/icons/hyperdrive.svg @irvinebroque @ivoryibu @knickish @meaganrgamache @rita3ko @sejoker @thomasgauvin @vy-ton @cloudflare/product-owners
 
 # images
 
-/src/assets/images/images/ @dcpena @deannalam @dochne @renandincer @third774 @cloudflare/product-owners
-/src/content/docs/images/ @deannalam @dochne @renandincer @third774 @cloudflare/product-owners
-/src/content/partials/images/ @deannalam @dochne @renandincer @third774 @cloudflare/product-owners
-/src/content/changelog/images/ @deannalam @dochne @renandincer @third774 @cloudflare/pm-changelogs @cloudflare/product-owners
-/src/content/directory/images.yaml @deannalam @dochne @renandincer @third774 @cloudflare/product-owners
-/src/content/release-notes/images.yaml @deannalam @dochne @renandincer @third774 @cloudflare/product-owners
-/src/icons/images.svg @deannalam @dochne @renandincer @third774 @cloudflare/product-owners
+/src/assets/images/images/ @dcpena @deannalam @dochne @meaganrgamache @renandincer @third774 @cloudflare/product-owners
+/src/content/docs/images/ @deannalam @dochne @meaganrgamache @renandincer @third774 @cloudflare/product-owners
+/src/content/partials/images/ @deannalam @dochne @meaganrgamache @renandincer @third774 @cloudflare/product-owners
+/src/content/changelog/images/ @deannalam @dochne @meaganrgamache @renandincer @third774 @cloudflare/pm-changelogs @cloudflare/product-owners
+/src/content/directory/images.yaml @deannalam @dochne @meaganrgamache @renandincer @third774 @cloudflare/product-owners
+/src/content/release-notes/images.yaml @deannalam @dochne @meaganrgamache @renandincer @third774 @cloudflare/product-owners
+/src/icons/images.svg @deannalam @dochne @meaganrgamache @renandincer @third774 @cloudflare/product-owners
 
 # k2
 
@@ -555,14 +555,14 @@ package.json @cloudflare/content-engineering
 
 # kv
 
-/src/content/docs/kv/ @irvinebroque @rts-rob @thomasgauvin @vy-ton @cloudflare/product-owners
-/src/content/release-notes/kv.yaml @thomasgauvin @cloudflare/product-owners
-/src/assets/images/changelog/kv/ @irvinebroque @rts-rob @thomasgauvin @vy-ton @cloudflare/pm-changelogs @cloudflare/product-owners
-/src/assets/images/kv/ @irvinebroque @rts-rob @thomasgauvin @vy-ton @cloudflare/product-owners
-/src/content/changelog/kv/ @irvinebroque @rts-rob @thomasgauvin @vy-ton @cloudflare/pm-changelogs @cloudflare/product-owners
-/src/content/directory/kv.yaml @irvinebroque @rts-rob @thomasgauvin @vy-ton @cloudflare/product-owners
-/src/content/glossary/kv.yaml @irvinebroque @rts-rob @thomasgauvin @vy-ton @cloudflare/product-owners
-/src/icons/kv.svg @irvinebroque @rts-rob @thomasgauvin @vy-ton @cloudflare/product-owners
+/src/content/docs/kv/ @irvinebroque @meaganrgamache @rts-rob @thomasgauvin @vy-ton @cloudflare/product-owners
+/src/content/release-notes/kv.yaml @meaganrgamache @thomasgauvin @cloudflare/product-owners
+/src/assets/images/changelog/kv/ @irvinebroque @meaganrgamache @rts-rob @thomasgauvin @vy-ton @cloudflare/pm-changelogs @cloudflare/product-owners
+/src/assets/images/kv/ @irvinebroque @meaganrgamache @rts-rob @thomasgauvin @vy-ton @cloudflare/product-owners
+/src/content/changelog/kv/ @irvinebroque @meaganrgamache @rts-rob @thomasgauvin @vy-ton @cloudflare/pm-changelogs @cloudflare/product-owners
+/src/content/directory/kv.yaml @irvinebroque @meaganrgamache @rts-rob @thomasgauvin @vy-ton @cloudflare/product-owners
+/src/content/glossary/kv.yaml @irvinebroque @meaganrgamache @rts-rob @thomasgauvin @vy-ton @cloudflare/product-owners
+/src/icons/kv.svg @irvinebroque @meaganrgamache @rts-rob @thomasgauvin @vy-ton @cloudflare/product-owners
 
 # learning-paths
 
@@ -707,11 +707,11 @@ package.json @cloudflare/content-engineering
 
 # basin-pipelines
 
-/src/content/docs/basin-pipelines/ @cmackenzie1 @garvit-gupta @jonesphillip @Marcinthecloud @oliy @sejoker @cloudflare/product-owners
-/src/assets/images/pipelines/ @cmackenzie1 @garvit-gupta @jonesphillip @Marcinthecloud @oliy @sejoker @cloudflare/product-owners
-/src/content/changelog/basin-pipelines/ @cmackenzie1 @garvit-gupta @jonesphillip @Marcinthecloud @oliy @sejoker @cloudflare/pm-changelogs @cloudflare/product-owners
-/src/content/directory/basin-pipelines.yaml @cmackenzie1 @garvit-gupta @jonesphillip @Marcinthecloud @oliy @sejoker @cloudflare/product-owners
-/src/icons/pipelines.svg @cmackenzie1 @garvit-gupta @jonesphillip @Marcinthecloud @oliy @sejoker @cloudflare/product-owners
+/src/content/docs/basin-pipelines/ @cmackenzie1 @garvit-gupta @jonesphillip @Marcinthecloud @meaganrgamache @oliy @sejoker @cloudflare/product-owners
+/src/assets/images/pipelines/ @cmackenzie1 @garvit-gupta @jonesphillip @Marcinthecloud @meaganrgamache @oliy @sejoker @cloudflare/product-owners
+/src/content/changelog/basin-pipelines/ @cmackenzie1 @garvit-gupta @jonesphillip @Marcinthecloud @meaganrgamache @oliy @sejoker @cloudflare/pm-changelogs @cloudflare/product-owners
+/src/content/directory/basin-pipelines.yaml @cmackenzie1 @garvit-gupta @jonesphillip @Marcinthecloud @meaganrgamache @oliy @sejoker @cloudflare/product-owners
+/src/icons/pipelines.svg @cmackenzie1 @garvit-gupta @jonesphillip @Marcinthecloud @meaganrgamache @oliy @sejoker @cloudflare/product-owners
 
 # precursor
 
@@ -748,44 +748,44 @@ package.json @cloudflare/content-engineering
 
 # queues
 
-/src/content/docs/queues/ @harshil1712 @jonesphillip @mia303 @cloudflare/product-owners
-/src/content/partials/queues/ @irvinebroque @rita3ko @vy-ton @cloudflare/product-owners
-/src/content/release-notes/queues.yaml @jonesphillip @cloudflare/product-owners
-/src/assets/images/changelog/queues/ @harshil1712 @jonesphillip @mia303 @cloudflare/pm-changelogs @cloudflare/product-owners
-/src/assets/images/queues/ @harshil1712 @jonesphillip @mia303 @cloudflare/product-owners
-/src/content/changelog/queues/ @harshil1712 @jonesphillip @mia303 @cloudflare/pm-changelogs @cloudflare/product-owners
-/src/content/directory/queues.yaml @harshil1712 @jonesphillip @mia303 @cloudflare/product-owners
-/src/content/glossary/queues.yaml @harshil1712 @jonesphillip @mia303 @cloudflare/product-owners
-/src/icons/queues.svg @harshil1712 @jonesphillip @mia303 @cloudflare/product-owners
-/public/images/queues/ @harshil1712 @jonesphillip @mia303 @cloudflare/product-owners
+/src/content/docs/queues/ @harshil1712 @jonesphillip @meaganrgamache @mia303 @cloudflare/product-owners
+/src/content/partials/queues/ @irvinebroque @meaganrgamache @rita3ko @vy-ton @cloudflare/product-owners
+/src/content/release-notes/queues.yaml @jonesphillip @meaganrgamache @cloudflare/product-owners
+/src/assets/images/changelog/queues/ @harshil1712 @jonesphillip @meaganrgamache @mia303 @cloudflare/pm-changelogs @cloudflare/product-owners
+/src/assets/images/queues/ @harshil1712 @jonesphillip @meaganrgamache @mia303 @cloudflare/product-owners
+/src/content/changelog/queues/ @harshil1712 @jonesphillip @meaganrgamache @mia303 @cloudflare/pm-changelogs @cloudflare/product-owners
+/src/content/directory/queues.yaml @harshil1712 @jonesphillip @meaganrgamache @mia303 @cloudflare/product-owners
+/src/content/glossary/queues.yaml @harshil1712 @jonesphillip @meaganrgamache @mia303 @cloudflare/product-owners
+/src/icons/queues.svg @harshil1712 @jonesphillip @meaganrgamache @mia303 @cloudflare/product-owners
+/public/images/queues/ @harshil1712 @jonesphillip @meaganrgamache @mia303 @cloudflare/product-owners
 
 # r2
 
-/src/content/docs/r2/ @bercknash @bretthoerner @carolx715 @clbray @dmclain @enorman-cf @freels @helloimalastair @igorbdl @jdcryans @justin-mp @rdimaio @reppcodes @smeller @soumyakhanna05 @vy-ton @cloudflare/product-owners
-/src/content/partials/r2/ @bercknash @bretthoerner @carolx715 @clbray @dmclain @enorman-cf @freels @helloimalastair @igorbdl @irvinebroque @jdcryans @justin-mp @rdimaio @reppcodes @rita3ko @smeller @soumyakhanna05 @vy-ton @cloudflare/product-owners
-/src/content/release-notes/r2.yaml @bercknash @bretthoerner @carolx715 @clbray @dmclain @enorman-cf @freels @helloimalastair @igorbdl @jdcryans @justin-mp @rdimaio @reppcodes @smeller @soumyakhanna05 @vy-ton @cloudflare/product-owners
-/src/assets/images/changelog/r2/ @bercknash @bretthoerner @carolx715 @clbray @dmclain @enorman-cf @freels @helloimalastair @igorbdl @jdcryans @justin-mp @rdimaio @reppcodes @smeller @soumyakhanna05 @vy-ton @cloudflare/pm-changelogs @cloudflare/product-owners
-/src/assets/images/r2/ @bercknash @bretthoerner @carolx715 @clbray @dmclain @enorman-cf @freels @helloimalastair @igorbdl @jdcryans @justin-mp @rdimaio @reppcodes @smeller @soumyakhanna05 @vy-ton @cloudflare/product-owners
-/src/content/changelog/r2/ @enorman-cf @jdcryans @smeller @vy-ton @cloudflare/pm-changelogs @cloudflare/product-owners
-/src/content/directory/r2.yaml @bercknash @bretthoerner @carolx715 @clbray @dmclain @enorman-cf @freels @helloimalastair @igorbdl @jdcryans @justin-mp @rdimaio @reppcodes @smeller @soumyakhanna05 @vy-ton @cloudflare/product-owners
-/src/icons/r2.svg @bercknash @bretthoerner @carolx715 @clbray @dmclain @enorman-cf @freels @helloimalastair @igorbdl @jdcryans @justin-mp @rdimaio @reppcodes @smeller @soumyakhanna05 @vy-ton @cloudflare/product-owners
-/public/images/r2/ @bercknash @bretthoerner @carolx715 @clbray @dmclain @enorman-cf @freels @helloimalastair @igorbdl @jdcryans @justin-mp @rdimaio @reppcodes @smeller @soumyakhanna05 @vy-ton @cloudflare/product-owners
+/src/content/docs/r2/ @bercknash @bretthoerner @carolx715 @clbray @dmclain @enorman-cf @freels @helloimalastair @igorbdl @jdcryans @justin-mp @meaganrgamache @rdimaio @reppcodes @smeller @soumyakhanna05 @vy-ton @cloudflare/product-owners
+/src/content/partials/r2/ @bercknash @bretthoerner @carolx715 @clbray @dmclain @enorman-cf @freels @helloimalastair @igorbdl @irvinebroque @jdcryans @justin-mp @meaganrgamache @rdimaio @reppcodes @rita3ko @smeller @soumyakhanna05 @vy-ton @cloudflare/product-owners
+/src/content/release-notes/r2.yaml @bercknash @bretthoerner @carolx715 @clbray @dmclain @enorman-cf @freels @helloimalastair @igorbdl @jdcryans @justin-mp @meaganrgamache @rdimaio @reppcodes @smeller @soumyakhanna05 @vy-ton @cloudflare/product-owners
+/src/assets/images/changelog/r2/ @bercknash @bretthoerner @carolx715 @clbray @dmclain @enorman-cf @freels @helloimalastair @igorbdl @jdcryans @justin-mp @meaganrgamache @rdimaio @reppcodes @smeller @soumyakhanna05 @vy-ton @cloudflare/pm-changelogs @cloudflare/product-owners
+/src/assets/images/r2/ @bercknash @bretthoerner @carolx715 @clbray @dmclain @enorman-cf @freels @helloimalastair @igorbdl @jdcryans @justin-mp @meaganrgamache @rdimaio @reppcodes @smeller @soumyakhanna05 @vy-ton @cloudflare/product-owners
+/src/content/changelog/r2/ @enorman-cf @jdcryans @meaganrgamache @smeller @vy-ton @cloudflare/pm-changelogs @cloudflare/product-owners
+/src/content/directory/r2.yaml @bercknash @bretthoerner @carolx715 @clbray @dmclain @enorman-cf @freels @helloimalastair @igorbdl @jdcryans @justin-mp @meaganrgamache @rdimaio @reppcodes @smeller @soumyakhanna05 @vy-ton @cloudflare/product-owners
+/src/icons/r2.svg @bercknash @bretthoerner @carolx715 @clbray @dmclain @enorman-cf @freels @helloimalastair @igorbdl @jdcryans @justin-mp @meaganrgamache @rdimaio @reppcodes @smeller @soumyakhanna05 @vy-ton @cloudflare/product-owners
+/public/images/r2/ @bercknash @bretthoerner @carolx715 @clbray @dmclain @enorman-cf @freels @helloimalastair @igorbdl @jdcryans @justin-mp @meaganrgamache @rdimaio @reppcodes @smeller @soumyakhanna05 @vy-ton @cloudflare/product-owners
 
 # basin-catalog
 
-/src/content/changelog/basin-catalog/ @jonesphillip @laplab @Marcinthecloud @nagraham @sejoker @vovacf201 @cloudflare/product-owners
-/src/content/docs/basin-catalog/ @jonesphillip @laplab @Marcinthecloud @nagraham @sejoker @vovacf201 @cloudflare/product-owners
-/src/assets/images/r2-data-catalog/ @jonesphillip @laplab @Marcinthecloud @nagraham @sejoker @vovacf201 @cloudflare/product-owners
-/src/content/directory/basin-catalog.yaml @jonesphillip @laplab @Marcinthecloud @nagraham @sejoker @vovacf201 @cloudflare/product-owners
-/src/icons/r2-data-catalog.svg @jonesphillip @laplab @Marcinthecloud @nagraham @sejoker @vovacf201 @cloudflare/product-owners
+/src/content/changelog/basin-catalog/ @jonesphillip @laplab @Marcinthecloud @meaganrgamache @nagraham @sejoker @vovacf201 @cloudflare/product-owners
+/src/content/docs/basin-catalog/ @jonesphillip @laplab @Marcinthecloud @meaganrgamache @nagraham @sejoker @vovacf201 @cloudflare/product-owners
+/src/assets/images/r2-data-catalog/ @jonesphillip @laplab @Marcinthecloud @meaganrgamache @nagraham @sejoker @vovacf201 @cloudflare/product-owners
+/src/content/directory/basin-catalog.yaml @jonesphillip @laplab @Marcinthecloud @meaganrgamache @nagraham @sejoker @vovacf201 @cloudflare/product-owners
+/src/icons/r2-data-catalog.svg @jonesphillip @laplab @Marcinthecloud @meaganrgamache @nagraham @sejoker @vovacf201 @cloudflare/product-owners
 
 # basin-sql
 
-/src/content/docs/basin-sql/ @jonathanc-n @jonesphillip @laplab @Marcinthecloud @netgusto @sejoker @sesteves @cloudflare/product-owners
-/src/assets/images/r2-sql/ @jonathanc-n @jonesphillip @laplab @Marcinthecloud @netgusto @sejoker @sesteves @cloudflare/product-owners
-/src/content/changelog/basin-sql/ @jonathanc-n @jonesphillip @laplab @Marcinthecloud @netgusto @sejoker @sesteves @cloudflare/pm-changelogs @cloudflare/product-owners
-/src/content/directory/basin-sql.yaml @jonathanc-n @jonesphillip @laplab @Marcinthecloud @netgusto @sejoker @sesteves @cloudflare/product-owners
-/src/icons/r2-sql.svg @jonathanc-n @jonesphillip @laplab @Marcinthecloud @netgusto @sejoker @sesteves @cloudflare/product-owners
+/src/content/docs/basin-sql/ @jonathanc-n @jonesphillip @laplab @Marcinthecloud @meaganrgamache @netgusto @sejoker @sesteves @cloudflare/product-owners
+/src/assets/images/r2-sql/ @jonathanc-n @jonesphillip @laplab @Marcinthecloud @meaganrgamache @netgusto @sejoker @sesteves @cloudflare/product-owners
+/src/content/changelog/basin-sql/ @jonathanc-n @jonesphillip @laplab @Marcinthecloud @meaganrgamache @netgusto @sejoker @sesteves @cloudflare/pm-changelogs @cloudflare/product-owners
+/src/content/directory/basin-sql.yaml @jonathanc-n @jonesphillip @laplab @Marcinthecloud @meaganrgamache @netgusto @sejoker @sesteves @cloudflare/product-owners
+/src/icons/r2-sql.svg @jonathanc-n @jonesphillip @laplab @Marcinthecloud @meaganrgamache @netgusto @sejoker @sesteves @cloudflare/product-owners
 
 # radar
 
@@ -872,11 +872,11 @@ package.json @cloudflare/content-engineering
 
 # sandbox
 
-/src/content/docs/sandbox/ @cloudflare/ai-agents @cloudflare/product-owners
-/src/assets/images/changelog/sandbox/ @cloudflare/ai-agents @cloudflare/pm-changelogs @cloudflare/product-owners
-/src/content/changelog/sandbox/ @cloudflare/ai-agents @cloudflare/pm-changelogs @cloudflare/product-owners
-/src/content/directory/sandbox.yaml @cloudflare/ai-agents @cloudflare/product-owners
-/src/icons/sandbox.svg @cloudflare/ai-agents @cloudflare/product-owners
+/src/content/docs/sandbox/ @meaganrgamache @cloudflare/ai-agents @cloudflare/product-owners
+/src/assets/images/changelog/sandbox/ @meaganrgamache @cloudflare/ai-agents @cloudflare/pm-changelogs @cloudflare/product-owners
+/src/content/changelog/sandbox/ @meaganrgamache @cloudflare/ai-agents @cloudflare/pm-changelogs @cloudflare/product-owners
+/src/content/directory/sandbox.yaml @meaganrgamache @cloudflare/ai-agents @cloudflare/product-owners
+/src/icons/sandbox.svg @meaganrgamache @cloudflare/ai-agents @cloudflare/product-owners
 
 # secrets-store
 
@@ -951,14 +951,14 @@ package.json @cloudflare/content-engineering
 
 # stream
 
-/src/content/docs/stream/ @austin-mc @bkrebsbach @dlindquist-cf @everlag @mbetz08 @renandincer @willigeiger2 @cloudflare/product-owners
-/src/content/release-notes/stream.yaml @austin-mc @bkrebsbach @dlindquist-cf @everlag @mbetz08 @renandincer @willigeiger2 @cloudflare/product-owners
-/src/assets/images/changelog/stream/ @austin-mc @bkrebsbach @dlindquist-cf @everlag @mbetz08 @renandincer @willigeiger2 @cloudflare/pm-changelogs @cloudflare/product-owners
-/src/assets/images/stream/ @austin-mc @bkrebsbach @dlindquist-cf @everlag @mbetz08 @renandincer @willigeiger2 @cloudflare/product-owners
-/src/content/changelog/stream/ @austin-mc @bkrebsbach @dlindquist-cf @everlag @mbetz08 @renandincer @willigeiger2 @cloudflare/pm-changelogs @cloudflare/product-owners
-/src/content/partials/stream/ @austin-mc @bkrebsbach @dlindquist-cf @everlag @mbetz08 @renandincer @willigeiger2 @cloudflare/product-owners
-/src/content/directory/stream.yaml @austin-mc @bkrebsbach @dlindquist-cf @everlag @mbetz08 @renandincer @willigeiger2 @cloudflare/product-owners
-/src/icons/stream.svg @austin-mc @bkrebsbach @dlindquist-cf @everlag @mbetz08 @renandincer @willigeiger2 @cloudflare/product-owners
+/src/content/docs/stream/ @austin-mc @bkrebsbach @dlindquist-cf @everlag @mbetz08 @meaganrgamache @renandincer @willigeiger2 @cloudflare/product-owners
+/src/content/release-notes/stream.yaml @austin-mc @bkrebsbach @dlindquist-cf @everlag @mbetz08 @meaganrgamache @renandincer @willigeiger2 @cloudflare/product-owners
+/src/assets/images/changelog/stream/ @austin-mc @bkrebsbach @dlindquist-cf @everlag @mbetz08 @meaganrgamache @renandincer @willigeiger2 @cloudflare/pm-changelogs @cloudflare/product-owners
+/src/assets/images/stream/ @austin-mc @bkrebsbach @dlindquist-cf @everlag @mbetz08 @meaganrgamache @renandincer @willigeiger2 @cloudflare/product-owners
+/src/content/changelog/stream/ @austin-mc @bkrebsbach @dlindquist-cf @everlag @mbetz08 @meaganrgamache @renandincer @willigeiger2 @cloudflare/pm-changelogs @cloudflare/product-owners
+/src/content/partials/stream/ @austin-mc @bkrebsbach @dlindquist-cf @everlag @mbetz08 @meaganrgamache @renandincer @willigeiger2 @cloudflare/product-owners
+/src/content/directory/stream.yaml @austin-mc @bkrebsbach @dlindquist-cf @everlag @mbetz08 @meaganrgamache @renandincer @willigeiger2 @cloudflare/product-owners
+/src/icons/stream.svg @austin-mc @bkrebsbach @dlindquist-cf @everlag @mbetz08 @meaganrgamache @renandincer @willigeiger2 @cloudflare/product-owners
 
 # style-guide
 
@@ -1113,24 +1113,24 @@ package.json @cloudflare/content-engineering
 /public/workers/prompts/ @jahands @MattieTK @Maximo-Guk @cloudflare/product-owners
 /src/assets/images/workers/ @GregBrimble @irvinebroque @MattieTK @vy-ton @WalshyDev @cloudflare/deploy-config @cloudflare/workers-runtime-1 @cloudflare/wrangler @cloudflare/product-owners
 /src/assets/images/workers/ci-cd/builds/ @GregBrimble @irvinebroque @MattieTK @scottbuscemi @vy-ton @WalshyDev @cloudflare/deploy-config @cloudflare/workers-runtime-1 @cloudflare/wrangler @cloudflare/product-owners
-/src/content/compatibility-flags/ @GregBrimble @irvinebroque @MattieTK @mikenomitch @cloudflare/workers-runtime-1 @cloudflare/product-owners
-/src/content/docs/workers/ @GregBrimble @irvinebroque @korinne @MattieTK @mikenomitch @vy-ton @WalshyDev @cloudflare/deploy-config @cloudflare/dev-plat-leads @cloudflare/workers-runtime-1 @cloudflare/wrangler @cloudflare/product-owners
+/src/content/compatibility-flags/ @GregBrimble @irvinebroque @MattieTK @cloudflare/workers-runtime-1 @cloudflare/product-owners
+/src/content/docs/workers/ @GregBrimble @irvinebroque @korinne @MattieTK @vy-ton @WalshyDev @cloudflare/deploy-config @cloudflare/dev-plat-leads @cloudflare/workers-runtime-1 @cloudflare/wrangler @cloudflare/product-owners
 /src/content/docs/workers/ci-cd/ @aninibread @ericclemmons @GregBrimble @irvinebroque @MattieTK @vy-ton @yomna-shousha @cloudflare/product-owners
 /src/content/docs/workers/ci-cd/builds/ @aninibread @ericclemmons @GregBrimble @irvinebroque @MattieTK @scottbuscemi @vy-ton @yomna-shousha @cloudflare/product-owners
-/src/content/docs/workers/framework-guides/automatic-configuration.mdx @GregBrimble @irvinebroque @korinne @MattieTK @mikenomitch @scottbuscemi @vy-ton @WalshyDev @cloudflare/deploy-config @cloudflare/dev-plat-leads @cloudflare/workers-runtime-1 @cloudflare/wrangler @cloudflare/product-owners
-/src/content/docs/workers/framework-guides/web-apps/nextjs.mdx @GregBrimble @irvinebroque @korinne @MattieTK @mikenomitch @scottbuscemi @vy-ton @WalshyDev @cloudflare/deploy-config @cloudflare/dev-plat-leads @cloudflare/workers-runtime-1 @cloudflare/wrangler @cloudflare/product-owners
-/src/content/docs/workers/framework-guides/web-apps/opennext.mdx @GregBrimble @irvinebroque @korinne @MattieTK @mikenomitch @scottbuscemi @vy-ton @WalshyDev @cloudflare/deploy-config @cloudflare/dev-plat-leads @cloudflare/workers-runtime-1 @cloudflare/wrangler @cloudflare/product-owners
-/src/content/docs/workers/observability/ @irvinebroque @mikenomitch @nevikashah @rianvdm @vy-ton @cloudflare/product-owners
+/src/content/docs/workers/framework-guides/automatic-configuration.mdx @GregBrimble @irvinebroque @korinne @MattieTK @scottbuscemi @vy-ton @WalshyDev @cloudflare/deploy-config @cloudflare/dev-plat-leads @cloudflare/workers-runtime-1 @cloudflare/wrangler @cloudflare/product-owners
+/src/content/docs/workers/framework-guides/web-apps/nextjs.mdx @GregBrimble @irvinebroque @korinne @MattieTK @scottbuscemi @vy-ton @WalshyDev @cloudflare/deploy-config @cloudflare/dev-plat-leads @cloudflare/workers-runtime-1 @cloudflare/wrangler @cloudflare/product-owners
+/src/content/docs/workers/framework-guides/web-apps/opennext.mdx @GregBrimble @irvinebroque @korinne @MattieTK @scottbuscemi @vy-ton @WalshyDev @cloudflare/deploy-config @cloudflare/dev-plat-leads @cloudflare/workers-runtime-1 @cloudflare/wrangler @cloudflare/product-owners
+/src/content/docs/workers/observability/ @irvinebroque @nevikashah @rianvdm @vy-ton @cloudflare/product-owners
 /src/content/docs/workers/static-assets @GregBrimble @irvinebroque @MattieTK @vy-ton @WalshyDev @cloudflare/deploy-config @cloudflare/product-owners
 /src/content/docs/workers/wrangler/ @irvinebroque @MattieTK @vy-ton @cloudflare/wrangler @cloudflare/product-owners
-/src/content/partials/workers/ @GregBrimble @irvinebroque @MattieTK @mikenomitch @vy-ton @WalshyDev @cloudflare/deploy-config @cloudflare/workers-runtime-1 @cloudflare/wrangler @cloudflare/product-owners
-/src/content/release-notes/workers.yaml @aninibread @GregBrimble @irvinebroque @MattieTK @mikenomitch @WalshyDev @cloudflare/deploy-config @cloudflare/product-owners
-/src/assets/images/changelog/workers/ @GregBrimble @irvinebroque @korinne @MattieTK @mikenomitch @vy-ton @WalshyDev @cloudflare/deploy-config @cloudflare/dev-plat-leads @cloudflare/workers-runtime-1 @cloudflare/wrangler @cloudflare/pm-changelogs @cloudflare/product-owners
-/src/content/changelog/workers/ @GregBrimble @irvinebroque @korinne @MattieTK @mikenomitch @vy-ton @WalshyDev @cloudflare/deploy-config @cloudflare/dev-plat-leads @cloudflare/workers-runtime-1 @cloudflare/wrangler @cloudflare/pm-changelogs @cloudflare/product-owners
-/src/content/directory/workers.yaml @GregBrimble @irvinebroque @korinne @MattieTK @mikenomitch @vy-ton @WalshyDev @cloudflare/deploy-config @cloudflare/dev-plat-leads @cloudflare/workers-runtime-1 @cloudflare/wrangler @cloudflare/product-owners
-/src/content/glossary/workers.yaml @GregBrimble @irvinebroque @korinne @MattieTK @mikenomitch @vy-ton @WalshyDev @cloudflare/deploy-config @cloudflare/dev-plat-leads @cloudflare/workers-runtime-1 @cloudflare/wrangler @cloudflare/product-owners
-/src/icons/workers.svg @GregBrimble @irvinebroque @korinne @MattieTK @mikenomitch @vy-ton @WalshyDev @cloudflare/deploy-config @cloudflare/dev-plat-leads @cloudflare/workers-runtime-1 @cloudflare/wrangler @cloudflare/product-owners
-/public/images/workers/ @GregBrimble @irvinebroque @korinne @MattieTK @mikenomitch @vy-ton @WalshyDev @cloudflare/deploy-config @cloudflare/dev-plat-leads @cloudflare/workers-runtime-1 @cloudflare/wrangler @cloudflare/product-owners
+/src/content/partials/workers/ @GregBrimble @irvinebroque @MattieTK @vy-ton @WalshyDev @cloudflare/deploy-config @cloudflare/workers-runtime-1 @cloudflare/wrangler @cloudflare/product-owners
+/src/content/release-notes/workers.yaml @aninibread @GregBrimble @irvinebroque @MattieTK @WalshyDev @cloudflare/deploy-config @cloudflare/product-owners
+/src/assets/images/changelog/workers/ @GregBrimble @irvinebroque @korinne @MattieTK @vy-ton @WalshyDev @cloudflare/deploy-config @cloudflare/dev-plat-leads @cloudflare/workers-runtime-1 @cloudflare/wrangler @cloudflare/pm-changelogs @cloudflare/product-owners
+/src/content/changelog/workers/ @GregBrimble @irvinebroque @korinne @MattieTK @vy-ton @WalshyDev @cloudflare/deploy-config @cloudflare/dev-plat-leads @cloudflare/workers-runtime-1 @cloudflare/wrangler @cloudflare/pm-changelogs @cloudflare/product-owners
+/src/content/directory/workers.yaml @GregBrimble @irvinebroque @korinne @MattieTK @vy-ton @WalshyDev @cloudflare/deploy-config @cloudflare/dev-plat-leads @cloudflare/workers-runtime-1 @cloudflare/wrangler @cloudflare/product-owners
+/src/content/glossary/workers.yaml @GregBrimble @irvinebroque @korinne @MattieTK @vy-ton @WalshyDev @cloudflare/deploy-config @cloudflare/dev-plat-leads @cloudflare/workers-runtime-1 @cloudflare/wrangler @cloudflare/product-owners
+/src/icons/workers.svg @GregBrimble @irvinebroque @korinne @MattieTK @vy-ton @WalshyDev @cloudflare/deploy-config @cloudflare/dev-plat-leads @cloudflare/workers-runtime-1 @cloudflare/wrangler @cloudflare/product-owners
+/public/images/workers/ @GregBrimble @irvinebroque @korinne @MattieTK @vy-ton @WalshyDev @cloudflare/deploy-config @cloudflare/dev-plat-leads @cloudflare/workers-runtime-1 @cloudflare/wrangler @cloudflare/product-owners
 
 # workers-ai
 
