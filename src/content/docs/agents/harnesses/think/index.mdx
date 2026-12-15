@@ -140,7 +140,7 @@ tag = "v1"
 
 ### Tracing
 
-To see model and tool calls in the Agents dashboard, [configure the OTLP binding](/agents/runtime/observability/getting-started-with-tracing/) and add `tracing = { exporter: this.env.OTLP };` to your Think class. Think instruments the model and flushes spans automatically. Enabling Workers traces alone does not send those spans to the Agents view.
+To see model and tool calls in the Agents dashboard, [configure the OTLP binding](/agents/runtime/observability/getting-started-with-tracing/) and add `tracing = { exporter: this.env.OTLP };` to your Think class. Think instruments the model and flushes spans automatically. OTLP records content by default. Add `content: false` beside `exporter` for metadata only. Enabling Workers traces alone does not send those spans to the Agents view.
 
 For span attributes and payload controls, refer to [Tracing](/agents/runtime/observability/tracing/).
 

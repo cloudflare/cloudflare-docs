@@ -16,6 +16,8 @@ For a walkthrough from Wrangler configuration to the dashboard, refer to [Trace 
 
 ## Enable tracing
 
+**OTLP tracing records content by default.** Messages, system instructions, tool definitions, tool arguments and results, and error text can contain sensitive data. For metadata only, set `content: false` beside `exporter` before sending your first request.
+
 In the Cloudflare dashboard, open **Observability** > **Settings** for your account and enable agent tracing.
 
 <DashButton url="/?to=/:account/observability/settings" />
@@ -93,7 +95,7 @@ Do not derive the agent name from a request, conversation, or user identifier. T
 
 Message and tool payloads can contain personally identifiable information. Only record payloads that are safe to store. Each integration controls payload recording differently, so configure it in the relevant [Framework setup](/agents/runtime/observability/tracing/#framework-setup) section.
 
-For the Agents SDK, content is off by default. On `tracing`, opt into `messages`, `systemInstructions`, `tools` (definitions), `toolCalls` (arguments and results), or `errors` (error descriptions). `content: true` enables every category unless overridden. Legacy `storeMessages` and `storeTools` remain fallbacks for messages and tool calls.
+In the Agents SDK, set any of `messages`, `systemInstructions`, `tools` (definitions), `toolCalls` (arguments and results), or `errors` (error descriptions) to `false` to exclude that category. To record only selected categories, start with `content: false` and enable them individually. Category settings override `content`. Existing Pi users can keep the previous defaults by adding `content: false` alongside their explicit settings. Native tracing without an OTLP exporter still excludes content by default.
 
 ## Framework setup
 
@@ -212,9 +214,9 @@ await tracedAI.generateText({
 
 Additional scalar metadata uses the `cloudflare.agents.metadata.*` namespace.
 
-#### Store payloads
+#### Limit recorded content
 
-`wrapAISDK()` does not store message or tool payloads by default. To record them with AI SDK v6 or v7, update the helper to enable message and tool call recording:
+To record only messages and tool arguments and results, update the helper:
 
 <TypeScriptExample>
 
@@ -224,7 +226,7 @@ import { wrapAISDK } from "agents/observability/ai";
 
 function createTracedAI(env: Env) {
 	return wrapAISDK(ai, {
-		tracing: { exporter: env.OTLP, messages: true, toolCalls: true },
+		tracing: { exporter: env.OTLP, content: false, messages: true, toolCalls: true },
 	});
 }
 ```
