@@ -1,0 +1,157 @@
+---
+title: Uppy
+description: Upload files directly from the browser to R2 with presigned URLs and multipart uploads using Uppy.
+pcx_content_type: example
+products:
+  - r2
+---
+
+import { PackageManagers, Render, Steps } from "~/components";
+
+<Render file="keys" product="r2" />
+<br />
+
+[Uppy](https://uppy.io/) is an open-source file uploader for the browser. Its [`@uppy/aws-s3`](https://uppy.io/docs/aws-s3/) plugin uploads files directly to R2 with [presigned URLs](/r2/api/s3/presigned-urls/). File bytes go straight from the browser to R2. Your server only signs requests and never handles the file data.
+
+Uppy uses a single `PUT` for small files. For large files, it uses [multipart uploads](/r2/objects/upload-objects/#multipart-upload-details), which upload the file in parts and retry only the parts that fail.
+
+## Configure CORS on your bucket
+
+The browser sends requests directly to R2, so your bucket needs a [CORS policy](/r2/buckets/cors/). Multipart uploads use `GET`, `PUT`, `POST`, and `DELETE`. Uppy also reads the `ETag` response header of each uploaded part to complete the upload. Add `ETag` to `ExposeHeaders`, or multipart uploads will fail.
+
+```json
+[
+	{
+		"AllowedOrigins": ["https://example.com"],
+		"AllowedMethods": ["GET", "PUT", "POST", "DELETE"],
+		"AllowedHeaders": ["Content-Type"],
+		"ExposeHeaders": ["ETag"],
+		"MaxAgeSeconds": 3600
+	}
+]
+```
+
+Replace `https://example.com` with the origin of your application.
+
+## Sign requests on your server
+
+Uppy calls a `signRequest` function for each S3 request it makes. This function asks your server for a presigned URL. The following Node.js example uses the [AWS SDK for JavaScript v3](/r2/examples/aws/aws-sdk-js-v3/) and [Express](https://expressjs.com/) 5. It uses ES modules, so set `"type": "module"` in your `package.json`.
+
+<PackageManagers pkg="express @aws-sdk/client-s3 @aws-sdk/s3-request-presigner" />
+
+```js title="server.js"
+import express from "express";
+import {
+	S3Client,
+	PutObjectCommand,
+	CreateMultipartUploadCommand,
+	UploadPartCommand,
+	CompleteMultipartUploadCommand,
+	AbortMultipartUploadCommand,
+	ListPartsCommand,
+} from "@aws-sdk/client-s3";
+import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
+
+const S3 = new S3Client({
+	region: "auto",
+	endpoint: `https://${process.env.ACCOUNT_ID}.r2.cloudflarestorage.com`,
+	credentials: {
+		accessKeyId: process.env.ACCESS_KEY_ID,
+		secretAccessKey: process.env.SECRET_ACCESS_KEY,
+	},
+});
+const Bucket = "my-bucket";
+
+const app = express();
+app.use(express.json());
+
+app.post("/api/sign", async (req, res) => {
+	// Check that the user is allowed to upload before signing.
+	const { method, key: Key, uploadId: UploadId, partNumber: PartNumber } = req.body;
+	// Store objects under a prefix that the server controls.
+	const prefix = "uploads/";
+	if (typeof Key !== "string" || !Key || (UploadId && !Key.startsWith(prefix))) {
+		return res.status(400).json({ error: "Invalid key" });
+	}
+	let command;
+	let objectKey;
+
+	if (method === "PUT" && UploadId) {
+		command = new UploadPartCommand({ Bucket, Key, UploadId, PartNumber });
+	} else if (method === "PUT") {
+		objectKey = `${prefix}${Key}`;
+		command = new PutObjectCommand({ Bucket, Key: objectKey });
+	} else if (method === "POST" && UploadId) {
+		command = new CompleteMultipartUploadCommand({ Bucket, Key, UploadId });
+	} else if (method === "POST") {
+		objectKey = `${prefix}${Key}`;
+		command = new CreateMultipartUploadCommand({ Bucket, Key: objectKey });
+	} else if (method === "DELETE" && UploadId) {
+		command = new AbortMultipartUploadCommand({ Bucket, Key, UploadId });
+	} else if (method === "GET" && UploadId) {
+		command = new ListPartsCommand({ Bucket, Key, UploadId });
+	} else {
+		return res.status(400).json({ error: "Unsupported operation" });
+	}
+
+	const url = await getSignedUrl(S3, command, { expiresIn: 900 });
+	// Return the new key so that Uppy uses it for later requests.
+	res.json(objectKey ? { url, key: objectKey } : { url });
+});
+
+app.listen(3000);
+```
+
+Inside a Worker, you can sign the same requests with [`aws4fetch`](/r2/examples/aws/aws4fetch/#generate-presigned-urls) instead.
+
+## Upload from the browser
+
+Install Uppy with the Dashboard user interface and the `@uppy/aws-s3` plugin:
+
+<PackageManagers pkg="@uppy/core @uppy/dashboard @uppy/aws-s3" />
+
+Pass a `signRequest` function that calls your signing endpoint:
+
+```js title="uploader.js"
+import Uppy from "@uppy/core";
+import Dashboard from "@uppy/dashboard";
+import AwsS3 from "@uppy/aws-s3";
+import "@uppy/core/css/style.min.css";
+import "@uppy/dashboard/css/style.min.css";
+
+const MB = 1024 * 1024;
+
+new Uppy()
+	.use(Dashboard, { inline: true, target: "#uploader" })
+	.use(AwsS3, {
+		// Use multipart uploads for files larger than 100 MB (the default)
+		shouldUseMultipart: (file) => file.size > 100 * MB,
+		async signRequest(request) {
+			const response = await fetch("/api/sign", {
+				method: "POST",
+				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify(request),
+			});
+			if (!response.ok) throw new Error(`Signing failed: ${response.status}`);
+			return response.json();
+		},
+	});
+```
+
+To test the upload:
+
+<Steps>
+1. Add the origin of your development server, for example `http://localhost:5173`, to `AllowedOrigins` in the bucket CORS policy.
+2. Start the signing server with `node server.js`.
+3. Create an `index.html` page that has an element with the ID `uploader` and loads `uploader.js` as a module.
+4. Serve the page with a bundler such as [Vite](https://vite.dev/), and [proxy](https://vite.dev/config/server-options#server-proxy) `/api` requests to `http://localhost:3000`.
+5. Open the page in your browser, add a file, and select the upload button.
+6. Check that the object appears in your bucket under `uploads/`.
+</Steps>
+
+## Related resources
+
+- [Presigned URLs](/r2/api/s3/presigned-urls/)
+- [Configure CORS](/r2/buckets/cors/)
+- [Upload objects](/r2/objects/upload-objects/)
+- [Uppy guide for R2 and S3 multipart uploads](https://uppy.io/docs/guides/cloudflare-r2-s3-multipart/)
