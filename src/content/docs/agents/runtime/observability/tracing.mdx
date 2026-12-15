@@ -12,15 +12,18 @@ import { LinkCard, TypeScriptExample, WranglerConfig } from "~/components";
 
 Agent tracing helps you understand what an agent did at every turn, including its model calls, tool runs, and approval requests. Use traces to investigate unexpected behavior, find slow operations, and review token usage.
 
-Agent activity appears alongside runtime events such as fetch calls, KV reads, and D1 queries in [Workers traces](/workers/observability/traces/).
+For a walkthrough from Wrangler configuration to the dashboard, see [Trace your first agent turn](/agents/runtime/observability/getting-started-with-tracing/).
 
 ## Enable tracing
 
-Enable tracing in your Wrangler configuration:
+For the Agents SDK, configure the OTLP binding and enable the Agents view. Then pass the binding to your [integration](#framework-setup).
 
 <WranglerConfig>
 
 ```toml
+[otlp]
+binding = "OTLP"
+
 [observability.traces]
 enabled = true
 
@@ -85,34 +88,25 @@ Do not derive the agent name from a request, conversation, or user identifier. T
 
 Message and tool payloads can contain personally identifiable information. Only record payloads that are safe to store. Each integration controls payload recording differently, so configure it in the relevant [Framework setup](/agents/runtime/observability/tracing/#framework-setup) section.
 
-Think and `wrapAISDK()` use `storeMessages` to record input and output messages on `chat` spans. They use `storeTools` to record arguments and results on `execute_tool` spans.
+For the Agents SDK, content is off by default. On `tracing`, opt into `messages`, `systemInstructions`, `tools` (definitions), `toolCalls` (arguments and results), or `errors` (error descriptions). `content: true` enables every category unless overridden. Legacy `storeMessages` and `storeTools` remain fallbacks for messages and tool calls.
 
 ## Framework setup
 
-Tracing and payload controls depend on the integration. Think and Flue instrument turns automatically. Direct AI SDK calls and custom harnesses need additional setup.
+Choose the integration that calls your model. In an Agent invocation, the SDK flushes spans automatically.
 
 The [Lifecycle](/agents/runtime/lifecycle/) does not create agent spans by itself. On a Durable Object that installs the Lifecycle directly, trace model calls with [`wrapAISDK()`](#ai-sdk) or the [Workers custom spans API](#custom-harnesses).
 
 ### Think
 
-Think automatically instruments your agent and emits the [standard span structure](/agents/runtime/observability/tracing/#trace-structure). No additional tracing setup is required.
+Add `tracing = { exporter: this.env.OTLP };` to your Think class. Think instruments model and tool calls without a separate wrapper.
 
-#### Store payloads
+### AIChatAgent
 
-Think does not store message or tool payloads by default. To record them, override the properties on the agent class:
+Set `tracing` on the class and pass the same object to `wrapAISDK(ai, { tracing: this.tracing })` in your handler. Use the wrapped functions to [include model and tool calls](/agents/runtime/observability/getting-started-with-tracing/#aichatagent).
 
-<TypeScriptExample>
+### Pi
 
-```ts
-import { Think } from "@cloudflare/think";
-
-export class MyAgent extends Think<Env> {
-	override storeMessages = true;
-	override storeTools = true;
-}
-```
-
-</TypeScriptExample>
+With [PiHarness](/agents/runtime/observability/getting-started-with-tracing/#piharness), configure `tracing` and use the factory's `instrument` helper. If you [open a pi-durable harness yourself](/agents/runtime/observability/getting-started-with-tracing/#direct-pi-durable), use `piTracing` and flush after each request or alarm.
 
 ### Flue
 
@@ -135,7 +129,7 @@ instrument(createCloudflareTracing({ content: false }));
 
 ### AI SDK
 
-For direct [AI SDK](https://sdk.vercel.ai/) calls, wrap the namespace once:
+For direct [AI SDK](https://sdk.vercel.ai/) calls inside an Agent, wrap the namespace where the binding is available:
 
 <TypeScriptExample>
 
@@ -143,14 +137,14 @@ For direct [AI SDK](https://sdk.vercel.ai/) calls, wrap the namespace once:
 import * as ai from "ai";
 import { wrapAISDK } from "agents/observability/ai";
 
-const tracedAI = wrapAISDK(ai);
+const tracedAI = wrapAISDK(ai, { tracing: { exporter: this.env.OTLP } });
 ```
 
 </TypeScriptExample>
 
 `wrapAISDK()` supports AI SDK v6 and v7. It instruments `generateText`, `streamText`, `generateObject`, and `streamObject`, creating the `invoke_agent` parent before model and tool work begins.
 
-Unlike Think, a direct AI SDK call has no Agent instance from which to infer dashboard identity. Supply the [agent identity fields](/agents/runtime/observability/tracing/#agent-identity) on each call.
+In a [plain Worker](/agents/runtime/observability/getting-started-with-tracing/#ai-sdk-v6-or-v7), create an `otlpTracing` instance and flush after the operation or stream finishes. Supply optional `agentName`, `agentId`, and `conversationId` defaults on the tracing configuration or override [identity](#agent-identity) per call.
 
 Only include context that is safe to store. Do not include credentials, tokens, user input, or other secrets.
 
@@ -220,8 +214,7 @@ import * as ai from "ai";
 import { wrapAISDK } from "agents/observability/ai";
 
 const tracedAI = wrapAISDK(ai, {
-	storeMessages: true,
-	storeTools: true,
+	tracing: { exporter: this.env.OTLP, messages: true, toolCalls: true },
 });
 ```
 
@@ -229,7 +222,7 @@ const tracedAI = wrapAISDK(ai, {
 
 ### Custom harnesses
 
-If your agent does not use one of our currently supported frameworks, instrument it with the [Workers custom spans API](/workers/observability/traces/custom-spans/). Create an `invoke_agent` span for each turn, with `chat` spans for model calls, `execute_tool` spans for tool runs, and `tool_approval` spans for approvals.
+The [Workers custom spans API](/workers/observability/traces/custom-spans/) records native spans in Workers traces. These spans alone do not populate the Agents view.
 
 For span names, attributes, and implementation examples, refer to the [OpenTelemetry GenAI reference implementations](https://github.com/open-telemetry/semantic-conventions-genai/blob/main/reference/README.md). Adapt these examples to the Workers custom spans API.
 
