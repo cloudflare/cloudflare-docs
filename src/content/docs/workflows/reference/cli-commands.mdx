@@ -31,3 +31,27 @@ Workflows Wrangler commands manage Workflows and their instances from the comman
 
 </TabItem>
 </Tabs>
+
+## Permissions
+
+The [Workflows REST API](/api/resources/workflows/methods/list/) and Wrangler accept your permissions on the Worker that hosts the Workflow class: the Worker whose deployment created or last updated the Workflow. Members and API tokens with [Workers roles for individual Workers](/workers/authorization/workers/#grant-access-to-all-or-selected-workers) can manage that Worker's Workflows. Account-wide access, a role that applies to all Workers in the account, keeps working as before.
+
+| Minimum Workers role for the Worker | What you can do with its Workflows                                                                                                                                                    |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Metadata Read-Only`                | List and get Workflows and their versions. List instances.                                                                                                                            |
+| `Content Read-Only`                 | Also view instance parameters, output, step results, and errors, subscribe to instance events, and view a version's graph.                                                            |
+| `Editor`                            | Also redeploy existing Workflows with `wrangler deploy`. Create, pause, resume, terminate, and restart instances. Send events to instances. Create or terminate instances in batches. |
+
+To move a Workflow to another Worker, you need `Editor` for both the current Worker and the new one.
+
+### What still requires account-wide access
+
+Wrangler checks each Workflow before uploading your Worker. If you add a new Workflow, ask someone with account-wide access to deploy it once. You can then redeploy it with `Editor` for the Worker.
+
+You also need account-wide access to delete Workflows, delete instances individually or in batches, manage account-level Workflows settings or concurrency settings, and use the Workflows pages in the Cloudflare dashboard.
+
+### List results and access errors
+
+Without account-wide access, the API lists only Workflows hosted by Workers you can read, and pagination and `total_count` include only those Workflows. If you cannot read any of them, the list request returns `403 Forbidden`.
+
+Without account-wide access, a request for a Workflow by name returns `403 Forbidden` whether the Workflow does not exist or you lack access to its Worker.

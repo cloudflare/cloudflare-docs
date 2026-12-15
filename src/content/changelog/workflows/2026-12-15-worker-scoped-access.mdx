@@ -1,0 +1,14 @@
+---
+title: Manage Workflows with per-Worker permissions
+description: Account members and API tokens can use the Workflows REST API and Wrangler with access to specific Workers.
+products:
+  - workflows
+  - workers
+date: 2026-12-15
+---
+
+Account members and API tokens with access to specific Workers can now use the Workflows REST API and Wrangler for the Workflows those Workers host.
+
+For example, with the Workers `Editor` role for one Worker, you can run `wrangler deploy` to update its existing Workflows and use the API to manage their instances. The first deployment of a new Workflow still requires account-wide access.
+
+Refer to [Workflows permissions](/workflows/reference/cli-commands/#permissions) for the actions each role allows.

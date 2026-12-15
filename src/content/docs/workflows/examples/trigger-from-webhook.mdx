@@ -548,7 +548,7 @@ Confirm the checks work:
 
 ### Create an instance over the REST API
 
-If the sender is your own backend and can hold a Cloudflare API token, call the [Workflows REST API](/api/resources/workflows/subresources/instances/methods/create/) and skip the Worker and the queue. The token needs the Workers Scripts Write permission. `params` is a JSON-encoded string.
+If the sender is your own backend and can hold a Cloudflare API token, call the [Workflows REST API](/api/resources/workflows/subresources/instances/methods/create/) and skip the Worker and the queue. The token needs [edit access to the Worker that hosts the Workflow](/workflows/reference/cli-commands/#permissions). `params` is a JSON-encoded string.
 
 ```sh
 curl "https://api.cloudflare.com/client/v4/accounts/$ACCOUNT_ID/workflows/rebuild-tenant-site/instances" \
@@ -563,7 +563,7 @@ curl "https://api.cloudflare.com/client/v4/accounts/$ACCOUNT_ID/workflows/rebuil
 
 Trade-offs compared with the queued path:
 
-- The sender holds a token with the Workers Scripts Write permission, which can modify every Worker in the account. Create a dedicated token with only this permission and rotate it as you would any credential.
+- The sender's token can also modify the Worker. Use a dedicated token scoped to that Worker and rotate it as you would any credential.
 - There is no buffer. If you exceed the instance creation rate limit, the sender receives HTTP 429 and must retry.
 - Pass `instance_id` so a redelivered event maps to the same instance. If an instance with that ID already exists, the API returns error `10405` (`workflows.api.error.instance.already_exists`). Treat that specific error as a duplicate delivery and any other error as a failure to retry, so the sender does not drop events on unrelated failures.
 
