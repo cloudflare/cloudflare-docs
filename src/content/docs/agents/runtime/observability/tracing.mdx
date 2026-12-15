@@ -148,7 +148,7 @@ function createTracedAI(env: Env) {
 
 </TypeScriptExample>
 
-Inside your Agent method, call `const tracedAI = createTracedAI(this.env);` before using the examples below.
+Inside your Agent method, call `const tracedAI = createTracedAI(this.env);` before calling `tracedAI.generateText()` or `tracedAI.streamText()`.
 
 `wrapAISDK()` supports AI SDK v6 and v7. It instruments `generateText`, `streamText`, `generateObject`, and `streamObject`, creating the `invoke_agent` parent before model and tool work begins.
 
