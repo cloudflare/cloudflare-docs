@@ -16,7 +16,11 @@ For a walkthrough from Wrangler configuration to the dashboard, refer to [Trace 
 
 ## Enable tracing
 
-For the Agents SDK, configure the OTLP binding and enable the Agents view. Then pass the binding to your [integration](#framework-setup).
+In the Cloudflare dashboard, open **Observability** > **Settings** for your account and enable agent tracing.
+
+<DashButton url="/?to=/:account/observability/settings" />
+
+Configure the OTLP binding in Wrangler, then pass it to your [integration](#framework-setup).
 
 <WranglerConfig>
 
@@ -26,14 +30,11 @@ binding = "OTLP"
 
 [observability.traces]
 enabled = true
-
-[observability.agents]
-enabled = true
 ```
 
 </WranglerConfig>
 
-The Agents tab and the agent traces API list a Worker's agent traces only when the Worker opts in with `observability.agents.enabled`. Wrangler may warn about the key (`Unexpected fields found in observability field: "agents"`) and still deploys it.
+If you previously set `agents` under `observability` in Wrangler, remove that block. Keep the OTLP binding and your Workers trace settings.
 
 ## View agent activity
 

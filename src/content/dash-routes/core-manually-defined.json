@@ -193,5 +193,10 @@
 		"deeplink": "/?to=/:account/agents",
 		"name": "Agents",
 		"parent": []
+	},
+	{
+		"deeplink": "/?to=/:account/observability/settings",
+		"name": "Observability settings",
+		"parent": ["Observability"]
 	}
 ]
