@@ -317,6 +317,8 @@ async function validateToken(token: string): Promise<string | null> {
 	"name": "app-worker",
 	"main": "src/index.ts",
 	"upload_source_maps": true,
+	"workers_dev": false,
+	"preview_urls": false,
 	"placement": {
 		// Use one of the following options (mutually exclusive):
 		// "mode": "smart", // Cloudflare automatically places your Worker closest to the upstream with the most requests
@@ -377,6 +379,8 @@ export default {
 </Tabs>
 
 The `auth-worker` runs at the edge to reject unauthorized requests quickly. Authenticated requests are forwarded via `env.APP.fetch()` to `app-worker`, which runs near your database for fast queries.
+
+`app-worker` trusts the `X-User-Id` header, so it must not be reachable from the public Internet. Its configuration sets `workers_dev` and `preview_urls` to `false`. Do not add routes or custom domains to `app-worker`. `auth-worker` reaches it through the Service Binding.
 
 ### Durable Objects
 
