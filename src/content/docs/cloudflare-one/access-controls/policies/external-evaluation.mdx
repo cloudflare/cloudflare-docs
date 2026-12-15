@@ -22,8 +22,6 @@ After the user authenticates with your identity provider, Access sends the user'
 
 You can set up External Evaluation rules using any API service, but to get started quickly we recommend using [Cloudflare Workers](/workers/).
 
-To extend outbound Gateway policy evaluation, use [Gateway Custom Functions](/cloudflare-one/traffic-controls/integrate-workers/custom-functions/) (beta). A Worker returns a boolean, string, or number for HTTP, network, and egress policy conditions. Gateway uses the `GatewayCustomSelector.compute(context)` entrypoint and does not use the Access Evaluate URL and Keys URL protocol.
-
 ## Set up external API and key with Cloudflare Workers
 
 ### Prerequisites
