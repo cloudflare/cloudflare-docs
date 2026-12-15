@@ -154,9 +154,9 @@ package.json @cloudflare/content-engineering
 
 # audit-logs
 
-/src/assets/images/changelog/audit-logs/ @adepke-cf @cf-ypark @dcpena @hc2116 @jeehoon-cf @kvap @rtaylor-cf @sahidya @soheiokamoto @cloudflare/pm-changelogs @cloudflare/product-owners
-/src/content/changelog/audit-logs/ @adepke-cf @cf-ypark @dcpena @hc2116 @jeehoon-cf @kvap @rtaylor-cf @sahidya @soheiokamoto @cloudflare/pm-changelogs @cloudflare/product-owners
-/src/content/directory/audit-logs.yaml @adepke-cf @cf-ypark @dcpena @hc2116 @jeehoon-cf @kvap @rtaylor-cf @sahidya @soheiokamoto @cloudflare/product-owners
+/src/assets/images/changelog/audit-logs/ @adepke-cf @cf-ypark @dcpena @hc2116 @jeehoon-cf @kvap @rtaylor-cf @soheiokamoto @cloudflare/pm-changelogs @cloudflare/product-owners
+/src/content/changelog/audit-logs/ @adepke-cf @cf-ypark @dcpena @hc2116 @jeehoon-cf @kvap @rtaylor-cf @soheiokamoto @cloudflare/pm-changelogs @cloudflare/product-owners
+/src/content/directory/audit-logs.yaml @adepke-cf @cf-ypark @dcpena @hc2116 @jeehoon-cf @kvap @rtaylor-cf @soheiokamoto @cloudflare/product-owners
 
 # automatic-platform-optimization
 
@@ -585,22 +585,22 @@ package.json @cloudflare/content-engineering
 
 # log-explorer
 
-/src/content/changelog/log-explorer/ @angelampcosta @cjolowicz @sahidya @cloudflare/pm-changelogs @cloudflare/product-owners
-/src/content/docs/log-explorer/ @angelampcosta @cjolowicz @sahidya @cloudflare/product-owners
-/src/assets/images/changelog/log-explorer/ @angelampcosta @cjolowicz @sahidya @cloudflare/pm-changelogs @cloudflare/product-owners
-/src/assets/images/log-explorer/ @angelampcosta @cjolowicz @sahidya @cloudflare/product-owners
-/src/content/directory/log-explorer.yaml @angelampcosta @cjolowicz @sahidya @cloudflare/product-owners
-/src/icons/log-explorer.svg @angelampcosta @cjolowicz @sahidya @cloudflare/product-owners
+/src/content/changelog/log-explorer/ @angelampcosta @cjolowicz @cloudflare/pm-changelogs @cloudflare/product-owners
+/src/content/docs/log-explorer/ @angelampcosta @cjolowicz @cloudflare/product-owners
+/src/assets/images/changelog/log-explorer/ @angelampcosta @cjolowicz @cloudflare/pm-changelogs @cloudflare/product-owners
+/src/assets/images/log-explorer/ @angelampcosta @cjolowicz @cloudflare/product-owners
+/src/content/directory/log-explorer.yaml @angelampcosta @cjolowicz @cloudflare/product-owners
+/src/icons/log-explorer.svg @angelampcosta @cjolowicz @cloudflare/product-owners
 
 # logs
 
-/src/content/changelog/logs/ @adepke-cf @angelampcosta @cf-ypark @dcpena @hc2116 @jeehoon-cf @kvap @rianvdm @rtaylor-cf @sahidya @soheiokamoto @cloudflare/pm-changelogs @cloudflare/product-owners
-/src/content/docs/logs/ @adepke-cf @angelampcosta @cf-ypark @hc2116 @jeehoon-cf @kvap @rianvdm @rtaylor-cf @sahidya @soheiokamoto @cloudflare/product-owners
-/src/assets/images/logs/ @adepke-cf @angelampcosta @cf-ypark @hc2116 @jeehoon-cf @kvap @rianvdm @rtaylor-cf @sahidya @soheiokamoto @cloudflare/product-owners
-/src/content/partials/logs/ @adepke-cf @angelampcosta @cf-ypark @hc2116 @jeehoon-cf @kvap @rianvdm @rtaylor-cf @sahidya @soheiokamoto @cloudflare/product-owners
-/src/content/directory/logs.yaml @adepke-cf @angelampcosta @cf-ypark @hc2116 @jeehoon-cf @kvap @rianvdm @rtaylor-cf @sahidya @soheiokamoto @cloudflare/product-owners
-/src/content/glossary/logs.yaml @adepke-cf @angelampcosta @cf-ypark @hc2116 @jeehoon-cf @kvap @rianvdm @rtaylor-cf @sahidya @soheiokamoto @cloudflare/product-owners
-/src/icons/logs.svg @adepke-cf @angelampcosta @cf-ypark @hc2116 @jeehoon-cf @kvap @rianvdm @rtaylor-cf @sahidya @soheiokamoto @cloudflare/product-owners
+/src/content/changelog/logs/ @adepke-cf @angelampcosta @cf-ypark @dcpena @hc2116 @jeehoon-cf @kvap @rianvdm @rtaylor-cf @soheiokamoto @cloudflare/pm-changelogs @cloudflare/product-owners
+/src/content/docs/logs/ @adepke-cf @angelampcosta @cf-ypark @hc2116 @jeehoon-cf @kvap @rianvdm @rtaylor-cf @soheiokamoto @cloudflare/product-owners
+/src/assets/images/logs/ @adepke-cf @angelampcosta @cf-ypark @hc2116 @jeehoon-cf @kvap @rianvdm @rtaylor-cf @soheiokamoto @cloudflare/product-owners
+/src/content/partials/logs/ @adepke-cf @angelampcosta @cf-ypark @hc2116 @jeehoon-cf @kvap @rianvdm @rtaylor-cf @soheiokamoto @cloudflare/product-owners
+/src/content/directory/logs.yaml @adepke-cf @angelampcosta @cf-ypark @hc2116 @jeehoon-cf @kvap @rianvdm @rtaylor-cf @soheiokamoto @cloudflare/product-owners
+/src/content/glossary/logs.yaml @adepke-cf @angelampcosta @cf-ypark @hc2116 @jeehoon-cf @kvap @rianvdm @rtaylor-cf @soheiokamoto @cloudflare/product-owners
+/src/icons/logs.svg @adepke-cf @angelampcosta @cf-ypark @hc2116 @jeehoon-cf @kvap @rianvdm @rtaylor-cf @soheiokamoto @cloudflare/product-owners
 
 # magic-transit
 
