@@ -7,7 +7,7 @@ products:
   - durable-objects
 ---
 
-import { Card, Details } from "~/components";
+import { Card, CliVariant, CliVariants, Details } from "~/components";
 import IsolatePlayback from "~/components/isolate-memory/IsolatePlayback.astro";
 import MemoryEstimate from "~/components/isolate-memory/MemoryEstimate.astro";
 
@@ -288,7 +288,23 @@ Compare changes in memory use with traffic and deployment times. The chart alone
 
 ### Profile your application
 
-1. If you use [Wrangler bundling](/workers/wrangler/bundling/), run `npx wrangler deploy --dry-run --outdir dist --metafile` with your deployment configuration. Check `dist/bundle-meta.json` for unexpected dependencies. The file reports bundle sizes, not runtime memory use.
+1. Check the Worker bundle for unexpected dependencies. Bundle sizes do not measure runtime memory use.
+
+   <CliVariants>
+   <CliVariant cli="cf">
+
+   If you use the [Cloudflare Vite plugin](/workers/vite-plugin/), run `npx vite build --sourcemap` or `vp build --sourcemap` with [Vite+](/workers/vite-plugin/vite-plus/). Check the `sources` array in the generated `.js.map` files under `.cloudflare/output/v1/workers/default/bundle/` for unexpected dependencies.
+
+   To compare package sizes, [set up Vite DevTools](https://devtools.vite.dev/guide/) and rebuild the Worker. Open the **Packages** view in [DevTools for Rolldown](https://devtools.vite.dev/rolldown/#packages) to see which dependencies take up the most space and identify duplicate packages.
+
+   </CliVariant>
+   <CliVariant cli="wrangler">
+
+   If you use [Wrangler bundling](/workers/wrangler/bundling/), run `npx wrangler deploy --dry-run --outdir dist --metafile` with your deployment configuration. Check `dist/bundle-meta.json` for unexpected dependencies.
+
+   </CliVariant>
+   </CliVariants>
+
 2. Take a [local heap snapshot](/workers/observability/dev-tools/memory-usage/) after a minimal request. Run the operation several times. When the requests finish, take another snapshot. Compare the snapshots to see which objects remain and what holds references to them.
 3. Capture a [production heap profile](/workers/observability/profiling-in-production/) while the Worker or Durable Object handles requests. The profile samples new allocations during the capture. It cannot tell you which objects remain in memory or what startup code allocated before the capture.
 4. After you change the code, replay the same workload on both versions. Compare median and P99 memory, errors, and response times during quiet periods and bursts.
