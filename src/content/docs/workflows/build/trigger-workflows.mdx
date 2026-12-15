@@ -273,11 +273,30 @@ This also applies to a Workflow with a [concurrency limit](/workflows/build/conc
 
 #### Update, remove, and inspect schedules
 
-Configure schedules on the Worker that defines the Workflow. When you [update the Workflow definition](/api/resources/workflows/methods/update/), include every schedule you want to keep. Set `schedules` to `[]` to remove them all. Deploying another Worker that binds to this Workflow leaves its schedules unchanged.
+Configure schedules on the Worker that defines the Workflow. Each time you deploy that Worker, the `schedules` in its configuration replace all of the Workflow's existing schedules. Deploying another Worker that binds to this Workflow does not change the Workflow's schedules.
 
-To see which schedules are configured, use [Get Workflow details](/api/resources/workflows/methods/get/). Each entry in `schedules` has a `cron` expression and a `next_instance` value, which is the ID of the next scheduled instance. A missing or empty `schedules` field means no schedules are configured. You can also view, add, and remove schedules on the **Settings** page for your Workflow in the Cloudflare dashboard.
+To remove all schedules, delete `schedules` from your configuration and deploy. Do not set `schedules` to an empty array (`[]`). An empty array is not valid in your configuration, and the deploy fails.
 
-Workflow schedules are separate from Worker [Cron Triggers](/workers/configuration/cron-triggers/) (`triggers.crons`).
+You can also view, add, and remove schedules on the **Settings** page for your Workflow in the Cloudflare dashboard, or change them with the [REST API](/api/resources/workflows/methods/update/). An API request replaces the complete list, so include every schedule you want to keep. To remove all schedules with the API, set `schedules` to `[]` or leave it out of the request. If the request leaves out `limits`, `concurrency`, or `default_retention`, those settings return to their defaults.
+
+:::caution
+The next deploy removes every schedule that is not in your configuration, including schedules that you added in the dashboard or with the REST API.
+:::
+
+To see which schedules are configured, use [Get Workflow details](/api/resources/workflows/methods/get/). Each entry in `schedules` has a `cron` expression and a `next_instance` value, which is the ID of the next scheduled instance. A missing or empty `schedules` field means no schedules are configured.
+
+<CliVariants>
+<CliVariant cli="wrangler">
+
+Workflow schedules are separate from Worker [Cron Triggers](/workers/configuration/cron-triggers/) (`triggers.crons`), and they behave differently when you delete them from your configuration. Deleting `crons` leaves your Cron Triggers in place. Deleting `schedules` removes the Workflow's schedules.
+
+</CliVariant>
+<CliVariant cli="cf">
+
+Workflow schedules are separate from Worker [Cron Triggers](/workers/configuration/cron-triggers/) (`triggers.scheduled()`).
+
+</CliVariant>
+</CliVariants>
 
 ### Inspect a Workflow's status
 
