@@ -1,0 +1,28 @@
+---
+title: Basin SQL now supports automatic table statistics
+description: Automatic table statistics help reduce average Basin SQL query time by 36%.
+products:
+  - basin-sql
+  - basin
+date: 2026-12-15
+---
+
+[Basin SQL](/basin-sql/) now supports automatic table statistics to improve query performance and reduce memory usage. Statistics help the query planner estimate how many rows each stage of a query will produce and choose a more efficient execution plan. This is particularly useful for queries that join multiple large tables.
+
+To enable automatic table statistics for your warehouse, run the following statement.
+
+```sql
+SET stats.enabled = true;
+```
+
+With stats enabled, Basin SQL is able to complete all 103 TPC-DS benchmark queries at scale factor 1,000 (1TB dataset). In Cloudflare's internal benchmark, the median performance improvement with stats enabled was 1.33×. The following TPC-DS queries had the most notable improvements.
+
+| TPC-DS Query                                             | Without statistics | With statistics | Improvement |
+| ------------------------------------------------- | ------------------ | --------------- | ------- |
+| Rank web sales by category and class (Q86)        | 53.92 seconds      | 4.68 seconds    | 11.5×   |
+| Total store sales by brand (Q55)                  | 21.39 seconds      | 3.53 seconds    | 6.1×    |
+| Average inventory by product with subtotals (Q22) | 28.91 seconds      | 5.50 seconds    | 5.3×    |
+| Total store sales by category (Q42)               | 20.25 seconds      | 4.04 seconds    | 5.0×    |
+| Total store sales by year and brand (Q52)         | 22.48 seconds      | 4.49 seconds    | 5.0×    |
+
+For details on how to check, disable, or reset automatic table statistics, refer to [Warehouse settings](/basin-sql/sql-reference/#warehouse-settings).
