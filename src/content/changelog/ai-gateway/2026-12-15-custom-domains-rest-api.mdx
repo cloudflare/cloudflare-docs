@@ -24,7 +24,7 @@ const openai = new OpenAI({
 });
 
 const response = await openai.chat.completions.create({
-	model: "anthropic/claude-sonnet-4",
+	model: "anthropic/claude-sonnet-5.5",
 	messages: [{ role: "user", content: "What is Cloudflare?" }],
 });
 ```

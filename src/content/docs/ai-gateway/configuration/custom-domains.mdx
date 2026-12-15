@@ -92,7 +92,7 @@ curl -X POST "https://ai.example.com/v1/chat/completions" \
   --header "Authorization: Bearer $CF_AIG_TOKEN" \
   --header "Content-Type: application/json" \
   --data '{
-    "model": "openai/gpt-4.1-mini",
+    "model": "openai/gpt-6-luna",
     "messages": [
       {
         "role": "user",
@@ -113,7 +113,7 @@ const openai = new OpenAI({
 });
 
 const response = await openai.chat.completions.create({
-	model: "openai/gpt-4.1-mini",
+	model: "openai/gpt-6-luna",
 	messages: [{ role: "user", content: "What is Cloudflare?" }],
 });
 ```
@@ -125,7 +125,7 @@ curl -X POST "https://ai.example.com/openai/v1/chat/completions" \
   --header "cf-aig-authorization: Bearer $CF_AIG_TOKEN" \
   --header "Content-Type: application/json" \
   --data '{
-    "model": "gpt-4.1-mini",
+    "model": "gpt-6-luna",
     "messages": [
       {
         "role": "user",
