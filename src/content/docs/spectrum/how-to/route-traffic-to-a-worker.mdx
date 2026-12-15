@@ -46,11 +46,7 @@ Cloudflare bills [Workers usage](/workers/platform/pricing/) separately from you
 
 Create a [Worker project](/cf/get-started/first-worker/) in the same account as your zone. If you already have a deployed Worker with a `connect()` handler, go to [Create the Spectrum application](#create-the-spectrum-application).
 
-Spectrum calls the Worker's [`connect()` handler](/workers/runtime-apis/handlers/connect/) once per TCP connection or UDP flow (grouped by client IP address and source port). To verify end-to-end delivery with an echo service, replace `src/index.ts` with the example for your protocol.
-
-### TCP
-
-Pipe the incoming byte stream back to the client:
+Spectrum calls the Worker's [`connect()` handler](/workers/runtime-apis/handlers/connect/) once per TCP connection or UDP flow (grouped by client IP address and source port). To verify end-to-end delivery with an echo service, replace `src/index.ts` with the following example.
 
 <TypeScriptExample filename="src/index.ts">
 
@@ -64,31 +60,7 @@ export default {
 
 </TypeScriptExample>
 
-### UDP
-
-Each chunk read from `socket.readable` is one complete [UDP packet](/workers/runtime-apis/handlers/connect/#udp-flows) (`Uint8Array`), and each `writer.write()` call sends one packet back to the client. Unlike TCP, you do not need to frame a byte stream. The Worker can reply on the same flow, but cannot open an outbound UDP socket to a backend.
-
-<TypeScriptExample filename="src/index.ts">
-
-```ts
-export default {
-	async connect(socket: Socket): Promise<void> {
-		const writer = socket.writable.getWriter();
-
-		try {
-			for await (const packet of socket.readable) {
-				await writer.write(packet);
-			}
-		} finally {
-			writer.releaseLock();
-		}
-	},
-} satisfies ExportedHandler;
-```
-
-</TypeScriptExample>
-
-This echo handler verifies end-to-end delivery. For production UDP patterns — including routing messages to a Durable Object over RPC and batching telemetry into Basin Pipelines — refer to [UDP flows in the `connect()` handler](/workers/runtime-apis/handlers/connect/#udp-flows).
+For production UDP patterns — including routing messages to a Durable Object over RPC and batching telemetry into Basin Pipelines — refer to [UDP flows in the `connect()` handler](/workers/runtime-apis/handlers/connect/#udp-flows).
 
 ### Deploy the echo service
 
