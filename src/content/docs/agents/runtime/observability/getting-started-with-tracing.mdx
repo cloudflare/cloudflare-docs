@@ -3,9 +3,11 @@ title: Trace your first agent turn
 description: Configure an OTLP binding, trace a model call, and verify the result in the Agents dashboard.
 ---
 
+import { DashButton, PackageManagers } from "~/components";
+
 Start with a Worker that already answers a message. You will send one turn to the Cloudflare dashboard and check which model and tools ran, without recording the prompt or response. If you need an agent first, [build a Think agent](/agents/harnesses/think/) with `@cloudflare/think`.
 
-If you already collect traces, see [Migrate to OTLP tracing](https://github.com/cloudflare/agents/blob/main/docs/agents/migration-to-otlp-tracing.md) for the changes to your integration.
+If you already collect traces, refer to [Migrate to OTLP tracing](https://github.com/cloudflare/agents/blob/main/docs/agents/migration-to-otlp-tracing.md) for the changes to your integration.
 
 ## 1. Configure the Worker
 
@@ -26,9 +28,7 @@ The binding gives your code an exporter named `env.OTLP`. The `agents` setting m
 
 Regenerate your Worker types:
 
-```sh
-npx wrangler types
-```
+<PackageManagers type="exec" pkg="wrangler" args="types" cfCommand="cf workers types" />
 
 ## 2. Choose one integration
 
@@ -141,13 +141,15 @@ After the request or alarm runs the harness work, call `this.ctx.waitUntil(traci
 
 Deploy the Worker:
 
-```sh
-npx wrangler deploy
-```
+<PackageManagers type="exec" pkg="wrangler" args="deploy" cfCommand="cf deploy" />
 
 Send a message to the deployed agent through your usual client. For example, if your agent has a weather tool, ask it to check the current temperature in London.
 
-Open [Agents in the Cloudflare dashboard](https://dash.cloudflare.com/?to=/:account/agents), select your agent, and open its latest trace. A turn that calls a tool and then summarizes the result looks like this:
+In the Cloudflare dashboard, go to **Agents**.
+
+<DashButton url="/?to=/:account/agents" />
+
+Select your agent and open its latest trace. A turn that calls a tool and then summarizes the result looks like this:
 
 ```text
 invoke_agent WeatherAgent

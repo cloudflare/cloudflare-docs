@@ -8,11 +8,11 @@ products:
   - agents
 ---
 
-import { LinkCard, TypeScriptExample, WranglerConfig } from "~/components";
+import { DashButton, LinkCard, TypeScriptExample, WranglerConfig } from "~/components";
 
 Agent tracing helps you understand what an agent did at every turn, including its model calls, tool runs, and approval requests. Use traces to investigate unexpected behavior, find slow operations, and review token usage.
 
-For a walkthrough from Wrangler configuration to the dashboard, see [Trace your first agent turn](/agents/runtime/observability/getting-started-with-tracing/).
+For a walkthrough from Wrangler configuration to the dashboard, refer to [Trace your first agent turn](/agents/runtime/observability/getting-started-with-tracing/).
 
 ## Enable tracing
 
@@ -37,7 +37,11 @@ The Agents tab and the agent traces API list a Worker's agent traces only when t
 
 ## View agent activity
 
-Open the [Agents tab](https://dash.cloudflare.com/?to=/:account/agents) in the Cloudflare Dashboard to see traced agents and subagents. The overview shows each agent's model, session count, runs, and total token usage.
+In the Cloudflare dashboard, go to **Agents** to view traced agents and subagents.
+
+<DashButton url="/?to=/:account/agents" />
+
+The overview shows each agent's model, session count, runs, and total token usage.
 
 A session is a conversation made up of one or more turns. A turn is one request to an agent and its response.
 
@@ -129,7 +133,7 @@ instrument(createCloudflareTracing({ content: false }));
 
 ### AI SDK
 
-For direct [AI SDK](https://sdk.vercel.ai/) calls inside an Agent, wrap the namespace where the binding is available:
+For direct [AI SDK](https://sdk.vercel.ai/) calls inside an Agent, wrap the namespace in a helper that accepts the Worker bindings:
 
 <TypeScriptExample>
 
@@ -137,10 +141,14 @@ For direct [AI SDK](https://sdk.vercel.ai/) calls inside an Agent, wrap the name
 import * as ai from "ai";
 import { wrapAISDK } from "agents/observability/ai";
 
-const tracedAI = wrapAISDK(ai, { tracing: { exporter: this.env.OTLP } });
+function createTracedAI(env: Env) {
+	return wrapAISDK(ai, { tracing: { exporter: env.OTLP } });
+}
 ```
 
 </TypeScriptExample>
+
+Inside your Agent method, call `const tracedAI = createTracedAI(this.env);` before using the examples below.
 
 `wrapAISDK()` supports AI SDK v6 and v7. It instruments `generateText`, `streamText`, `generateObject`, and `streamObject`, creating the `invoke_agent` parent before model and tool work begins.
 
@@ -205,7 +213,7 @@ Additional scalar metadata uses the `cloudflare.agents.metadata.*` namespace.
 
 #### Store payloads
 
-`wrapAISDK()` does not store message or tool payloads by default. To record them with AI SDK v6 or v7, pass storage options when wrapping the namespace:
+`wrapAISDK()` does not store message or tool payloads by default. To record them with AI SDK v6 or v7, update the helper to enable message and tool call recording:
 
 <TypeScriptExample>
 
@@ -213,9 +221,11 @@ Additional scalar metadata uses the `cloudflare.agents.metadata.*` namespace.
 import * as ai from "ai";
 import { wrapAISDK } from "agents/observability/ai";
 
-const tracedAI = wrapAISDK(ai, {
-	tracing: { exporter: this.env.OTLP, messages: true, toolCalls: true },
-});
+function createTracedAI(env: Env) {
+	return wrapAISDK(ai, {
+		tracing: { exporter: env.OTLP, messages: true, toolCalls: true },
+	});
+}
 ```
 
 </TypeScriptExample>

@@ -188,5 +188,10 @@
 		"deeplink": "/?to=/:account/:zone/analytics/logs/configuration",
 		"name": "Logpush configuration",
 		"parent": ["Observability", "Export", "Logpush"]
+	},
+	{
+		"deeplink": "/?to=/:account/agents",
+		"name": "Agents",
+		"parent": []
 	}
 ]
