@@ -131,11 +131,19 @@ To add an MCP server:
    Blocked users can still connect to the server (and bypass your Access policies) by using its direct URL. If you want to enforce authentication through Cloudflare Access, [configure Access as the server's OAuth provider](/cloudflare-one/access-controls/ai-controls/secure-mcp-servers/).
    :::
 
-8. Under **OAuth credentials**, select **Automatic (recommended)** to use DCR. Add the [dashboard callback URL](#dashboard-callback-url) to the OAuth provider's redirect URI allowlist.
+8. If the server uses OAuth, select **Automatic (recommended)** under **OAuth credentials**. Refer to [Automatic OAuth registration](#automatic-oauth-registration) for provider requirements and callback URLs.
 9. Select **Save and connect server**.
 10. If the MCP server supports OAuth, you will be redirected to log in to your OAuth provider. You can log in to any account on the MCP server. The account used to authenticate will serve as the admin credential for that MCP server. You can [configure an MCP portal](#create-a-portal) to use this admin credential to make requests.
 
 Cloudflare Access will validate the server connection and retrieve a list of prompts and tools. Once the server is successfully connected, the [server status](#server-status) will change to **Ready**. You can now add the MCP server to an [MCP server portal](#create-a-portal).
+
+### Automatic OAuth registration
+
+For new automatic registrations, Cloudflare uses [OAuth Client ID Metadata Documents (CIMD)](https://modelcontextprotocol.io/specification/2025-11-25/basic/authorization#client-id-metadata-documents) when CIMD is available for your account and the upstream authorization server advertises `client_id_metadata_document_supported: true`. Cloudflare uses an HTTPS URL as the OAuth `client_id`. The provider fetches that URL to read the client's metadata, including its allowed redirect URIs. You do not need to register an OAuth application or provide a client secret.
+
+If CIMD is unavailable, Cloudflare uses [Dynamic Client Registration (DCR)](https://modelcontextprotocol.io/specification/2025-11-25/basic/authorization#dynamic-client-registration) when the provider advertises a `registration_endpoint`. If neither method is available, use [manual OAuth credentials](#configure-manual-oauth-credentials).
+
+This setting controls how Cloudflare connects to the upstream MCP server. It does not change how MCP clients sign in to the portal.
 
 ### Connect a private MCP server
 
@@ -157,7 +165,7 @@ To add the private MCP server:
 
 ### Configure manual OAuth credentials
 
-Use manual OAuth credentials when the upstream provider does not support [OAuth Dynamic Client Registration](https://modelcontextprotocol.io/specification/2025-11-25/basic/authorization#dynamic-client-registration). This flow uses an OAuth application that you register with the upstream provider.
+Use manual OAuth credentials when [automatic registration](#automatic-oauth-registration) is unavailable or your upstream provider requires a pre-registered client. This flow uses an OAuth application that you register with the upstream provider.
 
 <Steps>
 
@@ -242,6 +250,8 @@ You can also trigger a sync via the API. The sync endpoint returns the current s
 MCP server portals use upstream OAuth callback URLs to authorize administrators and end users so they can access MCP servers.
 
 OAuth providers typically exact-match the full URI, including the path.
+
+For CIMD, the provider reads the allowed redirect URIs from the client metadata document. Administrator authorization uses the [shared Cloudflare callback URL](#shared-cloudflare-callback-url). For per-user authorization, the portal's metadata document lists the callback URL that the portal uses.
 
 If your upstream OAuth provider restricts redirect URIs, add the URLs that match your server's configuration:
 
