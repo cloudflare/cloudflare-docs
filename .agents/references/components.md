@@ -35,6 +35,8 @@ Inside the partial, params are referenced as JS expressions: `{props.product}`. 
 
 Renders a TypeScript code block and auto-generates a JavaScript tab using `ts-blank-space`. **Required for all Workers JS/TS examples** — do not use bare `ts`/`js` fences.
 
+Exception: a snippet that only contains types (`type`, `interface`, `declare`) has no JavaScript equivalent, so the JS tab would be empty. Show type definitions in a plain `ts` fence. The build fails if a `TypeScriptExample` produces an empty JS tab.
+
 ````mdx
 import { TypeScriptExample } from "~/components";
 
@@ -54,7 +56,7 @@ Props:
 
 - `filename` — optional, must end in `.ts`. The JS tab shows the `.js` equivalent.
 - `playground` — boolean. Adds "Run Worker in Playground" button to the JS tab.
-- `omitTabs` — boolean. Renders the TypeScript block without the JS/TS tab wrapper (useful for inline snippets).
+- `omitTabs` — boolean. Renders the JavaScript and TypeScript `TabItem`s without their own `Tabs` wrapper, so you can place them inside a parent `<Tabs syncKey="workersExamples">` next to other languages, such as a Python `TabItem`.
 - `code` — object. Astro `Code` component props (e.g. `{ collapse: "1-2" }`). Apply to both tabs.
 
 Note: Code fence options (`collapse={1-2}`, etc.) cannot be set on the fence directly — pass them via the `code` prop instead.
@@ -91,6 +93,43 @@ database_id = "<unique-ID-for-your-database>"
 
 ---
 
+## CliVariants / CliVariant
+
+Shows Wrangler and Cloudflare CLI (`cf`) versions of the same passage – a paragraph, a list of steps, or a short procedure – behind the shared CLI selector. Use it when the prose differs between the CLIs. For a single command or config block, use `cfCommand` / `cfConfig` / `cfNamespace` on the existing components instead.
+
+````mdx
+import { CliVariant, CliVariants } from "~/components";
+
+<CliVariants>
+<CliVariant cli="wrangler">
+
+Sign in with Wrangler:
+
+```sh
+npx wrangler login
+```
+
+</CliVariant>
+<CliVariant cli="cf">
+
+Sign in with `cf`:
+
+```sh
+cf auth login
+```
+
+</CliVariant>
+</CliVariants>
+````
+
+- Exactly one `cli="wrangler"` and one `cli="cf"` child, with all content inside them. The build fails otherwise.
+- Leave a blank line after each opening `<CliVariant>` tag and before each closing tag so the content is parsed as Markdown.
+- Do not nest `CliVariants`, and do not put components with their own CLI selector (`cfCommand`, `cfConfig`, `cfNamespace`) inside a variant – the build fails. Write the cf command directly in the cf variant.
+- Keep headings outside the component. If both variants must start with the same heading, pass its ID as `anchorId` on `CliVariants`.
+- The page's Markdown version includes both variants, cf first, each labelled, after a sentence telling agents to use `cf` for new projects and the project's existing CLI otherwise. Do not write that guidance yourself.
+
+---
+
 ## PackageManagers
 
 Shows a command across npm, yarn, pnpm, and bun in synced tabs. **Required for package install/exec commands** — do not use bare `sh` fences for these.
@@ -102,9 +141,9 @@ import { PackageManagers } from "~/components";
 
 <PackageManagers pkg="wrangler" />
 
-<!-- Install a global package: -->
+<!-- Install a global package (omit bun for cf, which does not support Bun): -->
 
-<PackageManagers pkg="cf" global />
+<PackageManagers pkg="cf" global managers={["npm", "yarn", "pnpm"]} />
 
 <!-- Execute a command: -->
 
@@ -122,7 +161,7 @@ import { PackageManagers } from "~/components";
 
 Use `global` only for packages designed to be installed globally. Use `cfCommand` only for a reviewed, single-line `cf` equivalent of a Wrangler execution command. The value is the complete alternative command and must begin with `cf `; `args` continues to define only the Wrangler invocation. Unlike `WranglerCommand`'s `cfCommand` prop, this prop includes the `cf` prefix. Supplying it surfaces the shared CLI selector. Existing calls without `cfCommand` remain Wrangler-only.
 
-Use `managers` to show only supported package managers when a command or workflow has been validated with a subset. For example, `<PackageManagers type="dlx" pkg="create-foldkit-app@latest" args="--name my-foldkit-app" managers={["npm"]} />` shows only the npm command. Without this prop, the component shows every manager supported by the command type.
+Use `managers` to show only supported package managers when a command or workflow has been validated with a subset. For example, `<PackageManagers type="dlx" pkg="create-foldkit-app@latest" args="--name my-foldkit-app" managers={["npm"]} />` shows only the npm command. Without this prop, the component shows every manager supported by the command type. When installing `cf` (globally or as a dev dependency, including `cf@latest`), always pass `managers={["npm", "yarn", "pnpm"]}` to omit Bun, because `cf` does not support Bun.
 
 ---
 
@@ -214,6 +253,8 @@ import { Plan } from "~/components";
 <Plan type="ent-add-on" />  <!-- Enterprise add-on -->
 <Plan type="workers-all" /> <!-- All Workers plans -->
 <Plan type="workers-paid" /><!-- Workers paid plans -->
+<Plan type="beta" />        <!-- Open beta -->
+<Plan type="private-beta" /><!-- Private beta -->
 ```
 
 ---

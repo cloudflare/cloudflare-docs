@@ -92,9 +92,11 @@ AI assistant visibility covers login and sign up events only. Requests from assi
 
 ### Ephemeral IDs
 
-Customers using Cloudflare [Turnstile](/turnstile/) can utilize ephemeral IDs for Fraud detection.
+Account Abuse Protection estimates **Unique devices** from the distinct Ephemeral IDs observed on login and sign-up events. [Managed Challenges](/cloudflare-challenges/challenge-types/challenge-pages/#managed-challenges) can contribute to this count with or without an embedded Turnstile widget.
 
-Refer to [Fraud detection with ephemeral IDs](/turnstile/tutorials/fraud-detection-with-ephemeral-ids/) for more information.
+When an event has an Ephemeral ID, you can export it as `EphemeralID` through [Account Abuse Protection Events Logpush](/logs/logpush/logpush-job/datasets/zone/account_abuse_protection_events/#ephemeralid). You can also query `ephemeralId` in `userProfilesRawEventsGroups` through the [GraphQL Analytics API](/analytics/graphql-api/).
+
+For a Turnstile integration that uses Ephemeral IDs, refer to [Fraud detection with Ephemeral IDs](/turnstile/tutorials/fraud-detection-with-ephemeral-ids/).
 
 ### Account takeover detections
 

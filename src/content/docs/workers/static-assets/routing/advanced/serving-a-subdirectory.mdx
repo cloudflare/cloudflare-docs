@@ -11,7 +11,7 @@ import { FileTree, WranglerConfig } from "~/components";
 Set `assets.base_path` to serve static assets from a URL subpath. The files remain at the root of `assets.directory`.
 
 :::note
-This option requires Wrangler 4.148.0 or later. With [`cloudflare.config.ts`](/cf/projects/cloudflare-config/), use `worker.assets.basePath` and `cf` 1.0.0-beta.13 or later. Your build configuration supplies the asset directory.
+This option requires Wrangler 4.148.0 or later. With [`cloudflare.config.ts`](/cf/projects/cloudflare-config/), use `worker.assets.basePath`. Your build configuration supplies the asset directory.
 :::
 
 For example, use this asset directory to serve a blog:
@@ -47,6 +47,10 @@ Set `assets.base_path` to `/blog` in your Wrangler configuration file:
 </WranglerConfig>
 
 Requests to `example.com/blog/` serve `dist/index.html`. Requests to `example.com/blog/posts/post1` serve `dist/posts/post1.html`.
+
+Your Worker's [routes](/workers/configuration/routing/routes/) must include the base path. For example, if your Worker only runs on `example.com/api/*`, requests to `example.com/blog/` do not reach your Worker or its static assets.
+
+If you build with the [Cloudflare Vite plugin](/workers/vite-plugin/), also set Vite's `base` option to `/blog/`. Refer to [Serve assets from a URL path prefix](/workers/vite-plugin/reference/static-assets/#serve-assets-from-a-url-path-prefix).
 
 Requests outside `/blog` do not resolve static assets. Requests made through the [assets binding](/workers/static-assets/binding/#binding) also use the mounted public path. Forwarding the original request works unchanged. When constructing a request, include `/blog` in its pathname, for example, `env.ASSETS.fetch("https://assets.local/blog/posts/post1")`.
 

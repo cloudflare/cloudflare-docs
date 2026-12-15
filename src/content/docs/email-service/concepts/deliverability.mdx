@@ -51,18 +51,22 @@ Cloudflare automatically manages:
 
 ### Best practices
 
-#### Content and list hygiene
+#### Content and recipient hygiene
 
 Avoid content that can trigger spam-detection or can be perceived as unwanted content:
 
 - Avoid spam trigger words (FREE, URGENT, GUARANTEED)
-- Include both HTML and plain text versions
+- Include both HTML and plain text versions of a complete message. A short plain-text message with a single bare link is more likely to be rejected.
 - Use legitimate URLs and clear sender identification
+- Link to a domain you control. Do not use IP addresses in links, including `127.0.0.1` and other loopback addresses such as `http://127.0.0.1:3000`.
+- Do not use preview or app-builder hosting domains in links, such as `*.vercel.app` or `*.netlify.app`. Use a domain you control instead.
 
-Ensure that your email lists are clean and contain intended recipients:
+Test your messages with production-like templates and links to your own domain instead of development URLs.
+
+Ensure that you send only to intended recipients:
 
 - Validate emails before sending
-- Implement double opt-in for subscriptions
+- Send only messages tied to a recipient's transaction
 - Remove hard bounced addresses immediately
 
 Ensure that your deliverability stays above key metrics to avoid affecting your email sending reputation:
@@ -76,10 +80,10 @@ Ensure that your deliverability stays above key metrics to avoid affecting your 
 Each domain builds its own deliverability reputation with inbox providers. Use separate domains or subdomains for different types of email so that one category does not affect the reputation of another. For example:
 
 - `notifications.yourdomain.com` for transactional emails (order confirmations, password resets)
-- `marketing.yourdomain.com` for marketing and promotional emails
+- `support.yourdomain.com` for replies to support requests
 - `yourdomain.com` for important account-related communications
 
-This way, if marketing emails generate higher complaint rates, your transactional email deliverability is not impacted. Each domain can be onboarded separately through [domain configuration](/email-service/configuration/domains/).
+If notification replies receive more complaints, a separate domain helps protect support deliverability. Onboard each domain separately through [domain configuration](/email-service/configuration/domains/).
 
 ### Build reputation for a new domain
 

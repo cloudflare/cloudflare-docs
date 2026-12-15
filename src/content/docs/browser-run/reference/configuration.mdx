@@ -1,0 +1,167 @@
+---
+pcx_content_type: configuration
+title: Configuration
+description: Configure a browser binding, local development, and deployment for Browser Run Workers using the Cloudflare CLI (cf) or Wrangler.
+sidebar:
+  order: 20
+products:
+  - browser-run
+---
+
+import {
+	CliVariant,
+	CliVariants,
+	Render,
+	WranglerConfig,
+} from "~/components";
+
+Use the [Cloudflare CLI (`cf`)](/cf/) or [Wrangler](/workers/wrangler/) to configure, test locally, and deploy projects that use the Workers Browser Run API.
+
+## Install
+
+<CliVariants>
+<CliVariant cli="wrangler">
+
+To install Wrangler, refer to [Install and update Wrangler](/workers/wrangler/install-and-update/).
+
+</CliVariant>
+<CliVariant cli="cf">
+
+To install `cf`, refer to [Get started with cf](/cf/get-started/).
+
+</CliVariant>
+</CliVariants>
+
+## Bindings
+
+[Bindings](/workers/runtime-apis/bindings/) allow your Workers to interact with resources on the Cloudflare developer platform. A browser binding provides your Worker with an authenticated endpoint to interact with a dedicated Chromium browser instance.
+
+To deploy a Browser Run Worker, declare a [browser binding](/workers/runtime-apis/bindings/) in your Worker configuration file.
+
+<Render file="nodejs-compat-howto" product="workers" />
+
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "browser-rendering",
+		entrypoint,
+		compatibilityDate: "$today",
+		compatibilityFlags: ["nodejs_compat"],
+		workersDev: true,
+		env: {
+			MYBROWSER: bindings.browser(),
+		},
+	},
+});`}
+>
+
+```jsonc
+{
+	"$schema": "./node_modules/wrangler/config-schema.json",
+	// Top-level configuration
+	"name": "browser-rendering",
+	"main": "src/index.ts",
+	"compatibility_date": "$today",
+	"upload_source_maps": true,
+	"workers_dev": true,
+	"compatibility_flags": ["nodejs_compat"],
+	"browser": {
+		"binding": "MYBROWSER",
+	},
+}
+```
+
+</WranglerConfig>
+
+After the binding is declared, access the DevTools endpoint using `env.MYBROWSER` in your Worker code:
+
+```ts
+const browser = await puppeteer.launch(env.MYBROWSER);
+```
+
+Browser bindings also provide typed methods for [session management, outbound Worker routing, and DevTools operations](/browser-run/reference/browser-binding-api/).
+
+:::note[Quick Actions compatibility]
+The browser binding's `.quickAction()` method requires a compatibility date of `2026-03-24` or later (`compatibilityDate` in `cloudflare.config.ts`, or `compatibility_date` in Wrangler configuration).
+:::
+
+## Local development
+
+<CliVariants>
+<CliVariant cli="wrangler">
+
+To test a Worker locally, run `npx wrangler dev`. Wrangler runs Puppeteer, Playwright, CDP, and `.quickAction()` calls against Chrome on your machine.
+
+</CliVariant>
+<CliVariant cli="cf">
+
+To test a Worker locally, run `cf dev`. Local development runs Puppeteer, Playwright, CDP, and `.quickAction()` calls against Chrome on your machine.
+
+</CliVariant>
+</CliVariants>
+
+### Remote mode
+
+[Workers AI](/workers-ai/) is not available locally, so the `json` Quick Action returns placeholder data shaped like `response_format.json_schema`. The [Kitesurf](/browser-run/kitesurf/) browser is not available locally either. To get real `json` results or use Kitesurf during local development, connect the browser binding to Cloudflare's managed Browser Run service:
+
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "browser-rendering",
+		entrypoint,
+		compatibilityDate: "$today",
+		env: {
+			MYBROWSER: bindings.browser({ dev: { remote: true } }),
+		},
+	},
+});`}
+>
+
+```jsonc
+{
+	"name": "browser-rendering",
+	"main": "src/index.ts",
+	"compatibility_date": "$today",
+	"browser": {
+		"binding": "MYBROWSER",
+		"remote": true
+	}
+}
+```
+
+</WranglerConfig>
+
+For details, refer to [Test Quick Actions locally](/browser-run/quick-actions/#test-quick-actions-locally).
+
+### Headful mode (experimental)
+
+By default, local development runs Chrome in headless mode. To launch Chrome in visible (headful) mode for debugging, set the `X_BROWSER_HEADFUL` environment variable:
+
+<CliVariants>
+<CliVariant cli="wrangler">
+
+```sh
+X_BROWSER_HEADFUL=true npx wrangler dev
+```
+
+</CliVariant>
+<CliVariant cli="cf">
+
+```sh
+X_BROWSER_HEADFUL=true cf dev
+```
+
+</CliVariant>
+</CliVariants>
+
+This opens a browser window on screen so you can watch navigations, interactions, and rendering in real time. Headful mode is for local development only and does not affect deployed Workers. This feature is experimental and may change without notice.
+
+:::note
+When using [`@cloudflare/playwright`](/browser-run/playwright/), two Chrome windows may appear. This is expected behavior due to how Playwright handles browser contexts via CDP.
+:::

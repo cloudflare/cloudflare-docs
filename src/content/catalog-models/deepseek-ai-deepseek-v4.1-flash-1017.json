@@ -1,0 +1,4124 @@
+{
+	"model_id": "deepseek-ai/deepseek-v4.1-flash-1017",
+	"name": "DeepSeek V4.1 Flash",
+	"description": "DeepSeek V4.1 Flash is a reasoning model from DeepSeek. It thinks step by step before answering, and supports tool calling and JSON output. Available through Cloudflare Workers AI, Subconscious, PrimaLabs, and Fireworks.",
+	"task": "Text Generation",
+	"author": "deepseek-ai",
+	"modality": "text-generation",
+	"tags": [
+		"LLM",
+		"Reasoning"
+	],
+	"context_length": null,
+	"max_output_tokens": null,
+	"schema_version": "1.0.0",
+	"pricing": {
+		"Input tokens (per 1M)": 0.3,
+		"Cached input tokens (per 1M)": 0.007,
+		"Output tokens (per 1M)": 1.2
+	},
+	"examples": [
+		{
+			"name": "Step-by-Step Reasoning",
+			"description": "Solve a word problem that needs working through, the model reasons before it answers (the reasoning is in the raw response)",
+			"input": {
+				"messages": [
+					{
+						"role": "user",
+						"content": "Pens come in packs of 3 for $2 or packs of 5 for $3. What is the cheapest way to buy exactly 23 pens, and how much does it cost? End with the answer on one line."
+					}
+				],
+				"model": "deepseek-ai/deepseek-v4.1-flash-1017"
+			},
+			"output": {
+				"text": "4 packs of 5 pens cost $12 total (20 pens), and 1 pack of 3 pens costs $2, giving exactly 23 pens.\n\nCheapest way: 4 packs of 5 and 1 pack of 3 for $14."
+			},
+			"raw_response": {
+				"id": "chatcmpl-733f5dce-0d49-4d2e-980f-ceb286fb980a",
+				"object": "chat.completion",
+				"created": 1794876522,
+				"model": "deepseek-ai/deepseek-v4.1-flash-1017",
+				"choices": [
+					{
+						"index": 0,
+						"message": {
+							"role": "assistant",
+							"content": "4 packs of 5 pens cost $12 total (20 pens), and 1 pack of 3 pens costs $2, giving exactly 23 pens.\n\nCheapest way: 4 packs of 5 and 1 pack of 3 for $14.",
+							"reasoning": "We need answer. Need solve. Need be careful exact 23 using packs of 3 cost2, packs5 cost3. Min cost. Let x packs3, y packs5 nonnegative integers: 3x+5y=23 minimize 2x+3y. Solve.\n\nModulo: 3x =23-5y. mod3: 0? 23 mod3=2, 5y mod3=2y, so 2-2y \u22610 =>2y\u22612=>y\u22611 mod3. y possible with 5y<=23: y=1,4? y=1 mod3: 1,4. Also y? 7 too high.\n\ny=1: 5 +3x=23 =>x=6. cost 12+3=15.\ny=4:20+3x=23 =>x=1. cost2+12=14. So 4 packs of5 and1 pack3 =23 pens cost $14. Check y? Also solve x mod5: 3x \u226123 mod5 =>3x\u22613 => x\u22611 mod5. x=1,6. x=1 y=4 cost14; x=6 y=1 cost15. Cheapest $14. Need end answer one line. Could explain concise. \"Buy 4 packs of 5 and 1 pack of 3; cost $14.\" End with answer on one line. The instruction says End with the answer on one line. Maybe final line exact. \nNeed ensure no other packs? Could be 23 exact, combinations only above? Actually x=... yes.\n\nFinal with reasoning perhaps short, end line.",
+							"reasoning_content": "We need answer. Need solve. Need be careful exact 23 using packs of 3 cost2, packs5 cost3. Min cost. Let x packs3, y packs5 nonnegative integers: 3x+5y=23 minimize 2x+3y. Solve.\n\nModulo: 3x =23-5y. mod3: 0? 23 mod3=2, 5y mod3=2y, so 2-2y \u22610 =>2y\u22612=>y\u22611 mod3. y possible with 5y<=23: y=1,4? y=1 mod3: 1,4. Also y? 7 too high.\n\ny=1: 5 +3x=23 =>x=6. cost 12+3=15.\ny=4:20+3x=23 =>x=1. cost2+12=14. So 4 packs of5 and1 pack3 =23 pens cost $14. Check y? Also solve x mod5: 3x \u226123 mod5 =>3x\u22613 => x\u22611 mod5. x=1,6. x=1 y=4 cost14; x=6 y=1 cost15. Cheapest $14. Need end answer one line. Could explain concise. \"Buy 4 packs of 5 and 1 pack of 3; cost $14.\" End with answer on one line. The instruction says End with the answer on one line. Maybe final line exact. \nNeed ensure no other packs? Could be 23 exact, combinations only above? Actually x=... yes.\n\nFinal with reasoning perhaps short, end line."
+						},
+						"finish_reason": "stop",
+						"logprobs": null
+					}
+				],
+				"usage": {
+					"prompt_tokens": 77,
+					"completion_tokens": 407,
+					"total_tokens": 484,
+					"prompt_tokens_details": {
+						"cached_tokens": 0
+					},
+					"neurons": 46.5
+				}
+			},
+			"code_snippets": [
+				{
+					"label": "typescript",
+					"language": "typescript",
+					"code": "const response = await env.AI.run(\n  'deepseek-ai/deepseek-v4.1-flash-1017',\n  {\n    messages: [\n      {\n        role: 'user',\n        content:\n          'Pens come in packs of 3 for $2 or packs of 5 for $3. What is the cheapest way to buy exactly 23 pens, and how much does it cost? End with the answer on one line.',\n      },\n    ],\n    model: 'deepseek-ai/deepseek-v4.1-flash-1017',\n  },\n)\nconsole.log(response)"
+				},
+				{
+					"label": "curl",
+					"language": "bash",
+					"code": "curl https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/ai/v1/chat/completions \\\n  --header \"Authorization: Bearer $CLOUDFLARE_API_TOKEN\" \\\n  --header \"Content-Type: application/json\" \\\n  --data '{\n  \"model\": \"deepseek-ai/deepseek-v4.1-flash-1017\",\n  \"messages\": [\n    {\n      \"role\": \"user\",\n      \"content\": \"Pens come in packs of 3 for $2 or packs of 5 for $3. What is the cheapest way to buy exactly 23 pens, and how much does it cost? End with the answer on one line.\"\n    }\n  ]\n}'"
+				}
+			]
+		},
+		{
+			"name": "Tool Calling",
+			"description": "Let the model decide to call your function, the building block for agents",
+			"input": {
+				"messages": [
+					{
+						"role": "system",
+						"content": "You are a customer support agent for an online store. Use the tools to look up facts before answering."
+					},
+					{
+						"role": "user",
+						"content": "Where is my order A1234? It was supposed to arrive yesterday."
+					}
+				],
+				"model": "deepseek-ai/deepseek-v4.1-flash-1017",
+				"tool_choice": "auto",
+				"tools": [
+					{
+						"type": "function",
+						"function": {
+							"name": "lookup_order",
+							"description": "Look up an order's shipping status and estimated delivery date",
+							"parameters": {
+								"type": "object",
+								"properties": {
+									"order_id": {
+										"type": "string",
+										"description": "The order ID, for example A1234"
+									}
+								},
+								"required": [
+									"order_id"
+								]
+							}
+						}
+					}
+				]
+			},
+			"output": {
+				"text": "I'll look up your order right away.\n\n"
+			},
+			"raw_response": {
+				"id": "chatcmpl-6f2ad228-365e-4d2a-95a0-b086e20c2049",
+				"object": "chat.completion",
+				"created": 1794876525,
+				"model": "deepseek-ai/deepseek-v4.1-flash-1017",
+				"choices": [
+					{
+						"index": 0,
+						"message": {
+							"role": "assistant",
+							"content": "I'll look up your order right away.\n\n",
+							"tool_calls": [
+								{
+									"id": "chatcmpl-tool-a565d395abfe9744",
+									"type": "function",
+									"function": {
+										"name": "lookup_order",
+										"arguments": "{\"order_id\": \"A1234\"}"
+									}
+								}
+							]
+						},
+						"finish_reason": "tool_calls",
+						"logprobs": null
+					}
+				],
+				"usage": {
+					"prompt_tokens": 346,
+					"completion_tokens": 51,
+					"total_tokens": 397,
+					"prompt_tokens_details": {
+						"cached_tokens": 256
+					},
+					"neurons": 8.157816886901855
+				}
+			},
+			"code_snippets": [
+				{
+					"label": "typescript",
+					"language": "typescript",
+					"code": "const response = await env.AI.run(\n  'deepseek-ai/deepseek-v4.1-flash-1017',\n  {\n    messages: [\n      {\n        role: 'system',\n        content:\n          'You are a customer support agent for an online store. Use the tools to look up facts before answering.',\n      },\n      { role: 'user', content: 'Where is my order A1234? It was supposed to arrive yesterday.' },\n    ],\n    model: 'deepseek-ai/deepseek-v4.1-flash-1017',\n    tool_choice: 'auto',\n    tools: [\n      {\n        type: 'function',\n        function: {\n          name: 'lookup_order',\n          description: \"Look up an order's shipping status and estimated delivery date\",\n          parameters: {\n            type: 'object',\n            properties: {\n              order_id: { type: 'string', description: 'The order ID, for example A1234' },\n            },\n            required: ['order_id'],\n          },\n        },\n      },\n    ],\n  },\n)\nconsole.log(response)"
+				},
+				{
+					"label": "curl",
+					"language": "bash",
+					"code": "curl https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/ai/v1/chat/completions \\\n  --header \"Authorization: Bearer $CLOUDFLARE_API_TOKEN\" \\\n  --header \"Content-Type: application/json\" \\\n  --data '{\n  \"model\": \"deepseek-ai/deepseek-v4.1-flash-1017\",\n  \"messages\": [\n    {\n      \"role\": \"system\",\n      \"content\": \"You are a customer support agent for an online store. Use the tools to look up facts before answering.\"\n    },\n    {\n      \"role\": \"user\",\n      \"content\": \"Where is my order A1234? It was supposed to arrive yesterday.\"\n    }\n  ],\n  \"tool_choice\": \"auto\",\n  \"tools\": [\n    {\n      \"type\": \"function\",\n      \"function\": {\n        \"name\": \"lookup_order\",\n        \"description\": \"Look up an order'\\''s shipping status and estimated delivery date\",\n        \"parameters\": {\n          \"type\": \"object\",\n          \"properties\": {\n            \"order_id\": {\n              \"type\": \"string\",\n              \"description\": \"The order ID, for example A1234\"\n            }\n          },\n          \"required\": [\n            \"order_id\"\n          ]\n        }\n      }\n    }\n  ]\n}'"
+				}
+			]
+		},
+		{
+			"name": "JSON Output",
+			"description": "Extract fields from messy text as valid JSON with JSON mode",
+			"input": {
+				"messages": [
+					{
+						"role": "system",
+						"content": "Extract the contact details from the user's text. Reply in JSON with the keys name, company, email and meeting_date (ISO 8601 date)."
+					},
+					{
+						"role": "user",
+						"content": "Hi! Maria Gonzalez here from Acme Robotics. Can we meet next Tuesday, 24 November 2026, to go over the pilot? Reach me at maria.g@acmerobotics.example."
+					}
+				],
+				"model": "deepseek-ai/deepseek-v4.1-flash-1017",
+				"response_format": {
+					"type": "json_object"
+				}
+			},
+			"output": {
+				"text": "{\"name\":\"Maria Gonzalez\",\"company\":\"Acme Robotics\",\"email\":\"maria.g@acmerobotics.example\",\"meeting_date\":\"2026-11-24\"}"
+			},
+			"raw_response": {
+				"id": "chatcmpl-569447e6-1f1e-44a6-9710-2feff4c32274",
+				"object": "chat.completion",
+				"created": 1794876527,
+				"model": "deepseek-ai/deepseek-v4.1-flash-1017",
+				"choices": [
+					{
+						"index": 0,
+						"message": {
+							"role": "assistant",
+							"content": "{\"name\":\"Maria Gonzalez\",\"company\":\"Acme Robotics\",\"email\":\"maria.g@acmerobotics.example\",\"meeting_date\":\"2026-11-24\"}",
+							"reasoning": "We need answer JSON extract. Need parse name Maria Gonzalez company Acme Robotics email maria.g@acmerobotics.example meeting_date ISO 8601 date 2026-11-24. Need ensure next Tuesday? They specify 24 November 2026. Check date? ISO. Reply JSON only maybe. Need keys exactly. Final.",
+							"reasoning_content": "We need answer JSON extract. Need parse name Maria Gonzalez company Acme Robotics email maria.g@acmerobotics.example meeting_date ISO 8601 date 2026-11-24. Need ensure next Tuesday? They specify 24 November 2026. Check date? ISO. Reply JSON only maybe. Need keys exactly. Final."
+						},
+						"finish_reason": "stop",
+						"logprobs": null
+					}
+				],
+				"usage": {
+					"prompt_tokens": 104,
+					"completion_tokens": 107,
+					"total_tokens": 211,
+					"prompt_tokens_details": {
+						"cached_tokens": 0
+					},
+					"neurons": 14.5090913772583
+				}
+			},
+			"code_snippets": [
+				{
+					"label": "typescript",
+					"language": "typescript",
+					"code": "const response = await env.AI.run(\n  'deepseek-ai/deepseek-v4.1-flash-1017',\n  {\n    messages: [\n      {\n        role: 'system',\n        content:\n          \"Extract the contact details from the user's text. Reply in JSON with the keys name, company, email and meeting_date (ISO 8601 date).\",\n      },\n      {\n        role: 'user',\n        content:\n          'Hi! Maria Gonzalez here from Acme Robotics. Can we meet next Tuesday, 24 November 2026, to go over the pilot? Reach me at maria.g@acmerobotics.example.',\n      },\n    ],\n    model: 'deepseek-ai/deepseek-v4.1-flash-1017',\n    response_format: { type: 'json_object' },\n  },\n)\nconsole.log(response)"
+				},
+				{
+					"label": "curl",
+					"language": "bash",
+					"code": "curl https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/ai/v1/chat/completions \\\n  --header \"Authorization: Bearer $CLOUDFLARE_API_TOKEN\" \\\n  --header \"Content-Type: application/json\" \\\n  --data '{\n  \"model\": \"deepseek-ai/deepseek-v4.1-flash-1017\",\n  \"messages\": [\n    {\n      \"role\": \"system\",\n      \"content\": \"Extract the contact details from the user'\\''s text. Reply in JSON with the keys name, company, email and meeting_date (ISO 8601 date).\"\n    },\n    {\n      \"role\": \"user\",\n      \"content\": \"Hi! Maria Gonzalez here from Acme Robotics. Can we meet next Tuesday, 24 November 2026, to go over the pilot? Reach me at maria.g@acmerobotics.example.\"\n    }\n  ],\n  \"response_format\": {\n    \"type\": \"json_object\"\n  }\n}'"
+				}
+			]
+		},
+		{
+			"name": "Streaming Response",
+			"description": "Stream the response token by token",
+			"input": {
+				"messages": [
+					{
+						"content": "Explain the concept of recursion with a simple example.",
+						"role": "user"
+					}
+				],
+				"model": "deepseek-ai/deepseek-v4.1-flash-1017",
+				"stream": true
+			},
+			"output": {
+				"text": [
+					"**",
+					"Recursion** is when",
+					" a function solves a",
+					" problem by calling itself on a",
+					" smaller version of the same",
+					" problem.",
+					" Every",
+					" recursive function needs:\n\n",
+					"1. **",
+					"A base case** \u2014 when",
+					" to stop.\n",
+					"2. **A recursive case",
+					"** \u2014 where",
+					" it calls itself with",
+					" a smaller input.\n\nSimple",
+					" example: countdown\n\n",
+					"```python\ndef countdown",
+					"(n):\n    if n ==",
+					" 0:",
+					"          # base case\n       ",
+					" print(\"Done!\")\n    else",
+					":",
+					"              ",
+					" # recursive case\n        print",
+					"(n)\n        countdown(n",
+					" - 1)\n```\n\nCall",
+					"ing `countdown(3",
+					")` prints",
+					":\n\n```text\n3",
+					"\n2\n",
+					"1\nDone!\n```\n\nEach",
+					" call reduces",
+					" `",
+					"n` by 1 until",
+					" it reaches `0`, which",
+					" stops the recursion",
+					". Without",
+					" the base case, it",
+					" would keep",
+					" calling itself",
+					" forever.\n\n",
+					"A common analogy",
+					" is Russian",
+					" nesting",
+					" dolls: to",
+					" open",
+					" all",
+					" dolls, you open one",
+					", then do",
+					" the same thing",
+					" with",
+					" the smaller doll inside",
+					", until there",
+					" are",
+					" no more dolls",
+					"."
+				]
+			},
+			"raw_response": [
+				{
+					"p": "6582910",
+					"id": "id-1794877174011",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"object": "chat.completion.chunk",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"role": "assistant",
+								"content": ""
+							},
+							"logprobs": null,
+							"finish_reason": null
+						}
+					],
+					"usage": {
+						"prompt_tokens": 40,
+						"completion_tokens": 0,
+						"total_tokens": 40,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 1.0909091234207153
+					}
+				},
+				{
+					"p": "e",
+					"id": "id-1794877174011",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"object": "chat.completion.chunk",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"reasoning": "We",
+								"reasoning_content": "We"
+							},
+							"logprobs": null,
+							"finish_reason": null,
+							"token_ids": null
+						}
+					],
+					"usage": {
+						"prompt_tokens": 0,
+						"completion_tokens": 1,
+						"total_tokens": 1,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 0.1090909093618393
+					}
+				},
+				{
+					"p": "ec9190f0ef",
+					"id": "id-1794877174011",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"object": "chat.completion.chunk",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"reasoning": " need answer. Need explain recursion",
+								"reasoning_content": " need answer. Need explain recursion"
+							},
+							"logprobs": null,
+							"finish_reason": null,
+							"token_ids": null
+						}
+					],
+					"usage": {
+						"prompt_tokens": 0,
+						"completion_tokens": 6,
+						"total_tokens": 6,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 0.6545454263687134
+					}
+				},
+				{
+					"p": "af6868ad",
+					"id": "id-1794877174011",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"object": "chat.completion.chunk",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"reasoning": " simple example. Probably",
+								"reasoning_content": " simple example. Probably"
+							},
+							"logprobs": null,
+							"finish_reason": null,
+							"token_ids": null
+						}
+					],
+					"usage": {
+						"prompt_tokens": 0,
+						"completion_tokens": 4,
+						"total_tokens": 4,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 0.4363636374473572
+					}
+				},
+				{
+					"p": "b78a571",
+					"id": "id-1794877174011",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"object": "chat.completion.chunk",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"reasoning": " use",
+								"reasoning_content": " use"
+							},
+							"logprobs": null,
+							"finish_reason": null,
+							"token_ids": null
+						}
+					],
+					"usage": {
+						"prompt_tokens": 0,
+						"completion_tokens": 1,
+						"total_tokens": 1,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 0.1090909093618393
+					}
+				},
+				{
+					"p": "8085a666",
+					"id": "id-1794877174011",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"object": "chat.completion.chunk",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"reasoning": " factorial",
+								"reasoning_content": " factorial"
+							},
+							"logprobs": null,
+							"finish_reason": null,
+							"token_ids": null
+						}
+					],
+					"usage": {
+						"prompt_tokens": 0,
+						"completion_tokens": 1,
+						"total_tokens": 1,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 0.1090909093618393
+					}
+				},
+				{
+					"p": "f",
+					"id": "id-1794877174011",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"object": "chat.completion.chunk",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"reasoning": " or",
+								"reasoning_content": " or"
+							},
+							"logprobs": null,
+							"finish_reason": null,
+							"token_ids": null
+						}
+					],
+					"usage": {
+						"prompt_tokens": 0,
+						"completion_tokens": 1,
+						"total_tokens": 1,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 0.1090909093618393
+					}
+				},
+				{
+					"p": "58",
+					"id": "id-1794877174011",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"object": "chat.completion.chunk",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"reasoning": " countdown. Des",
+								"reasoning_content": " countdown. Des"
+							},
+							"logprobs": null,
+							"finish_reason": null,
+							"token_ids": null
+						}
+					],
+					"usage": {
+						"prompt_tokens": 0,
+						"completion_tokens": 4,
+						"total_tokens": 4,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 0.4363636374473572
+					}
+				},
+				{
+					"p": "21b3cb3e6525",
+					"id": "id-1794877174011",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"object": "chat.completion.chunk",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"reasoning": "ired oververbosity 5",
+								"reasoning_content": "ired oververbosity 5"
+							},
+							"logprobs": null,
+							"finish_reason": null,
+							"token_ids": null
+						}
+					],
+					"usage": {
+						"prompt_tokens": 0,
+						"completion_tokens": 6,
+						"total_tokens": 6,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 0.6545454263687134
+					}
+				},
+				{
+					"p": "d20bf57",
+					"id": "id-1794877174011",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"object": "chat.completion.chunk",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"reasoning": ". Need concise",
+								"reasoning_content": ". Need concise"
+							},
+							"logprobs": null,
+							"finish_reason": null,
+							"token_ids": null
+						}
+					],
+					"usage": {
+						"prompt_tokens": 0,
+						"completion_tokens": 3,
+						"total_tokens": 3,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 0.3272727131843567
+					}
+				},
+				{
+					"p": "13ac7abe",
+					"id": "id-1794877174011",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"object": "chat.completion.chunk",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"reasoning": " but",
+								"reasoning_content": " but"
+							},
+							"logprobs": null,
+							"finish_reason": null,
+							"token_ids": null
+						}
+					],
+					"usage": {
+						"prompt_tokens": 0,
+						"completion_tokens": 1,
+						"total_tokens": 1,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 0.1090909093618393
+					}
+				},
+				{
+					"p": "4fb345ea507",
+					"id": "id-1794877174011",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"object": "chat.completion.chunk",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"reasoning": " clear. Include base",
+								"reasoning_content": " clear. Include base"
+							},
+							"logprobs": null,
+							"finish_reason": null,
+							"token_ids": null
+						}
+					],
+					"usage": {
+						"prompt_tokens": 0,
+						"completion_tokens": 4,
+						"total_tokens": 4,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 0.4363636374473572
+					}
+				},
+				{
+					"p": "61e50e5f67a1f0",
+					"id": "id-1794877174011",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"object": "chat.completion.chunk",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"reasoning": " case, recursive",
+								"reasoning_content": " case, recursive"
+							},
+							"logprobs": null,
+							"finish_reason": null,
+							"token_ids": null
+						}
+					],
+					"usage": {
+						"prompt_tokens": 0,
+						"completion_tokens": 3,
+						"total_tokens": 3,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 0.3272727131843567
+					}
+				},
+				{
+					"p": "291",
+					"id": "id-1794877174011",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"object": "chat.completion.chunk",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"reasoning": " case",
+								"reasoning_content": " case"
+							},
+							"logprobs": null,
+							"finish_reason": null,
+							"token_ids": null
+						}
+					],
+					"usage": {
+						"prompt_tokens": 0,
+						"completion_tokens": 1,
+						"total_tokens": 1,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 0.1090909093618393
+					}
+				},
+				{
+					"p": "b2d",
+					"id": "id-1794877174011",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"object": "chat.completion.chunk",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"reasoning": ", example",
+								"reasoning_content": ", example"
+							},
+							"logprobs": null,
+							"finish_reason": null,
+							"token_ids": null
+						}
+					],
+					"usage": {
+						"prompt_tokens": 0,
+						"completion_tokens": 2,
+						"total_tokens": 2,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 0.2181818187236786
+					}
+				},
+				{
+					"p": "e",
+					"id": "id-1794877174011",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"object": "chat.completion.chunk",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"reasoning": " maybe factorial",
+								"reasoning_content": " maybe factorial"
+							},
+							"logprobs": null,
+							"finish_reason": null,
+							"token_ids": null
+						}
+					],
+					"usage": {
+						"prompt_tokens": 0,
+						"completion_tokens": 2,
+						"total_tokens": 2,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 0.2181818187236786
+					}
+				},
+				{
+					"p": "1",
+					"id": "id-1794877174011",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"object": "chat.completion.chunk",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"reasoning": "(",
+								"reasoning_content": "("
+							},
+							"logprobs": null,
+							"finish_reason": null,
+							"token_ids": null
+						}
+					],
+					"usage": {
+						"prompt_tokens": 0,
+						"completion_tokens": 1,
+						"total_tokens": 1,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 0.1090909093618393
+					}
+				},
+				{
+					"p": "9",
+					"id": "id-1794877174011",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"object": "chat.completion.chunk",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"reasoning": "4).",
+								"reasoning_content": "4)."
+							},
+							"logprobs": null,
+							"finish_reason": null,
+							"token_ids": null
+						}
+					],
+					"usage": {
+						"prompt_tokens": 0,
+						"completion_tokens": 2,
+						"total_tokens": 2,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 0.2181818187236786
+					}
+				},
+				{
+					"p": "0ec02507c8",
+					"id": "id-1794877174011",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"object": "chat.completion.chunk",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"reasoning": " Mention stack?",
+								"reasoning_content": " Mention stack?"
+							},
+							"logprobs": null,
+							"finish_reason": null,
+							"token_ids": null
+						}
+					],
+					"usage": {
+						"prompt_tokens": 0,
+						"completion_tokens": 3,
+						"total_tokens": 3,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 0.3272727131843567
+					}
+				},
+				{
+					"p": "0",
+					"id": "id-1794877174011",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"object": "chat.completion.chunk",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"reasoning": " Simple.",
+								"reasoning_content": " Simple."
+							},
+							"logprobs": null,
+							"finish_reason": null,
+							"token_ids": null
+						}
+					],
+					"usage": {
+						"prompt_tokens": 0,
+						"completion_tokens": 2,
+						"total_tokens": 2,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 0.2181818187236786
+					}
+				},
+				{
+					"p": "7a1ff6",
+					"id": "id-1794877174011",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"object": "chat.completion.chunk",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"reasoning": " Since",
+								"reasoning_content": " Since"
+							},
+							"logprobs": null,
+							"finish_reason": null,
+							"token_ids": null
+						}
+					],
+					"usage": {
+						"prompt_tokens": 0,
+						"completion_tokens": 1,
+						"total_tokens": 1,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 0.1090909093618393
+					}
+				},
+				{
+					"p": "cd96e0b",
+					"id": "id-1794877174011",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"object": "chat.completion.chunk",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"reasoning": " asks concept",
+								"reasoning_content": " asks concept"
+							},
+							"logprobs": null,
+							"finish_reason": null,
+							"token_ids": null
+						}
+					],
+					"usage": {
+						"prompt_tokens": 0,
+						"completion_tokens": 2,
+						"total_tokens": 2,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 0.2181818187236786
+					}
+				},
+				{
+					"p": "f85695831",
+					"id": "id-1794877174011",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"object": "chat.completion.chunk",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"reasoning": " with",
+								"reasoning_content": " with"
+							},
+							"logprobs": null,
+							"finish_reason": null,
+							"token_ids": null
+						}
+					],
+					"usage": {
+						"prompt_tokens": 0,
+						"completion_tokens": 1,
+						"total_tokens": 1,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 0.1090909093618393
+					}
+				},
+				{
+					"p": "45fab09153ab9d",
+					"id": "id-1794877174011",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"object": "chat.completion.chunk",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"reasoning": " simple example. Could use",
+								"reasoning_content": " simple example. Could use"
+							},
+							"logprobs": null,
+							"finish_reason": null,
+							"token_ids": null
+						}
+					],
+					"usage": {
+						"prompt_tokens": 0,
+						"completion_tokens": 5,
+						"total_tokens": 5,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 0.5454545617103577
+					}
+				},
+				{
+					"p": "6a105bf103ee1c",
+					"id": "id-1794877174011",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"object": "chat.completion.chunk",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"reasoning": " Russian",
+								"reasoning_content": " Russian"
+							},
+							"logprobs": null,
+							"finish_reason": null,
+							"token_ids": null
+						}
+					],
+					"usage": {
+						"prompt_tokens": 0,
+						"completion_tokens": 1,
+						"total_tokens": 1,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 0.1090909093618393
+					}
+				},
+				{
+					"p": "0d22",
+					"id": "id-1794877174011",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"object": "chat.completion.chunk",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"reasoning": " dolls",
+								"reasoning_content": " dolls"
+							},
+							"logprobs": null,
+							"finish_reason": null,
+							"token_ids": null
+						}
+					],
+					"usage": {
+						"prompt_tokens": 0,
+						"completion_tokens": 1,
+						"total_tokens": 1,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 0.1090909093618393
+					}
+				},
+				{
+					"p": "bb",
+					"id": "id-1794877174011",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"object": "chat.completion.chunk",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"reasoning": " or",
+								"reasoning_content": " or"
+							},
+							"logprobs": null,
+							"finish_reason": null,
+							"token_ids": null
+						}
+					],
+					"usage": {
+						"prompt_tokens": 0,
+						"completion_tokens": 1,
+						"total_tokens": 1,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 0.1090909093618393
+					}
+				},
+				{
+					"p": "5d72d51",
+					"id": "id-1794877174011",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"object": "chat.completion.chunk",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"reasoning": " countdown. Let's craft",
+								"reasoning_content": " countdown. Let's craft"
+							},
+							"logprobs": null,
+							"finish_reason": null,
+							"token_ids": null
+						}
+					],
+					"usage": {
+						"prompt_tokens": 0,
+						"completion_tokens": 6,
+						"total_tokens": 6,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 0.6545454263687134
+					}
+				},
+				{
+					"p": "93f10dc6df66",
+					"id": "id-1794877174011",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"object": "chat.completion.chunk",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"reasoning": ":",
+								"reasoning_content": ":"
+							},
+							"logprobs": null,
+							"finish_reason": null,
+							"token_ids": null
+						}
+					],
+					"usage": {
+						"prompt_tokens": 0,
+						"completion_tokens": 1,
+						"total_tokens": 1,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 0.1090909093618393
+					}
+				},
+				{
+					"p": "d77d59d996c5f1",
+					"id": "id-1794877174011",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"object": "chat.completion.chunk",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"reasoning": " recursion is",
+								"reasoning_content": " recursion is"
+							},
+							"logprobs": null,
+							"finish_reason": null,
+							"token_ids": null
+						}
+					],
+					"usage": {
+						"prompt_tokens": 0,
+						"completion_tokens": 2,
+						"total_tokens": 2,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 0.2181818187236786
+					}
+				},
+				{
+					"p": "f4a19779d83230",
+					"id": "id-1794877174011",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"object": "chat.completion.chunk",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"reasoning": " function solving",
+								"reasoning_content": " function solving"
+							},
+							"logprobs": null,
+							"finish_reason": null,
+							"token_ids": null
+						}
+					],
+					"usage": {
+						"prompt_tokens": 0,
+						"completion_tokens": 2,
+						"total_tokens": 2,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 0.2181818187236786
+					}
+				},
+				{
+					"p": "45b",
+					"id": "id-1794877174011",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"object": "chat.completion.chunk",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"reasoning": " problem by calling",
+								"reasoning_content": " problem by calling"
+							},
+							"logprobs": null,
+							"finish_reason": null,
+							"token_ids": null
+						}
+					],
+					"usage": {
+						"prompt_tokens": 0,
+						"completion_tokens": 3,
+						"total_tokens": 3,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 0.3272727131843567
+					}
+				},
+				{
+					"p": "aade",
+					"id": "id-1794877174011",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"object": "chat.completion.chunk",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"reasoning": " itself on",
+								"reasoning_content": " itself on"
+							},
+							"logprobs": null,
+							"finish_reason": null,
+							"token_ids": null
+						}
+					],
+					"usage": {
+						"prompt_tokens": 0,
+						"completion_tokens": 2,
+						"total_tokens": 2,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 0.2181818187236786
+					}
+				},
+				{
+					"p": "dbee2f",
+					"id": "id-1794877174011",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"object": "chat.completion.chunk",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"reasoning": " smaller version until",
+								"reasoning_content": " smaller version until"
+							},
+							"logprobs": null,
+							"finish_reason": null,
+							"token_ids": null
+						}
+					],
+					"usage": {
+						"prompt_tokens": 0,
+						"completion_tokens": 3,
+						"total_tokens": 3,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 0.3272727131843567
+					}
+				},
+				{
+					"p": "5",
+					"id": "id-1794877174011",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"object": "chat.completion.chunk",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"reasoning": " base case. Example",
+								"reasoning_content": " base case. Example"
+							},
+							"logprobs": null,
+							"finish_reason": null,
+							"token_ids": null
+						}
+					],
+					"usage": {
+						"prompt_tokens": 0,
+						"completion_tokens": 4,
+						"total_tokens": 4,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 0.4363636374473572
+					}
+				},
+				{
+					"p": "ddb9da2289cdc859",
+					"id": "id-1794877174011",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"object": "chat.completion.chunk",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"reasoning": " factorial n",
+								"reasoning_content": " factorial n"
+							},
+							"logprobs": null,
+							"finish_reason": null,
+							"token_ids": null
+						}
+					],
+					"usage": {
+						"prompt_tokens": 0,
+						"completion_tokens": 2,
+						"total_tokens": 2,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 0.2181818187236786
+					}
+				},
+				{
+					"p": "32fe0898fe2ecd0",
+					"id": "id-1794877174011",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"object": "chat.completion.chunk",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"reasoning": "! = n*(",
+								"reasoning_content": "! = n*("
+							},
+							"logprobs": null,
+							"finish_reason": null,
+							"token_ids": null
+						}
+					],
+					"usage": {
+						"prompt_tokens": 0,
+						"completion_tokens": 4,
+						"total_tokens": 4,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 0.4363636374473572
+					}
+				},
+				{
+					"p": "dc",
+					"id": "id-1794877174011",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"object": "chat.completion.chunk",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"reasoning": "n-1)! with",
+								"reasoning_content": "n-1)! with"
+							},
+							"logprobs": null,
+							"finish_reason": null,
+							"token_ids": null
+						}
+					],
+					"usage": {
+						"prompt_tokens": 0,
+						"completion_tokens": 5,
+						"total_tokens": 5,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 0.5454545617103577
+					}
+				},
+				{
+					"p": "5898e54a",
+					"id": "id-1794877174011",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"object": "chat.completion.chunk",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"reasoning": " base 1",
+								"reasoning_content": " base 1"
+							},
+							"logprobs": null,
+							"finish_reason": null,
+							"token_ids": null
+						}
+					],
+					"usage": {
+						"prompt_tokens": 0,
+						"completion_tokens": 3,
+						"total_tokens": 3,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 0.3272727131843567
+					}
+				},
+				{
+					"p": "8f2b41c66fb17b",
+					"id": "id-1794877174011",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"object": "chat.completion.chunk",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"reasoning": "! =1. Show",
+								"reasoning_content": "! =1. Show"
+							},
+							"logprobs": null,
+							"finish_reason": null,
+							"token_ids": null
+						}
+					],
+					"usage": {
+						"prompt_tokens": 0,
+						"completion_tokens": 5,
+						"total_tokens": 5,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 0.5454545617103577
+					}
+				},
+				{
+					"p": "f02fd8bd62b41f",
+					"id": "id-1794877174011",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"object": "chat.completion.chunk",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"reasoning": " factorial",
+								"reasoning_content": " factorial"
+							},
+							"logprobs": null,
+							"finish_reason": null,
+							"token_ids": null
+						}
+					],
+					"usage": {
+						"prompt_tokens": 0,
+						"completion_tokens": 1,
+						"total_tokens": 1,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 0.1090909093618393
+					}
+				},
+				{
+					"p": "69c3f006830",
+					"id": "id-1794877174011",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"object": "chat.completion.chunk",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"reasoning": "(4)=4*f",
+								"reasoning_content": "(4)=4*f"
+							},
+							"logprobs": null,
+							"finish_reason": null,
+							"token_ids": null
+						}
+					],
+					"usage": {
+						"prompt_tokens": 0,
+						"completion_tokens": 5,
+						"total_tokens": 5,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 0.5454545617103577
+					}
+				},
+				{
+					"p": "197a93ee74",
+					"id": "id-1794877174011",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"object": "chat.completion.chunk",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"reasoning": "actorial(3)=...",
+								"reasoning_content": "actorial(3)=..."
+							},
+							"logprobs": null,
+							"finish_reason": null,
+							"token_ids": null
+						}
+					],
+					"usage": {
+						"prompt_tokens": 0,
+						"completion_tokens": 5,
+						"total_tokens": 5,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 0.5454545617103577
+					}
+				},
+				{
+					"p": "22798c3b",
+					"id": "id-1794877174011",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"object": "chat.completion.chunk",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"reasoning": "=24. Or",
+								"reasoning_content": "=24. Or"
+							},
+							"logprobs": null,
+							"finish_reason": null,
+							"token_ids": null
+						}
+					],
+					"usage": {
+						"prompt_tokens": 0,
+						"completion_tokens": 4,
+						"total_tokens": 4,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 0.4363636374473572
+					}
+				},
+				{
+					"p": "72a58",
+					"id": "id-1794877174011",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"object": "chat.completion.chunk",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"reasoning": " simpler",
+								"reasoning_content": " simpler"
+							},
+							"logprobs": null,
+							"finish_reason": null,
+							"token_ids": null
+						}
+					],
+					"usage": {
+						"prompt_tokens": 0,
+						"completion_tokens": 1,
+						"total_tokens": 1,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 0.1090909093618393
+					}
+				},
+				{
+					"p": "69e",
+					"id": "id-1794877174011",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"object": "chat.completion.chunk",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"reasoning": " countdown: def",
+								"reasoning_content": " countdown: def"
+							},
+							"logprobs": null,
+							"finish_reason": null,
+							"token_ids": null
+						}
+					],
+					"usage": {
+						"prompt_tokens": 0,
+						"completion_tokens": 4,
+						"total_tokens": 4,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 0.4363636374473572
+					}
+				},
+				{
+					"p": "ee9325b",
+					"id": "id-1794877174011",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"object": "chat.completion.chunk",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"reasoning": " countdown(n): if n",
+								"reasoning_content": " countdown(n): if n"
+							},
+							"logprobs": null,
+							"finish_reason": null,
+							"token_ids": null
+						}
+					],
+					"usage": {
+						"prompt_tokens": 0,
+						"completion_tokens": 6,
+						"total_tokens": 6,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 0.6545454263687134
+					}
+				},
+				{
+					"p": "dc",
+					"id": "id-1794877174011",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"object": "chat.completion.chunk",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"reasoning": "==0:",
+								"reasoning_content": "==0:"
+							},
+							"logprobs": null,
+							"finish_reason": null,
+							"token_ids": null
+						}
+					],
+					"usage": {
+						"prompt_tokens": 0,
+						"completion_tokens": 3,
+						"total_tokens": 3,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 0.3272727131843567
+					}
+				},
+				{
+					"p": "a1f00f",
+					"id": "id-1794877174011",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"object": "chat.completion.chunk",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"reasoning": " print(\"Done",
+								"reasoning_content": " print(\"Done"
+							},
+							"logprobs": null,
+							"finish_reason": null,
+							"token_ids": null
+						}
+					],
+					"usage": {
+						"prompt_tokens": 0,
+						"completion_tokens": 3,
+						"total_tokens": 3,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 0.3272727131843567
+					}
+				},
+				{
+					"p": "8c1920ef",
+					"id": "id-1794877174011",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"object": "chat.completion.chunk",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"reasoning": "\"); else: print(n);",
+								"reasoning_content": "\"); else: print(n);"
+							},
+							"logprobs": null,
+							"finish_reason": null,
+							"token_ids": null
+						}
+					],
+					"usage": {
+						"prompt_tokens": 0,
+						"completion_tokens": 6,
+						"total_tokens": 6,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 0.6545454263687134
+					}
+				},
+				{
+					"p": "235e",
+					"id": "id-1794877174011",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"object": "chat.completion.chunk",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"reasoning": " countdown(n-1).",
+								"reasoning_content": " countdown(n-1)."
+							},
+							"logprobs": null,
+							"finish_reason": null,
+							"token_ids": null
+						}
+					],
+					"usage": {
+						"prompt_tokens": 0,
+						"completion_tokens": 6,
+						"total_tokens": 6,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 0.6545454263687134
+					}
+				},
+				{
+					"p": "8c6cb2a26d23635",
+					"id": "id-1794877174011",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"object": "chat.completion.chunk",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"reasoning": " This",
+								"reasoning_content": " This"
+							},
+							"logprobs": null,
+							"finish_reason": null,
+							"token_ids": null
+						}
+					],
+					"usage": {
+						"prompt_tokens": 0,
+						"completion_tokens": 1,
+						"total_tokens": 1,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 0.1090909093618393
+					}
+				},
+				{
+					"p": "687b1a",
+					"id": "id-1794877174011",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"object": "chat.completion.chunk",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"reasoning": " is simple. Include base case",
+								"reasoning_content": " is simple. Include base case"
+							},
+							"logprobs": null,
+							"finish_reason": null,
+							"token_ids": null
+						}
+					],
+					"usage": {
+						"prompt_tokens": 0,
+						"completion_tokens": 6,
+						"total_tokens": 6,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 0.6545454263687134
+					}
+				},
+				{
+					"p": "b92aedfef2d",
+					"id": "id-1794877174011",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"object": "chat.completion.chunk",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"reasoning": " necessary to",
+								"reasoning_content": " necessary to"
+							},
+							"logprobs": null,
+							"finish_reason": null,
+							"token_ids": null
+						}
+					],
+					"usage": {
+						"prompt_tokens": 0,
+						"completion_tokens": 2,
+						"total_tokens": 2,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 0.2181818187236786
+					}
+				},
+				{
+					"p": "e37",
+					"id": "id-1794877174011",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"object": "chat.completion.chunk",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"reasoning": " stop",
+								"reasoning_content": " stop"
+							},
+							"logprobs": null,
+							"finish_reason": null,
+							"token_ids": null
+						}
+					],
+					"usage": {
+						"prompt_tokens": 0,
+						"completion_tokens": 1,
+						"total_tokens": 1,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 0.1090909093618393
+					}
+				},
+				{
+					"p": "880687e",
+					"id": "id-1794877174011",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"object": "chat.completion.chunk",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"reasoning": " infinite",
+								"reasoning_content": " infinite"
+							},
+							"logprobs": null,
+							"finish_reason": null,
+							"token_ids": null
+						}
+					],
+					"usage": {
+						"prompt_tokens": 0,
+						"completion_tokens": 1,
+						"total_tokens": 1,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 0.1090909093618393
+					}
+				},
+				{
+					"p": "4ef83",
+					"id": "id-1794877174011",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"object": "chat.completion.chunk",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"reasoning": ".",
+								"reasoning_content": "."
+							},
+							"logprobs": null,
+							"finish_reason": null,
+							"token_ids": null
+						}
+					],
+					"usage": {
+						"prompt_tokens": 0,
+						"completion_tokens": 1,
+						"total_tokens": 1,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 0.1090909093618393
+					}
+				},
+				{
+					"p": "702afdf5",
+					"id": "id-1794877174011",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"object": "chat.completion.chunk",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"reasoning": " Maybe mention analogy",
+								"reasoning_content": " Maybe mention analogy"
+							},
+							"logprobs": null,
+							"finish_reason": null,
+							"token_ids": null
+						}
+					],
+					"usage": {
+						"prompt_tokens": 0,
+						"completion_tokens": 3,
+						"total_tokens": 3,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 0.3272727131843567
+					}
+				},
+				{
+					"p": "8b6f8383ea4f",
+					"id": "id-1794877174011",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"object": "chat.completion.chunk",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"reasoning": " mirrors",
+								"reasoning_content": " mirrors"
+							},
+							"logprobs": null,
+							"finish_reason": null,
+							"token_ids": null
+						}
+					],
+					"usage": {
+						"prompt_tokens": 0,
+						"completion_tokens": 1,
+						"total_tokens": 1,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 0.1090909093618393
+					}
+				},
+				{
+					"p": "0564cbd",
+					"id": "id-1794877174011",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"object": "chat.completion.chunk",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"reasoning": ". Answer.",
+								"reasoning_content": ". Answer."
+							},
+							"logprobs": null,
+							"finish_reason": null,
+							"token_ids": null
+						}
+					],
+					"usage": {
+						"prompt_tokens": 0,
+						"completion_tokens": 3,
+						"total_tokens": 3,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 0.3272727131843567
+					}
+				},
+				{
+					"p": "a2fddea9af9b",
+					"id": "id-1794877174011",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"object": "chat.completion.chunk",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"content": "**"
+							},
+							"logprobs": null,
+							"finish_reason": null,
+							"token_ids": null
+						}
+					],
+					"usage": {
+						"prompt_tokens": 0,
+						"completion_tokens": 2,
+						"total_tokens": 2,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 0.2181818187236786
+					}
+				},
+				{
+					"p": "edcc1e42",
+					"id": "id-1794877174011",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"object": "chat.completion.chunk",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"content": "Recursion** is when"
+							},
+							"logprobs": null,
+							"finish_reason": null,
+							"token_ids": null
+						}
+					],
+					"usage": {
+						"prompt_tokens": 0,
+						"completion_tokens": 5,
+						"total_tokens": 5,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 0.5454545617103577
+					}
+				},
+				{
+					"p": "3ddccef316b",
+					"id": "id-1794877174011",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"object": "chat.completion.chunk",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"content": " a function solves a"
+							},
+							"logprobs": null,
+							"finish_reason": null,
+							"token_ids": null
+						}
+					],
+					"usage": {
+						"prompt_tokens": 0,
+						"completion_tokens": 4,
+						"total_tokens": 4,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 0.4363636374473572
+					}
+				},
+				{
+					"p": "2",
+					"id": "id-1794877174011",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"object": "chat.completion.chunk",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"content": " problem by calling itself on a"
+							},
+							"logprobs": null,
+							"finish_reason": null,
+							"token_ids": null
+						}
+					],
+					"usage": {
+						"prompt_tokens": 0,
+						"completion_tokens": 6,
+						"total_tokens": 6,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 0.6545454263687134
+					}
+				},
+				{
+					"p": "8e17",
+					"id": "id-1794877174011",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"object": "chat.completion.chunk",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"content": " smaller version of the same"
+							},
+							"logprobs": null,
+							"finish_reason": null,
+							"token_ids": null
+						}
+					],
+					"usage": {
+						"prompt_tokens": 0,
+						"completion_tokens": 5,
+						"total_tokens": 5,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 0.5454545617103577
+					}
+				},
+				{
+					"p": "2a57a4a6af",
+					"id": "id-1794877174011",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"object": "chat.completion.chunk",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"content": " problem."
+							},
+							"logprobs": null,
+							"finish_reason": null,
+							"token_ids": null
+						}
+					],
+					"usage": {
+						"prompt_tokens": 0,
+						"completion_tokens": 2,
+						"total_tokens": 2,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 0.2181818187236786
+					}
+				},
+				{
+					"p": "61b672cf",
+					"id": "id-1794877174011",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"object": "chat.completion.chunk",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"content": " Every"
+							},
+							"logprobs": null,
+							"finish_reason": null,
+							"token_ids": null
+						}
+					],
+					"usage": {
+						"prompt_tokens": 0,
+						"completion_tokens": 1,
+						"total_tokens": 1,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 0.1090909093618393
+					}
+				},
+				{
+					"p": "a72b16da",
+					"id": "id-1794877174011",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"object": "chat.completion.chunk",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"content": " recursive function needs:\n\n"
+							},
+							"logprobs": null,
+							"finish_reason": null,
+							"token_ids": null
+						}
+					],
+					"usage": {
+						"prompt_tokens": 0,
+						"completion_tokens": 4,
+						"total_tokens": 4,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 0.4363636374473572
+					}
+				},
+				{
+					"p": "63",
+					"id": "id-1794877174011",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"object": "chat.completion.chunk",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"content": "1. **"
+							},
+							"logprobs": null,
+							"finish_reason": null,
+							"token_ids": null
+						}
+					],
+					"usage": {
+						"prompt_tokens": 0,
+						"completion_tokens": 3,
+						"total_tokens": 3,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 0.3272727131843567
+					}
+				},
+				{
+					"p": "de7210dc8",
+					"id": "id-1794877174011",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"object": "chat.completion.chunk",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"content": "A base case** \u2014 when"
+							},
+							"logprobs": null,
+							"finish_reason": null,
+							"token_ids": null
+						}
+					],
+					"usage": {
+						"prompt_tokens": 0,
+						"completion_tokens": 6,
+						"total_tokens": 6,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 0.6545454263687134
+					}
+				},
+				{
+					"p": "5e27516e02d953",
+					"id": "id-1794877174011",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"object": "chat.completion.chunk",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"content": " to stop.\n"
+							},
+							"logprobs": null,
+							"finish_reason": null,
+							"token_ids": null
+						}
+					],
+					"usage": {
+						"prompt_tokens": 0,
+						"completion_tokens": 3,
+						"total_tokens": 3,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 0.3272727131843567
+					}
+				},
+				{
+					"p": "430",
+					"id": "id-1794877174011",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"object": "chat.completion.chunk",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"content": "2. **A recursive case"
+							},
+							"logprobs": null,
+							"finish_reason": null,
+							"token_ids": null
+						}
+					],
+					"usage": {
+						"prompt_tokens": 0,
+						"completion_tokens": 6,
+						"total_tokens": 6,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 0.6545454263687134
+					}
+				},
+				{
+					"p": "3262c7ae",
+					"id": "id-1794877174011",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"object": "chat.completion.chunk",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"content": "** \u2014 where"
+							},
+							"logprobs": null,
+							"finish_reason": null,
+							"token_ids": null
+						}
+					],
+					"usage": {
+						"prompt_tokens": 0,
+						"completion_tokens": 3,
+						"total_tokens": 3,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 0.3272727131843567
+					}
+				},
+				{
+					"p": "8e1bf59335299763",
+					"id": "id-1794877174011",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"object": "chat.completion.chunk",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"content": " it calls itself with"
+							},
+							"logprobs": null,
+							"finish_reason": null,
+							"token_ids": null
+						}
+					],
+					"usage": {
+						"prompt_tokens": 0,
+						"completion_tokens": 4,
+						"total_tokens": 4,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 0.4363636374473572
+					}
+				},
+				{
+					"p": "e",
+					"id": "id-1794877174011",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"object": "chat.completion.chunk",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"content": " a smaller input.\n\nSimple"
+							},
+							"logprobs": null,
+							"finish_reason": null,
+							"token_ids": null
+						}
+					],
+					"usage": {
+						"prompt_tokens": 0,
+						"completion_tokens": 5,
+						"total_tokens": 5,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 0.5454545617103577
+					}
+				},
+				{
+					"p": "a38c62f39b",
+					"id": "id-1794877174011",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"object": "chat.completion.chunk",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"content": " example: countdown\n\n"
+							},
+							"logprobs": null,
+							"finish_reason": null,
+							"token_ids": null
+						}
+					],
+					"usage": {
+						"prompt_tokens": 0,
+						"completion_tokens": 5,
+						"total_tokens": 5,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 0.5454545617103577
+					}
+				},
+				{
+					"p": "e86b81089cac77",
+					"id": "id-1794877174011",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"object": "chat.completion.chunk",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"content": "```python\ndef countdown"
+							},
+							"logprobs": null,
+							"finish_reason": null,
+							"token_ids": null
+						}
+					],
+					"usage": {
+						"prompt_tokens": 0,
+						"completion_tokens": 6,
+						"total_tokens": 6,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 0.6545454263687134
+					}
+				},
+				{
+					"p": "b4abf",
+					"id": "id-1794877174011",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"object": "chat.completion.chunk",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"content": "(n):\n    if n =="
+							},
+							"logprobs": null,
+							"finish_reason": null,
+							"token_ids": null
+						}
+					],
+					"usage": {
+						"prompt_tokens": 0,
+						"completion_tokens": 6,
+						"total_tokens": 6,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 0.6545454263687134
+					}
+				},
+				{
+					"p": "a4edbad91c0e2c9",
+					"id": "id-1794877174011",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"object": "chat.completion.chunk",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"content": " 0:"
+							},
+							"logprobs": null,
+							"finish_reason": null,
+							"token_ids": null
+						}
+					],
+					"usage": {
+						"prompt_tokens": 0,
+						"completion_tokens": 3,
+						"total_tokens": 3,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 0.3272727131843567
+					}
+				},
+				{
+					"p": "a4cb4f",
+					"id": "id-1794877174011",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"object": "chat.completion.chunk",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"content": "          # base case\n       "
+							},
+							"logprobs": null,
+							"finish_reason": null,
+							"token_ids": null
+						}
+					],
+					"usage": {
+						"prompt_tokens": 0,
+						"completion_tokens": 6,
+						"total_tokens": 6,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 0.6545454263687134
+					}
+				},
+				{
+					"p": "c7b4",
+					"id": "id-1794877174011",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"object": "chat.completion.chunk",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"content": " print(\"Done!\")\n    else"
+							},
+							"logprobs": null,
+							"finish_reason": null,
+							"token_ids": null
+						}
+					],
+					"usage": {
+						"prompt_tokens": 0,
+						"completion_tokens": 6,
+						"total_tokens": 6,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 0.6545454263687134
+					}
+				},
+				{
+					"p": "bc7eef975a3f",
+					"id": "id-1794877174011",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"object": "chat.completion.chunk",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"content": ":"
+							},
+							"logprobs": null,
+							"finish_reason": null,
+							"token_ids": null
+						}
+					],
+					"usage": {
+						"prompt_tokens": 0,
+						"completion_tokens": 1,
+						"total_tokens": 1,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 0.1090909093618393
+					}
+				},
+				{
+					"p": "962c01f65d94f69",
+					"id": "id-1794877174011",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"object": "chat.completion.chunk",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"content": "              "
+							},
+							"logprobs": null,
+							"finish_reason": null,
+							"token_ids": null
+						}
+					],
+					"usage": {
+						"prompt_tokens": 0,
+						"completion_tokens": 1,
+						"total_tokens": 1,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 0.1090909093618393
+					}
+				},
+				{
+					"p": "09af5",
+					"id": "id-1794877174011",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"object": "chat.completion.chunk",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"content": " # recursive case\n        print"
+							},
+							"logprobs": null,
+							"finish_reason": null,
+							"token_ids": null
+						}
+					],
+					"usage": {
+						"prompt_tokens": 0,
+						"completion_tokens": 6,
+						"total_tokens": 6,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 0.6545454263687134
+					}
+				},
+				{
+					"p": "0bf54929cbd",
+					"id": "id-1794877174011",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"object": "chat.completion.chunk",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"content": "(n)\n        countdown(n"
+							},
+							"logprobs": null,
+							"finish_reason": null,
+							"token_ids": null
+						}
+					],
+					"usage": {
+						"prompt_tokens": 0,
+						"completion_tokens": 6,
+						"total_tokens": 6,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 0.6545454263687134
+					}
+				},
+				{
+					"p": "e",
+					"id": "id-1794877174011",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"object": "chat.completion.chunk",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"content": " - 1)\n```\n\nCall"
+							},
+							"logprobs": null,
+							"finish_reason": null,
+							"token_ids": null
+						}
+					],
+					"usage": {
+						"prompt_tokens": 0,
+						"completion_tokens": 6,
+						"total_tokens": 6,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 0.6545454263687134
+					}
+				},
+				{
+					"p": "dbdee3",
+					"id": "id-1794877174011",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"object": "chat.completion.chunk",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"content": "ing `countdown(3"
+							},
+							"logprobs": null,
+							"finish_reason": null,
+							"token_ids": null
+						}
+					],
+					"usage": {
+						"prompt_tokens": 0,
+						"completion_tokens": 6,
+						"total_tokens": 6,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 0.6545454263687134
+					}
+				},
+				{
+					"p": "7264487d5b95b53e",
+					"id": "id-1794877174011",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"object": "chat.completion.chunk",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"content": ")` prints"
+							},
+							"logprobs": null,
+							"finish_reason": null,
+							"token_ids": null
+						}
+					],
+					"usage": {
+						"prompt_tokens": 0,
+						"completion_tokens": 2,
+						"total_tokens": 2,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 0.2181818187236786
+					}
+				},
+				{
+					"p": "cd297836",
+					"id": "id-1794877174011",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"object": "chat.completion.chunk",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"content": ":\n\n```text\n3"
+							},
+							"logprobs": null,
+							"finish_reason": null,
+							"token_ids": null
+						}
+					],
+					"usage": {
+						"prompt_tokens": 0,
+						"completion_tokens": 5,
+						"total_tokens": 5,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 0.5454545617103577
+					}
+				},
+				{
+					"p": "481897663ddaeff7",
+					"id": "id-1794877174011",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"object": "chat.completion.chunk",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"content": "\n2\n"
+							},
+							"logprobs": null,
+							"finish_reason": null,
+							"token_ids": null
+						}
+					],
+					"usage": {
+						"prompt_tokens": 0,
+						"completion_tokens": 3,
+						"total_tokens": 3,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 0.3272727131843567
+					}
+				},
+				{
+					"p": "fb76f6035584bdad",
+					"id": "id-1794877174011",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"object": "chat.completion.chunk",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"content": "1\nDone!\n```\n\nEach"
+							},
+							"logprobs": null,
+							"finish_reason": null,
+							"token_ids": null
+						}
+					],
+					"usage": {
+						"prompt_tokens": 0,
+						"completion_tokens": 6,
+						"total_tokens": 6,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 0.6545454263687134
+					}
+				},
+				{
+					"p": "e04fb6f22eb3",
+					"id": "id-1794877174011",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"object": "chat.completion.chunk",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"content": " call reduces"
+							},
+							"logprobs": null,
+							"finish_reason": null,
+							"token_ids": null
+						}
+					],
+					"usage": {
+						"prompt_tokens": 0,
+						"completion_tokens": 2,
+						"total_tokens": 2,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 0.2181818187236786
+					}
+				},
+				{
+					"p": "ac47d",
+					"id": "id-1794877174011",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"object": "chat.completion.chunk",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"content": " `"
+							},
+							"logprobs": null,
+							"finish_reason": null,
+							"token_ids": null
+						}
+					],
+					"usage": {
+						"prompt_tokens": 0,
+						"completion_tokens": 1,
+						"total_tokens": 1,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 0.1090909093618393
+					}
+				},
+				{
+					"p": "6d7e0d542bb",
+					"id": "id-1794877174011",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"object": "chat.completion.chunk",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"content": "n` by 1 until"
+							},
+							"logprobs": null,
+							"finish_reason": null,
+							"token_ids": null
+						}
+					],
+					"usage": {
+						"prompt_tokens": 0,
+						"completion_tokens": 6,
+						"total_tokens": 6,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 0.6545454263687134
+					}
+				},
+				{
+					"p": "f78745411de",
+					"id": "id-1794877174011",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"object": "chat.completion.chunk",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"content": " it reaches `0`, which"
+							},
+							"logprobs": null,
+							"finish_reason": null,
+							"token_ids": null
+						}
+					],
+					"usage": {
+						"prompt_tokens": 0,
+						"completion_tokens": 6,
+						"total_tokens": 6,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 0.6545454263687134
+					}
+				},
+				{
+					"p": "ee2",
+					"id": "id-1794877174011",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"object": "chat.completion.chunk",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"content": " stops the recursion"
+							},
+							"logprobs": null,
+							"finish_reason": null,
+							"token_ids": null
+						}
+					],
+					"usage": {
+						"prompt_tokens": 0,
+						"completion_tokens": 3,
+						"total_tokens": 3,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 0.3272727131843567
+					}
+				},
+				{
+					"p": "02384ea1",
+					"id": "id-1794877174011",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"object": "chat.completion.chunk",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"content": ". Without"
+							},
+							"logprobs": null,
+							"finish_reason": null,
+							"token_ids": null
+						}
+					],
+					"usage": {
+						"prompt_tokens": 0,
+						"completion_tokens": 2,
+						"total_tokens": 2,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 0.2181818187236786
+					}
+				},
+				{
+					"p": "0341",
+					"id": "id-1794877174011",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"object": "chat.completion.chunk",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"content": " the base case, it"
+							},
+							"logprobs": null,
+							"finish_reason": null,
+							"token_ids": null
+						}
+					],
+					"usage": {
+						"prompt_tokens": 0,
+						"completion_tokens": 5,
+						"total_tokens": 5,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 0.5454545617103577
+					}
+				},
+				{
+					"p": "c13e33d100",
+					"id": "id-1794877174011",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"object": "chat.completion.chunk",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"content": " would keep"
+							},
+							"logprobs": null,
+							"finish_reason": null,
+							"token_ids": null
+						}
+					],
+					"usage": {
+						"prompt_tokens": 0,
+						"completion_tokens": 2,
+						"total_tokens": 2,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 0.2181818187236786
+					}
+				},
+				{
+					"p": "ad5374fede15",
+					"id": "id-1794877174011",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"object": "chat.completion.chunk",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"content": " calling itself"
+							},
+							"logprobs": null,
+							"finish_reason": null,
+							"token_ids": null
+						}
+					],
+					"usage": {
+						"prompt_tokens": 0,
+						"completion_tokens": 2,
+						"total_tokens": 2,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 0.2181818187236786
+					}
+				},
+				{
+					"p": "4625",
+					"id": "id-1794877174011",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"object": "chat.completion.chunk",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"content": " forever.\n\n"
+							},
+							"logprobs": null,
+							"finish_reason": null,
+							"token_ids": null
+						}
+					],
+					"usage": {
+						"prompt_tokens": 0,
+						"completion_tokens": 2,
+						"total_tokens": 2,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 0.2181818187236786
+					}
+				},
+				{
+					"p": "e3ee6aa2a8e35a",
+					"id": "id-1794877174011",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"object": "chat.completion.chunk",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"content": "A common analogy"
+							},
+							"logprobs": null,
+							"finish_reason": null,
+							"token_ids": null
+						}
+					],
+					"usage": {
+						"prompt_tokens": 0,
+						"completion_tokens": 3,
+						"total_tokens": 3,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 0.3272727131843567
+					}
+				},
+				{
+					"p": "e46f78345829e3f",
+					"id": "id-1794877174011",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"object": "chat.completion.chunk",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"content": " is Russian"
+							},
+							"logprobs": null,
+							"finish_reason": null,
+							"token_ids": null
+						}
+					],
+					"usage": {
+						"prompt_tokens": 0,
+						"completion_tokens": 2,
+						"total_tokens": 2,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 0.2181818187236786
+					}
+				},
+				{
+					"p": "e0d55a07ad91783",
+					"id": "id-1794877174011",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"object": "chat.completion.chunk",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"content": " nesting"
+							},
+							"logprobs": null,
+							"finish_reason": null,
+							"token_ids": null
+						}
+					],
+					"usage": {
+						"prompt_tokens": 0,
+						"completion_tokens": 1,
+						"total_tokens": 1,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 0.1090909093618393
+					}
+				},
+				{
+					"p": "0b913e7ddeaa11f",
+					"id": "id-1794877174011",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"object": "chat.completion.chunk",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"content": " dolls: to"
+							},
+							"logprobs": null,
+							"finish_reason": null,
+							"token_ids": null
+						}
+					],
+					"usage": {
+						"prompt_tokens": 0,
+						"completion_tokens": 3,
+						"total_tokens": 3,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 0.3272727131843567
+					}
+				},
+				{
+					"p": "0e",
+					"id": "id-1794877174011",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"object": "chat.completion.chunk",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"content": " open"
+							},
+							"logprobs": null,
+							"finish_reason": null,
+							"token_ids": null
+						}
+					],
+					"usage": {
+						"prompt_tokens": 0,
+						"completion_tokens": 1,
+						"total_tokens": 1,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 0.1090909093618393
+					}
+				},
+				{
+					"p": "d8b5",
+					"id": "id-1794877174011",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"object": "chat.completion.chunk",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"content": " all"
+							},
+							"logprobs": null,
+							"finish_reason": null,
+							"token_ids": null
+						}
+					],
+					"usage": {
+						"prompt_tokens": 0,
+						"completion_tokens": 1,
+						"total_tokens": 1,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 0.1090909093618393
+					}
+				},
+				{
+					"p": "7dcc25",
+					"id": "id-1794877174011",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"object": "chat.completion.chunk",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"content": " dolls, you open one"
+							},
+							"logprobs": null,
+							"finish_reason": null,
+							"token_ids": null
+						}
+					],
+					"usage": {
+						"prompt_tokens": 0,
+						"completion_tokens": 5,
+						"total_tokens": 5,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 0.5454545617103577
+					}
+				},
+				{
+					"p": "865262c9",
+					"id": "id-1794877174011",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"object": "chat.completion.chunk",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"content": ", then do"
+							},
+							"logprobs": null,
+							"finish_reason": null,
+							"token_ids": null
+						}
+					],
+					"usage": {
+						"prompt_tokens": 0,
+						"completion_tokens": 3,
+						"total_tokens": 3,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 0.3272727131843567
+					}
+				},
+				{
+					"p": "32",
+					"id": "id-1794877174011",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"object": "chat.completion.chunk",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"content": " the same thing"
+							},
+							"logprobs": null,
+							"finish_reason": null,
+							"token_ids": null
+						}
+					],
+					"usage": {
+						"prompt_tokens": 0,
+						"completion_tokens": 3,
+						"total_tokens": 3,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 0.3272727131843567
+					}
+				},
+				{
+					"p": "768821151c62",
+					"id": "id-1794877174011",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"object": "chat.completion.chunk",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"content": " with"
+							},
+							"logprobs": null,
+							"finish_reason": null,
+							"token_ids": null
+						}
+					],
+					"usage": {
+						"prompt_tokens": 0,
+						"completion_tokens": 1,
+						"total_tokens": 1,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 0.1090909093618393
+					}
+				},
+				{
+					"p": "5c774caa948",
+					"id": "id-1794877174011",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"object": "chat.completion.chunk",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"content": " the smaller doll inside"
+							},
+							"logprobs": null,
+							"finish_reason": null,
+							"token_ids": null
+						}
+					],
+					"usage": {
+						"prompt_tokens": 0,
+						"completion_tokens": 4,
+						"total_tokens": 4,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 0.4363636374473572
+					}
+				},
+				{
+					"p": "1747e79c1e",
+					"id": "id-1794877174011",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"object": "chat.completion.chunk",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"content": ", until there"
+							},
+							"logprobs": null,
+							"finish_reason": null,
+							"token_ids": null
+						}
+					],
+					"usage": {
+						"prompt_tokens": 0,
+						"completion_tokens": 3,
+						"total_tokens": 3,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 0.3272727131843567
+					}
+				},
+				{
+					"p": "338",
+					"id": "id-1794877174011",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"object": "chat.completion.chunk",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"content": " are"
+							},
+							"logprobs": null,
+							"finish_reason": null,
+							"token_ids": null
+						}
+					],
+					"usage": {
+						"prompt_tokens": 0,
+						"completion_tokens": 1,
+						"total_tokens": 1,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 0.1090909093618393
+					}
+				},
+				{
+					"p": "881",
+					"id": "id-1794877174011",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"object": "chat.completion.chunk",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"content": " no more dolls"
+							},
+							"logprobs": null,
+							"finish_reason": null,
+							"token_ids": null
+						}
+					],
+					"usage": {
+						"prompt_tokens": 0,
+						"completion_tokens": 3,
+						"total_tokens": 3,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 0.3272727131843567
+					}
+				},
+				{
+					"p": "a21fd685c3bfb5",
+					"id": "id-1794877174011",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"object": "chat.completion.chunk",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {
+								"content": "."
+							},
+							"logprobs": null,
+							"finish_reason": null,
+							"stop_reason": null,
+							"token_ids": null
+						}
+					],
+					"usage": {
+						"prompt_tokens": 0,
+						"completion_tokens": 2,
+						"total_tokens": 2,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 0.2181818187236786
+					}
+				},
+				{
+					"p": "ab1477a39e",
+					"id": "id-1794877174011",
+					"object": "chat.completion.chunk",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {},
+							"finish_reason": "stop"
+						}
+					],
+					"usage": {
+						"prompt_tokens": 0,
+						"completion_tokens": 0,
+						"total_tokens": 0,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 0
+					}
+				},
+				{
+					"p": "0c8c",
+					"id": "id-1794877174011",
+					"object": "chat.completion.chunk",
+					"created": 1794877174,
+					"model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+					"choices": [
+						{
+							"index": 0,
+							"delta": {},
+							"finish_reason": "stop"
+						}
+					],
+					"usage": {
+						"prompt_tokens": 40,
+						"completion_tokens": 365,
+						"total_tokens": 405,
+						"prompt_tokens_details": {
+							"cached_tokens": 0
+						},
+						"neurons": 40.909090265631676
+					}
+				}
+			],
+			"code_snippets": [
+				{
+					"label": "typescript",
+					"language": "typescript",
+					"code": "const response = await env.AI.run(\n  'deepseek-ai/deepseek-v4.1-flash-1017',\n  {\n    messages: [{ content: 'Explain the concept of recursion with a simple example.', role: 'user' }],\n    model: 'deepseek-ai/deepseek-v4.1-flash-1017',\n    stream: true,\n  },\n)\nconsole.log(response)"
+				},
+				{
+					"label": "curl",
+					"language": "bash",
+					"code": "curl https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/ai/v1/chat/completions \\\n  --header \"Authorization: Bearer $CLOUDFLARE_API_TOKEN\" \\\n  --header \"Content-Type: application/json\" \\\n  --data '{\n  \"model\": \"deepseek-ai/deepseek-v4.1-flash-1017\",\n  \"messages\": [\n    {\n      \"content\": \"Explain the concept of recursion with a simple example.\",\n      \"role\": \"user\"\n    }\n  ],\n  \"stream\": true\n}'"
+				}
+			]
+		}
+	],
+	"default_example": null,
+	"code_snippets": [],
+	"supports_async": false,
+	"zdr": true,
+	"zdr_comment": null,
+	"external_info": "https://api-docs.deepseek.com/",
+	"terms": null,
+	"cover_image_url": null,
+	"metadata": {},
+	"request_formats": [
+		"chat-completions",
+		"responses"
+	],
+	"provider_id": "deepseek",
+	"providers": null,
+	"provider_details": [
+		{
+			"id": "subconscious",
+			"pricing": {
+				"input_tokens": 0.3,
+				"input_cached_tokens": 0.007,
+				"output_tokens": 1.2
+			}
+		},
+		{
+			"id": "primalabs",
+			"pricing": {
+				"input_tokens": 0.24,
+				"output_tokens": 0.96,
+				"input_cached_tokens": 0.0048
+			}
+		},
+		{
+			"id": "fireworks",
+			"pricing": {
+				"input_tokens": 0.3,
+				"output_tokens": 1.2,
+				"input_cached_tokens": 0.006
+			}
+		}
+	],
+	"model_providers": [
+		{
+			"provider": "workers-ai",
+			"pricing": null,
+			"rates": null,
+			"byok_only": false
+		},
+		{
+			"provider": "subconscious",
+			"pricing": {
+				"input_tokens": 0.3,
+				"input_cached_tokens": 0.007,
+				"output_tokens": 1.2
+			},
+			"rates": [
+				{
+					"key": null,
+					"label": null,
+					"description": null,
+					"rates": [
+						{
+							"key": "input_tokens",
+							"label": "Input",
+							"unit": "per_1m_tokens",
+							"value": 0.3
+						},
+						{
+							"key": "input_cached_tokens",
+							"label": "Cached input",
+							"unit": "per_1m_tokens",
+							"value": 0.007
+						},
+						{
+							"key": "output_tokens",
+							"label": "Output",
+							"unit": "per_1m_tokens",
+							"value": 1.2
+						}
+					]
+				}
+			],
+			"byok_only": false
+		},
+		{
+			"provider": "primalabs",
+			"pricing": {
+				"input_tokens": 0.24,
+				"output_tokens": 0.96,
+				"input_cached_tokens": 0.0048
+			},
+			"rates": [
+				{
+					"key": null,
+					"label": null,
+					"description": null,
+					"rates": [
+						{
+							"key": "input_tokens",
+							"label": "Input",
+							"unit": "per_1m_tokens",
+							"value": 0.24
+						},
+						{
+							"key": "input_cached_tokens",
+							"label": "Cached input",
+							"unit": "per_1m_tokens",
+							"value": 0.0048
+						},
+						{
+							"key": "output_tokens",
+							"label": "Output",
+							"unit": "per_1m_tokens",
+							"value": 0.96
+						}
+					]
+				}
+			],
+			"byok_only": false
+		},
+		{
+			"provider": "fireworks",
+			"pricing": {
+				"input_tokens": 0.3,
+				"output_tokens": 1.2,
+				"input_cached_tokens": 0.006
+			},
+			"rates": [
+				{
+					"key": null,
+					"label": null,
+					"description": null,
+					"rates": [
+						{
+							"key": "input_tokens",
+							"label": "Input",
+							"unit": "per_1m_tokens",
+							"value": 0.3
+						},
+						{
+							"key": "input_cached_tokens",
+							"label": "Cached input",
+							"unit": "per_1m_tokens",
+							"value": 0.006
+						},
+						{
+							"key": "output_tokens",
+							"label": "Output",
+							"unit": "per_1m_tokens",
+							"value": 1.2
+						}
+					]
+				}
+			],
+			"byok_only": false
+		}
+	],
+	"banner": null,
+	"pinned": false,
+	"created_at": "2026-11-10 19:22:24",
+	"schema": {
+		"input": {
+			"$schema": "https://json-schema.org/draft/2020-12/schema",
+			"oneOf": [
+				{
+					"type": "object",
+					"properties": {
+						"messages": {
+							"type": "array",
+							"items": {
+								"type": "object",
+								"properties": {
+									"role": {
+										"type": "string",
+										"enum": [
+											"system",
+											"developer",
+											"user",
+											"assistant",
+											"tool"
+										]
+									},
+									"content": {
+										"anyOf": [
+											{
+												"type": "string"
+											},
+											{
+												"type": "null"
+											},
+											{
+												"type": "array",
+												"items": {}
+											}
+										]
+									}
+								},
+								"required": [
+									"role"
+								],
+								"additionalProperties": {}
+							}
+						},
+						"temperature": {
+							"type": "number",
+							"minimum": 0,
+							"maximum": 2
+						},
+						"max_tokens": {
+							"type": "number",
+							"exclusiveMinimum": 0
+						},
+						"max_completion_tokens": {
+							"type": "number",
+							"exclusiveMinimum": 0
+						},
+						"top_p": {
+							"type": "number",
+							"minimum": 0,
+							"maximum": 1
+						},
+						"frequency_penalty": {
+							"type": "number",
+							"minimum": -2,
+							"maximum": 2
+						},
+						"presence_penalty": {
+							"type": "number",
+							"minimum": -2,
+							"maximum": 2
+						},
+						"stream": {
+							"type": "boolean"
+						},
+						"stream_options": {
+							"type": "object",
+							"properties": {
+								"include_usage": {
+									"type": "boolean"
+								}
+							},
+							"additionalProperties": false
+						},
+						"tools": {
+							"type": "array",
+							"items": {}
+						},
+						"tool_choice": {},
+						"response_format": {},
+						"modalities": {
+							"type": "array",
+							"items": {
+								"type": "string",
+								"enum": [
+									"text",
+									"audio"
+								]
+							}
+						},
+						"audio": {
+							"type": "object",
+							"properties": {
+								"voice": {
+									"type": "string",
+									"enum": [
+										"alloy",
+										"ash",
+										"ballad",
+										"coral",
+										"echo",
+										"sage",
+										"shimmer",
+										"verse"
+									]
+								},
+								"format": {
+									"type": "string",
+									"enum": [
+										"wav",
+										"mp3",
+										"flac",
+										"opus",
+										"pcm16"
+									]
+								}
+							},
+							"additionalProperties": false
+						},
+						"reasoning_effort": {
+							"description": "Optional reasoning control; availability and accepted values are model-dependent.",
+							"type": [
+								"string",
+								"null"
+							]
+						}
+					},
+					"required": [
+						"messages"
+					],
+					"additionalProperties": {},
+					"title": "Chat Completions"
+				},
+				{
+					"type": "object",
+					"properties": {
+						"input": {
+							"anyOf": [
+								{
+									"type": "string"
+								},
+								{
+									"type": "array",
+									"items": {}
+								}
+							]
+						},
+						"instructions": {
+							"type": "string"
+						},
+						"temperature": {
+							"type": "number",
+							"minimum": 0,
+							"maximum": 2
+						},
+						"max_output_tokens": {
+							"type": "number",
+							"exclusiveMinimum": 0
+						},
+						"top_p": {
+							"type": "number",
+							"minimum": 0,
+							"maximum": 1
+						},
+						"stream": {
+							"type": "boolean"
+						},
+						"tools": {
+							"type": "array",
+							"items": {}
+						},
+						"tool_choice": {},
+						"text": {
+							"type": "object",
+							"properties": {
+								"format": {}
+							},
+							"additionalProperties": {}
+						},
+						"reasoning": {
+							"type": "object",
+							"properties": {
+								"effort": {
+									"description": "Reasoning effort; availability and accepted values are model-dependent.",
+									"type": "string",
+									"enum": [
+										"none",
+										"low",
+										"medium",
+										"high",
+										"xhigh",
+										"max"
+									]
+								}
+							},
+							"additionalProperties": {}
+						}
+					},
+					"required": [
+						"input"
+					],
+					"additionalProperties": {},
+					"title": "Responses"
+				}
+			]
+		},
+		"output": {
+			"$schema": "https://json-schema.org/draft/2020-12/schema",
+			"oneOf": [
+				{
+					"type": "object",
+					"properties": {
+						"id": {
+							"type": "string"
+						},
+						"object": {
+							"type": "string"
+						},
+						"created": {
+							"type": "number"
+						},
+						"model": {
+							"type": "string"
+						},
+						"choices": {
+							"type": "array",
+							"items": {
+								"type": "object",
+								"properties": {
+									"index": {
+										"type": "number"
+									},
+									"message": {
+										"type": "object",
+										"properties": {
+											"role": {
+												"type": "string"
+											},
+											"content": {
+												"type": [
+													"string",
+													"null"
+												]
+											},
+											"tool_calls": {
+												"anyOf": [
+													{
+														"type": "array",
+														"items": {}
+													},
+													{
+														"type": "null"
+													}
+												]
+											},
+											"audio": {
+												"anyOf": [
+													{
+														"type": "object",
+														"properties": {
+															"id": {
+																"type": "string"
+															},
+															"data": {
+																"type": "string"
+															},
+															"expires_at": {
+																"type": "number"
+															},
+															"transcript": {
+																"type": "string"
+															}
+														},
+														"additionalProperties": {}
+													},
+													{
+														"type": "null"
+													}
+												]
+											}
+										},
+										"required": [
+											"role"
+										],
+										"additionalProperties": {}
+									},
+									"finish_reason": {
+										"type": [
+											"string",
+											"null"
+										]
+									}
+								},
+								"required": [
+									"index",
+									"message",
+									"finish_reason"
+								],
+								"additionalProperties": {}
+							}
+						},
+						"usage": {
+							"type": "object",
+							"properties": {
+								"prompt_tokens": {
+									"type": "number"
+								},
+								"completion_tokens": {
+									"type": "number"
+								},
+								"total_tokens": {
+									"type": "number"
+								}
+							},
+							"required": [
+								"prompt_tokens",
+								"completion_tokens",
+								"total_tokens"
+							],
+							"additionalProperties": {}
+						}
+					},
+					"required": [
+						"id",
+						"object",
+						"created",
+						"model",
+						"choices"
+					],
+					"additionalProperties": {},
+					"title": "Chat Completions"
+				},
+				{
+					"type": "object",
+					"properties": {
+						"id": {
+							"type": "string"
+						},
+						"object": {
+							"type": "string",
+							"const": "response"
+						},
+						"created_at": {
+							"type": "number"
+						},
+						"model": {
+							"type": "string"
+						},
+						"output": {
+							"type": "array",
+							"items": {}
+						},
+						"output_text": {
+							"type": "string"
+						},
+						"status": {
+							"type": "string",
+							"enum": [
+								"in_progress",
+								"completed",
+								"failed",
+								"incomplete"
+							]
+						},
+						"usage": {
+							"type": "object",
+							"properties": {
+								"input_tokens": {
+									"type": "number"
+								},
+								"output_tokens": {
+									"type": "number"
+								},
+								"total_tokens": {
+									"type": "number"
+								}
+							},
+							"required": [
+								"input_tokens",
+								"output_tokens",
+								"total_tokens"
+							],
+							"additionalProperties": {}
+						}
+					},
+					"required": [
+						"id",
+						"object",
+						"created_at",
+						"model",
+						"output"
+					],
+					"additionalProperties": {},
+					"title": "Responses"
+				}
+			]
+		}
+	}
+}

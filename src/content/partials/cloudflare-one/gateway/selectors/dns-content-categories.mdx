@@ -6,4 +6,4 @@ Use this selector to filter domains belonging to specific [content categories](/
 
 | UI name            | API example                           | Evaluation phase      |
 | ------------------ | ------------------------------------- | --------------------- |
-| Content Categories | `any(dns.content_category[*] in {1})` | Before DNS resolution |
+| Content Categories | `any(content_categories[*] in {1})` | Before DNS resolution |

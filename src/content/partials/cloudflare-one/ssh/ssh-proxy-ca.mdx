@@ -2,11 +2,12 @@
 {}
 ---
 
-import { Render, Details, APIRequest, Tabs, TabItem } from "~/components";
+import { APIRequest, Details, Render, Steps, TabItem, Tabs } from "~/components";
 
-<Tabs>
+<Tabs syncKey="dashPlusAPI">
 <TabItem label="Dashboard">
 
+<Steps>
 1. In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Zero Trust** > **Access controls** > **Service credentials** > **SSH**.
 
 2. Select **Add a certificate**.
@@ -16,6 +17,28 @@ import { Render, Details, APIRequest, Tabs, TabItem } from "~/components";
 4. Select the **SSH with Access for Infrastructure** certificate.
 
 5. Copy its **CA public key**. You can return to copy this public key at any time.
+</Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Access: SSH Auditing Edit** permission.
+
+<Steps>
+1. Check whether your account already has a Cloudflare SSH CA:
+
+   ```sh
+   cf zero-trust access infrastructure ssh-ca list
+   ```
+
+2. If the output is empty, generate the SSH CA with [`cf zero-trust access infrastructure ssh-ca create`](/cloudflare-one/access-controls/cli-commands/#cf-zero-trust-access-infrastructure-ssh-ca-create):
+
+   ```sh
+   cf zero-trust access infrastructure ssh-ca create
+   ```
+
+3. Copy the `public_key` value in the output.
+</Steps>
 
 </TabItem>
 <TabItem label="API">

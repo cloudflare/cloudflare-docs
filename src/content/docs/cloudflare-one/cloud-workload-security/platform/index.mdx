@@ -1,6 +1,6 @@
 ---
 title: Platform
-description: Review Cloud Workload Security Beta availability, resource limits, proxy deployment options, and traffic and certificate requirements.
+description: Review Cloud Workload Security Beta availability, supported cloud providers, resource limits, proxy deployment options, and traffic and certificate requirements.
 pcx_content_type: reference
 products:
   - cloud-workload-security
@@ -15,6 +15,53 @@ Cloud Workload Security (CWS) is available in Beta. Manage CWS resources in the 
 Your account must have a Zero Trust subscription. The Zero Trust Free plan is sufficient.
 
 You need permission to manage the resources you change. The proxy also needs a Cloudflare API credential for the same account. Refer to [API connection and authentication](/cloudflare-one/cloud-workload-security/configuration/#api-connection-and-authentication) for API token and Global API Key setup.
+
+## Supported cloud providers
+
+CWS classifies and evaluates API requests to these cloud providers. Use the application name in workload and policy filters:
+
+| Cloud provider | `application.name` value |
+|---|---|
+| Cloudflare | `Cloudflare` |
+| Amazon Web Services (AWS) | `AWS` |
+| Google Cloud | `GCP` |
+
+Use **Visual Builder** to select available services and operations for each application. For filter examples, refer to [Configure policies](/cloudflare-one/cloud-workload-security/guides/configure-policies/).
+
+### Amazon Web Services
+
+Starting in `cws-proxy` 0.3.0, the proxy can populate AWS policy input from credentials in requests signed with AWS Signature Version 4A (SigV4A).
+
+Before upgrading to 0.3.0, replace `input.application.aws.service` with `input.application.service` in your Rego policies.
+
+### Google Cloud
+
+Google Cloud support requires `cws-proxy` 0.2.0 or later. To check the installed version, run `cws-proxy --version`. To upgrade, update the `cws-proxy` package with APT or DNF.
+
+Workload filters, policy filters, and Rego policies can use these fields for Google Cloud requests. In Rego, prefix each field with `input.`:
+
+| Field | Description |
+|---|---|
+| `application.gcp.project_id` | Project ID that the request names, such as `my-project`. |
+| `application.gcp.project_number` | Project number, such as `415104041262`, when the request names its project by number. A request sets either the project ID or the project number, not both. |
+| `application.gcp.location` | Zone, region, multi-region, or `global` scope that the request names, exactly as written. For example, `us-central1-a`, `us-central1`, or `global`. A zone is not converted to its region. |
+
+For example, this workload filter selects Google Cloud requests for one project:
+
+```txt
+application.name == "GCP" and application.gcp.project_id == "my-project"
+```
+
+These fields describe the resource that a request targets. They do not identify the caller. A field is absent when the request does not name that value or does not match a known operation.
+
+The proxy also applies these rules to Google Cloud requests:
+
+- **Batch requests**: The proxy evaluates each part of a `multipart/mixed` batch request as its own request, with its own project and location. If one part is blocked, the proxy blocks the whole batch. The proxy also blocks a batch that is malformed or larger than 10 MiB, regardless of the deployment's **Default mode**.
+- **Method override**: Google Cloud runs a `POST` request that carries the `X-HTTP-Method-Override` header as the method the header names. The proxy evaluates the request as that method, which `http.request.method` reports. The proxy blocks an override that it cannot interpret reliably, regardless of the deployment's **Default mode**.
+
+:::caution[Upgrade proxies first]
+Upgrade every proxy that uses a deployment to 0.2.0 or later before you use `application.gcp` fields in that deployment's workload or policy filters. Earlier versions cannot load a deployment configuration whose filters use these fields.
+:::
 
 ## Limits
 
@@ -68,7 +115,7 @@ Run the proxy alongside jobs in a continuous integration and continuous delivery
 
 For this pattern, the runner needs:
 
-- A proxy process that is ready before jobs make cloud API requests. After starting the proxy, check the proxy logs for `remote_config_loaded` and `action_mapper_loaded` to confirm startup.
+- A proxy process that is ready before jobs make cloud API requests. Starting in `cws-proxy` 0.3.0, check the proxy logs for `proxy_ready`. On earlier versions, check for `remote_config_loaded` and `action_mapper_loaded`.
 - The API credential supplied through the CI secret store, and a certificate authority (CA) certificate and private key available to the proxy process.
 - Client tools configured to use the proxy endpoint and trust its CA certificate. Apply client proxy settings to the cloud-request steps, separately from the proxy process.
 
@@ -97,6 +144,19 @@ Clients must use the proxy and trust its CA certificate. Keep the matching priva
 Clients on other hosts or in separate containers need a reachable proxy address. A loopback address such as `127.0.0.1` only reaches processes in the same network namespace.
 
 Domain ACLs control destination access separately from request policies. An allowed destination does not bypass policy checks.
+
+### Forwarded request headers
+
+Starting in `cws-proxy` 0.3.0, the proxy sets these headers when it forwards an inspected HTTP request:
+
+| Header | Value |
+| --- | --- |
+| `Forwarded` | The client address observed by the proxy, in standard `for=` syntax. |
+| `X-Forwarded-For` | The client address observed by the proxy. |
+| `X-CWS-Source` | `CWS-Proxy`. |
+| `X-CWS-Proxy-Version` | The running proxy version. |
+
+The proxy replaces any client-supplied values for these headers. If a load balancer or network address translation (NAT) changes the source address, the proxy reports the address it observes. To match on that address, use `http.request.remote_addr` in filters or `input.http.request.remote_addr` in Rego. Raw CONNECT tunnels pass traffic through without rewriting these headers.
 
 ## Configuration refresh
 

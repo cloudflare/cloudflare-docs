@@ -18,7 +18,7 @@ With Cloudflare One, you can create Secure Web Gateway policies that filter outb
 
 For example, you can create different security rules for different teams — block social media for contractors but allow it for marketing.
 
-You may also filter outbound traffic based on additional signals from [device posture checks](/cloudflare-one/reusable-components/posture-checks/).
+To target devices by OS, hostname, serial number, physical-device ID, hardware, or client version, use [device attribute selectors](/cloudflare-one/traffic-controls/device-attributes/) directly. You can combine these with [device posture checks](/cloudflare-one/reusable-components/posture-checks/) for health requirements such as disk encryption or running processes.
 
 ## Gateway identity checks
 
@@ -44,6 +44,8 @@ Gateway will automatically detect changes in user name, title, and group members
 ### Extended email addresses
 
 <Render file="gateway/extended-email" product="cloudflare-one" />
+
+Use an Identity-section [traffic profile](/cloudflare-one/traffic-controls/traffic-profiles/) to reuse identity conditions across policies. Store device posture conditions in a separate Device posture profile.
 
 ## Identity-based selectors
 

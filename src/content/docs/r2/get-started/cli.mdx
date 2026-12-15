@@ -3,7 +3,7 @@ title: CLI
 pcx_content_type: get-started
 sidebar:
   order: 3
-description: Use R2 from the command line with Wrangler, rclone, or AWS CLI.
+description: Use R2 from the command line with the Cloudflare CLI (cf), Wrangler, rclone, or AWS CLI.
 products:
   - r2
 ---
@@ -14,7 +14,8 @@ Manage R2 buckets and objects directly from your terminal. Use CLI tools to auto
 
 | Tool                                 | Best for                                                                 |
 | ------------------------------------ | ------------------------------------------------------------------------ |
-| [Wrangler](/workers/wrangler/)       | Single object operations and managing bucket settings with minimal setup |
+| [Cloudflare CLI (`cf`)](/cf/)        | Single object operations, bucket management, and R2 automation with minimal setup |
+| [Wrangler](/workers/wrangler/)       | Single object operations and managing bucket settings in existing Wrangler projects |
 | [rclone](/r2/examples/rclone/)       | Bulk object operations, migrations, and syncing directories              |
 | [AWS CLI](/r2/examples/aws/aws-cli/) | Existing AWS workflows or familiarity with AWS CLI                       |
 
@@ -24,7 +25,7 @@ Manage R2 buckets and objects directly from your terminal. Use CLI tools to auto
 
 ## 2. Generate API credentials
 
-CLI tools that use the S3 API ([AWS CLI](/r2/examples/aws/aws-cli/), [rclone](/r2/examples/rclone/)) require an Access Key ID and Secret Access Key. If you are using [Wrangler](/workers/wrangler/), you can skip this step.
+CLI tools that use the S3 API ([AWS CLI](/r2/examples/aws/aws-cli/), [rclone](/r2/examples/rclone/)) require an Access Key ID and Secret Access Key. If you are using the [Cloudflare CLI (`cf`)](/cf/) or [Wrangler](/workers/wrangler/), you can skip this step.
 
 <Steps>
 1. In the Cloudflare dashboard, go to **R2**.
@@ -38,9 +39,23 @@ CLI tools that use the S3 API ([AWS CLI](/r2/examples/aws/aws-cli/), [rclone](/r
 ## 3. Set up a CLI tool
 
 <Tabs>
+<TabItem label="Cloudflare CLI (cf)">
+
+The [Cloudflare CLI (`cf`)](/r2/reference/cli-commands/) authenticates with your Cloudflare account directly, so no S3 API credentials are needed.
+
+<Steps>
+1. [Install the Cloudflare CLI (`cf`)](/cf/get-started/).
+2. Log in to your Cloudflare account:
+
+   ```sh
+   cf auth login
+   ```
+
+</Steps>
+</TabItem>
 <TabItem label="Wrangler">
 
-[Wrangler](/r2/reference/wrangler-commands/) is the Cloudflare Workers CLI. It authenticates with your Cloudflare account directly, so no API credentials needed.
+[Wrangler](/r2/reference/cli-commands/) is the Cloudflare Workers CLI. It authenticates with your Cloudflare account directly, so no API credentials are needed.
 
 <Steps>
 1. Install Wrangler:
@@ -111,6 +126,22 @@ echo 'Hello, R2!' > myfile.txt
 ```
 
 <Tabs>
+<TabItem label="Cloudflare CLI (cf)">
+
+```sh
+# Upload myfile.txt to my-bucket
+cf r2 objects put myfile.txt --bucket-name my-bucket --file ./myfile.txt
+
+# Download myfile.txt and save it as downloaded.txt
+cf r2 objects get myfile.txt --bucket-name my-bucket > downloaded.txt
+
+# List all objects in my-bucket
+cf r2 objects list --bucket-name my-bucket
+```
+
+Refer to the [R2 CLI commands](/r2/reference/cli-commands/) for all available operations.
+
+</TabItem>
 <TabItem label="Wrangler">
 
 ```sh
@@ -121,7 +152,7 @@ wrangler r2 object put my-bucket/myfile.txt --file ./myfile.txt
 wrangler r2 object get my-bucket/myfile.txt --file ./downloaded.txt
 ```
 
-Refer to the [Wrangler R2 commands](/r2/reference/wrangler-commands/) for all available operations.
+Refer to the [R2 CLI commands](/r2/reference/cli-commands/) for all available operations.
 
 </TabItem>
 <TabItem label="rclone">

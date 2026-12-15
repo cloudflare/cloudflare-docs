@@ -41,11 +41,15 @@ Read `choosing-components.md`. It starts with a reverse-lookup table (the data y
 
 Mandatory mappings (do not use bare fences for these):
 
-- Workers JS/TS → `TypeScriptExample`
-- Wrangler config → `WranglerConfig` (TOML or JSON input, `$today` for `compatibility_date`)
-- Package install/exec → `PackageManagers`
+- Workers JS/TS → `TypeScriptExample` (type-only snippets → plain `ts` fence)
+- Wrangler config → `WranglerConfig` (TOML or JSON input, `$today` for `compatibility_date`), with a `cfConfig` `cloudflare.config.ts` equivalent
+- Package install/exec → `PackageManagers` (add `cfCommand` for Wrangler exec commands; for `cf` installs, pass `managers={["npm", "yarn", "pnpm"]}` because `cf` does not support Bun)
 - Multi-step procedure → `Steps`
 - Dashboard navigation step → `DashButton`
+
+### Cover the Cloudflare CLI first
+
+Do not add Wrangler-only content. Any new or changed Wrangler command, configuration block, or workflow needs a verified Cloudflare CLI (`cf`) and `cloudflare.config.ts` equivalent in the same change, and `cf` is the most prominent path. Read `cli-coverage.md` for the rule, the components to use, how to verify `cf` commands, and the few cases that stay on Wrangler.
 
 Remember to add reusable components to the `~/components` barrel export (`src/components.ts`) and import them from `~/components`, after the frontmatter block. Page-specific wrapper components or one-off components may use deep paths instead of adding to the barrel. Remove unused imports.
 
@@ -53,6 +57,7 @@ Remember to add reusable components to the `~/components` barrel export (`src/co
 
 - **Images** go in `src/assets/images/{product}/`, never in `src/content/`. Use descriptive alt text. See the screenshots section of `.agents/references/style-guide.md`.
 - **Redirects** — if you renamed, moved, or deleted a page, add a redirect. See `information-architecture.md`.
+- **Navigation stubs** — if you added, renamed, moved, or deleted a page in a folder that another product mirrors with stubs, make the same change to the stubs. See the navigation stubs section of `information-architecture.md`.
 - **Changelog** — if the change documents a new feature, enhancement, or noteworthy product change, add a changelog entry per `changelog.md`.
 - **Glossary / new product metadata** — see `information-architecture.md`.
 

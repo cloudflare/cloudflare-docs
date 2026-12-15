@@ -1,0 +1,14 @@
+---
+title: Basin SQL JSON functions now support documents up to 16 MiB
+description: Basin SQL JSON functions now accept JSON documents up to 16 MiB (16,777,216 bytes), increased from the previous 2,000-byte limit.
+products:
+  - basin-sql
+  - basin
+date: 2026-12-03
+---
+
+[Basin SQL](/basin-sql/) JSON functions now accept JSON documents up to 16 MiB (16,777,216 bytes), increased from the previous 2,000-byte limit.
+
+The higher limit lets you query full application events, telemetry records, and logs stored as JSON strings in Apache Iceberg tables without preprocessing or splitting fields. It applies across JSON scalar functions, including `json_get`, `json_get_str`, `json_get_int`, `json_contains`, and `json_length`.
+
+For the full list of JSON functions and runtime constraints, refer to [JSON functions](/basin-sql/sql-reference/scalar-functions/#json-functions) and [Limitations and best practices](/basin-sql/reference/limitations-best-practices/).

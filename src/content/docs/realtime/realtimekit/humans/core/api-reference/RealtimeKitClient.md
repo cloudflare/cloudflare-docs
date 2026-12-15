@@ -140,5 +140,8 @@ actions on the meeting.
 | options | The options object. |
 | options.authToken | The authorization token received using the API. |
 | options.baseURI | The base URL of the API. |
-| options.defaults | The default audio and video settings. |
+| options.defaults | The default audio, video, and view mode settings. |
+| options.defaults.mediaProducerConfiguration | Optional codecs for camera, microphone, screen video, and screen audio. Defaults to VP8 video and OPUS audio. |
+| options.defaults.viewMode | The initial view mode of the meeting: ACTIVE_GRID (default), PAGINATED, or MANUAL. |
+| options.defaults.pip | Picture-in-Picture settings: autoInit, autoEnable, height, width and maxParticipantsOnGrid. With autoInit, Picture-in-Picture is initialised with these values while the meeting is initialised. With autoEnable, it is initialised and also opened. Without both, the values are not used. |
 

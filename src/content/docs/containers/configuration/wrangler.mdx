@@ -1,6 +1,6 @@
 ---
-title: Wrangler configuration
-description: Configure a Container, its Durable Object binding, and its class export in Wrangler.
+title: Configure Containers
+description: Configure a Container and its Durable Object class export in cloudflare.config.ts or Wrangler.
 pcx_content_type: configuration
 sidebar:
   order: 0
@@ -9,15 +9,50 @@ products:
   - durable-objects
 ---
 
-import { WranglerConfig } from "~/components";
+import { CliVariant, CliVariants, WranglerConfig } from "~/components";
 
-Define Containers in the Wrangler configuration file for your Worker. Each Container is associated with a Durable Object class, which provides access to the Container at runtime.
+Define Containers in `cloudflare.config.ts` or the Wrangler configuration file for your Worker. Each Container is associated with a Durable Object class, which provides access to the Container at runtime.
 
 ## Minimal configuration
 
+<CliVariants>
+<CliVariant cli="wrangler">
+
 A new Container application requires a Container definition, a Durable Object binding, and a Durable Object class export:
 
-<WranglerConfig>
+</CliVariant>
+<CliVariant cli="cf">
+
+A new Container application requires a Container definition via `defineContainer()`, a Durable Object class export referencing that Container, and the Container added to the top-level `containers` array:
+
+</CliVariant>
+</CliVariants>
+
+<WranglerConfig
+	cfConfig={`import { defineConfig, defineContainer, exports } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+const myContainer = defineContainer({
+	name: "my-container",
+	image: { dockerfile: "./Dockerfile" },
+	maxInstances: 10,
+});
+
+export default defineConfig({
+	worker: {
+		name: "my-container-worker",
+		entrypoint,
+		compatibilityDate: "$today",
+		exports: {
+			MyContainer: exports.durableObject({
+				storage: "sqlite",
+				container: myContainer,
+			}),
+		},
+	},
+	containers: [myContainer],
+});`}
+>
 
 ```jsonc
 {
@@ -52,6 +87,9 @@ A new Container application requires a Container definition, a Durable Object bi
 
 </WranglerConfig>
 
+<CliVariants>
+<CliVariant cli="wrangler">
+
 The configuration uses three sections:
 
 1. **`containers`** defines the container image and associates it with a Durable Object class through `class_name`.
@@ -66,11 +104,38 @@ Existing applications that use the legacy `migrations` array can continue to use
 
 :::
 
+</CliVariant>
+<CliVariant cli="cf">
+
+The configuration connects three pieces:
+
+1. **`defineContainer()`** defines the Container application, including its unique `name` and image configuration.
+2. **`worker.exports`** declares the Durable Object class with SQLite storage and attaches the Container via `container: myContainer`. Access the Durable Object namespace from your Worker handlers through `ctx.exports.MyContainer` without adding a separate `worker.env` binding.
+3. **`containers`** includes the Container definition in the top-level `defineConfig()` export so `cf deploy` manages it.
+
+The key under `worker.exports` must match the exported Durable Object class in your Worker.
+
+</CliVariant>
+</CliVariants>
+
 ## Container settings
+
+<CliVariants>
+<CliVariant cli="wrangler">
 
 The `containers` entry can also configure the instance type, maximum number of running instances, image build, placement constraints, rollouts, and SSH access.
 
 For all available fields and values, refer to the [Containers Wrangler configuration reference](/workers/wrangler/configuration/#containers).
+
+</CliVariant>
+<CliVariant cli="cf">
+
+`defineContainer()` can also configure the scheduling policy (`"durable-object"`, `"default"`, or `"regional"`), named `images`, `instanceType`, `maxInstances`, `constraints`, `rollout`, `observability`, `ssh`, and `authorizedKeys`.
+
+For more information, refer to [Attach a Container](/cf/projects/cloudflare-config/#attach-a-container) and the [configuration explorer](/cf/projects/config-explorer/).
+
+</CliVariant>
+</CliVariants>
 
 ## Next steps
 

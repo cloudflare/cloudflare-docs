@@ -1,9 +1,10 @@
 {
 	"model_id": "recraft/recraftv4-1-flash",
-	"provider_id": "recraft",
 	"name": "Recraft V4.1 Flash",
 	"description": "Recraft V4.1 Flash is Recraft's fastest and lowest-cost image model, generating a 1K raster image in about 1.3 seconds with quality close to Recraft V4.1. Built for high-volume generation and rapid iteration, with strong results for photography, portraits, atmospheric scenes, mixed media, and logo concepts. It outputs raster images only and does not support styles.",
 	"task": "Text-to-Image",
+	"author": "recraft",
+	"modality": "text-to-image",
 	"tags": [
 		"Image Generation",
 		"Fast"
@@ -200,6 +201,7 @@
 		"Styles": "Not supported"
 	},
 	"request_formats": null,
+	"provider_id": "recraft",
 	"providers": null,
 	"provider_details": [
 		{
@@ -209,7 +211,32 @@
 			}
 		}
 	],
+	"model_providers": [
+		{
+			"provider": "recraft",
+			"pricing": {
+				"output_image_count": 0.007
+			},
+			"rates": [
+				{
+					"key": null,
+					"label": null,
+					"description": null,
+					"rates": [
+						{
+							"key": "output_image_count",
+							"label": "Per image",
+							"unit": null,
+							"value": 0.007
+						}
+					]
+				}
+			],
+			"byok_only": false
+		}
+	],
 	"banner": null,
+	"pinned": false,
 	"created_at": "2026-10-14 17:59:10",
 	"schema": {
 		"input": {

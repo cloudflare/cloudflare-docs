@@ -300,7 +300,7 @@ import {
 	useRealtimeKitClient,
 } from "@cloudflare/realtimekit-react";
 import {
-	RtkUIProvider,
+	RtkUiProvider,
 	defaultLanguage,
 	useLanguage,
 } from "@cloudflare/realtimekit-react-ui";
@@ -325,9 +325,9 @@ function App() {
 
 	return (
 		<RealtimeKitProvider value={meeting}>
-			<RtkUIProvider meeting={meeting} t={myLanguagePack}>
+			<RtkUiProvider meeting={meeting} t={myLanguagePack}>
 				{/* Your custom UI components */}
-			</RtkUIProvider>
+			</RtkUiProvider>
 		</RealtimeKitProvider>
 	);
 }

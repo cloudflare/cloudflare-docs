@@ -16,6 +16,7 @@ import {
 	Render,
 	WranglerConfig,
 	DashButton,
+	TypeScriptExample,
 } from "~/components";
 
 Workers Logs lets you automatically collect, store, filter, and analyze logging data emitted from Cloudflare Workers. Data is written to your Cloudflare Account, and you can query it in the dashboard for each of your Workers. All newly created Workers will come with the observability setting enabled by default.
@@ -88,6 +89,71 @@ Access logs for your Worker from the Cloudflare dashboard:
 2. In **Overview**, select your **Worker**.
 3. Select **Observability**.
 
+To run structured queries, filters, and aggregations across stored logs, use the [Query Builder](/workers/observability/query-builder/).
+
+## Stream logs using `cf observability tail`
+
+After you configure `observability.enabled = true` and deploy your Worker, you can stream Workers Logs from your terminal using the [Cloudflare CLI (`cf`)](/cf/):
+
+```sh
+cf observability tail --worker <WORKER_NAME>
+```
+
+For filter examples and live tail limits, refer to [Real-time logs](/workers/observability/logs/real-time-logs/#view-logs-using-cf-observability-tail).
+
+To stream live logs without turning on Workers Logs, use [`wrangler tail`](/workers/observability/logs/real-time-logs/#view-logs-using-wrangler-tail) or the [dashboard live view](/workers/observability/logs/real-time-logs/#view-logs-from-the-dashboard).
+
+## Alert on application events
+
+Use [Workers Issues](/workers/observability/issues/) for failure notifications. Use [Monitors](/notifications/monitors/) for alerts based on custom log queries, such as budget warnings.
+
+### Notify on failures with Issues
+
+[Turn on Issues](/workers/observability/issues/#enable-issues) to detect and group production failures. Issues detects uncaught exceptions, failed invocations, HTTP `5xx` responses, and console logs at error level or containing an `Error` object or stack trace. To report a handled failure, pass the caught error to `console.error(error)` before returning a fallback response.
+
+Create an [Issues automation](/workers/observability/issues/automations/) to send matching issues to a webhook, chat service, or incident-management tool. Set an occurrence threshold of `1` to notify on the first occurrence. Use a recurrence trigger to notify when an issue returns after inactivity.
+
+Occurrence thresholds run once when crossed. They do not count matching logs within a rolling time window. A plain `console.warn()` message without an error object or stack trace does not meet the documented [Issues detection criteria](/workers/observability/issues/investigate/#detected-failures).
+
+### Alert on warning queries with Monitors
+
+Monitors evaluate a SQL API query on a schedule. They can notify you when matching log counts exceed a threshold within a time window.
+
+The required log dataset must be available to your account. Dataset and field access depend on your plan and permissions. Use [SQL API dataset discovery](/analytics/sql-api/datasets/#discover-datasets) to inspect the dataset, columns, and attributes. The SQL API documents `logs.workersLogs` as a [log dataset](/analytics/sql-api/datasets/#log-datasets).
+
+For example, log a structured event when an application budget is exhausted:
+
+<TypeScriptExample>
+
+```ts
+console.warn({
+	event: "budget_exhausted",
+	budget: "vector_search",
+	message: "Daily vector search budget exhausted",
+});
+```
+
+</TypeScriptExample>
+
+To notify on this event, create a [threshold monitor](/notifications/monitors/#create-a-monitor) with these settings:
+
+| Setting            | Example value                                                                        |
+| ------------------ | ------------------------------------------------------------------------------------ |
+| Dataset scope      | Your account                                                                         |
+| Dataset            | Workers Logs, if available                                                           |
+| Metric             | `COUNT`, returned as `value`                                                         |
+| Filters            | Your Worker, warning-level logs, and the structured `event` value `budget_exhausted` |
+| Evaluation window  | `15m`                                                                                |
+| Comparison         | Greater than `0`                                                                     |
+| Execution interval | A dataset-supported interval no longer than the evaluation window                    |
+| Destination        | Email, webhook, or PagerDuty, subject to destination availability                    |
+
+Use the column and attribute names discovered for your dataset when adding filters. Preview the query to verify that it matches your event before saving the monitor. For custom SQL requirements, refer to [Monitor query](/notifications/monitors/#custom-sql).
+
+Set the repeat notification interval to control reminders while the monitor remains active. A `24h` interval does not guarantee one notification per event kind per calendar day. For interval limits, refer to [Evaluation and notification frequency](/notifications/monitors/#evaluation-and-notification-frequency).
+
+Log-query alerts evaluate retained data. [Head-based sampling](#head-based-sampling) can omit individual warnings, so choose a sampling rate appropriate for the events you monitor.
+
 ## Best Practices
 
 ### Logging structured JSON objects
@@ -118,6 +184,7 @@ Invocation logs can be disabled in wrangler by adding the `invocation_logs = fal
 {
 	"observability": {
 		"logs": {
+			"enabled": true,
 			"invocation_logs": false
 		}
 	}
@@ -136,6 +203,54 @@ Invocation logs can be disabled in wrangler by adding the `invocation_logs = fal
 | [Tail](/workers/runtime-apis/handlers/tail/)             | tail                     |
 | [RPC](/workers/runtime-apis/rpc/)                        | \<RPC method\>           |
 | [WebSocket](/workers/examples/websockets/)               | \<WebSocket Event Type\> |
+
+#### Invocation log fields
+
+Fields under `$workers` describe the invocation. Fields under `$metadata` describe the log event. You can use these fields in the [Query Builder](/workers/observability/query-builder/).
+
+| Field                       | Type   | Description                                                                                                       |
+| --------------------------- | ------ | ----------------------------------------------------------------------------------------------------------------- |
+| `$workers.scriptName`       | string | Name of the Worker.                                                                                               |
+| `$workers.scriptVersion.id` | string | ID of the Worker version that handled the invocation, when available.                                             |
+| `$workers.eventType`        | string | Handler type, such as `fetch`, `scheduled`, `queue`, or `alarm`.                                                  |
+| `$workers.entrypoint`       | string | Name of the entrypoint that handled the invocation, when available.                                               |
+| `$workers.executionModel`   | string | `stateless` for a Worker, or `durableObject` for a Durable Object.                                                |
+| `$workers.outcome`          | string | Result of the invocation, such as `ok`, `exception`, `exceededCpu`, or `canceled`.                                |
+| `$workers.cpuTimeMs`        | number | CPU time the invocation used, in milliseconds.                                                                    |
+| `$workers.wallTimeMs`       | number | Elapsed time from the start to the end of the invocation, in milliseconds.                                        |
+| `$workers.event`            | object | Details of the event that triggered the invocation. The contents depend on the handler type.                      |
+| `$metadata.requestId`       | string | ID shared by the invocation log and the console logs and exceptions from the same invocation.                     |
+| `$metadata.traceId`         | string | Trace ID associated with the invocation.                                                                          |
+| `$metadata.rayId`           | string | For `fetch` invocations, the [Ray ID](/fundamentals/reference/cloudflare-ray-id/) of the request, when available. |
+| `$metadata.id`              | string | ID of the log event.                                                                                              |
+
+Workers Logs rounds both durations down to whole milliseconds. If an invocation uses less than 1 ms of CPU time, `$workers.cpuTimeMs` is `0`. CPU time does not include time spent waiting on I/O, such as a `fetch()` subrequest. For more information, refer to [CPU time](/workers/platform/limits/#cpu-time).
+
+To find the stored logs from one invocation, filter on `$metadata.requestId`. To look up a `fetch` invocation in other Cloudflare logs, use `$metadata.rayId` when it is present.
+
+#### Fetch request data
+
+For `fetch` invocations, `$workers.event` contains:
+
+- `request.url`: the request URL, including any query string, after redaction
+- `request.method`: the HTTP method
+- `request.headers`: the request headers
+- `request.cf`: selected [`cf` properties](/workers/runtime-apis/request/#incomingrequestcfproperties) of the request
+- `path` and `search`: the URL path and the parsed query parameters, after redaction
+- `response.status`: the HTTP status code of the response, when available
+
+Invocation logs do not include request bodies, response headers, or response bodies.
+
+Workers Logs replaces sensitive values with a placeholder, such as `REDACTED`:
+
+- Header values, when the header name is `cookie` or `set-cookie`, or contains `auth`, `jwt`, `key`, `secret`, or `token`
+- Parts of the URL that look like IDs or payment card numbers, using the same patterns as [Tail Workers](/workers/runtime-apis/handlers/tail/#tailrequest)
+- Query parameter values, when the parameter name contains `auth`, `jwt`, `key`, `pass`, `pwd`, `secret`, or `token`
+- Usernames and passwords in the URL
+
+:::caution
+Redaction uses heuristic rules. Logs can retain client IP addresses in headers such as `cf-connecting-ip`, and query parameter values that the rules do not match. Do not put secrets in URLs.
+:::
 
 ### Custom logs
 
@@ -214,19 +329,21 @@ To enable head-based sampling, set `head_sampling_rate` within the observability
 
 ## Limits
 
-| Description                                  | Limit     |
-| -------------------------------------------- | --------- |
-| Maximum log retention period                 | 7 Days    |
-| Maximum logs per account per day<sup>1</sup> | 5 Billion |
-| Maximum log size<sup>2</sup>                 | 256 KB    |
+| Description                               | Limit                                                               |
+| ----------------------------------------- | ------------------------------------------------------------------- |
+| Maximum log retention period              | 7 days                                                              |
+| Maximum log size                          | [256 KB](/workers/platform/limits/#log-size)                        |
+| Daily Observability ingestion per account | Free: 0.5 GB (500 MB); Workers Paid and Enterprise: 5 TB (5,000 GB) |
 
-<sup>1</sup> There is a daily limit of 5 billion logs per account per day. After
-the limit is exceed, a 1% head-based sample will be applied for the remainder of
-the day.
+Workers Logs data counts toward the account-wide ingestion limit. For details on sampling and when the limit resets, refer to [Daily ingestion limit](/observability/pricing/#daily-ingestion-limit).
 
-<sup>2</sup> A single log has a maximum size limit of [256
-KB](/workers/platform/limits/#log-size). Logs exceeding that size will be
-truncated and the log's `$cloudflare.truncated` field will be set to true.
+Cloudflare truncates logs that exceed the maximum size and sets their `$cloudflare.truncated` field to `true`.
+
+## Data location
+
+Cloudflare-stored Workers Logs, including invocation logs, follow your account's [Customer Metadata Boundary](/data-localization/metadata-boundary/) setting when one is configured. If no boundary is configured, logs may be stored in Cloudflare's core data centers globally.
+
+Viewing availability is subject to the Customer Metadata Boundary limitations listed in [Data Localization compatibility](/data-localization/compatibility/).
 
 ## Pricing
 
@@ -234,20 +351,4 @@ truncated and the log's `$cloudflare.truncated` field will be set to true.
 
 ### Examples
 
-#### Example 1
-
-A Worker serves 15 million requests per month. Each request emits 1 invocation log and 1 `console.log`. `head_sampling_rate` is configured to 1.
-
-|           | Monthly Costs | Formula                                                                                                                |
-| --------- | ------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| **Logs**  | $6.00         | ((15,000,000 requests per month \* 2 logs per request \* 100% sample) - 20,000,000 included logs) / 1,000,000 \* $0.60 |
-| **Total** | $6.00         |                                                                                                                        |
-
-#### Example 2
-
-A Worker serves 1 billion requests per month. Each request emits 1 invocation log and 1 `console.log`. `head_sampling_rate` is configured to 0.1.
-
-|           | Monthly Costs | Formula                                                                                                                  |
-| --------- | ------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| **Logs**  | $108.00       | ((1,000,000,000 requests per month \* 2 logs per request \* 10% sample) - 20,000,000 included logs) / 1,000,000 \* $0.60 |
-| **Total** | $108.00       |                                                                                                                          |
+Costs depend on the volume of data ingested and stored, rather than the number of log events. Sampling can reduce billable usage. Refer to the [Observability pricing example](/observability/pricing/#pricing-example) for an example of calculating ingestion and storage charges.

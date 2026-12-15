@@ -8,11 +8,13 @@ products:
   - ai-search
 ---
 
+import { PackageManagers } from "~/components";
+
 AI Search automatically indexes your content for search. How indexing works depends on your data source.
 
 ## External data sources
 
-For instances connected to a [website](/ai-search/configuration/data-source/website/) or [R2 bucket](/ai-search/configuration/data-source/r2/), AI Search creates jobs to sync your data source. Jobs run automatically on a schedule, every 24 hours by default, and process new, modified, or deleted files to keep your search index up to date.
+For instances connected to a [website](/ai-search/configuration/data-source/website/), [R2 bucket](/ai-search/configuration/data-source/r2/), or [D1 database](/ai-search/configuration/data-source/d1/), AI Search creates jobs to sync your data source. Jobs run automatically on a schedule, every 24 hours by default, and process new, modified, or deleted files to keep your search index up to date.
 
 You can view job status and history in the **Jobs** tab in the dashboard or using the [Instances API](/ai-search/api/instances/rest-api/).
 
@@ -26,13 +28,20 @@ The interval can be 15 minutes, 30 minutes, 1 hour, 2 hours, 4 hours, 6 hours, 1
 
 Sync jobs normally run on a schedule, but you can also start one programmatically whenever your source content changes. This is useful for connecting AI Search to a CMS or a content pipeline: when a publish event or a build step completes, have it trigger a sync so the index reflects the change without waiting for the next scheduled run.
 
-Trigger a sync job with the Wrangler CLI, for example from a CI/CD step or deploy hook:
+Trigger a sync job from the command line, for example from a CI/CD step or deploy hook:
 
-```sh
-npx wrangler ai-search jobs create <INSTANCE_NAME>
-```
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="ai-search jobs create <INSTANCE_NAME>"
+	cfCommand="cf ai-search jobs create <INSTANCE_ID>"
+/>
 
 Or call the [Create job REST API](/ai-search/api/instances/rest-api/#jobs) from a CMS webhook or a Worker. Sync jobs can be triggered at most once every 30 seconds.
+
+The [Create job REST API](/ai-search/api/instances/rest-api/#jobs) returns HTTP `429` (sync in cooldown) when called too soon. Wait at least 30 seconds between sync requests. Refer to [`7020` (`sync_in_cooldown`)](/ai-search/troubleshooting/api-error-codes/) for error details.
+
+Website syncs fetch pages according to the [recrawl rules](/ai-search/configuration/data-source/website/parse-types/).
 
 ## Built-in storage
 
@@ -60,7 +69,7 @@ The total time to index depends on the number and type of files. Factors that af
 
 ## Automatic pausing for inactive instances
 
-If an instance receives no search request for 31 days, AI Search automatically pauses its scheduled sync jobs. This applies only to [external data sources](#external-data-sources) (website or R2), since [built-in storage](#built-in-storage) has no sync jobs. This avoids unnecessary requests to your data source to rescan and sync your instance when it is not being used.
+If an instance receives no search request for 31 days, AI Search automatically pauses its scheduled sync jobs. This applies only to [external data sources](#external-data-sources) (website, R2, or D1), since [built-in storage](#built-in-storage) has no sync jobs. This avoids unnecessary requests to your data source to rescan and sync your instance when it is not being used.
 
 A paused instance stays fully searchable, but source changes are not picked up while sync jobs are paused. After the instance receives search or chat traffic again, AI Search automatically resumes scheduled sync jobs during its activity checks. You can also resume manually with the **Resume indexing** control. Refer to [Controls](#controls).
 
@@ -69,5 +78,5 @@ A paused instance stays fully searchable, but source changes are not picked up w
 To ensure smooth and reliable indexing:
 
 - Make sure your files are within the [size limit](/ai-search/configuration/data-source/#file-limits) and in a [supported format](/ai-search/configuration/data-source/#supported-file-types) to avoid being skipped.
-- For R2-backed instances, keep your [service API token](/ai-search/configuration/indexing/service-api-token/) valid to prevent indexing failures.
+- For R2-backed and D1-backed instances, keep your [service API token](/ai-search/configuration/indexing/service-api-token/) valid to prevent indexing failures.
 - Regularly clean up outdated or unnecessary content to stay within [instance limits](/ai-search/platform/limits-pricing/).

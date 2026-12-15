@@ -3,6 +3,91 @@ link: "/realtime/realtimekit/release-notes/"
 productName: RealtimeKit Web UI Kit
 productLink: "/realtime/realtimekit/"
 entries:
+  - publish_date: "2026-12-02"
+    title: RealtimeKit Web UI Kit 2.2.0
+    description: |-
+      **Compatibility:** Requires RealtimeKit Web Core 2.2.0 or later.
+
+      **Features**
+
+      - Added new notification settings. Every notification now has its own setting key. For each notification, you can show or hide it, turn its sound on or off, and set its duration. With the new `notification_sound_urls` setting, you can also set the audio file of each notification.
+      - Added the `visible_notifications_limit` setting. It is the maximum number of notifications on the screen at one time. The default is 5. Refer to [UI Kit notifications](/realtime/realtimekit/humans/ui-kit/notifications/).
+      - Added notifications for edited chat messages and deleted chat messages. By default, the UI Kit does not show these notifications. To show them, set `chat_message_edited` and `chat_message_deleted` to `true` in the `notifications` setting.
+      - `sendNotification()` now accepts the URL of an audio file as the sound. It also accepts a meeting as the third argument. Use this argument when a page has more than one meeting, and you want to show the notification in one meeting only.
+      - `rtk-screenshare-view` now shows a viewing status. When a participant shares a screen, this participant can see whether the other participants are viewing the shared screen. A red border means that no participant is viewing it. A green border means that all participants are viewing it. If only some participants are viewing it, the component shows the avatars of the participants who are not viewing it. Use the `maxVisibleViewerAvatars` property to set the maximum number of avatars. To turn off the viewing status, set the `disableScreenshareVisibilityTracking` [override](/realtime/realtimekit/humans/ui-kit/overrides/#disablescreensharevisibilitytracking).
+      - `rtk-mic-toggle` and `rtk-camera-toggle` now have a device menu. In this menu, participants can change the microphone, speaker, or camera. They can also mirror the camera preview. They do not need to open the settings. To add your own menu items, such as noise cancellation or video effects, use the `additional-menu-items` slot. To hide the menu, set the `hideDeviceSelectionMenu` property.
+      - Picture-in-Picture now shows screen shares. For livestream viewers, it now shows the livestream. Livestream viewers can now use `rtk-pip-toggle`.
+      - Added the `hideMediaSelectorsInSetupScreen` [override](/realtime/realtimekit/humans/ui-kit/overrides/#hidemediaselectorsinsetupscreen). It hides the microphone, camera, and speaker selectors on the setup screen.
+
+      **Enhancements**
+
+      - When a participant reconnects, the UI Kit does not show join and leave notifications anymore. It also does not play their sounds.
+      - `createDefaultConfig()` and `defaultConfig` now contain every notification setting with its default value.
+
+      **Deprecations**
+
+      - The notification setting keys `chat`, `polls`, `tab_sync`, and `webinar` are deprecated. The UI Kit still reads these keys, so your existing configuration still works. For the keys that replace them, refer to [Deprecated setting keys](/realtime/realtimekit/humans/ui-kit/notifications/#deprecated-setting-keys).
+
+      **Fixes**
+
+      - Fixed an issue in Chromium-based browsers. After the UI Kit removed a remote audio track, the browser sometimes continued to play the audio.
+      - Fixed an issue with notification timers. When a new notification replaced an earlier notification, the new notification closed too early, at the time of the earlier notification.
+
+      **New localization keys**
+
+      Added the following entries to the [default language pack](/realtime/realtimekit/humans/ui-kit/meeting-locale/#default-language-reference):
+
+      - `screenshare.visibility.none` - "No one is viewing your screen."
+      - `screenshare.visibility.all` - "Everyone is viewing your screen."
+      - `screenshare.visibility.not_viewing` - "Not currently viewing:"
+      - `screenshare.visibility.more` - "More participants"
+      - `mic_toggle.audio_devices` - "Audio devices"
+      - `camera_toggle.video_devices` - "Video devices"
+      - `camera_toggle.mirror_video` - "Mirror my preview"
+      - `not_found_microphone` - "No microphone found"
+      - `not_found_speaker` - "No speaker found"
+      - `not_found_camera` - "No camera found"
+      - `device_selector_permission_needed_microphone` - "Microphone permission needed"
+      - `device_selector_permission_needed_speaker` - "Speaker permission needed"
+      - `device_selector_permission_needed_camera` - "Camera permission needed"
+      - `notifications.chat_message_edited` - "edited a message"
+      - `notifications.chat_message_deleted` - "deleted a message"
+
+      **New icons**
+
+      - `mirror_on` - Shows that the camera preview is mirrored.
+      - `mirror_off` - Shows that the camera preview is not mirrored.
+
+  - publish_date: "2026-11-16"
+    title: RealtimeKit Web UI Kit 2.1.0
+    description: |-
+      **Compatibility:** Works best with RealtimeKit Web Core 2.1.0 or later.
+
+      **Features**
+
+      - Added support for custom participant token validity windows, with specific messages for tokens that are not yet valid, expired, revoked, or invalid. The UI also displays a specific message for inactive meetings. Refer to [Token validity and refresh](/realtime/realtimekit/concepts/participant/#token-validity-and-refresh).
+      - Added meeting title editing for participants with the preset permission `permissions.can_edit_meeting_title`.
+      - Added a screen-sharing menu with options to share a different screen or stop sharing. Participants can select a different screen without stopping the current share first.
+
+      **New localization keys**
+
+      Added the following entries to the [default language pack](/realtime/realtimekit/humans/ui-kit/meeting-locale/#default-language-reference):
+
+      - `init.token_not_yet_valid` - "Your access to this meeting isn't active yet. Please try again at the meeting time."
+      - `init.token_expired` - "Your access to this meeting has expired. Please ask the meeting organizer for a new invite."
+      - `init.token_revoked` - "Your access to this meeting has been revoked. Please contact the meeting organizer."
+      - `init.token_invalid` - "We couldn't verify your access to this meeting. Please ask the meeting organizer for a new invite."
+      - `init.meeting_inactive` - "This meeting is inactive and is not accepting participants."
+      - `meeting_title.edit` - "Edit meeting title"
+      - `meeting_title.save` - "Save meeting title"
+      - `screenshare.share_different_screen` - "Share Different Screen"
+      - `screenshare.menu` - "Screen Sharing"
+
+      **New icons**
+
+      - `share_screen_different` - Identifies the menu option to share a different screen.
+      - `share_screen_menu` - Indicates that multiple screen-sharing options are available, rather than only stopping the current share.
+
   - publish_date: "2026-10-12"
     title: RealtimeKit Web UI Kit 2.0.3
     description: |-
@@ -101,6 +186,7 @@ entries:
 
   - publish_date: "2026-05-28"
     title: RealtimeKit Web UI Kit 1.2.0
+    deprecated: true
     description: |-
       **Compatibility:** Works best with RealtimeKit Web Core 1.5.1 or later.
 
@@ -119,12 +205,14 @@ entries:
 
   - publish_date: "2026-03-31"
     title: RealtimeKit Web UI Kit 1.1.2
+    deprecated: true
     description: |-
       **Enhancements**
 
       - AI sidebar component now uses `activeSidebar` state instead of `activeAI` state, streamlining all sidebar components under a single state.
   - publish_date: "2026-03-10"
     title: RealtimeKit Web UI Kit 1.1.1
+    deprecated: true
     description: |-
       **Compatibility:** Works best with RealtimeKit Web Core 1.2.5 or later.
 
@@ -144,6 +232,7 @@ entries:
 
   - publish_date: "2026-01-30"
     title: RealtimeKit Web UI Kit 1.1.0
+    deprecated: true
     description: |-
       **Compatibility:** Works best with RealtimeKit Web Core 1.2.4 or later.
 
@@ -213,12 +302,14 @@ entries:
 
   - publish_date: "2025-12-17"
     title: RealtimeKit Web UI Kit 1.0.8
+    deprecated: true
     description: |-
       **Fixes**
 
       - Fixed iOS issue where the chat compose view would zoom when typing a message.
   - publish_date: "2025-11-18"
     title: RealtimeKit Web UI Kit 1.0.7
+    deprecated: true
     description: |-
       **Fixes**
 
@@ -227,6 +318,7 @@ entries:
 
   - publish_date: "2025-10-30"
     title: RealtimeKit Web UI Kit 1.0.6
+    deprecated: true
     description: |-
       **Fixes**
 
@@ -244,6 +336,7 @@ entries:
 
   - publish_date: "2025-08-14"
     title: RealtimeKit Web UI Kit 1.0.5
+    deprecated: true
     description: |-
       **Fixes**
 
@@ -255,6 +348,7 @@ entries:
 
   - publish_date: "2025-07-17"
     title: RealtimeKit Web UI Kit 1.0.4
+    deprecated: true
     description: |-
       **Fixes**
 
@@ -267,6 +361,7 @@ entries:
 
   - publish_date: "2025-07-08"
     title: RealtimeKit Web UI Kit 1.0.3
+    deprecated: true
     description: |-
       **Fixes**
 
@@ -279,6 +374,7 @@ entries:
 
   - publish_date: "2025-07-02"
     title: RealtimeKit Web UI Kit 1.0.2
+    deprecated: true
     description: |-
       **Performance**
 
@@ -286,6 +382,7 @@ entries:
 
   - publish_date: "2025-06-30"
     title: RealtimeKit Web UI Kit 1.0.1
+    deprecated: true
     description: |-
       **Deprecated API**
 
@@ -293,6 +390,7 @@ entries:
 
   - publish_date: "2025-05-29"
     title: RealtimeKit Web UI Kit 1.0.0
+    deprecated: true
     description: |-
       **Features**
 

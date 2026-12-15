@@ -450,7 +450,7 @@ The error `Can't read from request stream after responding with an exception.` c
 
 ## Local development
 
-`wrangler dev` supports outbound interception. A sidecar process is spawned inside the container's network namespace. It applies `TPROXY` rules to route matching traffic to the local Workerd instance, mirroring production behavior.
+`cf dev` and `wrangler dev` support outbound interception. A sidecar process is spawned inside the container's network namespace. It applies `TPROXY` rules to route matching traffic to the local Workerd instance, mirroring production behavior.
 
 ## Related resources
 

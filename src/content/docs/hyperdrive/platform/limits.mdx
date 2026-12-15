@@ -16,7 +16,7 @@ These limits apply when creating or updating Hyperdrive configurations.
 
 | Limit                          | Free                  | Paid                  |
 | ------------------------------ | --------------------- | --------------------- |
-| Maximum configured databases   | 10 per account        | 25 per account        |
+| Maximum configured databases   | 10 per account        | 100 per account       |
 | Maximum username length [^1]   | 63 characters (bytes) | 63 characters (bytes) |
 | Maximum database name length [^1] | 63 characters (bytes) | 63 characters (bytes) |
 
@@ -30,7 +30,7 @@ These limits apply to connections between Hyperdrive and your origin database.
 | ---------------------------------- | ------------------------ | ------------------------- |
 | Initial connection timeout         | 15 seconds               | 15 seconds                |
 | Idle connection timeout            | 10 minutes               | 10 minutes                |
-| Maximum origin database connections (per configuration) [^2] | ~20 connections | ~100 connections |
+| Maximum origin database connections (per configuration) [^2] | ~20 connections | up to 1,500 connections |
 
 Hyperdrive does not limit the number of concurrent client connections from your Workers. However, Hyperdrive limits connections to your origin database because most hosted databases have connection limits.
 
@@ -42,7 +42,7 @@ When Hyperdrive cannot acquire a connection to your origin database, you may see
 
 | Error message | Cause |
 | ------------- | ----- |
-| `Failed to acquire a connection from the pool.` | The connection pool is exhausted because connections are held open too long. Long-running queries or transactions are a common cause. |
+| `Failed to acquire a connection from the pool.` | The connection pool is exhausted because connections are held open too long. Long-running queries or transactions are a common cause. Using Postgres.js with `prepare: false` can also cause this. Refer to [Troubleshoot and debug](/hyperdrive/observability/troubleshooting/#postgresjs-queries-hang-or-fail-intermittently). |
 | `Server connection attempt failed: connection_refused` | Your origin database is rejecting connections. This can occur when a firewall blocks Hyperdrive, or when your database provider's connection limit is exceeded. |
 
 For a complete list of error codes, refer to [Troubleshoot and debug](/hyperdrive/observability/troubleshooting/).

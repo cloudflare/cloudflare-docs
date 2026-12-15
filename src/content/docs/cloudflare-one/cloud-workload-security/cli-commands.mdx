@@ -1,0 +1,78 @@
+---
+pcx_content_type: reference
+title: Cloud workload security CLI commands
+description: Manage Cloud Workload Security resources with the Cloudflare CLI (cf).
+sidebar:
+  order: 7.5
+products:
+  - cloud-workload-security
+---
+
+import { CfNamespace } from "~/components";
+
+Use the [Cloudflare CLI (`cf`)](/cf/) to manage Cloud Workload Security (CWS) resources. To get started, install `cf` and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Cloud Workload Security Read** permission (or **Cloud Workload Security Write** to make changes).
+
+:::note
+`cf zero-trust cws` commands operate on remote Cloudflare resources only (`--local` is not supported).
+
+- `update` commands replace the whole resource. Pass every required value along with your changes.
+- To create or update a deployment without Basic Auth credentials, pass `--basic-auth-credential-ids` without a value.
+- `rego-metadata create` and `rego-metadata update` do not have an option for the JSON data. Pass the data with `--body`.
+- For `tenant-structures nodes bulk-apply`, pass `'[]'` for operations you do not need.
+- Pass `-f` (`--force`) to `delete` and `bulk-apply` commands to skip the confirmation prompt in scripts, CI, or coding agents.
+
+:::
+
+## `zero-trust cws workloads`
+
+Create and manage [workloads](/cloudflare-one/cloud-workload-security/guides/configure-policies/#create-a-workload), reusable filters that select groups of requests.
+
+<CfNamespace namespace="zero-trust cws workloads" headingLevel={3} />
+
+## `zero-trust cws policies`
+
+Create and manage [policies](/cloudflare-one/cloud-workload-security/guides/configure-policies/#create-a-policy) that combine a request filter with a Rego check.
+
+<CfNamespace namespace="zero-trust cws policies" headingLevel={3} />
+
+## `zero-trust cws policy-sets`
+
+Create and manage [policy sets](/cloudflare-one/cloud-workload-security/guides/configure-policies/#create-a-policy-set) that group policies and define their workload scope.
+
+<CfNamespace namespace="zero-trust cws policy-sets" headingLevel={3} />
+
+## `zero-trust cws deployments`
+
+Create and manage [deployments](/cloudflare-one/cloud-workload-security/get-started/#create-a-deployment), the configuration that a CWS proxy loads.
+
+<CfNamespace namespace="zero-trust cws deployments" headingLevel={3} />
+
+## `zero-trust cws domain-acls`
+
+Create and manage [domain ACLs](/cloudflare-one/cloud-workload-security/guides/manage-traffic-scope/#create-a-domain-acl) that control which destinations a deployment can reach.
+
+<CfNamespace namespace="zero-trust cws domain-acls" headingLevel={3} />
+
+## `zero-trust cws basic-auth-credentials`
+
+Create [Basic Auth credentials](/cloudflare-one/cloud-workload-security/guides/manage-traffic-scope/#create-a-basic-auth-credential) for clients that use the proxy, and add, list, and delete their password secrets.
+
+<CfNamespace namespace="zero-trust cws basic-auth-credentials" headingLevel={3} />
+
+## `zero-trust cws rego-modules`
+
+Create and manage [Rego modules](/cloudflare-one/cloud-workload-security/guides/policy-reference/#create-a-rego-module) that hold reusable library code.
+
+<CfNamespace namespace="zero-trust cws rego-modules" headingLevel={3} />
+
+## `zero-trust cws rego-metadata`
+
+Create and manage [Rego metadata](/cloudflare-one/cloud-workload-security/guides/policy-reference/#create-rego-metadata), shared JSON values that policies can read.
+
+<CfNamespace namespace="zero-trust cws rego-metadata" headingLevel={3} />
+
+## `zero-trust cws tenant-structures`
+
+Create and manage [tenant structures](/cloudflare-one/cloud-workload-security/guides/policy-reference/#create-a-tenant-structure) and their nodes.
+
+<CfNamespace namespace="zero-trust cws tenant-structures" headingLevel={3} />

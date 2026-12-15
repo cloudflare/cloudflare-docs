@@ -9,7 +9,15 @@ products:
   - workers
 ---
 
-import { CardGrid, DashButton, Description, Details, LinkTitleCard } from "~/components";
+import {
+	CardGrid,
+	CliVariant,
+	CliVariants,
+	DashButton,
+	Description,
+	Details,
+	LinkTitleCard,
+} from "~/components";
 
 <Description>
 
@@ -25,19 +33,32 @@ Get the best of both products, build for Workers global distribution and optimiz
 
 ## Create a database from the command line
 
+You can also create a Cloudflare-billed PlanetScale database from the command line with the [PlanetScale CLI](https://planetscale.com/docs/reference/planetscale-cli) (`pscale`), using the [Cloudflare CLI (`cf`)](/cf/) or [Wrangler](/workers/wrangler/) to authorize the Cloudflare billing side of the request. This requires `pscale` v0.313.0 or newer.
+
+Generate the billing authorization:
+
+<CliVariants>
+<CliVariant cli="wrangler">
+
 :::note
 
 The `wrangler hyperdrive planetscale signature` command is experimental, and its interface may change.
 
 :::
 
-You can also create a Cloudflare-billed PlanetScale database from the command line with the [PlanetScale CLI](https://planetscale.com/docs/reference/planetscale-cli) (`pscale`), using [Wrangler](/workers/wrangler/) to authorize the Cloudflare billing side of the request. This requires `pscale` v0.313.0 or newer.
-
-Generate the billing authorization:
-
 ```sh
 npx wrangler hyperdrive planetscale signature
 ```
+
+</CliVariant>
+<CliVariant cli="cf">
+
+```sh
+cf hyperdrive integration planetscale signature
+```
+
+</CliVariant>
+</CliVariants>
 
 This prints a JSON payload:
 
@@ -51,6 +72,9 @@ This prints a JSON payload:
 
 `pscale database create` accepts this payload through its `--cloudflare-billing` flag. Passing `@-` makes the PlanetScale CLI read it from standard input, which we recommend over passing the signature as a command line argument:
 
+<CliVariants>
+<CliVariant cli="wrangler">
+
 ```sh
 npx wrangler hyperdrive planetscale signature | \
   pscale database create <DATABASE_NAME> \
@@ -60,9 +84,24 @@ npx wrangler hyperdrive planetscale signature | \
     --format json
 ```
 
+</CliVariant>
+<CliVariant cli="cf">
+
+```sh
+cf hyperdrive integration planetscale signature | \
+  pscale database create <DATABASE_NAME> \
+    --org <PLANETSCALE_ORG> \
+    --engine postgresql \
+    --cloudflare-billing @- \
+    --format json
+```
+
+</CliVariant>
+</CliVariants>
+
 `pscale database create` defaults to Vitess, so pass `--engine postgresql` for a Postgres database, and `--format json` is recommended when the output is consumed by an agent.
 
-Your PlanetScale credentials stay between you and `pscale`. Wrangler authorizes the Cloudflare billing side only.
+Your PlanetScale credentials stay between you and `pscale`. Cloudflare's CLI authorizes the Cloudflare billing side only.
 
 The signature is a cryptographically signed token that authorizes creating a database billed to your Cloudflare account. Treat it as a credential and do not share it.
 
@@ -107,6 +146,24 @@ Use [development branches](https://planetscale.com/docs/postgres/branching) to t
 ### Cloudflare billing
 
 When you create a PlanetScale database from the Cloudflare dashboard, you are billed via your Cloudflare account — you will see a line item on your Cloudflare invoice for your PlanetScale usage. The pricing for PlanetScale is the same when you create and use databases via Cloudflare as it is when you buy directly from PlanetScale. For more pricing details, refer to [PlanetScale's pricing](https://planetscale.com/pricing). You can introspect per-database billing usage via PlanetScale's [dashboard](https://planetscale.com/docs/billing#organization-usage-and-billing-page).
+
+## Startup Program
+
+Customers in the [Cloudflare Startup Program](https://www.cloudflare.com/startups/) can create PlanetScale Postgres and MySQL databases from Cloudflare, with usage billed through their Cloudflare account.
+
+Startup credits applied to PlanetScale usage is limited for each tier. PlanetScale usage beyond a tier's limit is billed to your account.
+
+| Tier   | PlanetScale credit limit |
+| ------ | ------------------------ |
+| Tier 3 | $2,500                   |
+| Tier 2 | $10,000                  |
+| Tier 1 | $50,000                  |
+
+Check your program tier to confirm the limit that applies to your account.
+
+To start using it, open the Hyperdrive section of the dashboard. The **Create PlanetScale** button appears there for eligible accounts.
+
+Refer to [Connect Postgres](/hyperdrive/examples/connect-to-postgres/postgres-database-providers/planetscale-postgres/) or [Connect MySQL](/hyperdrive/examples/connect-to-mysql/mysql-database-providers/planetscale/) for database setup.
 
 ## FAQ
 

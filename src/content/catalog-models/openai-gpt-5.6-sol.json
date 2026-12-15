@@ -1,9 +1,10 @@
 {
 	"model_id": "openai/gpt-5.6-sol",
-	"provider_id": "openai",
 	"name": "GPT-5.6 Sol",
 	"description": "GPT-5.6 Sol is OpenAI's frontier GPT-5.6 model for complex professional work, using the Responses API for reasoning and stateful context management.",
 	"task": "Text Generation",
+	"author": "openai",
+	"modality": "text-generation",
 	"tags": [
 		"LLM",
 		"Coding",
@@ -15,14 +16,14 @@
 	"max_output_tokens": 128000,
 	"schema_version": "1.0.0",
 	"pricing": {
-		"Short-context input (per 1M)": 4,
-		"Short-context cached input (per 1M)": 0.4,
-		"Short-context cache write (per 1M)": 5,
-		"Short-context output (per 1M)": 20,
-		"Long-context input (per 1M)": 8,
-		"Long-context cached input (per 1M)": 0.8,
-		"Long-context cache write (per 1M)": 10,
-		"Long-context output (per 1M)": 30
+		"Short-context input (per 1M)": 5,
+		"Short-context cached input (per 1M)": 0.5,
+		"Short-context cache write (per 1M)": 6.25,
+		"Short-context output (per 1M)": 30,
+		"Long-context input (per 1M)": 10,
+		"Long-context cached input (per 1M)": 1,
+		"Long-context cache write (per 1M)": 12.5,
+		"Long-context output (per 1M)": 45
 	},
 	"examples": [
 		{
@@ -286,27 +287,101 @@
 	"cover_image_url": "https://pub-26f1392c1b674324be6786695bd72257.r2.dev/openai/gpt-5.6-sol.png",
 	"metadata": {
 		"API": "Responses",
-		"Architecture": "Transformer",
-		"fedrampAvailable": "true"
+		"Architecture": "Transformer"
 	},
 	"request_formats": [
 		"responses"
 	],
+	"provider_id": "openai",
 	"providers": null,
 	"provider_details": [
 		{
 			"id": "openai",
 			"pricing": {
 				"long_context_threshold_tokens": 272000,
-				"short_context_input_tokens": 4,
-				"short_context_input_cached_tokens": 0.4,
-				"short_context_input_cache_creation_tokens": 5,
-				"short_context_output_tokens": 20,
-				"long_context_input_tokens": 8,
-				"long_context_input_cached_tokens": 0.8,
-				"long_context_input_cache_creation_tokens": 10,
-				"long_context_output_tokens": 30
+				"short_context_input_tokens": 5,
+				"short_context_input_cached_tokens": 0.5,
+				"short_context_input_cache_creation_tokens": 6.25,
+				"short_context_output_tokens": 30,
+				"long_context_input_tokens": 10,
+				"long_context_input_cached_tokens": 1,
+				"long_context_input_cache_creation_tokens": 12.5,
+				"long_context_output_tokens": 45
 			}
+		}
+	],
+	"model_providers": [
+		{
+			"provider": "openai",
+			"pricing": {
+				"long_context_threshold_tokens": 272000,
+				"short_context_input_tokens": 5,
+				"short_context_input_cached_tokens": 0.5,
+				"short_context_input_cache_creation_tokens": 6.25,
+				"short_context_output_tokens": 30,
+				"long_context_input_tokens": 10,
+				"long_context_input_cached_tokens": 1,
+				"long_context_input_cache_creation_tokens": 12.5,
+				"long_context_output_tokens": 45
+			},
+			"rates": [
+				{
+					"key": null,
+					"label": null,
+					"description": null,
+					"rates": [
+						{
+							"key": "short_context_input_tokens",
+							"label": "Short-context input",
+							"unit": "per_1m_tokens",
+							"value": 5
+						},
+						{
+							"key": "short_context_output_tokens",
+							"label": "Short-context output",
+							"unit": "per_1m_tokens",
+							"value": 30
+						},
+						{
+							"key": "long_context_input_tokens",
+							"label": "Long-context input",
+							"unit": "per_1m_tokens",
+							"value": 10
+						},
+						{
+							"key": "long_context_output_tokens",
+							"label": "Long-context output",
+							"unit": "per_1m_tokens",
+							"value": 45
+						},
+						{
+							"key": "long_context_input_cache_creation_tokens",
+							"label": "Long-context cache write",
+							"unit": "per_1m_tokens",
+							"value": 12.5
+						},
+						{
+							"key": "long_context_input_cached_tokens",
+							"label": "Long-context cached input",
+							"unit": "per_1m_tokens",
+							"value": 1
+						},
+						{
+							"key": "short_context_input_cache_creation_tokens",
+							"label": "Short-context cache write",
+							"unit": "per_1m_tokens",
+							"value": 6.25
+						},
+						{
+							"key": "short_context_input_cached_tokens",
+							"label": "Short-context cached input",
+							"unit": "per_1m_tokens",
+							"value": 0.5
+						}
+					]
+				}
+			],
+			"byok_only": false
 		}
 	],
 	"banner": {
@@ -315,6 +390,7 @@
 		"severity": "info",
 		"dismissible": true
 	},
+	"pinned": false,
 	"created_at": "2026-07-10 02:48:18",
 	"schema": {
 		"input": {

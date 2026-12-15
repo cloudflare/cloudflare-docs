@@ -8,25 +8,30 @@ products:
   - browser-run
 ---
 
-import { PackageManagers, TypeScriptExample } from "~/components";
+import {
+	CliVariant,
+	CliVariants,
+	PackageManagers,
+	TypeScriptExample,
+} from "~/components";
 
 [Puppeteer](https://pptr.dev/) is one of the most popular libraries that abstract the lower-level DevTools protocol from developers and provides a high-level API that you can use to easily instrument Chrome/Chromium and automate browsing sessions. Puppeteer is used for tasks like creating screenshots, crawling pages, and testing web applications.
 
 Puppeteer typically connects to a local Chrome or Chromium browser using the DevTools port. Refer to the [Puppeteer API documentation on the `Puppeteer.connect()` method](https://pptr.dev/api/puppeteer.puppeteer.connect) for more information.
 
-The Workers team forked a version of Puppeteer and patched it to connect to the Workers Browser Run API instead. After connecting, the developers can then use the full [Puppeteer API](https://github.com/cloudflare/puppeteer/blob/main/docs/api/index.md) as they would on a standard setup.
+The Workers team forked a version of Puppeteer and patched it to connect to the Workers Browser Run API instead. After connecting, the developers can then use the full [Puppeteer API](https://pptr.dev/api) as they would on a standard setup.
 
-Our version is open sourced and can be found in [Cloudflare's fork of Puppeteer](https://github.com/cloudflare/puppeteer). The npm can be installed from [npmjs](https://www.npmjs.com/) as [@cloudflare/puppeteer](https://www.npmjs.com/package/@cloudflare/puppeteer):
+Our version is open sourced and can be found in [Cloudflare's fork of Puppeteer](https://github.com/cloudflare/browser-run/tree/main/packages/puppeteer-cloudflare). The npm can be installed from [npmjs](https://www.npmjs.com/) as [@cloudflare/puppeteer](https://www.npmjs.com/package/@cloudflare/puppeteer):
 
 <PackageManagers pkg="@cloudflare/puppeteer" dev />
 
 :::note
-The current version is [`@cloudflare/puppeteer` v1.1.0](https://github.com/cloudflare/puppeteer/releases/tag/v1.1.0), based on [Puppeteer v22.13.1](https://pptr.dev/chromium-support).
+The current version is [`@cloudflare/puppeteer` v2.0.0](https://github.com/cloudflare/browser-run/releases/tag/cloudflare-puppeteer-v2.0.0), based on [Puppeteer v25.10.0](https://pptr.dev/chromium-support).
 :::
 
 ## Use Puppeteer in a Worker
 
-Once the [browser binding](/browser-run/reference/wrangler/#bindings) is configured and the `@cloudflare/puppeteer` library is installed, Puppeteer can be used in a Worker:
+Once the [browser binding](/browser-run/reference/configuration/#bindings) is configured and the `@cloudflare/puppeteer` library is installed, Puppeteer can be used in a Worker:
 
 <TypeScriptExample>
 
@@ -55,16 +60,25 @@ This script [launches](https://pptr.dev/api/puppeteer.puppeteernode.launch) the 
 
 ### Keep Alive
 
-If users omit the `browser.close()` statement, it will stay open, ready to be connected to again and [re-used](/browser-run/features/reuse-sessions/) but it will, by default, close automatically after 1 minute of inactivity. Users can optionally extend this idle time up to 20 minutes, by using the `keep_alive` option, set in milliseconds:
+To keep a browser session open so subsequent invocations can [reuse it](/browser-run/features/reuse-sessions/), call `await browser.disconnect()` instead of `await browser.close()`. The `disconnect()` method closes only your Worker's Chrome DevTools Protocol (CDP) connection. The `close()` method ends the browser session for all clients. The session counts toward your [concurrent browser limit](/browser-run/limits/) until Browser Run records that it has ended.
 
-```js
+By default, Browser Run closes a session after 1 minute of browser inactivity. You can extend this timeout up to 20 minutes by passing `keep_alive` in milliseconds:
+
+<TypeScriptExample>
+
+```ts
 const browser = await puppeteer.launch(env.MYBROWSER, { keep_alive: 1200000 });
+try {
+	console.log(await browser.version());
+} finally {
+	await browser.disconnect();
+}
 ```
 
-Using the above, the browser will stay open for up to 20 minutes, even if inactive.
+</TypeScriptExample>
 
 :::note
-This is an inactivity timeout, not a maximum session duration. Sessions can remain open longer than 20 minutes as long as they stay active. To keep a session open beyond the inactivity timeout, send a command at least once within your configured window (for example, every 20 minutes). Refer to [session duration limits](/browser-run/limits/#is-there-a-maximum-session-duration) for more information.
+This is an inactivity timeout, not a maximum session duration. Sessions can remain open longer than 20 minutes as long as you send another browser command before the timeout expires. Refer to [session duration limits](/browser-run/limits/#is-there-a-maximum-session-duration) for more information.
 :::
 
 ### Set a custom user agent
@@ -83,7 +97,10 @@ The `userAgent` parameter does not bypass bot protection. Requests from Browser 
 
 ## Local debugging with headful mode (experimental)
 
-When developing locally with `wrangler dev` or `vite dev`, Chrome runs in headless mode by default. To launch Chrome in visible (headful) mode, set the `X_BROWSER_HEADFUL` environment variable:
+When developing locally, Chrome runs in headless mode by default. To launch Chrome in visible (headful) mode, set the `X_BROWSER_HEADFUL` environment variable:
+
+<CliVariants>
+<CliVariant cli="wrangler">
 
 ```sh
 X_BROWSER_HEADFUL=true npx wrangler dev
@@ -94,6 +111,16 @@ Or with the [Cloudflare Vite plugin](/workers/vite-plugin/):
 ```sh
 X_BROWSER_HEADFUL=true npx vite dev
 ```
+
+</CliVariant>
+<CliVariant cli="cf">
+
+```sh
+X_BROWSER_HEADFUL=true cf dev
+```
+
+</CliVariant>
+</CliVariants>
 
 This opens a browser window so you can watch your Puppeteer automation in real time, making it easier to debug navigation, element selection, and page interactions.
 
@@ -193,4 +220,4 @@ You should also be able to access this information in the dashboard, albeit with
 
 ## Puppeteer API
 
-The full Puppeteer API can be found in the [Cloudflare's fork of Puppeteer](https://github.com/cloudflare/puppeteer/blob/main/docs/api/index.md).
+The full Puppeteer API can be found in the [Puppeteer API reference](https://pptr.dev/api).

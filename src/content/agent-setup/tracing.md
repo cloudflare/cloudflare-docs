@@ -63,6 +63,9 @@ Update the selected Wrangler configuration in place. Preserve unrelated observab
   "observability": {
     "traces": {
       "enabled": true
+    },
+    "agents": {
+      "enabled": true
     }
   }
 }
@@ -71,7 +74,12 @@ Update the selected Wrangler configuration in place. Preserve unrelated observab
 ```toml
 [observability.traces]
 enabled = true
+
+[observability.agents]
+enabled = true
 ```
+
+Set `observability.agents.enabled` as well: the Agents tab and the agent traces API list a Worker's agent traces only when it is `true`. Wrangler may warn about the key (`Unexpected fields found in observability field: "agents"`) and still deploys it.
 
 Add or preserve `head_sampling_rate` when required. Do not change log sampling.
 
@@ -142,6 +150,7 @@ Ask the user to identify any turn, model, tool, approval, or identity boundary t
 Confirm all of the following:
 
 - The selected Wrangler target enables tracing with the chosen sampling rate.
+- The selected Wrangler target sets `observability.agents.enabled` to `true`.
 - Every agent entry point is instrumented exactly once.
 - Payload settings match the user's choice.
 - Direct AI SDK calls include all three identity fields.

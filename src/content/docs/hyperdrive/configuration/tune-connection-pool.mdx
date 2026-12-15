@@ -8,7 +8,13 @@ products:
   - hyperdrive
 ---
 
-import { TabItem, Tabs, DashButton } from "~/components";
+import {
+	CliVariant,
+	CliVariants,
+	DashButton,
+	TabItem,
+	Tabs,
+} from "~/components";
 
 Hyperdrive maintains a pool of connections to your database that are shared across Worker invocations. You can configure the maximum number of these connections based on your database capacity and application requirements.
 
@@ -21,7 +27,7 @@ Hyperdrive does have a limit of _origin_ connections that can be made from Hyper
 
 ## Configure connection pool size
 
-You can configure the connection pool size using the Cloudflare dashboard, the Wrangler CLI, or the Cloudflare API.
+You can configure the connection pool size using the Cloudflare dashboard, the CLI, or the Cloudflare API.
 
 <Tabs syncKey="dashPlusAPI">
 <TabItem label="Dashboard">
@@ -40,13 +46,28 @@ To configure connection pool size via the dashboard:
 
 </TabItem>
 
-<TabItem label="Wrangler">
+<TabItem label="CLI">
 
-Use the [`wrangler hyperdrive update`](/hyperdrive/reference/wrangler-commands/#hyperdrive-update) command with the `--origin-connection-limit` flag:
+<CliVariants>
+<CliVariant cli="wrangler">
+
+Use the [`wrangler hyperdrive update`](/hyperdrive/reference/cli-commands/#hyperdrive-update) command with the `--origin-connection-limit` flag:
 
 ```sh
 npx wrangler hyperdrive update <HYPERDRIVE_ID> --origin-connection-limit=<MAX_CONNECTIONS>
 ```
+
+</CliVariant>
+<CliVariant cli="cf">
+
+Use the [`cf hyperdrive edit`](/hyperdrive/reference/cli-commands/#cf-hyperdrive-edit) command with the `--origin-connection-limit` flag. `cf hyperdrive edit` sends a partial `PATCH` update and preserves your existing origin credentials and caching settings:
+
+```sh
+cf hyperdrive edit <HYPERDRIVE_ID> --origin-connection-limit <MAX_CONNECTIONS>
+```
+
+</CliVariant>
+</CliVariants>
 
 </TabItem>
 
@@ -67,15 +88,10 @@ curl --request PATCH \
 </TabItem>
 </Tabs>
 
-All Hyperdrive configurations have a minimum of 5 connections. The maximum connection count depends on your [Workers plan](/hyperdrive/platform/limits/).
+All Hyperdrive configurations have a minimum of 5 connections. Workers Paid customers can configure up to 1,500 connections per configuration. For the full set of limits by plan, refer to [Hyperdrive limits](/hyperdrive/platform/limits/).
 
 :::note
 The Hyperdrive connection pool limit is a "soft limit". This means that it is possible for Hyperdrive to make more connections to your database than this limit in the event of network failure to ensure high availability. We recommend that you set the Hyperdrive connection limit to be lower than the limit of your origin database to account for occasions where Hyperdrive needs to create more connections for resiliency.
-
-:::
-
-:::note
-You can request adjustments to Hyperdrive's origin connection limits. To request an increase, submit a [Limit Increase Request](https://forms.gle/eX6pXvit1wBv77Yw5) and Cloudflare will contact you with next steps. Cloudflare also regularly monitors the Hyperdrive channel in [Cloudflare's Discord community](https://discord.cloudflare.com/) and can answer questions regarding limits and requests.
 :::
 
 ## Best practices

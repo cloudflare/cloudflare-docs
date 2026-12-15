@@ -148,6 +148,14 @@ gtag("event", "conversion", {
 
 The Conversion ID is the first part of `send_to` parameter, without the `AW-`. In the above example it would be `123456789`. The Conversion Label is the second part of the `send_to` parameter, therefore `AbC-D_efG-h12_34-567` in the above example. When setting up your Google Ads conversions through Zaraz, take the information from the original scripts you were asked to implement.
 
+### Real User Monitoring
+
+#### How do I switch RUM from Zaraz back to Web Analytics?
+
+First, [disable the Cloudflare Real User Monitoring tool in Zaraz](/zaraz/custom-actions/edit-tools-and-actions/#enable-or-disable-a-tool). If you use [Preview & Publish Workflow](/zaraz/history/preview-mode/), select **Publish** to make that change live before switching modes in Web Analytics. This prevents both loaders from running at the same time.
+
+In **Web Analytics** > **Manage site**, select **Enable** or **Enable, excluding visitor data in the EU (EEA, GB, CH)**, then select **Update**. Web Analytics injects the beacon independently of Zaraz consent settings.
+
 ### Custom HTML
 
 #### Can I use Google Tag Manager together with Zaraz?

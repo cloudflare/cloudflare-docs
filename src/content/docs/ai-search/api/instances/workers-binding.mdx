@@ -8,7 +8,7 @@ products:
   - ai-search
 ---
 
-import { Render, MetaInfo, Type } from "~/components";
+import { MetaInfo, Render, Type, WranglerConfig } from "~/components";
 
 [Workers](/workers/) provides a serverless execution environment that allows you to create new applications or augment existing ones. Use a [Workers binding](/workers/runtime-apis/bindings/) to create, list, update, and delete AI Search instances from a Cloudflare Worker. You can also check instance configuration and monitor indexing progress.
 
@@ -18,7 +18,7 @@ import { Render, MetaInfo, Type } from "~/components";
 
 ## Namespace methods
 
-The following methods are only available when using the `ai_search_namespaces` binding. The namespace handle (`env.AI_SEARCH`) exposes methods for working with instances within a [namespace](/ai-search/concepts/namespaces/).
+The following methods are only available when using the namespace binding (`bindings.aiSearchNamespace()` in `cloudflare.config.ts`, `ai_search_namespaces` in Wrangler). The namespace handle (`env.AI_SEARCH`) exposes methods for working with instances within a [namespace](/ai-search/concepts/namespaces/).
 
 ### `get()`
 
@@ -66,7 +66,7 @@ for (const instance of result) {
 | ------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------- |
 | `result`                  | array   | Array of instance objects.                                                                                       |
 | `result[].id`             | string  | The instance identifier.                                                                                         |
-| `result[].type`           | string  | The data source type (`r2`, `web-crawler`, or `null` for empty instances).                                       |
+| `result[].type`           | string  | The data source type (`r2`, `web-crawler`, `d1`, or `null` for empty instances).                                 |
 | `result[].source`         | string  | The data source location.                                                                                        |
 | `result[].status`         | string  | The current indexing lifecycle status, such as `waiting`, `index_source`, `embed_files`, or a `paused_*` status. |
 | `result[].paused`         | boolean | Whether indexing is paused.                                                                                      |
@@ -117,6 +117,32 @@ const instance = await env.AI_SEARCH.create({
 });
 ```
 
+**Create a D1-backed instance:**
+
+Index the rows returned by a read-only query against a [D1](/d1/) database. A `token_id` is required. For more configuration options, refer to [D1 data source](/ai-search/configuration/data-source/d1/).
+
+```ts
+const instance = await env.AI_SEARCH.create({
+	id: "help-center",
+	type: "d1",
+	source: "<D1_DATABASE_ID>",
+	token_id: "<SERVICE_TOKEN_ID>",
+	source_params: {
+		d1: {
+			query: `
+				SELECT
+				  article_id AS id,
+				  title,
+				  content,
+				  category AS meta_category
+				FROM articles
+				WHERE published = 1
+			`,
+		},
+	},
+});
+```
+
 #### Parameters
 
 <Render file="v2-create-instance-params" product="ai-search" />
@@ -149,7 +175,7 @@ Deleting an instance permanently removes all indexed data, including embeddings,
 
 ## Instance methods
 
-The following methods are available on both the `ai_search_namespaces` and `ai_search` bindings. With the namespace binding, call methods on the handle returned by `get()`. With the instance binding, call methods directly on the binding (for example, `env.MY_SEARCH.info()`).
+The following methods are available on both namespace and instance bindings. With the namespace binding, call methods on the handle returned by `get()`. With the instance binding, call methods directly on the binding (for example, `env.MY_SEARCH.info()`).
 
 The examples below use the namespace binding.
 
@@ -166,33 +192,33 @@ const updated = await env.AI_SEARCH.get("my-instance").update({
 
 #### Parameters
 
-Accepts a partial version of the [create parameters](#parameters). Only the fields you include are updated.
+Accepts a partial version of the [create parameters](#parameters-2). Only the fields you include are updated. `indexing_options` is replaced as a whole, so include the current value of every indexing option.
 
-| Field               | Type    | Description                                                            |
-| ------------------- | ------- | ---------------------------------------------------------------------- |
-| `ai_search_model`   | string  | The text-generation model.                                             |
-| `embedding_model`   | string  | The embedding model.                                                   |
-| `index_method`      | object  | Indexing methods: `\{ vector: boolean, keyword: boolean \}`.           |
-| `fusion_method`     | string  | How vector and keyword scores are combined (`rrf` or `max`).           |
-| `indexing_options`  | object  | Indexing configuration including `keyword_tokenizer` and `use_ocr`.    |
-| `retrieval_options` | object  | Retrieval configuration including `keyword_match_mode` and `boost_by`. |
-| `reranking`         | boolean | Turn on or off reranking.                                              |
-| `reranking_model`   | string  | The reranking model.                                                   |
-| `rewrite_query`     | boolean | Turn on or off query rewriting.                                        |
-| `rewrite_model`     | string  | The query rewriting model.                                             |
-| `source`            | string  | Update the data source location.                                       |
-| `cache`             | boolean | Turn on or off response caching.                                       |
-| `cache_ttl`         | number  | Cache entry time to live in seconds.                                   |
-| `chunk_size`        | number  | Token size of each chunk.                                              |
-| `chunk_overlap`     | number  | Token overlap between chunks.                                          |
-| `score_threshold`   | number  | Minimum score threshold for results.                                   |
-| `max_num_results`   | number  | Maximum number of results per query.                                   |
-| `custom_metadata`   | array   | Custom metadata field definitions.                                     |
-| `sync_interval`     | number  | Seconds between automatic data source syncs.                           |
+| Field               | Type    | Description                                                                          |
+| ------------------- | ------- | ------------------------------------------------------------------------------------ |
+| `ai_search_model`   | string  | The text-generation model.                                                           |
+| `embedding_model`   | string  | The embedding model.                                                                 |
+| `index_method`      | object  | Indexing methods: `\{ vector: boolean, keyword: boolean \}`.                         |
+| `fusion_method`     | string  | How vector and keyword scores are combined (`rrf` or `max`).                         |
+| `indexing_options`  | object  | Indexing configuration including `keyword_tokenizer`, `use_ocr`, and `file_summary`. |
+| `retrieval_options` | object  | Retrieval configuration including `keyword_match_mode` and `boost_by`.               |
+| `reranking`         | boolean | Turn on or off reranking.                                                            |
+| `reranking_model`   | string  | The reranking model.                                                                 |
+| `rewrite_query`     | boolean | Turn on or off query rewriting.                                                      |
+| `rewrite_model`     | string  | The query rewriting model.                                                           |
+| `source`            | string  | The data source location. Cannot be changed after creation.                          |
+| `cache`             | boolean | Turn on or off response caching.                                                     |
+| `cache_ttl`         | number  | Cache entry time to live in seconds.                                                 |
+| `chunk_size`        | number  | Token size of each chunk.                                                            |
+| `chunk_overlap`     | number  | Token overlap between chunks.                                                        |
+| `score_threshold`   | number  | Minimum score threshold for results.                                                 |
+| `max_num_results`   | number  | Maximum number of results per query.                                                 |
+| `custom_metadata`   | array   | Custom metadata field definitions.                                                   |
+| `sync_interval`     | number  | Seconds between automatic data source syncs.                                         |
 
 #### Response
 
-Returns the updated instance configuration. Same shape as [info()](#response-2).
+Returns the updated instance configuration. Same shape as [info()](#response-4).
 
 ### `info()`
 
@@ -207,7 +233,7 @@ const info = await env.AI_SEARCH.get("my-instance").info();
 | Field               | Type    | Description                                                                                                      |
 | ------------------- | ------- | ---------------------------------------------------------------------------------------------------------------- |
 | `id`                | string  | The instance identifier.                                                                                         |
-| `type`              | string  | The data source type (`r2`, `web-crawler`, or `null`).                                                           |
+| `type`              | string  | The data source type (`r2`, `web-crawler`, `d1`, or `null`).                                                     |
 | `source`            | string  | The data source location.                                                                                        |
 | `namespace`         | string  | The namespace the instance belongs to.                                                                           |
 | `status`            | string  | The current indexing lifecycle status, such as `waiting`, `index_source`, `embed_files`, or a `paused_*` status. |
@@ -225,7 +251,7 @@ const info = await env.AI_SEARCH.get("my-instance").info();
 | `cache_ttl`         | number  | Cache entry time to live in seconds.                                                                             |
 | `index_method`      | object  | Which indexing methods are enabled (`vector`, `keyword`).                                                        |
 | `fusion_method`     | string  | How vector and keyword scores are combined (`rrf` or `max`).                                                     |
-| `indexing_options`  | object  | Indexing configuration including `keyword_tokenizer` and `use_ocr`.                                              |
+| `indexing_options`  | object  | Indexing configuration including `keyword_tokenizer`, `use_ocr`, and `file_summary`.                             |
 | `retrieval_options` | object  | Retrieval configuration including `keyword_match_mode` and `boost_by`.                                           |
 | `chunk_size`        | number  | Token size of each chunk.                                                                                        |
 | `chunk_overlap`     | number  | Token overlap between chunks.                                                                                    |
@@ -326,17 +352,32 @@ The configured AI Gateway receives generation, query rewriting, and external-pro
 
 ## Local development
 
-Local development is supported by proxying requests to your deployed AI Search instance. Add `remote: true` to your binding configuration to enable local development with `wrangler dev`.
+Local development is supported by proxying requests to your deployed AI Search instance. Enable remote mode on your binding (`dev: { remote: true }` in `cloudflare.config.ts`, or `remote = true` in Wrangler) for local development with `cf dev` or `wrangler dev`:
 
-```jsonc
-// wrangler.jsonc
-{
-	"ai_search": [
-		{
-			"binding": "MY_SEARCH",
-			"instance_name": "my-instance",
-			"remote": true,
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "my-worker",
+		entrypoint,
+		compatibilityDate: "$today",
+		env: {
+			MY_SEARCH: bindings.aiSearch({
+				name: "my-instance",
+				dev: { remote: true },
+			}),
 		},
-	],
-}
+	},
+});`}
+>
+
+```toml
+[[ai_search]]
+binding = "MY_SEARCH"
+instance_name = "my-instance"
+remote = true
 ```
+
+</WranglerConfig>

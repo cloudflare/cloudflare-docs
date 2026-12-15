@@ -37,6 +37,36 @@ export interface ApiMode {
 	output: Record<string, unknown>;
 }
 
+/** One rate from a provider's pricing schema, in USD per `unit`. */
+export interface ProviderRate {
+	key: string;
+	label: string;
+	/** `per_1m_tokens`, or `null` when `label` names the unit. */
+	unit: string | null;
+	value: number;
+}
+
+/**
+ * Rates in one pricing tier. `key` is `null` for untiered rates; tier keys
+ * look like `under_512k`.
+ */
+export interface ProviderRateGroup {
+	key: string | null;
+	label: string | null;
+	description: string | null;
+	rates: ProviderRate[];
+}
+
+/** A provider that serves a catalog model. */
+export interface ModelProvider {
+	/** Provider ID, as `cf-aig-allowed-providers` accepts it. */
+	id: string;
+	name: string;
+	websiteUrl: string | null;
+	icon: { light: string; dark: string } | null;
+	rateGroups: ProviderRateGroup[];
+}
+
 /** Unified model shape, resolved from either the catalog or legacy collection. */
 export interface ModelView {
 	/** Collection entry id (filename), e.g. `openai-tts-1` / `aura-1`. */
@@ -49,10 +79,15 @@ export interface ModelView {
 	shortName: string;
 	/** Human-readable name. */
 	displayName: string;
-	/** Author org id, e.g. `meta` / `openai`. */
+	/**
+	 * Author ID: the provider catalog ID when the model ID's author segment
+	 * matches a provider ID or alias (`z-ai` → `zai`), else that segment.
+	 */
 	author: string;
-	/** Author display name, e.g. `Meta` / `OpenAI`. */
+	/** Author display name from the provider catalog, else `author`. */
 	authorName: string;
+	/** Provider catalog brand icons. `null` shows a letter tile. */
+	authorLogo: { light: string; dark: string } | null;
 	/** "hosted" (Cloudflare) | "proxied" (third-party). */
 	hosting: "hosted" | "proxied";
 	dataSource: "catalog" | "legacy";
@@ -83,7 +118,9 @@ export interface ModelView {
 	zdrComment?: string | null;
 	/** Content digest from the source collection entry, for incremental build cacheKey. */
 	digest?: number | string;
+	/** Providers that serve the model, in routing order. Catalog-only. */
+	providers?: ModelProvider[];
 }
 
-/** Slim projection for the catalog index pages — drops the heavy `schema` blob. */
-export type ModelCardData = Omit<ModelView, "schema">;
+/** Slim projection for the catalog index pages. Drops the heavy `schema` and `providers` data. */
+export type ModelCardData = Omit<ModelView, "schema" | "providers">;

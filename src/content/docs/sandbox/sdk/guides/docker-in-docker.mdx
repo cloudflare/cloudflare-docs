@@ -68,7 +68,7 @@ The script does not appear in `listProcesses()`, because the sandbox starts it o
 <Render file="dind-network-host-caveat" product="containers" />
 
 :::caution[Deployed sandboxes only]
-Docker-in-Docker does not work under `wrangler dev`. Docker needs a privileged container, and local development cannot start one.
+Docker-in-Docker does not work during local development (`cf dev` or `wrangler dev`). Docker needs a privileged container, and local development cannot start one.
 :::
 
 ## Use Docker in your sandbox
@@ -120,7 +120,7 @@ Docker-in-Docker in Cloudflare Containers has the following limitations:
 
 - **No iptables** - Network isolation features that rely on iptables are not available
 - **Ephemeral storage** - Built images and containers are lost when the sandbox sleeps. You must persist them manually.
-- **No local development** - Docker cannot start under `wrangler dev`
+- **No local development** - Docker cannot start during local development (`cf dev` or `wrangler dev`)
 
 ## Related resources
 

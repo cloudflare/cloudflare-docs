@@ -55,6 +55,12 @@ The configuration contains a `props` value. This in an arbitrary JSON value. Whe
 
 The Workers platform is designed to ensure that `ctx.props` can only be set by someone who has permission to edit and deploy the worker to which it is being delivered. This means that you can trust that the content of `ctx.props` is authentic. There is no need to use secret keys or cryptographic signatures in a `ctx.props` value.
 
+:::caution[Placement]
+
+If the Worker receiving the call uses [placement](/workers/configuration/placement/), `ctx.props` can be missing. Placement does not pass on `props` when it forwards a `fetch()` call to the Worker's default entrypoint. RPC calls and calls to named entrypoints are not affected. For more information, refer to [Placement Behavior](/workers/configuration/placement/#placement-behavior).
+
+:::
+
 `ctx.props` can also be used to configure an RPC interface to represent a _specific_ resource, thus creating a "custom binding". For example, we could configure a Service Binding to our "doc-worker" which grants access only to a specific document:
 
 <WranglerConfig>
@@ -181,7 +187,7 @@ Note that `props` values specified in this way are allowed to contain any "persi
 
 ### TypeScript types for `ctx.exports` and `ctx.props`
 
-If using TypeScript, you should use [the `wrangler types` command](/workers/wrangler/commands/general/#types) to auto-generate types for your project. The generated types will ensure `ctx.exports` is typed correctly.
+If using TypeScript, you should use [the `wrangler types` command](/workers/wrangler/commands/workers/#types) to auto-generate types for your project. The generated types will ensure `ctx.exports` is typed correctly.
 
 When declaring an entrypoint class that accepts `props`, make sure to declare it as `extends WorkerEntrypoint<Env, Props>`, where `Props` is the type of `ctx.props`. See the example above.
 
