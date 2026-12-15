@@ -11,7 +11,7 @@ products:
   - workers-analytics-engine
 ---
 
-import { Steps } from "~/components";
+import { Steps, TabItem, Tabs } from "~/components";
 
 Use the [Cloudflare CLI (`cf`)](/cf/get-started/) or send HTTP requests to the Workers Analytics Engine SQL API to query your datasets.
 
@@ -41,7 +41,8 @@ For direct HTTP requests, create an API token in the dashboard:
 
 Use the [`FORMAT`](/analytics/analytics-engine/sql-reference/statements/#format-clause) clause to choose the response format. For supported query syntax, refer to the [SQL reference](/analytics/analytics-engine/sql-reference/).
 
-### Cloudflare CLI (cf)
+<Tabs syncKey="analyticsEngineQuery">
+<TabItem label="Cloudflare CLI (cf)">
 
 Pass the SQL statement as plain text with `--body`:
 
@@ -55,9 +56,10 @@ To list datasets in your account after you write data, run:
 cf analytics-engine sql query --body "SHOW TABLES"
 ```
 
-For longer queries, use [`--file` instead of `--body`](/analytics/analytics-engine/get-started/#cloudflare-cli-cf).
+For longer queries, [save the query in a file](/analytics/analytics-engine/get-started/#write-your-first-query) and pass its path to `--file`.
 
-### REST API
+</TabItem>
+<TabItem label="REST API">
 
 Set `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` in your shell. Send the query in the body of a `POST` request:
 
@@ -74,6 +76,9 @@ curl "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/analy
   --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
   --data "SHOW TABLES"
 ```
+
+</TabItem>
+</Tabs>
 
 ## Table structure
 

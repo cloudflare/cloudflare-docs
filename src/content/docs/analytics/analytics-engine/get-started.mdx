@@ -11,7 +11,7 @@ products:
   - workers-analytics-engine
 ---
 
-import { DirectoryListing, PackageManagers, TypeScriptExample, WranglerConfig } from "~/components";
+import { DirectoryListing, PackageManagers, TabItem, Tabs, TypeScriptExample, WranglerConfig } from "~/components";
 
 ## 1. Name your dataset and add it to your Worker
 
@@ -121,9 +121,10 @@ FORMAT JSON
 We are using a custom averaging function to take [sampling](/analytics/analytics-engine/sql-api/#sampling) into account.
 :::
 
-Run the query with `cf` or send it directly to the SQL API. If you wrote only the sample reading, expect one row for `Seattle` with an `avg_humidity` of `0.5`.
+Run the query with the Cloudflare CLI or the REST API.
 
-#### Cloudflare CLI (cf)
+<Tabs syncKey="analyticsEngineQuery">
+<TabItem label="Cloudflare CLI (cf)">
 
 [Sign in to `cf`](/cf/get-started/#sign-in) with access to read analytics for the Worker's account. Run this command from the directory containing `weather.sql`:
 
@@ -131,15 +132,21 @@ Run the query with `cf` or send it directly to the SQL API. If you wrote only th
 cf analytics-engine sql query --file weather.sql
 ```
 
-#### REST API
+</TabItem>
+<TabItem label="REST API">
 
-[Create an API token](/analytics/analytics-engine/sql-api/#authentication) with the **Account Analytics Read** permission. Set `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` in your shell, then send the same file:
+[Create an API token](/analytics/analytics-engine/sql-api/#authentication) with the **Account Analytics Read** permission. Set `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` in your shell, then send `weather.sql` in the request body.
 
 ```sh
 curl "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/analytics_engine/sql" \
   --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
   --data-binary @weather.sql
 ```
+
+</TabItem>
+</Tabs>
+
+If you wrote only the sample reading, expect one row for `Seattle` with an `avg_humidity` of `0.5`.
 
 Refer to the [Workers Analytics Engine SQL Reference](/analytics/analytics-engine/sql-reference/) for a full list of supported SQL functionality.
 

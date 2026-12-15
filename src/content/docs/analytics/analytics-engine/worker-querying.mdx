@@ -17,12 +17,14 @@ You can query Analytics Engine from a Worker without an API token using the [Ana
 
 ## Authentication
 
-In order that your Worker can authenticate with the API you will need your account ID and an API token.
+To authenticate requests to the SQL API, your Worker needs two values.
 
-- Your 32 character account ID can be obtained from the Cloudflare dashboard.
-- An API token can also be generated in the dashboard. Refer to the [SQL API docs](/analytics/analytics-engine/sql-api/#authentication) for more information on this.
+- `ACCOUNT_ID` — Set this [environment variable](/workers/configuration/environment-variables/) to the [account ID](/fundamentals/account/find-account-and-zone-ids/#copy-your-account-id) for the account that owns the dataset.
+- `API_TOKEN` — [Create an API token](/analytics/analytics-engine/sql-api/#authentication) with the **Account Analytics Read** permission and store it as a [Worker secret](/workers/configuration/secrets/).
 
-Store the account ID as an [environment variable](/workers/configuration/environment-variables/) and the API token as a [secret](/workers/configuration/secrets/). You can use the [Cloudflare CLI (`cf`)](/cf/get-started/), Wrangler, or the dashboard.
+With the [Cloudflare CLI (`cf`)](/cf/get-started/) or Wrangler, [set `ACCOUNT_ID` in your Worker configuration](#environment-variable-setup) and [upload `API_TOKEN` from `.env` when you deploy](#deploy-the-worker).
+
+For an existing Worker, you can also use **Settings** > **Variables and Secrets** in the Cloudflare dashboard. Add `ACCOUNT_ID` as a [text variable](/workers/configuration/environment-variables/#add-environment-variables-via-the-dashboard) and `API_TOKEN` as a [secret](/workers/configuration/secrets/#via-the-dashboard), then select **Deploy**.
 
 ## Querying
 
