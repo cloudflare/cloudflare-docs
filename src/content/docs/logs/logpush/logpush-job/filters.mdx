@@ -36,7 +36,7 @@ The following table represents the comparison operators that are supported and e
 | Value is in a set of values     | `in`              | ✅     | ✅  | ❌   | ❌    | ❌     | `{"key":"EdgeResponseStatus","operator":"in","value":[200,201]}`       |
 | Value is not in a set of values | `!in`             | ✅     | ✅  | ❌   | ❌    | ❌     | `{"key":"EdgeResponseStatus","operator":"!in","value":[200,201]}`      |
 
-The filter field is limited to 1,000 bytes and 100 JSON tokens. Each `{`, `}`, `[`, `]`, key, and value counts as one token, so a single condition such as `{"key":"ClientCountry","operator":"eq","value":"ca"}` uses 8 tokens, and the `where` and logical operator wrapper uses 7. In practice, this allows about 10 conditions. Filters that exceed either limit return an error.
+The filter field is limited to 1,000 bytes and 100 JSON tokens. In practice, this allows about 10 conditions. Filters that exceed either limit return an error.
 
 For more complex filtering, use [transformers](/logs/logpush/transformers/) instead.
 
