@@ -11,7 +11,15 @@ head:
     content: "Backup and restore (Sandbox SDK 0.x)"
 ---
 
-import { TypeScriptExample, WranglerConfig, Render } from "~/components";
+import {
+	CliVariant,
+	CliVariants,
+	PackageManagers,
+	Steps,
+	TypeScriptExample,
+	WranglerConfig,
+	Render,
+} from "~/components";
 
 <Render file="sdk-0x-note" product="sandbox" params={{ href: "/sandbox/files/save-and-restore-a-workspace/", title: "Save and restore a sandbox with snapshots" }} />
 
@@ -23,21 +31,65 @@ For why production restore uses an overlay, refer to [Directory backups](/sandbo
 
 ## Prerequisites
 
+<Steps>
+
 1. Create an R2 bucket:
 
-   ```sh
-   npx wrangler r2 bucket create my-backup-bucket
-   ```
+   <PackageManagers
+   	type="exec"
+   	pkg="wrangler"
+   	args="r2 bucket create my-backup-bucket"
+   	cfCommand="cf r2 buckets create --name my-backup-bucket"
+   />
 
-2. Add the `BACKUP_BUCKET` R2 binding and presigned URL settings to your Wrangler configuration:
+2. Add the `BACKUP_BUCKET` R2 binding and presigned URL settings to your Worker configuration:
 
-   <WranglerConfig>
+   <WranglerConfig
+   	cfConfig={[
+   		'import { bindings, defineConfig, defineContainer, exports } from "cf/config";',
+   		'import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };',
+   		"",
+   		"const sandbox = defineContainer({",
+   		'\tname: "my-sandbox-worker-sandbox",',
+   		"\timage: {",
+   		'\t\tdockerfile: "./Dockerfile",',
+   		"\t},",
+   		"});",
+   		"",
+   		"export default defineConfig({",
+   		"\tworker: {",
+   		'\t\tname: "my-sandbox-worker",',
+   		"\t\tentrypoint,",
+   		'\t\tcompatibilityDate: "$today",',
+   		'\t\tcompatibilityFlags: ["nodejs_compat"],',
+   		"\t\tenv: {",
+   		"\t\t\tSandbox: bindings.durableObject({",
+   		'\t\t\t\tworker: "my-sandbox-worker",',
+   		'\t\t\t\texportName: "Sandbox",',
+   		"\t\t\t}),",
+   		'\t\t\tBACKUP_BUCKET_NAME: bindings.text("my-backup-bucket"),',
+   		'\t\t\tCLOUDFLARE_ACCOUNT_ID: bindings.text("<YOUR_ACCOUNT_ID>"),',
+   		'\t\t\tBACKUP_BUCKET: bindings.r2({ name: "my-backup-bucket" }),',
+   		"\t\t\tR2_ACCESS_KEY_ID: bindings.secret(),",
+   		"\t\t\tR2_SECRET_ACCESS_KEY: bindings.secret(),",
+   		"\t\t},",
+   		"\t\texports: {",
+   		"\t\t\tSandbox: exports.durableObject({",
+   		'\t\t\t\tstorage: "sqlite",',
+   		"\t\t\t\tcontainer: sandbox,",
+   		"\t\t\t}),",
+   		"\t\t},",
+   		"\t},",
+   		"\tcontainers: [sandbox],",
+   		"});",
+   	].join("\n")}
+   >
 
    ```jsonc
    {
    	"name": "my-sandbox-worker",
    	"main": "src/index.ts",
-       "upload_source_maps": true,
+   	"upload_source_maps": true,
    	"compatibility_date": "$today",
    	"compatibility_flags": ["nodejs_compat"],
    	"containers": [
@@ -75,19 +127,39 @@ For why production restore uses an overlay, refer to [Directory backups](/sandbo
 
    </WranglerConfig>
 
-   If the bucket uses a jurisdiction-specific endpoint, add `BACKUP_BUCKET_ENDPOINT` to `vars`. For an EU bucket, use `https://<ACCOUNT_ID>.eu.r2.cloudflarestorage.com`.
+   If the bucket uses a jurisdiction-specific endpoint, add `BACKUP_BUCKET_ENDPOINT` to your environment variables. For an EU bucket, use `https://<ACCOUNT_ID>.eu.r2.cloudflarestorage.com`.
 
 3. Store R2 API credentials as secrets:
 
+   <CliVariants>
+   <CliVariant cli="wrangler">
+
+   <PackageManagers type="exec" pkg="wrangler" args="secret put R2_ACCESS_KEY_ID" />
+
+   <PackageManagers
+   	type="exec"
+   	pkg="wrangler"
+   	args="secret put R2_SECRET_ACCESS_KEY"
+   />
+
+   </CliVariant>
+   <CliVariant cli="cf">
+
+   Put `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY` in an uncommitted JSON or `.env` file and upload them when deploying with [`cf deploy --secrets-file`](/cf/projects/#deploy):
+
    ```sh
-   npx wrangler secret put R2_ACCESS_KEY_ID
-   npx wrangler secret put R2_SECRET_ACCESS_KEY
+   cf deploy --secrets-file <SECRETS_FILE>
    ```
+
+   </CliVariant>
+   </CliVariants>
 
    Create the token in the [Cloudflare dashboard](https://dash.cloudflare.com/) under **R2** > **Overview** > **Manage R2 API Tokens**. Grant **Object Read & Write** on the backup bucket.
 
+</Steps>
+
 :::note
-The `vars` and API secrets in steps 2 and 3 are required for production. For `wrangler dev`, only the `BACKUP_BUCKET` binding is required. Refer to [Use backup and restore in local development](#use-backup-and-restore-in-local-development).
+The environment variables and API secrets in steps 2 and 3 are required for production. For local development (`cf dev` or `wrangler dev`), only the `BACKUP_BUCKET` binding is required. Refer to [Use backup and restore in local development](#use-backup-and-restore-in-local-development).
 :::
 
 ## Create a backup
@@ -151,7 +223,7 @@ await sandbox.exec("rm -rf /workspace/app/node_modules/.vite");
 
 </TypeScriptExample>
 
-This failure does not occur in `wrangler dev`, which extracts the archive. For overlay restore, refer to [Directory backups](/sandbox/sdk/concepts/backup-restore/).
+This failure does not occur during local development (`cf dev` or `wrangler dev`), which extracts the archive. For overlay restore, refer to [Directory backups](/sandbox/sdk/concepts/backup-restore/).
 
 ## Exclude gitignored files
 
@@ -296,7 +368,7 @@ for (const object of listed.objects) {
 
 ## Use backup and restore in local development
 
-Pass `localBucket: true` so `wrangler dev` uses the `BACKUP_BUCKET` binding. Presigned URL credentials are not required.
+Pass `localBucket: true` so local development (`cf dev` or `wrangler dev`) uses the `BACKUP_BUCKET` binding. Presigned URL credentials are not required.
 
 <TypeScriptExample>
 

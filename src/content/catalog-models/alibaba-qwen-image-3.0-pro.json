@@ -1,9 +1,10 @@
 {
 	"model_id": "alibaba/qwen-image-3.0-pro",
-	"provider_id": "alibaba",
 	"name": "Qwen Image 3.0 Pro",
 	"description": "Alibaba's Qwen Image 3.0 Pro generates images from text prompts with a focus on complex layout generation, small-text precision, and multilingual font rendering. Supports up to 6 image variants per call, negative prompts, seed control, and optional prompt rewriting.",
 	"task": "Text-to-Image",
+	"author": "alibaba",
+	"modality": "text-to-image",
 	"tags": [
 		"Image Generation",
 		"Negative Prompt",
@@ -148,6 +149,7 @@
 		"Size Format": "WxH (e.g. 2048x2048)"
 	},
 	"request_formats": null,
+	"provider_id": "alibaba",
 	"providers": null,
 	"provider_details": [
 		{
@@ -159,7 +161,46 @@
 			}
 		}
 	],
+	"model_providers": [
+		{
+			"provider": "alibaba",
+			"pricing": {
+				"output_image_count": 0.04,
+				"output_size_1k": 0.04,
+				"output_size_2k": 0.07
+			},
+			"rates": [
+				{
+					"key": null,
+					"label": null,
+					"description": null,
+					"rates": [
+						{
+							"key": "output_image_count",
+							"label": "Per image",
+							"unit": null,
+							"value": 0.04
+						},
+						{
+							"key": "output_size_1k",
+							"label": "Per 1K image",
+							"unit": null,
+							"value": 0.04
+						},
+						{
+							"key": "output_size_2k",
+							"label": "Per 2K image",
+							"unit": null,
+							"value": 0.07
+						}
+					]
+				}
+			],
+			"byok_only": false
+		}
+	],
 	"banner": null,
+	"pinned": false,
 	"created_at": "2026-08-11 22:17:49",
 	"schema": {
 		"input": {

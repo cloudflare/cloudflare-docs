@@ -1,10 +1,9 @@
 ---
 pcx_content_type: how-to
-title: Redirecting *.pages.dev to a Custom Domain
+title: Redirect *.pages.dev to a custom domain
 description: Use Bulk Redirects to redirect your pages.dev subdomain to a custom domain.
 products:
   - pages
-
 ---
 
 import { Example, DashButton, Steps } from "~/components";
@@ -28,7 +27,7 @@ To redirect a `<project>.pages.dev` subdomain to your custom domain:
 
    <DashButton url="/?to=/:account/bulk-redirects" />
 
-5. [Create a bulk redirect list](/rules/url-forwarding/bulk-redirects/create-dashboard/#1-create-a-bulk-redirect-list) modeled after the following (replacing the values as appropriate):
+5. [Create a Bulk Redirect List](/rules/url-forwarding/bulk-redirects/create-dashboard/#1-create-a-bulk-redirect-list) modeled after the following (replacing the values as appropriate):
 
    <Example>
 
@@ -38,7 +37,7 @@ To redirect a `<project>.pages.dev` subdomain to your custom domain:
 
    </Example>
 
-6. [Create a bulk redirect rule](/rules/url-forwarding/bulk-redirects/create-dashboard/#2-create-a-bulk-redirect-rule) using the list you just created.
+6. [Create a Bulk Redirect Rule](/rules/url-forwarding/bulk-redirects/create-dashboard/#2-create-a-bulk-redirect-rule) using the list you just created.
 </Steps>
 
 To test that your redirect worked, go to your `<project>.pages.dev` domain. If the URL is now set to your custom domain, then the rule has propagated.

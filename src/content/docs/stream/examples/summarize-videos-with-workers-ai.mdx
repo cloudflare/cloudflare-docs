@@ -1,0 +1,214 @@
+---
+pcx_content_type: example
+title: Summarize videos with Workers AI
+summary: Generate captions for every new Stream video and summarize them with Workers AI, using event subscriptions and Queues.
+description: Generate captions for every new Stream video and summarize them with Workers AI, using event subscriptions and Queues.
+sidebar:
+  order: 13
+tags:
+  - TypeScript
+products:
+  - stream
+  - queues
+  - workers-ai
+---
+
+import { PackageManagers, Render, WranglerConfig } from "~/components";
+
+This example writes a text summary of every video you upload to Stream. You can show the summary on a video page, use it as a description, or index it for search.
+
+We'll create a Worker that listens to two [Stream events](/stream/event-subscriptions/):
+
+1. `video_state.ready`: When a video finishes processing, the Worker will [generate captions](/stream/edit-videos/adding-captions/#generate-a-caption) via the Workers bindings.
+2. `caption.ready`: When the captions are ready, the Worker downloads the transcript, summarizes it with [Workers AI](/workers-ai/), and stores the summary in [Workers KV](/kv/).
+
+By using event subscriptions, the worker will receive events as each step occurs rather than polling.
+
+## Prerequisites
+
+- A [Cloudflare account](https://dash.cloudflare.com/sign-up) with Stream enabled
+- The [Wrangler CLI](/workers/wrangler/install-and-update/)
+
+## 1. Create a queue and a KV namespace
+
+Create the queue that receives Stream events:
+
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="queues create stream-summaries"
+/>
+
+Create a KV namespace to store the summaries:
+
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="kv namespace create SUMMARIES"
+/>
+
+Copy the `id` from the output. You will use it in step 3.
+
+## 2. Create a Worker
+
+Create a new Worker project with C3 (`create-cloudflare` CLI):
+
+<PackageManagers
+	type="create"
+	pkg="cloudflare@latest"
+	args={"stream-summaries"}
+/>
+
+<Render
+	file="c3-post-run-steps-hello-world"
+	product="workers"
+	params={{
+		type: "Worker only",
+		lang: "TypeScript",
+	}}
+/>
+
+Then, move into your new project directory:
+
+```sh
+cd stream-summaries
+```
+
+## 3. Configure the Worker
+
+In your [Wrangler configuration file](/workers/wrangler/configuration/), add the queue consumer and the KV, Stream, and Workers AI bindings. Replace `<KV_NAMESPACE_ID>` with the ID from step 1.
+
+<WranglerConfig>
+
+```jsonc
+{
+	"$schema": "./node_modules/wrangler/config-schema.json",
+	"name": "stream-summaries",
+	"main": "src/index.ts",
+	"compatibility_date": "$today",
+	"queues": {
+		"consumers": [{ "queue": "stream-summaries", "max_retries": 5 }],
+	},
+	"kv_namespaces": [{ "binding": "SUMMARIES", "id": "<KV_NAMESPACE_ID>" }],
+	"stream": { "binding": "STREAM" },
+	"ai": { "binding": "AI" },
+}
+```
+
+</WranglerConfig>
+
+## 4. Write the queue handler
+
+Replace the contents of `src/index.ts` with the following code:
+
+```ts title="src/index.ts"
+interface StreamEvent {
+	type: "cf.stream.video_state.ready" | "cf.stream.caption.ready";
+	payload: {
+		id?: string;
+		videoId?: string;
+		language?: string;
+	};
+}
+
+const LANGUAGE = "en";
+
+// Keep only the spoken text from a WebVTT file.
+function vttToText(vtt: string): string {
+	return vtt
+		.split("\n")
+		.filter(
+			(line) =>
+				line &&
+				line !== "WEBVTT" &&
+				!line.includes("-->") &&
+				!/^\d+$/.test(line),
+		)
+		.join(" ");
+}
+
+async function requestCaptions(videoId: string, env: Env) {
+	const video = env.STREAM.video(videoId);
+	// Skip videos that already have captions, for example when the event is delivered twice.
+	const existing = await video.captions.list(LANGUAGE);
+	if (existing.length === 0) {
+		await video.captions.generate(LANGUAGE);
+	}
+}
+
+async function summarize(videoId: string, env: Env) {
+	const vtt = await env.STREAM.video(videoId).captions.get(LANGUAGE);
+	const transcript = vttToText(await new Response(vtt).text());
+
+	const result = await env.AI.run("@cf/google/gemma-4-26b-a4b-it", {
+		messages: [
+			{
+				role: "system",
+				content:
+					"Summarize the transcript of a video in three sentences. Return only the summary.",
+			},
+			{ role: "user", content: transcript },
+		],
+		chat_template_kwargs: { enable_thinking: false },
+	});
+
+	const summary = result.choices[0].message.content;
+	if (!summary) {
+		throw new Error("The model returned an empty summary");
+	}
+	await env.SUMMARIES.put(videoId, summary);
+}
+
+export default {
+	async queue(batch, env): Promise<void> {
+		for (const message of batch.messages) {
+			const { type, payload } = message.body;
+
+			try {
+				if (type === "cf.stream.video_state.ready") {
+					await requestCaptions(payload.id!, env);
+				} else if (
+					type === "cf.stream.caption.ready" &&
+					payload.language === LANGUAGE
+				) {
+					await summarize(payload.videoId!, env);
+				}
+				message.ack();
+			} catch (error) {
+				console.error(`Failed to handle ${type}`, error);
+				message.retry({ delaySeconds: 30 });
+			}
+		}
+	},
+} satisfies ExportedHandler<Env, StreamEvent>;
+```
+
+Run the following command to generate the `Env` type for your bindings:
+
+<PackageManagers type="exec" pkg="wrangler" args="types" />
+
+## 5. Deploy the Worker
+
+<PackageManagers type="exec" pkg="wrangler" args="deploy" />
+
+## 6. Subscribe the queue to Stream events
+
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="queues subscription create stream-summaries --source stream --events video_state.ready,caption.ready"
+/>
+
+## 7. Test
+
+[Upload a video](/stream/uploading-videos/) with spoken English. After the video finishes processing and Stream generates captions, read the summary from KV:
+
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="kv key get <VIDEO_ID> --binding SUMMARIES --remote"
+/>
+
+To watch events as the Worker processes them, run the following command:
+
+<PackageManagers type="exec" pkg="wrangler" args="tail stream-summaries" />

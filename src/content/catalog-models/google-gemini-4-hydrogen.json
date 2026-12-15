@@ -3,6 +3,8 @@
 	"name": "Gemini 4 Hydrogen",
 	"description": "Gemini 4 Hydrogen brings Gemini 4 agent and coding quality at Flash speed.",
 	"task": "Text Generation",
+	"author": "google",
+	"modality": "text-generation",
 	"tags": [
 		"LLM",
 		"Multimodal",
@@ -354,8 +356,45 @@
 	"model_providers": [
 		{
 			"provider": "google-vertex-ai",
+			"pricing": {
+				"input_tokens": 1.5,
+				"output_tokens": 7.5,
+				"input_cached_tokens": 0.075
+			},
+			"rates": [
+				{
+					"key": null,
+					"label": null,
+					"description": null,
+					"rates": [
+						{
+							"key": "input_tokens",
+							"label": "Input",
+							"unit": "per_1m_tokens",
+							"value": 1.5
+						},
+						{
+							"key": "input_cached_tokens",
+							"label": "Cached input",
+							"unit": "per_1m_tokens",
+							"value": 0.075
+						},
+						{
+							"key": "output_tokens",
+							"label": "Output",
+							"unit": "per_1m_tokens",
+							"value": 7.5
+						}
+					]
+				}
+			],
+			"byok_only": false
+		},
+		{
+			"provider": "google-ai-studio",
 			"pricing": null,
-			"rates": null
+			"rates": null,
+			"byok_only": false
 		}
 	],
 	"banner": null,

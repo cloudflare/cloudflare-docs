@@ -35,7 +35,7 @@ Email Sending treats a subdomain as a separate sending domain. Onboard the subdo
 
    <DashButton url="/?to=/:account/email-service/sending" />
 
-3. Select **Onboard Domain** and choose the subdomain you want to send from. The onboarding flow adds the `cf-bounce` MX, SPF, DKIM, and DMARC records to the subdomain.
+3. Select **Onboard Domain** and choose the subdomain you want to send from. For a subdomain such as `mail.example.com`, onboarding adds `MX` and SPF `TXT` records on `cf-bounce.mail.example.com` and a DKIM `TXT` record on `cf-bounce._domainkey.mail.example.com`. If no DMARC record exists on `_dmarc.mail.example.com`, onboarding also adds a `TXT` record with `v=DMARC1; p=reject;`. Existing DMARC records stay unchanged.
 4. Select **Done**.
 
 Once verified, you can send emails from addresses on the subdomain (for example, `notifications@mail.example.com`) using the [REST API](/email-service/api/send-emails/rest-api/), the [Workers binding](/email-service/api/send-emails/workers-api/), or [SMTP](/email-service/api/send-emails/smtp/).

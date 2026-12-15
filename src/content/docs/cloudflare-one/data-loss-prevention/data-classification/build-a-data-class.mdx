@@ -11,6 +11,8 @@ tags:
   - Compliance
 ---
 
+import { Steps, TabItem, Tabs } from "~/components";
+
 Data classes are reusable classification rules built from detection entries, other data classes, sensitivity levels, and data tags.
 
 Use a data class when you want to combine multiple signals into a single reusable classification rule that can then be added to custom DLP profiles.
@@ -25,12 +27,25 @@ Data classes can also assign labels to matched content. This lets you connect ra
 
 ## Create a data class
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
+<Steps>
 1. In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Zero Trust** > **Data loss prevention** > **Data classification** > **Data classes**.
 2. Select **Create data class**.
 3. Enter a name and optional description.
 4. Build the detection rules for the data class.
 5. Assign the labels you want matching content to receive.
 6. Select **Save**.
+</Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Use `cf zero-trust dlp data-classes create` to create a data class. The CLI also supports listing, retrieving, updating, and deleting data classes. Refer to the [DLP CLI commands reference](/cloudflare-one/data-loss-prevention/cli-commands/#data-classification) for command options.
+
+</TabItem>
+</Tabs>
 
 ## Build detection rules
 
@@ -60,11 +75,24 @@ When content matches the data class, Cloudflare applies those labels to the matc
 
 After you create a data class, you can add it to a custom DLP profile.
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
+<Steps>
 1. In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Zero Trust** > **Data loss prevention** > **Profiles**.
 2. Create or edit a custom DLP profile.
 3. In **Data classes**, select **Add data classes**.
 4. Choose the data classes you want to include, then select **Confirm**.
 5. (Optional) Add direct detection entries or labels to the profile.
 6. Select **Save profile**.
+</Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Use `cf zero-trust dlp profiles custom create` or `update` to manage custom profiles and include supported data-class criteria. Confirm the relevant field format with `--help`; see [DLP CLI commands](/cloudflare-one/data-loss-prevention/cli-commands/#profiles).
+
+</TabItem>
+</Tabs>
 
 Custom DLP profiles can combine direct detection entries, data classes, and labels in the same profile.

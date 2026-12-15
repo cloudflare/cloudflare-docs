@@ -9,24 +9,40 @@ products:
   - workers
 ---
 
-import { Steps, DashButton, PackageManagers } from "~/components";
+import {
+	CliVariant,
+	CliVariants,
+	DashButton,
+	PackageManagers,
+	Steps,
+} from "~/components";
 
 ## Deploy from your machine
 
 <Steps>
 
-1. If `image` in your Wrangler config is a path to a Dockerfile, start [Docker](https://www.docker.com/) or another Docker-compatible engine. Specify the Dockerfile itself, not its directory. If `image` is a registry reference (Cloudflare Registry, Docker Hub, Amazon ECR, or Google Artifact Registry), you do not need Docker at deploy time. Refer to [Image management](/containers/guides/image-management/).
+1. If your container configuration points to a Dockerfile (`dockerfile` in `cloudflare.config.ts`, or `image` / `dockerfile` in Wrangler), start [Docker](https://www.docker.com/) or another Docker-compatible engine. Specify the Dockerfile itself, not its directory. If you use a registry image reference (Cloudflare Registry, Docker Hub, Amazon ECR, or Google Artifact Registry), you do not need Docker at deploy time. Refer to [Image management](/containers/guides/image-management/).
 2. From your project directory, run:
 
-   <PackageManagers type="exec" pkg="wrangler" args="deploy" />
+   <PackageManagers
+   	type="exec"
+   	pkg="wrangler"
+   	args="deploy"
+   	cfCommand="cf deploy"
+   />
 
 3. Wait for the command to finish.
 
 </Steps>
 
-`wrangler deploy` uploads and activates your Worker before it processes the container configuration. For a Dockerfile image, Wrangler then builds and pushes the image when needed. For a registry image, it uses the configured image reference. These steps are not transactional: an image build, image push, or [rollout](/containers/configuration/rollouts/) error can happen after the new Worker is already live.
+`cf deploy` and `wrangler deploy` build Dockerfile images before uploading the Worker. The remaining steps depend on the [scheduling policy](/containers/configuration/scheduling-policy/):
 
-For an existing container application, Wrangler starts a rollout when the effective container configuration changes. The command does not wait for every container instance to be replaced, so new Worker code may briefly talk to containers that still run the previous image. The first deploy creates the container application directly, and a deploy with no effective container changes starts no rollout.
+- **`default`:** The CLI activates the Worker, then pushes the image if needed and applies the container configuration. If you specify a registry image, the CLI uses that reference instead of building or pushing an image.
+- **Durable Object-managed:** The CLI prepares named images before uploading the Worker. This can include pushing images and waiting for them to be ready. The CLI applies Container application settings after activating the Worker.
+
+Deploys are not transactional. If a post-activation image push or container update fails, the new Worker can remain active.
+
+For an existing container application using the `default` scheduling policy, deploy starts a rollout when the effective container configuration changes. The command does not wait for every container instance to be replaced, so new Worker code may briefly talk to containers that still run the previous image. The first deploy creates the container application directly, and a deploy with no effective container changes starts no rollout.
 
 :::note[First deploy]
 The first deploy can take several minutes while Cloudflare provisions the image. The Worker URL may respond before container routes succeed.
@@ -38,10 +54,24 @@ For rollout flags and step configuration, refer to [Rollouts](/containers/config
 
 [Workers Builds](/workers/ci-cd/builds/) runs the build and deploy commands you configure for the Worker that is connected to your Git repository.
 
-| Git branch                                                                                            | Default deploy command         | Containers                                                                                                                      |
-| ----------------------------------------------------------------------------------------------------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
-| Production branch                                                                                     | `npx wrangler deploy`          | Publishes the image when needed and rolls out container instances. Dockerfile builds can run in the Workers Builds environment. |
-| Other branches (if [non-production branch builds](/workers/ci-cd/builds/build-branches/) are enabled) | `npx wrangler versions upload` | Uploads Worker code only. Does not publish a new image or roll out container instances.                                         |
+<CliVariants>
+<CliVariant cli="wrangler">
+
+| Git branch | Default deploy command | Containers |
+| --- | --- | --- |
+| Production branch | `npx wrangler deploy` | Publishes the image when needed and rolls out container instances. Dockerfile builds can run in the Workers Builds environment. |
+| Other branches (if [non-production branch builds](/workers/ci-cd/builds/build-branches/) are enabled) | `npx wrangler versions upload` | Uploads a Worker version without activating it or rolling out container instances. May publish named images for Durable Object-managed Containers. |
+
+</CliVariant>
+<CliVariant cli="cf">
+
+| Git branch | Deploy command | Containers |
+| --- | --- | --- |
+| Production branch | `cf deploy` | Publishes the image when needed and applies Container application changes. Dockerfile builds can run in the Workers Builds environment. |
+| Other branches (if [non-production branch builds](/workers/ci-cd/builds/build-branches/) are enabled) | `cf workers versions create` | Uploads a Worker version without activating it or rolling out container instances. May publish named images for Durable Object-managed Containers. |
+
+</CliVariant>
+</CliVariants>
 
 ### Production
 
@@ -51,9 +81,9 @@ For rollout flags and step configuration, refer to [Rollouts](/containers/config
 
    <DashButton url="/?to=/:account/workers-and-pages" />
 
-2. Set **Deploy command** to `npx wrangler deploy`, or to a package script that runs a full deploy.
+2. Set **Deploy command** to `cf deploy` (for `cloudflare.config.ts` projects) or `npx wrangler deploy` (for Wrangler projects), or to a package script that runs a full deploy.
 
-3. Keep your Wrangler config and Dockerfile or image reference under the Workers Builds [root directory](/workers/ci-cd/builds/configuration/).
+3. Keep your `cloudflare.config.ts` or Wrangler config and Dockerfile or image reference under the Workers Builds [root directory](/workers/ci-cd/builds/configuration/).
 
 4. Push to your [production branch](/workers/ci-cd/builds/build-branches/).
 
@@ -65,13 +95,16 @@ To connect a repository, refer to [Workers Builds](/workers/ci-cd/builds/).
 
 ### Before production
 
+<CliVariants>
+<CliVariant cli="wrangler">
+
 - **`wrangler deploy`** publishes container images (when needed) and rolls out container instances for the Worker you deploy.
-- **`wrangler versions upload`** (the default non-production branch deploy command in Workers Builds) uploads a new Worker version only. It does not publish a new image or roll out container instances.
+- **`wrangler versions upload`** (the default non-production branch deploy command in Workers Builds) uploads a new Worker version without activating it or rolling out container instances. It can still publish and prepare named images for Durable Object-managed Containers.
 - **[Version URLs](/workers/versions-and-deployments/version-urls/) are not generated for Workers that implement [Durable Objects](/durable-objects/)**, which includes Containers Workers. A successful non-production Workers Builds run still creates a Worker version, but not a full-app Version URL.
 
 | Goal                                                                    | What to do                                                                                                                                                                                                                                                                                                  |
 | ----------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Change Worker and container together on your machine                    | [Local development](/containers/guides/local-dev/) with `wrangler dev`                                                                                                                                                                                                                                             |
+| Change Worker and container together on your machine                    | [Local development](/containers/guides/local-dev/) with `wrangler dev`                                                                                                                                                                                                                                      |
 | Share a deployed environment with its own image and container instances | A [Wrangler environment](/workers/wrangler/environments/) or a separate Worker, each connected to Workers Builds with a full deploy command such as `npx wrangler deploy --env staging`. Refer to [Workers Builds and Wrangler environments](/workers/ci-cd/builds/advanced-setups/#wrangler-environments). |
 | Update production                                                       | Merge to the production branch (or run `wrangler deploy` locally)                                                                                                                                                                                                                                           |
 
@@ -79,15 +112,49 @@ To connect a repository, refer to [Workers Builds](/workers/ci-cd/builds/).
 Do not set the Workers Builds **non-production branch deploy command** on your production Worker to `wrangler deploy` only to try a new image from a feature branch. That command deploys the same Worker that already serves production traffic, so it can roll the container instances users already hit. Use local development, or connect a separate staging Worker or Wrangler environment to Workers Builds instead.
 :::
 
+</CliVariant>
+<CliVariant cli="cf">
+
+- **`cf deploy`** builds and publishes container images (when needed) and applies Container application changes for the Worker you deploy.
+- **`cf workers versions create`** uploads a new Worker version without activating it or rolling out container instances. It can still publish and prepare named images for Durable Object-managed Containers.
+- **[Version URLs](/workers/versions-and-deployments/version-urls/) are not generated for Workers that implement [Durable Objects](/durable-objects/)**, and [Worker Previews](/cf/projects/#deploy-a-preview) do not support Durable Object-managed Containers.
+
+| Goal | What to do |
+| --- | --- |
+| Change Worker and container together on your machine | [Local development](/containers/guides/local-dev/) with `cf dev` |
+| Share a deployed environment with its own image and container instances | Connect a separate staging Worker to Workers Builds. Set the staging Worker name in your [`cloudflare.config.ts` mode](/cf/projects/#modes) and use a full deploy command such as `cf deploy --mode staging`. |
+| Update production | Merge to the production branch (or run `cf deploy` locally) |
+
+:::caution
+Do not run a full `cf deploy` for feature branches on a build connected to your production Worker. Workers Builds targets the connected Worker even if you pass `--mode staging`. Use local development or connect a separate staging Worker to Workers Builds.
+:::
+
+</CliVariant>
+</CliVariants>
+
 ## Check your deploy
 
-After `wrangler deploy` or a production Workers Builds deploy:
+After `cf deploy`, `wrangler deploy`, or a production Workers Builds deploy:
 
 <Steps>
 
 1. Confirm the new Worker deployment is active in the dashboard.
 2. Send a request that must reach the container and confirm the behavior you expect.
-3. Optionally run `npx wrangler containers list` and `npx wrangler containers images list`, or open the Containers dashboard:
+3. Optionally list your applications and images from the CLI, or open the Containers dashboard:
+
+   <PackageManagers
+   	type="exec"
+   	pkg="wrangler"
+   	args="containers list"
+   	cfCommand="cf containers applications list"
+   />
+
+   <PackageManagers
+   	type="exec"
+   	pkg="wrangler"
+   	args="containers images list"
+   	cfCommand="cf containers images list"
+   />
 
    <DashButton url="/?to=/:account/workers/containers" />
 
@@ -97,17 +164,18 @@ For gradual steps, grace periods, and rollout modes, refer to [Rollouts](/contai
 
 ## Troubleshooting
 
-| Problem                                                                         | What to do                                                                                                                                                                                                                                                   |
-| ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Non-production Workers Builds run succeeds but you cannot fully preview the app | Use [local development](/containers/guides/local-dev/) or a staging Worker or environment with `wrangler deploy`. Refer to [Before production](#before-production).                                                                                                 |
-| Deploy or Workers Builds run succeeds but container instances look unchanged    | A gradual rollout may still be running, or the command did not update containers (`versions upload` or `--containers-rollout=none`). Refer to [Rollouts](/containers/configuration/rollouts/).                                                            |
-| Deploy fails because Docker is missing                                          | Required only when `image` is a Dockerfile path. Start Docker, use Workers Builds, switch to a [registry image](/containers/guides/image-management/#use-pre-built-container-images), or use `--containers-rollout=none` for a Worker-only deploy. |
-| First deploy: Worker works, container routes error                              | Wait several minutes for provisioning, then check logs.                                                                                                                                                                                                      |
+| Problem                                                                         | What to do                                                                                                                                                                                                                                                           |
+| ------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Non-production Workers Builds run succeeds but you cannot fully preview the app | Use [local development](/containers/guides/local-dev/) or a staging Worker or environment with `cf deploy` or `wrangler deploy`. Refer to [Before production](#before-production).                                                                                   |
+| Deploy or Workers Builds run succeeds but container instances look unchanged    | A gradual rollout may still be running, or the command did not update containers (`cf workers versions create`, `wrangler versions upload`, or `--containers-rollout=none`). Refer to [Rollouts](/containers/configuration/rollouts/).                               |
+| Deploy fails because Docker is missing                                          | Start Docker, use Workers Builds, or switch to a [registry image](/containers/guides/image-management/#use-pre-built-container-images). For a Worker-only deploy, refer to [Docker requirements with rollout mode `none`](/containers/configuration/rollouts/#none). |
+| First deploy: Worker works, container routes error                              | Wait several minutes for provisioning, then check logs.                                                                                                                                                                                                              |
 
 ## Related
 
 - [Rollouts](/containers/configuration/rollouts/)
 - [Image management](/containers/guides/image-management/)
 - [Local development](/containers/guides/local-dev/)
+- [Develop, build, and deploy with `cf`](/cf/projects/)
 - [Workers Builds](/workers/ci-cd/builds/)
 - [Wrangler environments](/workers/wrangler/environments/)

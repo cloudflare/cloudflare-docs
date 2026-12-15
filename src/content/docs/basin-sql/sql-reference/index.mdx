@@ -34,6 +34,32 @@ Two or more queries can be combined with [set operations](#set-operations) (`UNI
 
 ---
 
+## Warehouse settings
+
+Use `stats.enabled` to control automatic table statistics for the selected warehouse. The setting persists across queries and applies to everyone who queries that warehouse.
+
+Table statistics help Basin SQL estimate how many rows each stage of a query will produce. The query planner uses these estimates to choose a more efficient execution plan. This can reduce memory usage and improve query performance, particularly for queries that join multiple large tables.
+
+To enable automatic table statistics, run the following statement.
+
+```sql
+SET stats.enabled = true;
+```
+
+- `SHOW stats.enabled;` returns the current setting.
+- `SET stats.enabled = false;` disables automatic table statistics. This is the default.
+- `RESET stats.enabled;` restores the inherited default (`false`).
+
+:::note
+Stats require that [compaction](/basin-catalog/table-maintenance/) is enabled [Basin Catalog](/basin-catalog/). 
+
+Currently, stats generation is limited to 100GB per-table snapshot. This will be raised in the near future. For append-only tables, Basin SQL scans the entire table the first time it generates statistics. Subsequent runs only scan files that have changed. For tables with updates or deletes, Basin SQL scans the entire table each time it generates statistics.
+
+There is no additional Basin SQL charge for enabling automatic table statistics. Standard R2 request charges apply when reading data files.
+:::
+
+---
+
 ## Schema discovery commands
 
 ### SHOW DATABASES

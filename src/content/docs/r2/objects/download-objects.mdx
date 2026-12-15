@@ -8,7 +8,14 @@ products:
   - r2
 ---
 
-import { Render, Tabs, TabItem, DashButton } from "~/components";
+import {
+	CliVariant,
+	CliVariants,
+	DashButton,
+	Render,
+	TabItem,
+	Tabs,
+} from "~/components";
 
 You can download objects from R2 using the dashboard, Workers API, S3 API, or command-line tools.
 
@@ -103,7 +110,10 @@ For client-side downloads where users download directly from R2, use presigned U
 
 For details on generating and using presigned URLs, refer to [Presigned URLs](/r2/api/s3/presigned-urls/).
 
-## Download via Wrangler
+## Download via CLI
+
+<CliVariants>
+<CliVariant cli="wrangler">
 
 Use [Wrangler](/workers/wrangler/install-and-update/) to download objects. Run the [`r2 object get` command](/workers/wrangler/commands/r2/#r2-object-get):
 
@@ -111,4 +121,18 @@ Use [Wrangler](/workers/wrangler/install-and-update/) to download objects. Run t
 wrangler r2 object get test-bucket/image.png
 ```
 
-The file will be downloaded into the current working directory. You can also use the `--file` flag to set a new name for the object as it is downloaded, and the `--pipe` flag to pipe the download to standard output (stdout).
+The file will be downloaded into the current working directory. You can also use the `--file` flag to set a new name for the object as it is downloaded, and the `--pipe` flag to pipe the download to standard output (stdout). Wrangler v4 operates on local development storage by default. Pass `--remote` to download from your remote bucket.
+
+</CliVariant>
+<CliVariant cli="cf">
+
+Use the [Cloudflare CLI (`cf`)](/cf/get-started/) to download objects with [`cf r2 objects get`](/r2/reference/cli-commands/#cf-r2-objects-get):
+
+```sh
+cf r2 objects get image.png --bucket-name test-bucket > image.png
+```
+
+`cf r2 objects get` writes raw object bytes to standard output (stdout), so redirect the output to save the object to a file, or pass `--text` to decode a UTF-8 text object in your terminal. Commands operate on your remote bucket by default. Pass `--local` to read from local development storage instead.
+
+</CliVariant>
+</CliVariants>

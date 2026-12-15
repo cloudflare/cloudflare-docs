@@ -138,17 +138,24 @@ with smtplib.SMTP_SSL("smtp.mx.cloudflare.net", 465) as s:
 
 ### Send to multiple recipients
 
+Update the `To` header on `msg` before calling `s.send_message(msg)`. Use `replace_header()` when `To` is already set, because assigning `msg["To"]` a second time raises a `ValueError`:
+
 ```python
-msg["To"] = ", ".join([
-    "user1@example.com",
-    "user2@example.com",
-    "user3@example.com",
-])
+msg.replace_header(
+    "To",
+    ", ".join([
+        "user1@example.com",
+        "user2@example.com",
+        "user3@example.com",
+    ]),
+)
 ```
 
-A single SMTP session can deliver to up to 50 `RCPT TO` addresses. See [Limits](/email-service/platform/limits/).
+A single SMTP session can deliver to up to 50 `RCPT TO` addresses. Refer to [Limits](/email-service/platform/limits/).
 
 ### Send with an attachment
+
+Attach a file to `msg` before calling `s.send_message(msg)`:
 
 ```python
 from pathlib import Path

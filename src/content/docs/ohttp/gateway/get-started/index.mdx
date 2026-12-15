@@ -1,0 +1,244 @@
+---
+title: Get Started
+description: Set up Cloudflare OHTTP Gateway for your application.
+pcx_content_type: get-started
+sidebar:
+  order: 1
+products:
+  - ohttp-gateway
+---
+
+import {
+	APIRequest,
+	Details,
+	TabItem,
+	Tabs,
+	TypeScriptExample,
+} from "~/components";
+
+A Cloudflare OHTTP Gateway implementation consists of four main parts:
+
+1. A client, configured to send and receive OHTTP
+2. An OHTTP relay, operated by a non-Cloudflare entity
+3. The Cloudflare OHTTP Gateway
+4. Your app backend
+
+## Ensure your zone is on a Pro, Business, or Enterprise plan
+
+OHTTP Gateway is a [zone-level product](/fundamentals/concepts/accounts-and-zones/). Today, OHTTP Gateway is available only on paid zones. If you do not yet have a Pro, Business, or Enterprise Contract CDN plan for the zone on which you would like to use OHTTP Gateway, upgrade your zone subscription in the [Cloudflare Dashboard](https://dash.cloudflare.com/).
+
+## Turn on an OHTTP Gateway on your zone
+
+Option 1: In the Cloudflare dashboard, go to the zone on which you would like to use OHTTP Gateway. Find the OHTTP Gateway page, and select **Enable OHTTP Gateway**.
+
+Option 2: Enable OHTTP Gateway with an [API call](/api/ohttp-gateway/enablement/methods/create/?lang=cf).
+
+<Tabs syncKey="ohttpGatewayApi">
+	<TabItem label="cf CLI">
+
+```sh
+cf ohttp-gateway enablement create
+```
+
+	</TabItem>
+	<TabItem label="curl">
+		<APIRequest
+			path="/zones/{zone_id}/settings/ohttp-gateway"
+			method="PUT"
+		/>
+	</TabItem>
+	<TypeScriptExample omitTabs={true}>
+```ts
+import Cloudflare from "cloudflare";
+
+const client = new Cloudflare({
+	apiToken: process.env["CLOUDFLARE_API_TOKEN"], // This is the default and can be omitted
+});
+
+const ohttpGateway = await client.zones.ohttpGateway.create({
+	zone_id: "023e105f4ecef8ad9ca31a8372d0c353",
+});
+
+console.log(ohttpGateway);
+```
+	</TypeScriptExample>
+	<TabItem label="Python">
+
+```py
+import os
+from cloudflare import Cloudflare
+
+client = Cloudflare(
+    api_token=os.environ.get("CLOUDFLARE_API_TOKEN"),  # This is the default and can be omitted
+)
+ohttp_gateway = client.zones.ohttp_gateway.create(
+    zone_id="023e105f4ecef8ad9ca31a8372d0c353",
+)
+print(ohttp_gateway)
+```
+
+	</TabItem>
+	<TabItem label="Go">
+
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+	"os"
+
+	"github.com/cloudflare/cloudflare-go/v7"
+	"github.com/cloudflare/cloudflare-go/v7/option"
+	"github.com/cloudflare/cloudflare-go/v7/zones"
+)
+
+func main() {
+	client := cloudflare.NewClient(
+		option.WithAPIToken(os.Getenv("CLOUDFLARE_API_TOKEN")),
+	)
+	ohttpGateway, err := client.Zones.OhttpGateway.New(context.TODO(), zones.OhttpGatewayNewParams{
+		ZoneID: cloudflare.F("023e105f4ecef8ad9ca31a8372d0c353"),
+	})
+	if err != nil {
+		panic(err.Error())
+	}
+	fmt.Printf("%+v\n", ohttpGateway)
+}
+```
+
+	</TabItem>
+</Tabs>
+
+<Details header="Response example">
+
+```json
+{
+	"errors": [],
+	"messages": [],
+	"result": "on",
+	"success": true
+}
+```
+
+</Details>
+
+You can also confirm that the OHTTP Gateway is enabled on your zone via the [API](/api/ohttp-gateway/enablement/methods/get/?lang=cf):
+
+<Tabs syncKey="ohttpGatewayApi">
+	<TabItem label="cf CLI">
+
+```sh
+cf ohttp-gateway enablement get
+```
+
+	</TabItem>
+	<TabItem label="curl">
+		<APIRequest
+			path="/zones/{zone_id}/settings/ohttp-gateway"
+			method="GET"
+		/>
+	</TabItem>
+	<TypeScriptExample omitTabs={true}>
+```ts
+import Cloudflare from "cloudflare";
+
+const client = new Cloudflare({
+	apiToken: process.env["CLOUDFLARE_API_TOKEN"], // This is the default and can be omitted
+});
+
+const ohttpGateway = await client.zones.ohttpGateway.get({
+	zone_id: "023e105f4ecef8ad9ca31a8372d0c353",
+});
+
+console.log(ohttpGateway);
+```
+	</TypeScriptExample>
+	<TabItem label="Python">
+
+```py
+import os
+from cloudflare import Cloudflare
+
+client = Cloudflare(
+    api_token=os.environ.get("CLOUDFLARE_API_TOKEN"),  # This is the default and can be omitted
+)
+ohttp_gateway = client.zones.ohttp_gateway.get(
+    zone_id="023e105f4ecef8ad9ca31a8372d0c353",
+)
+print(ohttp_gateway)
+```
+
+	</TabItem>
+	<TabItem label="Go">
+
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+	"os"
+
+	"github.com/cloudflare/cloudflare-go/v7"
+	"github.com/cloudflare/cloudflare-go/v7/option"
+	"github.com/cloudflare/cloudflare-go/v7/zones"
+)
+
+func main() {
+	client := cloudflare.NewClient(
+		option.WithAPIToken(os.Getenv("CLOUDFLARE_API_TOKEN")),
+	)
+	ohttpGateway, err := client.Zones.OhttpGateway.Get(context.TODO(), zones.OhttpGatewayGetParams{
+		ZoneID: cloudflare.F("023e105f4ecef8ad9ca31a8372d0c353"),
+	})
+	if err != nil {
+		panic(err.Error())
+	}
+	fmt.Printf("%+v\n", ohttpGateway)
+}
+```
+
+	</TabItem>
+</Tabs>
+
+<Details header="Response example">
+
+```json
+{
+	"errors": [],
+	"messages": [],
+	"result": "on",
+	"success": true
+}
+```
+
+</Details>
+
+## Configure your relay
+
+Configure your OHTTP relay to forward requests from clients onto your gateway. Your gateway URL will be `https://example.com/.well-known/ohttp-gateway`.
+
+Cloudflare OHTTP Gateway will only accept requests forwarded from a non-Cloudflare relay, and will reject requests from a Cloudflare-run relay, like our managed [OHTTP Relay](/ohttp/relay/) or a relay run on Workers. This helps protect your OHTTP implementation’s separation of trust.
+
+## Configure your client
+
+As a Cloudflare OHTTP Gateway customer, you need to set up client-side support for OHTTP. Clients are responsible for:
+
+1. Encrypting requests using the OHTTP Gateway’s public key configuration from [https://gateway.oblivious-http.cloudflare.com/.well-known/ohttp-gateway](https://gateway.oblivious-http.cloudflare.com/.well-known/ohttp-gateway)
+2. Sending encrypted requests to the OHTTP relay you configured
+3. Decrypting corresponding responses
+
+### Resources
+
+Check out [https://ohttp.info/](https://ohttp.info/) and [github.com/thibmeu/ohttp-ts](http://github.com/thibmeu/ohttp-ts) for help with client configuration.
+
+## Review your application
+
+After you have configured your client, relay, and OHTTP Gateway, review your application to make sure you are only sending intended data to Cloudflare and the application backend. In particular, application data should not contain anything unique to an end-user, as this would invalidate the privacy benefits that OHTTP provides.
+
+- Applications should scrub identifying user data from requests sent with OHTTP. This includes, for example, names, email addresses, phone numbers, and so on.
+- Applications should encourage users to disable crash reporting when using OHTTP. Crash reports can contain sensitive user information and data, including email addresses.
+- Where possible, application data should be encrypted on the client device with a key known only to the client. For example, iOS generally has good support for [client-side encryption (and key synchronization via the KeyChain) ↗︎](https://developer.apple.com/documentation/security/certificate_key_and_trust_services/keys). Android likely has similar features available.
+
+Check out [https://github.com/cloudflareresearch/pvcli](https://github.com/cloudflareresearch/pvcli) for our open-source, [curl-like debugger](https://blog.cloudflare.com/open-sourcing-our-privacy-proxy-cli/) for privacy proxies.

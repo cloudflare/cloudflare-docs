@@ -10,7 +10,7 @@ products:
 
 import { DashButton } from "~/components";
 
-You can delete an image from the Cloudflare Images storage using the dashboard, the API, or from a Worker via the [Images binding](/images/storage/binding/#imageimageiddelete).
+You can delete an image from Cloudflare Images storage using the dashboard, the [Cloudflare CLI (`cf`)](/cf/), the API, or from a Worker via the [Images binding](/images/storage/binding/#imageimageiddelete).
 
 ## Delete images via the Cloudflare dashboard
 
@@ -22,6 +22,14 @@ You can delete an image from the Cloudflare Images storage using the dashboard, 
 3. (Optional) To delete more than one image, select the checkbox next to the images you want to delete and then **Delete selected**.
 
 Your image will be deleted from your account.
+
+## Delete images via the Cloudflare CLI (`cf`)
+
+Run `cf images delete` with the image ID:
+
+```sh
+cf images delete <IMAGE_ID>
+```
 
 ## Delete images via the API
 

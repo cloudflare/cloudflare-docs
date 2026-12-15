@@ -15,9 +15,9 @@ import {
 	APIRequest,
 	Badge,
 	Details,
-	Tabs,
-	TabItem,
 	Render,
+	TabItem,
+	Tabs,
 } from "~/components";
 
 <Details header="Feature availability">
@@ -75,6 +75,19 @@ You can filter and sort targets by tag values.
 <TabItem label="Dashboard">
 
 In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Zero Trust** > **Access controls** > **Targets**. Use the filter and sort controls to narrow the list by tag key or value.
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+To filter targets by tag, add one or more `--tag` options to [`cf zero-trust access targets list`](/cloudflare-one/access-controls/cli-commands/#cf-zero-trust-access-targets-list):
+
+```sh
+cf zero-trust access targets list --tag environment:production --tag team:platform
+```
+
+Use `:` between the tag key and value in each filter. If you add multiple `--tag` options, Cloudflare applies AND logic.
+
+`cf` does not yet support sorting targets by tag. To sort by hostname or creation date, add `--order hostname` or `--order created_at` and `--direction asc` or `--direction desc`.
 
 </TabItem>
 <TabItem label="API">
@@ -177,6 +190,24 @@ Attach key-value [resource tags](/resource-tagging/) to targets to organize and 
 
 To tag a target, you need an API token with the `Zero Trust Write` [permission](/fundamentals/api/reference/permissions/). No additional tag-specific permissions are required.
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Cloudflare CLI (cf)">
+
+Update the target with [`cf zero-trust access targets update`](/cloudflare-one/access-controls/cli-commands/#cf-zero-trust-access-targets-update). The update replaces the target, so pass its current hostname and IP addresses along with the tags. `--tags` replaces all existing tags on the target.
+
+```sh
+cf zero-trust access targets update <TARGET_ID> \
+  --hostname infra-target-example \
+  --ip-ipv4-ip-addr 198.51.100.10 \
+  --ip-ipv4-virtual-network-id <VIRTUAL_NETWORK_ID> \
+  --tags '{"environment":"production","team":"platform"}'
+```
+
+To get the current values, run `cf zero-trust access targets get <TARGET_ID>`. To replace the tags on many targets at once, use `cf zero-trust access targets bulk-replace-tags`.
+
+</TabItem>
+<TabItem label="API">
+
 To add tags to a target, make a `PUT` request to the [Infrastructure Access Targets](/api/resources/zero_trust/subresources/access/subresources/infrastructure/subresources/targets/methods/update/) endpoint. Include a `tags` object:
 
 <APIRequest
@@ -196,6 +227,9 @@ To add tags to a target, make a `PUT` request to the [Infrastructure Access Targ
 		},
 	}}
 />
+
+</TabItem>
+</Tabs>
 
 Each target supports one value per tag key. For more information on managing tags, refer to [Resource Tagging](/resource-tagging/how-to/manage-tags/).
 

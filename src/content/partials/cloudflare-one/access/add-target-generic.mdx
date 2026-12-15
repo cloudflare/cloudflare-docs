@@ -2,7 +2,15 @@
 {}
 ---
 
-import { Tabs, TabItem, Render, Details, APIRequest, GlossaryTooltip } from "~/components";
+import {
+	APIRequest,
+	Details,
+	GlossaryTooltip,
+	Render,
+	Steps,
+	TabItem,
+	Tabs,
+} from "~/components";
 
 A target represents a single resource in your infrastructure (such as a server, Kubernetes cluster, database, or container) that users will connect to through Cloudflare.
 
@@ -10,6 +18,8 @@ A target represents a single resource in your infrastructure (such as a server, 
 
 <Tabs syncKey="dashPlusAPI">
 <TabItem label="Dashboard">
+
+<Steps>
 1. In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Zero Trust** > **Access controls** > **Targets**.
 2. Select **Add a target**.
 3. In **Target hostname**, enter a user-friendly name for the <GlossaryTooltip term="target">target</GlossaryTooltip>. We recommend using the server hostname, for example `production-server`. The target hostname does not need to be unique and can be reused for multiple targets. Hostnames are used to define the targets secured by an Access application; they are not used for DNS address resolution.
@@ -20,12 +30,36 @@ A target represents a single resource in your infrastructure (such as a server, 
 			- Start and end with an alphanumeric character
 	</Details>
 4. In **IP addresses**, enter the IPv4 and/or IPv6 address of the target resource. The dropdown menu will not populate until you type in the full IP address.
-:::note
-If the target IP does not appear in the dropdown, go to **Networking** > **Routes** and confirm that the IP routes through Cloudflare Tunnel.
-:::
+   :::note
+   If the target IP does not appear in the dropdown, go to **Networking** > **Routes** and confirm that the IP routes through Cloudflare Tunnel.
+   :::
 5. In the dropdown menu, select the IP address and [virtual network](/cloudflare-one/networks/connectors/cloudflare-tunnel/private-net/cloudflared/tunnel-virtual-networks/) where the resource is located. This IP address and virtual network pairing is now assigned to this target and cannot be reused in another target by design.
 6. (Optional) In **Tags**, add key-value tags to organize your target. For example, use `environment`, `team`, or `region` to group targets and match them later in [target criteria](/cloudflare-one/access-controls/applications/non-http/infrastructure-apps/#target-criteria). Each tag key can only appear once on a target. For example, a single target can have `environment:production` or `environment:staging`, but not both.
 7. Select **Add target**.
+</Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Zero Trust Write** permission.
+
+Create the target with [`cf zero-trust access targets create`](/cloudflare-one/access-controls/cli-commands/#cf-zero-trust-access-targets-create):
+
+```sh
+cf zero-trust access targets create \
+  --hostname infra-access-target \
+  --ip-ipv4-ip-addr 198.51.100.10 \
+  --ip-ipv4-virtual-network-id <VIRTUAL_NETWORK_ID> \
+  --tags '{"environment":"production","team":"platform"}'
+```
+
+- `--hostname`: The **Target hostname**. Hostnames do not need to be unique and are not used for DNS resolution.
+- `--ip-ipv4-ip-addr` and `--ip-ipv6-ip-addr`: The IPv4 and IPv6 addresses of the target. Pass at least one.
+- `--ip-ipv4-virtual-network-id` and `--ip-ipv6-virtual-network-id`: (Optional) The [virtual network](/cloudflare-one/networks/connectors/cloudflare-tunnel/private-net/cloudflared/tunnel-virtual-networks/) where the resource is located. If you omit these options, the target uses your default virtual network.
+- `--tags`: (Optional) Key-value tags for the target. Each key can only appear once on a target.
+
+To add many targets at once, pass a JSON array of targets to `cf zero-trust access targets bulk-create --body "$(cat targets.json)"`.
+
 </TabItem>
 <TabItem label="API">
 

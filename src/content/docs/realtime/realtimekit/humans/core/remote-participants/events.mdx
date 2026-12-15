@@ -28,7 +28,7 @@ These events allow you to monitor changes to the grid.
 
 <RTKCodeSnippet id={["web-web-components", "web-angular"]}>
 
-Triggered when the view mode changes between `ACTIVE_GRID` and `PAGINATED`.
+Triggered when the view mode changes to `ACTIVE_GRID`, `PAGINATED`, or `MANUAL`. For more information, refer to [View modes](/realtime/realtimekit/humans/core/view-modes/).
 
 ```js
 meeting.participants.on(
@@ -43,7 +43,7 @@ meeting.participants.on(
 
 <RTKCodeSnippet id="web-react">
 
-Triggered when the view mode changes between `ACTIVE_GRID` and `PAGINATED`.
+Triggered when the view mode changes to `ACTIVE_GRID`, `PAGINATED`, or `MANUAL`. For more information, refer to [View modes](/realtime/realtimekit/humans/core/view-modes/).
 
 ```jsx
 const viewMode = useRealtimeKitSelector((m) => m.participants.viewMode);
@@ -946,11 +946,11 @@ meeting.participants.joined.on(
 <RTKCodeSnippet id="web-react">
 
 ```jsx
-import { useRealtimeKitClient } from "@cloudflare/realtimekit-react";
+import { useRealtimeKitMeeting } from "@cloudflare/realtimekit-react";
 import { useEffect } from "react";
 
 function ParticipantAudioListener({ participantId }) {
-	const [meeting] = useRealtimeKitClient();
+	const { meeting } = useRealtimeKitMeeting();
 
 	useEffect(() => {
 		if (!meeting) return;
@@ -1032,11 +1032,11 @@ meeting.addParticipantEventListener(self)
 <RTKCodeSnippet id="mobile-react-native">
 
 ```tsx
-import { useRealtimeKitClient } from "@cloudflare/realtimekit-react-native";
+import { useRealtimeKitMeeting } from "@cloudflare/realtimekit-react-native";
 import { useEffect } from "react";
 
 function ParticipantAudioListener({ participantId }) {
-	const [meeting] = useRealtimeKitClient();
+	const { meeting } = useRealtimeKitMeeting();
 
 	useEffect(() => {
 		if (!meeting) return;

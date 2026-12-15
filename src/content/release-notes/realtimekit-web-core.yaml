@@ -3,6 +3,43 @@ link: "/realtime/realtimekit/release-notes/"
 productName: RealtimeKit Web Core
 productLink: "/realtime/realtimekit/"
 entries:
+  - publish_date: "2026-12-02"
+    title: RealtimeKit Web Core 2.2.0
+    description: |-
+      **Compatibility:** Works best with RealtimeKit Web UI Kit 2.2.0 or later.
+
+      **Features**
+
+      - Added `defaults.mediaProducerConfiguration` to SDK initialization. Use it to choose the codec for camera video, microphone audio, screen share video, and screen share audio. The video codecs are `VP8`, `VP9`, `H264`, `H265`, and `AV1`. The audio codecs are `OPUS`, `PCMA`, and `PCMU`. The default codecs are still VP8 and Opus. If the browser cannot send the codec that you choose, initialization fails with [error code `0001`](/realtime/realtimekit/humans/core/error-codes/#error-code-0001). Refer to [Codec support](/realtime/realtimekit/best-practices/codec-support/).
+      - Picture-in-Picture now shows screen shares. They are in a row above the participant videos. To add a screen share, call `registerScreenshareVideoElement()` on `meeting.self` or on a remote participant. You can also call `meeting.participants.pip.addScreenshareSource()`. Refer to [Picture-in-Picture](/realtime/realtimekit/humans/core/picture-in-picture/).
+      - Picture-in-Picture now shows the livestream for livestream viewers. To add or remove the livestream, call `meeting.participants.pip.addLivestreamPlaybackSource()` or `removeLivestreamPlaybackSource()`.
+      - Added the `maxParticipantsOnGrid` option to `meeting.participants.pip.init()`. This option is the maximum number of participant videos in the Picture-in-Picture window. The value must be a whole number from 1 to 24. The default is 16. If the meeting has more participants, one more tile shows the number of hidden participants.
+      - Added `defaults.pip` to SDK initialization. Set `autoInit` to `true` to initialize Picture-in-Picture with your `width`, `height`, and `maxParticipantsOnGrid` when you initialize the meeting. Set `autoEnable` to `true` to also open the Picture-in-Picture window.
+      - Added `meeting.participants.pip.initComplete`. It is `true` after Picture-in-Picture is initialized.
+      - The `broadcastedMessage` event on `meeting.participants` now includes `peerId`. This is the peer ID of the sender. The RealtimeKit backend sets this value, so the sender cannot change it.
+      - Added `peerIdBeforeReconnect` and `replacedByPeerId` to participants. Also added `meeting.self.peerIdBeforeReconnect`. Use these properties to find out whether a participant really joined or left, or only reconnected. Refer to [Skip participants who reconnect](/realtime/realtimekit/humans/core/notifications/#skip-participants-who-reconnect).
+      - Added the type exports `MediaProducerConfiguration`, `VideoCodecs`, `AudioCodecs`, `VideoCodecMimeType`, `AudioCodecMimeType`, and `CodecMimeType`.
+
+      **Enhancements**
+
+      - Sometimes the signaling WebSocket reconnects, but the media connection still works. In this case, the SDK now keeps the existing participant objects. The SDK does not emit `participantsCleared` and `participantJoined` again for participants who did not leave the meeting.
+      - Picture-in-Picture now continues to update when the meeting tab is in the background.
+      - When a participant moves to another breakout room, an open Picture-in-Picture window stays open. The window keeps its resolution and its participant limit.
+      - The SDK now gets the ICE servers and the participant details at the same time. This reduces the time to join a meeting.
+
+      **Behavior changes**
+
+      - `meeting.participants.pip.init()` now accepts only three resolutions: `1280` x `720`, `1920` x `1080`, and `3840` x `2160`. For any other `width` and `height`, `init()` throws an error. The default is still `1920` x `1080`.
+      - You can now register a video element for only one participant at a time. If the element is already registered in the meeting, `registerVideoElement()` ignores the call. To use the element again, deregister it first.
+      - `deregisterVideoElement()` now needs a registered video element. If you do not pass one, the method does nothing. In earlier versions, a call without an element removed the Picture-in-Picture source of the participant.
+      - When a participant leaves the meeting, the SDK now deregisters the video elements of that participant and removes the Picture-in-Picture sources. When the local user leaves the meeting, the SDK does this for all video elements.
+      - `meeting.ai.onTranscript()` is deprecated. It is not in the public API reference anymore. Listen for the `transcript` event on `meeting.ai` instead.
+
+      **Fixes**
+
+      - Fixed an issue with audio middlewares, such as noise cancellation. After a participant unmuted the microphone, other participants did not hear the participant.
+      - Fixed an issue after reconnection. If a remote participant turned off audio, video, or screen share while the local user was reconnecting, the SDK still showed this media as turned on.
+
   - publish_date: "2026-11-16"
     title: RealtimeKit Web Core 2.1.0
     description: |-

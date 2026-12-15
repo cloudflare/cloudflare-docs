@@ -8,7 +8,7 @@ sidebar:
   order: 4
 ---
 
-import { Render } from "~/components";
+import { Render, Steps, TabItem, Tabs } from "~/components";
 
 :::note
 
@@ -23,7 +23,42 @@ With Access policies, you can require users to open self-hosted applications in 
 
 ## Enable Browser Isolation
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
 <Render file="access/enable-isolation" product="cloudflare-one" />
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Access: Apps and Policies Write** permission.
+
+:::note
+`cf` does not yet support turning on **Allow users to open a remote browser without the device client** on its own. Turn on this setting in the dashboard, as described in steps 1 and 2 of the **Dashboard** tab.
+:::
+
+<Steps>
+1. Get the current settings of the Allow policy that you want to isolate:
+
+   ```sh
+   cf zero-trust access policies get <POLICY_ID>
+   ```
+
+2. Update the policy with [`cf zero-trust access policies update`](/cloudflare-one/access-controls/cli-commands/#cf-zero-trust-access-policies-update). Pass `--isolation-required true` along with the policy's current name, decision, rules, and other settings, because the update replaces the whole policy:
+
+   ```sh
+   cf zero-trust access policies update <POLICY_ID> \
+     --name "Isolated contractors" \
+     --decision allow \
+     --include '[{"email_domain":{"domain":"contractor.example.com"}}]' \
+     --isolation-required true
+   ```
+
+   Isolation is not supported on policies that are attached to bookmark applications.
+</Steps>
+
+</TabItem>
+</Tabs>
 
 ## Policies for isolated applications
 

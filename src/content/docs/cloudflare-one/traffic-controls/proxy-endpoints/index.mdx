@@ -11,11 +11,12 @@ tags:
 ---
 
 import {
+	APIRequest,
 	Details,
 	GlossaryDefinition,
+	Steps,
 	TabItem,
 	Tabs,
-	APIRequest,
 } from "~/components";
 
 :::note
@@ -98,6 +99,7 @@ All devices you add to the proxy endpoint can access your Cloudflare Tunnel appl
 
 To add an [authorization endpoint](#authorization-endpoint):
 
+<Steps>
 1. In [Cloudflare One](https://one.dash.cloudflare.com/), go to **Traffic controls** > **Proxy endpoints**.
 2. In **Proxy endpoints**, select **Add an endpoint**.
 3. Choose **Add an authorization endpoint**.
@@ -106,6 +108,7 @@ To add an [authorization endpoint](#authorization-endpoint):
 6. Choose which login methods to support. To accept all login methods, turn on **Accept all available identity providers**.
 7. (Optional) If only one identity provider is configured, turn on **Apply instant authentication** to skip identity provider selection when your users reach the proxy endpoint.
 8. Select **Create**.
+</Steps>
 
 </Details>
 
@@ -113,6 +116,7 @@ To add an [authorization endpoint](#authorization-endpoint):
 
 To add a [source IP endpoint](#source-ip-endpoint):
 
+<Steps>
 1. In [Cloudflare One](https://one.dash.cloudflare.com/), go to **Traffic controls** > **Proxy endpoints**.
 2. In **Proxy endpoints**, select **Add an endpoint**.
 3. Choose **Add a source IP endpoint**.
@@ -121,6 +125,56 @@ To add a [source IP endpoint](#source-ip-endpoint):
    - **IPv4**: `192.0.2.0/8`
    - **IPv6**: `2001:0db8:0000:0000:0000:1234:5678:0000/32`
 6. Select **Save endpoint**.
+</Steps>
+
+</Details>
+
+</TabItem>
+
+<TabItem label="Cloudflare CLI (cf)">
+
+Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Zero Trust Write** and **Access: Apps and Policies Write** permissions.
+
+`cf zero-trust gateway proxy-endpoints create` only exposes `--kind` as a flag, so pass the endpoint details with `--body`.
+
+<Details header="Authorization endpoint" open={true}>
+
+To create an authorization endpoint:
+
+<Steps>
+1. Create the proxy endpoint with [`cf zero-trust gateway proxy-endpoints create`](/cloudflare-one/traffic-controls/cli-commands/#cf-zero-trust-gateway-proxy-endpoints-create):
+
+   ```sh
+   cf zero-trust gateway proxy-endpoints create \
+     --body '{"name": "Identity proxy endpoint", "kind": "identity"}'
+   ```
+
+   Note the `subdomain` value in the output. You will use it to create the Access application.
+
+2. Create an Access application that associates the proxy endpoint with your [Access policies](/cloudflare-one/access-controls/policies/), using [`cf zero-trust access applications create`](/cloudflare-one/access-controls/cli-commands/#cf-zero-trust-access-applications-create):
+
+   ```sh
+   cf zero-trust access applications create \
+     --body '{"domain": "<SUBDOMAIN>.proxy.cloudflare-gateway.com", "name": "Proxy Endpoint App", "session_duration": "12h", "type": "proxy_endpoint", "policies": [{"id": "<ACCESS_POLICY_ID>"}]}'
+   ```
+
+   Replace `<SUBDOMAIN>` with the subdomain from step 1 and `<ACCESS_POLICY_ID>` with the ID of an existing [Access policy](/cloudflare-one/access-controls/policies/).
+</Steps>
+
+</Details>
+
+<Details header="Source IP endpoint" open={true}>
+
+To create a source IP endpoint, run [`cf zero-trust gateway proxy-endpoints create`](/cloudflare-one/traffic-controls/cli-commands/#cf-zero-trust-gateway-proxy-endpoints-create) with the source IP addresses of your devices in CIDR notation:
+
+```sh
+cf zero-trust gateway proxy-endpoints create \
+  --body '{"name": "Office proxy endpoint", "kind": "ip", "ips": ["192.0.2.0/24", "2001:db8::/32"]}'
+```
+
+Gateway limits the prefix length of source networks for proxy endpoints to `/8` for IPv4 networks and `/32` for IPv6 networks.
+
+The output includes the `subdomain` of the endpoint. Your Cloudflare proxy server domain is `<SUBDOMAIN>.proxy.cloudflare-gateway.com`.
 
 </Details>
 
@@ -254,6 +308,10 @@ When you create a PAC file in Cloudflare One, Cloudflare will host it in a publi
 
 To create a hosted PAC file:
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
+<Steps>
 1. In [Cloudflare One](https://one.dash.cloudflare.com/), go to **Traffic controls** > **Proxy endpoints**.
 2. Select **Proxy endpoints**.
 3. [Create a proxy endpoint](#1-create-a-proxy-endpoint) or select an existing one, then select **Edit**.
@@ -271,6 +329,55 @@ To create a hosted PAC file:
    2. Follow the instructions in Cloudflare One to configure devices.
 
 6. Select **Create**.
+</Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+<Steps>
+1. Write your PAC file. For example, the following PAC file sends traffic to a proxy endpoint, except for private IP addresses:
+
+   ```js title="proxy.pac"
+   function FindProxyForURL(url, host) {
+     // No proxy for private (RFC 1918) IP addresses (intranet sites)
+     if (
+       isInNet(dnsResolve(host), "10.0.0.0", "255.0.0.0") ||
+       isInNet(dnsResolve(host), "172.16.0.0", "255.240.0.0") ||
+       isInNet(dnsResolve(host), "192.168.0.0", "255.255.0.0")
+     ) {
+       return "DIRECT";
+     }
+     // Default proxy
+     return "HTTPS <SUBDOMAIN>.proxy.cloudflare-gateway.com:443";
+   }
+   ```
+
+   Replace `<SUBDOMAIN>` with the subdomain of your proxy endpoint. For more examples, refer to [PAC file best practices](/cloudflare-one/traffic-controls/proxy-endpoints/best-practices/).
+
+2. Create the hosted PAC file with [`cf zero-trust gateway pacfiles create`](/cloudflare-one/traffic-controls/cli-commands/#cf-zero-trust-gateway-pacfiles-create):
+
+   ```sh
+   cf zero-trust gateway pacfiles create \
+     --name "Office PAC file" \
+     --description "Route browser traffic to Gateway" \
+     --slug office-pac \
+     --contents="$(cat proxy.pac)"
+   ```
+
+   - `--contents`: The JavaScript source of the PAC file.
+   - `--slug`: (Optional) The **URL slug**. If you omit it, Cloudflare generates one. The slug cannot be changed after creation.
+
+   The output includes the hosted PAC file `url`.
+
+3. To change the PAC file later, run `cf zero-trust gateway pacfiles update <PACFILE_ID> --name "<NAME>" --description "<DESCRIPTION>" --contents="$(cat proxy.pac)"`. `update` replaces the PAC file, so `--name`, `--description`, and `--contents` are required on every update.
+</Steps>
+
+:::note
+`cf` does not provide the PAC file templates or browser setup instructions that are available in the dashboard.
+:::
+
+</TabItem>
+</Tabs>
 
 Your hosted PAC file URL will be:
 
@@ -358,9 +465,23 @@ To get the domain of a proxy endpoint:
 
 <TabItem label="Dashboard">
 
+<Steps>
 1. In [Cloudflare One](https://one.dash.cloudflare.com/), go to **Traffic controls** > **Proxy endpoints**.
 2. Choose the proxy endpoint. Select **Edit**.
 3. In **Proxy Endpoint**, copy the domain.
+</Steps>
+
+</TabItem>
+
+<TabItem label="Cloudflare CLI (cf)">
+
+List your proxy endpoints with [`cf zero-trust gateway proxy-endpoints list`](/cloudflare-one/traffic-controls/cli-commands/#cf-zero-trust-gateway-proxy-endpoints-list) and find the `subdomain` of the endpoint that you want to use:
+
+```sh
+cf zero-trust gateway proxy-endpoints list
+```
+
+The proxy endpoint's domain is `<SUBDOMAIN>.proxy.cloudflare-gateway.com`.
 
 </TabItem>
 
@@ -477,11 +598,32 @@ You can modify proxy endpoint settings after creation.
 
 ### Edit source IP endpoint
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
+<Steps>
 1. In [Cloudflare One](https://one.dash.cloudflare.com/), go to **Traffic controls** > **Proxy endpoints**.
 2. Locate your source IP endpoint (indicated by **Source IP** under **Type**).
 3. Select the three dots, then select **Configure**.
 4. Update the endpoint name or modify the allowed source IP addresses.
 5. Select **Save**.
+</Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Update the endpoint name or the allowed source IP addresses with [`cf zero-trust gateway proxy-endpoints edit`](/cloudflare-one/traffic-controls/cli-commands/#cf-zero-trust-gateway-proxy-endpoints-edit):
+
+```sh
+cf zero-trust gateway proxy-endpoints edit <PROXY_ENDPOINT_ID> \
+  --name "Office proxy endpoint" \
+  --ips 192.0.2.0/24 198.51.100.0/24
+```
+
+`--ips` replaces the list of allowed source IP addresses, so include every address that you want to keep. To get the endpoint ID, run `cf zero-trust gateway proxy-endpoints list`.
+
+</TabItem>
+</Tabs>
 
 ## Logs
 

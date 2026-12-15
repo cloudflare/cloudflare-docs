@@ -22,7 +22,7 @@ Routes are scoped to the gateway you created them on. On the REST API and the AI
 
 ### REST API
 
-Send the route name as the `model` to [`/ai/v1/chat/completions`](/ai-gateway/usage/rest-api/#aiv1chatcompletions-openai-compatible), and set `cf-aig-gateway-id` to the gateway that owns the route.
+Send the route name as the `model` to [`/ai/v1/chat/completions`](/ai-gateway/usage/rest-api/#aiv1chatcompletions--openai-compatible), and set `cf-aig-gateway-id` to the gateway that owns the route.
 
 ```bash
 curl -X POST "https://api.cloudflare.com/client/v4/accounts/{account_id}/ai/v1/chat/completions" \

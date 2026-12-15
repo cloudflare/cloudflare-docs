@@ -14,6 +14,8 @@ reviewed: 2026-09-23
 ---
 
 import {
+	CliVariant,
+	CliVariants,
 	PackageManagers,
 	Render,
 	Steps,
@@ -53,11 +55,24 @@ You will learn how to:
 
 1. Create a Worker project:
 
+   <CliVariants>
+   <CliVariant cli="wrangler">
+
    <PackageManagers
    	type="create"
    	pkg="cloudflare@latest"
    	args={"sandbox-code-interpreter --category=hello-world --type=hello-world --lang=ts --no-deploy --no-git --no-agents"}
    />
+
+   </CliVariant>
+   <CliVariant cli="cf">
+
+   ```sh
+   cf init sandbox-code-interpreter
+   ```
+
+   </CliVariant>
+   </CliVariants>
 
 2. Change into the project directory:
 
@@ -69,9 +84,29 @@ You will learn how to:
 
    <PackageManagers pkg="agents ai @ai-sdk/provider zod" />
 
-4. Replace `wrangler.jsonc` to add a Workers AI binding and a Worker Loader binding:
+4. Replace your Worker configuration to add a Workers AI binding and a Worker Loader binding:
 
-   <WranglerConfig>
+   <WranglerConfig
+   	cfConfig={[
+   		'import { bindings, defineConfig } from "cf/config";',
+   		'import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };',
+   		"",
+   		"export default defineConfig({",
+   		"\tworker: {",
+   		'\t\tname: "sandbox-code-interpreter",',
+   		"\t\tentrypoint,",
+   		'\t\tcompatibilityDate: "$today",',
+   		"\t\tobservability: {",
+   		"\t\t\tenabled: true,",
+   		"\t\t},",
+   		"\t\tenv: {",
+   		"\t\t\tAI: bindings.ai(),",
+   		"\t\t\tLOADER: bindings.workerLoader(),",
+   		"\t\t},",
+   		"\t},",
+   		"});",
+   	].join("\n")}
+   >
 
    ```jsonc
    {
@@ -100,7 +135,12 @@ You will learn how to:
 
 5. Generate types for the bindings:
 
-   <PackageManagers type="exec" pkg="wrangler" args="types" />
+   <PackageManagers
+   	type="exec"
+   	pkg="wrangler"
+   	args="types"
+   	cfCommand="cf workers types"
+   />
 
 </Steps>
 
@@ -275,7 +315,7 @@ export default {
 
 If the code throws, exceeds the CPU time limit or the timeout, or calls `fetch()`, `execute()` returns the error message instead of failing the request. The model reads the error and can fix its code.
 
-The Worker validates the request body with Zod before it calls the model. If a Workers AI request fails, for example because of a [rate limit](/workers-ai/platform/limits/), the Worker logs the error and responds with `502` and the code that already ran. `observability` in `wrangler.jsonc` keeps those logs in [Workers Logs](/workers/observability/logs/workers-logs/).
+The Worker validates the request body with Zod before it calls the model. If a Workers AI request fails, for example because of a [rate limit](/workers-ai/platform/limits/), the Worker logs the error and responds with `502` and the code that already ran. `observability` in your Worker configuration keeps those logs in [Workers Logs](/workers/observability/logs/workers-logs/).
 
 ## 4. Test locally
 
@@ -283,15 +323,30 @@ The Worker validates the request body with Zod before it calls the model. If a W
 
 1. Start a local development server:
 
-   <PackageManagers type="exec" pkg="wrangler" args="dev" />
+   <PackageManagers type="exec" pkg="wrangler" args="dev" cfCommand="cf dev" />
 
-   During `wrangler dev`, the Dynamic Worker runs locally. Workers AI requests always run on Cloudflare and count toward your [Workers AI usage](/workers-ai/platform/pricing/).
+   During local development, the Dynamic Worker runs locally. Workers AI requests always run on Cloudflare and count toward your [Workers AI usage](/workers-ai/platform/pricing/).
 
-2. POST a question to the URL Wrangler prints. The default is `http://localhost:8787`:
+2. <CliVariants>
+   <CliVariant cli="wrangler">
+
+   POST a question to the URL Wrangler prints. The default is `http://localhost:8787`:
 
    ```sh
    curl http://localhost:8787 --json '{"question":"How many prime numbers are there below 100,000?"}'
    ```
+
+   </CliVariant>
+   <CliVariant cli="cf">
+
+   POST a question to the URL `cf dev` prints. The default is `http://localhost:5173`:
+
+   ```sh
+   curl http://localhost:5173 --json '{"question":"How many prime numbers are there below 100,000?"}'
+   ```
+
+   </CliVariant>
+   </CliVariants>
 
    The response includes the answer and the code the model ran:
 
@@ -311,9 +366,22 @@ The Worker validates the request body with Zod before it calls the model. If a W
 
 3. Ask a question that needs sorting:
 
+   <CliVariants>
+   <CliVariant cli="wrangler">
+
    ```sh
    curl http://localhost:8787 --json '{"question":"Sort these words by length, then alphabetically: pear, fig, banana, kiwi, apple, date."}'
    ```
+
+   </CliVariant>
+   <CliVariant cli="cf">
+
+   ```sh
+   curl http://localhost:5173 --json '{"question":"Sort these words by length, then alphabetically: pear, fig, banana, kiwi, apple, date."}'
+   ```
+
+   </CliVariant>
+   </CliVariants>
 
    The answer lists `fig, date, kiwi, pear, apple, banana`.
 
@@ -330,9 +398,14 @@ For more information, refer to [Sandbox security](/sandbox/concepts/security/).
 
 1. Deploy your Worker:
 
-   <PackageManagers type="exec" pkg="wrangler" args="deploy" />
+   <PackageManagers
+   	type="exec"
+   	pkg="wrangler"
+   	args="deploy"
+   	cfCommand="cf deploy"
+   />
 
-2. POST a question to the `workers.dev` URL Wrangler prints:
+2. POST a question to the `workers.dev` URL printed by the deploy command:
 
    ```sh
    curl https://sandbox-code-interpreter.<YOUR_SUBDOMAIN>.workers.dev --json '{"question":"How many prime numbers are there below 100,000?"}'

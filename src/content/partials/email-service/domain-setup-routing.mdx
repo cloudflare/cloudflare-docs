@@ -6,6 +6,10 @@ import { DashButton } from "~/components";
 
 Before using Email Routing, configure your domain.
 
+:::note
+If your domain already has `MX` records from another email provider, onboarding fails with error `2008` ("Non-Cloudflare MX records exist"). Follow [Move to Email Routing from another provider](/email-service/configuration/domains/#move-to-email-routing-from-another-provider) instead of onboarding directly.
+:::
+
 1. In the Cloudflare dashboard, go to **Compute** > **Email Service** > **Email Routing**.
 
    <DashButton url="/?to=/:account/email-service/routing" />

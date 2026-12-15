@@ -1,33 +1,26 @@
 ---
 pcx_content_type: reference
-title: v2 beta
+title: Migrate from v1 to v2
 sidebar:
   order: 3
-  badge:
-    text: Beta
-description: Compare Vite plugin v2 beta with v1 and review the changes required to migrate an existing Cloudflare Workers project.
+description: Compare Vite plugin v2 with v1 and review the changes required to migrate an existing Cloudflare Workers project.
 products:
   - workers
 ---
 
 import { PackageManagers } from "~/components";
 
-:::caution[Vite plugin v2 is in beta]
-v2 may change before general availability. The other Vite plugin pages describe
-v1, the current stable version.
-:::
-
 Vite plugin v2 uses
 [`cloudflare.config.ts`](/cf/projects/cloudflare-config/) for configuration and
 integrates with the [cf CLI](/cf/) for deployment.
 
-See [Deploy your first Worker](/cf/get-started/first-worker/) to quickly
-scaffold a new project using the beta.
+To scaffold a new project, refer to
+[Deploy your first Worker](/cf/get-started/first-worker/).
 
-Alternatively, to try the beta in an existing project, install the Vite plugin
-and `cf` as development dependencies.
+For an existing project, install the Vite plugin and `cf` as development
+dependencies.
 
-<PackageManagers type="add" pkg="@cloudflare/vite-plugin@beta cf" dev />
+<PackageManagers type="add" pkg="@cloudflare/vite-plugin@2 cf" dev managers={["npm", "yarn", "pnpm"]} />
 
 For an existing Worker with a separate frontend directory, refer to [Add a Vite frontend to an existing Worker](/workers/vite-plugin/existing-worker/).
 
@@ -35,7 +28,7 @@ For an existing Worker with a separate frontend directory, refer to [Add a Vite 
 
 The following table summarizes the main differences:
 
-|                      | v1                                                          | v2 beta                                                              |
+|                      | v1                                                          | v2                                                                   |
 | -------------------- | ----------------------------------------------------------- | -------------------------------------------------------------------- |
 | Worker configuration | Loads `wrangler.jsonc`, `wrangler.json`, or `wrangler.toml` | Loads `cloudflare.config.ts`                                         |
 | Deployment           | Deploys with `wrangler deploy`                              | Deploys with `cf deploy`                                             |
