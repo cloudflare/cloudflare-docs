@@ -277,7 +277,7 @@ Cloudflare uses the dashboard callback URL for administrator authorization in th
 
 Servers that never complete administrator authorization switch callback URLs on each reauthentication.
 
-Existing authorized servers can keep using the dashboard callback URL. Admins can still reauthenticate these servers in the dashboard. Cloudflare recommends moving them to the [shared Cloudflare callback URL](#shared-cloudflare-callback-url). To move a server, edit the OAuth provider's redirect URI allowlist. Replace the dashboard callback URL with the shared callback URL. Then, [reauthenticate the server](#reauthenticate-the-mcp-server) from the **MCP servers** tab. This step needs an OAuth provider that checks redirect URIs during DCR. Otherwise, keep the dashboard callback URL in the OAuth provider's allowlist.
+Existing authorized servers can keep using the dashboard callback URL. Admins can still reauthenticate these servers in the dashboard. Cloudflare recommends moving them to the [shared Cloudflare callback URL](#shared-cloudflare-callback-url). To move a server, add the shared callback URL to the OAuth provider's allowlist. Then, remove the dashboard callback URL from the OAuth provider's allowlist. [Reauthenticate the server](#reauthenticate-the-mcp-server) from the **MCP servers** tab. This step needs an OAuth provider that checks redirect URIs during DCR. Otherwise, authorization fails after admin sign-in, so keep the dashboard callback URL in the OAuth provider's allowlist.
 
 End users never use the dashboard callback URL to authorize the upstream MCP server.
 
@@ -309,7 +309,7 @@ The **Use the Cloudflare-hosted OAuth callback** setting is not available when y
 
 When Cloudflare uses DCR to register the OAuth client, turn on **Use the Cloudflare-hosted OAuth callback** to use the shared callback URL for per-user authorization. If the setting is off, per-user authorization uses the [portal-scoped callback URL](#portal-callback-url).
 
-Turn on the setting if the OAuth provider limits redirect URIs. Also turn it on to use one callback URL across portals. The setting does not affect which callback URL is used during administrator authorization. The setting is off by default for every new server. Configure it separately for each MCP server that uses DCR.
+Turn on the setting if the OAuth provider limits redirect URIs. Also turn it on to use one callback URL across portals. The setting does not affect which callback URL is used during administrator authorization. The setting is off by default, except for servers protected with managed OAuth. Configure it separately for each MCP server that uses DCR.
 
 To turn on the setting, go to **Zero Trust** > **Access controls** > **MCP Portals** > **MCP servers**, add or edit an MCP server that uses DCR, and turn on **Use the Cloudflare-hosted OAuth callback** under **Basic information** > **Advanced settings**.
 
