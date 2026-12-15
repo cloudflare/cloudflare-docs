@@ -164,13 +164,13 @@ export class MyWorkflow extends WorkflowEntrypoint<Env, Params> {
 
 The Workflow instance itself will fail immediately, no further steps will be invoked, and the Workflow will not be retried.
 
-If earlier steps registered rollback handlers, Workflows attempts rollback before the instance reaches its terminal state.
+If any step registered a rollback handler, Workflows runs rollback before the instance's status changes to `errored`.
 
 ## Register rollback handlers
 
 You can attach a rollback handler to `step.do()` to implement saga-style compensation. When the Workflow later fails, Workflows runs registered rollback handlers in reverse `step-start` order.
 
-A failed step with a registered rollback handler is also eligible for rollback, alongside completed steps with registered handlers.
+Rollback includes every step that started and registered a handler, not only steps that completed. A step that failed has no output, so its handler receives `output` set to `undefined`.
 
 <TypeScriptExample>
 
@@ -215,13 +215,15 @@ export class OrderWorkflow extends WorkflowEntrypoint<Env> {
 Rollback handlers receive:
 
 - `error` - the error that caused the Workflow to fail.
-- `output` - the saved result of the forward step, or `undefined` if the step has no saved result.
+- `output` - the value that the forward step returned, or `undefined` if the step failed or had not finished when rollback started.
 
 You can use `rollbackConfig` to control retry behavior for the rollback handler. Throw a `NonRetryableError` from the rollback handler to stop retrying it immediately.
 
-Workflows runs rollback handlers one at a time. If a handler throws a `NonRetryableError` or runs out of retries, Workflows stops the current rollback run. When rollback ends with a handler failure, a deployed instance reports `failed` in `rollback.outcome`. Local `wrangler dev` instances omit the `rollback` field from `status()`.
+Workflows runs rollback handlers one at a time. If a handler throws a `NonRetryableError` or runs out of retries, rollback stops. Do not rely on the remaining handlers running. The `rollback.outcome` field of the [instance status](/workflows/build/workers-api/#instancestatus) is then `failed`. In local development, `status()` does not return the `rollback` field.
 
-A step still in progress when the Workflow fails is eligible for rollback if it registered a handler. For example, an uncaught rejection from `Promise.all()` can fail the Workflow while another step is still in progress. If Workflows reaches that step's handler and the step has no saved result, the handler receives `output` set to `undefined`. If an external operation can succeed before the step saves its result, use a stable operation ID so the handler can find and undo the external change.
+To keep one failing handler from blocking the others, catch errors inside the handler. Workflows treats a handler that returns as successful: it does not retry that handler, it runs the next one, and `rollback.outcome` does not report the error. If you need to act on the error later, record it yourself.
+
+Rollback also includes a step that had started but had not finished when the Workflow failed. For example, if one step in a `Promise.all()` fails and you do not catch the error, the Workflow fails while the other steps may still be running. A step that has not finished when rollback starts has no output, so its handler receives `output` set to `undefined`. If the step may have already changed something outside the Workflow, write the handler so that it can find and undo that change without `output`. For example, use an identifier that exists before the step runs, such as one from the event payload, instead of one that the step returns.
 
 ## Catch Workflow errors
 
