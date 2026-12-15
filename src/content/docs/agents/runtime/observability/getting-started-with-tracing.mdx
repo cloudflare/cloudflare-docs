@@ -3,7 +3,7 @@ title: Trace your first agent turn
 description: Configure an OTLP binding, trace a model call, and verify the result in the Agents dashboard.
 ---
 
-import { DashButton, PackageManagers } from "~/components";
+import { DashButton, PackageManagers, WranglerConfig } from "~/components";
 
 Start with a Worker that already answers a message. You will send one turn to the Cloudflare dashboard and check which model and tools ran. If you need an agent first, [build a Think agent](/agents/harnesses/think/) with `@cloudflare/think`.
 
@@ -17,7 +17,9 @@ In the Cloudflare dashboard, open **Observability** > **Settings** for your acco
 
 <DashButton url="/?to=/:account/observability/settings" />
 
-Merge these settings into `wrangler.jsonc`. Keep your existing bindings and any other observability settings.
+Add these settings to your Wrangler configuration. Keep your existing bindings and other observability settings.
+
+<WranglerConfig>
 
 ```jsonc
 {
@@ -29,7 +31,9 @@ Merge these settings into `wrangler.jsonc`. Keep your existing bindings and any 
 }
 ```
 
-The binding gives your code an exporter named `env.OTLP`. Enabling Workers traces alone does not send model calls to that view.
+</WranglerConfig>
+
+The binding gives your code an exporter named `env.OTLP`. Enabling Workers traces alone does not send model calls to the Agents dashboard.
 
 Regenerate your Worker types:
 
