@@ -12,17 +12,30 @@ import { CURL } from "~/components";
 
 Custom domains let you send AI Gateway requests through a hostname that you own, such as `ai.example.com`, instead of the default `gateway.ai.cloudflare.com` endpoint.
 
-The hostname identifies your account and gateway, so you can omit the account ID and gateway ID from request URLs. Requests go directly to AI Gateway provider-native routes and OpenAI-compatible `compat` routes.
+The hostname identifies your account and gateway, so you can omit the account ID and gateway ID from request URLs. Custom domains serve the same request formats as the [REST API](/ai-gateway/usage/rest-api/), as well as provider-native routes and OpenAI-compatible `compat` routes.
 
 Custom domains are also the foundation for [identity-aware controls with Cloudflare Access](/ai-gateway/configuration/cloudflare-access/), which let users authenticate with your identity provider before they can call your gateway.
 
-:::note
-Custom domains work with the AI Gateway endpoint (`gateway.ai.cloudflare.com`). They do not work with the [Cloudflare REST API](/api/) (`api.cloudflare.com`).
-:::
-
 ## How it works
 
-For example, if your custom domain is `ai.example.com`, an OpenAI provider request uses:
+### REST API endpoints
+
+The [REST API](/ai-gateway/usage/rest-api/) endpoints are available on your custom domain without the `/client/v4/accounts/{account_id}/ai` prefix:
+
+| REST API endpoint              | Custom domain endpoint                       | Format                  |
+| ------------------------------ | -------------------------------------------- | ----------------------- |
+| `POST /ai/run`                 | `https://ai.example.com/run`                 | Universal envelope      |
+| `POST /ai/v1/chat/completions` | `https://ai.example.com/v1/chat/completions` | OpenAI Chat Completions |
+| `POST /ai/v1/responses`        | `https://ai.example.com/v1/responses`        | OpenAI Responses API    |
+| `POST /ai/v1/messages`         | `https://ai.example.com/v1/messages`         | Anthropic Messages API  |
+
+Request bodies and model names are the same as on the REST API. Because the hostname identifies the gateway, you do not need the `cf-aig-gateway-id` header.
+
+This means you can point the OpenAI or Anthropic SDKs at your custom domain by setting the base URL to `https://ai.example.com/v1`.
+
+### Provider-native endpoints
+
+If your custom domain is `ai.example.com`, an OpenAI provider-native request uses:
 
 ```txt
 https://ai.example.com/openai/v1/chat/completions
@@ -50,41 +63,9 @@ After the domain is set up, you can send requests to it. To require users to aut
 
 ## Set up a custom domain via API
 
-You can also create and manage custom domains through the Cloudflare API.
+You can also create, list, get, and delete custom domains through the [Cloudflare API](/api/ai-gateway/custom-domains/).
 
-Unlike the dashboard, the API does not create the DNS record for you. After you create the custom domain, use the returned `cname_target` to create a proxied CNAME record for your hostname.
-
-### Create a custom domain
-
-<CURL
-	url="https://api.cloudflare.com/client/v4/accounts/{account_id}/ai-gateway/gateways/{gateway_id}/custom-domains"
-	method="POST"
-	headers={{ Authorization: "Bearer $CLOUDFLARE_API_TOKEN" }}
-	json={{
-		domain: "ai.example.com",
-		zone_id: "395566f4c8a5b9d2a5fc0d457b007c44",
-	}}
-/>
-
-The response includes the custom domain status and the CNAME target:
-
-```json
-{
-	"success": true,
-	"result": {
-		"hostname": "ai.example.com",
-		"gateway_id": "my-gateway",
-		"status": "pending_dcv",
-		"cname_target": "<cname-target>",
-		"created_at": 1782925200000,
-		"modified_at": 1782925200000
-	}
-}
-```
-
-### Create the DNS record
-
-Create a proxied CNAME record in the zone that owns your custom domain. Set `content` to the `cname_target` returned when you created the custom domain.
+Unlike the dashboard, the API does not create the DNS record for you. After you create the custom domain, create a proxied CNAME record in the zone that owns your hostname. Set `content` to the `cname_target` returned when you created the custom domain.
 
 <CURL
 	url="https://api.cloudflare.com/client/v4/zones/{zone_id}/dns_records"
@@ -100,39 +81,51 @@ Create a proxied CNAME record in the zone that owns your custom domain. Set `con
 
 The custom domain remains in `pending_dcv` until domain control validation completes.
 
-### List custom domains
+## Example requests
 
-<CURL
-	url="https://api.cloudflare.com/client/v4/accounts/{account_id}/ai-gateway/gateways/{gateway_id}/custom-domains"
-	method="GET"
-	headers={{ Authorization: "Bearer $CLOUDFLARE_API_TOKEN" }}
-/>
+Send requests to the custom domain without the account ID or gateway ID in the path. If your gateway requires [authentication](/ai-gateway/configuration/authentication/), pass your AI Gateway token in the `Authorization` header or the `cf-aig-authorization` header.
 
-### Get a custom domain
+### REST API format
 
-<CURL
-	url="https://api.cloudflare.com/client/v4/accounts/{account_id}/ai-gateway/gateways/{gateway_id}/custom-domains/{hostname}"
-	method="GET"
-	headers={{ Authorization: "Bearer $CLOUDFLARE_API_TOKEN" }}
-/>
+```bash
+curl -X POST "https://ai.example.com/v1/chat/completions" \
+  --header "Authorization: Bearer $CF_AIG_TOKEN" \
+  --header "Content-Type: application/json" \
+  --data '{
+    "model": "openai/gpt-6-luna",
+    "messages": [
+      {
+        "role": "user",
+        "content": "What is Cloudflare?"
+      }
+    ]
+  }'
+```
 
-### Delete a custom domain
+Using the OpenAI SDK:
 
-<CURL
-	url="https://api.cloudflare.com/client/v4/accounts/{account_id}/ai-gateway/gateways/{gateway_id}/custom-domains/{hostname}"
-	method="DELETE"
-	headers={{ Authorization: "Bearer $CLOUDFLARE_API_TOKEN" }}
-/>
+```javascript
+import OpenAI from "openai";
 
-## Example request
+const openai = new OpenAI({
+	apiKey: CF_AIG_TOKEN,
+	baseURL: "https://ai.example.com/v1",
+});
 
-Send requests to the custom domain without the account ID or gateway ID in the path:
+const response = await openai.chat.completions.create({
+	model: "openai/gpt-6-luna",
+	messages: [{ role: "user", content: "What is Cloudflare?" }],
+});
+```
+
+### Provider-native format
 
 ```bash
 curl -X POST "https://ai.example.com/openai/v1/chat/completions" \
+  --header "cf-aig-authorization: Bearer $CF_AIG_TOKEN" \
   --header "Content-Type: application/json" \
   --data '{
-    "model": "gpt-4.1-mini",
+    "model": "gpt-6-luna",
     "messages": [
       {
         "role": "user",
@@ -143,7 +136,3 @@ curl -X POST "https://ai.example.com/openai/v1/chat/completions" \
 ```
 
 If the domain is protected by Cloudflare Access, the request must also include a valid Access token. For details, refer to [Cloudflare Access](/ai-gateway/configuration/cloudflare-access/).
-
-## Limitations
-
-Custom domains are not yet supported on the newer AI Gateway endpoints served through the [Cloudflare REST API](/api/) (`api.cloudflare.com`).
