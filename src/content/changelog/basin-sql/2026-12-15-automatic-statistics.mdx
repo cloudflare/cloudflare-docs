@@ -15,9 +15,9 @@ To enable automatic table statistics for your warehouse, run the following state
 SET stats.enabled = true;
 ```
 
-With stats enabled, Basin SQL is able to complete all 103 TPC-DS benchmark queries at scale factor 1,000 (1TB dataset). In Cloudflare's internal benchmark, the median performance improvement with stats enabled was 1.33×. The following TPC-DS queries had the most notable improvements.
+With stats enabled, Basin SQL is able to complete all 103 queries derrived from a TPC-DS benchmark at scale factor 1,000 (1 TB dataset). In Cloudflare's internal benchmark, the average performance improvement with stats enabled was 1.34×. The following queries had the most notable improvements.
 
-| TPC-DS Query                                             | Without statistics | With statistics | Improvement |
+| Query                                             | Without statistics | With statistics | Improvement |
 | ------------------------------------------------- | ------------------ | --------------- | ------- |
 | Rank web sales by category and class (Q86)        | 53.92 seconds      | 4.68 seconds    | 11.5×   |
 | Total store sales by brand (Q55)                  | 21.39 seconds      | 3.53 seconds    | 6.1×    |

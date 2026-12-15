@@ -47,11 +47,15 @@ SET stats.enabled = true;
 ```
 
 - `SHOW stats.enabled;` returns the current setting.
-- `SET stats.enabled = false;` disables automatic table statistics.
-- `RESET stats.enabled;` restores the inherited default.
+- `SET stats.enabled = false;` disables automatic table statistics. This is the default.
+- `RESET stats.enabled;` restores the inherited default (`false`).
 
 :::note
-Stats are generated when [compaction](/basin-catalog/table-maintenance) in [Basin Catalog](/basin-catalog/) runs. The first time this enabled, Basin will scan the entire table to generate the statistics otherwise it will only generate statistics on the files that have changed. While there is no additional Basin SQL cost to enable stats, standard R2 requests for reading the data files still apply.
+Stats require that [compaction](/basin-catalog/table-maintenance/) is enabled [Basin Catalog](/basin-catalog/). 
+
+For append-only tables, Basin SQL scans the entire table the first time it generates statistics. Subsequent runs only scan files that have changed. For tables with updates or deletes, Basin SQL scans the entire table each time it generates statistics.
+
+There is no additional Basin SQL charge for enabling automatic table statistics. Standard R2 request charges apply when reading data files.
 :::
 
 ---
