@@ -31,7 +31,7 @@
 	},
 	{
 		"deeplink": "/?to=/:account/settings/limits-usage",
-		"name": "Limits & usage",
+		"name": "Limits",
 		"parent": ["Manage account"]
 	},
 	{
