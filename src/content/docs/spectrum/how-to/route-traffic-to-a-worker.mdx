@@ -119,7 +119,7 @@ The dashboard steps depend on whether the zone has Spectrum Enterprise.
 3. Under **Application Configuration**, select **Workers** as the **Application Type**. For **Transport**, select **TCP** or **UDP**. If you only see **Workers (tcp)**, you can use that option for TCP.
 4. In **Subdomain**, enter the subdomain that clients will connect to. The dashboard adds your zone name after it.
 5. In **Edge Port**, enter a single port.
-6. In **Origin Worker**, select the Worker that will receive the connections or flows. The list shows deployed Workers that export a `connect()` handler.
+6. In **Origin Worker**, select the Worker that will receive the traffic. The list shows deployed Workers that export a `connect()` handler.
 7. Select **Add Application**.
 </Steps>
 
@@ -137,7 +137,7 @@ These applications have no TLS or advanced options. Spectrum passes traffic to t
 4. In **Subdomain**, enter the subdomain that clients will connect to. The dashboard adds your zone name after it.
 5. In **Edge Port**, enter a single port.
 6. Under **Origin Configuration**, select **Worker** as the **Origin type**.
-7. In **Origin Worker**, select the Worker that will receive the connections or flows. The list shows deployed Workers that export a `connect()` handler.
+7. In **Origin Worker**, select the Worker that will receive the traffic. The list shows deployed Workers that export a `connect()` handler.
 8. For TCP, leave **Edge TLS Termination** turned off to pass the TCP payload to the Worker without terminating TLS.
 9. Select **Add Application**.
 </Steps>

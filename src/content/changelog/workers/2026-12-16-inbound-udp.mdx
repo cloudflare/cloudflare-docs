@@ -8,7 +8,7 @@ date: 2026-12-16
 
 import { TypeScriptExample } from "~/components";
 
-You can now use a Cloudflare Worker as the origin of a Spectrum UDP application. This lets you collect telemetry from devices or handle multiplayer game messages without running a UDP server.
+You can now use a Cloudflare Worker as the origin of a [Spectrum](/spectrum/) UDP application. This lets you collect telemetry from devices or handle multiplayer game messages without running a UDP server.
 
 ```mermaid
 flowchart LR
@@ -77,7 +77,7 @@ export default {
 
 </TypeScriptExample>
 
-For high-volume telemetry ingestion, buffer packets in memory and flush them in batches to [Basin Pipelines](/basin-pipelines/) rather than making a subrequest per packet. You can also test UDP `connect()` handlers locally with `cf dev` or `wrangler dev`.
+For high-volume telemetry ingestion, buffer packets in memory and flush them in batches to [Basin Pipelines](/basin-pipelines/) rather than making a subrequest per packet.
 
 ## Availability and compatibility
 
@@ -85,4 +85,4 @@ UDP ingress is enabled by default for compatibility dates on or after `2026-12-1
 
 Worker-origin Spectrum UDP applications are available on Pro and Business zones without Spectrum Enterprise (one UDP and one TCP Worker-origin application per zone, each on a single port) and on Enterprise zones with the Spectrum Enterprise add-on.
 
-To get started, refer to [UDP flows in the `connect()` handler](/workers/runtime-apis/handlers/connect/#udp-flows) and [Route TCP or UDP traffic to a Worker](/spectrum/how-to/route-traffic-to-a-worker/).
+To test UDP `connect()` handlers locally with `cf dev` or `wrangler dev`, refer to [Local development](/workers/runtime-apis/handlers/connect/#local-development). For setup instructions and more examples, refer to [UDP flows in the `connect()` handler](/workers/runtime-apis/handlers/connect/#udp-flows) and [Route TCP or UDP traffic to a Worker](/spectrum/how-to/route-traffic-to-a-worker/).

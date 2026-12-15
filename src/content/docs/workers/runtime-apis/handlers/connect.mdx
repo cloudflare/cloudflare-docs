@@ -170,11 +170,11 @@ Instead, buffer packets in memory and flush them in batches to a [Basin Pipeline
 ```ts
 import type { Pipeline } from "cloudflare:pipelines";
 
-interface TelemetryEvent {
+type TelemetryEvent = {
 	source: string | undefined;
 	payload: string;
 	receivedAt: number;
-}
+};
 
 interface Env {
 	TELEMETRY: Pipeline<TelemetryEvent>;
