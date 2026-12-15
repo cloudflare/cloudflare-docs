@@ -1,0 +1,31 @@
+---
+title: Coming from Version Management
+description: Move a zone from Version Management to Terraform and Git.
+pcx_content_type: how-to
+sidebar:
+  order: 5
+products:
+  - terraform
+---
+
+import { Steps } from "~/components";
+
+If you use [Version Management](/version-management/) to version, test, and roll back your zone configuration, you can do the same with Terraform and Git:
+
+- **Terraform**: you describe your zone configuration in files, and Terraform changes Cloudflare to match them.
+- **Git**: keeps every version of those files. You make each change in a merge request, where a teammate reviews it. To roll back, you revert the merge request.
+- **A pipeline**: connects the two. It runs `terraform plan` on each merge request to show what the change does in Cloudflare, and runs `terraform apply` after you merge.
+
+## Move a zone to Terraform
+
+You cannot use Version Management and Terraform on the same zone. Refer to [Terraform is not supported](/version-management/troubleshooting/#terraform-is-not-supported).
+
+<Steps>
+
+1. [Disable Version Management](/version-management/how-to/enable/#disable-version-management). When you disable it, your zone configuration reverts to Version Zero, so first make sure that Version Zero matches your Production version.
+
+2. [Bring existing configuration into Terraform](/terraform/configure-resources/bring-existing-configuration-into-terraform/).
+
+3. Set up [versioning with Git](/terraform/versioning-with-git/).
+
+</Steps>

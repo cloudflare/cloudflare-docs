@@ -1,0 +1,51 @@
+---
+title: Create API tokens
+description: Create the Cloudflare API tokens that Terraform uses to export, plan, and apply your configuration.
+pcx_content_type: how-to
+sidebar:
+  order: 2
+products:
+  - terraform
+---
+
+Terraform creates and changes resources in Cloudflare by calling the Cloudflare API on your behalf. To do this, it needs an API token with permissions for the resources you want it to manage.
+
+## Create API tokens
+
+Cloudflare has two types of API tokens:
+
+- [**User API tokens**](/fundamentals/api/get-started/create-token/) act on behalf of your user. Use one when you run Terraform yourself, for example from your computer.
+- [**Account API tokens**](/fundamentals/api/get-started/account-owned-tokens/#create-an-account-owned-token) belong to an account rather than to any individual user. Use them for automation, such as a CI pipeline. Not all products support account API tokens. Refer to the [compatibility matrix](/fundamentals/api/get-started/account-owned-tokens/#compatibility-matrix).
+
+Create the token with the permissions Terraform needs, limited to the account and zones you want it to manage.
+
+Keep the token in a password manager. Do not put it in a file in your repository.
+
+## Use environment variables for authentication
+
+The Cloudflare provider v5 reads authentication from environment variables automatically. Set your API token as an environment variable, then test it:
+
+```sh
+export CLOUDFLARE_API_TOKEN="your-api-token-here"
+
+curl "https://api.cloudflare.com/client/v4/user/tokens/verify" \
+--header "Authorization: Bearer $CLOUDFLARE_API_TOKEN"
+```
+
+A working token returns `"status": "active"`. The variable only lasts for the current terminal session.
+
+This command only tests user API tokens. To test an account API token, refer to [Verify an Account API token](/fundamentals/api/get-started/account-owned-tokens/#verify-an-account-api-token).
+
+If Terraform returns one of the following errors, check the variable and the token:
+
+- `Missing X-Auth-Email header` and `Missing X-Auth-Key header`: `CLOUDFLARE_API_TOKEN` is not set in the current terminal session.
+- `Invalid access token`: the value of `CLOUDFLARE_API_TOKEN` is not a valid token.
+- `Unauthorized to access requested resource` or `Authentication error`: the token does not have a permission that Terraform needs. If the token can read a resource but not edit it, `terraform plan` succeeds and the error appears when you run `terraform apply`.
+
+## Store credentials safely
+
+Do not store Cloudflare credentials as plaintext.
+
+Locally, you can use a third-party tool like [cf-vault](https://github.com/jacobbednarz/cf-vault/) to store your Cloudflare credentials.
+
+For CI pipelines, use an internal or secret storage tool (such as [Vault](https://www.hashicorp.com/products/vault/secrets-management)).

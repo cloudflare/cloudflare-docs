@@ -1,0 +1,124 @@
+---
+title: Roll out rule changes gradually
+description: Apply a new ruleset rule to a small percentage of requests with Terraform, check the impact, and then increase the percentage.
+pcx_content_type: how-to
+sidebar:
+  order: 5
+products:
+  - terraform
+---
+
+import { Steps } from "~/components";
+
+Apply a new rule to a small percentage of matching requests, check the impact, and then increase the percentage. You review, deploy, and roll back each step with Terraform and Git.
+
+`10%` → validate → `50%` → validate → `100%`
+
+:::note
+This approach only works for rules in rulesets (`cloudflare_ruleset`), such as Transform Rules, WAF custom rules, or redirect rules. It does not apply to other resources, such as DNS records, zone settings, or Page Rules.
+:::
+
+## How it works
+
+Use the [`hash_in_range()`](/ruleset-engine/rules-language/functions/#hash_in_range) function in a rule expression to select a percentage of requests. For example, this expression matches approximately 10% of requests:
+
+```txt
+hash_in_range(0, 100, cf.random_seed) < 10
+```
+
+The [`cf.random_seed`](/ruleset-engine/rules-language/fields/reference/cf.random_seed/) field provides a random value for each request. The function converts that value into an integer from 0 to 99. A threshold of `10` selects values from 0 to 9. Change the threshold to `50` to match about half of requests, or to `100` to match all of them.
+
+## 1. Configure a gradual rollout
+
+This example adds the response header `x-rollout-version: v2` to approximately 10% of responses for requests to `/products`. You need a proxied hostname, and an API token with the **Transform Rules: Edit** permission for your zone.
+
+<Steps>
+
+1. In your `rulesets` folder, add the rollout percentage to `vars.tf`:
+
+   ```hcl title="vars.tf"
+   variable "rollout_percentage" {
+     description = "Percentage of matching requests that the rule applies to"
+     type        = number
+     default     = 10
+
+     validation {
+       condition     = var.rollout_percentage >= 0 && var.rollout_percentage <= 100 && floor(var.rollout_percentage) == var.rollout_percentage
+       error_message = "Use a whole number from 0 to 100."
+     }
+   }
+   ```
+
+2. In `rulesets.tf`, combine the path condition with the rollout percentage:
+
+   ```hcl title="rulesets.tf"
+   resource "cloudflare_ruleset" "response_headers" {
+     zone_id = var.cloudflare_zone_id
+     name    = "Response header transformations"
+     kind    = "zone"
+     phase   = "http_response_headers_transform"
+     rules = [
+       {
+         ref         = "gradual_rollout_header"
+         description = "Gradually introduce a new response header"
+         enabled     = true
+         action      = "rewrite"
+         expression  = "(http.request.uri.path eq \"/products\") and (hash_in_range(0, 100, cf.random_seed) < ${var.rollout_percentage})"
+         action_parameters = {
+           headers = {
+             "x-rollout-version" = {
+               operation = "set"
+               value     = "v2"
+             }
+           }
+         }
+       }
+     ]
+   }
+   ```
+
+   If you already have Response Header Transform Rules, add the rule to the existing ruleset instead. If that ruleset is not in Terraform yet, [bring it into Terraform](/terraform/configure-resources/bring-existing-configuration-into-terraform/) first. Keep every existing rule in the `rules` list. Terraform deletes any rule that is not in the list.
+
+</Steps>
+
+## 2. Deploy and validate
+
+Review and deploy the change as described in [Make, review and undo a change](/terraform/versioning-with-git/make-review-and-undo-a-change/).
+
+After the change takes effect, run the following command several times. Replace `www.example.com` with your proxied hostname.
+
+```sh
+curl -I https://www.example.com/products
+```
+
+Look for this header in the response:
+
+```txt
+x-rollout-version: v2
+```
+
+Over many requests to `/products`, about 10% of responses include the header. Small samples can vary a lot. Check that responses for other paths never include the header.
+
+## 3. Increase the rollout percentage
+
+In `vars.tf`, change the default value from `10` to `50`:
+
+```hcl title="vars.tf" del={1} ins={2}
+  default     = 10
+  default     = 50
+```
+
+Commit the change, review the plan, and apply it. Validate the impact before you increase the percentage again.
+
+Repeat until you reach `100`. You can then remove the `hash_in_range()` condition. Keep the path condition, so that the rule still only applies to `/products`.
+
+## Roll back a change
+
+To reduce exposure, lower the percentage and apply the change. While the percentage condition is in place, a value of `0` stops the rule from matching any request.
+
+You can also [revert the change in Git](/terraform/versioning-with-git/make-review-and-undo-a-change/#undo-a-change) and apply the previous configuration.
+
+## Considerations
+
+- Each request is selected independently. The same visitor may see different behavior on different requests.
+- Gradual rollouts use live traffic. They are not an isolated staging environment.
