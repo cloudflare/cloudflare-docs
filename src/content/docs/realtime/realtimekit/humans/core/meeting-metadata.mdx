@@ -203,11 +203,11 @@ The `mediaConnectionUpdate` event provides:
 Updates to the media connection (WebRTC connection used for the transfer of actual media) are sent via the `mediaConnectionUpdate` event.
 
 ```jsx
-import { useRealtimeKitClient } from "@cloudflare/realtimekit-react";
+import { useRealtimeKitMeeting } from "@cloudflare/realtimekit-react";
 import { useEffect } from "react";
 
 function MediaConnectionMonitor() {
-	const [meeting] = useRealtimeKitClient();
+	const { meeting } = useRealtimeKitMeeting();
 
 	useEffect(() => {
 		if (meeting) {
@@ -314,11 +314,11 @@ The `socketConnectionUpdate` event provides:
 Updates to the WebSocket connection (used for chat, polls, and other basic signaling) are sent via the `socketConnectionUpdate` event.
 
 ```jsx
-import { useRealtimeKitClient } from "@cloudflare/realtimekit-react";
+import { useRealtimeKitMeeting } from "@cloudflare/realtimekit-react";
 import { useEffect } from "react";
 
 function SocketConnectionMonitor() {
-	const [meeting] = useRealtimeKitClient();
+	const { meeting } = useRealtimeKitMeeting();
 
 	useEffect(() => {
 		if (meeting) {

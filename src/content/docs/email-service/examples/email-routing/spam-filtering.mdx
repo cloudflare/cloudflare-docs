@@ -18,7 +18,7 @@ Simple spam detection with keyword matching and domain validation:
 ```typescript
 interface Env {
 	EMAIL: SendEmail;
-	EMAIL_ANALYTICS: AnalyticsEngine;
+	EMAIL_ANALYTICS: AnalyticsEngineDataset;
 }
 
 interface SpamFilter {
@@ -108,23 +108,21 @@ export default {
 		// Check for spam
 		const spamCheck = await spamFilter.checkSpam(message);
 
-		// Track spam check metrics
+		// Track spam check metrics (Analytics Engine supports at most one index per data point)
 		env.EMAIL_ANALYTICS?.writeDataPoint({
 			blobs: [
 				"spam_check_completed",
 				message.from,
 				message.to,
 				spamCheck.isSpam ? "spam" : "legitimate",
+				getScoreRange(spamCheck.score),
 			],
 			doubles: [
 				1, // Count
 				spamCheck.score,
 				Date.now() - startTime,
 			],
-			indexes: [
-				`spam_detected:${spamCheck.isSpam}`,
-				`score_range:${getScoreRange(spamCheck.score)}`,
-			],
+			indexes: [`spam_detected:${spamCheck.isSpam}`],
 		});
 
 		if (spamCheck.isSpam) {

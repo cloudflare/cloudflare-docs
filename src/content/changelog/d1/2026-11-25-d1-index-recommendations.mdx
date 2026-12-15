@@ -1,19 +1,77 @@
 ---
-title: D1 Insights index recommendations
-description: Review recommended indexes for your D1 databases.
+title: D1 Insights recommends indexes to speed up your queries
+description: Find missing indexes and the queries they speed up.
 products:
   - d1
 date: 2026-11-25
 ---
 
-D1 Insights now recommends indexes for your D1 databases. Each recommendation includes a `CREATE INDEX` statement, the queries it is expected to speed up, and usage metrics for those queries.
+[D1 Insights](/d1/observability/metrics-analytics/index-recommendations/) now finds the indexes your databases are missing. Instead of reviewing query analytics and guessing which columns to index, you get a ranked list of suggestions with the exact `CREATE INDEX` statement to apply.
 
-You can turn recommendations on or off in the dashboard, with the Cloudflare CLI, or with the API.
+Each suggestion includes the queries it should speed up, how often those queries run, and how many rows they read. An [index](/d1/best-practices/use-indexes/) lets D1 find rows without scanning a whole table, so faster queries also mean lower rows-read charges.
 
-Review recommendations on the **Metrics** tab of a database in the dashboard, or list them with the Cloudflare CLI:
+## Review recommendations in the dashboard
+
+Open a database, select the **Metrics** tab, and find the **Recommendations** card. The card lists up to 10 suggestions, highest impact first.
+
+![D1 Recommendations card listing two suggested indexes for the orders and users tables](~/assets/images/changelog/d1/index-recommendations-card.png)
+
+Expand a suggestion to review its priority, reasoning, the statement to apply, and the impacted queries with their rows read and p95 duration. Start with high priority suggestions, where queries spend the most time scanning rows they do not return.
+
+To list the same suggestions from the Cloudflare CLI, replace `<DATABASE_ID>` with the ID of the database you selected:
 
 ```sh
-npx cf@latest d1 insights recommendations
+npx cf d1 insights recommendations --database-id <DATABASE_ID> --limit 10
 ```
 
-For more information, refer to [Index recommendations](/d1/observability/metrics-analytics/index-recommendations/).
+## See the evidence behind each suggestion
+
+Each recommendation includes the reasoning, the SQL to apply, and usage metrics for the impacted queries:
+
+```json
+{
+	"priority": "high",
+	"summary": "Create an index on OrderDetail.OrderId",
+	"reasoning": "Two query patterns filter OrderDetail by OrderId and scan the whole table.",
+	"suggestions": [
+		{
+			"kind": "index_creation",
+			"sql": "CREATE INDEX idx_OrderDetail_OrderId ON OrderDetail(OrderId);"
+		}
+	],
+	"impacted_queries": [
+		{
+			"query": "SELECT * FROM OrderDetail WHERE OrderId = ?",
+			"metrics": {
+				"execution_count": 320,
+				"total_rows_read": 1250000,
+				"p95_query_duration_ms": 42.8
+			}
+		}
+	]
+}
+```
+
+The metrics come from D1 query analytics, not from Workers AI. Like other per-query analytics, they are estimates from sampled data.
+
+:::caution
+D1 does not run the suggested statement or check it against your schema. Test each index against your queries before you apply it.
+:::
+
+## Apply a recommendation with a migration
+
+Add the suggested statement to a [D1 migration](/d1/reference/migrations/), test it locally, then apply it to your database:
+
+```sql title="migrations/0001_add_orderdetail_orderid_index.sql"
+CREATE INDEX idx_OrderDetail_OrderId ON OrderDetail(OrderId);
+```
+
+When the index fixes the impacted queries, the next analysis of the database no longer recommends it.
+
+## Control what D1 analyzes
+
+Index recommendations are in beta. The Insights setting controls whether D1 sends your account's query data to Workers AI. It applies to every database in the account.
+
+Turn the setting on or off from the settings icon in the **Recommendations** card. Only account administrators can change it. Turning it off stops new recommendations and hides existing ones. D1 query metrics, billing, and other D1 features are not affected.
+
+For setup steps, API examples, and details about how recommendations are generated, refer to [Index recommendations](/d1/observability/metrics-analytics/index-recommendations/).

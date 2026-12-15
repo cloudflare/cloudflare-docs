@@ -24,6 +24,7 @@ import { Aside } from "~/components/ui/aside";
 import { PageActions } from "~/components/ui/page-actions";
 import ModelBadges from "~/components/models/ModelBadges.astro";
 import ModelFeatures from "~/components/models/ModelFeatures.astro";
+import ModelProviders from "~/components/models/ModelProviders.astro";
 import CopyableCode from "~/components/models/CopyableCode.astro";
 import ExampleCard from "~/components/models/ExampleCard.astro";
 import Render from "~/components/Render.astro";
@@ -31,7 +32,6 @@ import SchemaDisplay from "~/components/models/SchemaDisplay.astro";
 import SchemaVariantTabs from "~/components/models/SchemaVariantTabs.tsx";
 import SchemaFileLinks from "~/components/models/SchemaFileLinks.astro";
 import AnchorHeading from "~/components/cf/AnchorHeading.astro";
-import { authorData } from "~/components/models/data";
 import {
 	detectApiModes,
 	getTopLevelVariants,
@@ -75,10 +75,16 @@ const hasCatalogUsage = !!firstExample?.code_snippets?.length;
 
 // Clef decision models take typed questions, not chat messages.
 const isClef = [
+	"@cf/cloudflare/clef-2",
 	"@cf/cloudflare/clef",
 	"@cf/cloudflare/clef-flash",
 	"@cf/cloudflare/clef-omni",
 ].includes(model.name);
+
+const isDecisionModel =
+	isClef ||
+	model.name === "typesafe/jev" ||
+	model.name === "typesafe/jev-1.14.0";
 
 // Clairic extraction models take typed fields, not chat messages.
 const isClairic =
@@ -165,7 +171,7 @@ if (model.name.includes("@cf/openai/gpt-oss") || isClef || isClairic) {
 	hasPlayground = false;
 }
 
-const author = authorData[model.author];
+const authorLogo = model.authorLogo;
 const authorName = model.authorName;
 
 const requiresWorkersPaid =
@@ -245,7 +251,11 @@ const markdownUrl = Astro.site
 const pageTitle = `${displayName} (${authorName})`;
 const headTitle = `${pageTitle} · Cloudflare AI docs`;
 
+const providers = model.providers ?? [];
+const hasProviders = providers.length > 0;
+
 const headings: MarkdownHeading[] = [
+	hasProviders && { depth: 2, slug: "providers", text: "Providers" },
 	hasReasoningEffortGuidance && {
 		depth: 2,
 		slug: "reasoning-effort",
@@ -276,12 +286,19 @@ const headings: MarkdownHeading[] = [
 
 	<div slot="page-title">
 		<div class="not-prose mt-6 flex items-center gap-4">
-			{author ? (
-				<img
-					class="bg-card h-14 w-14 shrink-0 rounded-sm object-contain dark:bg-gray-200 dark:p-1"
-					src={author.logo}
-					alt={`${authorName} logo`}
-				/>
+			{authorLogo ? (
+				<>
+					<img
+						class="border-border bg-card h-14 w-14 shrink-0 rounded-md border object-contain p-2 dark:hidden"
+						src={authorLogo.light}
+						alt={`${authorName} logo`}
+					/>
+					<img
+						class="border-border bg-card hidden h-14 w-14 shrink-0 rounded-md border object-contain p-2 dark:block"
+						src={authorLogo.dark}
+						alt={`${authorName} logo`}
+					/>
+				</>
 			) : (
 				<span
 					aria-hidden="true"
@@ -370,6 +387,13 @@ const headings: MarkdownHeading[] = [
 
 	<p>{description}</p>
 
+	{isDecisionModel && (
+		<p>
+			Learn how question types, probabilities, and confidence work in{" "}
+			<a href="/workers-ai/concepts/decision-models/">Decision models</a>.
+		</p>
+	)}
+
 	{banner && (
 		<Aside type={bannerAsideType(banner.severity)}>
 			<p>
@@ -427,6 +451,8 @@ const headings: MarkdownHeading[] = [
 	)}
 
 	<ModelFeatures model={model} />
+
+	{hasProviders && <ModelProviders providers={providers} />}
 
 	{isClef && (
 		<Render

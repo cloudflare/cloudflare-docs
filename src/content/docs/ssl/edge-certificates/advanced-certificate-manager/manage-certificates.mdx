@@ -71,11 +71,19 @@ To delete a certificate using the API, send a [DELETE request](/api/resources/ss
 
 </TabItem> </Tabs>
 
+:::note[Certificate revocation]
+Deleting a certificate removes it from Cloudflare's network immediately. Cloudflare does not automatically submit a revocation request to the CA. Because the certificate is not revoked, it does not appear in the CA's CRL. Where the CA runs an OCSP responder, it reports the certificate as good until it expires. If you need explicit CA revocation, contact [Cloudflare Support](https://support.cloudflare.com).
+:::
+
 ---
 
 ## Restart validation
 
-To restart validation for a certificate in a `validation_timed_out` status, send a [PATCH request](/api/resources/ssl/subresources/certificate_packs/methods/edit/) to the API.
+The Cloudflare dashboard does not have a **Retry** or **Re-validate** button for Advanced Certificate Manager certificates. Use the API depending on your certificate's status:
+
+- **Pending Validation** — The certificate is waiting for DCV to complete. Use the [Edit SSL Certificate Pack Validation Method](/api/resources/ssl/subresources/verification/methods/edit/) endpoint with the same `validation_method` currently in use. Refer to [Request another DCV attempt](/ssl/edge-certificates/changing-dcv-method/troubleshooting/#request-another-dcv-attempt) for full instructions.
+
+- **Validation timed out** — Send a [PATCH request](/api/resources/ssl/subresources/certificate_packs/methods/edit/) to the API to restart validation.
 
 ---
 

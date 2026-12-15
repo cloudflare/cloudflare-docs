@@ -14,8 +14,8 @@ paths:
         - New Session
       summary: Create a session
       description: >
-        With no request body, this operation returns a sessionId without establishing
-        a WebRTC connection. Create the session when ready to begin SDP negotiation.
+        To start without an SDP offer, send the POST with no body. Omit the JSON payload.
+        Use the returned sessionId to complete SDP negotiation and connect the endpoint.
         An unconnected session can expire before its first use.
       security:
         - secret: []
@@ -54,6 +54,8 @@ paths:
                   - $ref: "#/components/schemas/NewSessionResponse"
                   - example:
                       sessionId: e017a2629c754fedc1f7d8587e06d126
+        default:
+          $ref: "#/components/responses/RequestError"
   /apps/{appId}/adapters/websocket/new:
     post:
       tags:
@@ -283,6 +285,7 @@ paths:
         - Add a track
       summary: Solve the given track object(s) and add the track(s) to the WebRTC session
       requestBody:
+        required: true
         content:
           application/json:
             schema:
@@ -474,12 +477,15 @@ paths:
                         a=rid:q recv
                         ...
                       type: offer
+        default:
+          $ref: "#/components/responses/RequestError"
   /apps/{appId}/sessions/{sessionId}/renegotiate:
     put:
       tags:
         - Renegotiate WebRTC session
       summary: When a previous response has requiresImmediateRenegotiation, you must renegotiate
       requestBody:
+        required: true
         content:
           application/json:
             schema:
@@ -525,6 +531,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/RenegotiateResponse"
               example: {}
+        default:
+          $ref: "#/components/responses/RequestError"
   /apps/{appId}/sessions/{sessionId}/tracks/close:
     put:
       tags:
@@ -625,37 +633,27 @@ paths:
                       - mid: "2"
                         errorCode: internal_error
                         errorDescription: Backend error
+        default:
+          $ref: "#/components/responses/RequestError"
   /apps/{appId}/sessions/{sessionId}/tracks/update:
     put:
       tags:
         - Change tracks
-      summary: Change tracks by reusing existing transceivers
+      summary: Update simulcast preferences for an existing receiving track
       requestBody:
+        required: true
         content:
           application/json:
             schema:
               $ref: "#/components/schemas/UpdateTracksRequest"
             examples:
-              reuse_transceiver:
-                description: Reuse an existing transceiver for a new track
+              select_layer:
+                description: Select encoding h for the receiving track with mid 7
                 value:
                   tracks:
-                    - location: "remote"
-                      sessionId: "2a45361d5fd7cc14eface0587c276c94"
-                      trackName: "other-track-name"
-                      mid: "7"
-              reuse_with_simulcast:
-                description: Reuse an existing transceiver with new simulcast preferences
-                value:
-                  tracks:
-                    - location: "remote"
-                      sessionId: "2a45361d5fd7cc14eface0587c276c94"
-                      trackName: "simulcast-track"
-                      mid: "8"
+                    - mid: "7"
                       simulcast:
                         preferredRid: "h"
-                        priorityOrdering: "asciibetical"
-                        ridNotAvailable: "asciibetical"
       security:
         - secret: []
       parameters:
@@ -689,8 +687,8 @@ paths:
                     requiresImmediateRenegotiation: false
                     tracks:
                       - mid: "7"
-                        sessionId: "2a45361d5fd7cc14eface0587c276c94"
-                        trackName: "new-track-name"
+        default:
+          $ref: "#/components/responses/RequestError"
   /apps/{appId}/sessions/{sessionId}/datachannels/establish:
     post:
       tags:
@@ -699,6 +697,7 @@ paths:
         Pull a server events channel to establish a data channel transport. It only allows to pull
         the server-events channel
       requestBody:
+        required: true
         content:
           application/json:
             schema:
@@ -788,6 +787,17 @@ paths:
                         m=application 9 UDP/DTLS/SCTP webrtc-datachannel
                         ...
                       type: answer
+        "409":
+          description: DataChannel transport is already established.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RequestError"
+              example:
+                errorCode: datachannel_transport_already_established
+                errorDescription: DataChannel transport is already established. Use datachannels/new to add a channel once your endpoint is connected.
+        default:
+          $ref: "#/components/responses/RequestError"
   /apps/{appId}/sessions/{sessionId}/datachannels/new:
     post:
       tags:
@@ -796,6 +806,7 @@ paths:
         Solve the given data channel object(s) and add the data channel(s) to the WebRTC session.
         It requires to have a data channels transport established
       requestBody:
+        required: true
         content:
           application/json:
             schema:
@@ -896,12 +907,15 @@ paths:
                         location: remote
                         dataChannelName: 1a037563-c35c-4bf6-a9ee-2b474cbb9a51
                         id: 4
+        default:
+          $ref: "#/components/responses/RequestError"
   /apps/{appId}/sessions/{sessionId}/datachannels/update:
     put:
       tags:
         - Update data channel(s)
       summary: Update flags on already pulled remote data channel(s), such as granting or revoking canReply
       requestBody:
+        required: true
         content:
           application/json:
             schema:
@@ -959,12 +973,15 @@ paths:
                         dataChannelName: 1a037563-c35c-4bf6-a9ee-2b474cbb9a51
                         canReply: true
                         id: 4
+        default:
+          $ref: "#/components/responses/RequestError"
   /apps/{appId}/sessions/{sessionId}/datachannels/close:
     put:
       tags:
         - Close data channel(s)
       summary: Close local or remote data channel(s)
       requestBody:
+        required: true
         content:
           application/json:
             schema:
@@ -1005,16 +1022,18 @@ paths:
                     sessionId: 2a45361d5fd7cc14eface0587c276c94
                     dataChannelName: 1a037563-c35c-4bf6-a9ee-2b474cbb9a51
                     id: 2
+        default:
+          $ref: "#/components/responses/RequestError"
   /apps/{appId}/sessions/{sessionId}:
     get:
       tags:
         - Get session state
-      summary: Return the media tracks and DataChannels associated with the session
+      summary: Inspect a connected session’s tracks and DataChannels
       description: >
-        Inspect the current resource identifiers and statuses. Closed tracks can remain listed
-        as inactive. This response does not contain SDP, signaling state, or an operation history.
-        A request still in progress can change the state after this read; an empty resource list
-        does not cancel an earlier request or establish that a timed-out allocation cannot finish.
+        Inspect the current tracks and DataChannels while the endpoint is connected.
+        A closed track can remain listed as inactive on a connected session. After the
+        PeerConnection closes, discard its session ID. There is no final snapshot to poll for.
+        An empty list cannot settle a pending request. The response contains no SDP or request history.
       security:
         - secret: []
       parameters:
@@ -1059,7 +1078,43 @@ paths:
                     id: 2
                     status: active
 
+        "410":
+          description: No live peer was found for the inspected session.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RequestError"
+              example:
+                errorCode: session_error
+                errorDescription: The SFU could not find a live connection for this session. Create a new session only if you need to reconnect.
+        "425":
+          description: The session is not ready for inspection.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RequestError"
+              example:
+                errorCode: session_error
+                errorDescription: Session state is unavailable. If your endpoint is still connecting, finish setup before inspecting it. Discard the ID if setup failed.
+        "503":
+          description: The SFU could not inspect the session.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RequestError"
+              example:
+                errorCode: temporarily_unavailable_error
+                errorDescription: The SFU could not inspect this session. If your endpoint is connected, retry with backoff. If the connection has ended, discard its ID.
+        default:
+          $ref: "#/components/responses/RequestError"
 components:
+  responses:
+    RequestError:
+      description: Request-level failure. Inspect the error code and follow recovery guidance for the operation.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/RequestError"
   securitySchemes:
     secret:
       type: http
@@ -1067,6 +1122,7 @@ components:
   schemas:
     SessionDescription:
       type: object
+      required: [type, sdp]
       properties:
         sdp:
           type: string
@@ -1100,41 +1156,44 @@ components:
         bidirectionalMediaStream:
           type: boolean
           description:
-            Make the associated transceiver bidirectional. This option works only when the SFU
-            generates the offer
+            Request a bidirectional transceiver. With an endpoint offer, supply the mid and kind
+            of the transceiver offered as sendrecv. When the SFU creates the transceiver,
+            supply the media kind.
         kind:
           type: string
           description:
             Give a hint to the SFU about the transceiver kind. This is required when the SFU
             generates the offer
         simulcast:
-          type: object
-          description: Simulcast configuration for the track
-          properties:
-            preferredRid:
-              type: string
-              description: Preferred RID for simulcast streams
-            priorityOrdering:
-              type: string
-              enum:
-                - none
-                - asciibetical
-              default: none
-              description:
-                Controls what happens if there is not enough network resources available to send the
-                preferredRid. 'none' means keep sending even if not enough bandwidth, 'asciibetical'
-                uses a-z order to determine priority where a is most desirable and z is least
-                desirable.
-            ridNotAvailable:
-              type: string
-              enum:
-                - none
-                - asciibetical
-              default: none
-              description:
-                Controls what happens when the rid currently being used or preferredRid is no longer
-                being sent by the publisher. 'none' means do nothing, 'asciibetical' uses the next
-                available layer after sorting the layers a-z.
+          $ref: "#/components/schemas/SimulcastPreferences"
+    SimulcastPreferences:
+      type: object
+      description: Simulcast configuration for the track
+      properties:
+        preferredRid:
+          type: string
+          description: Preferred RID for simulcast streams
+        priorityOrdering:
+          type: string
+          enum:
+            - none
+            - asciibetical
+          default: none
+          description:
+            Controls what happens if there is not enough network resources available to send the
+            preferredRid. 'none' means keep sending even if not enough bandwidth, 'asciibetical'
+            uses a-z order to determine priority where a is most desirable and z is least
+            desirable.
+        ridNotAvailable:
+          type: string
+          enum:
+            - none
+            - asciibetical
+          default: none
+          description:
+            Controls what happens when the rid currently being used or preferredRid is no longer
+            being sent by the publisher. 'none' means do nothing, 'asciibetical' uses the next
+            available layer after sorting the layers a-z.
     CloseTrackObject:
       type: object
       required:
@@ -1148,6 +1207,19 @@ components:
             correlate a close result, whether this is a publishing or receiving session.
     TracksRequest:
       type: object
+      anyOf:
+        - required: [tracks]
+          properties:
+            tracks:
+              type: array
+              minItems: 1
+              items:
+                $ref: "#/components/schemas/TrackObject"
+        - required: [autoDiscover]
+          properties:
+            autoDiscover:
+              type: boolean
+              enum: [true]
       properties:
         sessionDescription:
           $ref: "#/components/schemas/SessionDescription"
@@ -1272,8 +1344,26 @@ components:
         is open. inactive means the media track is closed or unavailable, or the DataChannel
         is no longer connecting or open. initializing means a DataChannel is still connecting.
         These values do not confirm packet delivery, playback, or SDP-answer acceptance.
+    SessionTrackState:
+      type: object
+      required: [location, trackName, mid, status]
+      properties:
+        location:
+          type: string
+          enum: [local, remote]
+        sessionId:
+          type: string
+          description: Publisher session ID for a remote track.
+        trackName:
+          type: string
+        mid:
+          type: string
+          description: Transceiver mid on the inspected session.
+        status:
+          $ref: "#/components/schemas/SessionResourceStatus"
     SessionDataChannelState:
       type: object
+      required: [location, dataChannelName, id, status]
       properties:
         location:
           type: string
@@ -1293,25 +1383,19 @@ components:
           $ref: "#/components/schemas/SessionResourceStatus"
     GetSessionStateResponse:
       type: object
+      required: [tracks, dataChannels]
       properties:
-        errorCode:
-          type: string
-        errorDescription:
-          type: string
         tracks:
           type: array
           items:
-            allOf:
-              - $ref: "#/components/schemas/TrackObject"
-              - properties:
-                  status:
-                    $ref: "#/components/schemas/SessionResourceStatus"
+            $ref: "#/components/schemas/SessionTrackState"
         dataChannels:
           type: array
           items:
             $ref: "#/components/schemas/SessionDataChannelState"
     RenegotiateRequest:
       type: object
+      required: [sessionDescription]
       properties:
         sessionDescription:
           $ref: "#/components/schemas/SessionDescription"
@@ -1337,34 +1421,49 @@ components:
           $ref: "#/components/schemas/SessionDescription"
     UpdateTracksRequest:
       type: object
+      required: [tracks]
       properties:
         tracks:
           type: array
+          minItems: 1
           items:
-            $ref: "#/components/schemas/TrackObject"
-          description: Array of track objects for updating tracks
-        sessionDescription:
-          $ref: "#/components/schemas/SessionDescription"
+            type: object
+            required: [mid]
+            properties:
+              mid:
+                type: string
+                minLength: 1
+                description: Transceiver mid that selects the existing subscription on the receiving session.
+              location:
+                type: string
+                enum: [local, remote]
+              sessionId:
+                type: string
+                description: Optional publisher session ID for the existing subscription.
+              trackName:
+                type: string
+                description: Optional name of the existing publication. To subscribe to another publication, use tracks/new.
+              simulcast:
+                $ref: "#/components/schemas/SimulcastPreferences"
     UpdateTracksResponse:
       type: object
+      required: [requiresImmediateRenegotiation, tracks]
       properties:
-        errorCode:
-          type: string
-        errorDescription:
-          type: string
         requiresImmediateRenegotiation:
           type: boolean
+          enum: [false]
         tracks:
           type: array
           items:
-            allOf:
-              - $ref: "#/components/schemas/TrackObject"
-              - properties:
-                  errorCode:
-                    type: string
-                  errorDescription:
-                    type: string
-          description: Array of track objects with results
+            type: object
+            required: [mid]
+            properties:
+              mid:
+                type: string
+              errorCode:
+                type: string
+              errorDescription:
+                type: string
     AdapterObject:
       type: object
       properties:
@@ -1592,9 +1691,11 @@ components:
           description: Channel ID allocated on this endpoint's session. Publisher and subscriber IDs can differ.
     DataChannelsRequest:
       type: object
+      required: [dataChannels]
       properties:
         dataChannels:
           type: array
+          minItems: 1
           items:
             $ref: "#/components/schemas/DataChannelObject"
     DataChannelsResponse:
@@ -1616,11 +1717,19 @@ components:
                     type: string
     EstablishDataChannelsTransportRequest:
       type: object
+      required: [dataChannel]
       properties:
         sessionDescription:
           $ref: "#/components/schemas/SessionDescription"
         dataChannel:
-          $ref: "#/components/schemas/DataChannelObject"
+          allOf:
+            - $ref: "#/components/schemas/DataChannelObject"
+            - type: object
+              required: [dataChannelName]
+              properties:
+                dataChannelName:
+                  type: string
+                  enum: [server-events]
     EstablishDataChannelsTransportResponse:
       type: object
       properties:
@@ -1636,11 +1745,20 @@ components:
           $ref: "#/components/schemas/DataChannelObject"
     CloseDataChannelsRequest:
       type: object
+      required: [dataChannels]
       properties:
         dataChannels:
           type: array
+          minItems: 1
           items:
-            $ref: "#/components/schemas/DataChannelObject"
+            type: object
+            required: [id]
+            properties:
+              id:
+                type: integer
+                minimum: 1
+                maximum: 65534
+                description: Allocated channel ID on the session being modified.
     CloseDataChannelsResponse:
       type: object
       properties:
@@ -1659,6 +1777,8 @@ components:
                   errorDescription:
                     type: string
     AdapterRequestError:
+      $ref: "#/components/schemas/RequestError"
+    RequestError:
       type: object
       required:
         - errorCode

@@ -1,9 +1,10 @@
 {
 	"model_id": "black-forest-labs/flux-video-upscale",
-	"provider_id": "black-forest-labs",
 	"name": "FLUX Video Upscale",
 	"description": "FLUX Video Upscale increases video resolution with a precise mode for source-faithful results and a creative mode for stronger detail enhancement. It accepts clips up to 20 seconds and preserves audio.",
 	"task": "video-to-video",
+	"author": "black-forest-labs",
+	"modality": "video-to-video",
 	"tags": [
 		"Video Upscaling",
 		"Video Enhancement",
@@ -101,6 +102,7 @@
 		"Pricing": "$0.07 precise or $0.10 creative per megapixel-second"
 	},
 	"request_formats": null,
+	"provider_id": "black-forest-labs",
 	"providers": null,
 	"provider_details": [
 		{
@@ -111,7 +113,39 @@
 			}
 		}
 	],
+	"model_providers": [
+		{
+			"provider": "black-forest-labs",
+			"pricing": {
+				"precise": 0.07,
+				"creative": 0.1
+			},
+			"rates": [
+				{
+					"key": null,
+					"label": null,
+					"description": null,
+					"rates": [
+						{
+							"key": "precise",
+							"label": "Precise (per megapixel-second)",
+							"unit": null,
+							"value": 0.07
+						},
+						{
+							"key": "creative",
+							"label": "Creative (per megapixel-second)",
+							"unit": null,
+							"value": 0.1
+						}
+					]
+				}
+			],
+			"byok_only": false
+		}
+	],
 	"banner": null,
+	"pinned": false,
 	"created_at": "2026-08-24 14:41:58",
 	"schema": {
 		"input": {

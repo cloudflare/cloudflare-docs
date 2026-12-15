@@ -44,15 +44,56 @@ The second argument to `step.sleep` accepts both `number` (milliseconds) or a hu
 
 ### Sleep until a fixed date
 
-Use `step.sleepUntil` to have a Workflow sleep to a specific `Date`: this can be useful when you have a timestamp from another system or want to "schedule" work to occur at a specific time (e.g. Sunday, 9AM UTC).
+Use `step.sleepUntil` to pause a Workflow until a specific point in time, such as a scheduled deadline from another system.
+
+`step.sleepUntil` accepts a JavaScript `Date` object or a number in milliseconds since the Unix epoch. The following example reads an ISO 8601 date and time with a time zone from the Workflow payload. It skips the sleep if the deadline has already passed when it runs the check.
+
+<TypeScriptExample>
 
 ```ts
-// sleepUntil accepts a Date object as its second argument
-const workflowsLaunchDate = Date.parse("24 Oct 2024 13:00:00 UTC");
-await step.sleepUntil("sleep until X times out", workflowsLaunchDate);
+import {
+	WorkflowEntrypoint,
+	type WorkflowEvent,
+	type WorkflowStep,
+} from "cloudflare:workers";
+import { NonRetryableError } from "cloudflare:workflows";
+
+type Params = {
+	runAtIso: string;
+};
+
+export class MyWorkflow extends WorkflowEntrypoint<unknown, Params> {
+	async run(event: WorkflowEvent<Params>, step: WorkflowStep) {
+		const deadlineMs = await step.do("check scheduled deadline", async () => {
+			const timestamp = Date.parse(event.payload.runAtIso);
+			if (Number.isNaN(timestamp)) {
+				throw new NonRetryableError(
+					"Could not parse runAtIso as a date and time.",
+				);
+			}
+			return timestamp > Date.now() ? timestamp : null;
+		});
+
+		if (deadlineMs !== null) {
+			await step.sleepUntil("wait until scheduled deadline", deadlineMs);
+		}
+	}
+}
 ```
 
-You can also provide a UNIX timestamp (milliseconds since the UNIX epoch) directly to `sleepUntil`.
+</TypeScriptExample>
+
+`Date.parse()` returns a number, not a `Date` object. To pass a `Date` instead, use `new Date(deadlineMs)` as the second argument to `step.sleepUntil`.
+
+Workflows saves the result of `step.do`. If the Workflow hibernates during the sleep, `run()` runs again when it wakes up. The step then returns its saved result instead of reading the clock again, so the Workflow makes the same decision about whether to sleep. Refer to [Rules of Workflows](/workflows/build/rules-of-workflows/) for more on deterministic control flow.
+
+:::caution
+
+`step.sleepUntil` throws an error if its deadline is already in the past when the sleep starts. In this example, that can still happen if the deadline passes between the check and the start of the sleep. An uncaught error ends the instance in an `Errored` state. To handle the error, refer to [Catch Workflow errors](#catch-workflow-errors).
+
+After a sleep has started, the same call does not throw, even when the Workflow wakes up after the deadline.
+
+:::
 
 ## Retry steps
 
@@ -164,13 +205,13 @@ export class MyWorkflow extends WorkflowEntrypoint<Env, Params> {
 
 The Workflow instance itself will fail immediately, no further steps will be invoked, and the Workflow will not be retried.
 
-If earlier steps registered rollback handlers, those handlers will still run before the instance settles into its terminal state.
+If any step registered a rollback handler, Workflows runs rollback before the instance's status changes to `errored`.
 
 ## Register rollback handlers
 
 You can attach a rollback handler to `step.do()` to implement saga-style compensation. When the Workflow later fails, Workflows runs registered rollback handlers in reverse `step-start` order.
 
-A failed step with rollback options can also participate in rollback alongside any completed steps which have a rollback handler registered. For example, if a steps throws a `NonRetryableError` after registering rollback, its rollback handler runs with `output` set to `undefined`.
+Rollback includes every step that started and registered a handler, not only steps that completed. A step that failed has no output, so its handler receives `output` set to `undefined`.
 
 <TypeScriptExample>
 
@@ -192,6 +233,7 @@ export class OrderWorkflow extends WorkflowEntrypoint<Env> {
 			},
 			{
 				rollback: async ({ output }) => {
+					if (output === undefined) return;
 					const { reservationId } = output as { reservationId: string };
 					await releaseInventory(reservationId);
 				},
@@ -214,9 +256,15 @@ export class OrderWorkflow extends WorkflowEntrypoint<Env> {
 Rollback handlers receive:
 
 - `error` - the error that caused the Workflow to fail.
-- `output` - the value returned by the forward step, or `undefined` if the step failed before returning
+- `output` - the value that the forward step returned, or `undefined` if the step failed or had not finished when rollback started.
 
 You can use `rollbackConfig` to control retry behavior for the rollback handler. Throw a `NonRetryableError` from the rollback handler to stop retrying it immediately.
+
+Workflows runs rollback handlers one at a time. If a handler throws a `NonRetryableError` or runs out of retries, rollback stops. Do not rely on the remaining handlers running. The `rollback.outcome` field of the [instance status](/workflows/build/workers-api/#instancestatus) is then `failed`. In local development, `status()` does not return the `rollback` field.
+
+To keep one failing handler from blocking the others, catch errors inside the handler. Workflows treats a handler that returns as successful: it does not retry that handler, it runs the next one, and `rollback.outcome` does not report the error. If you need to act on the error later, record it yourself.
+
+Rollback also includes a step that had started but had not finished when the Workflow failed. For example, if one step in a `Promise.all()` fails and you do not catch the error, the Workflow fails while the other steps may still be running. A step that has not finished when rollback starts has no output, so its handler receives `output` set to `undefined`. If the step may have already changed something outside the Workflow, write the handler so that it can find and undo that change without `output`. For example, use an identifier that exists before the step runs, such as one from the event payload, instead of one that the step returns.
 
 ## Catch Workflow errors
 

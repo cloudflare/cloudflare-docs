@@ -14,33 +14,52 @@ Think supports tools that execute in the browser. The client sends serializable 
 
 ## Defining client tools
 
-For dynamic client-side tools, pass `tools` to `useAgentChat`. Tools with an `execute` function are registered with the server as client-executed tools:
+On the client, pass the tools to `useAgentChat` as `tools`, and run them in `onToolCall`. The hook sends the schema of each tool that has an `execute` with every request. When the model calls one, `onToolCall` runs it and sends its output back with `addToolOutput`:
 
-<TypeScriptExample>
+```tsx
+import { useAgent } from "agents/react";
+import { useAgentChat } from "@cloudflare/think/react";
 
-```ts
-const { messages, sendMessage } = useAgentChat({
-	agent,
-	tools: {
-		getUserTimezone: {
-			description: "Get the user's timezone from their browser",
-			parameters: {},
-			execute: async () => {
-				return Intl.DateTimeFormat().resolvedOptions().timeZone;
-			},
-		},
-		getClipboard: {
-			description: "Read text from the user's clipboard",
-			parameters: {},
-			execute: async () => {
-				return navigator.clipboard.readText();
-			},
-		},
+const tools = {
+	getUserTimezone: {
+		description: "Get the user's timezone from their browser",
+		parameters: { type: "object" as const, properties: {} },
+		execute: async () => Intl.DateTimeFormat().resolvedOptions().timeZone,
 	},
-});
+	getUserLanguage: {
+		description: "Get the language the user's browser is set to",
+		parameters: { type: "object" as const, properties: {} },
+		execute: async () => navigator.language,
+	},
+};
+
+function Chat() {
+	const agent = useAgent({ agent: "MyAgent" });
+	const { messages, sendMessage } = useAgentChat({
+		agent,
+		tools,
+		onToolCall: async ({ toolCall, addToolOutput }) => {
+			const tool = tools[toolCall.toolName as keyof typeof tools];
+			if (!tool) {
+				addToolOutput({
+					toolCallId: toolCall.toolCallId,
+					state: "output-error",
+					errorText: `No client tool named ${toolCall.toolName}`,
+				});
+				return;
+			}
+			addToolOutput({
+				toolCallId: toolCall.toolCallId,
+				output: await tool.execute(),
+			});
+		},
+	});
+
+	// ... render chat UI
+}
 ```
 
-</TypeScriptExample>
+The `parameters` field is a JSON Schema object describing the tool's input. A tool in `tools` without an `execute` is not sent. A tool the server declares in `getTools()` without an `execute` still reaches the client: its calls come to `onToolCall` the same way. `useAgentChat` does not run `execute` by itself: `onToolCall` must answer every call, with an output or an error, or the turn waits for a result.
 
 Client tools are tools without an `execute` function on the server — they only have a schema. When the LLM produces a tool call for one, Think routes it to the client.
 
@@ -85,32 +104,101 @@ If you omit `onClientToolCall`, the tools are registered but have no result: the
 - **Name precedence:** client tools are merged after server tools, so a client tool that shares a name with a server tool (for example a workspace tool) overrides it for that turn — the same as the WebSocket path.
 - **Abort:** aborting the turn via `signal` stops the loop, but an in-flight `onClientToolCall` is not itself cancelled; the turn ends after the current call resolves.
 
-## Approval flow
+## Tool approval
 
-Handle browser-side tool execution on the client with `onToolCall`:
+Tools can require user approval before execution. This works for both server-side and client-side tools.
+
+### Server-side approval
+
+Use `needsApproval` in the tool definition:
 
 <TypeScriptExample>
 
 ```ts
-useAgentChat({
-	agent,
-	onToolCall: async ({ toolCall, addToolOutput }) => {
-		if (toolCall.toolName === "read") {
-			const result = await readFromBrowser(toolCall.input);
-			addToolOutput({
-				toolCallId: toolCall.toolCallId,
-				output: result,
-			});
-		}
-	},
-});
+import { Think } from "@cloudflare/think";
+import { tool, type ToolSet } from "ai";
+import { z } from "zod";
+
+export class MyAgent extends Think<Env> {
+	getModel() {
+		/* ... */
+	}
+
+	getTools(): ToolSet {
+		return {
+			calculate: tool({
+				description: "Perform a calculation",
+				inputSchema: z.object({
+					a: z.number(),
+					b: z.number(),
+					operator: z.enum(["+", "-", "*", "/"]),
+				}),
+				needsApproval: async ({ a, b }) =>
+					Math.abs(a) > 1000 || Math.abs(b) > 1000,
+				execute: async ({ a, b, operator }) => {
+					const ops: Record<string, (x: number, y: number) => number> = {
+						"+": (x, y) => x + y,
+						"-": (x, y) => x - y,
+						"*": (x, y) => x * y,
+						"/": (x, y) => x / y,
+					};
+					return { result: ops[operator](a, b) };
+				},
+			}),
+		};
+	}
+}
 ```
 
 </TypeScriptExample>
 
+When `needsApproval` returns `true`:
+
+1. Think sends the tool call to the client with a pending approval state.
+2. The conversation pauses.
+3. The client shows an approval UI and sends `CF_AGENT_TOOL_APPROVAL` (approve or deny).
+4. If approved, the tool runs and the conversation continues.
+5. If denied, the denial reason is returned to the model as the tool result.
+
+### Handling approvals on the client
+
+A tool call that waits for approval is a tool part in the `approval-requested` state. Render your approval UI from it, and answer with `addToolApprovalResponse`, passing the part's approval ID:
+
+```tsx
+const { messages, sendMessage, addToolApprovalResponse } = useAgentChat({
+	agent,
+});
+
+// In the render of a tool part:
+if (part.state === "approval-requested") {
+	return (
+		<>
+			<button
+				onClick={() =>
+					addToolApprovalResponse({ id: part.approval.id, approved: true })
+				}
+			>
+				Approve
+			</button>
+			<button
+				onClick={() =>
+					addToolApprovalResponse({ id: part.approval.id, approved: false })
+				}
+			>
+				Deny
+			</button>
+		</>
+	);
+}
+```
+
+For the full protocol, refer to [Client tools continuation](https://github.com/cloudflare/agents/blob/main/docs/agents/client-tools-continuation.md).
+
 ## Auto-continuation
 
 After a client tool result is received, Think automatically continues the conversation without a new user message. The continuation turn has `continuation: true` in the `TurnContext`, which you can use in `beforeTurn` to adjust model or tool selection.
+
+A result sent with `state: "output-error"` does not ask for that continuation itself. When it is the only result, it is stored and the turn does not continue. When another result in the same batch asks to continue, the turn continues with both.
 
 When a turn produces several client tool calls at once, Think waits for **all** of their results before starting a single continuation, instead of starting one continuation per result. An immediate resume request that arrives while a continuation is already pending attaches to that pending continuation rather than starting a duplicate, and server-side `needsApproval` continuations resume reliably once the approval is recorded.
 
@@ -131,6 +219,10 @@ The `messageConcurrency` property controls how overlapping user submits behave w
 | `"merge"`                                       | Queue overlapping submissions, then collapse their trailing user messages into one combined turn before the latest queued turn runs |
 | `"drop"`                                        | Ignore overlapping submits entirely. Messages are not persisted.                                                                    |
 | `{ strategy: "debounce", debounceMs?: number }` | Trailing-edge latest with a quiet window (default 750ms).                                                                           |
+
+A message that arrives while a turn runs waits until its own turn starts before it is stored in the Session, as a child of the reply it waited behind. Each turn answers its own message: the conversation reads `U1, A1, U2, A2`, and the model never sees a question queued behind the turn it is answering. Every tab sees the waiting message at once: the message list Think sends ends with it and names it in `queuedMessageIds`, and `useAgentChat` draws it after the reply that is streaming. A superseded message under `"latest"`, `"merge"`, or `"debounce"`, or a message whose request is stopped while it waits, is stored when its turn would have started. A clear drops it.
+
+Concurrency strategies apply only to `submit-message` requests. Regenerations, tool continuations, approvals, clears, `saveMessages`, durable `submitMessages` submissions, and `continueLastTurn` keep their serialized behavior.
 
 <TypeScriptExample>
 

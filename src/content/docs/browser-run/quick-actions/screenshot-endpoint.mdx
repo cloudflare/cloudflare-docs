@@ -98,7 +98,7 @@ export default {
 
 <Render file="example-screenshot-from-url" product="browser-run" />
 
-For more options to control the final screenshot, like `clip`, `captureBeyondViewport`, `fullPage` and others, check the endpoint [reference](/api/resources/browser_rendering/subresources/screenshot/methods/create/).
+For more options to control the final screenshot, like `clip`, `captureBeyondViewport`, `fullPage` and others, check the endpoint [reference](/api/browser-run/quick-action/methods/screenshot/).
 
 :::note[Notes for basic usage]
 
@@ -110,7 +110,7 @@ For more options to control the final screenshot, like `clip`, `captureBeyondVie
 ## Advanced usage
 
 :::note[Looking for more parameters?]
-Visit the [Browser Run API reference](/api/resources/browser_rendering/subresources/screenshot/methods/create/) for all available parameters, such as setting HTTP credentials using `authenticate`, setting `cookies`, and customizing load behavior using `gotoOptions`.
+Visit the [Browser Run API reference](/api/browser-run/quick-action/methods/screenshot/) for all available parameters, such as setting HTTP credentials using `authenticate`, setting `cookies`, and customizing load behavior using `gotoOptions`.
 :::
 
 ### Capture a screenshot of an authenticated page
@@ -245,7 +245,7 @@ curl -X POST 'https://api.cloudflare.com/client/v4/accounts/<accountId>/browser-
   --output "screenshot.png"
 ```
 
-Many more options exist, like setting HTTP credentials using `authenticate`, setting `cookies`, and using `gotoOptions` to control page load behaviour - check the endpoint [reference](/api/resources/browser_rendering/subresources/screenshot/methods/create/) for all available parameters.
+Many more options exist, like setting HTTP credentials using `authenticate`, setting `cookies`, and using `gotoOptions` to control page load behaviour - check the endpoint [reference](/api/browser-run/quick-action/methods/screenshot/) for all available parameters.
 
 <Render file="javascript-heavy-pages" product="browser-run" />
 

@@ -2,17 +2,38 @@
 {}
 ---
 
+import { WranglerConfig } from "~/components";
+
 :::note
 
 To reduce latency, use a [Placement Hint](/workers/configuration/placement/#configure-explicit-placement-hints) to run your Worker close to your PlanetScale database. This is especially useful when a single request makes multiple queries.
 
-```jsonc title="wrangler.jsonc"
+<WranglerConfig
+	cfConfig={`import { defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "my-worker",
+		entrypoint,
+		compatibilityDate: "$today",
+		placement: {
+			// Match to your PlanetScale region, for example "gcp:us-east4" or "aws:us-east-1"
+			region: "gcp:us-east4",
+		},
+	},
+});`}
+>
+
+```jsonc
 {
 	"placement": {
 		// Match to your PlanetScale region, for example "gcp:us-east4" or "aws:us-east-1"
-		"region": "gcp:us-east4",
-	},
+		"region": "gcp:us-east4"
+	}
 }
 ```
+
+</WranglerConfig>
 
 :::

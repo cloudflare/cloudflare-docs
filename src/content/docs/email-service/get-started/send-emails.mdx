@@ -135,7 +135,7 @@ curl "https://api.cloudflare.com/client/v4/accounts/{account_id}/email/sending/s
   }'
 ```
 
-A successful response includes the delivery status for each recipient:
+A successful response returns the message ID and recipient outcome lists for delivered, bounced, queued, and suppressed recipients:
 
 ```json
 {
@@ -143,14 +143,16 @@ A successful response includes the delivery status for each recipient:
 	"errors": [],
 	"messages": [],
 	"result": {
+		"message_id": "<aB3xK9mP2qR5sT8uV0wX1yZ4cD6fG7hJ9kL0@example.com>",
 		"delivered": ["recipient@example.com"],
 		"permanent_bounces": [],
-		"queued": []
+		"queued": [],
+		"suppressed_recipients": []
 	}
 }
 ```
 
-For more details, see the [REST API reference](/email-service/api/send-emails/rest-api/).
+For more details, refer to the [REST API reference](/email-service/api/send-emails/rest-api/).
 
 </TabItem>
 <TabItem label="SMTP">

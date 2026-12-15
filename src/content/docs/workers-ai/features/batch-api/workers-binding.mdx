@@ -8,15 +8,9 @@ products:
   - workers-ai
 ---
 
-import {
-	Render,
-	PackageManagers,
-	TypeScriptExample,
-	WranglerConfig,
-	CURL,
-} from "~/components";
+import { TypeScriptExample } from "~/components";
 
-You can use Workers Bindings to interact with the Batch API.
+You can use [Workers Bindings](/workers-ai/configuration/bindings/) to interact with the Batch API.
 
 ## Send a Batch request
 
@@ -28,7 +22,9 @@ Ensure that the total payload is under 10 MB.
 
 :::
 
-```ts {26} title="src/index.ts"
+<TypeScriptExample filename="src/index.ts" code={{ mark: [26] }}>
+
+```ts
 export interface Env {
 	AI: Ai;
 }
@@ -62,6 +58,8 @@ export default {
 } satisfies ExportedHandler<Env>;
 ```
 
+</TypeScriptExample>
+
 ```json output {4}
 {
 	"status": "queued",
@@ -82,7 +80,9 @@ Of these, the `request_id` is important for when you need to [poll the batch sta
 
 Once your batch request is queued, use the `request_id` to poll for its status. During processing, the API returns a status `queued` or `running` indicating that the request is still in the queue or being processed.
 
-```typescript title=src/index.ts
+<TypeScriptExample filename="src/index.ts">
+
+```ts
 export interface Env {
 	AI: Ai;
 }
@@ -97,6 +97,8 @@ export default {
 	},
 } satisfies ExportedHandler<Env>;
 ```
+
+</TypeScriptExample>
 
 ```json output
 {

@@ -164,6 +164,8 @@ In the example above, assets would be available through `env.ASSETS`.
 
 - `request: Request | URL | string` Pass a [Request object](/workers/runtime-apis/request/), URL object, or URL string. Requests made through this method have `html_handling` and `not_found_handling` configuration applied to them.
 
+The binding matches the URL pathname [case-sensitively](/workers/static-assets/routing/advanced/html-handling/#case-sensitive-path-matching) against deployed assets.
+
 **Response**
 
 - `Promise<Response>` Returns the response for the request, including any HTML redirects or missing-asset handling.

@@ -12,12 +12,25 @@ import { WranglerConfig } from "~/components";
 
 ## How do Container logs work?
 
-To get logs in the Dashboard, including live tailing of logs, turn on observability in
-your Wrangler config.
+To get logs in the Dashboard, including live tailing of logs, turn on observability in `cloudflare.config.ts` or your Wrangler config.
 
 You can turn it on at the Worker level, which applies to containers by default:
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "my-container-worker",
+		entrypoint,
+		compatibilityDate: "$today",
+		observability: {
+			enabled: true,
+		},
+	},
+});`}
+>
 
 ```jsonc
 {
@@ -31,7 +44,33 @@ You can turn it on at the Worker level, which applies to containers by default:
 
 You can also configure observability per container:
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { defineConfig, defineContainer, exports } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+const myContainer = defineContainer({
+	name: "my-container",
+	image: { dockerfile: "./Dockerfile" },
+	observability: {
+		enabled: true,
+	},
+});
+
+export default defineConfig({
+	worker: {
+		name: "my-container-worker",
+		entrypoint,
+		compatibilityDate: "$today",
+		exports: {
+			MyContainer: exports.durableObject({
+				storage: "sqlite",
+				container: myContainer,
+			}),
+		},
+	},
+	containers: [myContainer],
+});`}
+>
 
 ```jsonc
 {
@@ -66,11 +105,11 @@ While the container is running, requests through its Durable Object reach that s
 
 ## How do container updates and rollouts work?
 
-On `wrangler deploy`, the Worker goes live first. Container instances update with a gradual rollout by default. Refer to [Rollouts](/containers/configuration/rollouts/) for steps, grace periods, and modes. Refer to [Deploy Containers](/containers/guides/deploy/) to run a deploy.
+On `cf deploy` or `wrangler deploy`, the Worker goes live first. For the `default` scheduling policy, container instances update with a gradual rollout by default. Refer to [Rollouts](/containers/configuration/rollouts/) for steps, grace periods, and modes. Refer to [Deploy Containers](/containers/guides/deploy/) to run a deploy.
 
 ## How do Workers Builds work with Containers?
 
-On the production branch, Workers Builds should run `wrangler deploy` so images and container instances can update. Non-production Workers Builds defaults to `wrangler versions upload`, which does not update images. Containers Workers implement Durable Objects, so preview URLs are not generated for them. Refer to [Deploy Containers](/containers/guides/deploy/#before-production).
+On the production branch, Workers Builds should run `cf deploy` or `wrangler deploy` so images and container instances can update. Non-production Workers Builds defaults to `wrangler versions upload` (or `cf workers versions create` for `cf` projects), which does not apply Container applications or rollouts. Containers Workers implement Durable Objects, so preview URLs are not generated for them. Refer to [Deploy Containers](/containers/guides/deploy/#before-production).
 
 ## How does scaling work?
 

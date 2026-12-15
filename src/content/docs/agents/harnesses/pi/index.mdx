@@ -48,7 +48,7 @@ Install `agents` with Pi Durable, Pi AI, Pi Schema, and Chord:
 
 <Render file="pi-install" product="agents" />
 
-Agents SDK 0.34.0 and later support Pi 1.6. A new Pi minor version can store conversations in a format the previous one cannot read. After a conversation runs on Pi 1.6, rolling your Worker back to an Agents SDK version on Pi 1.5 blocks its tool calls and model requests, because Pi 1.6 stores them in versions that Pi 1.5 does not run. Roll forward to fix a bad deploy instead.
+Agents SDK 0.35 uses Pi 1.8. After you upgrade, you cannot go back to an earlier Pi. The first time a Durable Object starts on Pi 1.8, Pi changes the format of the session data it stores in that object. Pi 1.6 and Pi 1.7 cannot open the new format. If you then deploy an Agents SDK version that uses an earlier Pi, those objects fail to start. To fix a bad deploy, deploy a fix on Agents SDK 0.35.0 or later instead of rolling back.
 
 The `agents/models/pi-ai` entry point supports AI Gateway and Workers AI models, so you can get started with Cloudflare models right away or use your existing Pi AI provider. The examples on this page use Workers AI through the `AI` binding and the [Pi AI model provider](/agents/models/pi-ai/). Add the binding and a SQLite-backed Durable Object to your Wrangler configuration:
 
@@ -92,12 +92,12 @@ export class Assistant extends DurableObject<Env> {
 	registry = createRegistry();
 
 	harness = new PiHarness({
-		harness: ({ storage, context, onWake }) => {
+		harness: ({ storage, context, instrument }) => {
 			const models = createModels();
 			models.setProvider(this.ai.provider);
 			return Harness.open(
 				storage,
-				{ models, registry: this.registry, onWake },
+				instrument({ models, registry: this.registry }),
 				context,
 			);
 		},
@@ -122,16 +122,16 @@ export default {
 
 </TypeScriptExample>
 
-The `harness` factory receives `storage`, Pi's storage over the object's SQLite database, `context`, a background context for opening Pi, and `onWake`, so the object can hibernate while Pi's tasks sleep. Everything else that `Harness.open()` takes is yours to build in the factory: `models`, the `registry` of tools and prompt sections, `settings`, `env`, and `onReport`.
+The `harness` factory receives `storage` (Pi's storage over the object's SQLite database), `context` (a background context for opening Pi), `onWake`, and `instrument`. Pass `Harness.open()`'s options through `instrument`: it adds `onWake`, so the object can hibernate while Pi's tasks sleep. Passing the factory's `onWake` to `Harness.open()` yourself also works. Everything else that `Harness.open()` takes is yours to build in the factory: `models`, the `registry` of tools and prompt sections, `settings`, `env`, and `onReport`.
 
 The factory runs inside the object's startup, before any session is used, and again whenever the harness reopens Pi after a storage error (refer to [Recovery](#recovery)). Keep it safe to run more than once. If it throws, the operation that started it fails, and the next operation tries again. Every `PiHarness` operation waits for startup, so a call that arrives over RPC before startup does not open Pi on its own.
 
 ## Options
 
-| Option     | Description                                                                                                                                                                                                        |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `harness`  | Required. Receives `{ storage, context, onWake }` and returns Pi's `Harness`, usually from `Harness.open()`. Pass `onWake` on to `Harness.open()`.                                                                 |
-| `defaults` | What a new session starts with: `model`, a Pi AI `Model` such as `ai("@cf/...")`, `thinkingLevel`, and `maxTurns`, the most tool rounds one run takes. Change one session's model later with `session.setModel()`. |
+| Option     | Description                                                                                                                                                                                                                                    |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `harness`  | Required. Receives `{ storage, context, instrument, onWake }` and returns Pi's `Harness`, usually from `Harness.open()`. Pass the options through `instrument`, which adds `onWake`. Passing `onWake` to `Harness.open()` yourself also works. |
+| `defaults` | What a new session starts with: `model`, a Pi AI `Model` such as `ai("@cf/...")`, `thinkingLevel`, and `maxTurns`, the most tool rounds one run takes. Change one session's model later with `session.setModel()`.                             |
 
 Without a model, a session's prompts end unanswered until you set one. A run that reaches `maxTurns` runs that round's tools, then ends unanswered with reason `turn_limit`. Like the other defaults, `maxTurns` applies to new sessions only. Changing it does not change sessions that already exist. Without it, a run takes as many tool rounds as the model asks for.
 
@@ -185,7 +185,7 @@ const result = await this.harness.wait(receipt.operationId);
 // { operationId, session, status: "done" | "unanswered", text?, reason? }
 ```
 
-An `operationId` makes a submission idempotent. Submitting the same id again returns the same operation with `accepted: false`. Use an id that survives your own retries, such as an inbound event id.
+An `operationId` makes a submission idempotent. Submitting the same id again returns the same operation with `accepted: false`. Pi refuses an `operationId` that is empty, or that contains a lone surrogate or a NUL character, with a `StorageRequestError`. Use an id that survives your own retries, such as an inbound event id.
 
 A submission made while the session is running is queued and answered after the current run, as its own run. Set `whenBusy: "steer"`, or call `session.steer()`, to join the running work after its current tool round instead. Set `whenIdle: "reject"` so an idle session refuses the input with Pi's `ConversationIdle` instead of starting a run. With `whenBusy: "steer"` as well, the input joins the running work or is refused, without racing the end of the run.
 
@@ -226,15 +226,14 @@ Set it in the factory:
 <TypeScriptExample>
 
 ```ts
-harness: ({ storage, context, onWake }) =>
+harness: ({ storage, context, instrument }) =>
 	Harness.open(
 		storage,
-		{
+		instrument({
 			models,
 			registry: this.registry,
-			onWake,
 			settings: { afterFailedRun: "withdraw" },
-		},
+		}),
 		context,
 	);
 ```
@@ -256,21 +255,21 @@ const all = await this.harness.sessions.list();
 // Each session's id, busy state, and parent, if it is a fork.
 ```
 
-| Method                      | Description                                                                                           |
-| --------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Method                      | Description                                                                                                                                                                             |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `submit(input, options)`    | Durably submit input with `operationId`, `whenBusy`, `whenIdle`, `onAbort`, `entry`, or `notify`. Returns a receipt.                                                                    |
 | `continue(options)`         | Start a run on the transcript as it is, without a new message. Only an idle session takes one. Takes `operationId` and `notify`.                                                        |
-| `prompt(input, options)`    | Submit and wait for the answer and the updated transcript.                                            |
-| `steer(input)`              | Submit with `whenBusy: "steer"`.                                                                      |
-| `wait(operationId, signal)` | Wait for an operation. Aborting `signal` stops the wait, not the work.                                |
+| `prompt(input, options)`    | Submit and wait for the answer and the updated transcript.                                                                                                                              |
+| `steer(input)`              | Submit with `whenBusy: "steer"`.                                                                                                                                                        |
+| `wait(operationId, signal)` | Wait for an operation. Aborting `signal` stops the wait, not the work.                                                                                                                  |
 | `abort(operationId)`        | Withdraw a queued operation, or abort the run it joined. With no id, abort everything in the session and withdraw its queued inputs, apart from those submitted with `onAbort: "keep"`. |
-| `pending()`                 | Operations Pi has not settled yet: `queued` or `running`.                                             |
+| `pending()`                 | Operations Pi has not settled yet: `queued` or `running`.                                                                                                                               |
 | `reset(handoff)`            | Start a new context, optionally from a handoff note. Inputs kept behind a failed run or an abort start a run in it.                                                                     |
 | `setModel(model)`           | Change this session's model to a Pi AI `Model`, such as `ai("@cf/deepseek-ai/deepseek-v4.1-flash-1017")`.                                                                               |
-| `messages()`                | The active transcript, as Pi's `EntryRecord` entries since the newest reset.                          |
-| `watch(window)`             | Pi's view of the session: the newest transcript entries and the session's live state.                 |
-| `entries(query, limit)`     | A page of the session's transcript, including entries before its resets.                              |
-| `busy()`                    | Whether the session is running.                                                                       |
+| `messages()`                | The active transcript, as Pi's `EntryRecord` entries since the newest reset.                                                                                                            |
+| `watch(window)`             | Pi's view of the session: the newest transcript entries and the session's live state.                                                                                                   |
+| `entries(query, limit)`     | A page of the session's transcript, including entries before its resets.                                                                                                                |
+| `busy()`                    | Whether the session is running.                                                                                                                                                         |
 
 `sessions.create()` makes a new top-level session with the harness defaults. `sessions.fork(id)` makes a session that sees another's history up to its newest entry. `sessions.list()` includes sessions that Pi's subagent tools created. `harness.signal()` delivers a signal to a parked tool call. Refer to [Tools that wait](#tools-that-wait).
 
@@ -552,7 +551,7 @@ Mark a tool `replay: "safe"` when running it twice is harmless, such as a read o
 
 While Pi has work, the job's heartbeat alarm fires every 30 seconds. A crashed object restarts on the next heartbeat.
 
-While Pi's tasks sleep, such as during a retry backoff, the job is due when the first one wakes. Pi reports when through the `onWake` callback that the factory passes to `Harness.open()`, and sets no in-memory timer, so the object can hibernate until then.
+While Pi's tasks sleep, such as during a retry backoff, the job is due when the first one wakes. Pi reports when through the `onWake` that `instrument` adds to the factory's options, and sets no in-memory timer, so the object can hibernate until then. Without `onWake` (a factory that neither uses `instrument` nor passes `onWake`), the harness still works, but Pi's timer keeps the object in memory, and billed, while a task sleeps, and the harness logs a warning.
 
 A tool parked on a signal with no deadline leaves nothing due, so the job completes, no alarm is set, and the object can hibernate until your code delivers the signal. `harness.signal()` opens Pi again, schedules the wake-up job, and resumes the call. A restart while a call is parked runs no tool code, even for a tool that is not replay-safe.
 

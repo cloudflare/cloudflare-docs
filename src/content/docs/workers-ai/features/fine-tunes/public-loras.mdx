@@ -10,7 +10,7 @@ products:
   - workers-ai
 ---
 
-import { APIRequest } from "~/components";
+import { APIRequest, TabItem, Tabs } from "~/components";
 
 Cloudflare offers a few public LoRA adapters that can immediately be used for fine-tuned inference. You can try them out immediately via our [playground](https://playground.ai.cloudflare.com).
 
@@ -28,15 +28,43 @@ Have more LoRAs you would like to see? Let us know on [Discord](https://discord.
 | [cf-public-jigsaw-classification](https://huggingface.co/predibase/jigsaw) | Toxic comment classification       | `@cf/mistral/mistral-7b-instruct-v0.1` <br/> `@hf/mistral/mistral-7b-instruct-v0.2` |
 | [cf-public-cnn-summarization](https://huggingface.co/predibase/cnn)        | Article summarization              | `@cf/mistral/mistral-7b-instruct-v0.1` <br/> `@hf/mistral/mistral-7b-instruct-v0.2` |
 
-You can also list these public LoRAs with an API call:
+You can also list these public LoRAs using the Cloudflare CLI (`cf`) or the REST API:
+
+<Tabs>
+<TabItem label="Cloudflare CLI (cf)">
+
+```sh
+cf ai finetunes public list
+```
+
+</TabItem>
+<TabItem label="REST API">
 
 <APIRequest path="/accounts/{account_id}/ai/finetunes/public" method="GET" />
+
+</TabItem>
+</Tabs>
 
 ## Running inference with public LoRAs
 
 To run inference with public LoRAs, you just need to define the LoRA name in the request.
 
 We recommend that you use the prompt template that the LoRA was trained on. You can find this in the HuggingFace repos linked above for each adapter.
+
+### Cloudflare CLI (`cf`)
+
+```sh
+cf ai run @cf/mistral/mistral-7b-instruct-v0.1 \
+  --body '{
+    "messages": [
+      {
+        "role": "user",
+        "content": "Write a python program to check if a number is even or odd."
+      }
+    ],
+    "lora": "cf-public-magicoder"
+  }'
+```
 
 ### cURL
 

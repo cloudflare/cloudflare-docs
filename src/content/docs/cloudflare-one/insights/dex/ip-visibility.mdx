@@ -14,7 +14,7 @@ tags:
   - MacOS
 ---
 
-import { Render, Details } from "~/components";
+import { Details, Render, Steps, TabItem, Tabs } from "~/components";
 
 <Details header="Feature availability">
 
@@ -55,18 +55,66 @@ IP information helps IT administrators troubleshoot network issues and identify 
 
 To view IP information for a user device:
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
+<Steps>
 1. In [Cloudflare One](https://one.dash.cloudflare.com/), go to **Team & Resources** > **Devices** > **Your devices**.
 2. Select a device, then select **View details**.
 3. Go to **IP details**.
 4. Review the IP details for your selected device's most recent session.
+</Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Cloudflare DEX Read** permission.
+
+<Steps>
+1. Find the device ID:
+
+   ```sh
+   cf zero-trust devices list --search "<DEVICE_NAME>"
+   ```
+
+2. Get the device's latest status:
+
+   ```sh
+   cf zero-trust dex devices get <DEVICE_ID> --since-minutes 60
+   ```
+
+   The device, gateway, and ISP IP addresses are in the `deviceIpv4`, `gatewayIpv4`, and `ispIpv4` fields, along with their IPv6 equivalents when available.
+</Steps>
+
+</TabItem>
+</Tabs>
 
 ## View a device's IP history
 
 DEX's IP visibility allows you to review an event log of a device's IP history for the last seven days. To view a device's IP history:
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
+<Steps>
 1. In [Cloudflare One](https://one.dash.cloudflare.com/), go to **Team & Resources** > **Devices** > **Your devices**.
 2. Select a device > **View details** > go to **IP details**.
 3. Select **View all ISPs**.
+</Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+List the ISPs that the device has connected through:
+
+```sh
+cf zero-trust dex isps list --device-id <DEVICE_ID> --per-page 50
+```
+
+To request more results, pass the `cursor` value from the `result_info:` line on standard error to `--cursor`.
+
+</TabItem>
+</Tabs>
 
 ## Troubleshoot with IP visibility
 

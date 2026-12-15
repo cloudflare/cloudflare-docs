@@ -1,9 +1,10 @@
 {
 	"model_id": "minimax/h3-lite",
-	"provider_id": "minimax",
 	"name": "MiniMax H3 Lite",
 	"description": "A lightweight multimodal video generation model supporting text-to-video, first and last frame image-to-video, and reference-to-video generation at 480P and 768P.",
 	"task": "Text-to-Video",
+	"author": "minimax",
+	"modality": "text-to-video",
 	"tags": [
 		"Video Generation",
 		"Text-to-Video",
@@ -15,9 +16,9 @@
 	"max_output_tokens": null,
 	"schema_version": "1.0.0",
 	"pricing": {
-		"@480p (per second)": 0.025,
-		"@768p (per second)": 0.04,
-		"Default (per second)": 0.025
+		"@480p (per second)": 0.0125,
+		"@768p (per second)": 0.02,
+		"Default (per second)": 0.0125
 	},
 	"examples": [
 		{
@@ -408,18 +409,58 @@
 		"Resolutions": "480P, 768P"
 	},
 	"request_formats": null,
+	"provider_id": "minimax",
 	"providers": null,
 	"provider_details": [
 		{
 			"id": "minimax",
 			"pricing": {
-				"480p": 0.025,
-				"768p": 0.04,
-				"default": 0.025
+				"480p": 0.0125,
+				"768p": 0.02,
+				"default": 0.0125
 			}
 		}
 	],
+	"model_providers": [
+		{
+			"provider": "minimax",
+			"pricing": {
+				"480p": 0.0125,
+				"768p": 0.02,
+				"default": 0.0125
+			},
+			"rates": [
+				{
+					"key": null,
+					"label": null,
+					"description": null,
+					"rates": [
+						{
+							"key": "default",
+							"label": "Default (per second)",
+							"unit": null,
+							"value": 0.0125
+						},
+						{
+							"key": "480p",
+							"label": "@480p (per second)",
+							"unit": null,
+							"value": 0.0125
+						},
+						{
+							"key": "768p",
+							"label": "@768p (per second)",
+							"unit": null,
+							"value": 0.02
+						}
+					]
+				}
+			],
+			"byok_only": false
+		}
+	],
 	"banner": null,
+	"pinned": false,
 	"created_at": "2026-10-30 14:13:10",
 	"schema": {
 		"input": {

@@ -11,7 +11,7 @@ head:
     content: "Dockerfile reference (Sandbox SDK 0.x)"
 ---
 
-import { Render } from "~/components";
+import { Render, WranglerConfig } from "~/components";
 
 <Render file="sdk-0x-note" product="sandbox" params={{ href: "/sandbox/", title: "Sandboxes" }} />
 
@@ -105,9 +105,43 @@ RUN apt-get update && apt-get install -y \
     && rm -rf /var/lib/apt/lists/*
 ```
 
-Update `wrangler.jsonc` to reference your Dockerfile:
+Update your Worker configuration to reference your Dockerfile:
 
-```jsonc title="wrangler.jsonc"
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig, defineContainer, exports } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+const sandbox = defineContainer({
+	name: "my-sandbox-worker-sandbox",
+	image: {
+		dockerfile: "./Dockerfile",
+	},
+});
+
+export default defineConfig({
+	worker: {
+		name: "my-sandbox-worker",
+		entrypoint,
+		compatibilityDate: "$today",
+		compatibilityFlags: ["nodejs_compat"],
+		env: {
+			Sandbox: bindings.durableObject({
+				worker: "my-sandbox-worker",
+				exportName: "Sandbox",
+			}),
+		},
+		exports: {
+			Sandbox: exports.durableObject({
+				storage: "sqlite",
+				container: sandbox,
+			}),
+		},
+	},
+	containers: [sandbox],
+});`}
+>
+
+```jsonc
 {
 	"containers": [
 		{
@@ -118,7 +152,9 @@ Update `wrangler.jsonc` to reference your Dockerfile:
 }
 ```
 
-When you run `wrangler dev` or `wrangler deploy`, Wrangler automatically builds your Docker image and pushes it to Cloudflare's container registry. You don't need to manually build or publish images.
+</WranglerConfig>
+
+When you run `cf dev` or `cf deploy` (or `wrangler dev` / `wrangler deploy`), the CLI builds your Docker image and pushes it to Cloudflare's container registry. You do not need to manually build or publish images.
 
 ## Using arbitrary base images
 

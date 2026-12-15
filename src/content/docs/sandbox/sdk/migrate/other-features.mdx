@@ -10,7 +10,13 @@ products:
   - durable-objects
 ---
 
-import { PackageManagers, Steps, WranglerConfig } from "~/components";
+import {
+	CliVariant,
+	CliVariants,
+	PackageManagers,
+	Steps,
+	WranglerConfig,
+} from "~/components";
 
 This page replaces or removes the Sandbox SDK 0.12 features that have no class in 1.0. Each section stands alone. Follow only the sections for the features that your application uses.
 
@@ -561,11 +567,27 @@ Start each sandbox when a request needs it, and remove `WarmPool`. The pool kept
 
 <Steps>
 
-1. Remove the `WarmPool` export from the main module of your Worker, and its binding from `durable_objects` in the Wrangler configuration.
+1. Remove the `WarmPool` export from the main module of your Worker, and its binding from your Worker configuration.
 
-2. Delete the class in the same way your Worker added it. If your Worker uses `migrations`, add a migration:
+2. Mark the `WarmPool` class as deleted in your Worker configuration:
 
-   <WranglerConfig>
+   <WranglerConfig
+   	cfConfig={[
+   		'import { defineConfig, exports } from "cf/config";',
+   		'import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };',
+   		"",
+   		"export default defineConfig({",
+   		"\tworker: {",
+   		'\t\tname: "my-sandbox-worker",',
+   		"\t\tentrypoint,",
+   		'\t\tcompatibilityDate: "$today",',
+   		"\t\texports: {",
+   		'\t\t\tWarmPool: exports.durableObject({ state: "deleted" }),',
+   		"\t\t},",
+   		"\t},",
+   		"});",
+   	].join("\n")}
+   >
 
    ```jsonc
    {
@@ -579,11 +601,12 @@ Start each sandbox when a request needs it, and remove `WarmPool`. The pool kept
 
    </WranglerConfig>
 
-   If your Worker uses `exports`, mark the class as deleted instead:
+   <CliVariants>
+   <CliVariant cli="wrangler">
 
-   <WranglerConfig>
+   If your Worker uses `exports` in the Wrangler configuration, mark the class as deleted instead:
 
-   ```jsonc
+   ```jsonc title="wrangler.jsonc"
    {
    	"exports": {
    		"WarmPool": {
@@ -594,7 +617,13 @@ Start each sandbox when a request needs it, and remove `WarmPool`. The pool kept
    }
    ```
 
-   </WranglerConfig>
+   </CliVariant>
+   <CliVariant cli="cf">
+
+   `exports.durableObject({ state: "deleted" })` records the deletion tombstone in `cloudflare.config.ts`.
+
+   </CliVariant>
+   </CliVariants>
 
 3. Remove the `WARM_POOL_TARGET`, `WARM_POOL_REFRESH_INTERVAL`, `WARM_POOL_MAX_INSTANCES`, and `WARM_POOL_SCALE_BATCH_SIZE` variables. `bridge()` filled the pool from its `scheduled()` handler, so remove the cron trigger too if nothing else uses it.
 

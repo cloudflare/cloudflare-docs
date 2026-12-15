@@ -55,11 +55,30 @@ Cloudflare One Appliance can use two or more WAN ports for uplinks, and therefor
 
 In this type of setup, a redundant device is configured to take over in case of a failure in the primary device, allowing seamless traffic failover and ensuring uninterrupted access to applications, data, and services. This approach enhances network resilience, improves service reliability, and helps maintain productivity by reducing the risk of single points of failure.
 
-Figure 3 below illustrates the deployment topology where Cloudflare One Appliance supports full HA. Using an election process, one device becomes active and the other becomes passive. To achieve this, the two Connectors must connect to a LAN switch on the same Layer 2 domain (like a VLAN) for heartbeat messages to be sent between them. Active/passive means that the active Connector is the only device that propagates traffic at any point in time.
+In a full HA deployment, **two Cloudflare One Appliances** at the same site operate as an HA pair. Using an election process, one device becomes active and the other becomes passive. To achieve this, the two appliances must connect to a LAN switch on the same Layer 2 domain (like a VLAN) for heartbeat messages to be sent between them. Active/passive means that the active appliance is the only device that propagates traffic at any point in time. When the active appliance, or its IPsec tunnels, go down, the other appliance takes over and propagates traffic, holding the active role until it fails (preemption is not used to avoid unnecessary failover delays).
 
-![Figure 3. Full HA with dual Connectors and dual uplinks.](~/assets/images/reference-architecture/cloudflare-one-appliance-deployment/figure03.svg "Figure 3. Full HA with dual Connectors and dual uplinks.")
+Cloudflare One Appliance supports two full HA topologies, depending on how the site's Internet circuits are connected to the two appliances:
 
-Each Cloudflare One Appliance connects to the same two ISPs using dual uplinks, and automatically creates one IPsec tunnel per WAN port. This requires each ISP to support multiple ports on their on-site Network Termination Unit (or their CPE, if there is one present). In this HA deployment there are four tunnels in total, two per Connector, while traffic can be load-balanced between the two tunnels on the active device. When either the active Connector, or its IPsec tunnels go down, the other Connector takes over and propagates traffic, holding the active role until it fails (preemption is not used to avoid unnecessary failover delays).
+- **Single ISP per appliance** (Figure 3a): each appliance uses its own Internet circuit, typically from a different ISP.
+- **Dual ISPs per appliance** (Figure 3b): both appliances connect to the same two ISPs, each one using dual uplinks.
+
+#### Full HA with a single ISP per appliance
+
+![Figure 3a. Full HA with dual appliances and a single uplink per appliance.](~/assets/images/reference-architecture/cloudflare-one-appliance-deployment/figure03a.svg "Figure 3a. Full HA with dual appliances and a single uplink per appliance.")
+
+In this topology, each Cloudflare One Appliance connects to a different Internet circuit: for example, the primary appliance connects to ISP 1 and the secondary appliance connects to ISP 2. Each appliance has its own WAN IP address and its own default gateway, so the two circuits do not need to share a subnet or a gateway, and neither ISP needs to support multiple ports on its on-site Network Termination Unit (or its CPE, if there is one present). This makes this topology a good fit for sites where each ISP provides a single hand-off, or where cabling both appliances to both ISPs is not practical.
+
+Each Cloudflare One Appliance automatically creates one IPsec tunnel over its WAN port, so in this HA deployment there are two tunnels in total, one per appliance. Because the active appliance has a single uplink, all of the site's traffic uses the active appliance's ISP at any point in time. If the active appliance, its Internet circuit, or its IPsec tunnel goes down, the passive appliance takes over and traffic moves to the other ISP. This design protects the site against the failure of either a single appliance or a single ISP circuit, but not against two simultaneous failures that affect both paths, such as an ISP 1 outage together with a failure of the secondary appliance.
+
+#### Full HA with dual ISPs per appliance
+
+![Figure 3b. Full HA with dual appliances and dual uplinks.](~/assets/images/reference-architecture/cloudflare-one-appliance-deployment/figure03.svg "Figure 3b. Full HA with dual appliances and dual uplinks.")
+
+Each Cloudflare One Appliance connects to the same two ISPs using dual uplinks, and automatically creates one IPsec tunnel per WAN port. This requires each ISP to support multiple ports on their on-site Network Termination Unit (or their CPE, if there is one present). In this HA deployment there are four tunnels in total, two per appliance, while traffic can be load-balanced between the two tunnels on the active device.
+
+Because the active appliance is connected to both ISPs, an outage of a single ISP circuit affects both appliances equally and is handled by the active appliance itself, which keeps forwarding traffic over its remaining uplink without a device failover. The passive appliance takes over only when the active appliance, or its IPsec tunnels, go down.
+
+This topology offers the highest level of resilience, since it survives the simultaneous failure of one appliance and one ISP circuit, at the cost of additional ISP ports and cabling.
 
 ## Advanced use cases
 

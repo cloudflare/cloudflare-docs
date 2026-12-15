@@ -1,9 +1,10 @@
 {
 	"model_id": "alibaba/qwen3.5-397b-a17b",
-	"provider_id": "alibaba",
 	"name": "Qwen 3.5 397B A17B",
 	"description": "Alibaba's Qwen 3.5 is a 397B-parameter mixture-of-experts model with 17B active parameters, offering strong reasoning capabilities with efficient inference.",
 	"task": "Text Generation",
+	"author": "alibaba",
+	"modality": "text-generation",
 	"tags": [
 		"LLM",
 		"Coding",
@@ -4250,13 +4251,13 @@
 	"cover_image_url": "https://pub-26f1392c1b674324be6786695bd72257.r2.dev/alibaba/qwen3.5-397b-a17b.png",
 	"metadata": {
 		"Architecture": "Transformer (MoE)",
-		"Parameters": "397B total, 17B active",
-		"fedrampAvailable": "true"
+		"Parameters": "397B total, 17B active"
 	},
 	"request_formats": [
 		"chat-completions",
 		"responses"
 	],
+	"provider_id": "alibaba",
 	"providers": null,
 	"provider_details": [
 		{
@@ -4267,7 +4268,39 @@
 			}
 		}
 	],
+	"model_providers": [
+		{
+			"provider": "alibaba",
+			"pricing": {
+				"input_tokens": 0.6,
+				"output_tokens": 3.6
+			},
+			"rates": [
+				{
+					"key": null,
+					"label": null,
+					"description": null,
+					"rates": [
+						{
+							"key": "input_tokens",
+							"label": "Input",
+							"unit": "per_1m_tokens",
+							"value": 0.6
+						},
+						{
+							"key": "output_tokens",
+							"label": "Output",
+							"unit": "per_1m_tokens",
+							"value": 3.6
+						}
+					]
+				}
+			],
+			"byok_only": false
+		}
+	],
 	"banner": null,
+	"pinned": false,
 	"created_at": "2026-05-22 17:52:51",
 	"schema": {
 		"input": {
