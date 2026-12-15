@@ -9,7 +9,7 @@ products:
   - email-service
 ---
 
-import { Render } from "~/components";
+import { DashButton } from "~/components";
 
 Cloudflare Email Service has the following limits to ensure optimal performance and prevent abuse. These limits apply to emails sent via the [REST API](/email-service/api/send-emails/rest-api/), the [Workers binding](/email-service/api/send-emails/workers-api/), and [SMTP](/email-service/api/send-emails/smtp/) unless noted otherwise.
 
@@ -27,7 +27,7 @@ When an account reaches its daily sending limit, further sends to non-verified r
 | [Workers binding](/email-service/api/send-emails/workers-api/) | `E_DAILY_LIMIT_EXCEEDED`                             |
 | [REST API](/email-service/api/send-emails/rest-api/)           | HTTP `429`                                           |
 
-If you need higher sending limits sooner than automatic adjustment provides, refer to "Need a higher limit?" at the bottom of this page to request an increase.
+If you need higher sending limits sooner than automatic adjustment provides, request an increase from the **Limits & usage** page in the Cloudflare dashboard.
 
 ## Verified destination addresses
 
@@ -102,4 +102,10 @@ All email sending must follow applicable anti-spam laws and regulations to maint
 - Include proper unsubscribe mechanisms
 - Honor opt-out requests promptly
 
-<Render file="limits_increase" product="workers" />
+:::note[Need a higher limit?]
+
+To request an increase to your daily sending limit, go to the **Limits & usage** page in the Cloudflare dashboard.
+
+<DashButton url="/?to=/:account/settings/limits-usage" />
+
+:::

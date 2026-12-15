@@ -30,6 +30,11 @@
 		"parent": ["Manage account", "Configurations"]
 	},
 	{
+		"deeplink": "/?to=/:account/settings/limits-usage",
+		"name": "Limits & usage",
+		"parent": ["Manage account"]
+	},
+	{
 		"deeplink": "/?to=/:account/tunnels",
 		"name": "Tunnels",
 		"parent": ["Networking"]
