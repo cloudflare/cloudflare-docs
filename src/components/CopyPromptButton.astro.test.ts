@@ -40,3 +40,23 @@ test("preserves multiline prompts and safely escapes attribute contents", async 
 	);
 	expect(root.querySelector("button script")).toBeNull();
 });
+
+test("prompt icons retain the default order, Copilot ID and legacy Windsurf selection", async () => {
+	const container = await AstroContainer.create();
+	for (const [props, expected] of [
+		[{}, ["claude", "codex", "cursor", "opencode"]],
+		[{ agentIds: ["windsurf", "copilot", "copilot"] }, ["copilot", "windsurf"]],
+		[{ agentIds: [] }, []],
+	] as const) {
+		const root = parse(
+			await container.renderToString(CopyPromptButton, { props }),
+		);
+		expect(
+			root.querySelectorAll("img").map((img) => img.getAttribute("src")),
+		).toEqual(
+			expected.flatMap((id) =>
+				["light", "dark"].map((theme) => `/icons/agents/${id}/${theme}.svg`),
+			),
+		);
+	}
+});
