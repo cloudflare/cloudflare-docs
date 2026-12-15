@@ -293,13 +293,9 @@ Compare changes in memory use with traffic and deployment times. The chart alone
    <CliVariants>
    <CliVariant cli="cf">
 
-   If you use the [Cloudflare Vite plugin](/workers/vite-plugin/), run `npx vite build --sourcemap` or `vp build --sourcemap` with [Vite+](/workers/vite-plugin/vite-plus/). Then use [source-map-explorer](https://github.com/danvk/source-map-explorer) to see how much each dependency contributes to the bundle:
+   If you use the [Cloudflare Vite plugin](/workers/vite-plugin/), run `npx vite build --sourcemap` or `vp build --sourcemap` with [Vite+](/workers/vite-plugin/vite-plus/). Check the `sources` array in the generated `.js.map` files under `.cloudflare/output/v1/workers/default/bundle/` for unexpected dependencies.
 
-   ```sh
-   npx source-map-explorer ".cloudflare/output/v1/workers/*/bundle/**/*.js" --no-border-checks --html bundle.html
-   ```
-
-   Open `bundle.html` in your browser. The source maps might not account for every byte.
+   To compare package sizes, [set up Vite DevTools](https://devtools.vite.dev/guide/) and rebuild the Worker. Open the **Packages** view in [DevTools for Rolldown](https://devtools.vite.dev/rolldown/#packages) to see which dependencies take up the most space and identify duplicate packages.
 
    </CliVariant>
    <CliVariant cli="wrangler">
