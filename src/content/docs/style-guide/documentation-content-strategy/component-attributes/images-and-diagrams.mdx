@@ -6,6 +6,8 @@ products:
   - style-guide
 ---
 
+import { Image } from "~/components";
+
 Images help a reader see a tool, a process, or an architecture. This page covers three: screenshots, diagrams, and reference diagrams. Because images cost more to maintain than text, use them intentionally.
 
 ## Screenshots
@@ -124,6 +126,44 @@ E[Anycast IP] --> F[/Tunnel 1 / <br/> priority 1/] --> I{{Customer <br/> data ce
 E[Anycast IP] --> G[/Tunnel 2 / <br/> priority 1/] --> J{{Customer <br/> data center/ <br/> network 2}}
 E[Anycast IP] --> H[/Tunnel 3 / <br/> priority 2/] --> K{{Customer <br/> data center/ <br/> network 3}}
 ```
+
+## Image component
+
+Use the `Image` component to add any image from `src/assets/images/`. Give it the path and the alt text.
+
+```mdx
+import { Image } from "~/components";
+
+<Image src="~/assets/images/$PRODUCT_NAME/$IMAGE_NAME.png" alt="Alt text" />
+```
+
+Markdown image syntax also works. Use it when the image needs a caption.
+
+### Dark version
+
+`dark` is optional. Add it to show a different file in dark mode. The site's theme toggle decides which file shows.
+
+```mdx
+<Image
+	src="~/assets/images/$PRODUCT_NAME/$IMAGE_NAME.png"
+	dark="~/assets/images/$PRODUCT_NAME/$IMAGE_NAME-dark.png"
+	alt="Alt text"
+/>
+```
+
+Without `dark`, the same file shows in both themes.
+
+For example, this diagram changes with the theme toggle:
+
+<Image
+	src="~/assets/images/style-guide/images/request-flow.svg"
+	dark="~/assets/images/style-guide/images/request-flow-dark.svg"
+	alt="A request passes from a browser to a Worker."
+/>
+
+Make both files the same size, so the page does not move when a reader changes theme.
+
+Use two files for an SVG too. Do not switch colors inside the SVG with a `prefers-color-scheme` media query. In some browsers that follows the reader's operating system, not the theme toggle.
 
 ## Reference diagram
 

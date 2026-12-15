@@ -399,12 +399,23 @@ Guidelines:
 - Do not include sensitive information (redact if needed).
 - Avoid including the sidebar navigation (it changes frequently).
 - Always provide descriptive alt text.
-- Use Markdown image syntax for content images. Do not use raw `<img>` tags for screenshots or diagrams.
+- Use the `Image` component from `~/components` or Markdown image syntax for content images. Do not use raw `<img>` tags for screenshots or diagrams.
 - Use inline image syntax only (`![alt](~/assets/images/{product}/file.png)`). Do not use reference-style image links (`![alt][1]` with a `[1]: ~/assets/images/...` definition): Astro's asset pipeline does not resolve the `~/` alias in reference-style definitions, so the image renders as a broken relative URL.
 - Store images in `src/assets/images/{product}/` and reference them with `~/assets/images/{product}/...`. This enables Astro's asset pipeline (optimization, responsive variants, cache-busting). Only use `public/` for assets that need a stable static URL (e.g. OG images, badges, files referenced from non-Astro contexts). Do not use `public/images/` for docs screenshots or diagrams.
 
 ```mdx
 ![Cloudflare dashboard showing the DNS records page with an A record highlighted](~/assets/images/dns/dns-records.png)
+```
+
+The `Image` component takes the same path in `src`, plus `alt`. `dark` is optional: add it to show a different file in dark mode (see `.agents/references/components.md`). Use Markdown image syntax when the image needs a caption.
+
+```mdx
+import { Image } from "~/components";
+
+<Image
+	src="~/assets/images/dns/dns-records.png"
+	alt="Cloudflare dashboard showing the DNS records page with an A record highlighted"
+/>
 ```
 
 Alt text rules:
