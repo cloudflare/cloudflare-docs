@@ -103,8 +103,8 @@ described in
 | `routes` with `zone_id`                                          | `triggers.fetch({ pattern, zone })`                    | Required item. `zone` accepts a zone name or a zone ID.                                          |
 | `routes` with `custom_domain: true`                              | `worker.domains`                                       | —                                                                                                |
 | `triggers.crons`                                                 | `triggers.scheduled({ schedule })`                     | —                                                                                                |
-| `durable_objects.bindings`                                       | `bindings.durableObject({ worker, exportName })`       | Required item. Review each binding.                                                              |
-| `migrations`                                                     | `worker.exports`                                       | Not converted. Refer to [Convert Durable Object migrations](#convert-durable-object-migrations). |
+| `durable_objects.bindings`                                       | `bindings.durableObject({ worker, exportName })`       | Required item only if `migrations` does not create the class.                                    |
+| `migrations`                                                     | `worker.exports`                                       | Converted. Refer to [Convert Durable Object migrations](#convert-durable-object-migrations).     |
 | `workflows`                                                      | `bindings.workflow()` and `exports.workflow()`         | Required item. Refer to [Workflows](/cf/projects/cloudflare-config/#declare-exports).            |
 | `containers`                                                     | `defineContainer()` in top-level `containers`          | Required item. Refer to [Containers](/cf/projects/cloudflare-config/#attach-a-container).        |
 | `assets.binding`                                                 | `bindings.assets()`                                    | —                                                                                                |
@@ -176,8 +176,9 @@ For more information, refer to [Modes](/cf/projects/#modes).
 
 ## Convert Durable Object migrations {/* convert-durable-object-migrations */}
 
-`worker.exports` replaces the ordered `migrations` history. `cf migrate` does
-not convert it.
+`worker.exports` replaces the ordered `migrations` history. `cf migrate`
+converts most histories. Use this section to review the generated entries, or to
+write the ones that it reports as required items.
 
 On the first deployment that switches from `migrations` to `worker.exports`,
 declare every class whose namespace is live today. Use `storage: "sqlite"` or
@@ -226,7 +227,7 @@ For isolated Durable Objects in Previews, use [`ctx.exports` with `cf` configura
 This example finishes the migration of `orders-api`, the Worker used in
 [Migrate a Wrangler project](/cf/wrangler/migrate/). It has a D1 database, a
 queue, a cron trigger, a route, and a Durable Object. After `cf migrate` and
-the follow-up steps, `cloudflare.config.ts` is:
+your own edits, `cloudflare.config.ts` is:
 
 <AnnotatedConfigExplorer
 	id="orders-api-config"
@@ -273,10 +274,7 @@ Compared with the file that `cf migrate` generates, the finished file:
 
 - Imports the entrypoint with the `cf-worker` attribute instead of a string
   path, so the Worker module exports are typed.
-- Declares the `Counter` class under `exports`, replacing the `migrations`
-  history.
 - Types the queue messages with `bindings.queue<Job>()`.
-- Has no `TODO(@cloudflare)` comments or `throw` statement.
 
 To see the generated file, refer to
 [Read the output](/cf/wrangler/migrate/#read-the-output).

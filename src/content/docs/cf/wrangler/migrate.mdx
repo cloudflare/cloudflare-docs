@@ -103,17 +103,12 @@ Would update 4 file(s):
 ├─ package.json
 └─ package-lock.json
 
-Follow-up work:
-├─ [required] durable_objects.bindings.0: Durable Object bindings require manual review after migration.
-│  └─ https://developers.cloudflare.com/workers/runtime-apis/context/#exports
-└─ [required] migrations: Wrangler Durable Object migrations are unsupported. Replace them with an exports lifecycle declaration, for example `exports: { MyDurableObject: exports.durableObject({ storage: "sqlite" }) }`.
-   └─ https://developers.cloudflare.com/workers/runtime-apis/context/#exports
-
-⚠ Migration requires follow-up work.
+✔ Migration preview complete.
 ```
 
-Like a real run, the dry run exits with status `1` while `[required]` items
-remain. It does not check whether the Git worktree is clean.
+`orders-api` has no required items, so the dry run exits with status `0`. When
+a project has `[required]` items, the dry run exits with status `1`, like a real
+run. It does not check whether the Git worktree is clean.
 
 ## Choose a bundler {/* choose-a-bundler */}
 
@@ -224,20 +219,7 @@ For `orders-api`, `cf migrate` generates this file:
 
 {/* prettier-ignore */}
 ```ts title="cloudflare.config.ts"
-import { bindings, defineConfig, triggers } from "cf/config";
-
-/**
- * This migration needs manual work. Resolve every TODO in this file, then remove the error below.
- */
-/**
- * TODO(@cloudflare): cf migrate: durable_objects.bindings.0: Durable Object bindings require manual review after migration.
- * @see https://developers.cloudflare.com/workers/runtime-apis/context/#exports
- */
-/**
- * TODO(@cloudflare): cf migrate: migrations: Wrangler Durable Object migrations are unsupported. Replace them with an exports lifecycle declaration, for example `exports: { MyDurableObject: exports.durableObject({ storage: "sqlite" }) }`.
- * @see https://developers.cloudflare.com/workers/runtime-apis/context/#exports
- */
-throw new Error("Migration incomplete. Resolve every cf migrate TODO in `cloudflare.config.ts`.");
+import { bindings, defineConfig, exports, triggers } from "cf/config";
 
 export default defineConfig({
 	accountId: "<ACCOUNT_ID>",
@@ -275,17 +257,17 @@ export default defineConfig({
 				exportName: "Counter",
 			}),
 		},
-		/**
-		 * TODO(@cloudflare): cf migrate: Durable Object bindings require manual review after migration.
-		 * @see https://developers.cloudflare.com/workers/runtime-apis/context/#exports
-		 */
-		/**
-		 * TODO(@cloudflare): cf migrate: Wrangler Durable Object migrations are unsupported. Replace them with an exports lifecycle declaration, for example `exports: { MyDurableObject: exports.durableObject({ storage: "sqlite" }) }`.
-		 * @see https://developers.cloudflare.com/workers/runtime-apis/context/#exports
-		 */
+		exports: {
+			Counter: exports.durableObject({
+				storage: "sqlite",
+			}),
+		},
 	},
 });
 ```
+
+`orders-api` has no required items, so the file has no `TODO(@cloudflare)`
+comments and no `throw` statement.
 
 For isolated Durable Objects in Previews, use [`ctx.exports` with `cf` configuration](/workers/previews/resources/#use-cf-configuration). A named `bindings.durableObject()` binding targets the deployed Worker.
 
@@ -298,9 +280,22 @@ delete the `TODO(@cloudflare)` comments, the comment that starts with
 
 ### Durable Objects {/* durable-objects */}
 
-A project with Durable Objects always has required items: one for each
-Durable Object binding and one for the `migrations` history. `cf migrate`
-converts each binding, but it does not convert `migrations`.
+`cf migrate` converts each Durable Object binding to
+`bindings.durableObject({ worker, exportName })`. It also converts the
+`migrations` history to `exports` entries:
+
+- Classes from `new_sqlite_classes` use `storage: "sqlite"`, and classes from
+  `new_classes` use `storage: "legacy-kv"`.
+- `renamed_classes` and `deleted_classes` become entries with
+  `state: "renamed"` or `state: "deleted"`.
+
+Review the generated entries. `cf migrate` reports a required item only for what
+it cannot convert:
+
+- A binding to a class in the same Worker that `migrations` does not create.
+- A `transferred_classes` migration.
+
+To resolve the item for a class that `migrations` does not create:
 
 <Steps>
 1. Import `exports` from `cf/config`. Under `worker`, add an `exports` entry
@@ -321,8 +316,9 @@ converts each binding, but it does not convert `migrations`.
 3. Delete the TODO comments for these items.
 </Steps>
 
-Do not copy renames or deletions that have already been applied. For classes
-that you still need to rename, delete, or transfer, refer to
+`cf migrate` writes `renamed` and `deleted` entries from the migration history.
+Review each one. For classes that you still need to rename, delete, or transfer,
+and for how long to keep these entries, refer to
 [Convert Durable Object migrations](/cf/wrangler/reference/#convert-durable-object-migrations).
 
 ### Environments {/* environments */}
