@@ -1,6 +1,6 @@
 ---
 title: Inbound UDP for Workers is now in public beta
-description: Use Cloudflare Spectrum to receive UDP datagrams in a Worker, process them with Cloudflare bindings, and reply directly to clients.
+description: Use Cloudflare Spectrum to receive UDP datagrams in a Worker and reply directly to clients.
 products:
   - spectrum
 date: 2026-12-16
@@ -8,32 +8,45 @@ date: 2026-12-16
 
 import { TypeScriptExample } from "~/components";
 
-You can now use a Cloudflare Worker as the origin of a Spectrum UDP application. Instead of provisioning and scaling UDP servers, you can accept UDP datagrams globally with Spectrum DDoS protection, process them at Cloudflare's edge with [Queues](/queues/), [Durable Objects](/durable-objects/), [Workers Analytics Engine](/analytics/analytics-engine/), or `fetch()`, and reply directly to clients.
-
-Worker-origin Spectrum UDP applications are available on Pro and Business zones without Spectrum Enterprise (one UDP and one TCP Worker-origin application per zone, each on a single port) and on Enterprise zones with the Spectrum Enterprise add-on.
+You can now use a Cloudflare Worker as the origin of a Spectrum UDP application. This lets you collect telemetry from devices or handle multiplayer game messages without running a UDP server.
 
 ```mermaid
 flowchart LR
-    Client["UDP client<br/>(IP and port)"] <-->|Datagrams| Spectrum
-    Spectrum <-->|One UDP flow| Worker["Worker connect()<br/>Read, process, reply"]
-    Worker -->|Bindings / RPC / fetch| Platform["Queues, Durable Objects,<br/>Analytics Engine, or HTTP"]
+    Client["UDP client<br/>(IP and port)"] <-->|UDP packets| Spectrum
+    Spectrum <-->|One UDP flow| Worker["Worker connect()<br/>Read, route, reply"]
+    Worker <-->|Workers RPC| DO["Durable Object<br/>Stateful room or session"]
 ```
 
-## Ingest UDP datagrams in a Worker
+## Route UDP messages to a Durable Object
 
-Spectrum groups datagrams from the same client IP address and source port into a single UDP flow and invokes your Worker's [`connect()` handler](/workers/runtime-apis/handlers/connect/#udp-flows) once for that flow. Each chunk from `socket.readable` is one complete datagram (`Uint8Array`), and each write to `socket.writable` sends one datagram back to the client.
+Spectrum groups packets from the same client IP address and source port into a single UDP flow and invokes your Worker's [`connect()` handler](/workers/runtime-apis/handlers/connect/#udp-flows) once for that flow. Each chunk from `socket.readable` is one complete UDP packet (`Uint8Array`), and each write to `socket.writable` sends one packet back to the client.
 
-The following Worker receives UDP telemetry datagrams from devices, forwards each message to a Queue with the client's address, and replies with an `OK` acknowledgment datagram:
+Because UDP sockets cannot be transferred over RPC, the Worker reads each packet, routes the payload to a [Durable Object](/durable-objects/) by an application-level room ID, and sends any reply back to the client. Each game room or session runs in its own Durable Object, so traffic scales horizontally across sessions:
 
 <TypeScriptExample filename="src/index.ts">
 
 ```ts
+import { DurableObject } from "cloudflare:workers";
+
 interface Env {
-	TELEMETRY: Queue;
+	GAME_ROOM: DurableObjectNamespace<GameRoom>;
 }
 
-const decoder = new TextDecoder();
-const ack = new TextEncoder().encode("OK");
+const encoder = new TextEncoder();
+
+export class GameRoom extends DurableObject<Env> {
+	packets = 0;
+
+	async handleMessage(
+		client: string,
+		payload: Uint8Array,
+	): Promise<Uint8Array | null> {
+		this.packets += 1;
+		return encoder.encode(
+			`room ack #${this.packets} for ${client} (${payload.byteLength} bytes)\n`,
+		);
+	}
+}
 
 export default {
 	async connect(socket: Socket, env: Env): Promise<void> {
@@ -41,13 +54,19 @@ export default {
 		const writer = socket.writable.getWriter();
 
 		try {
-			for await (const datagram of socket.readable) {
-				await env.TELEMETRY.send({
-					source: remoteAddress,
-					payload: decoder.decode(datagram),
-					receivedAt: Date.now(),
-				});
-				await writer.write(ack);
+			for await (const packet of socket.readable) {
+				// First byte identifies the room; remaining bytes are the payload
+				if (packet.byteLength < 2) {
+					continue;
+				}
+				const room = env.GAME_ROOM.getByName(`room-${packet[0]}`);
+				const reply = await room.handleMessage(
+					remoteAddress ?? "unknown",
+					packet.subarray(1),
+				);
+				if (reply) {
+					await writer.write(reply);
+				}
 			}
 		} finally {
 			writer.releaseLock();
@@ -58,8 +77,12 @@ export default {
 
 </TypeScriptExample>
 
-For stateful protocols — such as multiplayer games or long-lived device sessions — pass datagram bytes over [Workers RPC](/workers/runtime-apis/rpc/) to a Durable Object and write any returned reply bytes back on `socket.writable`.
+For high-volume telemetry ingestion, buffer packets in memory and flush them in batches to [Basin Pipelines](/basin-pipelines/) rather than making a subrequest per packet. You can also test UDP `connect()` handlers locally with `cf dev` or `wrangler dev`.
 
-UDP ingress is enabled by default for compatibility dates on or after `2026-12-16`. For earlier dates, add the [`udp_ingress`](/workers/configuration/compatibility-flags/#udp-ingress) [compatibility flag](/workers/configuration/compatibility-flags/#setting-compatibility-flags). You can test UDP `connect()` handlers locally with `cf dev` or `wrangler dev`.
+## Availability and compatibility
+
+UDP ingress is enabled by default for compatibility dates on or after `2026-12-16`. For earlier dates, add the [`udp_ingress`](/workers/configuration/compatibility-flags/#udp-ingress) [compatibility flag](/workers/configuration/compatibility-flags/#setting-compatibility-flags).
+
+Worker-origin Spectrum UDP applications are available on Pro and Business zones without Spectrum Enterprise (one UDP and one TCP Worker-origin application per zone, each on a single port) and on Enterprise zones with the Spectrum Enterprise add-on.
 
 To get started, refer to [UDP flows in the `connect()` handler](/workers/runtime-apis/handlers/connect/#udp-flows) and [Route TCP or UDP traffic to a Worker](/spectrum/how-to/route-traffic-to-a-worker/).

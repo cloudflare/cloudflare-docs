@@ -20,9 +20,9 @@ import {
 	TypeScriptExample,
 } from "~/components";
 
-Use a Cloudflare Worker as the origin of a Spectrum application to handle TCP connections or UDP datagrams at Cloudflare's edge with Anycast routing and DDoS protection — without managing Layer 4 servers.
+Use a Cloudflare Worker as the origin of a Spectrum application to handle TCP connections or UDP packets at Cloudflare's edge with Anycast routing and DDoS protection — without managing Layer 4 servers.
 
-**UDP (receive, process, and reply at the edge):** collect device telemetry or syslog datagrams into [Queues](/queues/) or [Workers Analytics Engine](/analytics/analytics-engine/), route multiplayer game messages to [Durable Objects](/durable-objects/) over RPC, or run lightweight request-response protocols. Workers can reply on the inbound flow, but cannot open outbound UDP sockets to a backend.
+**UDP (receive, process, and reply at the edge):** route multiplayer game messages to [Durable Objects](/durable-objects/) over RPC, batch device telemetry into [Basin Pipelines](/basin-pipelines/), or run lightweight request-response protocols. Workers can reply on the inbound flow, but cannot open outbound UDP sockets to a backend.
 
 **TCP (handle or proxy byte streams):** run lightweight TCP services directly in a Worker, forward [bidirectional gRPC streams](/containers/examples/bidirectional-grpc/) or existing TCP servers (such as MQTT and custom binary protocols) to a [Cloudflare Container](/containers/), or proxy connections to a backend service.
 
@@ -66,7 +66,7 @@ export default {
 
 ### UDP
 
-Each chunk read from `socket.readable` is one complete [datagram](/workers/runtime-apis/handlers/connect/#udp-flows) (`Uint8Array`), and each `writer.write()` call sends one datagram back to the client. Unlike TCP, you do not need to frame a byte stream. The Worker can reply on the same flow, but cannot open an outbound UDP socket to a backend.
+Each chunk read from `socket.readable` is one complete [UDP packet](/workers/runtime-apis/handlers/connect/#udp-flows) (`Uint8Array`), and each `writer.write()` call sends one packet back to the client. Unlike TCP, you do not need to frame a byte stream. The Worker can reply on the same flow, but cannot open an outbound UDP socket to a backend.
 
 <TypeScriptExample filename="src/index.ts">
 
@@ -76,8 +76,8 @@ export default {
 		const writer = socket.writable.getWriter();
 
 		try {
-			for await (const datagram of socket.readable) {
-				await writer.write(datagram);
+			for await (const packet of socket.readable) {
+				await writer.write(packet);
 			}
 		} finally {
 			writer.releaseLock();
@@ -88,7 +88,7 @@ export default {
 
 </TypeScriptExample>
 
-This echo handler verifies end-to-end delivery. For production UDP patterns — including ingesting telemetry with Queues and routing packets to a Durable Object over RPC — refer to [UDP flows in the `connect()` handler](/workers/runtime-apis/handlers/connect/#udp-flows).
+This echo handler verifies end-to-end delivery. For production UDP patterns — including routing messages to a Durable Object over RPC and batching telemetry into Basin Pipelines — refer to [UDP flows in the `connect()` handler](/workers/runtime-apis/handlers/connect/#udp-flows).
 
 ### Deploy the echo service
 
@@ -265,7 +265,7 @@ hello
 
 If your service terminates TLS behind the Worker, use that service's TLS client instead.
 
-Spectrum [drops fragmented UDP packets](/spectrum/reference/limitations/#udp). Keep UDP payloads under 1,200 bytes to stay safely within the standard 1,500-byte Ethernet MTU. If small messages arrive and larger messages do not, reduce your datagram size.
+Spectrum [drops fragmented UDP packets](/spectrum/reference/limitations/#udp). Keep UDP payloads under 1,200 bytes to stay safely within the standard 1,500-byte Ethernet MTU. If small messages arrive and larger messages do not, reduce your payload size.
 
 Unlike TCP, UDP does not return a connection error when delivery fails. If you receive no reply, check the protocol, port, Worker tag, and — for UDP — that your compatibility date is `2026-12-16` or later (or that `udp_ingress` is enabled). Review the Worker's [real-time logs](/workers/observability/logs/real-time-logs/) to confirm the handler ran.
 

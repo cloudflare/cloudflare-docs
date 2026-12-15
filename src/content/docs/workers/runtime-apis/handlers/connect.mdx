@@ -15,7 +15,7 @@ import {
 	WranglerConfig,
 } from "~/components";
 
-The `connect()` handler receives inbound TCP connections and UDP flows as a [`Socket`](/workers/runtime-apis/tcp-sockets/#socket). Pair it with a [Spectrum application](/spectrum/how-to/route-traffic-to-a-worker/) to handle non-HTTP protocols at Cloudflare's edge — inspect or proxy TCP byte streams (such as gRPC, MQTT, or custom binary protocols), or ingest and reply to UDP datagrams (such as device telemetry, syslog, or multiplayer game messages) without running your own Layer 4 servers.
+The `connect()` handler receives inbound TCP connections and UDP flows as a [`Socket`](/workers/runtime-apis/tcp-sockets/#socket). Pair it with a [Spectrum application](/spectrum/how-to/route-traffic-to-a-worker/) to handle non-HTTP protocols at Cloudflare's edge — inspect or proxy TCP byte streams (such as gRPC, MQTT, or custom binary protocols), or receive and reply to UDP messages (such as device telemetry, syslog, or multiplayer game traffic) without running your own Layer 4 servers.
 
 :::note[Public beta]
 Inbound TCP and UDP traffic to Workers is in public beta. Use a [Spectrum application with a Worker origin](/spectrum/how-to/route-traffic-to-a-worker/) to send public TCP or UDP traffic to this handler. Sending an HTTP `CONNECT` request to a Worker's public URL does not invoke this handler.
@@ -45,7 +45,7 @@ export default {
 
 </TypeScriptExample>
 
-The example echoes incoming data back to the client. Await all stream operations that must remain active for the connection or flow. When the handler's returned promise settles, the inbound socket closes. Without a `connect()` handler, forwarded TCP connections are rejected and UDP datagrams receive no reply.
+The example echoes incoming data back to the client. Await all stream operations that must remain active for the connection or flow. When the handler's returned promise settles, the inbound socket closes. Without a `connect()` handler, forwarded TCP connections are rejected and UDP packets receive no reply.
 
 ### Parameters
 
@@ -70,7 +70,7 @@ TCP and UDP sockets both invoke the `connect()` handler, but they differ in fram
 
 | Behavior | TCP | UDP |
 | --- | --- | --- |
-| Data unit | Continuous byte stream | Discrete datagrams (`Uint8Array`) |
+| Data unit | Continuous byte stream | Discrete packets / datagrams (`Uint8Array`) |
 | Handler invocation | Once per TCP connection | Once per UDP flow (client IP and source port) |
 | End of stream | Client closes connection (`FIN` or `RST`) | Flow goes idle (inactivity timeout) |
 | Outbound sockets | Supported via [`connect()`](/workers/runtime-apis/tcp-sockets/) | Not supported (reply on the inbound flow only) |
@@ -82,65 +82,28 @@ TCP and UDP sockets both invoke the `connect()` handler, but they differ in fram
 
 To receive public UDP traffic, [configure a Spectrum UDP application with your Worker as its origin](/spectrum/how-to/route-traffic-to-a-worker/) and enable [UDP ingress](/workers/configuration/compatibility-flags/#udp-ingress).
 
-Because UDP is connectionless, Spectrum groups datagrams that share the same client source IP address and source port into a single UDP flow, and invokes `connect()` once for that flow — not once per datagram.
+Because UDP is connectionless, Spectrum groups packets that share the same client source IP address and source port into a single UDP flow, and invokes `connect()` once for that flow — not once per packet.
 
 ```mermaid
 flowchart LR
-    Client["UDP client<br/>(IP and port)"] <-->|Datagrams| Spectrum
+    Client["UDP client<br/>(IP and port)"] <-->|UDP packets| Spectrum
     Spectrum <-->|One UDP flow| Worker["Worker connect()<br/>Read, process, reply"]
-    Worker -->|Bindings / RPC / fetch| Platform["Queues, Durable Objects,<br/>Analytics Engine, or HTTP"]
+    Worker -->|RPC / batched writes| Platform["Durable Objects, Basin Pipelines,<br/>or HTTP backends"]
 ```
 
 Keep these UDP flow semantics in mind when designing a handler:
 
-- **One chunk equals one datagram** — Each chunk from `socket.readable` is one complete datagram payload as a `Uint8Array`, and each write to `socket.writable` sends one datagram back to that client. Empty datagrams are valid, so iterate with `for await` or check the reader's `done` flag instead of treating a zero-length chunk as the end of the flow.
-- **Flows end on inactivity** — When a client stops sending datagrams, Spectrum closes the flow after an idle timeout and `socket.readable` ends (`done: true`). If the client sends another datagram later, or changes IP address or source port (for example, after a NAT rebind), Spectrum starts a new `connect()` invocation. Keep short-lived per-flow state in local variables, and store durable or cross-client state in a [Durable Object](/durable-objects/) keyed by an application-level identifier inside the datagram.
-- **Reply on the inbound flow and bridge to bindings** — UDP ingress does not provide an outbound UDP socket API, and you cannot transfer a UDP `Socket` over [Workers RPC](/workers/runtime-apis/rpc/). Instead, process datagrams in the Worker, pass payloads to Cloudflare bindings ([Queues](/queues/), [Workers Analytics Engine](/analytics/analytics-engine/), [Durable Objects](/durable-objects/), or outbound `fetch()` / TCP `connect()`), and write any reply datagrams back to `socket.writable`. Return from `connect()` when you finish handling the flow and release your writer lock in `finally`.
+- **One chunk equals one packet** — Each chunk from `socket.readable` is one complete UDP datagram payload as a `Uint8Array`, and each write to `socket.writable` sends one packet back to that client. Empty packets are valid, so iterate with `for await` or check the reader's `done` flag instead of treating a zero-length chunk as the end of the flow.
+- **Flows end on inactivity** — When a client stops sending traffic, Spectrum closes the flow after an idle timeout and `socket.readable` ends (`done: true`). If the client sends another packet later, or changes IP address or source port (for example, after a NAT rebind), Spectrum starts a new `connect()` invocation. Keep short-lived per-flow state in local variables, and store durable or cross-client state in a [Durable Object](/durable-objects/) keyed by an application-level identifier inside the payload.
+- **Reply on the inbound flow and bridge to bindings** — UDP ingress does not provide an outbound UDP socket API, and you cannot transfer a UDP `Socket` over [Workers RPC](/workers/runtime-apis/rpc/). Instead, process packets in the Worker, pass payloads to Cloudflare bindings (such as [Durable Objects](/durable-objects/) over RPC or batched writes to [Basin Pipelines](/basin-pipelines/)), and write any replies back to `socket.writable`. Return from `connect()` when you finish handling the flow and release your writer lock in `finally`.
 
 :::note[Avoid UDP fragmentation]
-Spectrum [drops fragmented UDP packets](/spectrum/reference/limitations/#udp). Keep datagram payloads under 1,200 bytes to stay safely within the standard 1,500-byte Ethernet MTU.
+Spectrum [drops fragmented UDP packets](/spectrum/reference/limitations/#udp). Keep UDP payloads under 1,200 bytes to stay safely within the standard 1,500-byte Ethernet MTU.
 :::
 
-### Ingest UDP telemetry with a Queue
+### Route UDP messages to a Durable Object
 
-Use a Worker to accept UDP datagrams from IoT sensors, network probes, or syslog forwarders globally, enqueue them for downstream processing, and send back a lightweight acknowledgment without operating a UDP server:
-
-<TypeScriptExample filename="src/index.ts">
-
-```ts
-interface Env {
-	TELEMETRY: Queue;
-}
-
-const decoder = new TextDecoder();
-const ack = new TextEncoder().encode("OK");
-
-export default {
-	async connect(socket: Socket, env: Env): Promise<void> {
-		const { remoteAddress } = await socket.opened;
-		const writer = socket.writable.getWriter();
-
-		try {
-			for await (const datagram of socket.readable) {
-				await env.TELEMETRY.send({
-					source: remoteAddress,
-					payload: decoder.decode(datagram),
-					receivedAt: Date.now(),
-				});
-				await writer.write(ack);
-			}
-		} finally {
-			writer.releaseLock();
-		}
-	},
-} satisfies ExportedHandler<Env>;
-```
-
-</TypeScriptExample>
-
-### Route UDP payloads to a Durable Object
-
-You cannot pass a UDP `Socket` directly to a Durable Object over RPC. Instead, extract a session or room identifier from each datagram in the Worker, pass the `Uint8Array` payload to the Durable Object over [Workers RPC](/workers/runtime-apis/rpc/), and write any returned reply bytes back on `socket.writable`. Keying the Durable Object by an application-level identifier also preserves session state if a client changes IP address or source port:
+You cannot pass a UDP `Socket` directly to a Durable Object over RPC. Instead, extract a session or room identifier from each packet in the Worker, pass the `Uint8Array` payload to the Durable Object over [Workers RPC](/workers/runtime-apis/rpc/), and write any returned reply bytes back on `socket.writable`. Each room or session maps to its own Durable Object, so traffic scales horizontally across sessions and survives client IP or source-port changes:
 
 <TypeScriptExample filename="src/index.ts">
 
@@ -151,16 +114,18 @@ interface Env {
 	GAME_ROOM: DurableObjectNamespace<GameRoom>;
 }
 
+const encoder = new TextEncoder();
+
 export class GameRoom extends DurableObject<Env> {
 	packets = 0;
 
-	async handleDatagram(
+	async handleMessage(
 		client: string,
-		datagram: Uint8Array,
+		payload: Uint8Array,
 	): Promise<Uint8Array | null> {
 		this.packets += 1;
-		return new TextEncoder().encode(
-			`room ack #${this.packets} for ${client} (${datagram.byteLength} bytes)\n`,
+		return encoder.encode(
+			`room ack #${this.packets} for ${client} (${payload.byteLength} bytes)\n`,
 		);
 	}
 }
@@ -171,18 +136,15 @@ export default {
 		const writer = socket.writable.getWriter();
 
 		try {
-			for await (const datagram of socket.readable) {
-				// First byte identifies the room; remaining bytes are the message payload
-				if (datagram.byteLength < 2) {
+			for await (const packet of socket.readable) {
+				// First byte identifies the room; remaining bytes are the payload
+				if (packet.byteLength < 2) {
 					continue;
 				}
-				const roomId = `room-${datagram[0]}`;
-				const payload = datagram.subarray(1);
-				const room = env.GAME_ROOM.getByName(roomId);
-
-				const reply = await room.handleDatagram(
+				const room = env.GAME_ROOM.getByName(`room-${packet[0]}`);
+				const reply = await room.handleMessage(
 					remoteAddress ?? "unknown",
-					payload,
+					packet.subarray(1),
 				);
 				if (reply) {
 					await writer.write(reply);
@@ -190,6 +152,58 @@ export default {
 			}
 		} finally {
 			writer.releaseLock();
+		}
+	},
+} satisfies ExportedHandler<Env>;
+```
+
+</TypeScriptExample>
+
+### Batch UDP telemetry into Basin Pipelines
+
+For high-volume telemetry from IoT sensors, network probes, or syslog forwarders, avoid making a subrequest on every packet — awaiting a remote write per packet stalls the receive loop and quickly hits per-invocation [subrequest limits](/workers/platform/limits/#subrequests) or per-queue throughput caps.
+
+Instead, buffer packets in memory and flush them in batches to a [Basin Pipelines stream](/basin-pipelines/streams/writing-to-streams/) (which supports up to 1 GB/s per stream and delivers straight to R2 as Parquet or Apache Iceberg), flushing any remaining records in `finally` when the flow closes:
+
+<TypeScriptExample filename="src/index.ts">
+
+```ts
+import type { Pipeline } from "cloudflare:pipelines";
+
+interface TelemetryEvent {
+	source: string | undefined;
+	payload: string;
+	receivedAt: number;
+}
+
+interface Env {
+	TELEMETRY: Pipeline<TelemetryEvent>;
+}
+
+const BATCH_SIZE = 100;
+const decoder = new TextDecoder();
+
+export default {
+	async connect(socket: Socket, env: Env): Promise<void> {
+		const { remoteAddress } = await socket.opened;
+		const batch: TelemetryEvent[] = [];
+
+		try {
+			for await (const packet of socket.readable) {
+				batch.push({
+					source: remoteAddress,
+					payload: decoder.decode(packet),
+					receivedAt: Date.now(),
+				});
+
+				if (batch.length >= BATCH_SIZE) {
+					await env.TELEMETRY.send(batch.splice(0, batch.length));
+				}
+			}
+		} finally {
+			if (batch.length > 0) {
+				await env.TELEMETRY.send(batch);
+			}
 		}
 	},
 } satisfies ExportedHandler<Env>;
@@ -211,10 +225,10 @@ export default {
 		if (socket.protocol === "udp") {
 			const writer = socket.writable.getWriter();
 			try {
-				for await (const datagram of socket.readable) {
-					const reply = new Uint8Array(prefix.byteLength + datagram.byteLength);
+				for await (const packet of socket.readable) {
+					const reply = new Uint8Array(prefix.byteLength + packet.byteLength);
 					reply.set(prefix, 0);
-					reply.set(datagram, prefix.byteLength);
+					reply.set(packet, prefix.byteLength);
 					await writer.write(reply);
 				}
 			} finally {
@@ -232,7 +246,7 @@ export default {
 
 ## Connection addresses
 
-For connections and flows delivered by Spectrum, `remoteAddress` contains the original client's IP address and source port. Extract the IP address for client identification, such as rate limiting. For UDP applications, Spectrum uses `remoteAddress` to group datagrams into a single flow.
+For connections and flows delivered by Spectrum, `remoteAddress` contains the original client's IP address and source port. Extract the IP address for client identification, such as rate limiting. For UDP applications, Spectrum uses `remoteAddress` to group packets into a single flow.
 
 `localAddress` contains the destination IP address and Spectrum edge port. Use the port to identify which application port received the traffic.
 
@@ -254,7 +268,7 @@ Inbound TCP does not require a compatibility flag. Inbound UDP requires a compat
 
 ## Forward connections between Workers
 
-Another Worker can open a TCP connection through a [service binding](/workers/runtime-apis/bindings/service-bindings/). Service-binding `connect()` supports TCP only. To forward UDP datagrams to another Worker or a Durable Object, pass the `Uint8Array` bytes over [Workers RPC](/workers/runtime-apis/rpc/).
+Another Worker can open a TCP connection through a [service binding](/workers/runtime-apis/bindings/service-bindings/). Service-binding `connect()` supports TCP only. To forward UDP payloads to another Worker or a Durable Object, pass the `Uint8Array` bytes over [Workers RPC](/workers/runtime-apis/rpc/).
 
 This caller returns the bytes sent by the receiving Worker:
 
@@ -387,6 +401,6 @@ For example, to test a local gRPC client, connect it to `localhost:8788`. Refer 
 
 ## Expose the Worker publicly
 
-Create a Spectrum application with the Worker as its origin. Spectrum accepts TCP connections or UDP datagrams on the configured hostname and edge port, then invokes this handler.
+Create a Spectrum application with the Worker as its origin. Spectrum accepts TCP connections or UDP packets on the configured hostname and edge port, then invokes this handler.
 
 Refer to [Route TCP or UDP traffic to a Worker](/spectrum/how-to/route-traffic-to-a-worker/) for setup and verification instructions.
