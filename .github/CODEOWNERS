@@ -945,8 +945,6 @@ package.json @cloudflare/content-engineering
 /src/content/docs/ssl/origin-configuration/ssl-tls-recommender.mdx @ack-cf @drcaramelsyrup @mbullock1986 @zaidoon1 @cloudflare/product-owners
 /src/content/docs/ssl/origin-configuration/ssl-modes/index.mdx @ack-cf @baubuchon-cf @drcaramelsyrup @lgarofalo @mbullock1986 @zaidoon1 @cloudflare/appsec-reviewers @cloudflare/product-owners
 /src/content/docs/ssl/post-quantum-cryptography/pqc-to-origin.mdx @ack-cf @bwesterb @cjpatton @drcaramelsyrup @goldbe-cf @Lekensteyn @lukevalenta @mbullock1986 @zaidoon1 @cloudflare/appsec-reviewers @cloudflare/product-owners
-/src/content/partials/ssl/ssl-recommender-post-setup.mdx @ack-cf @drcaramelsyrup @mbullock1986 @zaidoon1 @cloudflare/product-owners
-/src/content/partials/ssl/ssl-recommender-prereqs.mdx @ack-cf @drcaramelsyrup @mbullock1986 @zaidoon1 @cloudflare/product-owners
 /src/content/changelog/ssl/2026-07-21-automatic-origin-key-exchange.mdx @ack-cf @drcaramelsyrup @mbullock1986 @zaidoon1 @cloudflare/pm-changelogs @cloudflare/product-owners
 
 # stream
