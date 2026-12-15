@@ -9,16 +9,20 @@ products:
   - ddos-protection
 ---
 
-After setting up your Magic Transit product, Cloudflare validates:
+Before you advertise your prefixes, check the following items:
+
 - Tunnel connectivity
 - Tunnel and endpoint [health checks](/magic-transit/reference/tunnel-health-checks/#types-of-health-checks)
+- Maximum segment size (MSS) configurations
 - Letter of Agency (LOA)
 - Internet Routing Registry (IRR)
-- Maximum segment size (MSS) configurations.
 
-Refer to [Get started](/learning-paths/data-center-protection/get-started/) for information about the above topics.
+For more information about these items, refer to [Get started](/learning-paths/data-center-protection/get-started/).
 
-Configurations for Cloudflare global network are applied and take around one day to rollout.
+Who runs these checks depends on how you onboard:
+
+- **Self-serve BYOIP onboarding:** you run the checks. Cloudflare generates the LOA and validates your IRR records during prefix validation. You must check tunnel connectivity, health checks, and MSS yourself.
+- **Onboarding with Cloudflare Professional Services:** the Professional Services team runs the checks with you. Cloudflare then applies configurations to the global network, which takes about five business days.
 
 On your side, you should do the following:
 
