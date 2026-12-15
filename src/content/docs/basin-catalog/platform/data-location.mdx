@@ -1,0 +1,57 @@
+---
+title: Data location
+description: Choose a location hint or jurisdiction for the R2 bucket that stores your Basin Catalog data.
+pcx_content_type: reference
+sidebar:
+  order: 3
+products:
+  - basin-catalog
+---
+
+import { DashButton, Steps } from "~/components";
+
+Basin Catalog stores Iceberg table metadata and data in its corresponding R2 bucket. When you create a catalog with a new bucket, you can use automatic placement, provide a location hint, or choose a supported jurisdiction. When you use an existing bucket, the bucket keeps its location and jurisdiction.
+
+## Automatic placement
+
+**Automatic** is the default for new buckets. R2 chooses the closest available region based on where the request to create the bucket originates.
+
+## Location hints
+
+A location hint tells R2 which region you expect most access to your data to come from. R2 uses this hint on a best-effort basis. For the supported regions and how R2 applies hints, refer to [R2 location hints](/r2/reference/data-location/#location-hints).
+
+<Steps>
+1. In the Cloudflare dashboard, go to **Basin Catalog**.
+
+   <DashButton url="/?to=/:account/data-catalog/overview" />
+2. Select **Create catalog** and enter a name for a new bucket in **Catalog name**.
+3. Under **Location**, keep **Automatic** selected.
+4. Expand **Provide a location hint (optional)** and select a region.
+5. Select **Next** to configure table maintenance, then review your settings and select **Create Catalog**.
+</Steps>
+
+## Jurisdictional restrictions
+
+A jurisdiction restricts where Basin Catalog and R2 store and process data in R2. R2 chooses the location within the selected jurisdiction automatically. A jurisdiction is selected when you create the catalog and cannot be changed once the catalog is created.
+
+FedRAMP Moderate is the only jurisdiction you can specify in Basin Catalog. It appears as **FedRAMP** in the dashboard for accounts with access to it.
+
+:::caution[FedRAMP Moderate beta]
+Basin Catalog support for the FedRAMP Moderate jurisdiction is in beta and is awaiting FedRAMP Moderate certification.
+:::
+
+### Create a catalog in the FedRAMP Moderate jurisdiction
+
+<Steps>
+1. In the Cloudflare dashboard, go to **Basin Catalog**.
+
+   <DashButton url="/?to=/:account/data-catalog/overview" />
+2. Select **Create catalog** and enter a bucket name in **Catalog name**.
+3. For a new bucket, under **Location**, select **Specify jurisdiction**, then select **FedRAMP**. For an existing FedRAMP bucket, the dashboard uses the bucket's jurisdiction. If the name matches buckets in multiple supported jurisdictions, select **FedRAMP** under **Bucket jurisdiction**.
+4. If the dashboard shows **Catalog credential**, enter an API token scoped to the bucket with **R2 Storage Bucket Item Write** and **Basin Catalog Write** permissions. If you have permission to create account API tokens, the dashboard generates a bucket-scoped token for you.
+5. Select **Next** to configure table maintenance, then review your settings and select **Create Catalog**.
+</Steps>
+
+:::note
+Cloudflare Enterprise customers may contact their account team or [**Cloudflare Support**](/support/contacting-cloudflare-support/) to get access to the FedRAMP jurisdiction.
+:::

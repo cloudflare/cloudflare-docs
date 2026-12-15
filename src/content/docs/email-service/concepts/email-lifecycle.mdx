@@ -20,9 +20,11 @@ Every email sent through Cloudflare Email Service follows this processing pipeli
 
 ```mermaid
 flowchart LR
-    A[Request Received] --> B["Rate Limit, Authentication & Suppression Check"] --> E[Delivery Attempt]
+    A[Request Received] --> B["Rate Limit, Authentication & Suppression Check"] --> S{Spam Check}
+    S -->|Pass| E[Delivery Attempt]
+    S -->|Spam rejected| F[Final Status & Metrics]
     E --> G{Success?}
-    G -->|Yes, successfully delivered| F[Final Status & Metrics]
+    G -->|Yes, successfully delivered| F
     G -->|No - Soft Bounce| H[Retry with Exponential Backoff]
     G -->|No - Hard Bounce| F
     H -->|Retries remaining| E
@@ -46,16 +48,18 @@ flowchart LR
 
    When on, Email Service removes suppressed recipients and processes the remaining recipients. Email Service does not process unsubscribe links, so add unsubscribed recipients manually.
 
-5. **Delivery attempt:** The system connects to the recipient's mail server and attempts message delivery via SMTP. When delivery fails, the system applies different retry logic based on the failure type:
+5. **Spam check:** The system checks the message content and links for spam signals. The system rejects a message classified as spam before delivery and does not send it to the recipient's mail server. This check can run after the API accepts the message, so a rejection does not return an error to the API caller.
+6. **Delivery attempt:** The system connects to the recipient's mail server and attempts message delivery via SMTP. When delivery fails, the system applies different retry logic based on the failure type:
    - **Soft bounces (4xx responses)**: The system retries delivery using exponential backoff timing
    - **Hard bounces (5xx responses)**: The system marks the email as permanently failed with no retry attempts
-6. **Server response handling:** The system processes SMTP response codes from the recipient server to determine the final email status:
+7. **Server response handling:** The system processes SMTP response codes from the recipient server to determine the final email status:
    - **2xx codes**: The email was delivered successfully
    - **4xx codes**: Temporary failure occurred and the email will be retried
    - **5xx codes**: Permanent failure occurred and the email cannot be delivered
-7. **Final status and metrics:** Based on the server response, the system assigns emails one of these final statuses:
+8. **Final status and metrics:** The system assigns one of these final statuses to each email:
    - **Delivered**: The email was successfully accepted by the recipient server
    - **Delivery failed**: The email permanently failed delivery (hard bounce) or exceeded the maximum retry attempts (soft bounce). This status appears as `deliveryFailed` when querying the [GraphQL Analytics API](/email-service/observability/metrics-analytics/).
+   - **Spam rejected**: The system classified the message as spam before delivery and did not send it to the recipient's mail server. This status appears as `spamRejection` when querying the [GraphQL Analytics API](/email-service/observability/metrics-analytics/).
 
 ## Inbound flow (Email Routing)
 

@@ -108,7 +108,7 @@ package.json @cloudflare/content-engineering
 
 # always-online
 
-/src/content/directory/always-online.yaml @ack-cf @mbullock1986 @zaidoon1 @cloudflare/product-owners
+/src/content/directory/always-online.yaml @ack-cf @drcaramelsyrup @mbullock1986 @zaidoon1 @cloudflare/product-owners
 
 # analytics
 
@@ -223,21 +223,21 @@ package.json @cloudflare/content-engineering
 
 # cache
 
-/src/assets/images/cache/ @ack-cf @mbullock1986 @zaidoon1 @cloudflare/product-owners
-/src/content/changelog/cache/ @ack-cf @mbullock1986 @zaidoon1 @cloudflare/pm-changelogs @cloudflare/product-owners
-/src/content/directory/cache.yaml @ack-cf @mbullock1986 @zaidoon1 @cloudflare/product-owners
-/src/content/docs/cache/ @ack-cf @mbullock1986 @zaidoon1 @cloudflare/product-owners
-/src/content/partials/cache/ @ack-cf @mbullock1986 @zaidoon1 @cloudflare/product-owners
-/src/content/glossary/cache.yaml @ack-cf @mbullock1986 @zaidoon1 @cloudflare/product-owners
-/src/icons/cache.svg @ack-cf @mbullock1986 @zaidoon1 @cloudflare/product-owners
+/src/assets/images/cache/ @ack-cf @drcaramelsyrup @mbullock1986 @zaidoon1 @cloudflare/product-owners
+/src/content/changelog/cache/ @ack-cf @drcaramelsyrup @mbullock1986 @zaidoon1 @cloudflare/pm-changelogs @cloudflare/product-owners
+/src/content/directory/cache.yaml @ack-cf @drcaramelsyrup @mbullock1986 @zaidoon1 @cloudflare/product-owners
+/src/content/docs/cache/ @ack-cf @drcaramelsyrup @mbullock1986 @zaidoon1 @cloudflare/product-owners
+/src/content/partials/cache/ @ack-cf @drcaramelsyrup @mbullock1986 @zaidoon1 @cloudflare/product-owners
+/src/content/glossary/cache.yaml @ack-cf @drcaramelsyrup @mbullock1986 @zaidoon1 @cloudflare/product-owners
+/src/icons/cache.svg @ack-cf @drcaramelsyrup @mbullock1986 @zaidoon1 @cloudflare/product-owners
 
 # cache-reserve
 
-/src/content/directory/cache-reserve.yaml @ack-cf @mbullock1986 @zaidoon1 @cloudflare/product-owners
+/src/content/directory/cache-reserve.yaml @ack-cf @drcaramelsyrup @mbullock1986 @zaidoon1 @cloudflare/product-owners
 
 # cache-rules
 
-/src/content/directory/cache-rules.yaml @ack-cf @mbullock1986 @zaidoon1 @cloudflare/product-owners
+/src/content/directory/cache-rules.yaml @ack-cf @drcaramelsyrup @mbullock1986 @zaidoon1 @cloudflare/product-owners
 
 # china-network
 
@@ -902,9 +902,9 @@ package.json @cloudflare/content-engineering
 # smart-shield
 
 /src/content/docs/smart-shield/ @ncrouch-cflare @cloudflare/appsec-reviewers @cloudflare/product-owners
-/src/content/docs/smart-shield/configuration/cache-reserve/ @ack-cf @mbullock1986 @ncrouch-cflare @zaidoon1 @cloudflare/appsec-reviewers @cloudflare/product-owners
-/src/content/docs/smart-shield/configuration/regional-tiered-cache.mdx @ack-cf @mbullock1986 @ncrouch-cflare @zaidoon1 @cloudflare/appsec-reviewers @cloudflare/product-owners
-/src/content/docs/smart-shield/configuration/smart-tiered-cache.mdx @ack-cf @mbullock1986 @ncrouch-cflare @zaidoon1 @cloudflare/appsec-reviewers @cloudflare/product-owners
+/src/content/docs/smart-shield/configuration/cache-reserve/ @ack-cf @drcaramelsyrup @mbullock1986 @ncrouch-cflare @zaidoon1 @cloudflare/appsec-reviewers @cloudflare/product-owners
+/src/content/docs/smart-shield/configuration/regional-tiered-cache.mdx @ack-cf @drcaramelsyrup @mbullock1986 @ncrouch-cflare @zaidoon1 @cloudflare/appsec-reviewers @cloudflare/product-owners
+/src/content/docs/smart-shield/configuration/smart-tiered-cache.mdx @ack-cf @drcaramelsyrup @mbullock1986 @ncrouch-cflare @zaidoon1 @cloudflare/appsec-reviewers @cloudflare/product-owners
 /src/assets/images/smart-shield/ @ncrouch-cflare @cloudflare/appsec-reviewers @cloudflare/product-owners
 /src/content/partials/smart-shield/ @ncrouch-cflare @cloudflare/appsec-reviewers @cloudflare/product-owners
 /src/content/directory/smart-shield.yaml @ncrouch-cflare @cloudflare/appsec-reviewers @cloudflare/product-owners
@@ -925,7 +925,7 @@ package.json @cloudflare/content-engineering
 /src/content/changelog/speed/ @ack-cf @axiapubsub @cnachiappan-dev @icrutche @mbullock1986 @rvml @wglane @cloudflare/pm-changelogs @cloudflare/product-owners
 /src/content/docs/speed/ @ack-cf @mbullock1986 @cloudflare/product-owners
 /src/content/docs/speed/optimization/content/ @ack-cf @axiapubsub @cnachiappan-dev @icrutche @mbullock1986 @rvml @wglane @cloudflare/product-owners
-/src/content/docs/speed/optimization/protocol/http2-to-origin.mdx @ack-cf @mbullock1986 @zaidoon1 @cloudflare/product-owners
+/src/content/docs/speed/optimization/protocol/http2-to-origin.mdx @ack-cf @drcaramelsyrup @mbullock1986 @zaidoon1 @cloudflare/product-owners
 /src/content/partials/speed/ @ack-cf @axiapubsub @cnachiappan-dev @icrutche @mbullock1986 @rvml @wglane @cloudflare/product-owners
 /src/content/directory/speed.yaml @ack-cf @mbullock1986 @cloudflare/product-owners
 /src/content/glossary/speed.yaml @ack-cf @mbullock1986 @cloudflare/product-owners
@@ -941,6 +941,13 @@ package.json @cloudflare/content-engineering
 /src/content/directory/ssl.yaml @baubuchon-cf @lgarofalo @cloudflare/appsec-reviewers @cloudflare/product-owners
 /src/content/glossary/ssl.yaml @baubuchon-cf @lgarofalo @cloudflare/appsec-reviewers @cloudflare/product-owners
 /src/icons/ssl.svg @baubuchon-cf @lgarofalo @cloudflare/appsec-reviewers @cloudflare/product-owners
+/src/content/docs/ssl/origin-configuration/automatic-key-exchange.mdx @ack-cf @drcaramelsyrup @mbullock1986 @zaidoon1 @cloudflare/product-owners
+/src/content/docs/ssl/origin-configuration/ssl-tls-recommender.mdx @ack-cf @drcaramelsyrup @mbullock1986 @zaidoon1 @cloudflare/product-owners
+/src/content/docs/ssl/origin-configuration/ssl-modes/index.mdx @ack-cf @baubuchon-cf @drcaramelsyrup @lgarofalo @mbullock1986 @zaidoon1 @cloudflare/appsec-reviewers @cloudflare/product-owners
+/src/content/docs/ssl/post-quantum-cryptography/pqc-to-origin.mdx @ack-cf @bwesterb @cjpatton @drcaramelsyrup @goldbe-cf @Lekensteyn @lukevalenta @mbullock1986 @zaidoon1 @cloudflare/appsec-reviewers @cloudflare/product-owners
+/src/content/partials/ssl/ssl-recommender-post-setup.mdx @ack-cf @drcaramelsyrup @mbullock1986 @zaidoon1 @cloudflare/product-owners
+/src/content/partials/ssl/ssl-recommender-prereqs.mdx @ack-cf @drcaramelsyrup @mbullock1986 @zaidoon1 @cloudflare/product-owners
+/src/content/changelog/ssl/2026-07-21-automatic-origin-key-exchange.mdx @ack-cf @drcaramelsyrup @mbullock1986 @zaidoon1 @cloudflare/pm-changelogs @cloudflare/product-owners
 
 # stream
 
@@ -989,7 +996,7 @@ package.json @cloudflare/content-engineering
 
 # tiered-cache
 
-/src/content/directory/tiered-cache.yaml @ack-cf @mbullock1986 @zaidoon1 @cloudflare/product-owners
+/src/content/directory/tiered-cache.yaml @ack-cf @drcaramelsyrup @mbullock1986 @zaidoon1 @cloudflare/product-owners
 
 # time-services
 # Needs CODEOWNERS

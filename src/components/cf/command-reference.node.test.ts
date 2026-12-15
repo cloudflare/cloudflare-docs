@@ -1,4 +1,5 @@
 import { describe, expect, test } from "vitest";
+import packageJson from "../../../package.json";
 import {
 	getCfCommandMetadataVersion,
 	resolveCfCommand,
@@ -12,7 +13,7 @@ import {
 
 describe("CF command metadata", () => {
 	test("uses the pinned CF package version", () => {
-		expect(getCfCommandMetadataVersion()).toBe("1.0.0");
+		expect(getCfCommandMetadataVersion()).toBe(packageJson.devDependencies.cf);
 	});
 
 	test("resolves a command from generated metadata", () => {

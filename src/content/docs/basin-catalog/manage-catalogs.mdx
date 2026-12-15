@@ -41,7 +41,7 @@ Enabling the catalog on a bucket turns on the REST catalog interface and provide
 
    <DashButton url="/?to=/:account/data-catalog/overview" />
 2. Select **Create catalog**.
-3. Enter an R2 bucket name. You can select an existing bucket or enter a new bucket name to create one. If creating a new bucket, optionally select a location hint.
+3. In **Catalog name**, enter the name of an existing R2 bucket or enter a new name to create a bucket. For new buckets, refer to [Data location](/basin-catalog/platform/data-location/) to configure a location hint or jurisdiction.
 4. Select **Next** to configure table maintenance. Optionally enable [compaction](/basin-catalog/table-maintenance/) and [snapshot expiration](/basin-catalog/table-maintenance/) during setup.
 5. Review your configuration and select **Create catalog**.
 6. Once created, the catalog detail page displays your **Catalog URI** and **Warehouse name**.
@@ -378,7 +378,7 @@ To enable R2 Local Uploads, you can use the following Wrangler command:
 
 ## Limitations
 
-- Basin Catalog does not currently support R2 buckets in a non-default jurisdiction.
+- Basin Catalog supports R2 buckets in the default jurisdiction and, in beta, the FedRAMP Moderate jurisdiction. For availability and setup, refer to [Jurisdictional restrictions](/basin-catalog/platform/data-location/#jurisdictional-restrictions).
 
 ## Learn more
 

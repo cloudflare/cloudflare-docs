@@ -63,7 +63,15 @@ Use the instance CA to verify the database server with Transport Layer Security 
      args="cert upload certificate-authority --ca-cert postgres-ca.pem --name clickhouse-postgres-ca"
    />
 
-2. Copy the certificate ID from the command output. Create a Hyperdrive configuration using that ID and your database connection details:
+2. Copy the certificate ID from the command output, and enable the certificate for Hyperdrive. Wrangler does not have a command for this step, so run it with the [Cloudflare CLI (`cf`)](/cf/):
+
+   <PackageManagers
+     type="exec"
+     pkg="cf"
+     args="hyperdrive mtls bind --mtls-certificate-id '<CA_CERTIFICATE_ID>' --enabled"
+   />
+
+3. Create a Hyperdrive configuration using the certificate ID and your database connection details:
 
    <PackageManagers
      type="exec"
@@ -73,7 +81,7 @@ Use the instance CA to verify the database server with Transport Layer Security 
 
    Replace each placeholder with your values. Use the direct endpoint port, which defaults to `5432`. Keep the password and command output private.
 
-3. Copy the Hyperdrive configuration ID from the output. Use this ID for the Worker binding in the next section.
+4. Copy the Hyperdrive configuration ID from the output. Use this ID for the Worker binding in the next section.
 
 </Steps>
 
@@ -91,7 +99,15 @@ Use the instance CA to verify the database server with Transport Layer Security 
      --name clickhouse-postgres-ca
    ```
 
-2. Copy the certificate `id` from the JSON response. Create a Hyperdrive configuration using that ID and your database connection details:
+2. Copy the certificate `id` from the JSON response, and enable the certificate for Hyperdrive:
+
+   ```sh
+   cf hyperdrive mtls bind \
+     --mtls-certificate-id '<CA_CERTIFICATE_ID>' \
+     --enabled
+   ```
+
+3. Create a Hyperdrive configuration using the certificate ID and your database connection details:
 
    ```sh
    cf hyperdrive create \
@@ -108,7 +124,7 @@ Use the instance CA to verify the database server with Transport Layer Security 
 
    Replace each placeholder with your values. Use the direct endpoint port, which defaults to `5432`. Keep the password and command output private.
 
-3. Copy the Hyperdrive configuration `id` from the output, and turn off query caching on the new configuration:
+4. Copy the Hyperdrive configuration `id` from the output, and turn off query caching on the new configuration:
 
    ```sh
    cf hyperdrive edit <HYPERDRIVE_ID> --caching-disabled
