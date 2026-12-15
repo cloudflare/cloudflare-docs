@@ -364,11 +364,11 @@ Use the [D1 export API](/api/resources/d1/subresources/database/methods/export/)
 
 The export endpoint requires an API token with the **D1 Edit** permission. In the API, this permission group is named **D1 Write**. A token with only **D1 Read** fails with [error 10000](/d1/observability/debug-d1/#error-10000-and-token-permissions). Export requires write access because a running export blocks other requests to the database.
 
-| Step     | Request                                                   | Authentication                   |
-| -------- | --------------------------------------------------------- | -------------------------------- |
-| Start    | `POST .../export` with `output_format: "polling"`         | API token with **D1 Edit**       |
-| Poll     | `POST .../export` with `current_bookmark`                 | API token with **D1 Edit**       |
-| Download | `GET` the `signed_url` returned when the export completes | None. The URL is the credential. |
+| Step     | Request                                                                  | Authentication                   |
+| -------- | ------------------------------------------------------------------------ | -------------------------------- |
+| Start    | `POST .../export` with `output_format: "polling"`                        | API token with **D1 Edit**       |
+| Poll     | `POST .../export` with `output_format: "polling"` and `current_bookmark` | API token with **D1 Edit**       |
+| Download | `GET` the `signed_url` returned when the export completes                | None. The URL is the credential. |
 
 The `signed_url` is valid for one hour. Anyone with the URL can download the export until it expires, so do not log or share it.
 
@@ -387,7 +387,7 @@ The export API has no dry-run mode. [Verifying a token](/api/resources/user/subr
    	--json '{ "output_format": "polling" }'
    ```
 
-   Check `result.status` on every response, including the first. If it is `complete`, download the file as described in step 3. If it is `error`, stop and inspect `result.error`. If it is `active`, use `result.at_bookmark` to poll.
+   Check `result.success` and `result.status` on every response, including the first. If `result.success` is `false`, stop and inspect `result.error`. If `result.status` is `complete`, download the file as described in step 3. If it is `active`, use `result.at_bookmark` to poll.
 
 2. Poll the export. Send the same request body with `current_bookmark` set to the `at_bookmark` value:
 
@@ -398,7 +398,7 @@ The export API has no dry-run mode. [Verifying a token](/api/resources/user/subr
    	--json '{ "output_format": "polling", "current_bookmark": "<AT_BOOKMARK>" }'
    ```
 
-   For each `active` response, send the returned `result.at_bookmark` as the next `current_bookmark`. Stop polling on `complete` or `error`.
+   For each `active` response, send the returned `result.at_bookmark` as the next `current_bookmark`. Stop polling when `result.status` is `complete` or `result.success` is `false`.
 
 3. Download the file from `result.result.signed_url` within one hour. Do not send your API token with this request.
 
