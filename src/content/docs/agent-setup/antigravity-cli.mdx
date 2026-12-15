@@ -43,7 +43,7 @@ import OtherAgents from "~/components/agent-setup/OtherAgents.astro";
 
 	3. **Launch Antigravity CLI in your project**
 
-		Start `agy` from the root of your project, where `wrangler.jsonc` or `cloudflare.config.ts` lives (if either exists). Inside the CLI, run `/mcp`, select the Cloudflare server, choose **Authenticate**, complete OAuth sign-in in your browser, and paste the authorization code back into the CLI.
+		Start `agy` from the root of your project, where `cloudflare.config.ts` or `wrangler.jsonc` lives (if either exists). Inside the CLI, run `/mcp`, select the Cloudflare server, choose **Authenticate**, complete OAuth sign-in in your browser, and paste the authorization code back into the CLI.
 
 		```bash
 		agy
@@ -68,7 +68,7 @@ import OtherAgents from "~/components/agent-setup/OtherAgents.astro";
 
 <TipsList>
 
-- The Cloudflare plugin bundles platform Skills (including `wrangler`) with the Cloudflare API MCP server, so `agy` knows when to run `npx wrangler deploy`, apply D1 migrations, or call the API directly.
+- The Cloudflare plugin bundles platform Skills (including `cf-cli`) with the Cloudflare API MCP server, so `agy` knows when to run `cf deploy`, apply D1 migrations, or call the API directly.
 - The Cloudflare API MCP server uses Code Mode — `agy` writes JavaScript against a typed API to reach any of 2,500+ endpoints in ~1,000 tokens.
 - Run `/mcp` inside `agy` to inspect server connection status, authenticate via OAuth, or restart a server. From your shell, run `agy plugin list` to verify plugin-installed components or `agy mcp list` to inspect servers configured in `~/.gemini/config/mcp_config.json`.
 - Antigravity CLI automatically exposes installed skills as `/<skill-name>` slash commands. Run `/skills` to browse loaded skills and `/skills reload` to refresh them from disk.
@@ -85,15 +85,14 @@ import OtherAgents from "~/components/agent-setup/OtherAgents.astro";
 		together. Skills give `agy` persistent Cloudflare knowledge (when to use
 		Durable Objects vs KV, how to structure a Workers project). The Cloudflare
 		API MCP server handles platform operations (DNS, WAF, R2 buckets, Zero
-		Trust). Wrangler handles local dev and Workers-specific commands. For tasks
-		across the whole Cloudflare API, `agy` can also use the
-		[Cloudflare CLI](/cf/), `cf`.
+		Trust). The [Cloudflare CLI](/cf/) (`cf`) handles local dev, deploys, and
+		commands across the Cloudflare API.
 	</FAQItem>
 	<FAQItem question="Can Antigravity CLI use the Cloudflare CLI?">
-		Yes. The [Cloudflare CLI](/cf/), `cf`, covers the whole Cloudflare
-		API and prints JSON output. Install it with `npm install -g cf`,
+		Yes. The [Cloudflare CLI](/cf/), `cf`, covers Workers projects and the whole
+		Cloudflare API, and prints JSON output. Install it with `npm install -g cf`,
 		sign in with `cf auth login`, and tell `agy` to prefer it in `AGENTS.md` or
-		`~/.gemini/AGENTS.md`. Refer to [Use cf with AI agents](/cf/agents/).
+		`~/.gemini/AGENTS.md`. Refer to [Use cf with coding agents](/cf/agents/).
 	</FAQItem>
 	<FAQItem question="How do I give Antigravity CLI access to my Cloudflare account?">
 		The Cloudflare MCP server uses OAuth. Inside `agy`, run `/mcp`, select the
@@ -102,9 +101,9 @@ import OtherAgents from "~/components/agent-setup/OtherAgents.astro";
 		authorization code and paste it back into the terminal.
 	</FAQItem>
 	<FAQItem question="Can Antigravity CLI deploy to existing Workers projects?">
-		Yes. Run `agy` from your existing project directory where `wrangler.jsonc`
-		or `cloudflare.config.ts` is located, and it will understand your project
-		configuration and deploy accordingly.
+		Yes. Run `agy` from your existing project directory where
+		`cloudflare.config.ts` or `wrangler.jsonc` is located, and it will
+		understand your project configuration and deploy accordingly.
 	</FAQItem>
 	<FAQItem question="Can I configure Cloudflare Skills and MCP manually without the plugin?">
 		Yes. You can also install the plugin directly from GitHub without the
