@@ -13,6 +13,7 @@ products:
 import {
 	AnnotatedConfigExplorer,
 	FileTree,
+	PackageManagers,
 	Steps,
 	TypeScriptExample,
 } from "~/components";
@@ -138,13 +139,22 @@ another port, run `cf dev --port 8788`.
 ## 3. Deploy
 
 <Steps>
-1. If you have not signed in yet, sign in:
+1. In the project directory, run the `check` script to regenerate types
+   and check formatting, lint rules, and TypeScript errors:
+
+   <PackageManagers type="run" args="check" />
+
+   To catch floating promises that can leave work unfinished, you can
+   [add `@cloudflare/oxlint-config`](/workers/vite-plugin/vite-plus/#lint-a-worker-with-oxlint)
+   with Vite+ 1.7.0 or later. Run `check` again after setup.
+
+2. If you have not signed in yet, sign in:
 
    ```sh
    cf auth login
    ```
 
-2. Deploy the Worker:
+3. Deploy the Worker:
 
    ```sh
    cf deploy
