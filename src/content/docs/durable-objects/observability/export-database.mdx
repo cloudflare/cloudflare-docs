@@ -206,8 +206,10 @@ For automated jobs, require `incomplete: false` (and verify ZIP/SQLite integrity
 
 ### Operational limits and timeouts
 
-- **Account limits:** At most 2 concurrent exports and 10 export starts in any rolling 60-second window, shared across all namespaces and objects in your account. An export occupies a concurrency slot until its stream ends. Refer to [database export limits](/durable-objects/platform/limits/#database-export-limits).
-- **Start-rate accounting:** Requests count as starts when admitted for processing, even if they later fail validation or namespace lookup. Requests rejected by the account export limits do not count as starts.
+All namespaces and objects in your account share the [database export limits](/durable-objects/platform/limits/#database-export-limits).
+
+- You can run **up to two exports at once**. Each export holds a slot until its stream ends. If both slots are in use, the API rejects a third request instead of queuing it.
+- You can start **up to 10 exports in any rolling 60-second window**. An accepted request counts even if validation or namespace lookup later fails. Requests rejected with HTTP `429` do not count.
 - **Retries:** Requests exceeding either account limit return HTTP `429` with `Retry-After` in seconds. Wait at least that long before retrying. Shared export capacity can also cause HTTP `503`, even below your account limits. Use bounded exponential backoff with jitter for `503` responses, and limit retry attempts for both statuses.
 - **Idle timeout:** The stream fails if the client stops reading or no data is produced for 60 seconds. There is no fixed overall transfer duration limit while data continues to stream.
 - **Large single transactions:** An uncommitted transaction whose WAL frames exceed 64 MiB terminates log replay at the previous commit and marks the export incomplete.
