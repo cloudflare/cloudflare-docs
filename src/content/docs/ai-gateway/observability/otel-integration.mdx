@@ -53,6 +53,10 @@ When you save a gateway's configuration, AI Gateway checks that the secret exist
 
 On `internal_id`, **Authorization** can be up to 206 characters long, so that the full secret name is at most 255 characters.
 
+Before you [switch a gateway's secret name format](/ai-gateway/configuration/bring-your-own-keys/#switch-a-gateways-secret-name-format), create each **Authorization** secret under its new name. After the switch, delete the secrets under the old names.
+
+Once `internal_id` is the default for your account, an API token limited to specific gateways cannot add an **Authorization** to a gateway on `id`. AI Gateway returns a `403` error. Switch the gateway to `internal_id` first, or use an API token for the whole account.
+
 ## Exported Span Attributes
 
 AI Gateway exports spans with the following attributes following the [Semantic Conventions for Gen AI](https://opentelemetry.io/docs/specs/semconv/gen-ai/):

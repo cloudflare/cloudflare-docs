@@ -69,9 +69,17 @@ To store a key for a gateway with the API:
 2. In Secrets Store, create the secret. Name it `secret_name_prefix` followed by the rest of the name for the gateway's format. For example, `anthropic-default` on `internal_id`, or `anthropic_default` on `id`.
 3. Create the provider configuration with the same `provider_slug` and `alias` values.
 
-A new gateway gets the default format for your account, which is changing from `id` to `internal_id`. A gateway keeps the format it was created with. To keep the `id` format for a new gateway, set `secret_name_format` to `id` when you create it.
+A new gateway gets the default format for your account, which is changing from `id` to `internal_id`. A gateway keeps its format until you [switch it](#switch-a-gateways-secret-name-format). To keep the `id` format for a new gateway, set `secret_name_format` to `id` when you create it.
 
 For a [custom provider](/ai-gateway/configuration/custom-providers/), `provider_slug` also depends on the format. On `internal_id`, use the custom provider's `id` in both the secret name and the provider configuration. The custom provider does not read a key stored under its slug. On `id`, use the custom provider's slug.
+
+On `internal_id`, store [xAI](/ai-gateway/usage/providers/grok/) keys under the `grok` provider slug. Store [Google AI Studio](/ai-gateway/usage/providers/google-ai-studio/) keys under `google-ai-studio`. On `id`, some requests read these keys under `xai` or `google` instead.
+
+:::note[API tokens limited to specific gateways]
+On `id`, a secret name can belong to more than one gateway. Once `internal_id` is the default for your account, an API token limited to specific gateways cannot add secret names to a gateway on `id`. AI Gateway returns a `403` error when this token creates or updates a provider configuration. The same applies when it adds another secret name, such as an OpenTelemetry **Authorization**. The token can still read and delete provider configurations.
+
+To manage keys with this token, [switch the gateway](#switch-a-gateways-secret-name-format) to `internal_id` first. The token can switch a gateway to `internal_id`, but not to `id`. Someone with Secrets Store access to the account must first create the secrets under the new names.
+:::
 
 ### Update your applications
 
@@ -139,6 +147,30 @@ To remove an API key:
 :::caution[Impact of key deletion]
 Deleting an API key will immediately stop all requests that depend on it. Make sure to update your applications or configure alternative keys before deletion.
 :::
+
+### Switch a gateway's secret name format
+
+You can switch an existing gateway between `id` and `internal_id` with the API. The dashboard does not change a gateway's format. `internal_id` is available once it rolls out to your account.
+
+A switch does not rename, copy, or delete secrets. AI Gateway checks that every secret the gateway reads already exists under the new names. Otherwise, it refuses the switch.
+
+#### Before you switch
+
+1. Add the provider configurations that xAI and Google AI Studio read on the new format. For a switch to `internal_id`, add a configuration under `grok` for each one under `xai`. Add a configuration under `google-ai-studio` for each one under `google`. Use the same alias. For a switch to `id`, do the reverse. Create each one as described in [API](#api).
+2. Create a secret under the new name for each secret the gateway reads. Create it in the Secrets Store that the gateway's `store_id` names. This includes each provider key and each OpenTelemetry **Authorization**. For `internal_id`, start each name with `cf-aig-`, the gateway's `internal_id`, and `-`. For `id`, start each name with the gateway ID and `_`. For the rest of each name, refer to the provider key table in [API](#api) and the [Authorization secret](/ai-gateway/observability/otel-integration/#authorization-secret) table. A switch to `internal_id` does not need new names for configurations under `xai` or `google`.
+3. Delete the provider configurations of [custom providers](/ai-gateway/configuration/custom-providers/). A switch does not rewrite them, because `id` names their keys by slug and `internal_id` names them by `id`. You add them again after the switch.
+4. Get the gateway, and send its settings back in an [update](/api/resources/ai_gateway/methods/update/) with the new `secret_name_format`. Change no other setting.
+
+If anything is missing, the update fails with a `400` error, and the gateway keeps its format. The error lists every problem, including every missing secret name. Fixes that do not delete anything come first.
+
+A switch to `id` needs an API token for the whole account. AI Gateway also refuses it if another gateway already reads one of the new names.
+
+#### After you switch
+
+1. Add the custom provider configurations again. On `internal_id`, use the custom provider's `id` as `provider_slug`. On `id`, use its slug.
+2. Send a request through the gateway to check that it reads its keys.
+3. Delete the secrets under the old names. The gateway no longer reads them. On `id`, gateways whose IDs share a prefix can read some of each other's names, so another gateway could read an old secret. To switch back later, create the secrets under those names again first.
+4. After a switch to `internal_id`, you can delete the configurations under `xai` and `google`. Nothing reads them on `internal_id`.
 
 ## Multiple keys per provider
 
