@@ -27,12 +27,12 @@ With [Flexible](/ssl/origin-configuration/ssl-modes/flexible/), Cloudflare uses 
 
 Compare the time of the `525` error with the TLS errors in your origin server logs. Make sure that your server can present a certificate for the hostname that Cloudflare requests. Compare the TLS versions, cipher suites, and key exchange groups that each side supports.
 
-If the connection fails at a different stage, refer to the matching error.
+For related origin connection errors, refer to the matching error.
 
 | What happened                                                                                                        | Error                                                                              |
 | -------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
 | The origin refused the connection.                                                                                   | [521](/support/troubleshooting/http-status-codes/cloudflare-5xx-errors/error-521/) |
-| The connection to the origin timed out.                                                                              | [522](/support/troubleshooting/http-status-codes/cloudflare-5xx-errors/error-522/) |
+| The connection or TLS handshake with the origin timed out.                                                           | [522](/support/troubleshooting/http-status-codes/cloudflare-5xx-errors/error-522/) |
 | In a strict mode, Cloudflare received a certificate that failed validation. For example, the hostname did not match. | [526](/support/troubleshooting/http-status-codes/cloudflare-5xx-errors/error-526/) |
 
 :::note

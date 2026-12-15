@@ -14,7 +14,7 @@ import { DashButton, Steps } from "~/components";
 
 Cloudflare uses automatic key exchange to choose which [key share](https://datatracker.ietf.org/doc/html/rfc8446#section-4.2.8) to send first to your origins. A key share contains public data that helps both sides agree on a secret key. Cloudflare chooses one preference for the whole zone.
 
-When Cloudflare starts a TLS 1.3 connection, it sends the preferred key share in its first message (`ClientHello`). If the origin accepts the share, Cloudflare can avoid an extra round trip. If the origin needs a different share, it can request one with a [HelloRetryRequest](https://www.rfc-editor.org/rfc/rfc8446.html#section-4.1.4).
+When Cloudflare starts a TLS 1.3 connection, it sends the preferred key share in its first message (`ClientHello`). If the origin accepts the share, Cloudflare can avoid an extra round trip. If the origin needs a share for another group that Cloudflare advertises, it can request one with a [HelloRetryRequest](https://www.rfc-editor.org/rfc/rfc8446.html#section-4.1.4).
 
 Your [SSL/TLS encryption mode](/ssl/origin-configuration/ssl-modes/) controls whether Cloudflare uses HTTPS and validates the origin certificate. Automatic key exchange does not change that mode.
 
