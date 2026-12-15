@@ -33,6 +33,8 @@ Workflows attempts to publish each subscribed event but does not guarantee that 
 
 The event tells you how the instance ended but does not include its output, error, or rollback details. If you need those details, retrieve the instance with [`get()`](/workflows/build/workers-api/#get) and call `status()` while the instance remains within its [retention period](/workflows/reference/limits/). `status()` returns the current state, not a snapshot from the time of the event.
 
+Workflows also sends `instance.terminated` when you delete an instance, including an instance that already completed or errored.
+
 ### Update a job when its Workflow ends
 
 Suppose your app starts a Workflow to generate a report. You save a job row in D1 so users can check whether the report is ready after they close the page. When your Queue consumer receives a message that the Workflow ended, it uses the instance ID to find and update the job.
