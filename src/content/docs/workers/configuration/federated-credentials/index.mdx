@@ -157,7 +157,7 @@ Keeping credentials outside Worker memory reduces the risk of credential leakage
 
 ## Develop and test
 
-Because OIDC identity is tied to a deployed Worker, `federated_credentials` and `oidc_tokens` are not available yet in `wrangler dev` or `cf dev`. To test against real provider trust policies during development, deploy a [Preview](/workers/previews/):
+Neither `federated_credentials` nor `oidc_tokens` has a local signer. To test a real provider trust policy, set up [separate trust for a Preview](/workers/configuration/federated-credentials/oidc-identity/#previews), then deploy the Preview:
 
 <PackageManagers
 	type="exec"
@@ -166,7 +166,7 @@ Because OIDC identity is tied to a deployed Worker, `federated_credentials` and 
 	cfCommand="cf previews deploy"
 />
 
-For automated unit tests, stub `fetch()`, `handle()`, or `getToken()` in [`@cloudflare/vitest-plugin`](/workers/testing/vitest-integration/).
+For [offline tests](/workers/testing/vitest-integration/#test-federated-credentials-and-oidc-tokens-offline), inject a fake binding with `fetch()`, `handle()`, or `getToken()` before calling your handler. For the difference between remote bindings and remote development, refer to [Local development and testing](/workers/configuration/federated-credentials/oidc-identity/#local-development-and-testing).
 
 ## Reference and security model
 

@@ -8,7 +8,12 @@ products:
   - workers
 ---
 
-import { Steps, TypeScriptExample, WranglerConfig } from "~/components";
+import {
+	PackageManagers,
+	Steps,
+	TypeScriptExample,
+	WranglerConfig,
+} from "~/components";
 
 export const rpcGatewayCfConfig = `import { bindings, defineConfig } from "cf/config";
 import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
@@ -28,6 +33,7 @@ export default defineConfig({
 });`;
 
 export const rpcCallerCfConfig = `import { bindings, defineConfig } from "cf/config";
+import gateway from "../gateway/cloudflare.config.ts";
 import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
 
 export default defineConfig({
@@ -37,7 +43,7 @@ export default defineConfig({
 		compatibilityDate: "$today",
 		env: {
 			PARTNER_API: bindings.worker({
-				worker: "custom-provider-gateway",
+				worker: gateway.worker,
 				exportName: "PartnerGateway",
 			}),
 		},
@@ -119,11 +125,11 @@ This pattern gives you four benefits:
 
 ## Option 1: Workers RPC gateway (custom API)
 
-Use a named `WorkerEntrypoint` when callers should invoke specific domain operations rather than arbitrary HTTP requests.
+Use a named `WorkerEntrypoint` when callers should invoke specific domain operations rather than arbitrary HTTP requests. This example uses two Worker projects in sibling directories, `gateway/` and `team-app/`.
 
 <Steps>
 
-1. Configure the gateway Worker with `workers_dev = false` (`workersDev: false`) and the `oidc_tokens` binding:
+1. In `gateway/`, configure the gateway Worker with `workers_dev = false` (`workersDev: false`) and the `oidc_tokens` binding:
 
    <WranglerConfig cfConfig={rpcGatewayCfConfig}>
 
@@ -147,6 +153,10 @@ Use a named `WorkerEntrypoint` when callers should invoke specific domain operat
    ```ts
    import { WorkerEntrypoint } from "cloudflare:workers";
 
+   interface GatewayEnv {
+   	PARTNER_TOKEN: OidcTokenBinding;
+   }
+
    interface CachedToken {
    	token: string;
    	fetchedAt: number;
@@ -155,7 +165,7 @@ Use a named `WorkerEntrypoint` when callers should invoke specific domain operat
 
    let cached: CachedToken | undefined;
 
-   async function getAccessToken(env: Env): Promise<string> {
+   async function getAccessToken(env: GatewayEnv): Promise<string> {
    	const now = Date.now();
    	if (cached && now < cached.refreshAt) {
    		return cached.token;
@@ -203,7 +213,7 @@ Use a named `WorkerEntrypoint` when callers should invoke specific domain operat
    	return cached.token;
    }
 
-   export class PartnerGateway extends WorkerEntrypoint<Env> {
+   export class PartnerGateway extends WorkerEntrypoint<GatewayEnv> {
    	async listRecords(prefix: string): Promise<{ records: string[] }> {
    		if (!/^[a-z0-9/_-]{1,128}$/i.test(prefix)) {
    			throw new Error("Invalid prefix");
@@ -245,7 +255,7 @@ Use a named `WorkerEntrypoint` when callers should invoke specific domain operat
 
    </TypeScriptExample>
 
-3. Bind an application Worker to `PartnerGateway` using a Service binding — no `oidc_tokens` binding and no secrets:
+3. In `team-app/`, bind the application Worker to `PartnerGateway`. Only the gateway needs `oidc_tokens`. In `cloudflare.config.ts`, [import the gateway definition](/cf/projects/cloudflare-config/#type-cross-worker-bindings) to infer its RPC methods. A Worker name alone gives you a generic `Fetcher` without `listRecords()`.
 
    <WranglerConfig cfConfig={rpcCallerCfConfig}>
 
@@ -261,6 +271,17 @@ Use a named `WorkerEntrypoint` when callers should invoke specific domain operat
    ```
 
    </WranglerConfig>
+
+4. Generate types in `team-app/`. The [Cloudflare CLI (`cf`)](/cf/get-started/) follows the configuration import. With Wrangler, pass the caller configuration first and the gateway configuration second. The example uses `wrangler.toml` in both projects. If you use `wrangler.jsonc`, adjust both paths.
+
+   <PackageManagers
+   	type="exec"
+   	pkg="wrangler"
+   	args="types -c wrangler.toml -c ../gateway/wrangler.toml"
+   	cfCommand="cf workers types"
+   />
+
+5. Call the typed RPC method from the application Worker:
 
    <TypeScriptExample filename="team-app/src/index.ts">
 

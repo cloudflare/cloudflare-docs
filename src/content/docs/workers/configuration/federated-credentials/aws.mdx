@@ -82,7 +82,7 @@ Cloudflare assigns your Worker a permanent `<WORKER_ID>` the first time you depl
      --output text
    ```
 
-4. Attach only the least-privilege IAM permissions your Worker requires. For the S3 example on this page, save `permissions-policy.json` scoped to `orders-bucket` and attach it as an inline policy (avoid permissions that create long-lived credentials, such as `iam:CreateAccessKey`):
+4. Attach only the least-privilege IAM permissions your Worker requires. For the S3 examples, save `permissions-policy.json` scoped to the objects in `orders-bucket` and attach it as an inline policy (avoid permissions that create long-lived credentials, such as `iam:CreateAccessKey`):
 
    ```json title="permissions-policy.json"
    {
@@ -142,13 +142,15 @@ Cloudflare assigns your Worker a permanent `<WORKER_ID>` the first time you depl
    }
    ```
 
-4. Attach only the least-privilege IAM permissions your Worker requires (for example, `s3:GetObject` and `s3:PutObject` scoped to one bucket). Avoid permissions that create long-lived credentials, such as `iam:CreateAccessKey`.
+4. Attach only the least-privilege IAM permissions your Worker requires (for example, `s3:GetObject` and `s3:PutObject` on `arn:aws:s3:::orders-bucket/*`). Avoid permissions that create long-lived credentials, such as `iam:CreateAccessKey`.
 5. Copy the **ARN** of the new role (`arn:aws:iam::<AWS_ACCOUNT_ID>:role/<role-name>`) for the binding configuration.
 
 </Steps>
 
 </TabItem>
 </Tabs>
+
+The S3 examples use `s3:GetObject` to read an object. Grant `s3:PutObject` only if your Worker also uploads objects. Neither operation requires listing the bucket. If you use [ListObjectsV2](https://docs.aws.amazon.com/AmazonS3/latest/API/API_ListObjectsV2.html) instead, it requires `s3:ListBucket` on the bucket ARN (`arn:aws:s3:::orders-bucket`), not the object ARN (`arn:aws:s3:::orders-bucket/*`).
 
 Keep the `/federated` issuer URL and an exact `StringEquals` match on `worker:<WORKER_ID>` so only this Worker's `federated_credentials` binding can assume the role. For details, refer to [Separate issuers for `federated_credentials` and `oidc_tokens`](/workers/configuration/federated-credentials/oidc-identity/#separate-issuers-for-federated_credentials-and-oidc_tokens).
 
@@ -202,7 +204,7 @@ The following options configure an AWS federated credential binding:
 | `region`     | `region`                          | Yes      | AWS region for the STS exchange (for example, `us-east-1` or `eu-west-1`). If you use an opt-in AWS region, activate STS in that region. |
 | `audience`   | `audience`                        | No       | Overrides the JWT `aud` claim. Defaults to `sts.amazonaws.com`.                                                                          |
 
-Run [`wrangler types`](/workers/wrangler/commands/workers/#types) or [`cf workers types`](/cf/projects/#generate-types) to generate TypeScript `Env` types for the binding (`fetch()` and `handle()`).
+Run [`cf workers types`](/cf/projects/#generate-types) or [`wrangler types`](/workers/wrangler/commands/workers/#types) to generate TypeScript `Env` types for the binding (`fetch()` and `handle()`).
 
 Deploy your Worker:
 
@@ -217,7 +219,7 @@ To test changes against a staging IAM role without deploying to production, depl
 
 ## 3. Call AWS
 
-Call AWS directly with `env.<BINDING>.fetch()` or through AWS SDK v3 using `env.<BINDING>.handle()`.
+Call AWS directly with `env.<BINDING>.fetch()` or through AWS SDK v3 using `env.<BINDING>.handle()`. Before testing either S3 example, put a small JSON file named `latest.json` in your bucket. Replace `orders-bucket` and `eu-west-1` with your bucket name and region.
 
 ### Call AWS with `fetch()`
 
@@ -263,7 +265,7 @@ As written, this example lets anyone who can reach the Worker read and write any
 
 Because the binding streams request bodies without buffering them, non-S3 services that accept a request body require an `X-Amz-Content-Sha256` header containing the lowercase hex SHA-256 hash of the body. (S3 requests default to `UNSIGNED-PAYLOAD`, requests without a body sign the empty-payload hash automatically, and [AWS SDK v3 with `handle()`](#use-aws-sdk-v3-with-handle) computes `X-Amz-Content-Sha256` automatically.)
 
-The following example calls Amazon Bedrock with raw `fetch()` and computes `X-Amz-Content-Sha256` using Web Crypto:
+The [Amazon Bedrock Converse API](https://docs.aws.amazon.com/bedrock/latest/APIReference/API_runtime_Converse.html) requires `bedrock:InvokeModel` for the model you call. The S3 policy does not grant that permission. This example computes `X-Amz-Content-Sha256` using Web Crypto:
 
 <TypeScriptExample filename="src/bedrock.ts">
 
@@ -318,6 +320,35 @@ AWS federated credential bindings expose `handle()` for AWS SDK v3 clients. Pass
 2. Alias `@aws-sdk/xml-builder` to its CommonJS build, because the browser build used by Workers relies on `DOMParser`:
 
    <CliVariants>
+   <CliVariant cli="cf">
+
+   Keep `ORDERS_AWS` in `cloudflare.config.ts`. With Vite 8, add the alias in `vite.config.ts`. Set `resolve.mainFields` for production builds and `optimizeDeps.rolldownOptions.resolve.aliasFields` for dependency pre-bundling in development. These settings let Vite apply the S3 package's `browser` mappings instead of mixing Node.js and browser modules.
+
+   Apply both settings only to the Worker environment (`ssr` here). If your framework names it differently, replace `ssr` with that name.
+
+   ```ts title="vite.config.ts"
+   import { cloudflare } from "@cloudflare/vite-plugin";
+   import { defineConfig } from "vite";
+
+   export default defineConfig({
+   	plugins: [cloudflare()],
+   	environments: {
+   		ssr: {
+   			resolve: { mainFields: ["browser", "module", "main"] },
+   			optimizeDeps: {
+   				rolldownOptions: { resolve: { aliasFields: [["browser"]] } },
+   			},
+   		},
+   	},
+   	resolve: {
+   		alias: {
+   			"@aws-sdk/xml-builder": "@aws-sdk/xml-builder/dist-cjs/index.js",
+   		},
+   	},
+   });
+   ```
+
+   </CliVariant>
    <CliVariant cli="wrangler">
 
    Add the alias to your Wrangler configuration file:
@@ -332,33 +363,16 @@ AWS federated credential bindings expose `handle()` for AWS SDK v3 clients. Pass
    </WranglerConfig>
 
    </CliVariant>
-   <CliVariant cli="cf">
-
-   Keep your `ORDERS_AWS` binding in `cloudflare.config.ts` and configure the alias in `vite.config.ts` (or under `alias` in `wrangler.config.ts` when using the Wrangler bundler):
-
-   ```ts title="vite.config.ts"
-   import { cloudflare } from "@cloudflare/vite-plugin";
-   import { defineConfig } from "vite";
-
-   export default defineConfig({
-   	plugins: [cloudflare()],
-   	resolve: {
-   		alias: {
-   			"@aws-sdk/xml-builder": "@aws-sdk/xml-builder/dist-cjs/index.js",
-   		},
-   	},
-   });
-   ```
-
-   </CliVariant>
    </CliVariants>
 
-3. Construct the client inside your handler using placeholder credentials, `requestChecksumCalculation: "WHEN_REQUIRED"` (so S3 uploads use `UNSIGNED-PAYLOAD` instead of `aws-chunked` encoding), and `env.ORDERS_AWS.handle`. The `region` passed to `S3Client` is the target AWS service region and can differ from the STS `region` on the binding:
+3. Create the client inside your handler and call `GetObjectCommand`. Set `region` to your bucket's region, which can differ from the STS `region` on the binding. The example reads the entire object into memory with `transformToString()`, so use a small file.
+
+   For uploads, `requestChecksumCalculation: "WHEN_REQUIRED"` lets S3 use `UNSIGNED-PAYLOAD` instead of `aws-chunked` encoding.
 
    <TypeScriptExample filename="src/index.ts">
 
    ```ts
-   import { ListObjectsV2Command, S3Client } from "@aws-sdk/client-s3";
+   import { GetObjectCommand, S3Client } from "@aws-sdk/client-s3";
 
    export default {
    	async fetch(_request: Request, env: Env): Promise<Response> {
@@ -372,19 +386,21 @@ AWS federated credential bindings expose `handle()` for AWS SDK v3 clients. Pass
    			requestChecksumCalculation: "WHEN_REQUIRED",
    			requestHandler: {
    				// Spread req into a plain object so it can serialize across RPC.
-   				handle: (req) => env.ORDERS_AWS.handle({ ...req }),
+   				handle: (req: AwsCredentialBindingRequest) =>
+   					env.ORDERS_AWS.handle({ ...req }),
    			},
    		});
 
    		const output = await s3.send(
-   			new ListObjectsV2Command({
+   			new GetObjectCommand({
    				Bucket: "orders-bucket",
-   				MaxKeys: 20,
+   				Key: "latest.json",
    			}),
    		);
 
-   		return Response.json({
-   			keys: (output.Contents ?? []).map((item) => item.Key),
+   		if (!output.Body) throw new Error("Missing object body");
+   		return new Response(await output.Body.transformToString(), {
+   			headers: { "Content-Type": "application/json" },
    		});
    	},
    } satisfies ExportedHandler<Env>;

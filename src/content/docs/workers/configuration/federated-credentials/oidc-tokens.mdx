@@ -275,4 +275,4 @@ export default {
 	href="/workers/configuration/federated-credentials/custom-provider-gateways/"
 />
 
-For configuring `previews.oidc_tokens` (or `isPreview` in `cloudflare.config.ts`), local testing with Vitest, Version URLs, and platform limitations, refer to [Previews and local development](/workers/configuration/federated-credentials/oidc-identity/#previews).
+Refer to [Previews](/workers/configuration/federated-credentials/oidc-identity/#previews) to configure `previews.oidc_tokens` (or `isPreview` in `cloudflare.config.ts`). For unit tests, [inject a fake `getToken()`](/workers/testing/vitest-integration/#test-federated-credentials-and-oidc-tokens-offline). Refer to [Platform limitations](/workers/configuration/federated-credentials/oidc-identity/#platform-limitations) for Version URL restrictions.

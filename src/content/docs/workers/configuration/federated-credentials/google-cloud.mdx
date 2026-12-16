@@ -184,12 +184,12 @@ The following options configure a Google Cloud federated credential binding:
 | `provider`                   | `provider`                      | Yes                                                | Must be `"gcp"`.                                                                                                                                                                                                                                                  |
 | `workload_identity_provider` | `workloadIdentityProvider`      | Yes                                                | Full provider resource name using the numeric project number: `projects/<PROJECT_NUMBER>/locations/global/workloadIdentityPools/<POOL_ID>/providers/<PROVIDER_ID>`. Pool and provider IDs must be 4 to 32 characters of `[a-z0-9-]` and cannot start with `gcp-`. |
 | `service_account`            | `serviceAccount`                | Optional (required with `subject` or `target_url`) | Service account email (`*.gserviceaccount.com`) for impersonation or Google Workspace delegation.                                                                                                                                                                 |
-| `scopes`                     | `scopes`                        | Optional (required with `subject`)                 | Array of 1 to 20 OAuth scopes under `https://www.googleapis.com/auth/`. Not supported with `target_url`. Defaults to `["https://www.googleapis.com/auth/cloud-platform"]`.                                                                                        |
+| `scopes`                     | `scopes`                        | Optional (required with `subject`)                 | Array of 1 to 20 OAuth scopes under `https://www.googleapis.com/auth/`. For access tokens, defaults to `["https://www.googleapis.com/auth/cloud-platform"]`. Omit with `target_url`.                                                                              |
 | `subject`                    | `subject`                       | No                                                 | Google Workspace user email for keyless domain-wide delegation.                                                                                                                                                                                                   |
-| `target_url`                 | `targetUrl`                     | No                                                 | A private Cloud Run service URL to call with the service account's ID token. Requires `service_account`; cannot be combined with `scopes` or `subject`. Refer to [Call a private Cloud Run service](#call-a-private-cloud-run-service).                           |
+| `target_url`                 | `targetUrl`                     | No                                                 | The HTTPS origin of a private Cloud Run service, not a tag URL. Requires `service_account`; cannot be combined with `scopes` or `subject`. Refer to [Call a private Cloud Run service](#call-a-private-cloud-run-service).                                        |
 | `audience`                   | `audience`                      | No                                                 | Overrides the JWT `aud` claim. Defaults to `https://iam.googleapis.com/<workload_identity_provider>`.                                                                                                                                                             |
 
-Run [`wrangler types`](/workers/wrangler/commands/workers/#types) or [`cf workers types`](/cf/projects/#generate-types) to generate TypeScript `Env` types for the binding.
+Run [`cf workers types`](/cf/projects/#generate-types) or [`wrangler types`](/workers/wrangler/commands/workers/#types) to generate TypeScript `Env` types for the binding.
 
 Deploy your Worker:
 
@@ -316,7 +316,7 @@ To call Google Workspace APIs (such as Admin Directory or Gmail) on behalf of a 
 
 ## Call a private Cloud Run service
 
-A private Cloud Run service accepts only an ID token whose audience is the service's URL, not the access tokens the binding sends to Google APIs. Set `target_url` (`targetUrl` in `cloudflare.config.ts`) to the service's URL, and the binding sends the service account's ID token for that service instead. The binding then sends requests only to that URL.
+A private Cloud Run service accepts only an ID token whose audience is the service's URL, not the access tokens the binding sends to Google APIs. Set `target_url` (`targetUrl` in `cloudflare.config.ts`) to the service's URL, and the binding sends the service account's ID token for that service instead. The binding then sends requests only to that origin. The default OAuth scopes for access tokens do not apply to ID tokens.
 
 <Steps>
 
@@ -364,7 +364,7 @@ A private Cloud Run service accepts only an ID token whose audience is the servi
 
 </Steps>
 
-- **The URL:** use a service URL that `gcloud run services describe` prints, either `https://<SERVICE>-<PROJECT_NUMBER>.<REGION>.run.app` or `https://<SERVICE>-<HASH>-<REGION_CODE>.a.run.app`, with no path, port, or trailing slash. A service answers at both forms, but the binding sends only to the one you configure.
+- **The URL:** use a service URL that `gcloud run services describe` prints, either `https://<SERVICE>-<PROJECT_NUMBER>.<REGION>.run.app` or `https://<SERVICE>-<HASH>-<REGION_CODE>.a.run.app`, with no path, port, query, fragment, or trailing slash. A service answers at both forms, but the binding sends only to the one you configure.
 - **Not supported:** tag URLs (`https://<TAG>---<SERVICE>-...`), custom domains, and custom audiences. For those, use an [`oidc_tokens` binding](/workers/configuration/federated-credentials/oidc-tokens/) in a [custom provider gateway](/workers/configuration/federated-credentials/custom-provider-gateways/).
 - **Headers:** the binding sends the ID token in `X-Serverless-Authorization`, which Cloud Run checks instead of `Authorization`, and drops any `X-Serverless-Authorization` header your code sets. Your own `Authorization` header, other headers, and query parameters reach the service unchanged, so the service can still run its own authentication.
 - **Isolation:** the token's audience is that one service URL, so the service cannot use it with Google APIs or other Cloud Run services, and Cloud Run removes the token's signature before the request reaches your container. Do not add this service's URL as a custom audience on another service: that service would then accept these tokens.

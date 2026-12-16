@@ -39,19 +39,20 @@ Cloudflare assigns your Worker a permanent `<WORKER_ID>` the first time you depl
 1. In OpenAI Platform, go to [Organization Settings > Security > Workload Identity Provider](https://platform.openai.com/settings/organization/security/workload-identity-provider) and create a Workload Identity Provider:
    - **Issuer URL:** `https://oidc.cloudflare.com/accounts/<ACCOUNT_ID>/federated`
    - **Audience:** `https://api.openai.com/v1`
-2. Create a service account mapping that matches your exact Worker `sub` (`worker:<WORKER_ID>`) without a wildcard, and grant only the API permissions your Worker requires.
-3. Copy the **Identity Provider ID** (`wip_...`) and **Service Account ID** (`svc_acct_...`).
+2. Create a service account mapping that matches your exact Worker `sub` (`worker:<WORKER_ID>`) without a wildcard. To test the connection without running inference, restrict permissions to **List models** > **Read**.
+3. In the provider list, copy the **Identity Provider ID**.
+4. Open the provider and select **Edit mapping**. Copy the ID from the read-only **Service account** field. The mapping summary shows the service account name, not its ID. Use both IDs exactly as displayed, without changing their prefixes.
 
 </Steps>
 
 </TabItem>
 <TabItem label="Admin API (curl)">
 
-The OpenAI CLI (`openai`) does not yet expose workload identity commands. To automate setup from the command line, use the [OpenAI Administration API](https://developers.openai.com/api/reference/administration/overview) with an [Organization Admin API key](https://platform.openai.com/settings/organization/admin-keys) exported as `OPENAI_ADMIN_KEY`, along with an existing project (`<PROJECT_ID>`) and service account (`<SERVICE_ACCOUNT_ID>`, formatted as `svc_acct_...`). Because the Administration API requires a static admin key, prefer the OpenAI Platform UI for one-time setup, or revoke the admin key once provisioning completes.
+The OpenAI CLI (`openai`) does not yet expose workload identity commands. To automate setup from the command line, use the [OpenAI Administration API](https://developers.openai.com/api/reference/administration/overview) with an [Organization Admin API key](https://platform.openai.com/settings/organization/admin-keys) exported as `OPENAI_ADMIN_KEY`, along with an existing project (`<PROJECT_ID>`) and service account (`<SERVICE_ACCOUNT_ID>`). Because the Administration API requires a static admin key, prefer the OpenAI Platform UI for one-time setup, or revoke the admin key once provisioning completes.
 
 <Steps>
 
-1. Register Cloudflare's federated OIDC provider and copy the returned `id` (`wip_...`) as `<IDENTITY_PROVIDER_ID>`:
+1. Register Cloudflare's federated OIDC provider and copy the returned `id` as `<IDENTITY_PROVIDER_ID>`. Use the provider and service account IDs exactly as the API returns them, regardless of their prefixes:
 
    ```sh
    curl -X POST "https://api.openai.com/v1/organization/workload_identity_providers" \
@@ -105,8 +106,8 @@ export default defineConfig({
 		env: {
 			OPENAI: bindings.federatedCredential({
 				provider: "openai",
-				identityProviderId: "wip_example",
-				serviceAccountId: "svc_acct_example",
+				identityProviderId: "<IDENTITY_PROVIDER_ID>",
+				serviceAccountId: "<SERVICE_ACCOUNT_ID>",
 			}),
 		},
 	},
@@ -121,8 +122,8 @@ compatibility_date = "$today"
 [[federated_credentials]]
 binding = "OPENAI"
 provider = "openai"
-identity_provider_id = "wip_example"
-service_account_id = "svc_acct_example"
+identity_provider_id = "<IDENTITY_PROVIDER_ID>"
+service_account_id = "<SERVICE_ACCOUNT_ID>"
 ```
 
 </WranglerConfig>
@@ -133,11 +134,11 @@ The following options configure an OpenAI federated credential binding:
 | ---------------------- | ------------------------------------ | -------- | --------------------------------------------------------------------------------------------------------- |
 | `binding`              | Property key under `worker.env`      | Yes      | Name of the binding on `env`.                                                                             |
 | `provider`             | `provider`                           | Yes      | Must be `"openai"`.                                                                                       |
-| `identity_provider_id` | `identityProviderId`                 | Yes      | OpenAI Workload Identity Provider ID (`wip_...`).                                                         |
-| `service_account_id`   | `serviceAccountId`                   | Yes      | OpenAI service account ID (`svc_acct_...`) to resolve against your provider mapping.                      |
+| `identity_provider_id` | `identityProviderId`                 | Yes      | Exact ID from the OpenAI provider list or the provider creation response.                                 |
+| `service_account_id`   | `serviceAccountId`                   | Yes      | Exact service account ID from the provider mapping, not the mapping ID.                                   |
 | `audience`             | `audience`                           | No       | Defaults to `https://api.openai.com/v1`. Set only if your identity provider expects a different audience. |
 
-Run [`wrangler types`](/workers/wrangler/commands/workers/#types) or [`cf workers types`](/cf/projects/#generate-types) to generate TypeScript `Env` types for the binding.
+Run [`cf workers types`](/cf/projects/#generate-types) or [`wrangler types`](/workers/wrangler/commands/workers/#types) to generate TypeScript `Env` types for the binding.
 
 Deploy your Worker:
 
@@ -152,7 +153,21 @@ To test changes against a staging service account mapping without deploying to p
 
 ## 3. Call OpenAI using the SDK or `fetch()`
 
-Install the official OpenAI SDK:
+To test the binding without a paid inference request, call `GET /v1/models`. A `200` response confirms that the mapping allows **List models** > **Read**. This permission alone does not allow inference.
+
+<TypeScriptExample filename="src/index.ts">
+
+```ts
+export default {
+	async fetch(_request: Request, env: Env): Promise<Response> {
+		return env.OPENAI.fetch("https://api.openai.com/v1/models");
+	},
+} satisfies ExportedHandler<Env>;
+```
+
+</TypeScriptExample>
+
+To run inference, grant the mapping permission to create responses and install the official OpenAI SDK:
 
 <PackageManagers pkg="openai" />
 

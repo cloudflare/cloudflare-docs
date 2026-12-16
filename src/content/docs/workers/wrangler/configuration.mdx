@@ -1241,17 +1241,18 @@ Provider-specific fields:
   - `region` <Type text="string" /> <MetaInfo text="required" /> — AWS region for the STS exchange (for example, `"eu-west-1"`).
 - **Google Cloud (`provider = "gcp"`):**
   - `workload_identity_provider` <Type text="string" /> <MetaInfo text="required" /> — Resource name using the numeric project number (`projects/<PROJECT_NUMBER>/locations/global/workloadIdentityPools/<POOL_ID>/providers/<PROVIDER_ID>`). Pool and provider IDs must be 4 to 32 characters of `[a-z0-9-]` and cannot start with `gcp-`.
-  - `service_account` <Type text="string" /> <MetaInfo text="optional" /> — Service account email for impersonation or domain-wide delegation.
-  - `scopes` <Type text="string[]" /> <MetaInfo text="optional" /> — 1 to 20 OAuth scopes under `https://www.googleapis.com/auth/`. Defaults to `["https://www.googleapis.com/auth/cloud-platform"]`. Required when `subject` is set.
-  - `subject` <Type text="string" /> <MetaInfo text="optional" /> — Workspace user email for keyless domain-wide delegation (requires `service_account` and `scopes`).
+  - `service_account` <Type text="string" /> <MetaInfo text="optional" /> — Service account email for impersonation, domain-wide delegation, or Cloud Run. Required with `subject` or `target_url`.
+  - `scopes` <Type text="string[]" /> <MetaInfo text="optional" /> — 1 to 20 OAuth scopes under `https://www.googleapis.com/auth/`. For access tokens, defaults to `["https://www.googleapis.com/auth/cloud-platform"]`. Required with `subject`. Omit with `target_url`.
+  - `subject` <Type text="string" /> <MetaInfo text="optional" /> — Workspace user email for keyless domain-wide delegation (requires `service_account` and `scopes`). Omit with `target_url`.
+  - `target_url` <Type text="string" /> <MetaInfo text="optional" /> — HTTPS origin of a [private Cloud Run service](/workers/configuration/federated-credentials/google-cloud/#call-a-private-cloud-run-service) (`targetUrl` in `cloudflare.config.ts`). Use the `run.app` service URL, not a tag URL or custom domain. Omit the port, path, trailing slash, query, and fragment. Requires `service_account` and cannot be combined with `scopes` or `subject`. The binding sends an ID token instead of an access token.
 - **Anthropic (`provider = "anthropic"`):**
   - `organization_id` <Type text="string" /> <MetaInfo text="required" /> — Lowercase Anthropic organization UUID.
   - `federation_rule_id` <Type text="string" /> <MetaInfo text="required" /> — Federation rule ID (`fdrl_...`).
   - `workspace_id` <Type text="string" /> <MetaInfo text="optional" /> — Workspace ID (`wrkspc_...`). Required when the rule applies to multiple workspaces or all workspaces.
   - `service_account_id` <Type text="string" /> <MetaInfo text="optional" /> — Service account ID (`svac_...`). Optional check that the rule targets that exact service account.
 - **OpenAI (`provider = "openai"`):**
-  - `identity_provider_id` <Type text="string" /> <MetaInfo text="required" /> — OpenAI Workload Identity Provider ID (`wip_...`).
-  - `service_account_id` <Type text="string" /> <MetaInfo text="required" /> — OpenAI service account ID (`svc_acct_...`).
+  - `identity_provider_id` <Type text="string" /> <MetaInfo text="required" /> — [OpenAI Workload Identity Provider ID](/workers/configuration/federated-credentials/openai/#1-configure-workload-identity-federation-in-openai). Copy the exact value from OpenAI.
+  - `service_account_id` <Type text="string" /> <MetaInfo text="required" /> — OpenAI service account ID from the provider mapping. Copy the exact value without changing its prefix.
 
 Example:
 

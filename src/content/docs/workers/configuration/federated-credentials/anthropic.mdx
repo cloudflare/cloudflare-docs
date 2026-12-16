@@ -112,13 +112,13 @@ Cloudflare assigns your Worker a permanent `<WORKER_ID>` the first time you depl
    - **Name:** `cloudflare` (or another descriptive label).
    - **Issuer URL (iss claim):** `https://oidc.cloudflare.com/accounts/<ACCOUNT_ID>/federated`
    - **JWKS source:** **OIDC discovery** (leave **Discovery base URL** blank, and keep single-use JTI replay protection and the one-hour maximum lifetime at their defaults).
-   - Select **Verify issuer**.
+   - For a new issuer, acknowledge that Anthropic must be able to reach the OIDC discovery and JSON Web Key Set (JWKS) endpoints. Select **Apply and continue**.
 3. Configure the **Federation rule**:
    - **Subject (sub) claim:** `worker:<WORKER_ID>` — use an exact match without a trailing `*`, or Preview deployments (`worker:<WORKER_ID>:preview:<PREVIEW_ID>`) will also match.
    - **Workspaces:** select the workspace your Worker uses. If you select multiple workspaces or all workspaces, set `workspace_id` (`workspaceId` in `cloudflare.config.ts`) in your binding configuration. For any workspace other than the Default Workspace, make sure the target service account is a member of that workspace or token exchanges fail with an opaque `401`.
-   - **OAuth scope** (under **Advanced rule options**): select `workspace:inference`, or `workspace:developer` if your Worker also uses Files, Skills, or Managed Agents. The binding rejects other scopes (such as `org:admin` and `workspace:manage_tunnels`) because they can create extractable keys or tunnels.
+   - **OAuth scope** (under **Advanced rule options**): for inference only, remove the preselected `workspace:developer` scope and select `workspace:inference`. Use `workspace:developer` only if the Worker also needs Files, Skills, or Managed Agents. The binding rejects other scopes such as `org:admin` and `workspace:manage_tunnels`.
    - (Optional) Leave **Expected audience** blank (or set `https://api.anthropic.com`), and set **Additional claim condition** to `claims.execution == "deployed"` to reject Preview deployments explicitly.
-4. Select the **Target** service account your Worker acts as.
+4. Select the **Target** service account your Worker acts as. After saving the rule, verify that an inference-only rule lists only `workspace:inference`.
 5. On the **Test** step, copy `organization_id` (also on [Organization settings](https://platform.claude.com/settings/organization)), `federation_rule_id`, `workspace_id`, and optionally `service_account_id`. Once deployed, use the **Authentication log** to inspect exchanges and failures.
 
 </Steps>
@@ -178,7 +178,7 @@ The following options configure an Anthropic federated credential binding:
 | `service_account_id` | `serviceAccountId`                      | No                                            | Tagged service account ID (`svac_...`). Adds a check that the federation rule targets this exact service account.                                        |
 | `audience`           | `audience`                              | No                                            | Defaults to `https://api.anthropic.com`, which a rule accepts when its **Expected audience** is blank. Set only to match a custom **Expected audience**. |
 
-Run [`wrangler types`](/workers/wrangler/commands/workers/#types) or [`cf workers types`](/cf/projects/#generate-types) to generate TypeScript `Env` types for the binding.
+Run [`cf workers types`](/cf/projects/#generate-types) or [`wrangler types`](/workers/wrangler/commands/workers/#types) to generate TypeScript `Env` types for the binding.
 
 Deploy your Worker:
 
@@ -193,7 +193,23 @@ To test changes against a staging federation rule without deploying to productio
 
 ## 3. Call Claude using the SDK or `fetch()`
 
-Install the official Anthropic SDK:
+To check the binding without running inference, call `GET /v1/models`. A `200` response confirms access to the model list. The `workspace:inference` scope also permits inference. It is not a list-only scope.
+
+<TypeScriptExample filename="src/index.ts">
+
+```ts
+export default {
+	async fetch(_request: Request, env: Env): Promise<Response> {
+		return env.CLAUDE.fetch("https://api.anthropic.com/v1/models", {
+			headers: { "anthropic-version": "2023-06-01" },
+		});
+	},
+} satisfies ExportedHandler<Env>;
+```
+
+</TypeScriptExample>
+
+To send a message instead, install the official Anthropic SDK:
 
 <PackageManagers pkg="@anthropic-ai/sdk" />
 
