@@ -1,0 +1,36 @@
+---
+title: Pricing
+description: Review Flagship pricing for binding evaluations, REST API requests, and flag changes on the Workers Free and Workers Paid plans.
+pcx_content_type: reference
+sidebar:
+  order: 2
+products:
+  - flagship
+---
+
+Flagship is available on all plans.
+
+Flagship pricing is billed on three dimensions:
+
+- **Binding evaluations**: calls to the [Workers binding](/flagship/binding/) from your Workers.
+- **REST API requests**: requests to the [evaluation API](/flagship/reference/evaluation-api/), including requests from the [OpenFeature SDKs](/flagship/sdk/).
+- **Flag changes**: changes to flag configuration, such as creating, updating, or deleting a flag.
+
+## Flagship pricing
+
+| Unit                            | Workers Free      | Workers Paid                                              |
+| ------------------------------- | ----------------- | --------------------------------------------------------- |
+| Binding evaluations<sup>1</sup> | 100,000 per month | First 10 million per month + $1.00 per additional million |
+| REST API requests<sup>2</sup>   | 10,000 per month  | $5.00 per million                                         |
+| Flag changes<sup>3</sup>        | 10,000 per month  | First 1 million per month + $5.00 per additional million  |
+
+<sup>1</sup> Each call to a binding method, such as `getBooleanValue()`, counts
+as one binding evaluation.
+
+<sup>2</sup> Each request to the evaluation API counts as one REST API request,
+including a request that evaluates several flags. With local evaluation, each
+download of flag definitions counts as one REST API request. Flags that the SDK
+evaluates locally are not billed.
+
+<sup>3</sup> Each saved change to a flag counts as one flag change, including
+enabling or disabling a flag. Viewing or listing flags is not billed.
