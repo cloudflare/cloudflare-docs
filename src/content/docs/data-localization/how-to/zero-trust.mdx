@@ -77,7 +77,12 @@ You can [bring your own certificate](/cloudflare-one/team-and-resources/devices/
 
 Processing region for Gateway supports [predefined and custom DLP profiles](/cloudflare-one/data-loss-prevention/dlp-profiles/) that do not use [EDM, custom wordlists, document entries, or AI prompt topics](/cloudflare-one/data-loss-prevention/detection-entries/configure-detection-entries/), or [pattern entries with custom functions](/cloudflare-one/data-loss-prevention/detection-entries/custom-validation-workers/). [AI context analysis and OCR](/cloudflare-one/data-loss-prevention/dlp-profiles/advanced-settings/) are also unsupported.
 
-Feature availability in dedicated FedRAMP environments may differ from these Gateway limitations. Contact your account team for current FedRAMP feature support.
+Feature availability in dedicated FedRAMP environments differs from these Gateway limitations. The following DLP features are not supported in the FedRAMP High environment:
+
+- [AI context analysis](/cloudflare-one/data-loss-prevention/dlp-profiles/advanced-settings/).
+- Predefined and custom [AI prompt topics](/cloudflare-one/data-loss-prevention/detection-entries/configure-detection-entries/), including prompt-topic classification of attachments.
+
+Contact your account team for current FedRAMP feature support.
 
 ### Egress traffic
 
