@@ -155,8 +155,8 @@ This flag applies to all global `fetch()` calls in the Worker, not just requests
 
 When a deployed Worker calls global `fetch()`, Cloudflare's edge enforces outbound IP protections regardless of whether [`global_fetch_strictly_public`](/workers/configuration/compatibility-flags/#global-fetch-strictly-public) is enabled:
 
-- **Private, loopback, or link-local IP literals**: Direct IP literals to private, loopback, or link-local addresses (for example, `127.0.0.1`, `10.0.0.1`, `169.254.169.254`, or `[::1]`) are blocked with HTTP `403` ([error `1003`](/support/troubleshooting/http-status-codes/cloudflare-1xxx-errors/error-1003/)).
-- **Hostnames resolving to reserved or private IP ranges**: Hostnames that resolve to `0.0.0.0/8`, `10.0.0.0/8`, `127.0.0.0/8`, `169.254.0.0/16`, `172.16.0.0/12`, `192.168.0.0/16`, `255.255.255.255/32`, `::1/128`, `fc00::/7`, or `fe80::/10` are blocked with HTTP `530` ([error `1016`](/support/troubleshooting/http-status-codes/cloudflare-1xxx-errors/error-1016/)).
+- **Private, loopback, or link-local IP literals**: Direct IP literals to private, loopback, or link-local addresses (for example, `127.0.0.1`, `10.0.0.1`, `169.254.169.254`, or `[::1]`) are blocked with HTTP `403` (error `1003`).
+- **Hostnames resolving to reserved or private IP ranges**: Hostnames that resolve to `0.0.0.0/8`, `10.0.0.0/8`, `127.0.0.0/8`, `169.254.0.0/16`, `172.16.0.0/12`, `192.168.0.0/16`, `255.255.255.255/32`, `::1/128`, `fc00::/7`, or `fe80::/10` are blocked with HTTP `530` ([error `1016`](/support/troubleshooting/http-status-codes/cloudflare-1xxx-errors/error-1016/#workers)).
 - **Hostnames resolving to internal Cloudflare IPs**: Hostnames that resolve to Cloudflare-owned IP addresses are blocked with HTTP `409` ([error `1024`](/workers/observability/errors/#error-pages-generated-by-workers)).
 
 Public IP literals remain allowed.
