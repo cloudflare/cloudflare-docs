@@ -21,7 +21,7 @@ Send `Authorization: Bearer <APP_SECRET>` on every request. For requests with a 
 
 ## Manage a dial-in address
 
-Each SIP configuration defines a dial-in address (`sipUri`), digest authentication credentials (`username` and `password`), and an HTTPS webhook URL. The default limit is 10 configurations per app.
+Each SIP configuration defines a dial-in address (`sipUri`), digest authentication credentials (`username` and `password`), and an HTTPS webhook URL. Each app supports up to 10 configurations.
 
 | Operation                                                   | Endpoint                                               |
 | ----------------------------------------------------------- | ------------------------------------------------------ |
@@ -40,10 +40,6 @@ POST /configs
 ```
 
 New SIP configurations are active immediately. Cloudflare sends incoming call events to your webhook URL.
-
-:::note
-Configurations created before this behavior changed can still have `enabled: false`. The update endpoint no longer accepts `enabled`, so delete and recreate a legacy disabled configuration before routing calls to it.
-:::
 
 | Field                   | Type     | Required | Constraints                                                                     |
 | ----------------------- | -------- | -------- | ------------------------------------------------------------------------------- |
