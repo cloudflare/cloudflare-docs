@@ -72,6 +72,32 @@ export function updateFeedDate(authorDate: Date, landedAt?: Date): Date {
 }
 
 /**
+ * Rollout cutoff for using git merge timestamps as RSS `pubDate` on regular
+ * changelog posts. Posts that landed before this timestamp keep their
+ * date-only `authorDate` so existing feed bookmarks (such as Slack's RSS app)
+ * do not re-deliver already-seen items on rollout.
+ */
+export const POST_FEED_TIMESTAMP_CUTOFF = new Date("2026-12-16T04:15:00Z");
+
+/**
+ * Feed date for a changelog post: the later of the author's date and when the
+ * post went live (`landedAt`, from git), for posts that landed on or after
+ * `cutoff`.
+ *
+ * Gives same-day and backdated posts distinct timestamps so date-bookmarked
+ * feed tools (such as Slack's RSS app) do not skip them, while leaving
+ * future-dated posts at their scheduled `authorDate`.
+ */
+export function postFeedDate(
+	authorDate: Date,
+	landedAt?: Date,
+	cutoff: Date = POST_FEED_TIMESTAMP_CUTOFF,
+): Date {
+	if (!landedAt || landedAt < cutoff) return authorDate;
+	return landedAt > authorDate ? landedAt : authorDate;
+}
+
+/**
  * Sort feed items newest first by `pubDate`. The sort is stable, so items
  * with the same date keep their existing order.
  */
