@@ -19,6 +19,7 @@ A TwiML Bin stores the XML instructions that Twilio runs when someone calls your
 
 You need:
 
+- A paid Twilio account. [Twilio trial accounts](https://www.twilio.com/docs/usage/trials/try-out-voice#blocked-verbs) do not support SIP forwarding with `<Dial><Sip>`.
 - A Twilio phone number with the **Voice** capability. In the Twilio Console, go to **Home** > **Buy a number**, or refer to [Get a Twilio phone number](https://help.twilio.com/articles/55716155296027).
 - Your SIP address, username, and password from your [SFU SIP configuration](/realtime/sfu/features/sip/#set-up-the-dial-in-address) or [RealtimeKit meeting](/realtime/realtimekit/sip-dial-in/).
 
@@ -67,7 +68,7 @@ For SFU apps, keep your backend webhook URL on your Cloudflare SIP configuration
 
 <Steps>
 
-1. **Prepare Cloudflare to answer.** For Realtime SFU, turn on your SIP configuration, start your webhook receiver, and get ready to [answer the test call](/realtime/sfu/features/sip/#answer-and-exchange-audio). For RealtimeKit, [join the meeting](/realtime/realtimekit/sip-dial-in/#test-a-call) from a browser or mobile client so the meeting has a live session.
+1. **Prepare Cloudflare to answer.** For Realtime SFU, confirm your webhook receiver is running and ready to [answer the test call](/realtime/sfu/features/sip/#answer-and-exchange-audio). For RealtimeKit, [join the meeting](/realtime/realtimekit/sip-dial-in/#test-a-call) from a browser or mobile client so the meeting has a live session.
 
 2. **Call your Twilio phone number.** Dial the number from a phone so Twilio dials your Cloudflare SIP address. For SFU, your webhook receiver receives `sip.incoming_call`. For RealtimeKit, the phone joins the meeting as an audio participant.
 
