@@ -15,8 +15,9 @@ report, ask your agent to review an existing project for workarounds and blocker
 ## Review an existing project
 
 To retrieve a project review prompt through the [Cloudflare CLI](/cf/get-started/),
-run `cf feedback diagnose`. Or open your coding agent at the project root and
-paste this prompt:
+run `cf feedback diagnose`. This command calls the Cloudflare API and requires
+authentication (sign in with `cf auth login` or set `CLOUDFLARE_API_TOKEN`).
+Or open your coding agent at the project root and paste this prompt:
 
 ```txt
 Review how this repository uses Cloudflare and draft feedback for Cloudflare.

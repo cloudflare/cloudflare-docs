@@ -105,8 +105,8 @@ described in
 | `routes` with `zone_id`                                          | `triggers.fetch({ pattern, zone })`                                                            | Required item. `zone` accepts a zone name or a zone ID.                                              |
 | `routes` with `custom_domain: true`                              | `worker.domains`                                                                               | —                                                                                                    |
 | `triggers.crons`                                                 | `triggers.scheduled({ schedule })`                                                             | —                                                                                                    |
-| `durable_objects.bindings`                                       | `bindings.durableObject({ worker, exportName })`                                               | Required item. Review each binding.                                                                  |
-| `migrations`                                                     | `worker.exports`                                                                               | Not converted. Refer to [Convert Durable Object migrations](#convert-durable-object-migrations).     |
+| `durable_objects.bindings`                                       | `bindings.durableObject({ worker, exportName })`                                               | Same-Worker bindings emit an `[info]` item recommending `exports.<Class>` from `cloudflare:workers` (or `ctx.exports.<Class>`). |
+| `migrations`                                                     | `worker.exports`                                                                               | Converted to `exports.durableObject()` entries. Review and remove already-applied tombstones. Refer to [Convert Durable Object migrations](#convert-durable-object-migrations). |
 | `workflows`                                                      | `bindings.workflow()` and `exports.workflow()`                                                 | Required item. Refer to [Workflows](/cf/projects/cloudflare-config/#declare-exports).                |
 | `containers`                                                     | `defineContainer()` in top-level `containers`                                                  | Required item. Refer to [Containers](/cf/projects/cloudflare-config/#attach-a-container).            |
 | `assets.binding`                                                 | `bindings.assets()`                                                                            | —                                                                                                    |
@@ -144,10 +144,11 @@ the bundler:
 | `dev`                                                                                          | `server` options                                       | `dev`, with camelCase keys                       |
 | `rules`, `tsconfig`, `no_bundle`, `find_additional_modules`, `base_dir`, `preserve_file_names` | Not used. Vite handles module resolution and bundling. | camelCase keys, such as `noBundle` and `baseDir` |
 
-With the Wrangler bundler, `cf migrate` writes these settings to
-`wrangler.config.ts` for you and adds `types: { generate: false }`. With the
-Vite bundler, it lists the fields in a required item for you to move.
-`wrangler.config.ts` is experimental and can change.
+With the Wrangler bundler, `cf migrate` creates `wrangler.config.ts` only when
+Wrangler build fields (such as `upload_source_maps`, `minify`, or `alias`) are
+present, and writes those settings into it. With the Vite bundler, it lists the
+fields in a required item for you to move. `wrangler.config.ts` is experimental
+and can change.
 
 ## Convert environments to modes {/* environments-to-modes */}
 
@@ -178,16 +179,19 @@ For more information, refer to [Modes](/cf/projects/#modes).
 
 ## Convert Durable Object migrations {/* convert-durable-object-migrations */}
 
-`worker.exports` replaces the ordered `migrations` history. `cf migrate` does
-not convert it.
+`worker.exports` replaces the ordered `migrations` history. `cf migrate`
+converts `migrations` automatically into `exports.durableObject()` entries,
+including converting historical `renamed_classes` and `deleted_classes` entries
+into `state: "renamed"` and `state: "deleted"` tombstones.
 
 On the first deployment that switches from `migrations` to `worker.exports`,
 declare every class whose namespace is live today. Use `storage: "sqlite"` or
 `storage: "legacy-kv"` to match its existing storage.
 
-Do not copy the full migration history. Omit rename and delete operations that
-have already been applied. If you add them, they become stale tombstones that
-the deployment reports as safe to remove.
+Review the generated `exports` map and remove rename and delete tombstones that
+have already been applied. Already-applied tombstones can conflict with local
+tests (for example, `@cloudflare/vitest-plugin`), and Cloudflare deployments
+report them as stale and safe to remove.
 
 Add a tombstone only for a lifecycle change that has not been applied yet:
 
@@ -271,14 +275,10 @@ export default defineConfig({
 });`}
 />
 
-Compared with the file that `cf migrate` generates, the finished file:
-
-- Imports the entrypoint with the `cf-worker` attribute instead of a string
-  path, so the Worker module exports are typed.
-- Declares the `Counter` class under `exports`, replacing the `migrations`
-  history.
-- Types the queue messages with `bindings.queue<Job>()`.
-- Has no `TODO(@cloudflare)` comments or `throw` statement.
+Compared with the file that `cf migrate` generates, the finished file imports
+the entrypoint with the `cf-worker` attribute instead of a string path (so the
+Worker module exports are typed) and types the queue messages with
+`bindings.queue<Job>()`.
 
 To see the generated file, refer to
 [Read the output](/cf/wrangler/migrate/#read-the-output).

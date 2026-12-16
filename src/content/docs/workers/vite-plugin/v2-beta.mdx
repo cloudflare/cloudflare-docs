@@ -28,15 +28,35 @@ For an existing Worker with a separate frontend directory, refer to [Add a Vite 
 
 The following table summarizes the main differences:
 
-|                      | v1                                                          | v2                                                                   |
-| -------------------- | ----------------------------------------------------------- | -------------------------------------------------------------------- |
-| Worker configuration | Loads `wrangler.jsonc`, `wrangler.json`, or `wrangler.toml` | Loads `cloudflare.config.ts`                                         |
-| Deployment           | Deploys with `wrangler deploy`                              | Deploys with `cf deploy`                                             |
-| Build Output         | Writes per-Worker deployment output under `dist` by default | Always writes structured Build Output to `.cloudflare/output`        |
-| Vite version         | Supports Vite 6 and above                                   | Supports Vite 7 and above                                            |
-| Vite environment     | Derives the environment name from the Worker name           | Uses the `ssr` environment by default                                |
-| Type generation      | Run `wrangler types` separately                             | Generates types by default during development and builds             |
-| Local secrets        | Can use `CLOUDFLARE_ENV` to select env-specific files       | Uses Vite's resolved mode and `envDir` to select mode-specific files |
+| Area                 | v1                                                          | v2                                                                        |
+| -------------------- | ----------------------------------------------------------- | ------------------------------------------------------------------------- |
+| Worker configuration | Loads `wrangler.jsonc`, `wrangler.json`, or `wrangler.toml` | Loads `cloudflare.config.ts`                                              |
+| Deployment           | Deploys with `wrangler deploy`                              | Deploys with `cf deploy`                                                  |
+| Build Output         | Writes per-Worker deployment output under `dist` by default | Always writes structured Build Output to `.cloudflare/output`             |
+| Peer dependencies    | Supports Vite 6 or later; requires `wrangler`               | Requires `vite` (`^7.0.0 \|\| ^8.0.0`, drops Vite 6); drops `wrangler`    |
+| Vite environment     | Derives the environment name from the Worker name           | Uses the `ssr` environment by default                                     |
+| Type generation      | Run `wrangler types` separately                             | Generates types by default during development and builds                  |
+| Local persistence    | Defaults `persistState` to `.wrangler/state`                | Defaults `persistState` to `.cloudflare/state`                            |
+| Local secrets        | Can use `CLOUDFLARE_ENV` to select env-specific files       | Uses Vite's resolved mode and `envDir` to select mode-specific files      |
+
+## Peer dependencies and framework adapters
+
+`@cloudflare/vite-plugin` v2 requires `vite` `^7.0.0 || ^8.0.0` (dropping Vite 6
+support) and removes `wrangler` as a peer dependency.
+
+:::caution[Framework adapter compatibility]
+Framework adapters pinned to `@cloudflare/vite-plugin` v1 cannot be combined
+with v2 until you upgrade the adapter to a v2-compatible release.
+:::
+
+The following table lists verified adapter compatibility with
+`@cloudflare/vite-plugin` v2:
+
+| Framework adapter               | v1 versions                     | v2 compatibility                                                                  |
+| ------------------------------- | ------------------------------- | --------------------------------------------------------------------------------- |
+| `@sveltejs/adapter-cloudflare`  | `9.x` (requires v1 `^1.69.1`)   | Upgrade to **`10.x`** (`>= 10.0.1`, requires `@sveltejs/kit@^3.4.0`)              |
+| `@astrojs/cloudflare`           | `13.x` and `14.x` (require v1)  | Upgrade to **`15.x`** (`>= 15.0.0`, requires `astro@^7.5.0`)                      |
+| `rwsdk` (RedwoodSDK)            | `1.7.x` (requires v1)           | Stay on `@cloudflare/vite-plugin@latest-1` until a v2-compatible release ships    |
 
 ## Configuration
 
@@ -49,20 +69,64 @@ The `configPath` option has been removed and the `config`, `auxiliaryWorkers`,
 and `prerenderWorker` options now accept the new camelCase
 [Worker configuration format](/cf/projects/cloudflare-config/#configure-the-worker).
 
+Wrangler bundling options — including `no_bundle`, module `rules`,
+`find_additional_modules`, `base_dir`, `preserve_file_names`, and `tsconfig` —
+are not part of `cloudflare.config.ts`. Vite handles bundling and asset or
+module resolution instead. Built-in imports for `.txt`, `.html`, `.sql`, `.bin`,
+and `.wasm` files remain supported. For details, refer to
+[Non-JavaScript modules](/workers/vite-plugin/reference/non-javascript-modules/).
+
 ## Build and deployment
 
 `vite build` always writes structured Build Output to `.cloudflare/output`.
 Run [`cf deploy`](/cf/projects/#deploy) to build and deploy.
 To deploy an existing build without rebuilding, use
-[`cf deploy --prebuilt`](/cf/projects/#deploy-a-prebuilt-build)
+[`cf deploy --prebuilt`](/cf/projects/#deploy-a-prebuilt-build).
 
 Wrangler cannot deploy applications built with Vite plugin v2. Wrangler is also
 no longer a runtime or peer dependency of the plugin.
+
+### Source maps
+
+`@cloudflare/vite-plugin` v2 generates Worker source maps by default only when
+[Workers Observability](/workers/observability/) is enabled
+(`observability.enabled`, `logs.enabled`, `traces.enabled`, or `issues.enabled`
+in `cloudflare.config.ts`). If you want Worker source maps without Observability
+enabled, set `environments.ssr.build.sourcemap: true` in `vite.config.ts`:
+
+```ts title="vite.config.ts"
+import { cloudflare } from "@cloudflare/vite-plugin";
+import { defineConfig } from "vite";
+
+export default defineConfig({
+	plugins: [cloudflare()],
+	environments: {
+		ssr: {
+			build: {
+				sourcemap: true,
+			},
+		},
+	},
+});
+```
+
+### Containers
 
 When a project
 [configures Containers](/cf/projects/cloudflare-config/#attach-a-container),
 `vite build` builds Dockerfile-backed Container images and records them in the
 Build Output. `vite preview` reuses these images instead of rebuilding them.
+
+To skip Docker and disable Container startup during `vite dev` and
+`vite preview`, pass `containers: false` to `cloudflare()` in `vite.config.ts`.
+
+## Local persistence
+
+The default `persistState` directory changed from `.wrangler/state` to
+`.cloudflare/state`. Local KV, D1, R2, and Durable Object state from v1 is not
+moved automatically. To keep using an existing directory, pass
+`persistState: { path: ".wrangler/state" }` to `cloudflare()`, or recreate your
+local data under `.cloudflare/state`.
 
 ## Vite environment
 

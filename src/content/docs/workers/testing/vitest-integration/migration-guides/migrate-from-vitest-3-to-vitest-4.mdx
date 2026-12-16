@@ -4,23 +4,25 @@ pcx_content_type: how-to
 sidebar:
   order: 2
 head: []
-description: Migrate the Workers Vitest integration from v0.12.x (Vitest 3) to
-  v0.13.x (Vitest 4), covering configuration and test file changes.
+description: Migrate the Workers Vitest integration from @cloudflare/vitest-pool-workers v0.12.x (Vitest 3) to @cloudflare/vitest-plugin (Vitest 4).
 products:
   - workers
 ---
 
 import { PackageManagers } from "~/components";
 
-`@cloudflare/vitest-pool-workers` v0.13.0 adds support for [Vitest 4](https://vitest.dev/blog/vitest-4). v0.12.x is the last version to support Vitest 3.x. It continues to work if you are not ready to migrate.
+Support for [Vitest 4](https://vitest.dev/blog/vitest-4) uses a Vite plugin
+architecture and is provided by `@cloudflare/vitest-plugin`.
+`@cloudflare/vitest-pool-workers` is deprecated and no longer receives updates
+(v0.12.x is the last version to support Vitest 3.x). Migrate directly from
+`@cloudflare/vitest-pool-workers` v0.12.x to `@cloudflare/vitest-plugin` when
+upgrading to Vitest 4.
 
 :::note
-
-This guide applies to `@cloudflare/vitest-pool-workers` version 0.x. To migrate to version 1, refer to [Migrate to Vitest plugin](/workers/testing/vitest-integration/migration-guides/migrate-to-vitest-plugin/).
-
+If your project already uses Vitest 4 with `@cloudflare/vitest-pool-workers` v0.13.x or later and only needs to switch packages, refer to [Migrate to Vitest plugin](/workers/testing/vitest-integration/migration-guides/migrate-to-vitest-plugin/).
 :::
 
-Version 0.13.0 rearchitects the integration around a Vite plugin model. This change breaks the configuration API, but it also resolves a number of issues that were not fixable under the previous architecture:
+The Vitest 4 integration rearchitects testing around a Vite plugin model. This change breaks the configuration API, and it also resolves a number of issues that were not fixable under the previous architecture:
 
 - Library imports that previously required SSR optimizer workarounds, such as Stripe, now resolve without extra configuration.
 - Bare Node.js specifiers such as `node:url` now resolve in test files.
@@ -29,27 +31,19 @@ Version 0.13.0 rearchitects the integration around a Vite plugin model. This cha
 - By default, local storage is isolated per test file instead of per test, consistent with standard Vitest behavior.
 - The Vitest UI works correctly with Workers tests.
 
-This guide covers migrating an existing project from v0.12.x to v0.13.x.
+This guide covers migrating an existing project from `@cloudflare/vitest-pool-workers` v0.12.x (Vitest 3) directly to `@cloudflare/vitest-plugin` (Vitest 4).
 
 ## Update your dependencies
 
-Install Vitest 4 and the latest version of `@cloudflare/vitest-pool-workers`:
+Install Vitest 4 and `@cloudflare/vitest-plugin`, and remove the deprecated `@cloudflare/vitest-pool-workers` package:
 
-<PackageManagers pkg="vitest@^4.1.0 @cloudflare/vitest-pool-workers" dev />
+<PackageManagers pkg="vitest@^4.1.0 @cloudflare/vitest-plugin" dev />
 
-`@cloudflare/vitest-pool-workers` also requires `@vitest/runner` and `@vitest/snapshot` at `^4.1.0`. Both ship as dependencies of `vitest`, so installing `vitest@^4.1.0` satisfies them.
+`@cloudflare/vitest-plugin` also requires `@vitest/runner` and `@vitest/snapshot` at `^4.1.0`. Both ship as dependencies of `vitest`, so installing `vitest@^4.1.0` satisfies them.
 
-## Update your configuration with the codemod
+## Update your configuration with codemods
 
-A codemod updates your `vitest.config.ts` to the new plugin API automatically. After installing the package, run:
-
-<PackageManagers
-	type="exec"
-	pkg="jscodeshift"
-	args="-t node_modules/@cloudflare/vitest-pool-workers/dist/codemods/vitest-v3-to-v4.mjs vitest.config.ts"
-/>
-
-To run the codemod without installing the package first, point it at the published version:
+First, run the Vitest 3-to-4 codemod to convert `defineWorkersProject` in `vitest.config.ts` to the `cloudflareTest()` plugin API:
 
 <PackageManagers
 	type="exec"
@@ -57,13 +51,21 @@ To run the codemod without installing the package first, point it at the publish
 	args="-t https://unpkg.com/@cloudflare/vitest-pool-workers/dist/codemods/vitest-v3-to-v4.mjs --parser=ts vitest.config.ts"
 />
 
+Next, run the `@cloudflare/codemods` migration to update your dependency, imports, and test `tsconfig.json` from `@cloudflare/vitest-pool-workers` to `@cloudflare/vitest-plugin`:
+
+<PackageManagers
+	type="exec"
+	pkg="@cloudflare/codemods"
+	args="vitest:pool-workers-to-vitest-plugin"
+/>
+
 :::note
-The codemod only updates `vitest.config.ts`, and it does not remove options that are no longer supported. Changes to your test files, including `cloudflare:test` import updates, must be made manually. The remaining sections describe those changes.
+The Vitest 3-to-4 codemod only updates `vitest.config.ts`, and it does not remove options that are no longer supported. The `@cloudflare/codemods` tool renames the package in imports, and leaves `/config` subpaths in place — update configuration helper imports (such as `readD1Migrations` or `buildPagesASSETSBinding`) to import from `@cloudflare/vitest-plugin` directly. Changes to your test files, including `cloudflare:test` import updates, must be made manually. The remaining sections describe those changes.
 :::
 
 ## Review the configuration changes
 
-`defineWorkersProject` and `defineWorkersConfig` from `@cloudflare/vitest-pool-workers/config` have both been removed. They are replaced by a `cloudflareTest()` Vite plugin exported from `@cloudflare/vitest-pool-workers`, with options previously nested under `test.poolOptions.workers` passed directly to `cloudflareTest()`.
+`defineWorkersProject` and `defineWorkersConfig` from `@cloudflare/vitest-pool-workers/config` have both been removed. They are replaced by a `cloudflareTest()` Vite plugin exported from `@cloudflare/vitest-plugin`, with options previously nested under `test.poolOptions.workers` passed directly to `cloudflareTest()`.
 
 The codemod migrates configurations that use `defineWorkersProject`. If your configuration uses `defineWorkersConfig`, or calls `defineWorkersProject` with a function instead of an object, the codemod cannot transform it. Apply the change manually using the following example.
 
@@ -86,7 +88,7 @@ export default defineWorkersProject({
 After:
 
 ```ts title="vitest.config.ts"
-import { cloudflareTest } from "@cloudflare/vitest-pool-workers";
+import { cloudflareTest } from "@cloudflare/vitest-plugin";
 import { defineConfig } from "vitest/config";
 
 export default defineConfig({
@@ -106,7 +108,7 @@ By default, storage isolation follows Vitest's per-file model. To share local st
 
 :::caution[Breaking change: per-test to per-file storage isolation]
 
-In Vitest 3 (`@cloudflare/vitest-pool-workers` v0.12.x), `isolatedStorage: true` automatically rolled back storage after every individual `test()` or `it()` block. In Vitest 4 (v0.13.0 and later), tests within the same file share local KV, R2, D1, Durable Object, and Cache API state. Leaving `isolatedStorage: true` in place does not restore per-test rollback.
+In Vitest 3 (`@cloudflare/vitest-pool-workers` v0.12.x), `isolatedStorage: true` automatically rolled back storage after every individual `test()` or `it()` block. In Vitest 4 (`@cloudflare/vitest-plugin`), tests within the same file share local KV, R2, D1, Durable Object, and Cache API state. Leaving `isolatedStorage: true` in place does not restore per-test rollback.
 
 If tests in the same file affect each other after migrating, refer to [Clean up state between tests in the same file](/workers/testing/vitest-integration/isolation-and-concurrency/#clean-up-state-between-tests-in-the-same-file).
 
@@ -139,13 +141,15 @@ The `import { fetchMock } from "cloudflare:test"` import has been removed. Mock 
 To handle the test file changes automatically, give the following prompt to a coding agent:
 
 ```txt title="Prompt for your coding agent"
-Migrate my @cloudflare/vitest-pool-workers tests from v0.12.x to v0.13.x (Vitest 4).
+Migrate my Workers tests from @cloudflare/vitest-pool-workers v0.12.x (Vitest 3) to @cloudflare/vitest-plugin (Vitest 4).
 
-1. Run the codemod to update vitest.config.ts: `npx jscodeshift -t https://unpkg.com/@cloudflare/vitest-pool-workers/dist/codemods/vitest-v3-to-v4.mjs --parser=ts vitest.config.ts`
-2. Replace all `import { env, SELF } from "cloudflare:test"` with `import { env, exports } from "cloudflare:workers"`. Replace uses of `SELF.fetch()` with `exports.default.fetch()`.
-3. Remove all uses of `fetchMock` imported from `cloudflare:test`. Replace with direct mocks on `globalThis.fetch`, or with MSW if the project already uses it.
-4. Remove `isolatedStorage` and `singleWorker` from `cloudflareTest()` in `vitest.config.ts`. If tests relied on per-test rollback or shared storage across files, follow the guidance in [Remove `isolatedStorage` and `singleWorker`](#remove-isolatedstorage-and-singleworker).
-5. Update any test files affected by upstream Vitest 4 breaking changes. Refer to the migration guide at https://vitest.dev/guide/migration#vitest-4 for the full list of changes.
+1. Install `vitest@^4.1.0` and `@cloudflare/vitest-plugin` as devDependencies and remove the deprecated `@cloudflare/vitest-pool-workers` package.
+2. Run the Vitest 3-to-4 config codemod: `npx jscodeshift -t https://unpkg.com/@cloudflare/vitest-pool-workers/dist/codemods/vitest-v3-to-v4.mjs --parser=ts vitest.config.ts`.
+3. Run the Vitest plugin codemod: `npx @cloudflare/codemods vitest:pool-workers-to-vitest-plugin`. Update any helper imports from `/config` (such as `readD1Migrations` or `buildPagesASSETSBinding`) to import directly from `@cloudflare/vitest-plugin`.
+4. Replace all `import { env, SELF } from "cloudflare:test"` with `import { env, exports } from "cloudflare:workers"`. Replace uses of `SELF.fetch()` with `exports.default.fetch()`.
+5. Remove all uses of `fetchMock` imported from `cloudflare:test`. Replace with direct mocks on `globalThis.fetch`, or with MSW (`@msw/cloudflare`) if the project already uses it.
+6. Remove `isolatedStorage` and `singleWorker` from `cloudflareTest()` in `vitest.config.ts`. If tests relied on per-test rollback or shared storage across files, follow the guidance in [Remove `isolatedStorage` and `singleWorker`](#remove-isolatedstorage-and-singleworker).
+7. Update any test files affected by upstream Vitest 4 breaking changes. Refer to the migration guide at https://vitest.dev/guide/migration#vitest-4 for the full list of changes.
 ```
 
 ## Upstream Vitest 4 changes

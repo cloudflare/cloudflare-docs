@@ -66,9 +66,12 @@ queue, a cron trigger, a route, and a Durable Object:
 - Commit or stash every change, including untracked files. `cf migrate` does
   not write files when `git status` reports changes anywhere in the
   repository. Files that `.gitignore` excludes do not count.
-- Install the project's dependencies. With the Wrangler bundler, the Worker's
-  package needs the latest release of Wrangler installed. `cf migrate` uses it to
-  write `wrangler.config.ts`, and `cf dev`, `cf build`, and `cf deploy` run it.
+- Install the project's dependencies. With the Wrangler bundler, `cf dev`,
+  `cf build`, and `cf deploy` require `wrangler` `4.163.0` or later
+  (`wrangler >= 4.163.0`) installed in the Worker's package. This minimum
+  version floor also applies if your package manager enforces a
+  minimum-release-age policy. `cf migrate --dry-run` does not require a local
+  Wrangler installation.
 - Run `cf migrate --dry-run` before `cf dev`, `cf build`, or `cf deploy` if you
   want to preview changes first. In an unmigrated Wrangler project, those
   commands [offer to migrate or stop without changing files](/cf/wrangler/#unmigrated-projects).
@@ -104,24 +107,24 @@ Would update 4 file(s):
 └─ package-lock.json
 
 Follow-up work:
-├─ [required] durable_objects.bindings.0: Durable Object bindings require manual review after migration.
-│  └─ https://developers.cloudflare.com/workers/runtime-apis/context/#exports
-└─ [required] migrations: Wrangler Durable Object migrations are unsupported. Replace them with an exports lifecycle declaration, for example `exports: { MyDurableObject: exports.durableObject({ storage: "sqlite" }) }`.
+└─ [info] durable_objects.bindings.0: Same-Worker Durable Object binding "COUNTERS" (class "Counter") was migrated to `bindings.durableObject()`. Consider using `exports.Counter` from `cloudflare:workers` (or `ctx.exports.Counter`) instead.
    └─ https://developers.cloudflare.com/workers/runtime-apis/context/#exports
-
-⚠ Migration requires follow-up work.
 ```
 
-Like a real run, the dry run exits with status `1` while `[required]` items
+Like a real run, the dry run exits with status `1` if any `[required]` items
 remain. It does not check whether the Git worktree is clean.
 
 ## Choose a bundler {/* choose-a-bundler */}
 
 When `cf migrate` detects a framework, it runs project setup automatically and
 uses the bundler that setup selects, installing required dependencies and
-updating or creating configuration files such as `vite.config.ts`. Otherwise,
-it chooses a bundler from the `package.json` file beside the Wrangler
-configuration file:
+updating or creating configuration files such as `vite.config.ts`. For example,
+Hono Workers trigger automatic framework setup, which installs `vite` and
+`@cloudflare/vite-plugin@^2.0.0`, creates `tsconfig.json`, and updates
+`package.json` scripts. Plain Wrangler-bundled migrations do not run framework
+setup and leave existing `package.json` scripts unchanged. Otherwise, `cf migrate`
+chooses a bundler from the `package.json` file beside the Wrangler configuration
+file:
 
 | Bundler  | Chosen when                               | Builds with                         | Build settings live in                          |
 | -------- | ----------------------------------------- | ----------------------------------- | ----------------------------------------------- |
@@ -183,7 +186,7 @@ files:
 | File                            | Change                                                                                          |
 | ------------------------------- | ----------------------------------------------------------------------------------------------- |
 | `cloudflare.config.ts`          | Created next to the Wrangler configuration file                                                 |
-| `wrangler.config.ts`            | Created with the Wrangler bundler only. It holds Wrangler build settings.                       |
+| `wrangler.config.ts`            | Created with the Wrangler bundler only when Wrangler build fields (such as `upload_source_maps`) are present. It holds Wrangler build settings. |
 | `package.json` and the lockfile | Updated to add `cf` (and any packages required by project setup) as development dependencies    |
 | Framework configuration files   | Updated or created (such as `vite.config.ts` and `.gitignore`) when framework setup runs        |
 | The Wrangler configuration file | Unchanged                                                                                       |
@@ -220,24 +223,12 @@ statement at the top of the file. Until you delete that statement, `cf dev`,
 Error: Migration incomplete. Resolve every cf migrate TODO in `cloudflare.config.ts`.
 ```
 
-For `orders-api`, `cf migrate` generates this file:
+For `orders-api`, `cf migrate` converts `migrations` into `worker.exports`
+automatically and generates this file:
 
 {/* prettier-ignore */}
 ```ts title="cloudflare.config.ts"
-import { bindings, defineConfig, triggers } from "cf/config";
-
-/**
- * This migration needs manual work. Resolve every TODO in this file, then remove the error below.
- */
-/**
- * TODO(@cloudflare): cf migrate: durable_objects.bindings.0: Durable Object bindings require manual review after migration.
- * @see https://developers.cloudflare.com/workers/runtime-apis/context/#exports
- */
-/**
- * TODO(@cloudflare): cf migrate: migrations: Wrangler Durable Object migrations are unsupported. Replace them with an exports lifecycle declaration, for example `exports: { MyDurableObject: exports.durableObject({ storage: "sqlite" }) }`.
- * @see https://developers.cloudflare.com/workers/runtime-apis/context/#exports
- */
-throw new Error("Migration incomplete. Resolve every cf migrate TODO in `cloudflare.config.ts`.");
+import { bindings, defineConfig, exports, triggers } from "cf/config";
 
 export default defineConfig({
 	accountId: "<ACCOUNT_ID>",
@@ -275,54 +266,48 @@ export default defineConfig({
 				exportName: "Counter",
 			}),
 		},
-		/**
-		 * TODO(@cloudflare): cf migrate: Durable Object bindings require manual review after migration.
-		 * @see https://developers.cloudflare.com/workers/runtime-apis/context/#exports
-		 */
-		/**
-		 * TODO(@cloudflare): cf migrate: Wrangler Durable Object migrations are unsupported. Replace them with an exports lifecycle declaration, for example `exports: { MyDurableObject: exports.durableObject({ storage: "sqlite" }) }`.
-		 * @see https://developers.cloudflare.com/workers/runtime-apis/context/#exports
-		 */
+		exports: {
+			Counter: exports.durableObject({
+				storage: "sqlite",
+			}),
+		},
 	},
 });
 ```
 
 For isolated Durable Objects in Previews, use [`ctx.exports` with `cf` configuration](/workers/previews/resources/#use-cf-configuration). A named `bindings.durableObject()` binding targets the deployed Worker.
 
-Some items link to Wrangler or Workers runtime documentation. The next section
-describes how to resolve each item for `cf`. When you have resolved every item,
-delete the `TODO(@cloudflare)` comments, the comment that starts with
-`This migration needs manual work`, and the `throw` statement.
+When a project has `[required]` items, some link to Wrangler or Workers runtime
+documentation. The next section describes how to resolve each item for `cf`.
+After you resolve every item, delete the `TODO(@cloudflare)` comments, the
+comment that starts with `This migration needs manual work`, and the `throw`
+statement.
 
 ## Resolve follow-up items
 
 ### Durable Objects {/* durable-objects */}
 
-A project with Durable Objects always has required items: one for each
-Durable Object binding and one for the `migrations` history. `cf migrate`
-converts each binding, but it does not convert `migrations`.
+`cf migrate` converts Wrangler `migrations` automatically into `worker.exports`
+entries (`exports.durableObject({ storage: "sqlite" })` for
+`new_sqlite_classes`, and `exports.durableObject({ storage: "legacy-kv" })` for
+`new_classes`).
 
-<Steps>
-1. Import `exports` from `cf/config`. Under `worker`, add an `exports` entry
-   for each Durable Object class that is live today. Match the storage that
-   the class already uses: `"sqlite"` for classes created with
-   `new_sqlite_classes`, and `"legacy-kv"` for classes created with
-   `new_classes`.
+`cf migrate` also converts each Durable Object binding to
+`bindings.durableObject({ worker, exportName })`, where `worker` is the name of
+the Worker that defines the class and `exportName` is the class name. For
+same-Worker Durable Object bindings, `cf migrate` emits an `[info]` item
+recommending `exports.<Class>` from `cloudflare:workers` (or
+`ctx.exports.<Class>`) instead of an `env` binding.
 
-   ```ts
-   exports: {
-   	Counter: exports.durableObject({ storage: "sqlite" }),
-   },
-   ```
+:::caution[Review converted tombstones]
+`cf migrate` converts historical `renamed_classes` and `deleted_classes` entries
+in `migrations` into `state: "renamed"` and `state: "deleted"` tombstones in
+`worker.exports`. Review the generated `exports` map and remove tombstones that
+have already been applied if they conflict with local tests (for example,
+`@cloudflare/vitest-plugin`) or are no longer needed for deployment.
+:::
 
-2. Review each generated binding. In
-   `bindings.durableObject({ worker, exportName })`, `worker` is the name of
-   the Worker that defines the class and `exportName` is the class name.
-3. Delete the TODO comments for these items.
-</Steps>
-
-Do not copy renames or deletions that have already been applied. For classes
-that you still need to rename, delete, or transfer, refer to
+For classes that you still need to rename, delete, or transfer, refer to
 [Convert Durable Object migrations](/cf/wrangler/reference/#convert-durable-object-migrations).
 
 ### Environments {/* environments */}
@@ -386,8 +371,10 @@ For mode defaults across all commands, refer to
 Wrangler build fields, such as `build`, `minify`, `alias`, and
 `assets.directory`, do not belong in `cloudflare.config.ts`.
 
-With the Wrangler bundler, `cf migrate` moves them to `wrangler.config.ts` with
-camelCase keys, and no follow-up item is needed. For example:
+With the Wrangler bundler, `cf migrate` creates `wrangler.config.ts` only when
+Wrangler build fields (such as `upload_source_maps`, `minify`, `alias`, or
+`assets.directory`) are present, and moves them with camelCase keys and no
+follow-up item. For example:
 
 ```ts title="wrangler.config.ts"
 import { defineWranglerConfig } from "wrangler/experimental-config";
@@ -403,9 +390,6 @@ export default defineWranglerConfig({
 	},
 	dev: {
 		port: 8788,
-	},
-	types: {
-		generate: false,
 	},
 	assetsDirectory: "./public",
 });
@@ -426,13 +410,16 @@ runs Vite directly, so run the command yourself first, for example
 
 With the Vite bundler, `cf migrate` does not move `upload_source_maps` and
 reports it as a follow-up item. `cf deploy` uploads every source map in the
-build output, and the Cloudflare Vite plugin generates source maps for the
-Worker's Vite environment by default from version 1.64.0. You do not need to
-replace `upload_source_maps: true`.
+build output. `@cloudflare/vite-plugin` generates source maps for the Worker's
+Vite environment by default only when
+[Workers Observability](/workers/observability/) is enabled
+(`observability.enabled`, `logs.enabled`, `traces.enabled`, or `issues.enabled`
+in `cloudflare.config.ts`).
 
-To stop uploading source maps, set `build.sourcemap` to `false` for the
-Worker's Vite environment. By default, the Cloudflare Vite plugin 2.0 names
-the Worker's environment `ssr`:
+If your Worker used `upload_source_maps: true` without Workers Observability
+enabled, enable Observability in `cloudflare.config.ts` or set
+`environments.ssr.build.sourcemap` to `true` in `vite.config.ts`. By default,
+the Cloudflare Vite plugin 2.0 names the Worker's environment `ssr`:
 
 ```ts title="vite.config.ts" {6-12}
 import { cloudflare } from "@cloudflare/vite-plugin";
@@ -443,15 +430,15 @@ export default defineConfig({
 	environments: {
 		ssr: {
 			build: {
-				sourcemap: false,
+				sourcemap: true,
 			},
 		},
 	},
 });
 ```
 
-On earlier versions of the Cloudflare Vite plugin, set `build.sourcemap` to
-`true` to generate source maps.
+To turn off source map generation when Observability is enabled, set
+`environments.ssr.build.sourcemap` to `false`.
 
 ### D1 migrations {/* d1-migrations */}
 
@@ -507,6 +494,14 @@ It reports both as required items. Add them to `cloudflare.config.ts` by hand:
   `exports.durableObject({ storage: "sqlite", container })` entry. Refer to
   [Attach a Container](/cf/projects/cloudflare-config/#attach-a-container).
 
+:::caution[Match existing Container names]
+When migrating an existing Container deployment where `containers[].name` was
+omitted in Wrangler, set `defineContainer({ name: "<worker>-<class_name>" })`
+in lowercase with spaces replaced by `-` (and append `-<env>` for named
+environments) to match Wrangler's default Container name. Otherwise, your first
+`cf deploy` provisions a duplicate Container application.
+:::
+
 Then delete the TODO comment for each item.
 
 ### Secrets {/* secrets */}
@@ -533,8 +528,11 @@ format.
 `cf migrate` leaves the rest of the project to you:
 
 <Steps>
-1. Replace Wrangler commands in the `package.json` scripts. Wrangler commands
-   read the Wrangler configuration file and ignore `cloudflare.config.ts`.
+1. Replace Wrangler commands in the `package.json` scripts. Plain
+   Wrangler-bundled migrations leave existing `package.json` scripts unchanged
+   (whereas automatic framework setup, such as for Hono Workers, updates them
+   for you). Wrangler commands read the Wrangler configuration file and ignore
+   `cloudflare.config.ts`.
 
    ```json title="package.json"
    {
@@ -550,18 +548,17 @@ format.
    extra steps, chain them yourself, for example `tsc -b && cf build`.
 
 2. Add `.cloudflare/` to `.gitignore`. The directory holds Build Output,
-   generated types, and other files that `cf` generates.
+   generated types, and other files that `cf` generates. When using the Wrangler
+   bundler, keep `.wrangler/` in `.gitignore` because `cf build` creates
+   `.wrangler/tmp`.
 3. Set `"type": "module"` in `package.json`. Without it, Node.js prints a
    `MODULE_TYPELESS_PACKAGE_JSON` warning each time `cf` loads
    `cloudflare.config.ts`.
-4. Generate types:
-   - With the Vite bundler, `cf dev` and `cf build` write
-     `.cloudflare/types/index.d.ts`.
-   - With the Wrangler bundler, `cf migrate` sets
-     `types: { generate: false }` in `wrangler.config.ts`. Change it to
-     `true`, or run `cf workers types`.
+4. Generate types. With both the Vite bundler and the Wrangler bundler,
+   `cf dev` and `cf build` automatically regenerate
+   `.cloudflare/types/index.d.ts`. You can also run `cf workers types` directly.
 
-   Then add the generated types to `tsconfig.json`:
+   Add the generated types to `tsconfig.json`:
 
    ```json title="tsconfig.json"
    {
@@ -578,12 +575,48 @@ format.
 
    Under `worker`, replace `entrypoint: "src/index.ts"` with `entrypoint`.
    With a string path, `Env` binding types are still inferred, but the types
-   of your Worker module exports are not. To type-check a `.ts` import path,
-   set `allowImportingTsExtensions` in `tsconfig.json`.
+   of your Worker module exports are not. To type-check a `.ts` import path
+   with import attributes, set `"allowImportingTsExtensions": true` and set
+   `"module"` to `"ESNext"`, `"Preserve"`, or `"NodeNext"` (with
+   `"type": "module"` in `package.json`) in `tsconfig.json`. Without a supported
+   `"module"` option, TypeScript fails with
+   `TS2823: Import attributes are only supported when the '--module' option is set to 'esnext', 'node18', 'node20', 'nodenext', or 'preserve'`.
 </Steps>
 
 For a finished version of `orders-api`, refer to
 [Complete example](/cf/wrangler/reference/#complete-example).
+
+## Update Vitest configuration {/* update-vitest */}
+
+`cf migrate` does not update Vitest configuration files. If your project runs
+tests with the Workers Vitest integration:
+
+<Steps>
+1. Migrate from the deprecated `@cloudflare/vitest-pool-workers` package to
+   `@cloudflare/vitest-plugin` (`1.11` or later). `@cloudflare/vitest-plugin`
+   requires Node.js `22.18.0` or later and is not supported on Bun. Refer to
+   [Migrate to Vitest plugin](/workers/testing/vitest-integration/migration-guides/migrate-to-vitest-plugin/).
+2. Update `vitest.config.ts` to read `cloudflare.config.ts` instead of your
+   Wrangler configuration file by replacing
+   `cloudflareTest({ wrangler: { configPath: "./wrangler.jsonc" } })` with
+   `cloudflareTest({ config: true })`:
+
+   ```ts title="vitest.config.ts"
+   import { cloudflareTest } from "@cloudflare/vitest-plugin";
+   import { defineConfig } from "vitest/config";
+
+   export default defineConfig({
+   	plugins: [
+   		cloudflareTest({
+   			config: true,
+   		}),
+   	],
+   });
+   ```
+</Steps>
+
+For all plugin options, refer to
+[Workers Vitest configuration](/workers/testing/vitest-integration/configuration/).
 
 ## Validate the project {/* validate */}
 
@@ -661,22 +694,20 @@ before running `cf migrate`.
 
 ### Wrangler is missing or too old
 
-With the Wrangler bundler, `cf migrate` needs a local Wrangler installation,
-even for a dry run. Without one, it reports:
+With the Wrangler bundler, `cf dev`, `cf build`, `cf deploy`, and
+`cf previews deploy` require `wrangler` `4.163.0` or later
+(`wrangler >= 4.163.0`). `cf migrate --dry-run` does not require a local
+Wrangler installation.
 
-```txt output
-Generating wrangler.config.ts requires wrangler 4.100.0 or newer because earlier versions do not export wrangler/experimental-config. No local Wrangler installation was found. Update Wrangler and retry the migration.
-```
-
-After the migration, `cf dev`, `cf build`, and `cf deploy` need the latest
-release of Wrangler. With an older version, their error includes:
+With an older Wrangler version installed, those commands fail with an error that
+includes:
 
 ```txt output
 cf requires wrangler@4.163.0 or newer for cf dev, cf build, cf deploy, and cf previews deploy.
 ```
 
-Install the project's dependencies or update Wrangler, then run the command
-again.
+Install the project's dependencies or update `wrangler` to `4.163.0` or later,
+then run the command again.
 
 ### Migration incomplete
 
@@ -706,11 +737,14 @@ wrangler is declared in <PATH>/package.json but is not installed.
 
 Install the project's dependencies. `cf` looks for Wrangler only in the Worker
 package's own `node_modules` directory. In a monorepo, a copy hoisted to the
-workspace root does not count.
+workspace root does not count. To work around hoisting, install `wrangler`
+directly in the workspace package without hoisting (for example, using your
+package manager's no-hoist configuration), or switch the project to
+`@cloudflare/vite-plugin` v2.
 
 If `package.json` declares neither package, for example because you use a
 global Wrangler installation, the error starts with
-`No Cloudflare dev-server is installed in this project`. Add Wrangler as a
+`No Cloudflare dev server is installed in this project`. Add Wrangler as a
 development dependency, or install Vite and the Cloudflare Vite plugin as
 described in [Choose a bundler](#choose-a-bundler).
 

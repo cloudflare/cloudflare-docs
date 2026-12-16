@@ -174,7 +174,10 @@ makes no API requests, so it works before you sign in.
 In a script or CI job, `cf init` cannot ask questions, so pass the directory.
 Choose the package manager with `--package-manager`, which accepts `npm`,
 `pnpm`, `yarn`, or `bun`. Without it, `cf init` uses npm, unless you ran `cf`
-through another package manager:
+through another package manager. Although `cf init` accepts
+`--package-manager bun` to install dependencies, running `cf` under the Bun
+runtime is not supported for loading `cloudflare.config.ts`. Run `cf` with
+Node.js instead:
 
 ```sh
 cf init my-worker --package-manager npm
