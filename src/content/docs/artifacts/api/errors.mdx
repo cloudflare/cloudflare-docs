@@ -40,6 +40,10 @@ This is a list of Artifacts errors.
 | `CREATE_IN_PROGRESS` | 10304 | The repository is still being created and is not yet available. |
 | `NAMESPACE_DELETION_IN_PROGRESS` | 10305 | The namespace is being deleted. Retry after deletion completes. |
 | `NAMESPACE_ACTIVATION_IN_PROGRESS` | 10306 | The namespace is still being created. Retry the request shortly. |
+| `OPS_LIMIT_EXCEEDED` | 10307 | The account reached its free-tier daily Artifacts operation limit. |
+| `STORAGE_LIMIT_EXCEEDED` | 10308 | The account reached its free-tier Artifacts storage limit. |
+| `REPO_COUNT_LIMIT_EXCEEDED` | 10309 | The account reached its free-tier Artifacts repository count limit. |
 | `INTERNAL_ERROR` | 10400 | An unexpected internal error occurred. |
 | `UPSTREAM_UNAVAILABLE` | 10401 | Artifacts or a service it depends on is temporarily unavailable, or the repository is busy with another write. Retry after a short delay, or after the `Retry-After` header value when present. |
 | `MEMORY_LIMIT` | 10402 | The operation exceeds service memory or size limits. |
+| `RATE_LIMITED` | 10403 | The request was rate-limited. Retry after a short delay. |
