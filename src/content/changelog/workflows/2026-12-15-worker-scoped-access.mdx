@@ -11,7 +11,7 @@ You can now give account members and API tokens access to the Workflows of speci
 
 Give `Editor` for one Worker to a CI/CD pipeline so it can run `wrangler deploy` to update that Worker's existing Workflows without accessing your other Workers. Give `Editor` to a backend service so it can create and manage instances through the REST API. Give `Metadata Read-Only` to a monitoring tool so it can list a Worker's Workflows and instances without changing them.
 
-To get started, assign a Workers role for individual Workers to a [member](/fundamentals/manage-members/manage/), a [User Group](/fundamentals/manage-members/user-groups/), or an [API token](/fundamentals/api/get-started/create-token/). You do not need to change your Worker or your Workflow. To use these permissions with Wrangler, [authenticate with an account-owned API token](/workers/authorization/#use-granular-permissions-with-wrangler) instead of `wrangler login`.
+To get started, assign a Workers role for individual Workers to a [member](/fundamentals/manage-members/manage/), a [User Group](/fundamentals/manage-members/user-groups/), or an [API token](/fundamentals/api/get-started/create-token/). You do not need to change your Worker or your Workflow.
 
 The first deployment of a new Workflow, and deleting Workflows or instances, still require access to every Worker in your account.
 
