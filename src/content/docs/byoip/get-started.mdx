@@ -25,7 +25,7 @@ Use this guide to onboard your own IP prefixes to Cloudflare. Before you begin, 
 Review the [BYOIP Service-Specific Terms](https://www.cloudflare.com/service-specific-terms-network-services/#bring-your-own-ip-terms) before you onboard a prefix.
 
 :::note[Magic Transit]
-If you use [Cloudflare Magic Transit](/magic-transit/), you can also use this guide to onboard your prefix with Cloudflare's ASN or your own ASN. The self-serve flow is not turned on by default for Magic Transit accounts. Contact your account team to turn it on for your account. This can take up to 10 business days. For the other Magic Transit onboarding steps, refer to [Get started with Magic Transit](/magic-transit/get-started/).
+If you use [Cloudflare Magic Transit](/magic-transit/), you can also use this guide to onboard your prefix with Cloudflare's ASN or your own ASN. The self-serve flow is not turned on by default for Magic Transit accounts. Contact your account team to turn it on for your account. Turning on the flow can take up to 10 business days. For Magic Transit, the self-serve flow does not support IPv6 prefixes, because they need extra provisioning from Cloudflare. For IPv6 Magic Transit prefixes, contact your account team, and refer to [Configure IPv6 (beta)](/magic-transit/how-to/ipv6/). For the other Magic Transit onboarding steps, refer to [Get started with Magic Transit](/magic-transit/get-started/).
 :::
 
 ## Before you begin
@@ -338,7 +338,7 @@ After the default binding and any more-specific bindings are active, advertise t
 Confirm that the prefix is advertised before proceeding. Route propagation across the global Internet can take several minutes.
 
 :::caution
-Before Cloudflare advertises a production prefix, make sure that its service bindings and service-specific configuration are complete. Advertising an incomplete configuration can disrupt traffic to the prefix.
+Before you advertise a production prefix, make sure that its service bindings and service-specific configuration are complete. Advertising an incomplete configuration can disrupt traffic to the prefix.
 :::
 
 ## 4. Configure address maps for CDN
