@@ -58,7 +58,7 @@ The following attributes are configurable at the top-level.
   - `jwt` field provides a token authorizing assets to be attached to a Worker.
 
 - `keep_assets` <Type text="boolean" /> <MetaInfo text="optional" />
-  - Inherits the asset bundle and `assets.config` from the most recently uploaded Worker version instead of requiring a completion token. Ignores any `assets.config` sent in the same request unless you also provide an `assets.jwt` completion token. For ways to update `assets.config` without re-uploading asset files, refer to [Direct Uploads](/workers/static-assets/direct-upload/#update-asset-configuration-without-re-uploading-files).
+  - Inherits the asset bundle and `assets.config` from the most recently uploaded Worker version instead of requiring a completion token. Any `assets.config` sent in the same request is silently ignored. To update `assets.config` without re-uploading asset files, omit `keep_assets` and refer to [Direct Uploads](/workers/static-assets/direct-upload/#update-asset-configuration-without-re-uploading-files).
 
 - `bindings` array\[object] optional
   - [Bindings](#bindings) to expose in the Worker.
