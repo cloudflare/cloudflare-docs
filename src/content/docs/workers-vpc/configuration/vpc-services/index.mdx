@@ -374,6 +374,15 @@ Removing a certificate reference from a VPC Service, or deleting the VPC Service
 
 If a certificate does not match your origin, the connection fails instead of falling back to weaker verification, and `fetch()` throws an exception that includes the reason, for example `CERTIFICATE_VERIFY_FAILED`. Refer to [Troubleshooting](/workers-vpc/reference/troubleshooting/) for TLS errors.
 
+## Authenticate Worker requests
+
+Workers VPC provides private network connectivity, while transport and application authentication serve different roles:
+
+- **Client certificates (mTLS)** are configured on the VPC Service. They prove the TLS connection came through that VPC Service, are shared by every Worker bound to it, and require uploading and rotating certificates.
+- **[OpenID Connect (OIDC) token bindings](/workers/configuration/federated-credentials/oidc-tokens/) (`oidc_tokens`)** are configured on the calling Worker. Each `getToken()` call mints a five-minute Cloudflare-signed JSON Web Token (JWT) carrying your Worker's permanent identity (`sub: "worker:<WORKER_ID>"`) and environment (`execution: "deployed"` versus Previews), with no static API keys to store or rotate.
+
+You can use both layers together: HTTPS with a custom CA or client certificate for transport security, and an `oidc_tokens` bearer token for per-Worker authorization on your private API. Refer to [Authenticate to a private API with OIDC tokens](/workers-vpc/examples/authenticate-private-api-oidc/) for a complete walkthrough.
+
 ## Configuration examples
 
 These configurations represent the expected contract of the [REST API for creating a VPC Service](/api/resources/connectivity/subresources/directory/subresources/services/), a type of service within the broader connectivity directory.

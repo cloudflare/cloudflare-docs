@@ -233,6 +233,10 @@ This is especially useful for agentic workloads where you cannot fully trust the
 - **No token rotation inside the container.** Rotate the secret in your Worker's environment and every request picks it up immediately.
 - **Per-host and per-instance rules.** Pass the Durable Object ID in `props` to scope credentials or permissions to a specific container instance.
 
+:::tip[Avoid static secrets in the Worker too]
+When calling AWS, Google Cloud, Anthropic, OpenAI, or another OIDC-capable API from an outbound handler, forward validated requests through a [federated credential binding](/workers/configuration/federated-credentials/) (`this.env.<BINDING>.fetch()`) instead of storing a static secret on your Worker. Neither the container nor your Worker holds credentials.
+:::
+
 Here, `props` carries the Durable Object ID, and the handler looks up a per-instance key from KV:
 
 ```ts
@@ -457,4 +461,5 @@ The error `Can't read from request stream after responding with an exception.` c
 - [Connect to Workers bindings](/containers/configuration/workers-connections/) — Access KV, R2, Durable Objects, and other bindings from a container
 - [Control outbound traffic (Sandboxes)](/sandbox/sdk/guides/outbound-traffic/) — Sandbox SDK API for outbound handlers
 - [Environment variables and secrets](/containers/configuration/environment-variables/) — Configure secrets and environment variables
+- [Federated credentials (OIDC)](/workers/configuration/federated-credentials/) — Authenticate outbound calls to AWS, Google Cloud, Anthropic, OpenAI, and other OIDC APIs without static secrets
 - [Durable Object Container API](/containers/api/durable-object-container/) — Full `ctx.container` API reference

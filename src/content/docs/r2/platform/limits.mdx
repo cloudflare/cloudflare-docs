@@ -12,7 +12,7 @@ import { DashButton, Render } from "~/components";
 | ------------------------------------------------------------ | ------------------------------------------------- |
 | Data storage per bucket                                      | Unlimited                                         |
 | Number of objects per bucket                                 | Unlimited                                         |
-| Maximum number of buckets per account | Unlimited, with a default limit of 100,000. Each bucket above 100,000 costs [$0.10 per month](/r2/pricing/#r2-pricing). |
+| Maximum number of buckets per account | 1,000,000 by default. The first 100,000 buckets are included. Each additional bucket costs [$0.10 per month](/r2/pricing/#r2-pricing). |
 | Maximum rate of bucket management operations per bucket [^1] | 50 per second                                     |
 | Number of custom domains per bucket                          | 100                                               |
 | Object key length                                            | 1,024 bytes                                       |
@@ -70,4 +70,8 @@ You can break down bandwidth usage by:
 - Upload or download
 - Request location
 
-If your workload requires more upload or download bandwidth than your current limit, contact the [Cloudflare Sales team](https://www.cloudflare.com/plans/enterprise/contact/) or your account team. High-bandwidth options include reserved bandwidth through dedicated network links and a higher R2 bandwidth limit. For more information, refer to [R2 pricing](/r2/pricing/#bandwidth).
+### Request a bandwidth increase
+
+To request a higher bandwidth limit on Cloudflare's shared network, open [Limits in the Cloudflare dashboard](https://dash.cloudflare.com/?to=/:account/limits-usage). Select **Request increase**, choose **R2**, then select **Upload bandwidth per account** or **Download bandwidth per account**.
+
+For [reserved bandwidth](/r2/pricing/#bandwidth) on dedicated network links, contact the [Cloudflare Sales team](https://www.cloudflare.com/plans/enterprise/contact/) or your account team.
