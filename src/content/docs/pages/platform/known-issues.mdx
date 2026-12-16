@@ -27,6 +27,8 @@ Here are some known bugs and issues with Cloudflare Pages:
 
 - If you deploy using the Git integration, you cannot switch to Direct Upload later. However, if you already use a Git-integrated project and do not want to trigger deployments every time you push a commit, you can [disable/pause automatic deployments](/pages/configuration/git-integration/#disable-automatic-deployments). Alternatively, you can delete your Pages project and create a new one pointing at a different repository if you need to update it.
 
+- Pages Git integration does not support GitHub repositories that use the SHA-256 Git object format (64-character commit hashes). Builds fail during repository cloning with `fatal: couldn't find remote ref <64-character commit ID>`. As a workaround, deploy your project with [Direct Upload](/pages/get-started/direct-upload/) (`wrangler pages deploy`) or an [external CI/CD pipeline](/pages/how-to/use-direct-upload-with-continuous-integration/).
+
 ## Build configuration
 
 - `*.pages.dev` subdomains currently cannot be changed. If you need to change your `*.pages.dev` subdomain, delete your project and create a new one.
