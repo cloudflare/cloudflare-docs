@@ -6,7 +6,7 @@ products:
   - gateway
 ---
 
-Gateway now supports the [`ws.upgrade` Boolean selector](/cloudflare-one/traffic-controls/http-policies/#websocket-upgrade) in HTTP Allow and Block policies. The selector matches WebSocket upgrade requests, even when the upgrade fails. Use it to control WebSocket connections before they are established.
+Gateway now supports the [`ws.upgrade` Boolean selector](/cloudflare-one/traffic-controls/http-policies/#websocket-upgrade) in HTTP Allow and Block policies. The selector matches WebSocket upgrade requests, even when the upgrade fails. Use it to control WebSocket connections before they are established. Blocked upgrade requests receive `403 Forbidden` instead of a `302 Found` redirect to the block page.
 
 For example, use this traffic expression in an HTTP Block policy:
 

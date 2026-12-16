@@ -100,6 +100,8 @@ The Block action blocks outbound traffic from reaching destinations you specify 
 | Application      | in            | `Google Drive` | And   | Block  |
 | Upload Mime Type | matches regex | `.*`           |       |        |
 
+When an HTTP policy blocks a WebSocket upgrade request, Gateway returns `403 Forbidden` instead of a `302 Found` redirect to the [block page](/cloudflare-one/reusable-components/custom-pages/gateway-block-page/).
+
 #### Cloudflare One Client block notifications
 
 <Render

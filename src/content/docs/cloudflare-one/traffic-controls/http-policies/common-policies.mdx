@@ -704,6 +704,8 @@ cf zero-trust gateway rules create \
 
 Use the [WebSocket Upgrade selector](/cloudflare-one/traffic-controls/http-policies/#websocket-upgrade) to allow or block [WebSocket](https://datatracker.ietf.org/doc/html/rfc6455) upgrade requests. The selector matches the client request, regardless of whether the upgrade succeeds. Filtering on HTTP response code `101` only matches successful upgrades.
 
+Blocked WebSocket upgrade requests receive `403 Forbidden` instead of a `302 Found` redirect to the [block page](/cloudflare-one/reusable-components/custom-pages/gateway-block-page/).
+
 The following policy blocks WebSocket upgrade requests:
 
 <Tabs syncKey="dashPlusAPI"> <TabItem label="Dashboard">
