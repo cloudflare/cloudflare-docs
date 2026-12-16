@@ -3,6 +3,7 @@ import {
 	changelogUpdateAnchor,
 	duplicateUpdateAnchors,
 	formatUpdateDate,
+	postFeedDate,
 	publishedUpdates,
 	sortByPubDateDesc,
 	updateFeedDate,
@@ -80,6 +81,39 @@ describe("updateFeedDate", () => {
 			authorDate,
 		);
 		expect(updateFeedDate(authorDate)).toEqual(authorDate);
+	});
+});
+
+describe("postFeedDate", () => {
+	const cutoff = new Date("2026-12-16T04:15:00Z");
+
+	test("uses the merge timestamp for same-day posts after the cutoff", () => {
+		const authorDate = new Date("2026-12-16T00:00:00Z");
+		const landedAt = new Date("2026-12-16T14:30:00Z");
+		expect(postFeedDate(authorDate, landedAt, cutoff)).toEqual(landedAt);
+	});
+
+	test("uses the merge timestamp for backdated posts after the cutoff", () => {
+		const authorDate = new Date("2026-12-14T00:00:00Z");
+		const landedAt = new Date("2026-12-16T14:30:00Z");
+		expect(postFeedDate(authorDate, landedAt, cutoff)).toEqual(landedAt);
+	});
+
+	test("keeps the author's date for future-dated posts", () => {
+		const authorDate = new Date("2026-12-20T00:00:00Z");
+		const landedAt = new Date("2026-12-16T14:30:00Z");
+		expect(postFeedDate(authorDate, landedAt, cutoff)).toEqual(authorDate);
+	});
+
+	test("keeps the author's date for posts that landed before the cutoff", () => {
+		const authorDate = new Date("2026-12-09T00:00:00Z");
+		const landedAt = new Date("2026-12-09T14:30:00Z");
+		expect(postFeedDate(authorDate, landedAt, cutoff)).toEqual(authorDate);
+	});
+
+	test("falls back to the author's date when git has no answer", () => {
+		const authorDate = new Date("2026-12-16T00:00:00Z");
+		expect(postFeedDate(authorDate, undefined, cutoff)).toEqual(authorDate);
 	});
 });
 
