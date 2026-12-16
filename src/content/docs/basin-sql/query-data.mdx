@@ -64,6 +64,38 @@ The API requires an API token with the appropriate permissions in the Authorizat
 
 For a full list of supported SQL commands, refer to the [Basin SQL reference](/basin-sql/sql-reference/).
 
+## Query a FedRAMP Moderate catalog
+
+:::caution[FedRAMP Moderate beta]
+Basin SQL support for the FedRAMP Moderate jurisdiction is in beta and is awaiting FedRAMP Moderate certification.
+:::
+
+If your catalog's R2 bucket is in the FedRAMP Moderate jurisdiction, send queries to the FedRAMP Basin SQL endpoint at `api.fedramp.sql.cloudflarestorage.com`. For access and catalog setup, refer to [Basin Catalog jurisdictional restrictions](/basin-catalog/platform/data-location/#jurisdictional-restrictions).
+
+### Wrangler
+
+With Wrangler 4.174.0 or later, pass `--jurisdiction fedramp` when you query the warehouse. Set `WRANGLER_BASIN_SQL_AUTH_TOKEN` as described in [Query via Wrangler](#query-via-wrangler).
+
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args={'basin sql query --jurisdiction fedramp <WAREHOUSE_NAME> "SELECT * FROM namespace.table_name LIMIT 10"'}
+/>
+
+### REST API
+
+Send a `POST` request to the FedRAMP endpoint using your R2 bucket name and an [API token with the required permissions](#authentication).
+
+```bash
+curl -X POST \
+  "https://api.fedramp.sql.cloudflarestorage.com/api/v1/accounts/${ACCOUNT_ID}/basin-sql/query/${BUCKET_NAME}" \
+  -H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "query": "SELECT * FROM namespace.table_name LIMIT 10"
+  }'
+```
+
 ## Authentication
 
 To query data with Basin SQL, you must provide a Cloudflare API token with Basin SQL, Basin Catalog, and R2 storage permissions. Basin SQL requires these permissions to access catalog metadata and read the underlying data files stored in R2.
