@@ -59,6 +59,8 @@ A query can select only one account. Specify zone tenancy in one `zoneTag` predi
 
 Any query containing `zoneTag` requires either **Zone Analytics Read** permission for every named zone or **Account Analytics Read** permission for their owning account.
 
+Some datasets accept only one tenancy level. Zone-scoped log datasets, such as `logs.httpRequests`, reject an account-scoped query with HTTP `422`. Supply a `zoneTag` predicate or request-level zone scope instead. Account-scoped datasets, such as `logs.workersLogs`, reject zone scope.
+
 Every query also requires a lower bound on the dataset timestamp field. Use `>`, `>=`, or `BETWEEN` to provide the lower bound, or use request-level `time_range`. The timestamp field name varies by dataset.
 
 ## GROUP BY

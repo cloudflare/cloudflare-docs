@@ -94,7 +94,7 @@ Workers Analytics Engine datasets are adaptively sampled. The SQL API applies sa
 
 Use the introspection endpoint to list the datasets in the SQL API catalog. The catalog is not a fixed list: datasets can appear or disappear depending on the deployment and, for Workers Analytics Engine and Log Explorer datasets, on the account. Query the catalog rather than hard-coding dataset names, and do not treat a dataset's absence from one response as proof that it can never appear.
 
-You can use the Cloudflare CLI to inspect the catalog. It uses your configured account; set `CLOUDFLARE_ACCOUNT_ID` to inspect a different account for one invocation:
+You can use the Cloudflare CLI to inspect the catalog. It uses your configured account. Set `CLOUDFLARE_ACCOUNT_ID` to inspect a different account for one invocation:
 
 ```bash
 cf sql datasets
@@ -198,7 +198,7 @@ Introspection normally returns static catalog metadata without querying the unde
 - `attributes` is omitted, not returned as an empty array, for a dataset that has no attributes to discover.
 
 :::caution[Deprecated fields]
-The `include_custom_attributes` query parameter and the `custom_attributes` response field are deprecated. Use `include_attributes` and `attributes` instead. The new names make it clearer that each returned name is a key you access through the `attributes` column, for example `attributes['<NAME>']`. The Cloudflare CLI's `--include-custom-attributes` flag is deprecated for the same reason; use `--include-attributes`.
+The `include_custom_attributes` query parameter and the `custom_attributes` response field are deprecated. Use `include_attributes` and `attributes` instead. The new names make it clearer that each returned name is a key you access through the `attributes` column, for example `attributes['<NAME>']`. The Cloudflare CLI's `--include-custom-attributes` flag is deprecated for the same reason. Use `--include-attributes` instead.
 :::
 
 ### Log Explorer availability
