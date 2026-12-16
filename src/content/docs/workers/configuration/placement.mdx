@@ -7,7 +7,7 @@ products:
   - workers
 ---
 
-import { WranglerConfig, DashButton, Tabs, TabItem } from "~/components";
+import { WranglerConfig, DashButton, Tabs, TabItem, TypeScriptExample } from "~/components";
 
 By default, [Workers](/workers/) and [Pages Functions](/pages/functions/) run in a data center closest to where the request was received. If your Worker makes requests to back-end infrastructure such as databases or APIs, it may be more performant to run that Worker closer to your back-end than the end user.
 
@@ -298,12 +298,27 @@ async function validateToken(token: string): Promise<string | null> {
 </TabItem>
 <TabItem label="app-worker">
 
-<WranglerConfig filename="app-worker/wrangler.jsonc">
+<WranglerConfig
+	cfConfig={`import { defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "app-worker",
+		entrypoint,
+		workersDev: false,
+		placement: {
+			region: "aws:us-east-1",
+		},
+	},
+});`}
+>
 
 ```jsonc
 {
 	"name": "app-worker",
 	"main": "src/index.ts",
+	"workers_dev": false,
 	"upload_source_maps": true,
 	"placement": {
 		// Use one of the following options (mutually exclusive):
@@ -370,7 +385,7 @@ export default {
 </TabItem>
 </Tabs>
 
-The `auth-worker` runs at the edge to reject unauthorized requests quickly. Authenticated requests are forwarded through `env.APP.fetch()` to the default `fetch()` handler of `app-worker`, which runs near your database for fast queries.
+The `auth-worker` runs at the edge to reject unauthorized requests quickly. Authenticated requests are forwarded through `env.APP.fetch()` to the default `fetch()` handler of `app-worker`, which runs near your database for fast queries. Setting `"workers_dev": false` and configuring no public routes on `app-worker` keeps it unreachable from the public Internet so only `auth-worker` can call it via the Service Binding and supply `X-User-Id`.
 
 ### Durable Objects
 
@@ -415,12 +430,31 @@ To run scheduled work in a placed location, bind the Worker to itself (or to a s
 
 Use an explicit [Placement Hint](#configure-explicit-placement-hints) (`region`, `host`, or `hostname`) rather than `mode: "smart"` for low-traffic or cron-only Workers. Smart Placement requires `fetch()` execution-time measurements across multiple locations before it optimizes routing. Without sufficient traffic, it reports `INSUFFICIENT_INVOCATIONS` and runs locally.
 
-<WranglerConfig filename="wrangler.jsonc">
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig, triggers } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "my-cron-worker",
+		entrypoint,
+		workersDev: false,
+		placement: {
+			region: "aws:us-east-1",
+		},
+		triggers: [triggers.scheduled({ schedule: "*/15 * * * *" })],
+		env: {
+			SELF: bindings.worker({ worker: "my-cron-worker" }),
+		},
+	},
+});`}
+>
 
 ```jsonc
 {
 	"name": "my-cron-worker",
 	"main": "src/index.ts",
+	"workers_dev": false,
 	"triggers": {
 		"crons": ["*/15 * * * *"],
 	},
@@ -433,7 +467,9 @@ Use an explicit [Placement Hint](#configure-explicit-placement-hints) (`region`,
 
 </WranglerConfig>
 
-```ts title="src/index.ts"
+<TypeScriptExample filename="src/index.ts">
+
+```ts
 interface Env {
 	SELF: Fetcher;
 }
@@ -464,4 +500,6 @@ export default {
 };
 ```
 
-If this Worker also has a public route or `workers.dev` subdomain, set `"workers_dev": false` and remove public routes — or verify a shared secret header — so external requests cannot invoke the internal cron path directly.
+</TypeScriptExample>
+
+Setting `"workers_dev": false` (or `workersDev: false` in `cloudflare.config.ts`) and configuring no public routes prevents external requests from invoking the internal cron path directly. If this Worker must also serve public traffic, verify a shared secret header before executing scheduled work.
