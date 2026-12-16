@@ -1,0 +1,56 @@
+{
+	"model_id": "@cf/aisingapore/gemma-sea-lion-v4-27b-it",
+	"name": "@cf/aisingapore/gemma-sea-lion-v4-27b-it",
+	"description": "SEA-LION stands for Southeast Asian Languages In One Network, which is a collection of Large Language Models (LLMs) which have been pretrained and instruct-tuned for the Southeast Asia (SEA) region.",
+	"task": "Text Generation",
+	"author": "aisingapore",
+	"modality": "text-generation",
+	"tags": [],
+	"context_length": null,
+	"max_output_tokens": null,
+	"schema_version": null,
+	"pricing": {
+		"input_tokens": 0.351,
+		"output_tokens": 0.555
+	},
+	"examples": [],
+	"default_example": null,
+	"code_snippets": [],
+	"supports_async": false,
+	"zdr": false,
+	"zdr_comment": null,
+	"external_info": null,
+	"terms": null,
+	"cover_image_url": null,
+	"metadata": {},
+	"request_formats": null,
+	"provider_id": "aisingapore",
+	"providers": [
+		"workers-ai"
+	],
+	"provider_details": [
+		{
+			"id": "workers-ai",
+			"pricing": {
+				"input_tokens": 0.351,
+				"output_tokens": 0.555
+			}
+		}
+	],
+	"model_providers": [
+		{
+			"provider": "workers-ai",
+			"pricing": {
+				"input_tokens": 0.351,
+				"output_tokens": 0.555
+			},
+			"rates": null,
+			"byok_only": false
+		}
+	],
+	"banner": null,
+	"pinned": false,
+	"created_at": "2026-12-16 15:08:05",
+	"catalog_only": true,
+	"schema": null
+}
