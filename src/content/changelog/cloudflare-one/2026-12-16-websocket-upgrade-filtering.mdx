@@ -1,6 +1,6 @@
 ---
 title: Gateway adds WebSocket upgrade filtering and logging
-description: Allow or block WebSocket upgrade requests and identify them in Gateway HTTP Logpush logs.
+description: Allow or block WebSocket upgrade requests and identify them in Logpush logs and GraphQL analytics.
 date: 2026-12-16
 products:
   - gateway
@@ -14,6 +14,6 @@ For example, use this traffic expression in an HTTP Block policy:
 ws.upgrade
 ```
 
-The Gateway HTTP Logpush dataset also includes [`IsWebSocketUpgrade`](/logs/logpush/logpush-job/datasets/account/gateway_http/#iswebsocketupgrade), so you can identify upgrade requests in exported logs. Gateway does not inspect WebSocket message content.
+WebSocket upgrade information is also available in the Gateway HTTP Logpush dataset as [`IsWebSocketUpgrade`](/logs/logpush/logpush-job/datasets/account/gateway_http/#iswebsocketupgrade) and through the [GraphQL Analytics API](/cloudflare-one/insights/analytics/gateway/#graphql-queries) as `isWebsocketUpgrade` on `gatewayL7RequestsAdaptiveGroups`. Gateway does not inspect WebSocket message content.
 
 For more information, refer to [Filter WebSocket traffic](/cloudflare-one/traffic-controls/http-policies/common-policies/#filter-websocket-traffic).
