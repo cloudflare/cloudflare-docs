@@ -139,6 +139,8 @@ npx <some-cli-tool> --get-secret | npx wrangler secret put API_KEY
 echo "$API_KEY" | npx wrangler secret put API_KEY
 ```
 
+For providers that support OpenID Connect (OIDC) workload identity federation — such as AWS, Google Cloud, Anthropic, and OpenAI — prefer [Federated credentials (OIDC)](/workers/configuration/federated-credentials/) so you do not store static API keys at all.
+
 For more information, refer to [Secrets](/workers/configuration/secrets/).
 
 ### Configure environments deliberately
@@ -816,6 +818,43 @@ export default {
 </TypeScriptExample>
 
 ## Security
+
+### Prefer federated credentials over static API keys
+
+When calling external cloud or AI providers that support OpenID Connect (OIDC) federation — such as AWS, Google Cloud, Anthropic, and OpenAI — avoid storing long-lived API keys or IAM access keys in Worker secrets. Use [federated credential bindings](/workers/configuration/federated-credentials/) (`federated_credentials`) instead.
+
+With a federated credential binding, Cloudflare signs a short-lived OIDC JWT, exchanges it for temporary provider credentials, and authenticates outbound requests outside your Worker's memory. Neither the OIDC JWT nor the provider credential is accessible to Worker code, dependencies, or logs.
+
+<WranglerConfig>
+
+```toml
+[[federated_credentials]]
+binding = "ORDERS_AWS"
+provider = "aws"
+role_arn = "arn:aws:iam::123456789012:role/orders-worker"
+region = "eu-west-1"
+```
+
+</WranglerConfig>
+
+<TypeScriptExample filename="src/index.ts">
+
+```ts
+export default {
+	async fetch(_request: Request, env: Env): Promise<Response> {
+		// ✅ Good: Cloudflare handles STS exchange and SigV4 signing outside Worker memory
+		return env.ORDERS_AWS.fetch(
+			"https://orders-bucket.s3.eu-west-1.amazonaws.com/latest.json",
+		);
+	},
+} satisfies ExportedHandler<Env>;
+```
+
+</TypeScriptExample>
+
+For custom APIs, Azure, HashiCorp Vault, or other OIDC verifiers without a built-in provider adapter, isolate an [`oidc_tokens` binding](/workers/configuration/federated-credentials/oidc-tokens/) inside a [dedicated gateway Worker](/workers/configuration/federated-credentials/custom-provider-gateways/) and expose narrow RPC methods or a host-allowlisted `fetch()` handler over a [Service binding](/workers/runtime-apis/bindings/service-bindings/).
+
+For more information, refer to [Federated credentials (OIDC)](/workers/configuration/federated-credentials/).
 
 ### Use Web Crypto for secure token generation
 

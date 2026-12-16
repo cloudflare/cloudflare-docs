@@ -136,6 +136,10 @@ Use this table to determine where each setting belongs.
         <td>Add <code>previews.services</code>, pointed at a dedicated non-production Worker such as <code>api-staging</code>. Service bindings always call a deployed Worker and cannot target another Worker's Preview.</td>
       </tr>
       <tr>
+        <td><a href="/workers/configuration/federated-credentials/oidc-identity/#previews">Federated credentials and OIDC tokens</a></td>
+        <td>Add <code>previews.federated_credentials</code> or <code>previews.oidc_tokens</code> pointed at a non-production role, service account, federation rule, or verifier audience that trusts the Preview subject (<code>worker:&lt;WORKER_ID&gt;:preview:&lt;PREVIEW_ID&gt;</code>).</td>
+      </tr>
+      <tr>
         <td>Queue producers</td>
         <td>Add <code>previews.queues.producers</code>, pointed at a Preview-safe queue.</td>
       </tr>

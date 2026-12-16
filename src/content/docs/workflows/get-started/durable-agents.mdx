@@ -689,6 +689,10 @@ The agent will search for repositories, fetch details, and return a comparison. 
    </CliVariant>
    </CliVariants>
 
+   :::tip[Keyless authentication for production]
+   To avoid storing a static Anthropic API key in production, configure an [Anthropic federated credential binding](/workers/configuration/federated-credentials/anthropic/) (`federated_credentials`) and pass `apiKey: "binding"` with `fetch: (url, init) => this.env.CLAUDE.fetch(url, init)` to `new Anthropic(...)`.
+   :::
+
 2. Start a research task on your deployed Worker:
 
    ```sh

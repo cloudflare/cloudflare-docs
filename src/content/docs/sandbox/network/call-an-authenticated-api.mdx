@@ -89,6 +89,10 @@ Let code in a sandbox call an API that needs a token, while the token stays in y
 
 </Steps>
 
+:::tip[Avoid static secrets for cloud and AI APIs]
+If the API your entrypoint calls supports OpenID Connect (OIDC) federation — such as AWS, Google Cloud, Anthropic, OpenAI, or another OIDC provider — use a [federated credential binding](/workers/configuration/federated-credentials/) (`this.env.<BINDING>.fetch()`) instead of storing a static secret. Neither the sandbox nor your Worker ever sees a token.
+:::
+
 ## Call the API from a Container
 
 The container sends its request to `api.github.com` as usual. The Durable Object intercepts HTTPS requests to that hostname and delivers them to an entrypoint in your Worker, which adds the token.
@@ -312,4 +316,5 @@ Authenticate callers to your Worker first, so other people cannot use the quota 
 - [`interceptOutboundHttps`](/containers/api/durable-object-container/#interceptoutboundhttps): intercept other Container destinations.
 - [Bindings](/dynamic-workers/usage/bindings/): pass other methods to a Dynamic Worker.
 - [Egress control](/dynamic-workers/usage/egress-control/): restrict or audit requests from a Dynamic Worker.
+- [Federated credentials (OIDC)](/workers/configuration/federated-credentials/): authenticate outbound requests to AWS, Google Cloud, Anthropic, OpenAI, and other OIDC providers without storing static secrets.
 - [Secrets](/workers/configuration/secrets/): rotate or manage the token.

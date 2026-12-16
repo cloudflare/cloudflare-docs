@@ -27,7 +27,7 @@ import {
 
 Consider the steps below to learn how to use values from your account secrets store with [Cloudflare Workers](/workers/).
 :::note
-This is different from Workers [Variables and Secrets](/workers/configuration/secrets/), where you define and manage your secrets on a per-Worker level.
+This is different from Workers [Variables and Secrets](/workers/configuration/secrets/), where you define and manage your secrets on a per-Worker level. If your Worker calls AWS, Google Cloud, Anthropic, OpenAI, or any other OpenID Connect (OIDC) workload identity provider, consider [Federated credentials (OIDC)](/workers/configuration/federated-credentials/) to authenticate without storing static secrets at all.
 :::
 
 ## Before you begin
