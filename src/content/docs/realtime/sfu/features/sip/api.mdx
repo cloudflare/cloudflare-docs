@@ -21,7 +21,7 @@ Send `Authorization: Bearer <APP_SECRET>` on every request. For requests with a 
 
 ## Manage a dial-in address
 
-Each SIP configuration defines a dial-in address (`sipUri`), digest authentication credentials (`username` and `password`), and an HTTPS webhook URL. By default, Cloudflare allows up to 10 configurations per app, including disabled ones.
+Each SIP configuration defines a dial-in address (`sipUri`), digest authentication credentials (`username` and `password`), and an HTTPS webhook URL. The default limit is 10 configurations per app.
 
 | Operation                                                   | Endpoint                                               |
 | ----------------------------------------------------------- | ------------------------------------------------------ |
@@ -39,12 +39,17 @@ Each SIP configuration defines a dial-in address (`sipUri`), digest authenticati
 POST /configs
 ```
 
-| Field                   | Type      | Required | Constraints                                                                     |
-| ----------------------- | --------- | -------- | ------------------------------------------------------------------------------- |
-| `name`                  | `string`  | Yes      | 1 to 128 UTF-8 bytes.                                                           |
-| `enabled`               | `boolean` | No       | Defaults to `false`.                                                            |
-| `webhook.url`           | `string`  | Yes      | `https://` URL, 16 KB or shorter, with no embedded credentials or `#` fragment. |
-| `webhook.signingSecret` | `string`  | Yes      | 64 lowercase hexadecimal characters (`^[0-9a-f]{64}$`).                         |
+New SIP configurations are active immediately. Cloudflare sends incoming call events to your webhook URL.
+
+:::note
+Configurations created before this behavior changed can still have `enabled: false`. The update endpoint no longer accepts `enabled`, so delete and recreate a legacy disabled configuration before routing calls to it.
+:::
+
+| Field                   | Type     | Required | Constraints                                                                     |
+| ----------------------- | -------- | -------- | ------------------------------------------------------------------------------- |
+| `name`                  | `string` | Yes      | 1 to 128 UTF-8 bytes.                                                           |
+| `webhook.url`           | `string` | Yes      | `https://` URL, 16 KB or shorter, with no embedded credentials or `#` fragment. |
+| `webhook.signingSecret` | `string` | Yes      | 64 lowercase hexadecimal characters (`^[0-9a-f]{64}$`).                         |
 
 ```sh
 export APP_ID="<APP_ID>"
@@ -56,7 +61,6 @@ curl --fail-with-body --request POST \
   --header "Content-Type: application/json" \
   --data '{
     "name": "Support line",
-    "enabled": false,
     "webhook": {
       "url": "https://example.com/webhooks/sip",
       "signingSecret": "<SIP_SIGNING_SECRET>"
@@ -64,14 +68,13 @@ curl --fail-with-body --request POST \
   }'
 ```
 
-Cloudflare returns HTTP `201` with a one-time `password`:
+Cloudflare returns HTTP `201` with a one-time `password`.
 
 ```json output
 {
 	"id": "<SIP_CONFIG_ID>",
 	"appId": "<APP_ID>",
 	"name": "Support line",
-	"enabled": false,
 	"version": 1,
 	"createdAtMs": 1789910400000,
 	"updatedAtMs": 1789910400000,
@@ -107,7 +110,6 @@ Cloudflare returns HTTP `200` and omits `password` and `signingSecret`:
 			"id": "<SIP_CONFIG_ID>",
 			"appId": "<APP_ID>",
 			"name": "Support line",
-			"enabled": true,
 			"version": 2,
 			"createdAtMs": 1789910400000,
 			"updatedAtMs": 1789910450000,
@@ -138,13 +140,12 @@ Cloudflare returns HTTP `200` with one configuration object using the `POST /con
 PATCH /configs/<SIP_CONFIG_ID>
 ```
 
-Send at least one of `name`, `enabled`, or `webhook`, and no unknown fields:
+Send `name`, `webhook`, or both. An empty object or any other field returns HTTP `400`.
 
-| Field     | Type      | Required | Constraints                                                      |
-| --------- | --------- | -------- | ---------------------------------------------------------------- |
-| `name`    | `string`  | No       | 1 to 128 UTF-8 bytes.                                            |
-| `enabled` | `boolean` | No       | Set `false` to reject new calls while active calls keep running. |
-| `webhook` | `object`  | No       | Must include both `url` and `signingSecret`.                     |
+| Field     | Type     | Required | Constraints                                  |
+| --------- | -------- | -------- | -------------------------------------------- |
+| `name`    | `string` | No       | 1 to 128 UTF-8 bytes.                        |
+| `webhook` | `object` | No       | Must include both `url` and `signingSecret`. |
 
 ```sh
 export APP_ID="<APP_ID>"
@@ -155,7 +156,7 @@ curl --fail-with-body --request PATCH \
   "https://rtc.live.cloudflare.com/v1/apps/$APP_ID/sip/configs/$SIP_CONFIG_ID" \
   --header "Authorization: Bearer $APP_SECRET" \
   --header "Content-Type: application/json" \
-  --data '{"enabled":true}'
+  --data '{"name":"Support desk"}'
 ```
 
 Cloudflare returns HTTP `200` with the updated configuration metadata and an incremented `version`.
@@ -200,7 +201,7 @@ DELETE /configs/<SIP_CONFIG_ID>
 
 Removes the configuration and frees its quota slot. Cloudflare returns HTTP `204` with no body.
 
-When you disable or delete a configuration, Cloudflare rejects new calls to that SIP address. Active calls continue until they end, and Cloudflare keeps sending their events to the original webhook URL. To disconnect an active caller, call [`POST /calls/<CALL_ID>/terminate`](#end-a-call).
+Deleting a configuration stops new calls to that SIP address. Active calls continue until they end, and Cloudflare keeps sending their events to the original webhook URL. To disconnect an active caller, call [`POST /calls/<CALL_ID>/terminate`](#end-a-call).
 
 ### Route calls with a destination parameter
 
@@ -409,7 +410,6 @@ SIP API errors return JSON with `errorCode` and `errorDescription`:
 | ----------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
 | `400`       | `invalid_params`                   | Request body, field constraint, query parameter, or `CALL_ID` is invalid. Fix the input before retrying.            |
 | `401`       | `unauthorized`                     | The `Authorization: Bearer <APP_SECRET>` header is missing or invalid.                                              |
-| `403`       | `forbidden`                        | Your SFU app does not have SIP access.                                                                              |
 | `404`       | `not_found`                        | The app, SIP configuration, or call ID does not exist.                                                              |
 | `409`       | `invalid_state`, `conflict`        | Another decision already updated the call, the caller hung up, or a newer mix update replaced this one.             |
 | `413`       | `invalid_params`                   | The JSON request body exceeds the size limit.                                                                       |

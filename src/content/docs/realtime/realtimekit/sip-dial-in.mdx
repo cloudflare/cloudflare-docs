@@ -97,11 +97,13 @@ The response includes the App ID at `data.app.id`:
 </TabItem>
 </Tabs>
 
-Save `data.app.id` as `APP_ID`. Apps created in the dashboard include default presets. If you create an app with `cf` or the API, create a [preset](/realtime/realtimekit/concepts/preset/) for browser or mobile participants so they can join the meeting.
+Save `data.app.id` as `APP_ID`. Choose a [preset](/realtime/realtimekit/concepts/preset/) that lets your browser or mobile participant join the meeting and publish audio. Run `cf realtime kit presets list --app-id <APP_ID>` to check existing presets before creating one.
 
 ## Turn on dial-in
 
-Turn on SIP dial-in when you create a new meeting or update an existing one.
+SIP dial-in is off by default for new meetings. To get a dial-in address, set `enable_sip` to `true` when you create a meeting or update an existing one. Both requests return the address and credentials in the same response.
+
+If `cf` does not recognize `--enable-sip` or `meetings edit`, [update the Cloudflare CLI](/cf/get-started/) or use the API tab.
 
 ### New meeting
 
@@ -159,7 +161,7 @@ Send `enable_sip: true` to the [Update a meeting](/api/resources/realtime_kit/su
 </TabItem>
 </Tabs>
 
-Both operations return the meeting `id` and a `data.sip` object (trimmed to show the SIP fields):
+The response includes the meeting `id` and a `data.sip` object:
 
 ```json output
 {

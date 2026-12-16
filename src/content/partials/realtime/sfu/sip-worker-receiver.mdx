@@ -12,6 +12,8 @@ interface Env {
 	APP_SECRET: string;
 	SIP_CONFIG_ID: string;
 	SIP_SIGNING_SECRET: string;
+	PUBLISHER_SESSION_ID: string;
+	TRACK_NAME: string;
 }
 
 interface SipWebhookEvent {
@@ -90,8 +92,13 @@ async function acceptCall(env: Env, callId: string): Promise<void> {
 				Authorization: `Bearer ${env.APP_SECRET}`,
 				"Content-Type": "application/json",
 			},
-			// Pass initialMixConfig.inputs here to play published SFU audio tracks to the caller.
-			body: JSON.stringify({}),
+			body: JSON.stringify({
+				initialMixConfig: {
+					inputs: [
+						{ sessionId: env.PUBLISHER_SESSION_ID, trackName: env.TRACK_NAME },
+					],
+				},
+			}),
 		},
 	);
 	if (!response.ok) {

@@ -56,7 +56,7 @@ You need:
 - A [Cloudflare account](/fundamentals/account/create-account/).
 - A public HTTPS endpoint on your backend for call webhooks. To host the webhook handler on Cloudflare, deploy the [Worker example](#answer-calls-in-a-worker) below.
 - A SIP provider that supports Transport Layer Security (TLS) and digest authentication, a challenge-response method that verifies a username and password without sending the password in plain text, and a voice-capable phone number to accept calls from regular phones.
-- (Optional, for two-way audio) An audio track published in the same SFU app along with its publisher `sessionId` and `trackName`. A track is a single audio or video stream published to an SFU session. You can publish from a [browser microphone](/realtime/sfu/get-started/connection-patterns/#publish-audio-or-video) or a server-side [WebSocket audio adapter](/realtime/sfu/features/media-transport-adapters/websocket-adapter/#send-audio-into-the-sfu). To verify call answering and inbound caller audio first, accept with `{}` instead of an initial mix.
+- For two-way audio, [publish a browser microphone](/realtime/sfu/get-started/connection-patterns/#publish-audio-or-video) or [send audio from a WebSocket adapter](/realtime/sfu/features/media-transport-adapters/websocket-adapter/#send-audio-into-the-sfu) in the same SFU app. Save the publisher's `sessionId` and `trackName` for your webhook receiver.
 
 ## Create an SFU app
 
@@ -143,12 +143,11 @@ Store the App ID as `APP_ID` and the App Secret as `APP_SECRET` on your backend,
 
    Save `SIP_SIGNING_SECRET` in your secret store. Your backend uses this 64-character value to verify webhook signatures from Cloudflare.
 
-2. **Create a disabled SIP configuration.** Send a `POST` request in a private terminal because the response includes the provider password:
+2. **Create a SIP configuration.** The address is active as soon as Cloudflare creates it. Wait until your webhook receiver is ready before routing calls to the address. Run this request in a private terminal because the response includes the provider password:
 
    ```sh
    jq -n '{
      name: "Support line",
-     enabled: false,
      webhook: {
        url: env.WEBHOOK_URL,
        signingSecret: env.SIP_SIGNING_SECRET
@@ -160,14 +159,13 @@ Store the App ID as `APP_ID` and the App Secret as `APP_SECRET` on your backend,
      --data-binary @-
    ```
 
-   Cloudflare returns HTTP `201` with this JSON shape:
+   Cloudflare returns HTTP `201`. The response includes these fields:
 
    ```json output
    {
      "id": "<SIP_CONFIG_ID>",
      "appId": "<APP_ID>",
      "name": "Support line",
-     "enabled": false,
      "version": 1,
      "createdAtMs": 1789910400000,
      "updatedAtMs": 1789910400000,
@@ -181,27 +179,11 @@ Store the App ID as `APP_ID` and the App Secret as `APP_SECRET` on your backend,
    }
    ```
 
-   Save `sipUri`, `username`, and `password` for your provider. Cloudflare returns `password` only when you create or rotate credentials.
+   Save `id` as `SIP_CONFIG_ID` for your webhook receiver. Save `sipUri`, `username`, and `password` for your provider. Cloudflare returns `password` only when you create or rotate credentials.
 
 3. **Deploy your webhook receiver.** Host a receiver at `WEBHOOK_URL`, such as the [Cloudflare Worker example](#answer-calls-in-a-worker) below, or build a custom handler by following [Receive SIP webhooks](/realtime/sfu/features/sip/webhooks/). Store `SIP_SIGNING_SECRET` on your backend keyed by `APP_ID` and the returned `id` (`SIP_CONFIG_ID`). Your receiver is ready when it verifies signed `POST` requests from Cloudflare and returns HTTP `204`. When a `sip.incoming_call` event arrives, the caller's phone keeps ringing until your backend accepts the call, rejects it, or the call times out.
 
 4. **Configure your SIP provider.** Set your provider to dial `sipUri` and authenticate with `username` and `password`, and confirm incoming calls for your phone number route to `sipUri`. For a complete provider setup, follow [Route a Twilio number to Cloudflare](/realtime/sfu/features/sip/twilio/).
-
-5. **Turn on the SIP configuration.** Send a `PATCH` request with `SIP_CONFIG_ID` set to the `id` from step 2:
-
-   ```sh
-   export APP_ID="<APP_ID>"
-   export APP_SECRET="<APP_SECRET>"
-   export SIP_CONFIG_ID="<SIP_CONFIG_ID>"
-
-   curl --fail-with-body --request PATCH \
-     "https://rtc.live.cloudflare.com/v1/apps/$APP_ID/sip/configs/$SIP_CONFIG_ID" \
-     --header "Authorization: Bearer $APP_SECRET" \
-     --header "Content-Type: application/json" \
-     --data '{"enabled":true}'
-   ```
-
-   The command exits without error. Cloudflare now sends incoming calls on that SIP address to your webhook.
 
 </Steps>
 
@@ -211,39 +193,12 @@ Store the App ID as `APP_ID` and the App Secret as `APP_SECRET` on your backend,
 
 1. **Call your provider's phone number.** Dial the number from a phone. Cloudflare sends a `sip.incoming_call` event with a `callId` to your webhook receiver, and the phone rings. Your backend normally has 30 seconds to accept or reject the call.
 
-2. **Accept the call with an initial audio mix.** A mix is the combined audio stream Cloudflare sends to the caller from the tracks your backend selects. Replace `<CALL_ID>`, `<PUBLISHER_SESSION_ID>`, and `<TRACK_NAME>` with the webhook `callId` and your browser publisher's `sessionId` and `trackName`, then send the accept request:
+2. **Answer the call from your webhook receiver.** The [Worker example](#answer-calls-in-a-worker) automatically [accepts the call](/realtime/sfu/features/sip/api/#accept-a-call) with your published audio track in `initialMixConfig.inputs`. This is the audio the phone caller hears. If you build your own receiver, send the same accept request from your webhook handler.
 
-   ```sh
-   export APP_ID="<APP_ID>"
-   export APP_SECRET="<APP_SECRET>"
-   export CALL_ID="<CALL_ID>"
-
-   curl --fail-with-body --request POST \
-     "https://rtc.live.cloudflare.com/v1/apps/$APP_ID/sip/calls/$CALL_ID/accept" \
-     --header "Authorization: Bearer $APP_SECRET" \
-     --header "Content-Type: application/json" \
-     --data '{"initialMixConfig":{"inputs":[{"sessionId":"<PUBLISHER_SESSION_ID>","trackName":"<TRACK_NAME>"}]}}'
-   ```
-
-   Cloudflare answers the call and returns the call state, including `callsIngress.sessionId` and `callsIngress.trackName` for the caller's audio track:
+   The response includes the caller's audio track in `callsIngress`. Store these values with the webhook `callId` in the room signaling state:
 
    ```json output
    {
-     "appId": "<APP_ID>",
-     "callId": "<CALL_ID>",
-     "sipConfigId": "<SIP_CONFIG_ID>",
-     "status": "SIP_CALL_STATUS_CONNECTED",
-     "sipFrom": "sip:+15551234567@example.com",
-     "sipTo": "sips:<SIP_USERNAME>@sip.rtc.live.cloudflare.com",
-     "createdAtMs": "1789910400000",
-     "desiredMixConfig": {
-       "inputs": [
-         { "sessionId": "<PUBLISHER_SESSION_ID>", "trackName": "<TRACK_NAME>" }
-       ]
-     },
-     "desiredMixRevision": "1",
-     "answeredAtMs": "1789910402000",
-     "connectedAtMs": "1789910402000",
      "callsIngress": {
        "sessionId": "<CALLER_SESSION_ID>",
        "trackName": "<CALLER_TRACK_NAME>"
@@ -251,9 +206,7 @@ Store the App ID as `APP_ID` and the App Secret as `APP_SECRET` on your backend,
    }
    ```
 
-   To answer before a browser microphone is available, send `{}` as the request body. The caller can speak right away and hears silence until your backend [sets the audio mix](/realtime/sfu/features/sip/api/#change-what-the-caller-hears).
-
-3. **Subscribe your browser client to the caller's track.** Pass `callsIngress.sessionId` and `callsIngress.trackName` from the accept response to your authorized browser client, then have your backend request that remote track on the browser's SFU session (`POST https://rtc.live.cloudflare.com/v1/apps/<APP_ID>/sessions/<SUBSCRIBER_SESSION_ID>/tracks/new`):
+3. **Subscribe your browser client to the caller's track.** Use `callsIngress.sessionId` and `callsIngress.trackName` in the following request. From your backend, request the track on the authorized browser's SFU session (`POST https://rtc.live.cloudflare.com/v1/apps/<APP_ID>/sessions/<SUBSCRIBER_SESSION_ID>/tracks/new`):
 
    ```json
    {
@@ -283,23 +236,25 @@ When someone leaves, send a new mix containing only the remaining tracks. If a p
 
 ## Answer calls in a Worker
 
-The following Cloudflare Worker receives signed SIP webhooks, verifies `Webhook-Signature` with Web Crypto, returns HTTP `204` right away, and accepts incoming calls in `ctx.waitUntil()`:
+This example connects one published microphone to incoming calls. Use a dedicated test number because the Worker automatically shares that microphone with every caller. For production, check who can join and select the correct track for each call.
+
+The Worker verifies the webhook signature, returns HTTP `204`, and uses `ctx.waitUntil()` to answer the call.
 
 <Render file="sfu/sip-worker-receiver" product="realtime" />
 
-In production, deduplicate events by `event.id` and read the `/accept` response to save `callsIngress.sessionId` and `callsIngress.trackName`.
+The example only sends browser audio to the caller. To play caller audio in the browser, read `callsIngress.sessionId` and `callsIngress.trackName` from the accept response. Send a room-change notification through your application's signaling channel, then have the authorized browser fetch the room state and subscribe to the caller track.
 
-Add your app and SIP configuration values as [Worker secrets](/workers/configuration/secrets/), then deploy:
+The [SFU get started application](/realtime/sfu/get-started/) already uses one Durable Object per room and WebSockets for room-change notifications. You can route the SIP webhook to that Durable Object, store the caller track with the room state, and broadcast a new revision. Media continues to flow through Realtime SFU, not through the Durable Object. In production, deduplicate events by `event.id` for at least the [webhook retry window](/realtime/sfu/features/sip/webhooks/).
+
+Set `PUBLISHER_SESSION_ID` and `TRACK_NAME` to the `sessionId` and `trackName` of the live microphone track, not the caller's track. Update these values if the publisher reconnects with a new session or track. Add them and your app and SIP credentials as [Worker secrets](/workers/configuration/secrets/), then deploy:
 
 <CliVariants>
 <CliVariant cli="cf">
 
+In your [Worker project](/cf/get-started/first-worker/), declare `APP_ID`, `APP_SECRET`, `SIP_CONFIG_ID`, `SIP_SIGNING_SECRET`, `PUBLISHER_SESSION_ID`, and `TRACK_NAME` with `bindings.secret()` in `worker.env` in `cloudflare.config.ts`. Create a private `.dev.vars` file with only these six values, one `KEY=value` per line. Exclude it from version control. Deploy the Worker and its secrets together:
+
 ```sh
-cf workers secrets update APP_ID --worker <WORKER_NAME>
-cf workers secrets update APP_SECRET --worker <WORKER_NAME>
-cf workers secrets update SIP_CONFIG_ID --worker <WORKER_NAME>
-cf workers secrets update SIP_SIGNING_SECRET --worker <WORKER_NAME>
-cf deploy
+cf deploy --secrets-file .dev.vars
 ```
 
 </CliVariant>
@@ -310,6 +265,8 @@ npx wrangler secret put APP_ID
 npx wrangler secret put APP_SECRET
 npx wrangler secret put SIP_CONFIG_ID
 npx wrangler secret put SIP_SIGNING_SECRET
+npx wrangler secret put PUBLISHER_SESSION_ID
+npx wrangler secret put TRACK_NAME
 npx wrangler deploy
 ```
 
