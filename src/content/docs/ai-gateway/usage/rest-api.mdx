@@ -129,7 +129,7 @@ To use prepaid AI Gateway credits for Workers AI, use the model-in-path endpoint
 
 ### Background requests and webhooks
 
-By default, `/ai/run` requests are synchronous — the connection stays open until the model finishes and the result comes back in the response. For long-running models — such as image, video, or audio generation — or when you do not want to hold a connection open, run the request in the background and have AI Gateway notify a webhook when it completes.
+By default, `/ai/run` requests wait for the model to finish. If a run is still processing when the wait ends, [retrieve the result by Run ID](#retrieve-a-run-result). To receive a notification instead of waiting for a long-running model, run the request in the background and have AI Gateway notify a webhook when it completes.
 
 Set `background` to `true` and provide a `webhookUrl`. Both are fields of the `options` object in the `/ai/run` body, alongside `model` and `input`.
 
@@ -182,6 +182,23 @@ Use the optional `webhookFormat` field in the `options` object to control the sh
 | ------ | ----------------------------------------------------------------------------------------------------------------------------- |
 | `raw`  | Sends the payload as-is (default).                                                                                            |
 | `chat` | Wraps the payload in `{ "text": "<prettified JSON>" }`, matching the incoming-webhook body accepted by Google Chat and Slack. |
+
+### Retrieve a run result
+
+If a synchronous `POST /ai/run` returns `202 Accepted`, the run is still processing. Save the Run ID from the `cf-aig-run-id` response header. Poll for the result instead of submitting the request again. A second submission can start a separate billable run.
+
+Send a `GET` request to `gateway.ai.cloudflare.com`, not `api.cloudflare.com`. Use the same account and gateway that handled the original request. Set `GATEWAY_ID` to the value you sent in `cf-aig-gateway-id`, or to `default` if your request used the default gateway. Use a Cloudflare API token authorized to access that gateway in the `cf-aig-authorization` header. Refer to [AI Gateway authentication](/ai-gateway/configuration/authentication/).
+
+```bash
+curl --include "https://gateway.ai.cloudflare.com/v1/$CLOUDFLARE_ACCOUNT_ID/$GATEWAY_ID/run/$RUN_ID" \
+  --header "cf-aig-authorization: Bearer $AI_GATEWAY_API_TOKEN"
+```
+
+- `202 Accepted`: The run is pending or running. Wait before polling again.
+- `200 OK`: The run completed. Read the model output from the JSON `result` field.
+- `499`: The run was cancelled. Stop polling.
+- `404 Not Found`: The run is not available. Check that you used the Run ID, not the log ID, and the account and gateway that handled the request. The result might have expired.
+- Other errors: Inspect the error response. A failed run can return an error status rather than a result.
 
 ## `/ai/v1/chat/completions` — OpenAI compatible
 
