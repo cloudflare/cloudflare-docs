@@ -306,6 +306,7 @@ export default defineConfig({
 	worker: {
 		name: "app-worker",
 		entrypoint,
+		compatibilityDate: "$today",
 		workersDev: false,
 		placement: {
 			region: "aws:us-east-1",
@@ -340,6 +341,7 @@ interface Env {
 export default {
 	// Default fetch() handler runs near your database - multiple queries stay fast
 	async fetch(request: Request, env: Env): Promise<Response> {
+		// Safe because workers_dev is false and no public routes are configured
 		const userId = request.headers.get("X-User-Id");
 		if (!userId) {
 			return new Response("Missing user ID", { status: 400 });
@@ -438,6 +440,7 @@ export default defineConfig({
 	worker: {
 		name: "my-cron-worker",
 		entrypoint,
+		compatibilityDate: "$today",
 		workersDev: false,
 		placement: {
 			region: "aws:us-east-1",
