@@ -70,7 +70,7 @@ For a full list of supported SQL commands, refer to the [Basin SQL reference](/b
 Basin SQL support for the FedRAMP Moderate jurisdiction is in beta and is awaiting FedRAMP Moderate certification.
 :::
 
-If your catalog's R2 bucket is in the FedRAMP Moderate jurisdiction, send queries to the FedRAMP Basin SQL endpoint at `api.fedramp.sql.cloudflarestorage.com`. For access and catalog setup, refer to [Basin Catalog jurisdictional restrictions](/basin-catalog/platform/data-location/#jurisdictional-restrictions).
+If your catalog is in the FedRAMP Moderate jurisdiction, send queries to the FedRAMP Basin SQL endpoint at `api.fedramp.sql.cloudflarestorage.com`. For access and catalog setup, refer to [Basin Catalog jurisdictional restrictions](/basin-catalog/platform/data-location/#jurisdictional-restrictions). 
 
 :::note[Bucket-scoped API tokens]
 If your API token is scoped to specific R2 buckets, include the FedRAMP bucket in its [access policy](/r2/api/tokens/#resources). Use `com.cloudflare.edge.r2.bucket.<ACCOUNT_ID>_fedramp_<BUCKET_NAME>` as the resource ID. A token scoped only to a same-named bucket in the default jurisdiction cannot query the FedRAMP catalog.
@@ -93,7 +93,7 @@ Send a `POST` request to the FedRAMP endpoint using your R2 bucket name and an [
 ```bash
 curl -X POST \
   "https://api.fedramp.sql.cloudflarestorage.com/api/v1/accounts/${ACCOUNT_ID}/basin-sql/query/${BUCKET_NAME}" \
-  -H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" \
+  -H "Authorization: Bearer ${WRANGLER_BASIN_SQL_AUTH_TOKEN}" \
   -H "Content-Type: application/json" \
   -d '{
     "query": "SELECT * FROM namespace.table_name LIMIT 10"
