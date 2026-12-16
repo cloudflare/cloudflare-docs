@@ -1,0 +1,50 @@
+---
+title: More data and custom views in the rebuilt Workers Metrics tab
+description: The rebuilt Workers Metrics tab adds runtime metrics, location insights, filters, charts from any SQL API dataset, and saved views.
+date: 2026-12-16
+---
+
+import { DashButton } from "~/components";
+
+We rebuilt the Workers **Metrics** tab on Custom Dashboards and the SQL API. It shows more of what your Worker is doing, points you at the data center with the problem, and lets you change every panel.
+
+![The new Workers Metrics tab showing key metrics with period-over-period changes, invocations by type, and invocations by version](~/assets/images/changelog/workers/observability/2026-12-16-workers-analytics-hero.png)
+
+## New runtime metrics
+
+The **Runtime** section shows data you could not see before:
+
+- **Startup time** is the CPU time spent evaluating your script when a new isolate starts.
+- **Cold starts** counts invocations that started a new isolate.
+- **Garbage collection time** shows how long V8 spent collecting garbage, and its share of your CPU time.
+- **Full garbage collections** counts mark-compact collections. A rising count can point to memory pressure.
+
+**Invocations by type** splits traffic into HTTP, JS RPC, queues, alarms, Cron Triggers, and more. **Top errors** lists the most common messages from [Workers Logs](/workers/observability/logs/workers-logs/) when Workers Logs is turned on.
+
+![The Runtime section with startup time, cold starts, garbage collection time, and memory usage charts](~/assets/images/changelog/workers/observability/2026-12-16-workers-analytics-runtime.png)
+
+## Spot and filter problem locations
+
+**Location health** shows requests, error rate, and CPU time P99 for every data center, and highlights error rates and CPU times well above the rest. When data centers stand out for errors, the section header names the worst one. Here, the Worker has a 2.4% error rate in San Francisco (SFO), while every other location stays under 1%.
+
+Select **Add filter** and set `coloCode` to `SFO` to see only that traffic. You can also filter by fields such as `status` or `httpResponseStatus`, and every built-in invocation panel updates together.
+
+![The Locations section with a globe of requests by data center, a Location health table with high error rates highlighted, and a header calling out SFO at 2.4%](~/assets/images/changelog/workers/observability/2026-12-16-workers-analytics-locations.png)
+
+## Chart any dataset with SQL
+
+Every panel reads from the [SQL API](/analytics/sql-api/), so you can put your Worker metrics next to Workers Logs, traces, Durable Objects invocations, or your own [Workers Analytics Engine](/analytics/sql-api/datasets/#workers-analytics-engine-datasets) data. In edit mode, select **Add panel**, then pick a ready-made panel or select **Build panel** and write SQL. Custom timeseries panels show deployment markers too.
+
+![A SQL query for completed checkouts from a Workers Analytics Engine dataset, with a chart preview](~/assets/images/changelog/workers/observability/2026-12-16-workers-analytics-custom-sql.png)
+
+## Customize your dashboard
+
+Select **Edit** to drag, resize, or remove panels and sections, then select **Save** to keep the layout as a view. Saved views belong to your account, so they work on every Worker, and teammates who can view dashboards can use them too. Select **Open this dashboard by default** to make a view your starting point.
+
+![Editing a custom Checkout health view with a Completed checkouts panel next to the error rate, plus Top errors and errors by outcome](~/assets/images/changelog/workers/observability/2026-12-16-workers-analytics-custom-view.png)
+
+Open any Worker and go to **Metrics** to try it.
+
+<DashButton url="/?to=/:account/workers-and-pages" />
+
+For more information, refer to [Custom Dashboards](/analytics/custom-dashboards/).
