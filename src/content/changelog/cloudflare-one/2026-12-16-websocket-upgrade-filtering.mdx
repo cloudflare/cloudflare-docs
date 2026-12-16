@@ -6,7 +6,7 @@ products:
   - gateway
 ---
 
-Gateway now supports the `ws.upgrade` Boolean selector in HTTP Allow and Block policies. The selector matches WebSocket upgrade requests, even when the upgrade fails. Use it to control WebSocket connections before they are established.
+Gateway now supports the [`ws.upgrade` Boolean selector](/cloudflare-one/traffic-controls/http-policies/#websocket-upgrade) in HTTP Allow and Block policies. The selector matches WebSocket upgrade requests, even when the upgrade fails. Use it to control WebSocket connections before they are established.
 
 For example, use this traffic expression in an HTTP Block policy:
 
@@ -14,6 +14,6 @@ For example, use this traffic expression in an HTTP Block policy:
 ws.upgrade
 ```
 
-The Gateway HTTP Logpush dataset also includes `IsWebSocketUpgrade`, so you can identify upgrade requests in exported logs. Gateway does not inspect WebSocket message content.
+The Gateway HTTP Logpush dataset also includes [`IsWebSocketUpgrade`](/logs/logpush/logpush-job/datasets/account/gateway_http/#iswebsocketupgrade), so you can identify upgrade requests in exported logs. Gateway does not inspect WebSocket message content.
 
-For more information, refer to [Gateway HTTP Logpush fields](/logs/logpush/logpush-job/datasets/account/gateway_http/#iswebsocketupgrade).
+For more information, refer to [Filter WebSocket traffic](/cloudflare-one/traffic-controls/http-policies/common-policies/#filter-websocket-traffic).

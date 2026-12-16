@@ -892,6 +892,16 @@ The query of a webpage's URL.
 	params={{ one: "vnet.id" }}
 />
 
+### WebSocket Upgrade
+
+Whether the client requested a WebSocket upgrade, regardless of whether it succeeded. Use this Boolean selector in HTTP Allow and Block policies.
+
+| UI name           | API example  |
+| ----------------- | ------------ |
+| WebSocket Upgrade | `ws.upgrade` |
+
+Use `not ws.upgrade` to match requests without a WebSocket upgrade. For a policy example and logging details, refer to [Filter WebSocket traffic](/cloudflare-one/traffic-controls/http-policies/common-policies/#filter-websocket-traffic).
+
 ## Comparison operators
 
 <Render file="gateway/comparison-operators" product="cloudflare-one" />

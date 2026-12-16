@@ -702,13 +702,15 @@ cf zero-trust gateway rules create \
 
 ## Filter WebSocket traffic
 
-Gateway does not inspect or log [WebSocket](https://datatracker.ietf.org/doc/html/rfc6455) traffic. Instead, Gateway will only log the HTTP details used to make the WebSocket connection, as well as [network session information](/logs/logpush/logpush-job/datasets/account/zero_trust_network_sessions/). To filter your WebSocket traffic, create a policy with the `101` HTTP response code.
+Use the [WebSocket Upgrade selector](/cloudflare-one/traffic-controls/http-policies/#websocket-upgrade) to allow or block [WebSocket](https://datatracker.ietf.org/doc/html/rfc6455) upgrade requests. The selector matches the client request, regardless of whether the upgrade succeeds. Filtering on HTTP response code `101` only matches successful upgrades.
+
+The following policy blocks WebSocket upgrade requests:
 
 <Tabs syncKey="dashPlusAPI"> <TabItem label="Dashboard">
 
-| Selector      | Operator | Value                     | Action |
-| ------------- | -------- | ------------------------- | ------ |
-| HTTP Response | is       | _101 SWITCHING_PROTOCOLS_ | Allow  |
+| Selector          | Operator | Value  | Action |
+| ----------------- | -------- | ------ | ------ |
+| WebSocket Upgrade | is       | _True_ | Block  |
 
 </TabItem>
 
@@ -716,12 +718,12 @@ Gateway does not inspect or log [WebSocket](https://datatracker.ietf.org/doc/htm
 
 ```sh
 cf zero-trust gateway rules create \
-  --name "Filter WebSocket" \
-  --description "Filter WebSocket traffic with HTTP response code 101" \
+  --name "Block WebSocket upgrades" \
+  --description "Block WebSocket upgrade requests" \
   --enabled true \
-  --action allow \
+  --action block \
   --filters http \
-  --traffic 'http.response.status_code == 101'
+  --traffic 'ws.upgrade'
 ```
 
 </TabItem>
@@ -732,15 +734,17 @@ cf zero-trust gateway rules create \
 	path="/accounts/{account_id}/gateway/rules"
 	method="POST"
 	json={{
-		name: "Filter WebSocket",
-		description: "Filter WebSocket traffic with HTTP response code 101",
+		name: "Block WebSocket upgrades",
+		description: "Block WebSocket upgrade requests",
 		enabled: true,
-		action: "allow",
+		action: "block",
 		filters: ["http"],
-		traffic: "http.response.status_code == 101",
+		traffic: "ws.upgrade",
 		identity: "",
 		device_posture: "",
 	}}
 />
 
 </TabItem> </Tabs>
+
+Gateway logs the HTTP request used to establish the connection. The Gateway HTTP Logpush dataset includes [`IsWebSocketUpgrade`](/logs/logpush/logpush-job/datasets/account/gateway_http/#iswebsocketupgrade), which indicates whether the client requested an upgrade, even if it failed. Gateway also logs [network session information](/logs/logpush/logpush-job/datasets/account/zero_trust_network_sessions/). Gateway does not inspect or log WebSocket message content.
