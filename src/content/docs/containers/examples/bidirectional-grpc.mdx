@@ -554,7 +554,7 @@ goodbye from the container gRPC server
 
    A Worker tag is the immutable 32-character identifier that Cloudflare assigns to a Worker. It is different from the Worker name. Copy the Worker ID returned by the command. The Spectrum API uses this value as `origin_worker_id`.
 
-4. [Create a Spectrum application with the Worker as its origin](/spectrum/how-to/route-tcp-traffic-to-a-worker/) and use:
+4. [Create a Spectrum application with the Worker as its origin](/spectrum/how-to/route-traffic-to-a-worker/) and use:
    - Your public hostname, such as `grpc.example.com`, for `dns.name`.
    - The deployed Worker's tag for `origin_worker_id`.
    - `tcp/50051` for `protocol`.
