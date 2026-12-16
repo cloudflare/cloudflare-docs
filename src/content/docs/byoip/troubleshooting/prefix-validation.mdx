@@ -121,9 +121,9 @@ Cloudflare also checks RADB, but only for IRR validation. IRR validation confirm
 
 ## No ownership validation token
 
-If the response has a `loa_document_id` value but no `ownership_validation_token` field, you added the prefix with an LOA. Cloudflare does not create a token for these prefixes. Ownership validation remains `invalid` until Cloudflare verifies the LOA, and `approved` stays `P`.
+If the response has a `loa_document_id` value but no `ownership_validation_token` field, you added the prefix with an LOA. Cloudflare does not create a token for these prefixes. Ownership validation remains `invalid` until your account team verifies the LOA, and `approved` stays `P`.
 
-To continue, contact your account team to verify the LOA. To use the self-serve token flow instead, delete the prefix with the [Delete Prefix endpoint](/api/resources/addressing/subresources/prefixes/methods/delete/). Then add it again without `loa_document_id`. Refer to [Add your prefix](/byoip/get-started/#add-your-prefix).
+To continue, contact your account team to verify the LOA. To use the self-serve token flow instead, delete the prefix. Refer to [Delete a prefix](/byoip/delete-a-prefix/). Then add it again without `loa_document_id`. Refer to [Add your prefix](/byoip/get-started/#add-your-prefix).
 
 If you added the prefix without `loa_document_id` and lost the token, refer to [Add your prefix](/byoip/get-started/#add-your-prefix).
 
