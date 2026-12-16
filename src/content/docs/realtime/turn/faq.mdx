@@ -162,6 +162,8 @@ Packet loss is normal in UDP and can happen occasionally even on reliable connec
 
 There is no defined limit for credential issuance. Start at 500 credentials/sec and scale up linearly. Ensure you use more than 50% of the issued credentials.
 
+At high rates, use a TURN key whose secret starts with `k1` and [reuse the cookie](/realtime/turn/generate-credentials/#reuse-the-cookie-at-high-request-rates) that the credentials endpoint returns. Keys with a 64-character hexadecimal secret need to be [replaced with a new key](/realtime/turn/generate-credentials/#move-an-older-key-to-the-new-format) first.
+
 ### What is the maximum value I can use for TURN credential expiry time?
 
 You can set a expiration time for a credential up to 48 hours in the future. If you need your TURN allocation to last longer than this, you will need to [update](https://developer.mozilla.org/en-US/docs/Web/API/RTCPeerConnection/setConfiguration) the TURN credentials.
