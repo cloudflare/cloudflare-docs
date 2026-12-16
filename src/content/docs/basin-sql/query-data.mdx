@@ -72,6 +72,10 @@ Basin SQL support for the FedRAMP Moderate jurisdiction is in beta and is awaiti
 
 If your catalog's R2 bucket is in the FedRAMP Moderate jurisdiction, send queries to the FedRAMP Basin SQL endpoint at `api.fedramp.sql.cloudflarestorage.com`. For access and catalog setup, refer to [Basin Catalog jurisdictional restrictions](/basin-catalog/platform/data-location/#jurisdictional-restrictions).
 
+:::note[Bucket-scoped API tokens]
+If your API token is scoped to specific R2 buckets, include the FedRAMP bucket in its [access policy](/r2/api/tokens/#resources). Use `com.cloudflare.edge.r2.bucket.<ACCOUNT_ID>_fedramp_<BUCKET_NAME>` as the resource ID. A token scoped only to a same-named bucket in the default jurisdiction cannot query the FedRAMP catalog.
+:::
+
 ### Wrangler
 
 With Wrangler 4.174.0 or later, pass `--jurisdiction fedramp` when you query the warehouse. Set `WRANGLER_BASIN_SQL_AUTH_TOKEN` as described in [Query via Wrangler](#query-via-wrangler).
