@@ -595,7 +595,9 @@ If a repo exists but is still importing or forking, this route can return `409 C
 
 ## Repo content
 
-These routes read Git refs, objects, trees, and files from an existing repo. Object routes use immutable Git SHA-1 hashes. Ref, path-based tree, and file routes resolve mutable branches, tags, or commit hashes.
+These routes read Git refs, objects, trees, and files from an existing repo using a Cloudflare API token. Object routes use immutable Git SHA-1 hashes. Ref, path-based tree, and file routes resolve mutable branches, tags, or commit hashes.
+
+To read the same endpoints directly from a browser or client app with a repo-scoped Bearer token and CORS support, use the [Content API](/artifacts/api/content-api/).
 
 ### List refs
 
@@ -950,6 +952,12 @@ export interface ApiError {
 	title="Workers binding"
 	href="/artifacts/api/workers-binding/"
 	description="Call the same Artifacts operations from a Worker through the Artifacts binding."
+/>
+
+<LinkCard
+	title="Content API"
+	href="/artifacts/api/content-api/"
+	description="Read repo refs, trees, commits, and files over CORS-enabled HTTP with repo-scoped tokens."
 />
 
 <LinkCard
