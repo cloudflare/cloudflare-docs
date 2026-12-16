@@ -177,10 +177,17 @@ function toArgumentDefinition(
 	parameter: ParameterMetadata,
 	positional: boolean,
 ): CommandArgumentDefinition {
+	// The AI Search flag keeps its original spelling. Update only its help
+	// text until the cf package ships the current product name.
+	const description =
+		parameter.name ===
+		"source-params-web-crawler-parse-options-browser-rendering-wait-until"
+			? parameter.description?.replaceAll("Browser Rendering", "Browser Run")
+			: parameter.description;
 	return {
 		type: parameter.choices?.length ? undefined : parameter.type,
 		choices: parameter.choices,
-		description: parameter.description,
+		description,
 		demandOption: parameter.required,
 		default: parameter.default,
 		positional,
