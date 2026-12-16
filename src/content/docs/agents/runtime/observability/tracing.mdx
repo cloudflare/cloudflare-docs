@@ -1,6 +1,6 @@
 ---
 title: Tracing
-description: Trace model calls, tool runs, and approvals with Workers traces.
+description: Trace agent runs, model calls, and tool calls across invocations, and inspect them in the Agents dashboard.
 pcx_content_type: concept
 sidebar:
   order: 1
@@ -8,160 +8,203 @@ products:
   - agents
 ---
 
-import { LinkCard, TypeScriptExample, WranglerConfig } from "~/components";
+import {
+	CopyPromptButton,
+	LinkCard,
+	TypeScriptExample,
+	WranglerConfig,
+} from "~/components";
 
-Agent tracing helps you understand what an agent did at every turn, including its model calls, tool runs, and approval requests. Use traces to investigate unexpected behavior, find slow operations, and review token usage.
+Agent tracing shows what an agent did on every turn, including its model calls and tool calls. Use traces to investigate unexpected behavior, find slow operations, and review token usage in the [Agents dashboard](https://dash.cloudflare.com/?to=/:account/agents).
 
-Agent activity appears alongside runtime events such as fetch calls, KV reads, and D1 queries in [Workers traces](/workers/observability/traces/).
+<CopyPromptButton
+	tooltip="Configure agent tracing with a coding agent"
+	prompt="Read https://developers.cloudflare.com/agent-setup/tracing.md and configure Cloudflare agent tracing for this project."
+/>
 
-## Enable tracing
+## Get started
 
-Enable tracing in your Wrangler configuration:
+To trace an agent, turn on agent tracing for your account, add an `otlp` binding to your Worker, and pass the binding to your framework.
 
-<WranglerConfig>
+### 1. Turn on agent tracing
+
+In the Cloudflare dashboard, go to [Observability settings](https://dash.cloudflare.com/?to=/:account/observability/settings) and turn on agent tracing for your account, or run `cf o11y config datasets update`.
+
+### 2. Add the OTLP binding
+
+Add an `otlp` binding to your Worker configuration using the [Cloudflare CLI (`cf`)](/cf/get-started/) or Wrangler 4.172.0 or later.
+
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "my-agent",
+		entrypoint,
+		compatibilityDate: "$today",
+		env: {
+			OTLP: bindings.otlp(),
+		},
+	},
+});`}
+>
 
 ```toml
-[observability.traces]
-enabled = true
+name = "my-agent"
+main = "src/index.ts"
+compatibility_date = "$today"
 
-[observability.agents]
-enabled = true
+[otlp]
+binding = "OTLP"
 ```
 
 </WranglerConfig>
 
-The Agents tab and the agent traces API list a Worker's agent traces only when the Worker opts in with `observability.agents.enabled`. Wrangler may warn about the key (`Unexpected fields found in observability field: "agents"`) and still deploys it.
+### 3. Connect your framework
 
-## View agent activity
+Pass the `otlp` binding as `exporter` in your framework's `tracing` configuration:
 
-Open the [Agents tab](https://dash.cloudflare.com/?to=/:account/agents) in the Cloudflare Dashboard to see traced agents and subagents. The overview shows each agent's model, session count, runs, and total token usage.
+| Framework                             | Where to configure tracing                                        | Minimum version                               |
+| ------------------------------------- | ----------------------------------------------------------------- | --------------------------------------------- |
+| [Pi](#pi)                             | `tracing` on `PiHarness`, or `piTracing()` for a harness you open | `agents` 0.37.0+                              |
+| [AI SDK v6 or v7](#ai-sdk)            | `wrapAISDK()`, or `cloudflareTelemetry()` for v7 text calls       | `agents` 0.37.0+                              |
+| [Flue](#flue)                         | `piHarness` export in `src/cloudflare.ts`                         | Flue v3                                       |
+| [Think](#think)                       | `tracing` property on your agent class                            | `@cloudflare/think` 0.26.0+, `agents` 0.37.0+ |
+| [Custom harnesses](#custom-harnesses) | Call `env.OTLP.ingest()` with OpenTelemetry GenAI spans           | —                                             |
 
-A session is a conversation made up of one or more turns. A turn is one request to an agent and its response.
-
-![Agents dashboard showing agents with session, run, and token totals](~/assets/images/workers-observability/agent_overview.png)
-
-Select an agent to see its traces. Each trace includes its duration, token breakdown, and status.
-
-![Agent details showing recent traces and token totals](~/assets/images/workers-observability/agent_tracing_turn_view.png)
-
-There are two ways to follow what an agent did: **Session replay** and **Trace**.
-
-**Session replay** shows the recorded conversation across turns, including messages, reasoning, tool calls, and subagent activity. What appears depends on your [payload recording settings](/agents/runtime/observability/tracing/#payload-privacy).
-
-![Session replay showing messages, reasoning, and subagent tool calls](~/assets/images/workers-observability/agent_tracing_session_replay.png)
-
-**Trace** is a waterfall of the operations performed during one turn. It shows when each operation started, how long it took, and which operation called it.
-
-![Trace waterfall showing nested agent, model, tool, and D1 spans](~/assets/images/workers-observability/agent_tracing_waterfall.png)
-
-## Trace structure
-
-Each turn produces a trace made of spans, one for each timed operation:
-
-```txt
-invoke_agent {agent class}
-├── chat {model}
-└── execute_tool {tool}
-    └── tool_approval {tool}
-```
-
-The `invoke_agent` span covers the turn. Model calls, tool runs, and approvals appear as nested spans. Subagent work appears under the operation that invoked it.
-
-:::note
-Approval spans represent lifecycle events within a Worker invocation. They do not measure the time a person waits before responding across invocations.
+:::caution[Content is recorded by default]
+When `tracing` is set, agent tracing records messages, system instructions, tool definitions, tool arguments and results, and error text. This content can contain personal or sensitive data. To record metadata only, add `content: false` next to `exporter` before you deploy. Refer to [Content recording](#content-recording).
 :::
-
-### Agent identity
-
-Agent spans use three fields to identify the work shown in the dashboard:
-
-- **Agent name** identifies the logical agent implementation. Use a shared name such as `booking-agent`.
-- **Agent ID** identifies the stable agent instance or resource, such as `booking-agent-production`.
-- **Conversation ID** identifies the current conversation or session.
-
-Do not derive the agent name from a request, conversation, or user identifier. This creates too many distinct agent names in the dashboard.
-
-### Payload privacy
-
-Message and tool payloads can contain personally identifiable information. Only record payloads that are safe to store. Each integration controls payload recording differently, so configure it in the relevant [Framework setup](/agents/runtime/observability/tracing/#framework-setup) section.
-
-Think and `wrapAISDK()` use `storeMessages` to record input and output messages on `chat` spans. They use `storeTools` to record arguments and results on `execute_tool` spans.
 
 ## Framework setup
 
-Tracing and payload controls depend on the integration. Think and Flue instrument turns automatically. Direct AI SDK calls and custom harnesses need additional setup.
+### Pi
 
-The [Lifecycle](/agents/runtime/lifecycle/) does not create agent spans by itself. On a Durable Object that installs the Lifecycle directly, trace model calls with [`wrapAISDK()`](#ai-sdk) or the [Workers custom spans API](#custom-harnesses).
-
-### Think
-
-Think automatically instruments your agent and emits the [standard span structure](/agents/runtime/observability/tracing/#trace-structure). No additional tracing setup is required.
-
-#### Store payloads
-
-Think does not store message or tool payloads by default. To record them, override the properties on the agent class:
+Set `tracing` on `PiHarness` and pass the factory's options through `instrument`:
 
 <TypeScriptExample>
 
 ```ts
-import { Think } from "@cloudflare/think";
+import { DurableObject } from "cloudflare:workers";
+import { createRegistry, Harness } from "@earendil-works/pi-durable";
+import { PiHarness } from "agents/harness/pi";
+import { Lifecycle } from "agents/lifecycle";
 
-export class MyAgent extends Think<Env> {
-	override storeMessages = true;
-	override storeTools = true;
+export class Assistant extends DurableObject<Env> {
+	registry = createRegistry();
+
+	harness = new PiHarness({
+		harness: ({ storage, context, instrument }) =>
+			Harness.open(
+				storage,
+				instrument({ models, registry: this.registry }),
+				context,
+			),
+		defaults: { model },
+		tracing: { exporter: this.env.OTLP },
+	});
+
+	lifecycle = Lifecycle.install(this).use(this.harness);
 }
 ```
 
 </TypeScriptExample>
 
-### Flue
+`PiHarness` fills in identity, continues traces across evictions, and flushes spans automatically. For all options, refer to [Trace runs](/agents/harnesses/pi/#trace-runs).
 
-[Flue v2+](https://flueframework.com/blog/flue-2/) also automatically instruments your agent and emits the [standard span structure](/agents/runtime/observability/tracing/#trace-structure). No additional tracing setup is required.
-
-#### Exclude payloads
-
-Flue stores messages, system instructions, tool definitions, arguments, and results by default. To stop recording them, set content to false:
+To trace a Pi `Harness` that you open yourself, use `piTracing()` from `agents/observability/pi`, call `observe()` on each harness, and flush after Pi finishes its work:
 
 <TypeScriptExample>
 
 ```ts
-import { instrument } from "@flue/runtime";
-import { createCloudflareTracing } from "@flue/runtime/cloudflare";
+import { piTracing } from "agents/observability/pi";
 
-instrument(createCloudflareTracing({ content: false }));
+const tracing = piTracing({ exporter: this.env.OTLP });
+const harness = await Harness.open(
+	storage,
+	tracing.instrument({ models, registry }),
+	context,
+);
+tracing.observe(harness);
+
+// After the request or alarm that ran Pi's work:
+this.ctx.waitUntil(tracing.flush());
 ```
 
 </TypeScriptExample>
 
 ### AI SDK
 
-For direct [AI SDK](https://sdk.vercel.ai/) calls, wrap the namespace once:
+For direct [AI SDK](https://ai-sdk.dev/) calls, wrap the namespace with `wrapAISDK()`. It supports AI SDK v6 and v7, and instruments `generateText`, `streamText`, `generateObject`, and `streamObject`.
+
+Inside an `Agent`, define a `tracing` property on the class and pass `this.tracing` (not a copy) to `wrapAISDK()`. The agent flushes traces automatically:
 
 <TypeScriptExample>
 
 ```ts
 import * as ai from "ai";
+import { Agent } from "agents";
 import { wrapAISDK } from "agents/observability/ai";
 
-const tracedAI = wrapAISDK(ai);
+export class BookingAgent extends Agent<Env> {
+	tracing = { exporter: this.env.OTLP };
+
+	async book(prompt: string) {
+		const { generateText } = wrapAISDK(ai, { tracing: this.tracing });
+		const result = await generateText({ model, prompt });
+		return result.text;
+	}
+}
 ```
 
 </TypeScriptExample>
 
-`wrapAISDK()` supports AI SDK v6 and v7. It instruments `generateText`, `streamText`, `generateObject`, and `streamObject`, creating the `invoke_agent` parent before model and tool work begins.
-
-Unlike Think, a direct AI SDK call has no Agent instance from which to infer dashboard identity. Supply the [agent identity fields](/agents/runtime/observability/tracing/#agent-identity) on each call.
-
-Only include context that is safe to store. Do not include credentials, tokens, user input, or other secrets.
-
-#### AI SDK v7
-
-Use native AI SDK v7 telemetry fields to supply identity. You can include additional scalar context, such as a tenant or route, to make traces easier to query:
+In a plain Worker, create a tracing instance with `otlpTracing()` and flush it after the call finishes:
 
 <TypeScriptExample>
 
 ```ts
-await tracedAI.generateText({
+import * as ai from "ai";
+import { otlpTracing } from "agents/observability";
+import { wrapAISDK } from "agents/observability/ai";
+
+export default {
+	async fetch(request, env, ctx): Promise<Response> {
+		const tracing = otlpTracing({
+			exporter: env.OTLP,
+			agentName: "booking-agent",
+			conversationId: request.headers.get("x-conversation-id") ?? undefined,
+		});
+		const { generateText } = wrapAISDK(ai, { tracing });
+
+		try {
+			const result = await generateText({
+				model,
+				prompt: "Find an available appointment",
+			});
+			return new Response(result.text);
+		} finally {
+			ctx.waitUntil(tracing.flush());
+		}
+	},
+} satisfies ExportedHandler<Env>;
+```
+
+</TypeScriptExample>
+
+For streaming responses, flush after the stream finishes rather than when `streamText()` returns — for example, `ctx.waitUntil(Promise.resolve(result.finishReason).finally(() => tracing.flush()))`. Omit `conversationId` for stateless requests, and do not share one conversation ID across unrelated requests.
+
+#### Per-call identity
+
+Identity set on `tracing` applies to every call. To override it for a single call, use AI SDK telemetry fields.
+
+With AI SDK v7, pass identity in `runtimeContext` and select those keys in `telemetry.includeRuntimeContext`. You can also include other scalar context, such as a tenant ID, to make traces easier to query:
+
+<TypeScriptExample>
+
+```ts
+await generateText({
 	model,
 	prompt: "Find an available appointment",
 	runtimeContext: {
@@ -182,16 +225,14 @@ await tracedAI.generateText({
 
 </TypeScriptExample>
 
-This maps `functionId`, `agentId`, and `conversationId` to `gen_ai.agent.name`, `gen_ai.agent.id`, and `gen_ai.conversation.id`. Other included scalar values use the `cloudflare.agents.runtime_context.*` namespace.
+`functionId`, `agentId`, and `conversationId` map to `gen_ai.agent.name`, `gen_ai.agent.id`, and `gen_ai.conversation.id`. Other included scalar values appear under `cloudflare.agents.runtime_context.*`.
 
-#### AI SDK v6
-
-AI SDK v6 uses `experimental_telemetry.metadata` for the same identity and additional span data:
+With AI SDK v6, use `experimental_telemetry.metadata`:
 
 <TypeScriptExample>
 
 ```ts
-await tracedAI.generateText({
+await generateText({
 	model,
 	prompt: "Find an available appointment",
 	experimental_telemetry: {
@@ -207,39 +248,109 @@ await tracedAI.generateText({
 
 </TypeScriptExample>
 
-Additional scalar metadata uses the `cloudflare.agents.metadata.*` namespace.
+Other scalar metadata appears under `cloudflare.agents.metadata.*`. Do not include credentials, tokens, user input, or other secrets.
 
-#### Store payloads
+#### AI SDK v7 telemetry integration
 
-`wrapAISDK()` does not store message or tool payloads by default. To record them with AI SDK v6 or v7, pass storage options when wrapping the namespace:
+For AI SDK v7 text calls, you can pass `cloudflareTelemetry()` in `telemetry.integrations` instead of wrapping the namespace:
 
 <TypeScriptExample>
 
 ```ts
-import * as ai from "ai";
-import { wrapAISDK } from "agents/observability/ai";
+import { generateText } from "ai";
+import { otlpTracing } from "agents/observability";
+import { cloudflareTelemetry } from "agents/observability/ai";
 
-const tracedAI = wrapAISDK(ai, {
-	storeMessages: true,
-	storeTools: true,
+// Inside an Agent, pass `this.tracing` instead. In a plain Worker, flush when done.
+const tracing = otlpTracing({ exporter: env.OTLP, agentName: "booking-agent" });
+
+await generateText({
+	model,
+	prompt: "Hello",
+	telemetry: { integrations: [cloudflareTelemetry({ tracing })] },
 });
+ctx.waitUntil(tracing.flush());
 ```
 
 </TypeScriptExample>
 
+Use either `wrapAISDK()` or `cloudflareTelemetry()` on a given call to avoid duplicate spans. Keep `wrapAISDK()` for `generateObject` and `streamObject`.
+
+### Flue
+
+[Flue](https://flueframework.com/) v3 runs each agent on `PiHarness`. To trace its runs, export `piHarness` with a `tracing` option from `src/cloudflare.ts`:
+
+<TypeScriptExample filename="src/cloudflare.ts">
+
+```ts
+import { env } from "cloudflare:workers";
+
+export const piHarness = {
+	tracing: { exporter: env.OTLP },
+};
+```
+
+</TypeScriptExample>
+
+Declare the binding in `cloudflare.config.ts`:
+
+```ts title="cloudflare.config.ts"
+import { bindings, defineConfig } from "cf/config";
+
+export default defineConfig({
+	worker: {
+		name: "my-flue-worker",
+		compatibilityDate: "<COMPATIBILITY_DATE>",
+		env: { OTLP: bindings.otlp() },
+	},
+});
+```
+
+Set `content: false` to record metadata only, or `content: true` to record messages and tool payloads. Each agent is named after its exported function or its `agentName` static. Without a `piHarness` export, Flue records nothing.
+
+Flue v2 does not send traces to the Agents view. Upgrade to Flue v3 to use the `otlp` binding.
+
+### Think
+
+Add `tracing` to your Think class. Think instruments its own model calls and tool calls, and flushes traces automatically.
+
+<TypeScriptExample>
+
+```ts
+import { Think } from "@cloudflare/think";
+
+export class MyAgent extends Think<Env> {
+	tracing = { exporter: this.env.OTLP };
+}
+```
+
+</TypeScriptExample>
+
+By default, the agent name is the class name, the agent ID is the instance name, and the conversation ID is the Durable Object ID. To override any field, set `agentName`, `agentId`, or `conversationId` next to `exporter`:
+
+<TypeScriptExample>
+
+```ts
+import { Think } from "@cloudflare/think";
+
+export class MyAgent extends Think<Env> {
+	tracing = { exporter: this.env.OTLP, agentName: "support" };
+}
+```
+
+</TypeScriptExample>
+
+Identity set in [`beforeTurn`](/agents/harnesses/think/lifecycle-hooks/) takes precedence.
+
 ### Custom harnesses
 
-If your agent does not use one of our currently supported frameworks, instrument it with the [Workers custom spans API](/workers/observability/traces/custom-spans/). Create an `invoke_agent` span for each turn, with `chat` spans for model calls, `execute_tool` spans for tool runs, and `tool_approval` spans for approvals.
+If your agent does not use a supported framework, send [OpenTelemetry GenAI spans](https://opentelemetry.io/docs/specs/semconv/gen-ai/) to the `otlp` binding with `env.OTLP.ingest()`.
 
-For span names, attributes, and implementation examples, refer to the [OpenTelemetry GenAI reference implementations](https://github.com/open-telemetry/semantic-conventions-genai/blob/main/reference/README.md). Adapt these examples to the Workers custom spans API.
+`ingest()` accepts an OTLP `ExportTraceServiceRequest` as an object or string (OTLP/JSON), or a `Uint8Array` or `ArrayBuffer` (protobuf). You can pass `{ contentType: "application/json" | "application/x-protobuf" }` as a second argument.
 
-:::note
-Workers does not yet support the [OpenTelemetry API](https://opentelemetry.io/) directly. Cloudflare is working to add support so libraries and agent frameworks that emit OpenTelemetry spans can integrate without manual custom-span instrumentation.
-:::
+Every span must set `gen_ai.operation.name` to `invoke_agent`, `chat`, or `execute_tool`. Create one `invoke_agent` span for each run, with `chat` spans for model requests and `execute_tool` spans for tool calls. To record an approval, add a span named `tool_approval {tool}` under the tool call with `gen_ai.operation.name` set to `execute_tool`.
 
-#### Add agent identity
-
-Add these attributes to both the `invoke_agent` and `chat` spans so the Agents dashboard can associate the telemetry with the agent and conversation:
+Add identity attributes to the `invoke_agent` and `chat` spans so the dashboard can associate them with your agent and conversation:
 
 | Attribute                | `invoke_agent` span                             | `chat` span                                  |
 | ------------------------ | ----------------------------------------------- | -------------------------------------------- |
@@ -248,26 +359,235 @@ Add these attributes to both the `invoke_agent` and `chat` spans so the Agents d
 | `gen_ai.agent.id`        | A stable identifier for the agent instance      | The same agent ID                            |
 | `gen_ai.conversation.id` | The conversation, session, or thread identifier | The same conversation, session, or thread ID |
 
-#### Store payloads
+A run appears in the Agents view only when its `invoke_agent` span includes `gen_ai.agent.name`. Add `gen_ai.request.model`, `gen_ai.response.model`, `gen_ai.provider.name`, `gen_ai.usage.input_tokens`, and `gen_ai.usage.output_tokens` to `chat` spans to display the model and token usage.
 
-For custom spans, add payload attributes manually. Use `gen_ai.input.messages`, `gen_ai.output.messages`, and `gen_ai.system_instructions` on model spans. Use `gen_ai.tool.call.arguments` and `gen_ai.tool.call.result` on tool spans. The custom spans API accepts scalar attribute values, so serialize structured payloads with `JSON.stringify()`. These values are recorded whenever the invocation is sampled. Only add payloads that are safe to store.
+To record content, add `gen_ai.input.messages`, `gen_ai.output.messages`, `gen_ai.system_instructions`, and `gen_ai.tool.definitions` to `chat` spans, and `gen_ai.tool.call.arguments` and `gen_ai.tool.call.result` to `execute_tool` spans. Only record content that is safe to store.
 
-## Exporting traces
+This example sends a run with one model request:
 
-Span attributes follow the [OpenTelemetry Generative AI semantic conventions](https://github.com/open-telemetry/semantic-conventions-genai), so any tool that reads OpenTelemetry data can consume them. To send traces to an external destination, [configure OpenTelemetry export](/workers/observability/opentelemetry-export/) in Workers Observability.
+<TypeScriptExample>
+
+```ts
+const hex = (bytes: number) =>
+	[...crypto.getRandomValues(new Uint8Array(bytes))]
+		.map((byte) => byte.toString(16).padStart(2, "0"))
+		.join("");
+
+const nanos = (ms: number) => `${ms}000000`;
+
+const attributes = (values: Record<string, string | number>) =>
+	Object.entries(values).map(([key, value]) => ({
+		key,
+		value:
+			typeof value === "number"
+				? { intValue: String(value) }
+				: { stringValue: value },
+	}));
+
+export default {
+	async fetch(request, env, ctx): Promise<Response> {
+		const traceId = hex(16);
+		const runSpanId = hex(8);
+		const identity = {
+			"gen_ai.agent.name": "booking-agent",
+			"gen_ai.agent.id": "booking-agent-production",
+			"gen_ai.conversation.id": "conversation-123",
+		};
+
+		const runStart = Date.now();
+		const chatStart = Date.now();
+		const answer = await callModel(); // Your model call.
+		const end = Date.now();
+
+		const payload = {
+			resourceSpans: [
+				{
+					resource: { attributes: [] },
+					scopeSpans: [
+						{
+							scope: { name: "my-harness" },
+							spans: [
+								{
+									traceId,
+									spanId: runSpanId,
+									name: "invoke_agent booking-agent",
+									kind: 1,
+									startTimeUnixNano: nanos(runStart),
+									endTimeUnixNano: nanos(end),
+									attributes: attributes({
+										"gen_ai.operation.name": "invoke_agent",
+										...identity,
+									}),
+								},
+								{
+									traceId,
+									spanId: hex(8),
+									parentSpanId: runSpanId,
+									name: `chat ${answer.model}`,
+									kind: 3,
+									startTimeUnixNano: nanos(chatStart),
+									endTimeUnixNano: nanos(end),
+									attributes: attributes({
+										"gen_ai.operation.name": "chat",
+										...identity,
+										"gen_ai.request.model": answer.model,
+										"gen_ai.usage.input_tokens": answer.inputTokens,
+										"gen_ai.usage.output_tokens": answer.outputTokens,
+									}),
+								},
+							],
+						},
+					],
+				},
+			],
+		};
+
+		ctx.waitUntil(
+			env.OTLP.ingest(payload).catch((error) => console.warn(error.message)),
+		);
+		return new Response(answer.text);
+	},
+} satisfies ExportedHandler<Env>;
+```
+
+</TypeScriptExample>
+
+`ingest()` rejects the call if any span is not an agent span or if agent tracing is not turned on for your account. For span names, attributes, and implementation examples, refer to the [OpenTelemetry GenAI reference implementations](https://github.com/open-telemetry/semantic-conventions-genai/blob/main/reference/README.md).
+
+## View agent activity
+
+Open the [Agents tab](https://dash.cloudflare.com/?to=/:account/agents) in the Cloudflare dashboard to see traced agents and subagents. The overview shows each agent's model, session count, runs, and total token usage.
+
+A session is a conversation made up of one or more turns. A turn is one request to an agent and its response.
+
+![Agents dashboard showing agents with session, run, and token totals](~/assets/images/workers-observability/agent_overview.png)
+
+Select an agent to see its traces. Each trace includes its duration, token breakdown, and status.
+
+![Agent details showing recent traces and token totals](~/assets/images/workers-observability/agent_tracing_turn_view.png)
+
+There are two ways to inspect a trace: **Activity** (session replay) and **Timeline** (trace waterfall).
+
+### Session replay
+
+The **Activity** tab shows the recorded conversation across turns, including messages, reasoning, tool calls, and subagent activity. What appears depends on your [content recording settings](#content-recording).
+
+![Activity view showing user prompt, model thinking, tool calls, and subagent output](~/assets/images/workers-observability/agent_tracing_session_replay.png)
+
+### Trace waterfall
+
+The **Timeline** tab shows a waterfall of the operations performed during a run, including when each model call, tool call, or subagent started, how long it took, and token usage.
+
+![Timeline waterfall showing nested agent, model, tool, and subagent spans](~/assets/images/workers-observability/agent_tracing_waterfall.png)
+
+If a trace is missing, allow a few minutes for indexing. Confirm that agent tracing is turned on in Observability settings, that the deployed Worker has the `otlp` binding, and that model calls go through the integration you configured.
+
+To query traces from your terminal or coding agent, use `cf sql query` or `cf o11y agents traces` in the [Cloudflare CLI (`cf`)](/cf/get-started/), or call the [SQL API](/analytics/sql-api/):
+
+```sh
+cf o11y agents traces list
+cf o11y agents traces events <TRACE_ID>
+```
+
+## Content recording
+
+With `tracing` set, agent tracing records every content category by default. Set any of these options next to `exporter` to control what is stored:
+
+| Option               | What it records                                                                       |
+| -------------------- | ------------------------------------------------------------------------------------- |
+| `content`            | Every category that is not set on its own                                             |
+| `messages`           | Model input and output messages on `chat` spans                                       |
+| `systemInstructions` | Per-request system instructions on `chat` spans                                       |
+| `tools`              | Full tool definitions on `chat` spans, including descriptions and parameter schemas   |
+| `toolCalls`          | Tool arguments and results on `execute_tool` spans                                    |
+| `errors`             | Error descriptions in failed span statuses, up to 500 characters, without stack trace |
+
+Each option accepts a boolean or a function that returns a boolean, evaluated at runtime. A category option overrides `content`. Tool names, token usage, timings, and status are always recorded.
+
+For example, to record only messages:
+
+<TypeScriptExample>
+
+```ts
+harness = new PiHarness({
+	harness: ({ storage, context, instrument }) =>
+		Harness.open(
+			storage,
+			instrument({ models, registry: this.registry }),
+			context,
+		),
+	defaults: { model },
+	tracing: {
+		exporter: this.env.OTLP,
+		content: false,
+		messages: true,
+	},
+});
+```
+
+</TypeScriptExample>
+
+These options cannot remove sensitive text that the model repeats in another recorded field, such as a reply that quotes a tool result. Only record content that is safe to store.
+
+## Trace structure
+
+Each run produces one trace made of spans for each timed operation, even when the run continues across invocations or after an eviction:
+
+```txt
+invoke_agent {agent name}
+├── chat {model}
+├── execute_tool {tool}
+│   └── tool_approval {tool}
+└── chat {model}
+```
+
+The `invoke_agent` span covers the run. Each model request is a `chat` span, and each tool call is an `execute_tool` span. When a tool call waits for approval, the AI SDK integration records a `tool_approval` span under it. A subagent's run nests under the tool call that started it.
+
+:::note
+Approval spans represent lifecycle events within a Worker invocation. They do not measure the time a person waits before responding across invocations.
+:::
+
+### Link with Workers traces
+
+Agent traces are stored separately from [Workers traces](/workers/observability/traces/). When Workers traces are turned on (`observability.traces`), each agent trace links to the Worker trace that ran it so you can inspect platform operations — such as model provider `fetch` calls, KV reads, and D1 queries — alongside model and tool calls. Message and tool content stays out of Worker traces.
+
+Agent traces and Workers traces are sampled independently, so a linked Worker trace may not be present if it was not sampled.
+
+### Agent and session attributes
+
+Agent spans use three fields to identify the work shown in the dashboard:
+
+| Field           | Attribute                | Description                                                                                    |
+| --------------- | ------------------------ | ---------------------------------------------------------------------------------------------- |
+| Agent name      | `gen_ai.agent.name`      | The logical agent implementation. Use a shared name, such as `booking-agent`.                  |
+| Agent ID        | `gen_ai.agent.id`        | The stable agent instance or resource, such as `booking-agent-production` or a Durable Object. |
+| Conversation ID | `gen_ai.conversation.id` | The current conversation or session.                                                           |
+
+Each framework fills in defaults from the agent. For Think, `wrapAISDK()`, and `piTracing()`, override a field by setting `agentName`, `agentId`, or `conversationId` next to `exporter`. On `PiHarness`, set `agentName` as a top-level option on `new PiHarness({ ... })` instead of inside `tracing` (and in Flue, set the agent's `agentName` static).
+
+Do not derive the agent name from a request, conversation, or user identifier. The dashboard groups runs by agent name, so a per-request name creates too many distinct agents.
+
+## Sampling
+
+Set the sample rate for agent traces in your account's [Observability settings](https://dash.cloudflare.com/?to=/:account/observability/settings). By default, every run is traced.
+
+Cloudflare samples agent traces by trace ID so each run is kept or dropped as a whole. The sampling rate for Workers traces in your Worker configuration does not apply to agent traces.
+
+## Export traces
+
+Agent spans follow the [OpenTelemetry GenAI semantic conventions](https://github.com/open-telemetry/semantic-conventions-genai), so any tool that reads OpenTelemetry data can consume them.
+
+To send agent traces to an external destination, create an [OpenTelemetry destination](/observability/export/opentelemetry/) for traces and select it in your agent tracing settings. You can store agent traces in Cloudflare, export them, or both. Exported spans include the content you record.
 
 ## Pricing
 
-Agent traces use [Workers tracing](/workers/observability/traces/) and follow Workers Observability pricing.
-
-The Agents view shows your agent's operations. The full Worker trace may include additional spans from SDK internals and other Worker-level operations. To inspect the full trace, select **View in Observability**.
-
-Beginning December 1, 2026, agent traces contribute to account-level ingestion and storage usage under [Cloudflare Observability pricing](/observability/pricing/). Traces have seven-day retention.
+Agent traces are billed under [Cloudflare Observability pricing](/observability/pricing/) and count toward your account's shared ingestion and storage allowances. Traces have seven-day retention.
 
 ## Limitations
 
 - Use agent traces for debugging and observability. Traces are not a complete or lossless record of a conversation.
-- Payload data is subject to span size limits. Long messages, reasoning, tool arguments, and results may be truncated. These limits may change.
+- Payload data is subject to span size limits. Long messages, reasoning, tool definitions, arguments, and results may be truncated. These limits may change.
+- The `otlp` binding accepts agent spans only. Send other custom spans with the [Workers custom spans API](/workers/observability/traces/custom-spans/).
 - Session replay does not display images.
 
 ## Next steps
@@ -276,6 +596,12 @@ Beginning December 1, 2026, agent traces contribute to account-level ingestion a
 	title="Diagnostics channels"
 	href="/agents/runtime/observability/diagnostics-channels/"
 	description="Subscribe to structured agent events for state changes, schedules, workflows, and more."
+/>
+
+<LinkCard
+	title="Pi"
+	href="/agents/harnesses/pi/"
+	description="Run Pi Durable in a Durable Object with PiHarness, and trace its runs."
 />
 
 <LinkCard
