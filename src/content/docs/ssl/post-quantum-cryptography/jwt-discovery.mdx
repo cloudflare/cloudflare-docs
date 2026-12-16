@@ -1,0 +1,377 @@
+---
+title: Assess JWT post-quantum readiness
+description: Inventory declared JWT issuers and signing algorithms with GraphQL to identify applications and third-party dependencies for post-quantum migration.
+pcx_content_type: how-to
+products:
+  - ssl
+  - analytics
+  - graphql-api
+tags:
+  - Post-quantum
+sidebar:
+  order: 5
+  label: PQC for JWTs
+---
+
+import { Steps } from "~/components";
+
+Use JWT discovery to assess post-quantum readiness by inventorying the JWT issuers and signing algorithms used across your account. Locate the applications that use these tokens, identify dependencies on third-party issuers, and track the progress of migrating from RSA and ECDSA to post-quantum cryptography.
+
+Your organization might verify JSON Web Tokens (JWTs) without controlling their issuance. Tokens can come from external identity providers, business partners, or other third-party services. Migrating those dependencies requires coordination with the issuer, not just changes to your application. This feature gives you visibility into the cryptography that issuers are using, and their post-quantum migration progress.
+
+The GraphQL Analytics API exposes this inventory through `accounts.jwtDiscoveryAdaptiveGroups`. The dataset is available on all plans.
+
+## JWT basics
+
+A [JSON Web Token (JWT)](https://www.rfc-editor.org/rfc/rfc7519.html) is a compact format for carrying claims: statements about a user or service. Applications commonly use JWTs to support sign-in and API authorization.
+
+For example, after a user signs in, an identity provider issues an access token in JWT format. A browser or other client sends that token to an API, often in an `Authorization: Bearer` header or a cookie. The API is the verifier: it checks the token before deciding whether to grant access. The issuer can be your own authentication service, an external identity provider, or a business partner.
+
+The common signed JWT format has three dot-separated parts:
+
+- Header: Describes how the token is protected, including the `alg` algorithm declaration.
+- Payload: Contains the claims, such as the issuer and intended recipient.
+- Signature or authentication tag: Allows the verifier to detect unauthorized changes using a trusted key.
+
+With public-key signatures, the issuer keeps a private signing key. Applications verify tokens with the corresponding public key, without possessing the private key. With a message authentication code (MAC), the issuer and verifier share a secret instead.
+
+These are illustrative decoded header and payload values, not a complete usable token:
+
+```json title="Decoded header"
+{
+	"alg": "RS256",
+	"typ": "JWT"
+}
+```
+
+```json title="Decoded payload"
+{
+	"iss": "https://identity.example.com",
+	"sub": "user-123",
+	"aud": ["orders-api"],
+	"exp": 2000000000
+}
+```
+
+Common fields have these roles. Required fields depend on the token type:
+
+| Field              | Meaning                                                                                                    |
+| ------------------ | ---------------------------------------------------------------------------------------------------------- |
+| `iss` (issuer)     | Who issued the token.                                                                                      |
+| `sub` (subject)    | Who or what the token describes.                                                                           |
+| `aud` (audience)   | The intended receiving application or API, such as `orders-api`. It can identify one recipient or several. |
+| `exp` (expiration) | When the token must stop being accepted, expressed as seconds since the Unix epoch.                        |
+| `alg` (algorithm)  | The header's declaration of the signature or MAC algorithm.                                                |
+
+An audience is not a user or a permission. Checking the expected audience helps prevent one application from accepting a token intended for another. Audience identifiers are application-specific; they do not have to match a hostname. Discovery exposes `iss` as `issuer`, `alg` as `algorithm`, and `aud` as `audiences`. Not every JWT requires `iss`, `aud`, or `exp`.
+
+Signing a JWT does not encrypt its header or payload. For a JWT without an additional encryption layer, those fields can be decoded without the signing key. Decoding does not verify the token. Before trusting its claims, the application must verify its cryptographic protection using an allowed algorithm and a trusted key, and validate claims according to the token type's requirements. Refer to [JWT validation best practices](https://www.rfc-editor.org/rfc/rfc8725.html#name-best-practices).
+
+## Why JWT signing needs a migration plan
+
+Quantum computing is not the only reason to prepare JWT authentication for post-quantum migration. AI-accelerated cryptographic research adds urgency to replacing RSA and elliptic-curve cryptography, as described in [Project Quantum Leap](https://blog.cloudflare.com/project-quantum-leap/). This does not mean those algorithms are broadly broken today.
+
+For JWTs, the concern is authentication: if an attacker can break an issuer’s signing algorithm, they could create tokens that appear to come from that issuer and impersonate users or services.
+
+JWT signatures are separate from the TLS connection carrying the token. Post-quantum cryptography on the TLS connection does not mean that a JWT signed with RSA or ECDSA is also post-quantum. The signature on the JWT itself should also be post-quantum. Available algorithms for post-quantum tokens include `ML-DSA-44`, `ML-DSA-65`, and `ML-DSA-87`. Refer to [RFC 9964](https://www.rfc-editor.org/info/rfc9964/).
+
+## Signing algorithms and migration considerations
+
+The following families can appear in JWT algorithm declarations. Refer to the [IANA algorithm registry](https://www.iana.org/assignments/jose/jose.xhtml#web-signature-encryption-algorithms) for a more complete list of registered names:
+
+| Family                                         | Example `alg` values                               | Comment                                                                                                                                                       |
+| ---------------------------------------------- | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| RSA signatures, RS family                      | `RS256`, `RS384`, `RS512`                          | Classical cryptography based on RSA. These algorithms should be migrated. The `512` in `RS512` refers to the SHA-512 hashing algorithm, not the RSA key size. |
+| RSA-PSS signatures, PS family                  | `PS256`, `PS384`, `PS512`                          | Also RSA-based. These algorithms should be migrated.                                                                                                          |
+| Elliptic-curve signatures, ECDSA / ES family   | `ES256`, `ES384`, `ES512`                          | Classical cryptography based on NIST elliptic curves. These algorithms should be migrated.                                                                    |
+| Edwards-curve signatures, EdDSA                | `Ed25519`, `Ed448`; deprecated identifier: `EdDSA` | Also based on elliptic curves. These algorithms should be migrated.                                                                                           |
+| Shared-secret authentication, HMAC / HS family | `HS256`, `HS384`, `HS512`                          | Not public-key signatures and not subject to the same RSA or elliptic-curve attack. No need for migration.                                                    |
+| Post-quantum lattice-based signatures, ML-DSA  | `ML-DSA-44`, `ML-DSA-65`, `ML-DSA-87`              | Post-quantum. Requires compatible issuers and verifiers; larger signatures increase token size.                                                               |
+
+## Scope and sampling
+
+JWT discovery samples **1% of all requests** and reports JWT occurrences only from sampled requests that receive a **2xx response**. It discovers tokens in original request headers and cookies.
+
+Occurrence counts already account for the 1% request sample and any additional analytics sampling. **Do not multiply returned counts by 100.** Counts estimate occurrences, not distinct tokens or requests, and exclude occurrences omitted by collection limits.
+
+:::caution[Discovery is not validation]
+A 2xx response shows that the request succeeded, not that the application processed or authenticated the JWT. Issuers, algorithms, and other claims are client-supplied declarations. Discovery does not verify token signatures.
+
+Confirm discovered issuer-and-algorithm combinations against your application's authentication configuration.
+:::
+
+## Before you begin
+
+You need:
+
+- An [API token with Account Analytics Read permission](/analytics/graphql-api/getting-started/authentication/api-token-auth/), scoped to the account.
+- Your [Cloudflare account ID](/fundamentals/account/find-account-and-zone-ids/).
+- `curl` and [`jq`](https://jqlang.org/) to run the request.
+
+Queries use the following limits on every plan:
+
+| Setting                 | Limit      |
+| ----------------------- | ---------- |
+| Historical lookback     | 15 days    |
+| Time range per query    | Seven days |
+| Result groups per query | 1,000      |
+
+## Inventory issuers and algorithms
+
+Start by grouping occurrences by `issuer` and `algorithm`. This identifies declared issuer-and-algorithm combinations across the account.
+
+<Steps>
+
+1. Save this query as `jwt-discovery.graphql`.
+
+   ```graphql title="jwt-discovery.graphql"
+   query JwtIssuerInventory(
+     $accountTag: string
+     $start: string
+     $end: string
+   ) {
+     viewer {
+       accounts(filter: { accountTag: $accountTag }) {
+         jwtDiscoveryAdaptiveGroups(
+           limit: 100
+           filter: {
+             datetime_geq: $start
+             datetime_lt: $end
+           }
+           orderBy: [count_DESC]
+         ) {
+           count
+           avg {
+             sampleInterval
+           }
+           dimensions {
+             issuer
+             algorithm
+           }
+         }
+       }
+     }
+   }
+   ```
+
+2. Set your credentials, account ID, and query window.
+
+   Replace the placeholders with your values. Use ISO 8601 UTC timestamps within the last 15 days. The window must not exceed seven days. For example, query from yesterday at midnight UTC to today at midnight UTC.
+
+   ```bash
+   export CLOUDFLARE_API_TOKEN="<API_TOKEN>"
+   export ACCOUNT_ID="<ACCOUNT_ID>"
+   export START_DATETIME="<START_DATETIME>"
+   export END_DATETIME="<END_DATETIME>"
+   ```
+
+3. Send the query to the GraphQL Analytics API.
+
+   ```bash
+   jq -n \
+     --rawfile query jwt-discovery.graphql \
+     --arg accountTag "$ACCOUNT_ID" \
+     --arg start "$START_DATETIME" \
+     --arg end "$END_DATETIME" \
+     '{
+       query: $query,
+       variables: {
+         accountTag: $accountTag,
+         start: $start,
+         end: $end
+       }
+     }' |
+     curl --silent --show-error \
+       https://api.cloudflare.com/client/v4/graphql \
+       --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+       --header "Content-Type: application/json" \
+       --data-binary @- |
+     jq .
+   ```
+
+</Steps>
+
+The response contains groups ordered by estimated occurrence count. This illustrative response shows one issuer-and-algorithm combination:
+
+```json
+{
+	"data": {
+		"viewer": {
+			"accounts": [
+				{
+					"jwtDiscoveryAdaptiveGroups": [
+						{
+							"count": 1200,
+							"avg": {
+								"sampleInterval": 100
+							},
+							"dimensions": {
+								"issuer": "https://identity.example.com",
+								"algorithm": "RS256"
+							}
+						}
+					]
+				}
+			]
+		}
+	},
+	"errors": null
+}
+```
+
+Selected dimensions define each group. This query combines occurrences with the same declared issuer and algorithm. To compare algorithms across all issuers, select only `algorithm` inside `dimensions`.
+
+The query returns at most 100 groups. If results reach this limit, increase `limit` up to 1,000 or narrow your filters. A limited result list is not necessarily a complete inventory.
+
+## Map issuer dependencies
+
+For each issuer, establish who controls token issuance. Declarations such as `RS256` or `ES256` can help identify RSA- or ECDSA-based signing dependencies that need investigation.
+
+Use issuer ownership to determine the next action:
+
+| Issuer ownership                         | Readiness action                                                                                   |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| Your organization                        | Identify the team responsible for signing keys, token issuance, and algorithm selection.           |
+| Third-party identity provider or service | Ask the provider about its post-quantum signing roadmap and migration requirements.                |
+| Business partner                         | Coordinate changes between the partner's issuer and your application's verification configuration. |
+| Missing or unrecognized issuer           | Investigate the token source and confirm whether your application trusts or accepts it.            |
+
+An issuer value is a starting point for investigation, not proof of identity. An empty issuer does not establish that a token is internally issued.
+
+Use estimated occurrence counts to prioritize investigation. They describe observed usage, not the security impact or business importance of a dependency.
+
+## Locate affected applications
+
+For an issuer that requires investigation, filter by its declared value. Then group by hostname, token location, audiences, and algorithm to locate affected applications and token flows.
+
+Replace the contents of `jwt-discovery.graphql` with this query. Replace the example issuer with the value you want to investigate, then resend the request using the same command.
+
+```graphql
+query JwtIssuerApplications($accountTag: string, $start: string, $end: string) {
+	viewer {
+		accounts(filter: { accountTag: $accountTag }) {
+			jwtDiscoveryAdaptiveGroups(
+				limit: 100
+				filter: {
+					datetime_geq: $start
+					datetime_lt: $end
+					issuer: "https://identity.example.com"
+				}
+				orderBy: [count_DESC]
+			) {
+				count
+				dimensions {
+					zoneTag
+					hostname
+					locationType
+					locationName
+					audiences
+					hasAudience
+					algorithm
+				}
+			}
+		}
+	}
+}
+```
+
+The audience claim can help distinguish applications using the same issuer. Confirm that mapping against your application configuration because audience values are also unverified.
+
+The query covers the account without requiring a zone filter. To restrict it to one zone, add `zoneTag: "<ZONE_ID>"` to the filter.
+
+## Coordinate issuance and verification changes
+
+A JWT migration involves both the issuer and the applications that verify its tokens. Updating only one side can break authentication.
+
+For internally controlled issuers, coordinate the issuing team and application owners. For third-party issuers, establish the provider's migration plan before scheduling application changes.
+
+Review these questions with the responsible teams or provider:
+
+- Which signing algorithms and token formats will the issuer support?
+- Can your applications, libraries, and gateways verify those tokens?
+- How will key distribution, rotation, and any algorithm overlap work?
+- How will you test compatibility and retire acceptance of legacy algorithms?
+
+Discovery provides an inventory for these discussions. It does not change token issuance or your application's verification policies.
+
+## Track migration progress
+
+Use time buckets to monitor a particular issuer-and-algorithm combination. This query tracks estimated hourly occurrences declaring `RS256` for one issuer, hostname, and audience:
+
+```graphql
+query JwtProfileUsage($accountTag: string, $start: string, $end: string) {
+	viewer {
+		accounts(filter: { accountTag: $accountTag }) {
+			jwtDiscoveryAdaptiveGroups(
+				limit: 1000
+				filter: {
+					datetime_geq: $start
+					datetime_lt: $end
+					issuer: "https://identity.example.com"
+					hostname: "api.example.com"
+					audiences_has: "orders-api"
+					algorithm: "RS256"
+				}
+				orderBy: [datetimeHour_ASC]
+			) {
+				count
+				dimensions {
+					datetimeHour
+				}
+			}
+		}
+	}
+}
+```
+
+To run this query, replace the contents of `jwt-discovery.graphql` and resend the request. Replace the issuer, hostname, audience, and algorithm with the profile you want to track.
+
+Remove the hostname and audience filters to track the issuer-and-algorithm combination across the account.
+
+Available time dimensions are `date`, `datetime`, `datetimeMinute`, `datetimeFiveMinutes`, `datetimeFifteenMinutes`, and `datetimeHour`. `datetime` has second precision. The other time dimensions round down to their respective buckets.
+
+Low-volume combinations might not appear in the sample. Confirm migration completion through issuer configuration and application verification policies, not solely through the absence of sampled results.
+
+## Filter the inventory
+
+Combine filters to investigate specific issuers, applications, or JWT profiles:
+
+| Purpose                     | Filter                                                  |
+| --------------------------- | ------------------------------------------------------- |
+| One declared issuer         | `issuer: "https://identity.example.com"`                |
+| One declared algorithm      | `algorithm: "RS256"`                                    |
+| Several declared algorithms | `algorithm_in: ["RS256", "ES256"]`                      |
+| One zone                    | `zoneTag: "<ZONE_ID>"`                                  |
+| One hostname                | `hostname: "api.example.com"`                           |
+| Several hostnames           | `hostname_in: ["api.example.com", "auth.example.com"]`  |
+| Authorization header        | `locationType: "header", locationName: "authorization"` |
+| One cookie                  | `locationType: "cookie", locationName: "session"`       |
+| One audience                | `audiences_has: "orders-api"`                           |
+| Any listed audience         | `audiences_hasany: ["orders-api", "admin-api"]`         |
+| All listed audiences        | `audiences_hasall: ["orders-api", "admin-api"]`         |
+
+`locationName` contains the lowercase header name or URL-decoded cookie name.
+
+`audiences` represents the JWT `aud` claim. Scalar strings are normalized to arrays. Grouping uses the complete ordered array, rather than individual audience values. Membership filters do not multiply occurrence counts.
+
+`hasAudience` distinguishes missing or ill-typed audiences from explicitly empty arrays:
+
+| Exported audience                     | `audiences`               | `hasAudience` |
+| ------------------------------------- | ------------------------- | ------------- |
+| Missing or ill-typed                  | `[]`                      | `0`           |
+| Explicitly empty array                | `[]`                      | `1`           |
+| Valid string or nonempty string array | Normalized audience array | `1`           |
+
+Select both `audiences` and `hasAudience` when this distinction matters.
+
+## Interpret the results
+
+`count` estimates discovered JWT occurrences after sampling adjustment. Repeated tokens count separately. A request containing JWTs in multiple locations can contribute multiple occurrences. Counts therefore do not represent distinct tokens, requests, or users.
+
+`avg.sampleInterval` reports the average effective sampling expansion factor. It includes the 1% request sample and any additional analytics sampling. It does not measure discovery completeness.
+
+Sampling adjustment does not recover occurrences omitted by collection limits. An empty query window returns an empty list. An empty result does not prove that an issuer or algorithm is no longer used.
+
+The `algorithm` field reports the unverified JWT header declaration. The `issuer` field reports an unverified string `iss` claim. Either field can be empty when missing, ill-typed, or empty.
+
+Use these results to identify application owners and issuer dependencies. Verify actual signing algorithms, key management, and accepted verification algorithms with each responsible team or third-party provider.
