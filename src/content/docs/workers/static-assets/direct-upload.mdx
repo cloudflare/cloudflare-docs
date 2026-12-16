@@ -228,8 +228,8 @@ Optionally, include an assets binding to fetch and serve assets from within your
 
 Because `keep_assets: true` ignores `assets.config` in the same request, use one of two approaches to update `assets.config` without re-uploading asset files:
 
-1. Re-submit the existing asset manifest to `POST /accounts/{account_id}/workers/scripts/{script_name}/assets-upload-session`. When all hashes already exist, the API returns `buckets: []` and an immediate completion `jwt`. Pass that `jwt` alongside the updated `assets.config` to `PUT /accounts/{account_id}/workers/scripts/{script_name}` or `POST /accounts/{account_id}/workers/scripts/{script_name}/versions`.
-2. Send a beta `PATCH /accounts/{account_id}/workers/workers/{worker_id}/versions/latest` request with `Content-Type: application/merge-patch+json` and `{"assets": {"config": {...}}}` to merge updates into `assets.config`. Do not include `keep_assets: true` in this request.
+- Re-submit the existing asset manifest to `POST /accounts/{account_id}/workers/scripts/{script_name}/assets-upload-session`. When all hashes already exist, the API returns `buckets: []` and an immediate completion `jwt`. Pass that `jwt` alongside the updated `assets.config` to `PUT /accounts/{account_id}/workers/scripts/{script_name}` or `POST /accounts/{account_id}/workers/scripts/{script_name}/versions`.
+- Send a beta `PATCH /accounts/{account_id}/workers/workers/{worker_id}/versions/latest` request with `Content-Type: application/merge-patch+json` and `{"assets": {"config": {...}}}` to merge updates into `assets.config`. Do not include `keep_assets: true` in this request.
 
 ### Upload static assets without a Worker script
 
@@ -370,7 +370,9 @@ function createManifest(directory: string): AssetManifest {
             const fileContent = fs.readFileSync(fullPath);
             const extension = extname(relativePath).substring(1);
 
-            // Generate a hash for the file
+            // Generate a 32-character hex hash for the file.
+            // SHA-256 passes API validation; to deduplicate assets with Wrangler
+            // uploads, use blake3(base64(bytes) + extension).slice(0, 32) instead.
             const hash = crypto
               .createHash('sha256')
               .update(fileContent.toString('base64') + extension)
