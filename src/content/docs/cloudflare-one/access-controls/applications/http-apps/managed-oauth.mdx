@@ -224,7 +224,7 @@ When managed OAuth is enabled, Access returns a `401` response instead of a `302
 
 The authorization flow proceeds as follows:
 
-1. The client follows the `resource_metadata` URL to fetch the application's [protected resource metadata (RFC 9728)](https://datatracker.ietf.org/doc/html/rfc9728#section-5). For example, for a request to `https://example.com/mcp`, the URL is `https://example.com/.well-known/cloudflare-access-protected-resource/mcp`. Access also serves this metadata at the standard `https://example.com/.well-known/oauth-protected-resource/mcp` URL.
+1. The client follows the `resource_metadata` URL to fetch the application's [protected resource metadata (RFC 9728)](https://datatracker.ietf.org/doc/html/rfc9728#section-5). For example, for a request to `https://example.com/mcp`, the URL is `https://example.com/.well-known/cloudflare-access-protected-resource/mcp`.
 
 2. The client reads `authorization_servers` from the protected resource metadata. This field lists the Access team domain (`https://<TEAM_NAME>.cloudflareaccess.com`).
 
