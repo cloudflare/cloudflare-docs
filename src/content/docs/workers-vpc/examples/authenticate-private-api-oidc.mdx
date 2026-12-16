@@ -62,7 +62,7 @@ audience = "https://internal-api.example.com"
 
 </WranglerConfig>
 
-Because `oidc_tokens` signs tokens only for deployed Workers and [Previews](/workers/previews/), local development (`wrangler dev` or `cf dev`) does not issue OIDC tokens. Refer to [Develop and test](/workers/configuration/federated-credentials/#develop-and-test) for Preview testing and Vitest stubbing.
+There is no offline OIDC signer. In unit tests, [inject a fake `getToken()`](/workers/testing/vitest-integration/#test-federated-credentials-and-oidc-tokens-offline). For an end-to-end test, use a [Preview](/workers/configuration/federated-credentials/oidc-identity/#previews) with a separate verifier policy.
 
 ## 2. Send authenticated requests
 

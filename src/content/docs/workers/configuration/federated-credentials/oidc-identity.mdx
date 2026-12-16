@@ -128,10 +128,10 @@ For how other bindings behave in Previews, refer to [Resources and isolation](/w
 
 ## Local development and testing
 
-- **No local signer:** `federated_credentials` and `oidc_tokens` have no local signer and are not available yet in `wrangler dev` (listed as `not supported`) or `cf dev`.
-- **No remote binding connections or remote dev:** Setting `remote: true` on either binding returns a configuration error, and `wrangler dev --remote` rejects Workers with `federated_credentials` or `oidc_tokens` bindings because development sessions do not carry a deployed Worker identity. Refer to [Supported bindings per development mode](/workers/local-development/bindings-per-env/).
-- **Automated unit tests:** In [`@cloudflare/vitest-plugin`](/workers/testing/vitest-integration/#offline-and-local-binding-support), stub `fetch()`, `handle()`, or `getToken()` with `vi.spyOn()` or inject a test double with `withEnv()` from `cloudflare:workers`.
-- **End-to-end provider testing:** Deploy a [Preview](/workers/previews/) or a staging environment Worker to test against real provider trust policies.
+- **Offline:** Neither `federated_credentials` nor `oidc_tokens` has a local signer. In [`@cloudflare/vitest-plugin`](/workers/testing/vitest-integration/#test-federated-credentials-and-oidc-tokens-offline), pass a fake binding in the handler's `env` argument. If your code imports `env` from `cloudflare:workers`, use `withEnv()` to supply the fake. Do not call `vi.spyOn()` on a missing binding.
+- **Remote binding connections:** A [remote binding](/workers/local-development/#remote-bindings) runs one binding remotely while your code runs locally. Support depends on your tooling. Wrangler 4.173.1, the Cloudflare Vite plugin 2.0.3, and `@cloudflare/vitest-plugin` 1.11.3 do not support remote connections for these two bindings.
+- **Remote development:** `wrangler dev --remote` runs the entire Worker remotely. This mode does not provide a deployed Worker identity and rejects both bindings, independently of support for remote binding connections.
+- **End-to-end tests:** Use a [Preview](#previews) or a deployed staging Worker with its own provider trust policy.
 
 ## Security model
 
@@ -142,9 +142,9 @@ For how other bindings behave in Previews, refer to [Resources and isolation](/w
 ```mermaid
 flowchart LR
     accTitle: Separate OIDC issuers for federated_credentials and oidc_tokens
-    accDescr: federated_credentials signs with the /federated issuer and exposes only fetch. oidc_tokens signs with the base account issuer and exposes getToken. When your cloud IAM trust policy trusts only the /federated issuer, requests from federated_credentials succeed while raw tokens from oidc_tokens are rejected.
+    accDescr: Federated credentials use the /federated issuer for fetch() and AWS SDK v3 handle(). A policy that trusts only this issuer rejects tokens from getToken(), which uses the base account issuer.
 
-    FC["federated_credentials<br/>fetch() only<br/>iss: .../accounts/&lt;ID&gt;/federated"] -->|"Matches /federated"| TP["Cloud IAM trust policy<br/>(trusts only /federated)"]
+    FC["federated_credentials<br/>fetch() + handle() (AWS SDK v3)<br/>iss: .../accounts/&lt;ID&gt;/federated"] -->|"Matches /federated"| TP["Cloud IAM trust policy<br/>(trusts only /federated)"]
     TOK["oidc_tokens<br/>getToken()<br/>iss: .../accounts/&lt;ID&gt;"] -.->|"Rejected: issuer mismatch"| TP
 ```
 

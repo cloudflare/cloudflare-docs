@@ -42,7 +42,7 @@ If you use `@cloudflare/vitest-pool-workers`, refer to [Migrate to Vitest plugin
 | **Hyperdrive**                                                         | Direct connection to a local database | Use `localConnectionString` to connect directly to a database that can run offline, or mock your database client. A [remote binding](/hyperdrive/configuration/local-development/#use-wrangler-dev-with-a-remote-binding) uses your deployed Hyperdrive configuration. |
 | **Workers AI**, **Media Transformations**                              | Remote only (mock offline)            | These bindings connect remotely by default. Set `remote: true` to suppress the configuration warning. Remote calls can incur usage charges.                                                                                                                            |
 | **Vectorize**, **mTLS**                                                | Remote only (mock offline)            | Set `remote: true` to connect. Omitting `remote` warns and leaves the binding unavailable.                                                                                                                                                                             |
-| **Federated credentials**, **OIDC tokens**                             | Not available locally (mock in tests) | No local signer and no remote binding support (setting `remote: true` returns a configuration error). Stub `fetch()`, `handle()`, or `getToken()` with `vi.spyOn()` or `withEnv()` in unit tests, and test against real providers with a [Preview](/workers/previews/). Refer to [Local development and testing](/workers/configuration/federated-credentials/oidc-identity/#local-development-and-testing). |
+| **Federated credentials**, **OIDC tokens**                             | No local signer (mock offline)        | [Inject a fake binding](#test-federated-credentials-and-oidc-tokens-offline) before calling your Worker. For remote support and Preview tests, refer to [Local development and testing](/workers/configuration/federated-credentials/oidc-identity/#local-development-and-testing). |
 
 For the full per-binding breakdown across `wrangler dev`, the Cloudflare Vite plugin, and `wrangler dev --remote`, refer to [Supported bindings per development mode](/workers/local-development/bindings-per-env/).
 
@@ -68,7 +68,7 @@ To run binding tests in CI without Cloudflare credentials or remote usage charge
    });
    ```
 
-2. Stub the remote-only bindings with `vi.spyOn()` on `env`, or inject test doubles with `withEnv()` from `cloudflare:workers`. This example uses the `/ai` and `/vectorize` routes from the [AI and Vectorize Vitest recipe](https://github.com/cloudflare/workers-sdk/tree/main/fixtures/vitest-plugin-examples/ai-vectorize). It checks that each route calls its mock and returns the mocked result.
+2. Use `vi.spyOn()` only if the binding exists on `env`. If a binding is missing, [inject a fake binding](#test-federated-credentials-and-oidc-tokens-offline) instead. This example uses the `/ai` and `/vectorize` routes from the [AI and Vectorize Vitest recipe](https://github.com/cloudflare/workers-sdk/tree/main/fixtures/vitest-plugin-examples/ai-vectorize). It checks that each route calls its mock and returns the mocked result.
 
    <TypeScriptExample filename="test/offline.spec.ts">
 
@@ -120,3 +120,32 @@ To run binding tests in CI without Cloudflare credentials or remote usage charge
 </Steps>
 
 - For integration tests that need full static asset routing or want to swap a binding for a dedicated mock Worker, use [`createTestHarness()`](/workers/testing/test-server/) with [`bindingOverrides`](/workers/testing/test-server/prepare-test-state/#mock-bindings-with-test-workers).
+
+### Test federated credentials and OIDC tokens offline
+
+When a binding is `undefined`, there is no method to spy on. [Disable remote bindings](#run-tests-offline-in-ci) and pass a fake binding to the handler instead. This test calls the [S3 example from the federated credentials overview](/workers/configuration/federated-credentials/) and checks both the requested object and the status the Worker returns.
+
+<TypeScriptExample filename="test/federated.spec.ts">
+
+```ts
+import { expect, it, vi } from "vitest";
+import worker from "../src/index";
+
+it("reports the S3 status for the latest order", async () => {
+	const request = new Request("https://example.com/");
+	const getObject = vi.fn().mockResolvedValue(new Response(null, { status: 404 }));
+	const fake = { fetch: getObject, handle: vi.fn() };
+	const response = await worker.fetch(request, { ORDERS_AWS: fake });
+
+	expect(getObject).toHaveBeenCalledExactlyOnceWith(
+		"https://orders-bucket.s3.eu-west-1.amazonaws.com/latest.json",
+	);
+	expect(await response.json()).toEqual({ s3Status: 404 });
+});
+```
+
+</TypeScriptExample>
+
+If your handler imports `env` from `cloudflare:workers` instead of accepting an `env` argument, import `withEnv` from the same module and call `await withEnv({ ORDERS_AWS: fake }, () => worker.fetch(request))`.
+
+For other providers, fake `fetch()`. For the AWS SDK, fake `handle()`. For [OIDC tokens](/workers/configuration/federated-credentials/oidc-tokens/), supply `getToken: vi.fn().mockResolvedValue("test-token")` and [mock the outbound request](/workers/testing/vitest-integration/mock-outbound-requests/).
