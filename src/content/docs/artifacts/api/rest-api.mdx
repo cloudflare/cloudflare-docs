@@ -529,7 +529,7 @@ The request returns `201 Created` for a new fork. Repeating the same request ret
 
 | Status | Meaning |
 | --- | --- |
-| `400` | The body is invalid, the source is in a different [jurisdiction](/artifacts/guides/data-localization/), or the commit has more than 250,000 files and folders. |
+| `400` | The body is invalid, or the commit has more than 250,000 files and folders. |
 | `404` | The source repo, the commit, or the target repo does not exist. |
 | `409` | The target repo is not empty, for example because it already holds a different fork. |
 | `413` | The copy would exceed the target repo's storage limit. |
@@ -595,7 +595,70 @@ If a repo exists but is still importing or forking, this route can return `409 C
 
 ## Repo content
 
-These routes read Git objects and files from an existing repo. Object routes use immutable Git SHA-1 hashes. File routes resolve a path at a branch, tag, or commit hash.
+These routes read Git refs, objects, trees, and files from an existing repo. Object routes use immutable Git SHA-1 hashes. Ref, path-based tree, and file routes resolve mutable branches, tags, or commit hashes.
+
+### List refs
+
+Route: `GET /artifacts/namespaces/:namespace/repos/:name/refs?prefix=&limit=&cursor=`
+
+Lists the repository's symbolic `HEAD` and refs in ascending UTF-8 order. Annotated tags that peel to a commit include `peeled_hash`.
+
+Query parameters:
+
+- `prefix` <Type text="string" /> <MetaInfo text="optional" /> — Filter refs by full ref prefix starting with `refs/` (for example, `refs/heads/` or `refs/tags/`), up to 256 UTF-8 bytes.
+- `limit` <Type text="number" /> <MetaInfo text="optional (default: 100, max: 100)" />
+- `cursor` <Type text="Cursor" /> <MetaInfo text="optional" /> — Pagination cursor returned in `result_info.cursor`. Must be paired with the same `prefix`.
+
+Response type:
+
+```ts
+export type GitRefKind = "branch" | "tag" | "other";
+
+export interface GitRefEntry {
+	name: string;
+	short_name: string;
+	kind: GitRefKind;
+	hash: string;
+	peeled_hash?: string;
+}
+
+export interface ListRefsResult {
+	head: {
+		target: string;
+		hash: string | null;
+	};
+	refs: GitRefEntry[];
+}
+
+export type ListRefsResponse = ApiEnvelope<ListRefsResult>;
+```
+
+```bash
+curl "$ARTIFACTS_BASE_URL/repos/$ARTIFACTS_REPO/refs?prefix=refs/heads/&limit=50" \
+  --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN"
+```
+
+```json
+{
+	"result": {
+		"head": {
+			"target": "refs/heads/main",
+			"hash": "9f2c1e7a4b8d3f6e0a1c5b9d2e7f4a8c3b6d1e0f"
+		},
+		"refs": [
+			{
+				"name": "refs/heads/main",
+				"short_name": "main",
+				"kind": "branch",
+				"hash": "9f2c1e7a4b8d3f6e0a1c5b9d2e7f4a8c3b6d1e0f"
+			}
+		]
+	},
+	"success": true,
+	"errors": [],
+	"messages": []
+}
+```
 
 ### Read commit history
 
@@ -610,14 +673,84 @@ curl "$ARTIFACTS_BASE_URL/repos/$ARTIFACTS_REPO/log?ref=main&limit=10" \
 
 Route: `GET /artifacts/namespaces/:namespace/repos/:name/commit/:hash`
 
+Returns `404` if the hash is missing or does not identify a commit.
+
 ```sh
 curl "$ARTIFACTS_BASE_URL/repos/$ARTIFACTS_REPO/commit/$COMMIT_HASH" \
   --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN"
 ```
 
-### Read a tree
+### List a tree by ref and path
+
+Route: `GET /artifacts/namespaces/:namespace/repos/:name/tree?ref=&path=&recursive=&limit=&max_depth=&cursor=`
+
+Resolves a directory at a ref and optional path, returning entries with relative `path` and uncompressed byte `size` on file entries (`blob`, `exec`, `symlink`). When `truncated` is `true`, the response also includes the `X-Artifacts-Truncated: true` header.
+
+Query parameters:
+
+- `ref` <Type text="string" /> <MetaInfo text='optional (default: "HEAD")' /> — Branch, tag, or commit SHA-1.
+- `path` <Type text="string" /> <MetaInfo text='optional (default: "")' /> — Repository-relative directory path.
+- `recursive` <Type text='"true" | "false" | "1" | "0"' /> <MetaInfo text='optional (default: "false")' /> — Descend into subdirectories.
+- `limit` <Type text="number" /> <MetaInfo text="optional (default: 1000, max: 1000)" />
+- `max_depth` <Type text="number" /> <MetaInfo text="optional (default: 64, max: 64)" /> — Maximum directory depth when `recursive` is enabled.
+- `cursor` <Type text="Cursor" /> <MetaInfo text="optional" /> — Pagination cursor returned in `result_info.cursor`, pinned to the resolved `tree_hash`.
+
+Response type:
+
+```ts
+export interface TreePathEntry {
+	name: string;
+	path: string;
+	mode: string;
+	hash: string;
+	type: "tree" | "blob" | "symlink" | "gitlink" | "exec";
+	size?: number;
+}
+
+export interface TreeListingResult {
+	tree_hash: string;
+	path: string;
+	truncated: boolean;
+	incomplete?: boolean;
+	entries: TreePathEntry[];
+}
+
+export type TreeListingResponse = ApiEnvelope<TreeListingResult>;
+```
+
+```bash
+curl "$ARTIFACTS_BASE_URL/repos/$ARTIFACTS_REPO/tree?ref=main&path=src&recursive=true&limit=100" \
+  --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN"
+```
+
+```json
+{
+	"result": {
+		"tree_hash": "6402f7b7d13f21915d85d8ec2cd1e3faa1082ca8",
+		"path": "src",
+		"truncated": false,
+		"entries": [
+			{
+				"name": "index.ts",
+				"path": "index.ts",
+				"mode": "100644",
+				"hash": "a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2",
+				"type": "blob",
+				"size": 512
+			}
+		]
+	},
+	"success": true,
+	"errors": [],
+	"messages": []
+}
+```
+
+### Read a tree by hash
 
 Route: `GET /artifacts/namespaces/:namespace/repos/:name/tree/:hash`
+
+Accepts a 40-character tree or commit SHA-1 hash. Commit hashes resolve to the commit's root tree; blob or tag hashes return `422` (`INVALID_INPUT`).
 
 ```sh
 curl "$ARTIFACTS_BASE_URL/repos/$ARTIFACTS_REPO/tree/$TREE_HASH" \
