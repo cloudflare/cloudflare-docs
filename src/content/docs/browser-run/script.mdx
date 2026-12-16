@@ -62,15 +62,15 @@ The request body requires `code` (string), a JavaScript function expression. Bro
 
 ### Query parameters
 
-| Parameter    | Type      | Required | Default | Description                                                                                                                                                       |
-| ------------ | --------- | -------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `keep_alive` | `number`  | No       | `60000` | Session idle timeout in milliseconds. The value must be between `10000` and `1200000`, inclusive.                                                                 |
-| `lab`        | `boolean` | No       | `false` | Uses Browser Run's experimental pool when set to `true`. These browser instances enable experimental Chrome features for testing before they reach stable Chrome. |
-| `recording`  | `boolean` | No       | `false` | [Records the browser session](/browser-run/features/session-recording/) when set to `true`.                                                                       |
-| `browser`    | `string`  | No       | —       | Selects the browser backend. The accepted value is `kitesurf`. Refer to [Run a script on Kitesurf](#run-a-script-on-kitesurf).                                    |
+| Parameter    | Type      | Required | Default | Description                                                                                                                    |
+| ------------ | --------- | -------- | ------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `keep_alive` | `number`  | No       | `60000` | Session idle timeout in milliseconds. The value must be between `10000` and `1200000`, inclusive.                              |
+| `lab`        | `boolean` | No       | `false` | Uses Browser Run's experimental pool when set to `true`. Refer to [Lab sessions](/browser-run/features/lab/).                  |
+| `recording`  | `boolean` | No       | `false` | [Records the browser session](/browser-run/features/session-recording/) when set to `true`.                                    |
+| `browser`    | `string`  | No       | —       | Selects the browser backend. The accepted value is `kitesurf`. Refer to [Run a script on Kitesurf](#run-a-script-on-kitesurf). |
 
 :::note[Looking for more parameters?]
-Visit the [Browser Run API reference](/api/resources/browser_rendering/subresources/script/methods/create/) for all available parameters, such as selecting the runner with `library` and capping the script run with `timeout`.
+Visit the [Browser Run API reference](/api/browser-run/script/methods/create/) for all available parameters, such as selecting the runner with `library` and capping the script run with `timeout`.
 :::
 
 ### Basic usage
@@ -132,7 +132,7 @@ Send a `POST` request to `/script/<sessionId>` to continue in a session returned
 This endpoint takes no query parameters. The session keeps the launch options it was acquired with, including its `keep_alive` idle timeout. The request body requires `code`, as for `/script`.
 
 :::note[Looking for more parameters?]
-Visit the [Browser Run API reference](/api/resources/browser_rendering/subresources/script/methods/execute/) for all available parameters, such as attaching the run to a specific page with `targetId`.
+Visit the [Browser Run API reference](/api/browser-run/script/methods/execute/) for all available parameters, such as attaching the run to a specific page with `targetId`.
 :::
 
 ### Basic usage
@@ -486,7 +486,7 @@ Disconnecting, for example with `puppeteer.disconnect()` or by dropping a WebSoc
 
 Requests to the same session and target are not serialized, so overlapping runs on one page can interfere with each other. To run scripts concurrently in one session, give each run its own target:
 
-1. Create another page with the [DevTools Browser Targets Create API](/api/resources/browser_rendering/subresources/devtools/subresources/browser/subresources/targets/methods/create/) (`PUT /accounts/<accountId>/browser-run/devtools/browser/<sessionId>/json/new`).
+1. Create another page with the [DevTools Browser Targets Create API](/api/browser-run/devtools/browser/targets/methods/create/) (`PUT /accounts/<accountId>/browser-run/devtools/browser/<sessionId>/json/new`).
 2. Pass the returned target ID as `targetId` to `/script/<sessionId>`.
 
 Pages created this way live in the session's default context, so they persist across runs and can be targeted again later.

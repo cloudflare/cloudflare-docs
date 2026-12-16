@@ -17,6 +17,8 @@ These questions cover Log Explorer (Legacy).
 
 All fields listed in [Datasets](/logs/logpush/logpush-job/datasets/) for the [supported datasets](/observability/logs/log-explorer/manage-datasets/#supported-datasets) can be queried.
 
+Log Explorer does not support [WAF payload logging](/waf/payload-logging/) for the Firewall Events (`firewall_events`) dataset. To view or export encrypted matched payloads, use [Security Events](/waf/payload-logging/view/) or [Logpush](/waf/payload-logging/decrypt-in-logs/).
+
 ## Why is the `MatchedRules` field empty for some requests?
 
 `MatchedRules` is populated only by security and transformation rules (WAF, Rate Limiting, Transform Rules, Snippets). Cache rules do not populate this field. If you are investigating cache behavior, use the `Cache*` fields such as `CacheCacheStatus` instead.

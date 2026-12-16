@@ -1,9 +1,9 @@
 export interface CommandArgumentDefinition {
 	type?: string;
-	choices?: ReadonlyArray<string | number>;
+	choices?: ReadonlyArray<string | number | boolean | undefined>;
 	description?: string;
 	describe?: string;
-	demandOption?: boolean;
+	demandOption?: boolean | string;
 	default?: unknown;
 	alias?: string | readonly string[];
 	hidden?: boolean;

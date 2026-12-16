@@ -76,6 +76,22 @@ Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth 
 
 Use these metrics together to identify where in the connection a problem occurs. For example, a high DNS response time with a normal server response time points to a DNS resolution issue rather than a problem with the target server.
 
+## User-Agent header
+
+Starting with [Cloudflare One Client version 2026.9.3927.0](/cloudflare-one/changelog/cloudflare-one-client/), DEX HTTP tests send a default `User-Agent` header. Its value depends on the operating system:
+
+| System  | `User-Agent` value                  |
+| ------- | ----------------------------------- |
+| Windows | `cloudflare-dex/w-<CLIENT_VERSION>` |
+| macOS   | `cloudflare-dex/m-<CLIENT_VERSION>` |
+| Linux   | `cloudflare-dex/l-<CLIENT_VERSION>` |
+
+`<CLIENT_VERSION>` is the version of the Cloudflare One Client on the device. To find DEX test requests in your application logs across client updates, match the `cloudflare-dex/` prefix instead of the full value.
+
+:::caution
+Any HTTP client can send this `User-Agent`. Do not use it alone to grant access or skip security checks.
+:::
+
 ## Export DEX application test logs
 
 <Render

@@ -775,15 +775,9 @@ A `Promise` that is not `await`ed, `return`ed, or passed to `ctx.waitUntil()` is
 
 Choose based on whether the response depends on the work. Use `await` or `return` for work that must complete before the response is correct. Use `ctx.waitUntil()` for work that can run after the response is sent and can finish within the `waitUntil()` time limit.
 
-Enable the `no-floating-promises` lint rule to catch these at development time. If you use ESLint, enable [`@typescript-eslint/no-floating-promises`](https://typescript-eslint.io/rules/no-floating-promises/). If you use oxlint, enable [`typescript/no-floating-promises`](https://oxc.rs/docs/guide/usage/linter/rules/typescript/no-floating-promises.html).
+For new Workers projects, use [`@cloudflare/oxlint-config`](https://github.com/cloudflare/oxlint-config). This preset enables `typescript/no-floating-promises` to catch unfinished work before deployment. For setup instructions, refer to [Lint a Worker with Oxlint](/workers/vite-plugin/vite-plus/#lint-a-worker-with-oxlint).
 
-```bash
-# ESLint (typescript-eslint)
-npx eslint --rule '{"@typescript-eslint/no-floating-promises": "error"}' src/
-
-# oxlint
-npx oxlint --deny typescript/no-floating-promises src/
-```
+If your project already uses type-aware linting, enable [`@typescript-eslint/no-floating-promises`](https://typescript-eslint.io/rules/no-floating-promises/) in ESLint or [`typescript/no-floating-promises`](https://oxc.rs/docs/guide/usage/linter/rules/typescript/no-floating-promises.html) in Oxlint.
 
 <TypeScriptExample filename="src/index.ts">
 

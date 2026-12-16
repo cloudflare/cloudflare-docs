@@ -48,7 +48,7 @@ HTTP endpoints are also available to manage the browser lifecycle without using 
 4. **Close tab** — `DELETE /devtools/browser/{session_id}/json/close/{target_id}`
 5. **Close session** — `DELETE /devtools/browser/{session_id}`
 
-Check the [API reference](/api/resources/browser_rendering/) for the HTTP endpoints. The WebSocket endpoints and their parameters are documented in [WebSocket endpoints](#websocket-endpoints).
+Check the [API reference](/api/browser-run/) for the HTTP endpoints. The WebSocket endpoints and their parameters are documented in [WebSocket endpoints](#websocket-endpoints).
 
 ## WebSocket endpoints
 
@@ -70,12 +70,12 @@ Path parameters:
 
 Query parameters:
 
-| Parameter    | Type      | Required | Default | Description                                                                                                                                                       |
-| ------------ | --------- | -------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `keep_alive` | `number`  | No       | `60000` | Session lifetime in milliseconds. The value must be between `10000` and `1200000`, inclusive.                                                                     |
-| `lab`        | `boolean` | No       | `false` | Uses Browser Run's experimental pool when set to `true`. These browser instances enable experimental Chrome features for testing before they reach stable Chrome. |
-| `recording`  | `boolean` | No       | `false` | Records the browser session when set to `true`.                                                                                                                   |
-| `browser`    | `string`  | No       | —       | Selects the browser backend. The accepted value is `kitesurf`. Do not combine it with `keep_alive`, `lab`, or `recording`.                                        |
+| Parameter    | Type      | Required | Default | Description                                                                                                                |
+| ------------ | --------- | -------- | ------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `keep_alive` | `number`  | No       | `60000` | Session lifetime in milliseconds. The value must be between `10000` and `1200000`, inclusive.                              |
+| `lab`        | `boolean` | No       | `false` | Uses Browser Run's experimental pool when set to `true`. Refer to [Lab sessions](/browser-run/features/lab/).              |
+| `recording`  | `boolean` | No       | `false` | Records the browser session when set to `true`.                                                                            |
+| `browser`    | `string`  | No       | —       | Selects the browser backend. The accepted value is `kitesurf`. Do not combine it with `keep_alive`, `lab`, or `recording`. |
 
 Optional headers:
 
@@ -100,11 +100,11 @@ Path parameters:
 
 Query parameters:
 
-| Parameter    | Type      | Required | Default | Description                                                                                                                                                                                              |
-| ------------ | --------- | -------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `keep_alive` | `number`  | No       | `60000` | Only applies when acquiring a session. The value must be between `10000` and `1200000`.                                                                                                                  |
-| `lab`        | `boolean` | No       | `false` | Only applies when acquiring a session. Uses Browser Run's experimental pool when set to `true`. These browser instances enable experimental Chrome features for testing before they reach stable Chrome. |
-| `recording`  | `boolean` | No       | `false` | Only applies when acquiring a session. Records the browser session when set to `true`.                                                                                                                   |
+| Parameter    | Type      | Required | Default | Description                                                                                                                                          |
+| ------------ | --------- | -------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `keep_alive` | `number`  | No       | `60000` | Only applies when acquiring a session. The value must be between `10000` and `1200000`.                                                              |
+| `lab`        | `boolean` | No       | `false` | Only applies when acquiring a session. Uses Browser Run's experimental pool when set to `true`. Refer to [Lab sessions](/browser-run/features/lab/). |
+| `recording`  | `boolean` | No       | `false` | Only applies when acquiring a session. Records the browser session when set to `true`.                                                               |
 
 Optional headers:
 

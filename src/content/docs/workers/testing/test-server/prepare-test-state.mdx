@@ -221,7 +221,7 @@ test("loads a user profile", async ({ expect }) => {
 <CliVariants>
 <CliVariant cli="wrangler">
 
-Use `bindingOverrides` when you want to control the behavior of a binding. It routes the binding to a test Worker running inside the harness. For example, a test Worker can replace the Browser Rendering binding and return a known screenshot without starting a browser.
+Use `bindingOverrides` when you want to control the behavior of a binding. It routes the binding to a test Worker running inside the harness. For example, a test Worker can replace the Browser Run binding and return a known screenshot without starting a browser.
 
 The test Worker can also expose JSRPC methods that configure its behavior. Use `worker.getExport()` to access the default export from your test.
 
@@ -234,7 +234,7 @@ const server = createTestHarness({
 			configPath: "./workers/web/wrangler.jsonc",
 			bindingOverrides: { BROWSER: "mock-browser" },
 		},
-		// The test Worker (mock-browser) that replaces the Browser Rendering binding
+		// The test Worker (mock-browser) that replaces the Browser Run binding
 		{ configPath: "./workers/mock-browser/wrangler.jsonc" },
 	],
 });
@@ -256,7 +256,7 @@ expect(await response.bytes()).toEqual(Uint8Array.from([137, 80, 78, 71]));
 </CliVariant>
 <CliVariant cli="cf">
 
-Use `envOverrides` with `bindings.worker()` when you want to control the behavior of a binding. It routes the binding to a test Worker running inside the test server. For example, a test Worker can replace the Browser Rendering binding and return a known screenshot without starting a browser.
+Use `envOverrides` with `bindings.worker()` when you want to control the behavior of a binding. It routes the binding to a test Worker running inside the test server. For example, a test Worker can replace the Browser Run binding and return a known screenshot without starting a browser.
 
 The test Worker can also expose JSRPC methods that configure its behavior. Use `worker.getExport()` to access the default export from your test. The test Worker in this example is a project of its own, so build it with `cf build` too.
 
@@ -272,7 +272,7 @@ const server = createTestServer({
 			projectDir: "./workers/web",
 			envOverrides: { BROWSER: bindings.worker({ worker: "mock-browser" }) },
 		},
-		// The test Worker (mock-browser) that replaces the Browser Rendering binding
+		// The test Worker (mock-browser) that replaces the Browser Run binding
 		{ projectDir: "./workers/mock-browser" },
 	],
 });

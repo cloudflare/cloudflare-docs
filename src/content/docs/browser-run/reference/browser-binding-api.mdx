@@ -204,6 +204,7 @@ async function useLaunch(env: Env): Promise<unknown> {
 | Option                   | Type                      | Description                                                                                                                                                |
 | ------------------------ | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `keepAlive`              | `number`                  | Session inactivity timeout in milliseconds. The value must be between 10 seconds and 20 minutes.                                                           |
+| `lab`                    | `boolean`                 | Starts the session on the experimental pool. Refer to [Lab sessions](/browser-run/features/lab/).                                                          |
 | `recording`              | `boolean`                 | Records the session for later inspection.                                                                                                                  |
 | `outboundByHost`         | `Record<string, Fetcher>` | Routes requests for each hostname through a Worker Fetcher. Refer to [Route requests through an outbound Worker](/browser-run/features/outbound-workers/). |
 | `guardrails`             | `object`                  | Restricts the hostnames that the browser session can access. Refer to [Guardrails](/browser-run/features/guardrails/).                                     |

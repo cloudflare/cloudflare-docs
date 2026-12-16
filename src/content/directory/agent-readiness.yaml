@@ -8,5 +8,5 @@ entry:
   tags: [AI]
 meta:
   title: Cloudflare Agent Readiness docs
-  description: Configure site and page insights for participating search and AI services.
+  description: Ensure AI agents can reach and interact with your site, and share insights with participating search and AI services.
   author: "@cloudflare"

@@ -161,6 +161,41 @@ export default {
 };
 ```
 
+The same error occurs when you store the global `fetch` function as a property of your own object and call it through that property. This pattern appears in API clients that accept a custom `fetch` implementation. The call runs with `this` set to your object instead of the global scope, so the Workers runtime throws. Node.js does not throw this error for the same code, so a client that works in Node.js can fail after you move it to Workers.
+
+The following code will error:
+
+```js
+class ApiClient {
+	constructor(fetcher = fetch) {
+		this.fetcher = fetcher;
+	}
+
+	get(url) {
+		// `this` is the ApiClient instance, not the global scope
+		return this.fetcher(url);
+	}
+}
+```
+
+Wrap `fetch` in an arrow function, or bind it to `globalThis`, so that it is not called as a method of your object:
+
+```js
+class ApiClient {
+	constructor(fetcher = fetch) {
+		// wrapping the call in an arrow function avoids the error
+		this.fetcher = (input, init) => fetcher(input, init);
+
+		// alternatively binding to globalThis avoids the error
+		// this.fetcher = fetcher.bind(globalThis);
+	}
+
+	get(url) {
+		return this.fetcher(url);
+	}
+}
+```
+
 ### Cannot perform I/O on behalf of a different request
 
 ```
