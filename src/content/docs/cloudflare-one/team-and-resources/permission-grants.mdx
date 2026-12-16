@@ -1,0 +1,97 @@
+---
+pcx_content_type: how-to
+description: Review OAuth permission grants and request revocation for selected users or grants.
+products:
+  - cloudflare-one
+title: View and revoke OAuth permission grants
+sidebar:
+  order: 1.5
+---
+
+import { DashButton, Steps } from "~/components";
+
+Use **Permission grants** to review third-party OAuth applications discovered through your cloud and SaaS integrations. You can inspect the permissions and users associated with an application and request revocation of eligible user-specific grants. This view is separate from the [Application Library](/cloudflare-one/team-and-resources/app-library/).
+
+## Prerequisites
+
+- Connect a [Google Workspace](/cloudflare-one/integrations/cloud-and-saas/google-workspace/) or [Microsoft 365](/cloudflare-one/integrations/cloud-and-saas/microsoft-365/) integration.
+- To request revocation, the integration must be healthy and have the [required provider permission](#integration-permissions-for-revocation).
+
+## View permission grants
+
+<Steps>
+
+1. In [Cloudflare One](https://one.dash.cloudflare.com/), go to **Team & Resources** > **Permission grants**.
+
+   <DashButton url="/?to=/:account/team-resources/permission-grants" zeroTrust />
+
+2. Find an application. You can search by the beginning of its name.
+3. Select the application and integration to review.
+4. Review the **Grant summary**, permissions, and **Users with access**. You can search users by the beginning of their email address. For Microsoft 365, you can filter by resource API and select **View grants** for a user's individual grants.
+
+</Steps>
+
+Microsoft tenant-wide grants appear under **All-users grants**. These grants are shown separately and cannot be selected for revocation from this view. An empty inventory or a missing permissions list does not prove that an application has no access.
+
+## Integration permissions for revocation
+
+### Google Workspace
+
+The integration must have the `https://www.googleapis.com/auth/admin.directory.user.security` scope. This scope is included in the standard CASB and Read-Write policies. You do not need to switch to Read-Write mode solely to obtain this scope.
+
+If the scope is missing from the service account's domain-wide delegation:
+
+<Steps>
+
+1. In the [Google Admin console](https://admin.google.com/), go to **Security** > **Access and data control** > **API controls**.
+2. Under **Domain-wide delegation**, select **Manage domain-wide delegation**.
+3. Edit the entry for the integration's service account client ID.
+4. Add `https://www.googleapis.com/auth/admin.directory.user.security` to the OAuth scopes, keeping the existing scopes.
+
+</Steps>
+
+The integration also requires the Admin SDK API and a configured Google Workspace super administrator. Refer to the [Google Workspace integration prerequisites](/cloudflare-one/integrations/cloud-and-saas/google-workspace/#integration-prerequisites).
+
+### Microsoft 365
+
+The integration must have the Microsoft Graph application permission `DelegatedPermissionGrant.ReadWrite.All`. This permission is included in the Read-Write policy, not the read-only policy. Existing Read-Write integrations without the permission require updated Microsoft admin consent.
+
+<Steps>
+
+1. In [Cloudflare One](https://one.dash.cloudflare.com/), go to **Integrations** > **Cloud & SaaS integrations**, then select your Microsoft 365 integration.
+
+   <DashButton url="/?to=/:account/integrations/cloud-and-saas/integrations" zeroTrust />
+
+2. If the integration is read-only, select **Configure**. Under **Integration permissions**, choose **Read-Write mode**, then select **Update integration**.
+3. If the integration shows **Upgrade**, select **Upgrade integration**.
+4. Complete the Microsoft authorization and admin consent flow.
+
+</Steps>
+
+## Request revocation
+
+A request can include up to 50 users and 100 unique grant assets. Only user-specific grants with a valid asset mapping can be selected.
+
+<Steps>
+
+1. Open the application and integration in **Permission grants**.
+2. Under **Users with access**, select the users or grants to revoke:
+   - **Google Workspace:** Select users to revoke all permissions each user granted to the application. You cannot select individual permissions.
+   - **Microsoft 365:** Select a user to include all eligible grants for that user. To choose specific resource grants, select the grant count or **View grants** and select the grants. Each selected grant includes all of its permissions.
+3. Select **Revoke access**. Review the selected users, grants, and permissions, then select **Revoke access** again to submit the request.
+
+</Steps>
+
+For Microsoft 365, a resource filter finds users with matching grants but does not limit a user selection to that resource. Selecting a user can include grants for other resources. Use **View grants** to select individual grants.
+
+Revoking selected user grants does not revoke tenant-wide grants, app-only permissions, or other unselected grants. These can leave access in place. Microsoft access tokens issued before revocation can remain valid until they expire.
+
+## Check the result
+
+A submission message indicates that a new or existing revocation job was found. It does not confirm that the provider has revoked access. If Cloudflare cannot confirm a job for a grant, the grant remains selected. If an error says jobs could not be confirmed, they may still have been submitted. Check the provider before retrying.
+
+Verify the grant in Google Workspace or Microsoft Entra to confirm that access was removed. App-level revocation status is not available in the permission grants view.
+
+## Data freshness
+
+Permission grants reflect inventory collected from your integrations and can be out of date after changes at the provider. A revocation request does not guarantee an immediate inventory refresh. **Last integration hydration** refers to integration credential refresh, not the time of the last permission grants scan.
