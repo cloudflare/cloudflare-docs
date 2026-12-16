@@ -755,6 +755,48 @@ Returns `true` when the source starts with a given substring. Returns `false` ot
 
 For example, if `http.request.uri.path` is `"/blog/first-post"`, then `starts_with(http.request.uri.path, "/blog")` will return `true`.
 
+### `strip_prefix`
+
+<code>strip_prefix(source <Type text="String | Bytes" />, prefix <Type text="String" />)</code>: <Type text="String | Bytes" />
+
+Removes `prefix` from the start of `source` once. If `source` does not start with `prefix`, the function returns `source` unchanged.
+
+The `source` must be a field or a function result. It cannot be a literal value. The `prefix` argument must be a non-empty constant string.
+
+The function matches bytes exactly and is case-sensitive.
+
+If `source` is nil, the function returns nil. For details, refer to [Missing values](/ruleset-engine/rules-language/values/#missing-values).
+
+All HTTP products support this function on all plans.
+
+For example, if `http.request.uri.path` is `"/api/v1/users"`, this expression returns `"/v1/users"`:
+
+```txt
+strip_prefix(http.request.uri.path, "/api")
+```
+
+The function removes the prefix only once. If `http.request.uri.path` is `"/api/api/users"`, the same expression returns `"/api/users"`.
+
+### `strip_suffix`
+
+<code>strip_suffix(source <Type text="String | Bytes" />, suffix <Type text="String" />)</code>: <Type text="String | Bytes" />
+
+Removes `suffix` from the end of `source` once. If `source` does not end with `suffix`, the function returns `source` unchanged.
+
+The `source` must be a field or a function result. It cannot be a literal value. The `suffix` argument must be a non-empty constant string.
+
+The function matches bytes exactly and is case-sensitive.
+
+If `source` is nil, the function returns nil. For details, refer to [Missing values](/ruleset-engine/rules-language/values/#missing-values).
+
+All HTTP products support this function on all plans.
+
+For example, if `http.host` is `"shop.example.com"`, this expression returns `"shop"`:
+
+```txt
+strip_suffix(http.host, ".example.com")
+```
+
 ### `substring`
 
 <code>substring(field <Type text="String | Bytes" />, start <Type text="Integer" />, end <Type text="Integer" /> <MetaInfo text='optional' />)</code>: <Type text="String" />

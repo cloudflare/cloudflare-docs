@@ -145,6 +145,7 @@ If you select the _Block_ action, you can define a custom response using the fol
 - [With response type](#with-response-type-for-block-action)
 - [With response code](#with-response-code-for-block-action)
 - [Response body](#response-body-for-block-action)
+- [Response headers](#response-headers-for-block-action) (API only)
 
 #### With response type (for _Block_ action)
 
@@ -172,6 +173,38 @@ You must enter a value between `400` and `499`. The default value is `429` (`Too
 Defines the body of the returned HTTP response when the request is blocked due to rate limiting. Only available when you set the [rule action](#then-take-action) to _Block_.
 
 The maximum field size is 30 KB.
+
+#### Response headers (for _Block_ action)
+
+- Data type: <Type text="Array<Object>" />
+- Field name in the API: `response` > `headers` (optional)
+
+Defines HTTP headers to add to the returned response, in order, when the request is blocked due to rate limiting. Only available in the API, when you set the [rule action](#then-take-action) to _Block_.
+
+Each header object has a `name` and exactly one of the following:
+
+- `value`: A literal header value, up to 4,096 characters.
+- `expression`: An expression that returns a string, such as `http.request.uri.path`. Expressions support the functions available in [Response Header Transform Rules](/rules/transform/response-header-modification/), and the fields available in rate limiting rules for your plan.
+
+You can configure up to 30 headers. If you use the same name more than once, Cloudflare adds one header for each entry.
+
+You cannot set `Content-Type` (use `content_type` instead), `Cache-Control`, `Expires`, `Referrer-Policy`, `X-Frame-Options`, `Content-Encoding`, or `Retry-After`. Headers that [Response Header Transform Rules](/rules/transform/response-header-modification/#important-remarks) cannot modify, including names that start with `cf-` or `x-cf-`, are also rejected.
+
+For example:
+
+```json
+"action_parameters": {
+  "response": {
+    "status_code": 429,
+    "content": "{\"error\": \"Too many requests\"}",
+    "content_type": "application/json",
+    "headers": [
+      { "name": "X-RateLimit-Policy", "value": "login-10-per-minute" },
+      { "name": "X-Request-Path", "expression": "http.request.uri.path" }
+    ]
+  }
+}
+```
 
 ### For duration
 

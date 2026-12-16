@@ -1,0 +1,33 @@
+---
+title: Add response headers to block responses and custom errors
+description: Add literal or dynamic HTTP headers to custom block responses in WAF custom rules and rate limiting rules, and to custom error rule responses.
+products:
+  - rules
+  - waf
+date: 2026-12-16
+---
+
+You can now add HTTP headers to the responses that Cloudflare returns when a rule blocks a request or serves a custom error:
+
+- Custom responses for the _Block_ action in [WAF custom rules](/waf/custom-rules/create-api/#example-c) and [rate limiting rules](/waf/rate-limiting-rules/parameters/#response-headers-for-block-action)
+- [Custom error rules](/rules/custom-errors/reference/parameters/#response-headers)
+
+Each header has either a literal `value` or an `expression` that returns a string. Cloudflare adds headers in the order you list them, up to 30 headers per rule. Use them to tell API clients why a request was blocked, or to point visitors to a support page.
+
+For example, this custom response for a block action adds a static header and a header built from the request path:
+
+```json
+"action_parameters": {
+  "response": {
+    "status_code": 403,
+    "content": "{\"error\": \"Request blocked\"}",
+    "content_type": "application/json",
+    "headers": [
+      { "name": "X-Block-Reason", "value": "waf-attack-score" },
+      { "name": "X-Request-Path", "expression": "http.request.uri.path" }
+    ]
+  }
+}
+```
+
+Response headers are available in the API on any plan that supports custom block responses or custom error rules.
