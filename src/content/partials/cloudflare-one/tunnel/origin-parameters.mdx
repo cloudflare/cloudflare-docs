@@ -152,31 +152,27 @@ This configures what type of proxy will be started. Valid options are:
 
 ### proxyAddress
 
-:::note
-
-For locally-managed tunnels only.
+:::caution[Legacy parameter]
+`proxyAddress` has no effect for named-tunnel ingress. `cloudflared` retains this key for backwards compatibility when parsing configuration files, but named-tunnel TCP and SOCKS ingress do not start an origin-side TCP listener on this address.
 :::
 
 | Default     | UI name |
 | ----------- | ------- |
-| `127.0.0.1` | --      |
+| `127.0.0.1` | —       |
 
-`cloudflared` starts a proxy server to translate HTTP traffic into TCP when proxying, for example, SSH or RDP.
-This configures the listen address for that proxy.
+To configure the origin destination for TCP or other non-HTTP services, set the ingress rule's `service` URL in your <a href={props.configurationFileURL}>configuration file</a> (or in the dashboard for remotely-managed tunnels). `cloudflared` dials that `service` destination directly for each incoming stream. Client-side local listener addresses are configured separately on client forwarding commands (such as `cloudflared access tcp --url`), not in `originRequest`.
 
 ### proxyPort
 
-:::note
-
-For locally-managed tunnels only.
+:::caution[Legacy parameter]
+`proxyPort` has no effect for named-tunnel ingress. `cloudflared` retains this key for backwards compatibility when parsing configuration files, but named-tunnel TCP and SOCKS ingress do not listen on this port or select a random local proxy port when set to `0`.
 :::
 
 | Default | UI name |
 | ------- | ------- |
-| `0`     | --      |
+| `0`     | —       |
 
-`cloudflared` starts a proxy server to translate HTTP traffic into TCP when proxying, for example, SSH or RDP.
-This configures the listen port for that proxy. If set to zero, an unused port will randomly be chosen.
+To configure the origin destination port, specify it in the ingress rule's `service` URL in your <a href={props.configurationFileURL}>configuration file</a> (or in the dashboard for remotely-managed tunnels). Client-side local listener ports are configured separately on client forwarding commands (such as `cloudflared access tcp --url`), not in `originRequest`.
 
 ### keepAliveTimeout
 
