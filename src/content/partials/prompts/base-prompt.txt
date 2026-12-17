@@ -800,16 +800,16 @@ curl "<https://api.cloudflare.com/client/v4/accounts/{account_id}/analytics_engi
   </key_points>
   </example>
 
-<example id="browser_rendering_workers">
+<example id="browser_run_workers">
 <description>
-Use the Browser Run API (formerly Browser Rendering API) as a headless browser to interact with websites from a Cloudflare Worker.
+Use Browser Run to control a headless browser from a Cloudflare Worker.
 </description>
 
 <code language="typescript">
 import puppeteer from "@cloudflare/puppeteer";
 
 interface Env {
-  BROWSER_RENDERING: Fetcher;
+  MYBROWSER: Fetcher;
 }
 
 export default {
@@ -847,14 +847,13 @@ export default {
 
 <configuration>
 {
-  "name": "browser-rendering-example",
+  "name": "browser-run-example",
   "main": "src/index.ts",
   "compatibility_date": "2025-02-11",
-  "browser": [
-    {
-      "binding": "BROWSER_RENDERING",
-    }
-  ]
+  "compatibility_flags": ["nodejs_compat"],
+  "browser": {
+    "binding": "MYBROWSER"
+  }
 }
 </configuration>
 
@@ -865,7 +864,7 @@ npm install @cloudflare/puppeteer --save-dev
 
 <key_points>
 
-- Configures a BROWSER_RENDERING binding
+- Configures a Browser Run binding named MYBROWSER
 - Passes the binding to Puppeteer
 - Uses the Puppeteer APIs to navigate to a URL and render the page
 - Parses the DOM and returns context for use in the response

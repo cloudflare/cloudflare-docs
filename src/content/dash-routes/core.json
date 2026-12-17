@@ -78,8 +78,8 @@
 		"parent": ["Compute & AI"]
 	},
 	{
-		"name": "Browser Rendering",
-		"deeplink": "/?to=/:account/workers/browser-rendering",
+		"name": "Browser Run",
+		"deeplink": "/?to=/:account/workers/browser-run",
 		"parent": ["Compute & AI"]
 	},
 	{

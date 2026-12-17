@@ -60,11 +60,6 @@
 		"parent": ["Storage & databases", "R2 object storage"]
 	},
 	{
-		"name": "Browser Run",
-		"deeplink": "/?to=/:account/workers/browser-run",
-		"parent": ["Compute & AI"]
-	},
-	{
 		"deeplink": "/?to=/:account/workers/browser-run/logs",
 		"name": "Browser Run Logs",
 		"parent": ["Compute & AI"]

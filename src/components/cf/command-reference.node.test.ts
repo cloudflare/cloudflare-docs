@@ -30,6 +30,17 @@ describe("CF command metadata", () => {
 		});
 	});
 
+	test.each(["ai-search create", "ai-search update"])(
+		"%s uses Browser Run in the description and keeps the CLI flag",
+		(key) => {
+			const flag =
+				"source-params-web-crawler-parse-options-browser-rendering-wait-until";
+			const description = resolveCfCommand(key).args[flag]?.description;
+			expect(description).toContain("Browser Run");
+			expect(description).not.toContain("Browser Rendering");
+		},
+	);
+
 	test("does not expose hidden CF commands without explicit opt-in", () => {
 		expect(() => resolveCfCommand("ips list")).toThrow(
 			"is hidden by the installed CF CLI",
