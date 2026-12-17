@@ -18,6 +18,7 @@ import {
 	APIRequest,
 	Badge,
 	DashButton,
+	Steps,
 } from "~/components";
 
 [Access for Infrastructure](/cloudflare-one/access-controls/applications/non-http/infrastructure-apps/) provides granular control over how users can connect to your SSH servers. Like the [self-managed SSH keys](/cloudflare-one/networks/connectors/cloudflare-tunnel/use-cases/ssh/ssh-device-client/) method, it uses the Cloudflare One Client on user devices and Cloudflare Tunnel on the server to create a secure, private connection through Cloudflare's network. Access for Infrastructure adds application-level policies with per-target and per-username controls, as well as SSH command logging.
@@ -201,11 +202,13 @@ Allowed SSH actions are evaluated when the user connects. Policy changes apply t
 <Tabs syncKey="dashPlusAPI">
 <TabItem label="Dashboard">
 
+<Steps>
 1. In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Zero Trust** > **Access controls** > **Applications**.
 2. Select an existing infrastructure application and choose **Configure**, or [create a new infrastructure application](#5-add-an-infrastructure-application).
 3. Create a new policy or select an existing policy to edit.
 4. In **Connection context**, go to **Allowed SSH actions** and turn on each action that you want to allow.
 5. Save the policy.
+</Steps>
 
 </TabItem>
 <TabItem label="API">
