@@ -13,11 +13,13 @@ products:
 
 import { Type, TypeScriptExample, Tabs, TabItem } from "~/components";
 
-Cloudflare Queues is integrated with [Cloudflare Workers](/workers). To send and receive messages, you must use a Worker.
+This page documents the JavaScript APIs for sending and receiving Cloudflare Queues messages using [Cloudflare Workers](/workers/) bindings.
 
-A Worker that can send messages to a Queue is a producer Worker, while a Worker that can receive messages from a Queue is a consumer Worker. It is possible for the same Worker to be a producer and consumer, if desired.
+A Worker that sends messages to a Queue is a producer Worker, and a Worker that receives messages from a Queue is a consumer Worker. The same Worker can act as both a producer and a consumer.
 
-In the future, we expect to support other APIs, such as HTTP endpoints to send or receive messages. To report bugs or request features, go to the [Cloudflare Community Forums](https://community.cloudflare.com/c/developers/workers/40). To give feedback, go to the [`#queues`](https://discord.cloudflare.com) Discord channel.
+To produce or consume messages over HTTP from outside Cloudflare Workers, refer to [Publish to a Queue via HTTP](/queues/examples/publish-to-a-queue-via-http/), [Pull consumers](/queues/configuration/pull-consumers/), and the [Queues Messages REST API](/api/resources/queues/subresources/messages/).
+
+To report bugs or request features, go to the [Cloudflare Community Forums](https://community.cloudflare.com/c/developers/workers/40). To give feedback, go to the [`#queues`](https://discord.cloudflare.com) Discord channel.
 
 ## Producer
 
