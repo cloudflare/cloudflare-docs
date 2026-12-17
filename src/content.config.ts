@@ -451,11 +451,13 @@ export const collections = {
 			code_snippets: z.array(z.any()).optional(),
 
 			// JSON-Schema blob (input/output), carried through untyped.
+			// Catalog-only Workers AI models publish `schema: null`.
 			schema: z
 				.object({
 					input: z.record(z.string(), z.unknown()).optional(),
 					output: z.record(z.string(), z.unknown()).optional(),
 				})
+				.nullable()
 				.optional(),
 
 			// Metadata & links
