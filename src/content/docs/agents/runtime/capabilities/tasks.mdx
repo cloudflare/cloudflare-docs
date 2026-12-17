@@ -1,0 +1,309 @@
+---
+title: Tasks
+description: Run background work in steps on a Durable Object with the Tasks capability. Finished steps are stored, so a run continues from its first unfinished step after an eviction or a deploy.
+pcx_content_type: reference
+sidebar:
+  order: 7
+products:
+  - agents
+---
+
+import { Render, TypeScriptExample } from "~/components";
+
+<Render
+	file="experimental"
+	product="agents"
+	params={{ name: "Tasks", module: "agents/tasks" }}
+/>
+
+`Tasks` from `agents/tasks` runs background work in named steps inside your Durable Object. The result of each finished step is stored in the object's SQLite database. If the object is evicted or a new version is deployed while a run is in progress, the run starts again from the top, finished steps return their stored results, and the work continues from the first unfinished step.
+
+A run that waits (for a sleep or a retry) holds no invocation. Its wake time is a job in the [Lifecycle job queue](/agents/runtime/lifecycle/job-queue/), so `Tasks` shares the object's alarm with [`Scheduler`](/agents/runtime/capabilities/scheduler/) and other capabilities.
+
+## Install the capability
+
+Declare each task by name in the constructor, then install `Tasks` on the [Lifecycle](/agents/runtime/lifecycle/):
+
+<TypeScriptExample filename="src/index.ts">
+
+```ts
+import { DurableObject } from "cloudflare:workers";
+import { Lifecycle } from "agents/lifecycle";
+import { routeAgentRequest } from "agents";
+import { Tasks, type TaskStep } from "agents/tasks";
+
+type ReportInput = { reportId: string; topic: string };
+
+export class ReportAgent extends DurableObject<Env> {
+	readonly tasks = new Tasks({
+		definitions: {
+			"build-report@v1": async (input: ReportInput, step: TaskStep) => {
+				await step.status("Researching");
+
+				const research = await step.do(
+					"research",
+					{ retries: { limit: 4, delay: "2 seconds", backoff: "exponential" } },
+					({ signal }) => this.#research(input.topic, signal),
+				);
+
+				await step.sleep("editorial-delay", "30 seconds");
+				await step.status("Publishing");
+
+				const objectKey = `reports/${input.reportId}.json`;
+				await step.do("publish", async () => {
+					await this.env.REPORTS.put(objectKey, JSON.stringify(research));
+				});
+
+				return { reportId: input.reportId, objectKey };
+			},
+		},
+	});
+	readonly lifecycle = Lifecycle.install(this).use(this.tasks);
+
+	async onRequest(request: Request): Promise<Response> {
+		if (request.method === "POST") {
+			const input = await request.json<ReportInput>();
+			// Accepted and stored before this returns. The same key joins the same run.
+			const receipt = await this.tasks.run("build-report@v1", input, {
+				idempotencyKey: `report:${input.reportId}`,
+			});
+			return Response.json(receipt, { status: 202 });
+		}
+
+		const runId = new URL(request.url).searchParams.get("run") ?? "";
+		const run = await this.tasks.get(runId);
+		return run ? Response.json(run) : new Response("Not found", { status: 404 });
+	}
+
+	async #research(topic: string, signal: AbortSignal): Promise<string[]> {
+		const response = await fetch(
+			`https://example.com/search?q=${encodeURIComponent(topic)}`,
+			{ signal },
+		);
+		return response.json<string[]>();
+	}
+}
+
+export default {
+	async fetch(request: Request, env: Env): Promise<Response> {
+		return (
+			(await routeAgentRequest(request, env)) ??
+			new Response("Not found", { status: 404 })
+		);
+	},
+} satisfies ExportedHandler<Env>;
+```
+
+</TypeScriptExample>
+
+Storage keeps the name of a run's definition, not the function. The definitions map is rebuilt every time the object starts, so a run accepted before an eviction finds its handler after the object wakes. Declare every definition unconditionally in the field initializer.
+
+To change the steps of a task, add a definition under a new name, such as `build-report@v2`, and keep the old one until its runs have settled. A run whose definition name is no longer declared fails with a `MissingTaskDefinitionError`. It is not deleted and it does not run a different handler.
+
+## Options
+
+| Option        | Description                                                                                                  |
+| ------------- | ------------------------------------------------------------------------------------------------------------ |
+| `definitions` | The handlers, by name. Each receives the run's input and a `TaskStep`.                                       |
+| `name`        | Keeps this instance's runs apart from another `Tasks` on the same object. Refer to [More than one Tasks](#more-than-one-tasks). |
+| `retries`     | The default retry policy for `step.do()`.                                                                    |
+| `stepTimeout` | The default timeout of one `step.do()` attempt, in milliseconds or as a duration string. Default: 5 minutes. |
+| `onError`     | Called when a run fails.                                                                                     |
+
+## Start a run
+
+`run()` stores the run and returns a receipt without waiting for the work to finish. `handle()` returns the same methods for one definition, with the input and result types of that definition:
+
+<TypeScriptExample>
+
+```ts
+import { Tasks, type TaskStep } from "agents/tasks";
+
+type ReportInput = { reportId: string; topic: string };
+
+declare const tasks: Tasks<{
+	"build-report@v1": (
+		input: ReportInput,
+		step: TaskStep,
+	) => Promise<{ reportId: string; objectKey: string }>;
+}>;
+
+export async function start(input: ReportInput) {
+	const buildReport = tasks.handle("build-report@v1");
+	const receipt = await buildReport.run(input, {
+		idempotencyKey: `report:${input.reportId}`,
+		metadata: { requestedBy: "editor" },
+	});
+	if (!receipt.accepted) {
+		console.log(`Joined run ${receipt.runId}`);
+	}
+
+	const run = await buildReport.get(receipt.runId);
+	if (run?.status === "completed") {
+		console.log(run.result.objectKey);
+	}
+	return receipt;
+}
+```
+
+</TypeScriptExample>
+
+- **Idempotency.** The same `idempotencyKey`, or the same `runId`, joins the existing run instead of starting a second one. The receipt then has `accepted: false`. A reused key or run ID with a different input throws an error named `TaskInputConflictError`.
+- **Metadata.** `metadata` stores JSON beside the run.
+- **Retention.** `retain: false` removes the run's record after it settles.
+
+Inputs, step results, metadata, and final results must be JSON-serializable and at most 1 MiB when serialized.
+
+## Steps
+
+| Method                        | Description                                                                                         |
+| ----------------------------- | --------------------------------------------------------------------------------------------------- |
+| `step.do(name, config?, cb)`  | Runs a named step. Once it finishes, later runs of the handler return its stored result. `config` sets `retries` and `timeout`. |
+| `step.sleep(name, duration)`  | Stores a wake time and suspends the run.                                                            |
+| `step.sleepUntil(name, when)` | Sleeps until a date.                                                                                |
+| `step.status(message)`        | Updates the run's `statusMessage`.                                                                  |
+| `step.idempotencyKey(name)`   | The key that `step.do(name, …)` passes to its callback.                                             |
+| `step.interrupted`            | `{ name, attempt }` when the previous attempt ended while that step ran. Otherwise `null`.          |
+
+Each `step.do()` attempt receives `{ attempt, idempotencyKey, signal }`. The signal aborts when the run is cancelled and when the attempt times out.
+
+A callback that throws is retried after a delay. The default is 5 attempts with exponential backoff and jitter. Between attempts the run is `pending` with `waitReason: "retry"`. Throw `NonRetryableError` to fail the run without another attempt.
+
+## Write a handler that can run again
+
+The handler runs from its first line on every attempt. A step that was interrupted runs again, so a step can run more than once.
+
+- Put every effect that is visible outside the object inside a `step.do()`.
+- Keep the code between steps deterministic. To branch on the time or on a random value, return it from a step first.
+- Give the steps of a loop stable names, such as `import:0` and `import:1`.
+- Pass the attempt's `idempotencyKey` to external services that deduplicate. The key is the same for every attempt of the same step.
+
+This task captures a payment. It passes the step's key to the payment service, and it reads `step.interrupted` before it repeats a step that an eviction cut short:
+
+<TypeScriptExample filename="src/index.ts">
+
+```ts
+import { DurableObject } from "cloudflare:workers";
+import { Lifecycle } from "agents/lifecycle";
+import { NonRetryableError, Tasks, type TaskStep } from "agents/tasks";
+
+type PaymentInput = { orderId: string; amount: number };
+
+export class PaymentAgent extends DurableObject<Env> {
+	readonly tasks = new Tasks({
+		definitions: {
+			"capture-payment@v1": async (input: PaymentInput, step: TaskStep) => {
+				if (step.interrupted?.name === "capture") {
+					// The previous attempt ended while this step ran. The payment
+					// may have been captured: the key below makes the repeat safe.
+					await step.status("Checking the earlier capture");
+				}
+
+				return step.do("capture", async ({ idempotencyKey, signal }) => {
+					const response = await this.env.PAYMENTS.fetch(
+						"https://payments.example.com/capture",
+						{
+							method: "POST",
+							headers: { "Idempotency-Key": idempotencyKey },
+							body: JSON.stringify(input),
+							signal,
+						},
+					);
+					if (response.status === 402) {
+						throw new NonRetryableError("The card was declined");
+					}
+					if (!response.ok) throw new Error(`Capture failed: ${response.status}`);
+					return response.json<{ paymentId: string }>();
+				});
+			},
+		},
+	});
+	readonly imports = new Tasks({
+		name: "imports",
+		definitions: {
+			"import-orders@v1": async (input: { pages: number }, step: TaskStep) => {
+				let rows = 0;
+				for (let page = 0; page < input.pages; page++) {
+					rows += await step.do(`import:${page}`, async () => 100);
+				}
+				return { rows };
+			},
+		},
+	});
+	readonly lifecycle = Lifecycle.install(this)
+		.use(this.tasks)
+		.use(this.imports);
+}
+```
+
+</TypeScriptExample>
+
+If the stored steps do not match what the handler does (a step name stored under a different kind, or a name used twice), the run fails with a `TaskReplayDivergedError` or a `DuplicateTaskStepError`.
+
+### More than one Tasks
+
+`PaymentAgent` installs a second `Tasks` with a `name`. Each instance has its own runs, run IDs, and idempotency keys, and its methods return only its own runs. A name is a lowercase letter followed by up to 31 lowercase letters, digits, or hyphens. Two instances with the same name on one object throw when they are installed.
+
+## Inspect and control runs
+
+<TypeScriptExample>
+
+```ts
+import { Tasks, type TaskStep } from "agents/tasks";
+
+type ReportInput = { reportId: string; topic: string };
+
+declare const tasks: Tasks<{
+	"build-report@v1": (
+		input: ReportInput,
+		step: TaskStep,
+	) => Promise<{ reportId: string; objectKey: string }>;
+}>;
+
+export async function manage(runId: string) {
+	const snapshot = await tasks.get(runId);
+	const joined = await tasks.getByIdempotencyKey("report:42");
+	const recent = await tasks.list({ definition: "build-report@v1" });
+	await tasks.cancel(runId, "superseded");
+	const deleted = await tasks.delete({
+		settledBefore: new Date(Date.now() - 86_400_000),
+	});
+	return { snapshot, joined, recent, deleted };
+}
+```
+
+</TypeScriptExample>
+
+A run's snapshot has one of these values in `status`:
+
+| Status      | Description                                                                                                  |
+| ----------- | ------------------------------------------------------------------------------------------------------------ |
+| `pending`   | Not running. Either accepted and not yet started, or waiting, with `waitReason` (`sleep` or `retry`) and `wakeAt`. |
+| `running`   | An attempt is running, with `attempt`, `startedAt`, and `statusMessage`.                                     |
+| `completed` | Settled with `result`.                                                                                       |
+| `error`     | Settled with `error`.                                                                                        |
+| `aborted`   | Settled by `cancel()`, with its optional `reason`.                                                           |
+
+`cancel()` settles the run as `aborted` at once. The signal of a running attempt aborts, and nothing that attempt writes afterwards is stored. A call to an external service that the attempt already started may still finish.
+
+## Choose between Tasks, Scheduler, and Workflows
+
+| You want to…                                                          | Use                                                    |
+| --------------------------------------------------------------------- | ------------------------------------------------------ |
+| Run a named callback at a time or on a recurring schedule             | [`Scheduler`](/agents/runtime/capabilities/scheduler/) |
+| Run work in steps with retries and sleeps, inside one Durable Object  | `Tasks`                                                |
+| Orchestrate work across services, with runs listed in the dashboard   | [Workflows](/workflows/)                               |
+
+## Limits
+
+- `run()` does not wait for the run to finish. Read the run with `get()`.
+- Inputs, step results, metadata, and final results are limited to 1 MiB each when serialized.
+- A step can run more than once. Make external effects idempotent.
+
+## Observability
+
+`Tasks` publishes events such as `task:accepted`, `task:step:completed`, `task:attempt:interrupted`, `task:completed`, and `task:failed` to the `agents:task` [diagnostics channel](/agents/runtime/observability/diagnostics-channels/).
+
+## On the Agent class
+
+The [`Agent` class](/agents/agent-class/) installs a `Tasks` as `this.tasks`. Declare its definitions in the `taskDefinitions` field of your class.
