@@ -1,0 +1,23 @@
+---
+title: Crawl your own site faster with /crawl
+description: Browser Run /crawl can ignore crawl-delay on zones your account owns.
+products:
+  - browser-run
+date: 2026-12-16
+---
+
+The Browser Run [`/crawl` endpoint](/browser-run/quick-actions/crawl-endpoint/) has a new `ownedZoneCrawl` parameter for crawling sites on zones your Cloudflare account owns. Set it to `true`, and the crawler ignores the `crawl-delay` in the site's `robots.txt` and fetches up to ten pages at once.
+
+```json
+{
+	"url": "https://www.example.com/",
+	"ownedZoneCrawl": true,
+	"limit": 500
+}
+```
+
+The crawler adjusts how many pages it fetches at once to how your origin responds. It slows down on `5xx` errors and timeouts, and pauses for the `Retry-After` time on a `429` error. `robots.txt` `Allow` and `Disallow` rules and Content Signals still apply.
+
+Requests to your site use the User-Agent `CloudflareBrowserRenderingCrawler/1.0 (owned-zone; ...)`, so you can identify these crawls in your logs and rules. Other sites the crawl reaches are crawled at the standard speed, with the standard User-Agent.
+
+For details, refer to [Crawl your own site faster](/browser-run/quick-actions/crawl-endpoint/#crawl-your-own-site-faster).
