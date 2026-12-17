@@ -47,7 +47,7 @@ interface Env {
 export default {
   async fetch(request, env, ctx): Promise<Response> {
 
-     const EXPIRATION_TTL = 30; // Cache expiration in seconds
+     const EXPIRATION_TTL = 60; // Cache expiration in seconds (the minimum KV allows)
     const url = 'https://example.com';
     const cacheKey = "cache-json-example";
 
@@ -95,13 +95,13 @@ const lastUpdated = new Date().toISOString();
 
 // Helper function to extract title from HTML
 function helperExtractTitle(html: string) {
-const titleMatch = html.match(/<title>(.\*?)<\/title>/i);
+const titleMatch = html.match(/<title>(.*?)<\/title>/i);
 return titleMatch ? titleMatch[1] : 'No title found';
 }
 
 // Helper function to extract content from HTML
 function helperExtractContent(html: string) {
-const bodyMatch = html.match(/<body>(.\*?)<\/body>/is);
+const bodyMatch = html.match(/<body>(.*?)<\/body>/is);
 if (!bodyMatch) return 'No content found';
 
     // Strip HTML tags for a simple text representation
