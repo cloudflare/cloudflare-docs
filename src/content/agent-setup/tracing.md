@@ -176,7 +176,7 @@ import * as ai from "ai";
 import { wrapAISDK } from "agents/observability/ai";
 
 class MyAgent extends Agent<Env> {
-	tracing = { exporter: this.env.OTLP };
+	tracing = { exporter: this.env.OTLP, agentName: "my-agent" };
 
 	async run(prompt: string) {
 		const { generateText } = wrapAISDK(ai, { tracing: this.tracing });

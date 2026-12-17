@@ -148,7 +148,7 @@ import { Agent } from "agents";
 import { wrapAISDK } from "agents/observability/ai";
 
 export class BookingAgent extends Agent<Env> {
-	tracing = { exporter: this.env.OTLP };
+	tracing = { exporter: this.env.OTLP, agentName: "booking-agent" };
 
 	async book(prompt: string) {
 		const { generateText } = wrapAISDK(ai, { tracing: this.tracing });
@@ -348,7 +348,7 @@ If your agent does not use a supported framework, send [OpenTelemetry GenAI span
 
 `ingest()` accepts an OTLP `ExportTraceServiceRequest` as an object or string (OTLP/JSON), or a `Uint8Array` or `ArrayBuffer` (protobuf). You can pass `{ contentType: "application/json" | "application/x-protobuf" }` as a second argument.
 
-Every span must set `gen_ai.operation.name` to `invoke_agent`, `chat`, or `execute_tool`. Create one `invoke_agent` span for each run, with `chat` spans for model requests and `execute_tool` spans for tool calls. To record an approval, add a span named `tool_approval {tool}` under the tool call with `gen_ai.operation.name` set to `execute_tool`.
+Every span must set `gen_ai.operation.name` to `invoke_agent`, `chat`, or `execute_tool`. Create one `invoke_agent` span for each run, named `invoke_agent` or `invoke_agent {agent name}`, with `chat` spans for model requests and `execute_tool` spans for tool calls. To record an approval, add a span named `tool_approval {tool}` under the tool call with `gen_ai.operation.name` set to `execute_tool`.
 
 Add identity attributes to the `invoke_agent` and `chat` spans so the dashboard can associate them with your agent and conversation:
 
@@ -359,7 +359,7 @@ Add identity attributes to the `invoke_agent` and `chat` spans so the dashboard 
 | `gen_ai.agent.id`        | A stable identifier for the agent instance      | The same agent ID                            |
 | `gen_ai.conversation.id` | The conversation, session, or thread identifier | The same conversation, session, or thread ID |
 
-A run appears in the Agents view only when its `invoke_agent` span includes `gen_ai.agent.name`. Add `gen_ai.request.model`, `gen_ai.response.model`, `gen_ai.provider.name`, `gen_ai.usage.input_tokens`, and `gen_ai.usage.output_tokens` to `chat` spans to display the model and token usage.
+Runs whose `invoke_agent` span has no `gen_ai.agent.name` still appear under the Worker, but not under a named agent. Set it to group and filter runs by agent. Add `gen_ai.request.model`, `gen_ai.response.model`, `gen_ai.provider.name`, `gen_ai.usage.input_tokens`, and `gen_ai.usage.output_tokens` to `chat` spans to display the model and token usage.
 
 To record content, add `gen_ai.input.messages`, `gen_ai.output.messages`, `gen_ai.system_instructions`, and `gen_ai.tool.definitions` to `chat` spans, and `gen_ai.tool.call.arguments` and `gen_ai.tool.call.result` to `execute_tool` spans. Only record content that is safe to store.
 
@@ -443,7 +443,12 @@ export default {
 		};
 
 		ctx.waitUntil(
-			env.OTLP.ingest(payload).catch((error) => console.warn(error.message)),
+			env.OTLP.ingest(payload)
+				.then((response) => {
+					if (!response.ok)
+						console.warn(`OTLP ingest failed: ${response.status}`);
+				})
+				.catch((error) => console.warn(error.message)),
 		);
 		return new Response(answer.text);
 	},
@@ -531,7 +536,7 @@ These options cannot remove sensitive text that the model repeats in another rec
 
 ## Trace structure
 
-Each run produces one trace made of spans for each timed operation, even when the run continues across invocations or after an eviction:
+Each run produces one trace made of spans for each timed operation. With Pi and Flue, a run keeps the same trace even when it continues across invocations or after an eviction:
 
 ```txt
 invoke_agent {agent name}

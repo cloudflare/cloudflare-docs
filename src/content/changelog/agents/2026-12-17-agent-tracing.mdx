@@ -4,7 +4,7 @@ description: Understand what your agent did in every session — model calls, to
 products:
   - agents
   - workers
-date: 2026-12-16
+date: 2026-12-17
 ---
 
 import {
@@ -28,7 +28,7 @@ Inspect sessions in the [Agents dashboard](https://dash.cloudflare.com/?to=/:acc
 
 ## What is new
 
-- **Full-run traces.** Multi-step runs, retries, and long-running agents stay together in one trace across invocations and restarts.
+- **Full-run traces.** Pi and Flue runs, including multi-step runs, retries, and long-running agents, stay together in one trace across invocations and restarts.
 - **Framework support.** Trace agents built with [Pi](/agents/harnesses/pi/#trace-runs), [AI SDK](/agents/runtime/observability/tracing/#ai-sdk), Flue v3, or custom harnesses.
 - **Content recorded by default.** Prompts, responses, system instructions, tool definitions, tool arguments and results, and errors are recorded by default for session replay. Set `content: false` for metadata only in your harness to stop recording content.
 - **Linked to Workers traces.** With [Workers traces](/workers/observability/traces/) turned on, inspect platform operations such as model `fetch` calls and D1 queries alongside model and tool calls.
