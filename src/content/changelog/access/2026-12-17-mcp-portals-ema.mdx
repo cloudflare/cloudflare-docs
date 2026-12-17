@@ -1,0 +1,13 @@
+---
+title: MCP server portals support Enterprise-Managed Authorization
+description: Connect users to upstream MCP servers that support EMA without a separate sign-in.
+date: 2026-12-17
+products:
+  - cloudflare-one
+---
+
+[MCP server portals](/cloudflare-one/access-controls/ai-controls/mcp-portals/) support Enterprise-Managed Authorization (EMA) for compatible upstream MCP servers. Users sign in to the portal through Cloudflare Access and can connect to servers they are authorized to use without signing in to each server separately.
+
+The upstream authorization server must support EMA and trust the identity provider that issues the grant. Cloudflare Access supports [Okta Cross App Access (XAA)](/cloudflare-one/access-controls/ai-controls/enterprise-managed-authorization/#configure-okta-cross-app-access-xaa) through the Okta OIDC integration.
+
+For compatibility requirements and setup, refer to [Enterprise-Managed Authorization](/cloudflare-one/access-controls/ai-controls/enterprise-managed-authorization/).
