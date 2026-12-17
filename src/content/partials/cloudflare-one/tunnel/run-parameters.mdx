@@ -11,7 +11,7 @@ params:
 
 import { GlossaryTooltip, Render, TabItem, Tabs } from "~/components";
 
-This page lists the configuration flags for the `cloudflared tunnel run` command. For a <GlossaryTooltip term="remotely-managed tunnel">remotely-managed tunnel</GlossaryTooltip>, add these flags to the [tunnel service](#add-run-parameters-to-tunnel-service). If you are using a <GlossaryTooltip term="locally-managed tunnel">locally-managed tunnel</GlossaryTooltip>, add these flags to your <a href={props.configurationFileURL}>configuration file</a> as key/value pairs.
+This page lists the configuration flags for the `cloudflared tunnel run` command. For a <GlossaryTooltip term="remotely-managed tunnel">remotely-managed tunnel</GlossaryTooltip>, add connector-side flags to the [tunnel service](#add-run-parameters-to-tunnel-service) or supply them in a YAML file with [`--config`](#config). If you are using a <GlossaryTooltip term="locally-managed tunnel">locally-managed tunnel</GlossaryTooltip>, add these flags to your <a href={props.configurationFileURL}>configuration file</a> as key/value pairs.
 
 ## Add run parameters to tunnel service
 
@@ -154,16 +154,14 @@ Built-in automatic updates are enabled when `cloudflared` is installed as a stan
 
 ### `config`
 
-:::note
+| Syntax                                                                                       | Default                     |
+| -------------------------------------------------------------------------------------------- | --------------------------- |
+| `cloudflared tunnel --config <PATH> run <UUID or NAME>`<br/>`cloudflared tunnel --config <PATH> run --token <TUNNEL_TOKEN>` | `~/.cloudflared/config.yml` |
 
-For locally-managed tunnels only.
-:::
+Specifies the path to a YAML configuration file. `cloudflared` loads supported connector-side run options (such as `loglevel`, `protocol`, `metrics`, `tag`, or `token-file`) from this file for both locally-managed and remotely-managed (token-based) tunnels.
 
-| Syntax                                                  | Default                     |
-| ------------------------------------------------------- | --------------------------- |
-| `cloudflared tunnel --config <PATH> run <UUID or NAME>` | `~/.cloudflared/config.yml` |
-
-Specifies the path to a <a href={props.configurationFileURL}>configuration file</a> in YAML format.
+- **Locally-managed tunnels**: The <a href={props.configurationFileURL}>configuration file</a> can define both connector-side run options and local tunnel configuration (`tunnel`, `credentials-file`, `ingress`, and `originRequest`).
+- **Remotely-managed tunnels**: The YAML file can supply connector-side run options (including `token` or `token-file`). Published routes, ingress rules, and origin settings remain managed in the Cloudflare dashboard or API, not in the local file.
 
 ### `disable-path-normalization`
 
