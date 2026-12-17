@@ -23,12 +23,12 @@ To configure a Tail Worker, refer to [Tail Workers documentation](/workers/obser
 ```js
 export default {
   async tail(events, env, ctx) {
-    fetch("<YOUR_ENDPOINT>", {
+    await fetch("<YOUR_ENDPOINT>", {
       method: "POST",
       body: JSON.stringify(events),
-    })
-  }
-}
+    });
+  },
+};
 ```
 
 </TabItem> <TabItem label="Python" icon="seti:python">
@@ -44,6 +44,8 @@ class Default(WorkerEntrypoint):
 
 </TabItem> </Tabs>
 
+The Workers runtime waits for the promise returned by `tail()`. Use `await` for asynchronous operations inside the handler, as shown in the `fetch()` example. To register additional background work, pass its promise to [`ctx.waitUntil()`](/workers/runtime-apis/context/#waituntil).
+
 ### Parameters
 
 
@@ -54,30 +56,11 @@ class Default(WorkerEntrypoint):
 
 * `env` object
 
-  * An object containing the bindings associated with your Worker using [ES modules format](/workers/reference/migrate-to-module-workers/), such as KV namespaces and Durable Objects.
+  * Your Worker's bindings, such as KV namespaces and Durable Objects.
 
 * `ctx` object
-  * An object containing the context associated with your Worker using [ES modules format](/workers/reference/migrate-to-module-workers/). Currently, this object just contains the `waitUntil` function.
 
-
-
-### Properties
-
-
-
-* `event.type` string
-
-  * The type of event. This will always return `"tail"`.
-
-* `event.traces` array
-
-  * An array of [`TailItems`](/workers/runtime-apis/handlers/tail/#tailitems). One `TailItem` is collected for each event that triggers a Worker. For Workers for Platforms customers with a Tail Worker installed on the dynamic dispatch Worker, `events` will contain two elements: one for the dynamic dispatch Worker and one for the user Worker.
-
-* <code>event.waitUntil(promisePromise)</code> : void
-
-  * Refer to [`waitUntil`](/workers/runtime-apis/context/#waituntil). Note that unlike fetch event handlers, tail handlers do not return a value, so this is the only way for trace Workers to do asynchronous work.
-
-
+  * The [execution context](/workers/runtime-apis/context/) for the handler.
 
 ### `TailItems`
 
