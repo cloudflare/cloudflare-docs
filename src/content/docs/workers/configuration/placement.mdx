@@ -211,7 +211,7 @@ The following limitations apply to both Smart Placement and Placement Hints:
 - Placement only affects the execution of [`fetch()` event handlers](/workers/runtime-apis/handlers/fetch/) on a Worker's default entrypoint. It does not affect [RPC methods](/workers/runtime-apis/rpc/), [named entrypoints](/workers/runtime-apis/bindings/service-bindings/rpc/#named-entrypoints), or [`scheduled()` handlers](/workers/runtime-apis/handlers/scheduled/).
   - Workers without a `fetch()` event handler are ignored by placement.
   - [Static assets](/workers/static-assets/) are always served from the location nearest to the incoming request. If your code retrieves assets via the [static assets binding](/workers/static-assets/binding/), assets are served from the location where your Worker runs.
-- Placement does not forward [`ctx.props`](/workers/runtime-apis/context/#props) across remote hops. On a remote hop, `ctx.props` is `{}`, while local calls keep their `props`. Pass caller metadata in request headers or the request body instead — or use [RPC methods](/workers/runtime-apis/rpc/) or a [named entrypoint](/workers/runtime-apis/bindings/service-bindings/rpc/#named-entrypoints) if you need `ctx.props` rather than placement.
+- Placement does not forward [`ctx.props`](/workers/runtime-apis/context/#props) across remote hops. On a remote hop, `ctx.props` is `{}`, while local calls keep their `props`. Pass caller metadata in request headers or the request body instead. If your Worker relies on `ctx.props`, call it through [RPC methods](/workers/runtime-apis/rpc/) or a [named entrypoint](/workers/runtime-apis/bindings/service-bindings/rpc/#named-entrypoints), which placement does not affect.
 
 ### `cf-placement` header
 
