@@ -180,18 +180,18 @@ For more information, refer to [Modes](/cf/projects/#modes).
 ## Convert Durable Object migrations {/* convert-durable-object-migrations */}
 
 `worker.exports` replaces the ordered `migrations` history. `cf migrate`
-converts `migrations` automatically into `exports.durableObject()` entries,
-including converting historical `renamed_classes` and `deleted_classes` entries
-into `state: "renamed"` and `state: "deleted"` tombstones.
+converts `migrations` into `exports.durableObject()` entries automatically. It
+also turns historical `renamed_classes` and `deleted_classes` entries into
+`state: "renamed"` and `state: "deleted"` tombstones.
 
 On the first deployment that switches from `migrations` to `worker.exports`,
 declare every class whose namespace is live today. Use `storage: "sqlite"` or
 `storage: "legacy-kv"` to match its existing storage.
 
 Review the generated `exports` map and remove rename and delete tombstones that
-have already been applied. Already-applied tombstones can conflict with local
-tests (for example, `@cloudflare/vitest-plugin`), and Cloudflare deployments
-report them as stale and safe to remove.
+have already been deployed. Stale tombstones are not needed for deployment and
+can interfere with local tests (such as `@cloudflare/vitest-plugin`). Cloudflare
+deployments also report them as stale and safe to remove.
 
 Add a tombstone only for a lifecycle change that has not been applied yet:
 
@@ -275,9 +275,9 @@ export default defineConfig({
 });`}
 />
 
-Compared with the file that `cf migrate` generates, the finished file imports
-the entrypoint with the `cf-worker` attribute instead of a string path (so the
-Worker module exports are typed) and types the queue messages with
+Compared with the file `cf migrate` generates, this finished version makes two
+optional improvements: it imports the entrypoint with the `cf-worker` attribute
+so Worker module exports are typed, and it adds `<Job>` to
 `bindings.queue<Job>()`.
 
 To see the generated file, refer to

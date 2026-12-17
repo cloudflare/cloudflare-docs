@@ -33,7 +33,7 @@ The following table summarizes the main differences:
 | Worker configuration | Loads `wrangler.jsonc`, `wrangler.json`, or `wrangler.toml` | Loads `cloudflare.config.ts`                                              |
 | Deployment           | Deploys with `wrangler deploy`                              | Deploys with `cf deploy`                                                  |
 | Build Output         | Writes per-Worker deployment output under `dist` by default | Always writes structured Build Output to `.cloudflare/output`             |
-| Peer dependencies    | Supports Vite 6 or later; requires `wrangler`               | Requires `vite` (`^7.0.0 \|\| ^8.0.0`, drops Vite 6); drops `wrangler`    |
+| Peer dependencies    | Vite 6 or later, plus `wrangler`                            | Vite 7 or 8 (`^7.0.0 \|\| ^8.0.0`). No `wrangler` dependency.             |
 | Vite environment     | Derives the environment name from the Worker name           | Uses the `ssr` environment by default                                     |
 | Type generation      | Run `wrangler types` separately                             | Generates types by default during development and builds                  |
 | Local persistence    | Defaults `persistState` to `.wrangler/state`                | Defaults `persistState` to `.cloudflare/state`                            |
@@ -41,22 +41,17 @@ The following table summarizes the main differences:
 
 ## Peer dependencies and framework adapters
 
-`@cloudflare/vite-plugin` v2 requires `vite` `^7.0.0 || ^8.0.0` (dropping Vite 6
-support) and removes `wrangler` as a peer dependency.
+`@cloudflare/vite-plugin` v2 requires Vite 7 or 8 (`^7.0.0 || ^8.0.0`) and
+removes `wrangler` as a peer dependency.
 
-:::caution[Framework adapter compatibility]
-Framework adapters pinned to `@cloudflare/vite-plugin` v1 cannot be combined
-with v2 until you upgrade the adapter to a v2-compatible release.
-:::
+If you use a framework adapter, upgrade it to a v2-compatible release at the
+same time:
 
-The following table lists verified adapter compatibility with
-`@cloudflare/vite-plugin` v2:
-
-| Framework adapter               | v1 versions                     | v2 compatibility                                                                  |
-| ------------------------------- | ------------------------------- | --------------------------------------------------------------------------------- |
-| `@sveltejs/adapter-cloudflare`  | `9.x` (requires v1 `^1.69.1`)   | Upgrade to **`10.x`** (`>= 10.0.1`, requires `@sveltejs/kit@^3.4.0`)              |
-| `@astrojs/cloudflare`           | `13.x` and `14.x` (require v1)  | Upgrade to **`15.x`** (`>= 15.0.0`, requires `astro@^7.5.0`)                      |
-| `rwsdk` (RedwoodSDK)            | `1.7.x` (requires v1)           | Stay on `@cloudflare/vite-plugin@latest-1` until a v2-compatible release ships    |
+| Framework adapter              | v1 versions                    | v2 upgrade path                                                                        |
+| ------------------------------ | ------------------------------ | -------------------------------------------------------------------------------------- |
+| `@sveltejs/adapter-cloudflare` | `9.x` (requires v1 `^1.69.1`)  | Upgrade to **`10.x`** (`10.0.1` or later recommended, requires `@sveltejs/kit@^3.4.0`) |
+| `@astrojs/cloudflare`          | `13.x` and `14.x` (require v1) | Upgrade to **`15.x`** (`>= 15.0.0`, requires `astro@^7.5.0`)                           |
+| `rwsdk` (RedwoodSDK)           | `1.7.x` (requires v1)          | Stay on `@cloudflare/vite-plugin@latest-1` until a v2-compatible release ships         |
 
 ## Configuration
 
@@ -69,11 +64,11 @@ The `configPath` option has been removed and the `config`, `auxiliaryWorkers`,
 and `prerenderWorker` options now accept the new camelCase
 [Worker configuration format](/cf/projects/cloudflare-config/#configure-the-worker).
 
-Wrangler bundling options — including `no_bundle`, module `rules`,
-`find_additional_modules`, `base_dir`, `preserve_file_names`, and `tsconfig` —
-are not part of `cloudflare.config.ts`. Vite handles bundling and asset or
-module resolution instead. Built-in imports for `.txt`, `.html`, `.sql`, `.bin`,
-and `.wasm` files remain supported. For details, refer to
+Vite handles bundling and module resolution, so `cloudflare.config.ts` drops
+Wrangler bundling options (`no_bundle`, `rules`, `find_additional_modules`,
+`base_dir`, `preserve_file_names`, and `tsconfig`). Built-in imports for
+`.txt`, `.html`, `.sql`, `.bin`, and `.wasm` files continue to work by default.
+For details, refer to
 [Non-JavaScript modules](/workers/vite-plugin/reference/non-javascript-modules/).
 
 ## Build and deployment
@@ -88,11 +83,13 @@ no longer a runtime or peer dependency of the plugin.
 
 ### Source maps
 
-`@cloudflare/vite-plugin` v2 generates Worker source maps by default only when
-[Workers Observability](/workers/observability/) is enabled
-(`observability.enabled`, `logs.enabled`, `traces.enabled`, or `issues.enabled`
-in `cloudflare.config.ts`). If you want Worker source maps without Observability
-enabled, set `environments.ssr.build.sourcemap: true` in `vite.config.ts`:
+`@cloudflare/vite-plugin` v2 generates Worker source maps by default when
+[Workers Observability](/workers/observability/) is turned on
+(`observability.enabled`, `observability.logs.enabled`,
+`observability.traces.enabled`, or `observability.issues.enabled` in
+`cloudflare.config.ts`). To generate Worker source maps without turning on
+Observability, set `environments.ssr.build.sourcemap: true` in
+`vite.config.ts`:
 
 ```ts title="vite.config.ts"
 import { cloudflare } from "@cloudflare/vite-plugin";
@@ -117,16 +114,18 @@ When a project
 `vite build` builds Dockerfile-backed Container images and records them in the
 Build Output. `vite preview` reuses these images instead of rebuilding them.
 
-To skip Docker and disable Container startup during `vite dev` and
-`vite preview`, pass `containers: false` to `cloudflare()` in `vite.config.ts`.
+To work without Docker and turn off local Container startup during `vite dev`
+and `vite preview`, pass `containers: false` to `cloudflare()` in
+`vite.config.ts`. This leaves `ctx.container` `undefined` in Durable Objects
+during development and preview, and does not affect `vite build`.
 
 ## Local persistence
 
 The default `persistState` directory changed from `.wrangler/state` to
-`.cloudflare/state`. Local KV, D1, R2, and Durable Object state from v1 is not
-moved automatically. To keep using an existing directory, pass
-`persistState: { path: ".wrangler/state" }` to `cloudflare()`, or recreate your
-local data under `.cloudflare/state`.
+`.cloudflare/state`, and existing v1 data is not moved automatically. To keep
+your existing local KV, D1, R2, and Durable Object data, pass
+`persistState: { path: ".wrangler/state" }` to `cloudflare()`. Otherwise, let
+v2 create fresh local state under `.cloudflare/state`.
 
 ## Vite environment
 
