@@ -107,19 +107,19 @@ If your MCP client runs its own Code Mode layer and needs a tool for each API op
 
 #### Use `cloudflare.request()` in `execute`
 
-Inside `execute`, `cloudflare.request(options)` accepts a `CloudflareRequestOptions` object with the following fields:
+Inside `execute`, `cloudflare.request()` takes an options object with these fields:
 
-| Field     | Description                                                                                                                                                                                                                          |
-| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `method`  | HTTP method for the API request (for example, `GET`, `POST`, `PUT`, `PATCH`, or `DELETE`).                                                                                                                                           |
-| `path`    | Cloudflare API path under `/client/v4` (for example, `/accounts`).                                                                                                                                                                   |
-| `query`   | Optional query parameters appended to the request URL.                                                                                                                                                                               |
-| `headers` | Optional `Record<string, string>` of custom HTTP headers, such as `cf-r2-jurisdiction`, `Idempotency-Key`, or `If-Match`.                                                                                                            |
-| `body`    | Optional request payload. For objects and strings, `cloudflare.request()` sets `Content-Type: application/json` automatically. For `FormData`, it strips `Content-Type` so the runtime generates multipart boundaries automatically. |
+| Field     | Description                                                                                                                                                                                                                                                                                                         |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `method`  | HTTP method: `GET`, `POST`, `PUT`, `PATCH`, or `DELETE`.                                                                                                                                                                                                                                                            |
+| `path`    | Cloudflare API path under `/client/v4` (for example, `/accounts`).                                                                                                                                                                                                                                                  |
+| `query`   | Optional query parameters appended to the request URL.                                                                                                                                                                                                                                                              |
+| `headers` | Optional key-value map of custom HTTP headers.                                                                                                                                                                                                                                                                      |
+| `body`    | Optional request body. Plain JSON values and strings default to `Content-Type: application/json` unless you set `Content-Type` in `headers`. Binary data and streams do not set a default `Content-Type`. For `FormData`, `cloudflare.request()` removes `Content-Type` so the runtime sets the multipart boundary. |
 
-Pass endpoint-specific headers through `headers`. For example, send `cf-r2-jurisdiction` to target an R2 jurisdiction, `Idempotency-Key` for safe retries, or `If-Match` for conditional updates:
+Use `headers` for endpoint-specific headers such as `cf-r2-jurisdiction` (R2 jurisdictions), `Idempotency-Key` (safe retries), or `If-Match` (conditional updates). For example, to list R2 buckets in the EU jurisdiction:
 
-```typescript
+```js
 async () =>
 	cloudflare.request({
 		method: "GET",
@@ -127,12 +127,14 @@ async () =>
 		headers: {
 			"cf-r2-jurisdiction": "eu",
 		},
-	});
+	})
 ```
 
-**`Authorization` header handling:** The MCP server injects your session credentials and replaces caller-supplied `Authorization` headers on standard API requests. The only exceptions are static asset upload `POST` requests to `/pages/assets/check-missing`, `/pages/assets/upload`, `/pages/assets/upsert-hashes`, and `/accounts/{account_id}/workers/assets/upload`. On those endpoints, pass `headers: { Authorization: "Bearer <UPLOAD_JWT>" }` using the short-lived upload JSON Web Token (JWT) from the upload session endpoint.
+**Authentication headers:** You do not need to set an `Authorization` header for standard API requests — the MCP server attaches your session credentials and overrides any `Authorization` header you include.
 
-**Outbound `fetch()` egress restriction:** Code running inside `execute` can reach only the Cloudflare API at `https://api.cloudflare.com/client/v4`. Requests to any other origin or path — including deployed `*.workers.dev` URLs, preview URLs, custom domains, and external websites — do not leave the sandbox and return HTTP `403`.
+The only exception is uploading static assets with `POST` to `/pages/assets/check-missing`, `/pages/assets/upload`, `/pages/assets/upsert-hashes`, or `/accounts/{account_id}/workers/assets/upload`. On those endpoints, pass `headers: { Authorization: "Bearer <UPLOAD_JWT>" }` using the short-lived JSON Web Token (JWT) from the Pages `upload-token` or Workers `assets-upload-session` endpoint.
+
+**Network access in `execute`:** Code in `execute` can only call the Cloudflare API at `https://api.cloudflare.com/client/v4`. Requests to any other URL — such as `*.workers.dev`, preview URLs, custom domains, or external sites — are not sent and return HTTP `403`.
 
 ### Telemetry
 
@@ -158,11 +160,11 @@ Cloudflare collects usage data about tool calls and the Cloudflare API requests 
 
 If the MCP server can identify a missing OAuth scope and the call is safe to retry, it can return an `insufficient_scope` challenge. If your client supports [scope challenge handling](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization#scope-challenge-handling), approve the prompt to grant that scope. If no prompt appears, check the tool error or HTTP `403` (`insufficient_scope`) response for the required scope, then reconnect and grant that scope (or choose a broader access preset on the consent screen). If the operation does not support OAuth, use an API token with the required permission.
 
-#### HTTP `403` (`Not sent`) from outbound `fetch()` in `execute`
+#### HTTP `403` (`Not sent`) from `fetch()` in `execute`
 
-**Cause:** The script inside `execute` calls `fetch()` with a URL outside `https://api.cloudflare.com/client/v4` (for example, a deployed `*.workers.dev` URL, a custom domain, or an external service), which returns HTTP `403` with `Not sent: code in execute reaches only the Cloudflare API at https://api.cloudflare.com/client/v4`.
+**Cause:** Code inside `execute` calls `fetch()` on a URL outside `https://api.cloudflare.com/client/v4` (such as a `*.workers.dev` URL, a custom domain, or an external service). The MCP server blocks the request and returns HTTP `403` with a message starting with `Not sent: code in execute reaches only the Cloudflare API at https://api.cloudflare.com/client/v4`.
 
-**Fix:** Use `execute` only for Cloudflare API calls against `https://api.cloudflare.com/client/v4`. To test a live Worker URL or inspect an external endpoint, send the request outside the `execute` sandbox (for example, with `curl` or a browser).
+**Fix:** Use `execute` only for Cloudflare API calls under `https://api.cloudflare.com/client/v4`. To test a deployed Worker or external URL, run the request outside `execute` (for example, with `curl` or a browser).
 
 ## Product-specific MCP servers
 
