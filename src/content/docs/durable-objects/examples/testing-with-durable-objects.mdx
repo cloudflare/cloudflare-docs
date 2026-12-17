@@ -184,7 +184,9 @@ declare module "cloudflare:workers" {
 
 ### Unit tests with direct Durable Object access
 
-You can get a stub to a Durable Object directly from the `env` object provided by `cloudflare:workers`:
+Import `env` from `cloudflare:workers` and use your binding to get a Durable Object stub. Call methods on the stub to check [RPC method visibility](/workers/runtime-apis/rpc/visibility/) and whether the arguments and return values in your test can cross the RPC boundary.
+
+Use [`runInDurableObject()`](#direct-access-to-durable-object-internals) to inspect or seed storage. Calling a method on the instance inside its callback tests the method directly, without going through RPC.
 
 <TypeScriptExample filename="test/counter.test.ts">
 ```ts
