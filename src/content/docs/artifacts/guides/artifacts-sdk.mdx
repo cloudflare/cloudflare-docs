@@ -138,8 +138,9 @@ async function canRead(_request: Request): Promise<boolean> {
 	return false;
 }
 
-async function canWrite(request: Request): Promise<boolean> {
-	return canRead(request);
+async function canWrite(_request: Request): Promise<boolean> {
+	// Replace with an explicit write-permission check (for example, verify the user's role or write membership) rather than reusing canRead.
+	return false;
 }
 
 export default {
