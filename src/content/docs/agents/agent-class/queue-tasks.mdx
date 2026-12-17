@@ -14,7 +14,7 @@ The Agents SDK provides a built-in queue system that allows you to schedule task
 
 ## Overview
 
-The queue system is built into the base `Agent` class. Tasks are stored in a SQLite table and processed automatically in FIFO (First In, First Out) order.
+The queue system is built into the base `Agent` class. Tasks are stored in the [Lifecycle job queue](/agents/runtime/lifecycle/job-queue/) in SQLite and processed automatically in FIFO (First In, First Out) order.
 
 ## `QueueItem` type
 
@@ -207,7 +207,7 @@ const userTasks = agent.getQueues("userId", "12345");
 4. **Context preservation**: Each queued task runs with the same agent context (connection, request, email).
 5. **Automatic dequeue**: Successfully executed tasks are automatically removed from the queue.
 6. **Error handling**: If a callback method does not exist at execution time, an error is logged and the task is skipped.
-7. **Persistence**: Tasks are stored in the `cf_agents_queues` SQL table and survive agent restarts.
+7. **Persistence**: Tasks are stored in the [Lifecycle job queue](/agents/runtime/lifecycle/job-queue/) in SQLite and survive agent restarts. Use the SDK queue methods to inspect or clean up tasks rather than querying internal tables directly.
 
 ## Queue callback methods
 
@@ -365,13 +365,13 @@ The queue system works with other Agent SDK features:
 
 ## Queue vs Schedule
 
-Use **queue** when you want tasks to execute as soon as possible in order. Use [**schedule**](/agents/agent-class/schedule-tasks/) when you need tasks to run at specific times or on a recurring basis.
+Use **queue** when you want tasks to execute as soon as possible in order. Use [**schedule**](/agents/agent-class/schedule-tasks/) when you need tasks to run at specific times or on a recurring basis. Both are backed by the shared [Lifecycle job queue](/agents/runtime/lifecycle/job-queue/) in SQLite (legacy `cf_agents_queues` and `cf_agents_schedules` tables are migrated automatically). Use the SDK queue and schedule APIs for inspection and cleanup instead of querying private internal tables.
 
-| Feature          | Queue                    | Schedule                    |
-| ---------------- | ------------------------ | --------------------------- |
-| Execution timing | Immediate (FIFO)         | Specific time or cron       |
-| Use case         | Background processing    | Delayed or recurring tasks  |
-| Storage          | `cf_agents_queues` table | `cf_agents_schedules` table |
+| Feature          | Queue                                                              | Schedule                                                           |
+| ---------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------ |
+| Execution timing | Immediate (FIFO)                                                   | Specific time, delay, interval, or cron                            |
+| Use case         | Background processing                                              | Delayed or recurring tasks                                         |
+| Storage          | Shared [Lifecycle job queue](/agents/runtime/lifecycle/job-queue/) | Shared [Lifecycle job queue](/agents/runtime/lifecycle/job-queue/) |
 
 ## Next steps
 
