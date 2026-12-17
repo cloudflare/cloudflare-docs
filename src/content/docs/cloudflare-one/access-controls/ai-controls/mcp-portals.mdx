@@ -23,7 +23,7 @@ This guide explains how to add MCP servers to Cloudflare Access, create an MCP p
 
 MCP server portals provide the following capabilities:
 
-- **Streamlined access to multiple MCP servers**: MCP server portals support both unauthenticated MCP servers and MCP servers secured using OAuth (for example, via [Access for SaaS](/cloudflare-one/access-controls/ai-controls/secure-mcp-servers/) or a [third-party OAuth provider](/agents/model-context-protocol/protocol/authorization/)). Users log in to the portal URL through Cloudflare Access and are prompted to authenticate separately to each server that requires OAuth.
+- **Streamlined access to multiple MCP servers**: MCP server portals support both unauthenticated MCP servers and MCP servers secured using OAuth (for example, via [Access for SaaS](/cloudflare-one/access-controls/ai-controls/secure-mcp-servers/) or a [third-party OAuth provider](/agents/model-context-protocol/protocol/authorization/)). With [Enterprise-Managed Authorization (EMA)](/cloudflare-one/access-controls/ai-controls/enterprise-managed-authorization/), users can connect to compatible upstream servers without signing in to each one separately.
 - **MCP protocol compatibility**: The portal supports stateless MCP `2026-07-28` and earlier 2025 Streamable HTTP clients and servers. The portal selects the supported protocol for each connection without requiring protocol settings.
 - **Skills over MCP**: Clients can [discover and read skills](#skills-over-mcp) from upstream servers through the portal.
 - **Customized tools per portal**: Admins can tailor an MCP portal to a particular use case by choosing the specific tools and prompt templates that they want to make available to users through the portal. This allows users to access a curated set of tools and prompts — the less external context exposed to the AI model, the better the AI responses tend to be.
@@ -295,7 +295,7 @@ End users never use the dashboard callback URL to authorize the upstream MCP ser
 
 #### Portal callback URL
 
-When a user authorizes an upstream MCP server that requires per-user OAuth, the portal performs an OAuth authorization code flow with the upstream server on the user's behalf. As part of this flow, the portal registers a callback URL (`redirect_uri`) with the upstream server. The upstream server redirects to this URL after the user authorizes access.
+When a user authorizes an upstream MCP server interactively, the portal performs an OAuth authorization code flow on the user's behalf. The upstream server redirects to the registered callback URL (`redirect_uri`) after the user authorizes access. [Enterprise-Managed Authorization (EMA)](/cloudflare-one/access-controls/ai-controls/enterprise-managed-authorization/) uses a token exchange instead of this redirect flow.
 
 When the **Use the Cloudflare-hosted OAuth callback** setting is off, the portal uses a callback URL on your portal domain:
 
@@ -335,7 +335,7 @@ To create an MCP server portal:
 4. Under **Custom domain**, select a domain from an active zone in your account. You can optionally specify a subdomain.
 5. [Add MCP servers](#add-an-mcp-server) to the portal.
 6. (Optional) Under **MCP servers**, [configure the tools and prompts](#manage-tools-and-prompts) available through the portal.
-7. (Optional) Configure **Require user auth** for servers that support OAuth: - `Enabled`: (default) User will be prompted to utilize their own login credentials to establish a connection with the MCP server. - `Disabled`: Users who are connected to the portal will automatically have access to the MCP server via its [admin credential](#reauthenticate-the-mcp-server).
+7. (Optional) Configure **Require user auth** for servers that support OAuth: - `Enabled`: (default) The portal connects using the user's own upstream authorization. The user may need to sign in to the server unless [Enterprise-Managed Authorization (EMA)](/cloudflare-one/access-controls/ai-controls/enterprise-managed-authorization/) completes the connection. - `Disabled`: The portal uses the server's [admin credential](#reauthenticate-the-mcp-server) instead of a per-user grant.
 8. Add [Access policies](/cloudflare-one/access-controls/policies/) to define the users who can connect to the portal URL.
 
    :::caution
@@ -1055,7 +1055,7 @@ To test in Workers AI Playground:
 2. Under **MCP Servers**, enter `https://<subdomain>.<domain>/mcp` for the portal URL.
 3. Select **Connect**.
 4. In the popup window, log in to your Cloudflare Access identity provider.
-5. The popup window will list the MCP servers in the portal that require authentication. For each of these MCP servers, select **Connect** and follow the login prompts.
+5. For any MCP server that still needs authorization, select **Connect** and follow the sign-in prompts.
 6. Select **Done** to complete the portal authentication process.
 
 </Steps>
@@ -1299,7 +1299,7 @@ If your MCP client does not display the reauthentication prompt, use its authent
 
 ### Authorize new servers
 
-When an admin adds a new upstream MCP server to a portal, the portal automatically prompts connected users to authorize the new server. The portal batches admin changes and redirects you to the authorization flow once, rather than interrupting for each individual server update.
+When an admin adds upstream MCP servers that require interactive authorization, the portal prompts connected users to authorize them. The portal batches these changes and redirects users to the authorization flow once, rather than interrupting them for each server update.
 
 ## View portal logs
 
