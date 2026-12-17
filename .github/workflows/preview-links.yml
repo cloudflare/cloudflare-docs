@@ -1,0 +1,43 @@
+name: Preview links
+
+# Workers Builds comments a preview link on each pull request. This adds links
+# to the changed pages in that preview.
+on:
+  issue_comment:
+    types: [created, edited]
+
+jobs:
+  comment:
+    name: Comment changed pages
+    if: ${{ github.event.issue.pull_request && github.event.comment.user.id == 73139402 && github.event.sender.id == 73139402 }}
+    concurrency:
+      group: preview-links-${{ github.event.issue.number }}
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - name: Check out repo
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
+        with:
+          fetch-depth: 1
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v5
+        with:
+          version: 11.28.2
+
+      - name: Set up node
+        uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6
+        with:
+          node-version: 24.x
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Comment changed pages
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: pnpm exec tsx bin/post-preview-links-comment/index.ts

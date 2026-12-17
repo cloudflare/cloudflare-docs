@@ -136,13 +136,9 @@ On open pull requests, the Cloudflare Docs Bot posts a [Review coverage](https:/
 
 #### What changed?
 
-We use a [GitHub action](https://github.com/cloudflare/cloudflare-docs/blob/production/.github/workflows/publish-preview.yml) to publish preview builds for every commit on a pull request (and [comment those links](https://github.com/cloudflare/cloudflare-docs/tree/production/bin/post-preview-url-comment) on the pull request). This action ensures that reviewers can see exactly what the site and content will look like when they're rendered (and not just look at the changed markdown in GitHub).
+[Workers Builds](/workers/ci-cd/builds/git-integration/github-integration/) builds a preview for every commit on a pull request and comments the link on the pull request. Reviewers can see exactly what the site and content will look like when they are rendered, instead of only the changed Markdown in GitHub.
 
-We are in the process of migrating to [Workers Builds](/workers/ci-cd/builds/git-integration/github-integration/), which provides that functionality natively.
-
-Based on feedback, we have also added a before/after table of links to help reviewers easily find links in the preview builds.
-
-![Before/after table](~/assets/images/style-guide/how-we-docs/preview-comment.png)
+A second comment lists up to 15 changed pages, with a link to each page on the live site and in the preview.
 
 #### Is there anything else I need to check?
 
