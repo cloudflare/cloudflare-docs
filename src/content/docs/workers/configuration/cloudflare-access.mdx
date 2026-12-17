@@ -6,7 +6,15 @@ products:
   - workers
 ---
 
-import { DashButton, Steps, Tabs, TabItem, TypeScriptExample, WranglerConfig } from "~/components";
+import {
+	DashButton,
+	Render,
+	Steps,
+	Tabs,
+	TabItem,
+	TypeScriptExample,
+	WranglerConfig,
+} from "~/components";
 
 With Cloudflare Access, you can restrict who is authorized to access your application. You decide who is approved, and every request is checked before your Worker runs. Approved visitors are let through, while everyone else is shown a login page or blocked.
 
@@ -190,6 +198,33 @@ Create the self-hosted application with a `POST /accounts/{account_id}/access/ap
 
 </TabItem>
 </Tabs>
+
+### Prevent Access bypasses on alternate Worker URLs
+
+<Render file="alternate-worker-urls-access-warning" product="workers" />
+
+To prevent visitors from bypassing Access through alternate Worker URLs, disable those hostnames or protect them with Access.
+
+#### Disable URLs you do not use
+
+When your Worker should only be reachable through a protected Custom Domain, explicitly set `workers_dev = false` and `preview_urls = false` in your [Wrangler configuration file](/workers/wrangler/configuration/) and redeploy:
+
+<WranglerConfig removeSchema>
+
+```toml
+workers_dev = false
+preview_urls = false
+```
+
+</WranglerConfig>
+
+Setting `workers_dev = false` alone does not disable existing `workers.dev` Preview URLs or Version URLs. Omitting `preview_urls` leaves the existing setting unchanged. These settings do not turn off custom-domain previews. Use the [custom-domain preview settings](/workers/previews/custom-domains/#enable-custom-domain-preview-urls) to turn off previews on each custom domain or remove the preview-only domain.
+
+#### Protect all enabled URLs with Cloudflare Access
+
+To protect both production and preview traffic, choose **All traffic** when you set up [Worker-level Access](#protect-one-worker) or [account-level Access](#protect-all-workers). **Previews only** does not protect production traffic.
+
+If you need [hostname-based Access](#protect-a-specific-hostname-custom-domain-or-path), for example when your Worker uses WebSockets, configure Access for every enabled hostname, including production, Preview, and Version URLs. Verify that each hostname requires authentication.
 
 ## Make a Worker public when all Workers are protected
 
