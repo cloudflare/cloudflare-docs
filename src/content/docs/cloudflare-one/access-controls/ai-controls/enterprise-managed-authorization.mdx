@@ -23,7 +23,7 @@ EMA does not replace [managed OAuth](/cloudflare-one/access-controls/application
 ## Prerequisites
 
 - An [MCP server portal](/cloudflare-one/access-controls/ai-controls/mcp-portals/#create-a-portal) with an identity provider that Access can use to request ID-JAGs. For portal sign-in, Access currently supports [Okta Cross App Access (XAA)](#configure-okta-cross-app-access-xaa) through its native Okta OIDC integration. Standard OIDC sign-in alone does not enable EMA.
-- An upstream MCP server whose authorization server advertises EMA and accepts ID-JAGs from your identity provider.
+- An upstream MCP server whose authorization server accepts ID-JAGs from your identity provider. Some providers accept ID-JAGs without advertising support. For those providers, use **Always attempt**.
 - Administrative access to configure the upstream authorization server and the identity provider.
 
 ## Set up EMA
@@ -35,9 +35,21 @@ Follow the upstream provider's instructions to enable EMA and configure trust in
 ### Configure the MCP server portal
 
 1. [Add the MCP server](/cloudflare-one/access-controls/ai-controls/mcp-portals/#add-an-mcp-server) and complete the admin OAuth connection so the portal can discover the server's tools and prompts. This connection does not authorize end users.
-2. On the **MCP servers** tab, open the server. Under **Enterprise-Managed Authorization (EMA)**, turn on **Connect users through their identity provider** and select **Only when advertised**. Select **Save server**. The portal attempts EMA when discovery confirms that the upstream server advertises support. This setting applies to every portal that includes the server.
+2. On the **MCP servers** tab, open the server. Under **Enterprise-Managed Authorization (EMA)**, turn on **Connect users through their identity provider** and choose when to attempt EMA:
+
+   - **Only when advertised** (default): Attempt EMA when discovery confirms that the upstream authorization server advertises support.
+   - **Always attempt**: Attempt EMA after successful discovery, even if the upstream authorization server does not advertise support. Use this option when the provider confirms that it accepts ID-JAGs but does not advertise support.
+
+   If **EMA support** shows **Unknown**, the portal does not attempt EMA in either mode. Select **Save server**. This setting applies to every portal that includes the server.
+
 3. Attach the upstream server to the portal and leave **Require user auth** enabled. Make sure the intended users match an Allow policy on both the portal and the linked MCP server.
-4. If your identity provider requires the upstream OAuth client ID, copy the ID from the server registration. For a server registered through [Dynamic Client Registration (DCR)](/cloudflare-one/access-controls/ai-controls/mcp-portals/#automatic-oauth-registration), use the [MCP server details API](/api/resources/zero_trust/subresources/access/subresources/ai_controls/subresources/mcp/subresources/servers/methods/read/) to read `result.auth_config_summary.registration_info.client_id`. This is the client ID assigned by the upstream OAuth provider, not the client ID used for portal sign-in.
+4. On the **MCP servers** tab, select the server, go to **Authentication**, and copy **Authenticated OAuth Client ID**. If the field is not available in your dashboard, or if you provision the server programmatically, read `result.auth_config_summary.registration_info.client_id` from the [MCP server details API](/api/resources/zero_trust/subresources/access/subresources/ai_controls/subresources/mcp/subresources/servers/methods/read/).
+
+   - **Dynamic Client Registration (DCR)**: Use the client ID issued by the upstream provider.
+   - **Client ID Metadata Document (CIMD)**: Use the full HTTPS URL of the client metadata document.
+   - **Manual registration**: Use the configured OAuth client ID.
+
+   EMA uses the server-level admin OAuth registration's client ID. This ID can differ from the one used for interactive end-user OAuth. It is not the identity provider's client ID used for portal sign-in.
 
 ### Configure the identity provider
 
@@ -49,10 +61,20 @@ Use the native [Okta OIDC integration](/cloudflare-one/integrations/identity-pro
 
 1. Link the existing OIDC app used for portal sign-in to the requesting AI agent.
 2. Configure a separate Okta resource app for the upstream MCP server. Enable **Cross-app access (XAA)** under **Machine Assignments** > **Callers**. Enter the upstream authorization server's issuer URL, the audience or tenant ID if required, and the supported scopes. Assign the intended users or groups to the resource app.
-3. On the requesting AI agent, go to **Resource connections** > **Add resource connection**. Select the upstream resource app and enter the upstream OAuth client ID. For **Resource identifier**, use the value specified by the upstream provider. Limit the connection to the scopes users need.
+3. On the requesting AI agent, go to **Resource connections** > **Add resource connection**. Select the upstream resource app and enter the upstream OAuth client ID. For **Resource identifier**, use the value specified by the upstream provider. Make sure both the resource app and the resource connection permit the scopes the portal requests.
+
+The portal derives the scopes it requests for ID-JAG issuance from the admin OAuth grant or the registered client's scopes. It filters those scopes against the upstream protected resource metadata when scope information is available and excludes `openid`, `profile`, `email`, and `offline_access`.
 
 ## Verify the connection
 
-Connect an MCP client to the portal using a user who does not already have an upstream grant. Sign in through the configured identity provider. In the server picker, the upstream server should connect without asking the user to authorize it separately. Continue and call a read-only tool from that server to verify access.
+Connect an MCP client to the portal as a user without an existing upstream OAuth grant. Sign in through the configured identity provider. In the server picker, look for a shield badge next to **Connected** and hover over it to check the authorization mechanism. Call a read-only tool to verify access. A **Connected** status and a successful tool call alone do not verify EMA because the portal can reuse an existing interactive OAuth grant.
 
-If the server is not listed, confirm that it is attached to the portal and that the user matches its Access policy. If it shows **Authorization Required**, check that EMA is enabled and **EMA support** shows **Advertised**. Then check the identity provider's app assignments and resource configuration, and confirm that the upstream authorization server trusts the identity provider's issuer. Completing the separate **Authorize** flow does not verify EMA.
+If the server is not listed, confirm that it is attached to the portal and that the user matches its Access policy. If the server does not connect through EMA, check the following:
+
+- **EMA support** is **Unknown**: Check that OAuth discovery succeeds. Neither mode attempts EMA while this status is **Unknown**.
+- **EMA support** is **Not advertised**: If the provider confirms that it accepts ID-JAGs, enable EMA and select **Always attempt**. **Only when advertised** skips this server.
+- **ID-JAG issuance fails with `invalid_scope`**: In Okta, verify that the resource app and resource connection permit all scopes the portal requests.
+
+If the issue persists, check the identity provider's app assignments and resource configuration, and confirm that the upstream authorization server trusts the identity provider's issuer.
+
+If EMA cannot establish a connection, the portal can offer interactive OAuth when available. The server picker may show **Authorization Required** and an **Authorize** button. Enabling EMA does not enforce an EMA-only policy, and completing interactive OAuth does not verify that the upstream authorization server redeemed an ID-JAG.
