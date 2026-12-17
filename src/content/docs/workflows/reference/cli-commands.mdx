@@ -44,6 +44,8 @@ The [Workflows REST API](/api/resources/workflows/methods/list/) and Wrangler ac
 
 To move a Workflow to another Worker, you need `Editor` for both the current Worker and the new one.
 
+These roles do not include [Workflows metrics](/workflows/observability/metrics-analytics/). To query metrics with the [GraphQL Analytics API](/analytics/graphql-api/), you need the **Account Analytics Read** permission.
+
 ### What still requires account-wide access
 
 Wrangler checks each Workflow before uploading your Worker. If you add a new Workflow, ask someone with account-wide access to deploy it once. You can then redeploy it with `Editor` for the Worker.
