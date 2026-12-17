@@ -97,6 +97,14 @@ The [Lifecycle](/agents/runtime/lifecycle/) does not create agent spans by itsel
 
 Think automatically instruments your agent and emits the [standard span structure](/agents/runtime/observability/tracing/#trace-structure). No additional tracing setup is required.
 
+#### Grouping spans
+
+Beside the `invoke_agent`, `chat`, and `execute_tool` spans, Think groups its own work under spans that are not GenAI operations. Each one carries `cloudflare.agents.component` set to `think`.
+
+- **A turn.** A `prepare_agent` span, with the turn's `cloudflare.agents.turn.*` attributes, covers building the turn before its `invoke_agent` span opens. When the turn called tools, the `invoke_agent` span carries `cloudflare.agents.tool.count`. It also carries the token details that the model reported, summed over the turn's model calls (`gen_ai.usage.cache_creation.input_tokens`, `gen_ai.usage.cache_read.input_tokens`, and `gen_ai.usage.reasoning.output_tokens`). When a turn is stopped, its span ends at the stop.
+- **A submission.** `submitMessages()` accepts inside `chat_submission`, with `accept_chat_submission` under it. The submission's run is a `chat_submission` span with `execute_chat_submission` under it.
+- **A start.** `think_start` covers Think's start. Under it, in order: `initialize_think_session`, `hydrate_think_session`, `initialize_think_chat`, the Agent's own `agent_start` (which has no `think` component attribute), `recover_think_durable_work`, and `reconcile_think_schedules`.
+
 #### Store payloads
 
 Think does not store message or tool payloads by default. To record them, override the properties on the agent class:
