@@ -814,7 +814,7 @@ EOF
 
 ### Python Workers
 
-[Python Workers](/workers/languages/python/) have their own special `text/x-python` content type and `python_workers` compatibility flag for uploading using the multipart/form-data API.
+[Python Workers](/workers/languages/python/) use the `text/x-python` content type and the `python_workers` compatibility flag when uploading through the `multipart/form-data` API. For compatibility dates on or after `2026-04-21`, direct API uploads fail with `ModuleNotFoundError: No module named 'workers'` unless `workers-py` `1.9` or later bundles `workers-runtime-sdk` or you include `"disable_python_external_sdk"` in `compatibility_flags`. Refer to the [Python external SDK compatibility flag](/workers/configuration/compatibility-flags/#python-external-sdk).
 
 ```bash
 curl https://api.cloudflare.com/client/v4/accounts/<account_id>/workers/scripts/my-hello-world-script \
@@ -831,7 +831,8 @@ curl https://api.cloudflare.com/client/v4/accounts/<account_id>/workers/scripts/
         ],
         "compatibility_date": "$today",
         "compatibility_flags": [
-          "python_workers"
+          "python_workers",
+          "disable_python_external_sdk"
         ]
       };type=application/json' \
   -F 'my-hello-world-script.py=@-;filename=my-hello-world-script.py;type=text/x-python' <<EOF
@@ -877,6 +878,47 @@ resource "cloudflare_workers_deployment" "my_worker_deployment" {
 ```
 
 To make this succeed, you first have to comment out the `durable_object` binding block, apply the plan, uncomment it, comment out the `migrations` block, then apply again. This time the plan will succeed. This also applies to the API or SDKs. This is an example where it makes sense to just manage the `cloudflare_worker` and/or `cloudflare_workers_deployment` resources while using Wrangler for build and Version management.
+
+### REST API `migrations` object shape
+
+When uploading a Worker directly with `PUT /accounts/{account_id}/workers/scripts/{script_name}`, the `migrations` field in the upload `metadata` JSON is a single object, not an array like Wrangler's `migrations` configuration.
+
+For a single-step migration, pass the migration directives directly on the object:
+
+```json
+{
+	"migrations": {
+		"new_tag": "v1",
+		"new_sqlite_classes": ["MyDO"]
+	}
+}
+```
+
+To apply multiple migration steps in one upload, pass a `steps` array inside the object:
+
+```json
+{
+	"migrations": {
+		"new_tag": "v2",
+		"old_tag": "v1",
+		"steps": [
+			{
+				"new_sqlite_classes": ["AnotherDO"]
+			},
+			{
+				"renamed_classes": [
+					{
+						"from": "MyDO",
+						"to": "RenamedDO"
+					}
+				]
+			}
+		]
+	}
+}
+```
+
+On a first-time deploy, omit `old_tag` (or pass `""`). Passing a non-empty `old_tag` when no prior migration tag exists fails with HTTP `400` (error `10021`). On subsequent migrations, set `old_tag` to the currently deployed tag and `new_tag` to the new tag.
 
 ## Considerations with Worker Versions
 

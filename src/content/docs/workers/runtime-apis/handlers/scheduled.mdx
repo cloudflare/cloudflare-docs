@@ -12,6 +12,8 @@ import { TabItem, Tabs, WranglerConfig } from "~/components";
 
 When a Worker is invoked via a [Cron Trigger](/workers/configuration/cron-triggers/), the `scheduled()` handler handles the invocation.
 
+The `scheduled()` handler runs on underutilized machines across Cloudflare's network and does not use [Worker Placement](/workers/configuration/placement/) directly. To run scheduled work in a specific location, call a `fetch()` handler through a Service Binding on a Worker configured with an explicit Placement Hint. For details and an example, refer to [Scheduled handlers (Cron Triggers)](/workers/configuration/placement/#scheduled-handlers-cron-triggers).
+
 :::note[Testing scheduled() handlers in local development]
 
 Use [Local Explorer](/workers/local-development/local-explorer/#test-cron-triggers) to invoke your `scheduled()` handler with a configured or ad hoc cron expression. You can choose the scheduled time and inspect the structured result.

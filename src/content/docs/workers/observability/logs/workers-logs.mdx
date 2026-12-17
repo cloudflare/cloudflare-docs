@@ -52,7 +52,57 @@ You must add the observability setting for your Worker to write logs to Workers 
 
 </WranglerConfig>
 
-[Head-based sampling](/workers/observability/logs/workers-logs/#head-based-sampling) allows you set the percentage of Workers requests that are logged.
+[Head-based sampling](/workers/observability/logs/workers-logs/#head-based-sampling) allows you to set the percentage of Workers requests that are logged.
+
+Setting `observability.enabled` to `true` enables logs only — it does **not** enable [Workers Traces](/workers/observability/traces/) (`observability.traces.enabled` defaults to `false`).
+
+### Full observability configuration
+
+You can configure logs, traces, issues, and query string redaction under the `observability` key in your [Wrangler configuration file](/workers/wrangler/configuration/#observability):
+
+<WranglerConfig>
+
+```jsonc
+{
+	"observability": {
+		"redact_query_string": true,
+		"logs": {
+			"enabled": true,
+			"head_sampling_rate": 1,
+			"invocation_logs": true,
+			"persist": true,
+			"destinations": ["logs-destination-name"]
+		},
+		"traces": {
+			"enabled": false,
+			"head_sampling_rate": 0.1,
+			"persist": true,
+			"destinations": ["tracing-destination-name"]
+		},
+		"issues": {
+			"enabled": true
+		}
+	}
+}
+```
+
+</WranglerConfig>
+
+The `observability` object supports the following fields:
+
+| Field | Description |
+| --- | --- |
+| `logs.enabled` | Enables Workers Logs (`observability.enabled` is shorthand for `logs.enabled` and does not enable traces). |
+| `logs.head_sampling_rate` | Fraction of invocations to log, from `0` to `1` (defaults to `1`). `observability.head_sampling_rate` is shorthand for this field. |
+| `logs.invocation_logs` | Emits one [invocation log](#invocation-logs) per Worker invocation (defaults to `true`). |
+| `logs.persist` | Stores logs in Cloudflare (defaults to `true`). Set to `false` to export logs only to `logs.destinations`. |
+| `logs.destinations` | [OpenTelemetry export](/workers/observability/opentelemetry-export/) destination names for logs. |
+| `redact_query_string` | Redacts query string values from logged request URLs. |
+| `traces.enabled` | Enables [Workers Traces](/workers/observability/traces/) (defaults to `false`). |
+| `traces.head_sampling_rate` | Fraction of invocations to trace, from `0` to `1` (defaults to `1` when traces are enabled). |
+| `traces.persist` | Stores traces in Cloudflare (defaults to `true`). Set to `false` to export traces only to `traces.destinations`. |
+| `traces.destinations` | [OpenTelemetry export](/workers/observability/opentelemetry-export/) destination names for traces. |
+| `issues.enabled` | Enables [Workers Issues](/workers/observability/issues/) to detect and group recurring failures. |
 
 ### Enabling with environments
 
@@ -90,6 +140,10 @@ Access logs for your Worker from the Cloudflare dashboard:
 3. Select **Observability**.
 
 To run structured queries, filters, and aggregations across stored logs, use the [Query Builder](/workers/observability/query-builder/).
+
+Expect approximately 15–60 seconds of ingestion latency before newly generated logs appear in Workers Logs and Query Builder.
+
+To query telemetry programmatically, send requests to `POST /accounts/{account_id}/workers/observability/telemetry/query` and list available dataset fields with `POST /accounts/{account_id}/workers/observability/telemetry/keys`. For API query details and caveats, refer to [Query telemetry via the REST API](/workers/observability/query-builder/#query-telemetry-via-the-rest-api).
 
 ## Stream logs using `cf observability tail`
 
@@ -177,6 +231,8 @@ Each Workers invocation returns a single invocation log that contains details su
 In the Workers Logs UI, logs are presented with a localized timestamp and a message. The message is dependent on the invocation handler. For example, Fetch requests will have a message describing the request method and the request URL, while cron events will be listed as cron. Below is a list of invocation handlers along with their invocation message.
 
 Invocation logs can be disabled in wrangler by adding the `invocation_logs = false` configuration.
+
+Requests served directly by [Workers Static Assets](/workers/static-assets/) do not invoke your Worker and do not generate Worker logs unless [`assets.run_worker_first`](/workers/static-assets/binding/#run_worker_first) matches the request.
 
 <WranglerConfig>
 
