@@ -133,6 +133,19 @@ Precursor is tightly integrated with [`cf_clearance`](/cloudflare-challenges/con
 
 ## Visibility in Security Analytics
 
-Once Precursor runs on a zone, its detections appear in the zone's Analytics view. To open it, select your zone in the Cloudflare dashboard, then go to **Security** > **Analytics** > **Traffic** > **Bot analysis**. The bot score distribution and WAF rule-match counts now include Precursor's detections.
+Once Precursor runs on a zone, its detections and interstitial analytics appear in the zone's **Security** > **Analytics** view:
+
+- **Traffic** > **Bot analysis**: The bot score distribution and WAF rule-match counts include Precursor's detections.
+- **Sessions**: View monitored Precursor sessions and Precursor Interstitial outcome charts.
+
+  <DashButton url="/?to=/:account/:zone/security/analytics" />
+
+### Interstitial outcome charts
+
+On the **Sessions** tab, three charts show how Precursor Interstitials behave across your zone. Interstitial outcome data is retained for 7 days across all plans; select a time range within the last 7 days to view these charts.
+
+- **Interstitials shown over time**: Requests where Cloudflare showed a Precursor Interstitial, grouped by outcome.
+- **Interstitials not shown over time**: Requests where Cloudflare did not show a Precursor Interstitial, grouped by reason.
+- **Interstitial outcomes by path**: Top request paths ranked by total requests, by reason.
 
 For more information, refer to [Security Analytics](/waf/analytics/security-analytics/).
