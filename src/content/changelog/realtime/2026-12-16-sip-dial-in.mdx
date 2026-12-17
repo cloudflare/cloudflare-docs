@@ -1,19 +1,19 @@
 ---
-title: Receive phone calls with Realtime SFU and RealtimeKit
-description: Route incoming calls from a SIP provider to a RealtimeKit meeting or your own WebRTC application.
-date: 2026-12-16
+title: You can now call into Cloudflare's network with native SIP support
+description: Connect incoming phone calls from a SIP provider to Realtime SFU and RealtimeKit over Cloudflare's global network using native SIP dial-in (beta).
+date: 2026-12-17
 ---
 
-Session Initiation Protocol (SIP) dial-in is available in beta for Realtime SFU and RealtimeKit. Connect a number from your voice provider without running a separate SIP gateway.
+You can connect phone calls directly to Cloudflare's global network over Session Initiation Protocol (SIP), now in beta. This means you can point a phone number from a SIP provider (such as [Twilio](/realtime/sfu/features/sip/twilio/) or Telnyx) at Cloudflare, and Cloudflare handles SIP signaling over [Anycast](https://www.cloudflare.com/learning/cdn/glossary/anycast-network/), audio mixing, and WebRTC delivery without a separate SIP gateway.
 
-For RealtimeKit, include this field when creating or updating a meeting:
+You can route incoming phone calls into WebRTC apps with:
 
-```json
-{
-	"enable_sip": true
-}
-```
+- [Realtime SFU](/realtime/sfu/), a low-level WebRTC relay primitive for routing live audio, video, and DataChannels across Cloudflare's global network. Your backend creates dial-in addresses, receives signed call webhooks, decides when to answer, subscribes clients to the caller's audio track, and chooses which SFU audio tracks the caller hears.
+- [RealtimeKit](/realtime/realtimekit/), high-level SDKs and prebuilt UI components for embedding audio and video into web and mobile apps. Turn on SIP dial-in on a meeting with the [Cloudflare CLI](/cf/get-started/) (`--enable-sip`) or REST API (`"enable_sip": true`), and RealtimeKit answers calls to a live meeting and mixes meeting audio automatically.
 
-RealtimeKit answers calls to a live meeting and mixes participant audio. To control calls from your own backend, use Realtime SFU. You decide when to answer, who can subscribe to the caller's audio, and which tracks the caller hears.
+## Get started
 
-[Add dial-in to a meeting](/realtime/realtimekit/sip-dial-in/) or [receive a call in your application](/realtime/sfu/features/sip/receive-a-call/). Check the [provider requirements](/realtime/sfu/features/sip/providers/) before routing a number.
+- [Add phone dial-in to a RealtimeKit meeting](/realtime/realtimekit/sip-dial-in/): turn on `enable_sip` with the Cloudflare CLI or REST API and connect your voice provider.
+- [Receive a call with Realtime SFU](/realtime/sfu/features/sip/receive-a-call/): create a dial-in address, answer calls from your backend, subscribe browsers to the caller's track, and update the audio mix. Or deploy the [Phone dial-in Durable Object example](/realtime/sfu/examples/phone-dial-in/).
+- [SIP provider requirements](/realtime/sfu/features/sip/providers/) and [Twilio setup](/realtime/sfu/features/sip/twilio/): check signaling, codec, and Anycast routing requirements for providers such as Telnyx, or configure a Twilio TwiML Bin.
+- [SIP API reference](/realtime/sfu/features/sip/api/), [SIP webhooks](/realtime/sfu/features/sip/webhooks/), and [SIP dial-in limits](/realtime/sfu/platform/limits/#sip-dial-in): endpoints, webhook verification, beta quotas, and constraints.
