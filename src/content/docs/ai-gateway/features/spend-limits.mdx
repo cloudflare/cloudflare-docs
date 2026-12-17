@@ -50,6 +50,8 @@ Each dimension can be configured in one of two modes:
 
 If a dimension is not configured on a rule, all values share one budget bucket. For example, a rule without a `provider` dimension tracks spend across all providers together.
 
+If any enabled rule is scoped by model or provider, AI Gateway rejects a request that does not specify a model with a `403`. A request that specifies a model the rule does not cover is still allowed. For details, refer to [403: Model or provider could not be resolved (2056)](/ai-gateway/reference/troubleshooting/#403-model-or-provider-could-not-be-resolved-2056).
+
 ### Dimension examples
 
 Given a request with model `openai/gpt-5.5` and an `agent_id` metadata value of `agent_42`:
