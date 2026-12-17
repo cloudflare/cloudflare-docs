@@ -46,6 +46,7 @@ Cloudflare classifies each tracked bot by its behavior — what the bot may do o
 | Social / Link Preview | Link previews for social platforms and messaging apps. |
 | Feed Fetching | RSS readers, podcast aggregators, and news feed bots. |
 | Monitoring & Operations | Uptime monitoring, webhooks, and health checks. |
+| Other | Behavior that fits none of the other categories. |
 
 Search, Agent, and Training are also available as managed presets you can act on across all plans. For more information, refer to [AI bots](/bots/concepts/bot/#ai-bots).
 
@@ -64,21 +65,46 @@ You can request for your bot or agent to be added to Cloudflare's bots and agent
 
 Once Cloudflare approves a Verified bot, it should appear in [BotBase](/bots/botbase/), shared through [Cloudflare Radar's bots and agents directory](https://radar.cloudflare.com/verified-bots).
 
+### Eligibility
+
+A bot must be run by a business.
+
+The submission must come from the operator or someone it has authorized.
+
+### Bot documentation
+
+Your submission must link to a working public page that describes what your bot does. The page must not require a login or password.
+
+The documentation must be consistent with your privacy policy, terms, and product pages, and with the categories in your submission.
+
 ### Track your submission
 
 After submitting, track your application's progress in the Cloudflare dashboard under [BotBase > Submission history](https://dash.cloudflare.com/?to=/:account/application-security/botbase/history).
 
 | Status | Meaning |
 | --- | --- |
-| Waiting For Review | Cloudflare has received your submission and it is queued for review. |
-| Accepted | Your bot was approved and will appear in BotBase and Radar's bots and agents directory. |
+| Waiting for review | Your submission is queued for review. |
+| Under review | Your submission is being reviewed. You cannot edit it until the review is complete. |
+| Changes requested | Your submission needs changes. Open the submission in the dashboard to see what to change, edit it, and save it to return it for review. |
+| Approved | Your bot was approved and will appear in BotBase and Radar's bots and agents directory. |
 | Rejected | Your submission was declined. Open the submission in the dashboard to see the reason. |
 | Cancelled | The submission was withdrawn. |
 
 The bot must be Verified using one of the following validation methods:
 
 - [Web Bot Auth](/bots/reference/bot-verification/web-bot-auth/)
-- [IP validation](/bots/reference/bot-verification/ip-validation/)
+- [IP list validation](/bots/reference/bot-verification/ip-validation/)
+- [Reverse DNS validation](/bots/reference/bot-verification/reverse-dns-validation/)
+
+### Update an existing verified bot
+
+To change a bot that is already verified, such as its verification method, IP list, key directory, user agents, or categories, edit the bot instead of creating a new submission. A new submission for a bot that is already verified is declined as a duplicate.
+
+1. In the Cloudflare dashboard, go to [BotBase](https://dash.cloudflare.com/?to=/:account/application-security/botbase/directory).
+2. In the bots directory, select **My bots**.
+3. On your bot's row, open the actions menu and select **Edit bot**.
+
+If your bot is not listed under **My bots**, for example because it was verified before BotBase existed, contact [Cloudflare Support](/support/contacting-cloudflare-support/) to have it assigned to your account.
 
 ### Breach of policy
 

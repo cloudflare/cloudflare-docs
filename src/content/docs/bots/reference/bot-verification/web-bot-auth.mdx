@@ -52,26 +52,31 @@ You can also [generate a JavaScript key using WebCrypto API](https://developer.m
 Many existing [JWK libraries](https://jwt.io/libraries) support WebCrypto API for generating JavaScript key.
 :::
 
+### Key custody
+
+- Keep your private signing keys only on infrastructure you operate. Do not ship them in software that runs on your customers' or users' devices, such as desktop applications, browser extensions, or mobile apps. Anyone who can extract a key can sign requests as your bot, so bots whose keys are distributed this way are not eligible for verification.
+- A key can belong to only one bot. To rotate a key, add the new key to your directory with its signature, then remove the old key.
+
 ## 2. Host a key directory
 
 You need to host a key directory which creates a way for your bot to authenticate its requests to Cloudflare.
 This directory should follow the definition from [draft-meunier-http-message-signatures-directory-03](https://datatracker.ietf.org/doc/html/draft-meunier-http-message-signatures-directory-03).
 
 <Steps>
-1. Host a key directory at `/.well-known/http-message-signatures-directory` (note that this is a requirement). This key directory should serve a JSON Web Key Set (JWKS) including the public key derived from your signing key.
-2. Serve the web page over HTTPS (not HTTP).
+1. Host a key directory at `/.well-known/http-message-signatures-directory` (note that this is a requirement) on a domain you own, ideally the domain of your bot documentation. Shared hosting domains where anyone can create a site do not count. This key directory should serve a JSON Web Key Set (JWKS) including the public key derived from your signing key.
+2. Serve the web page over HTTPS (not HTTP). Make sure it is reachable without a login, challenge, or WAF blocking. If the directory is hosted on a Cloudflare zone, exclude its URL from challenges and [Bot Fight Mode](/bots/get-started/bot-fight-mode/).
 3. [Calculate the base64 URL-encoded JWK thumbprint](https://www.rfc-editor.org/rfc/rfc8037.html#appendix-A.3) associated with your Ed25519 public key.
 4. Sign your HTTP response using the HTTP message signature specification by attaching one signature per key in your key directory. This ensures no one else can mirror your directory and attempt to register on your behalf. Your response must include the following headers:
-   - `Content-Type`: This header must have the value `application/http-message-signatures-directory+json`.
+   - `Content-Type`: This header must have the value `application/http-message-signatures-directory+json`. Media type parameters, such as `charset=utf-8`, are allowed.
    - `Signature`: Construct a [`Signature` header](https://www.rfc-editor.org/rfc/rfc9421#name-the-signature-http-field) over your chosen components.
    - `Signature-Input`: Construct a [`Signature-Input` header](https://www.rfc-editor.org/rfc/rfc9421#name-the-signature-input-http-fi) over your chosen components. The header must meet the following requirements.
      | Required component / parameter | Requirement                                                                                                                                                                                       |
      | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
      | `tag`                          | This should be equal to `http-message-signatures-directory`.                                                                                                                                      |
      | `keyid`                        | JWK thumbprint of the corresponding key in your directory.                                                                                                                                        |
-     | `created`                      | This should be equal to a `Unix` timestamp associated with when the message was sent by your application.                                                                                         |
-     | `expires`                      | This should be equal to a `Unix` timestamp associated with when Cloudflare should no longer attempt to verify the message.                                                                        |
-     | `@authority`                   | This should be equal to the value of the Host header sent by the request. You should set the [`req` component parameter](https://datatracker.ietf.org/doc/html/rfc9421#content-request-response). |
+     | `created`                      | This should be equal to a `Unix` timestamp associated with when the message was sent by your application. It must not be in the future.                                                          |
+     | `expires`                      | This should be equal to a `Unix` timestamp associated with when Cloudflare should no longer attempt to verify the message. The signature must not be expired while your directory is served. |
+     | `@authority`                   | This should be equal to the value of the Host header sent by the request. You must set the [`req` component parameter](https://datatracker.ietf.org/doc/html/rfc9421#content-request-response) (`"@authority";req`). |
 
    The following example shows the annotated request and response with required headers against `https://example.com`. The value of `Signature` here is purely for illustrative purposes, and not the actual generated signature.
    ```txt
@@ -83,7 +88,6 @@ This directory should follow the definition from [draft-meunier-http-message-sig
    Content-Type: application/http-message-signatures-directory+json
    Signature: sig1=:TD5arhV1ved6xtx63cUIFCMONT248cpDeVUAljLgkdozbjMNpJGr/WAx4PzHj+WeG0xMHQF1BOdFLDsfjdjvBA==:
    Signature-Input: sig1=("@authority";req);alg="ed25519";keyid="poqkLGiymh_W0uP6PZFw-dvez3QJT5SolqXBCW38r0U";nonce="ZO3/XMEZjrvSnLtAP9M7jK0WGQf3J+pbmQRUpKDhF9/jsNCWqUh2sq+TH4WTX3/GpNoSZUa8eNWMKqxWp2/c2g==";tag="http-message-signatures-directory";created=1750105829;expires=1750105839
-   Cache-Control: max-age=86400
    {
      "keys": [{
        "kty": "OKP",
@@ -95,9 +99,9 @@ This directory should follow the definition from [draft-meunier-http-message-sig
 </Steps>
 
 :::note
-This URL serves a standard JSON Web Key Set. Besides `x`, `crv`, and `kty`, you can include other standard JSON Web Key parameters, and you may publish non-Ed25519 keys as well. Multiple Ed25519 keys are supported. Only those for which you provide a signature in the above format are going to be used.
+This URL serves a standard JSON Web Key Set. Besides `x`, `crv`, and `kty`, you can include other standard JSON Web Key parameters. Multiple Ed25519 keys are supported.
 
-Cloudflare will ignore all other key types and key parameters except those containing `kty`, `crv`, and `x` formatted above. Do not include information that would leak your private key, such as the `d` parameter.
+Only publish Ed25519 keys in your directory, and provide a signature in the above format for every key. Do not include information that would leak your private key, such as the `d` parameter.
 :::
 
 You can use the Cloudflare-developed [`http-signature-directory` CLI tool](https://crates.io/crates/http-signature-directory) to assist you in validating your directory.
@@ -107,23 +111,26 @@ You can use the Cloudflare-developed [`http-signature-directory` CLI tool](https
 You need to register your bot and its key directory to add your bot to the list of verified bots.
 
 <Steps>
-1. Log in to the [Cloudflare dashboard](https://dash.cloudflare.com/), and select your account and domain.
-2. Go to **Manage Account** > **Configurations**.
-3. Go to the **Bot Submission Form** tab.
-4. For **Verification Method**: select **Request Signature**.
-5. For **Validation Instructions**: enter the URL of your key directory. You can additionally supply User Agents values (and their match patterns) that will be sent by your bot.
-6. Select **Submit**.
+1. Log in to the [Cloudflare dashboard](https://dash.cloudflare.com/), and select your account.
+2. Go to the [BotBase **Submission form**](https://dash.cloudflare.com/?to=/:account/application-security/botbase/form).
+3. For **Identity attestation method**, select **Web Bot Auth**.
+4. For **Signature URL**, enter the full URL of your key directory, including the `/.well-known/http-message-signatures-directory` path. Do not enter only your domain.
+5. Fill in the remaining bot details, then select **Review submission** and submit your application.
 </Steps>
+
+Web Bot Auth bots do not need a user-agent match pattern, and may send a standard browser user agent. Your bot's name must still be distinct from other verified bots, and must not imitate another bot.
+
+If your bot is already verified, for example with an IP list or reverse DNS, do not create a new submission. [Edit your existing bot](/bots/concepts/bot/verified-bots/#update-an-existing-verified-bot) instead.
 
 Cloudflare accepts all valid Ed25519 keys found in your key directory. In the event a key already exists in Cloudflare's registered database, Cloudflare will work with you to supply a new key, or rotate your existing key.
 
 You can track the status of your registration in the Cloudflare dashboard under [BotBase > Submission history](https://dash.cloudflare.com/?to=/:account/application-security/botbase/history).
 
-After successful verification, you will be able to send verified requests.
+After successful verification, you will be able to send verified requests. Keys for a newly approved bot can take up to a day to take effect.
 
 ## 4. (After verification) Sign your requests
 
-After your bot has been successfully verified, your bot is ready to sign its requests. The signature protocol is defined in [draft-meunier-web-bot-auth-architecture-02](https://datatracker.ietf.org/doc/html/draft-meunier-web-bot-auth-architecture-02)
+After your bot has been successfully verified, your bot is ready to sign its requests. The signature protocol is defined in [draft-meunier-web-bot-auth-architecture-02](https://datatracker.ietf.org/doc/html/draft-meunier-web-bot-auth-architecture-02).
 
 ### 4.1. Choose a set of components to sign
 
@@ -236,6 +243,8 @@ Transitive trust and the `Forwarded` header are experimental and may change.
 
 ## Limitations
 
+The limitations in this section apply to the signatures on your bot's requests. They do not apply to the signature on your key directory response, which must cover `"@authority";req` as described in [Host a key directory](#2-host-a-key-directory).
+
 Cloudflare's implementation of Web Bot Auth does not support every component and parameter defined in IETF RFC 9421. If you include any of the following in your request's Signature-Input header, verification will fail.
 
 - `@query-params`: Cloudflare recommends signing the whole query using the `@query` component instead of signing an individual parameter.
@@ -246,12 +255,25 @@ The following component parameters defined in IETF RFC 9421 are not supported, a
 - `sf` (for HTTP header fields)
 - `bs` (for HTTP header fields)
 - `key` (for HTTP header fields)
-- `req` (for HTTP header fields or derived components)
+- `req` (for HTTP header fields or derived components in request signatures)
 - `name` (for `@query-param` support - this requires `@query-param` support)
 
 ---
 
 ## Troubleshooting
+
+### Failed key directory validation
+
+If your key directory is failing validation, the cause(s) may include:
+
+- The URL you submitted is your domain instead of the full key directory URL, including the `/.well-known/http-message-signatures-directory` path.
+- The directory signature covers `@authority` without the `req` parameter. Use `"@authority";req`.
+- A signature's `keyid` is not the JWK thumbprint of its key, or a key in the directory has no signature.
+- The directory contains keys that are not Ed25519.
+- The directory was served with an expired signature, for example because a cache served an old response.
+- Your WAF, a challenge, or Bot Fight Mode blocks requests to the directory.
+
+You can use the [`http-signature-directory` CLI tool](https://crates.io/crates/http-signature-directory) to check your directory.
 
 ### Failed message validation
 
