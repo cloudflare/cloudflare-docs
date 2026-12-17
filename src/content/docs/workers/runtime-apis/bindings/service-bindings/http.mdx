@@ -87,6 +87,17 @@ export default {
 
 :::
 
+## Keep the caller's `request.cf`
+
+In Worker B, [`request.cf`](/workers/runtime-apis/request/#incomingrequestcfproperties) is the `cf` object of the `Request` that Worker A passes to the binding.
+
+- To keep the visitor's `cf` properties, such as `country`, `city`, `asn`, and `colo`, pass the incoming request or a request built from it: `env.WORKER_B.fetch(request)`, `new Request(request)`, or `request.clone()`.
+- To change the URL and keep `cf`, use the incoming request as the `RequestInit`: `new Request(url, request)` or `env.WORKER_B.fetch(url, request)`.
+- A `Request` built from a `RequestInit` without `cf`, such as `{ headers: request.headers }`, has no `cf` properties, so `request.cf` is `undefined` in Worker B. Copied headers, such as [`CF-IPCountry`](/fundamentals/reference/http-headers/#cf-ipcountry), still arrive.
+- To set `cf` yourself, pass it in the `RequestInit`: `new Request(url, { headers: request.headers, cf: request.cf })`.
+
+Worker B receives whatever `cf` object Worker A passes, including values that Worker A sets itself. Treat `request.cf` in Worker B as data from Worker A, not as a value that Cloudflare checked.
+
 ## Handle canceled requests
 
 Cancellation can pass from a client through one Worker to another. This applies to both HTTP and RPC service bindings. Refer to [Request cancellation](/workers/runtime-apis/bindings/service-bindings/#request-cancellation) for an explanation.
