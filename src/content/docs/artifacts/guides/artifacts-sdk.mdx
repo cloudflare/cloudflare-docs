@@ -90,9 +90,16 @@ interface Env {
 	ARTIFACTS: ArtifactsWorkerBinding;
 }
 
+async function isAuthorized(_request: Request): Promise<boolean> {
+	// Replace with real authentication (for example, verify your session cookie or a Cloudflare Access JWT signature, aud, iss, and expiry).
+	return false;
+}
+
 export default {
 	async fetch(request: Request, env: Env): Promise<Response> {
-		// Verify the signed-in user before serving repository data.
+		if (!(await isAuthorized(request))) {
+			return new Response("Unauthorized", { status: 401 });
+		}
 		return handleArtifacts(request, {
 			bindings: { "my-namespace": env.ARTIFACTS },
 			basePath: "/api/artifacts",
@@ -109,7 +116,7 @@ Always place `handleArtifacts` behind your own authentication check (such as Clo
 
 ### Read and write proxy with per-route authorization
 
-When your app also performs writes — such as creating or deleting repositories — use `createArtifactsHandler`. It requires an `authorize` rule for every route and method, and refuses anything not listed. The following example allows reading repositories and creating or deleting repos while keeping `tokens`, `fork`, `import`, and `from-template` turned off; replace `false` with an authorization check to allow those routes too.
+When your app also performs writes — such as creating or deleting repositories — use `createArtifactsHandler`. It requires an `authorize` rule for every route and method, and refuses anything not listed. The following example allows reading repositories and creating or deleting repos while keeping `tokens`, `fork`, `import`, and `from-template` turned off. Replace `false` with an authorization check to allow those routes too.
 
 <TypeScriptExample filename="src/index.ts">
 
@@ -126,9 +133,9 @@ const handlers = new WeakMap<
 	(request: Request) => Promise<Response>
 >();
 
-async function canRead(request: Request): Promise<boolean> {
-	// Replace with your session, JWT, or Cloudflare Access check.
-	return request.headers.has("cf-access-jwt-assertion");
+async function canRead(_request: Request): Promise<boolean> {
+	// Replace with real authentication (for example, verify your session cookie or a Cloudflare Access JWT signature, aud, iss, and expiry).
+	return false;
 }
 
 async function canWrite(request: Request): Promise<boolean> {

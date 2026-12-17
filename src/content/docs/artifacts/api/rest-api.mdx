@@ -752,7 +752,7 @@ curl "$ARTIFACTS_BASE_URL/repos/$ARTIFACTS_REPO/tree?ref=main&path=src&recursive
 
 Route: `GET /artifacts/namespaces/:namespace/repos/:name/tree/:hash`
 
-Accepts a 40-character tree or commit SHA-1 hash. Commit hashes resolve to the commit's root tree; blob or tag hashes return `422` (`INVALID_INPUT`).
+Accepts a 40-character tree or commit SHA-1 hash. Commit hashes resolve to the commit's root tree. Blob or tag hashes return `422` (`INVALID_INPUT`).
 
 ```sh
 curl "$ARTIFACTS_BASE_URL/repos/$ARTIFACTS_REPO/tree/$TREE_HASH" \

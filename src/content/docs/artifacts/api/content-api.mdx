@@ -11,7 +11,7 @@ products:
   - artifacts
 ---
 
-import { LinkCard, MetaInfo, Type } from "~/components";
+import { LinkCard, MetaInfo, Type, TypeScriptExample } from "~/components";
 
 Use the Artifacts Content API to read repository refs, commit history, directory trees, blobs, and files directly from browsers, SPAs, or client apps without exposing a Cloudflare API token.
 
@@ -33,7 +33,7 @@ Authenticate every request with a repo-scoped Bearer token minted via the [Worke
 Authorization: Bearer $ARTIFACTS_TOKEN
 ```
 
-- Both `read` and `write` repo tokens are accepted; `write` tokens are attenuated to read-only on `/content` routes.
+- Both `read` and `write` repo tokens are accepted. `write` tokens are attenuated to read-only on `/content` routes.
 - Only `Authorization: Bearer <token>` is accepted. Cookies, HTTP Basic auth, and query-string tokens are not supported.
 - Methods other than `GET`, `HEAD`, and `OPTIONS` return `405 Method Not Allowed` with `Allow: GET, HEAD, OPTIONS`.
 
@@ -60,6 +60,8 @@ Every Content API response—including `OPTIONS` preflights (`204 No Content`), 
 
 `Access-Control-Allow-Credentials` is never emitted.
 
+<TypeScriptExample>
+
 ```ts
 const response = await fetch(
 	`https://${accountId}.artifacts.cloudflare.net/content/${namespace}/${repo}/tree?ref=main&recursive=true`,
@@ -72,6 +74,8 @@ const response = await fetch(
 
 const { result, result_info } = await response.json();
 ```
+
+</TypeScriptExample>
 
 ## Caching
 
@@ -164,7 +168,7 @@ curl "$ARTIFACTS_CONTENT_URL/tree?ref=main&path=src&recursive=true&limit=100" \
 
 Route: `GET /content/:namespace/:repo/tree/:hash`
 
-Accepts a 40-character tree or commit SHA-1 hash. Commit hashes resolve to the commit's root tree; blob or tag hashes return `422` (`INVALID_INPUT`).
+Accepts a 40-character tree or commit SHA-1 hash. Commit hashes resolve to the commit's root tree. Blob or tag hashes return `422` (`INVALID_INPUT`).
 
 ```sh
 curl "$ARTIFACTS_CONTENT_URL/tree/$TREE_HASH" \
