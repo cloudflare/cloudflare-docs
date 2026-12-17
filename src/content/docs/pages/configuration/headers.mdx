@@ -75,7 +75,7 @@ To give one file a different value from the rule that already covers it, [detach
 
 ### Detach a header
 
-You may wish to remove a default header or a header which has been added by a more pervasive rule. Prepend the header name with an exclamation mark followed by a single space (`! `). A single space after `!` is required (`! Header-Name`, not `!Header-Name`).
+To remove a default header or a header added by an earlier rule, prepend the header name with `!` followed by a single space (`! Header-Name`, not `!Header-Name`).
 
 Because rules are applied in file order, `! ` removes only what earlier rules have already added. A detach placed above the rule it is meant to override has no effect, so put the narrower rule after the broader one.
 
