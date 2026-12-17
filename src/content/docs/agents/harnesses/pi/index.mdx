@@ -128,10 +128,14 @@ The factory runs inside the object's startup, before any session is used, and ag
 
 ## Options
 
-| Option     | Description                                                                                                                                                                                                                                    |
-| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `harness`  | Required. Receives `{ storage, context, instrument, onWake }` and returns Pi's `Harness`, usually from `Harness.open()`. Pass the options through `instrument`, which adds `onWake`. Passing `onWake` to `Harness.open()` yourself also works. |
-| `defaults` | What a new session starts with: `model`, a Pi AI `Model` such as `ai("@cf/...")`, `thinkingLevel`, and `maxTurns`, the most tool rounds one run takes. Change one session's model later with `session.setModel()`.                             |
+`PiHarness` accepts these options:
+
+| Option      | Description                                                                                                                                                                                                                                                               |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `harness`   | Required. Receives `{ storage, context, instrument, onWake }` and returns Pi's `Harness`, usually from `Harness.open()`. Pass the options through `instrument`, which adds `onWake` and tracing when `tracing` is set. Passing `onWake` yourself works without `tracing`. |
+| `defaults`  | What a new session starts with: `model`, a Pi AI `Model` such as `ai("@cf/...")`, `thinkingLevel`, and `maxTurns`, the most tool rounds one run takes. Change one session's model later with `session.setModel()`.                                                        |
+| `tracing`   | Sends Pi's runs to the Agents view as OpenTelemetry spans. Refer to [Trace runs](#trace-runs).                                                                                                                                                                            |
+| `agentName` | The agent name in traces. Defaults to the object's class name.                                                                                                                                                                                                            |
 
 Without a model, a session's prompts end unanswered until you set one. A run that reaches `maxTurns` runs that round's tools, then ends unanswered with reason `turn_limit`. Like the other defaults, `maxTurns` applies to new sessions only. Changing it does not change sessions that already exist. Without it, a run takes as many tool rounds as the model asks for.
 
@@ -536,6 +540,139 @@ return { kind: "sleep", signals: [SubmissionSettled.key("answered")] };
 ```
 
 When the child's input settles, Pi delivers the settled record to the call in the same commit, and the tool runs again with it. Because the call owns the child, aborting the parent session stops the child too, and a rerun before the tool park was stored finds the same child instead of creating another. The `requestId` makes a rerun find the same submission. If the task to notify has ended or does not exist, the input still settles as usual. `session.submit()` and `session.continue()` take the same `notify` option, for a child session that your own code created.
+
+## Trace runs
+
+Set `tracing` to send Pi's runs to the [Agents view](/agents/runtime/observability/tracing/) in the Cloudflare dashboard as [OpenTelemetry GenAI spans](https://opentelemetry.io/docs/specs/semconv/gen-ai/). Requires `agents` 0.37.0 or later and the [Cloudflare CLI (`cf`)](/cf/get-started/) (or Wrangler 4.172.0 or later).
+
+Before you set `tracing`, turn on agent tracing in your account's [Observability settings](https://dash.cloudflare.com/?to=/:account/observability/settings). Then add an `otlp` binding to your Worker configuration:
+
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "pi-agent",
+		entrypoint,
+		compatibilityDate: "$today",
+		env: {
+			OTLP: bindings.otlp(),
+		},
+	},
+});`}
+>
+
+```toml
+[otlp]
+binding = "OTLP"
+```
+
+</WranglerConfig>
+
+Pass the binding as `exporter`, and pass the factory's options through `instrument`:
+
+<TypeScriptExample>
+
+```ts
+harness = new PiHarness({
+	harness: ({ storage, context, instrument }) =>
+		Harness.open(
+			storage,
+			instrument({ models, registry: this.registry }),
+			context,
+		),
+	defaults: { model },
+	tracing: { exporter: this.env.OTLP },
+});
+```
+
+</TypeScriptExample>
+
+`exporter` is required. Pass the `otlp` binding, or anything with its `ingest()` method, such as `memoryExporter()` from `agents/observability/pi` in tests. If you set `tracing` but the factory does not use `instrument`, nothing is traced, and the harness logs a warning.
+
+:::caution[Content is recorded by default]
+Pi records messages, system instructions, tool definitions, tool arguments and results, and error text. This content can contain personal or sensitive data. To record metadata only, set `tracing: { exporter: this.env.OTLP, content: false }`.
+:::
+
+Each run is one `invoke_agent` span, with a `chat` span for each model request and an `execute_tool` span for each tool call. Token usage and cost are on the `chat` spans, and subagent runs nest under the tool call that started them.
+
+A run interrupted by eviction or a crash keeps its trace when the object resumes. The harness flushes spans automatically. With [Workers traces](/workers/observability/traces/) turned on, agent traces also link to the Worker traces that ran them so you can inspect platform calls like provider `fetch` requests alongside model and tool calls.
+
+### Identity
+
+The harness fills in identity from the object:
+
+| Field           | Attribute                | Default                                                                      | Override                   |
+| --------------- | ------------------------ | ---------------------------------------------------------------------------- | -------------------------- |
+| Agent name      | `gen_ai.agent.name`      | The object's class name. A subagent is named after the tool that started it. | `agentName` on `PiHarness` |
+| Agent ID        | `gen_ai.agent.id`        | The object's name                                                            | `tracing.agentId`          |
+| Conversation ID | `gen_ai.conversation.id` | Pi's session ID for each conversation, so each session has its own           | `tracing.conversationId`   |
+
+Name a kind of agent, such as `agentName: "support"`. Do not use an ID or a title your customers choose, because the dashboard groups runs by agent name.
+
+Pi's session ID is a UUID that Pi creates with each conversation. Every run of a conversation reports the same ID, across restarts. A forked conversation gets a new one. A subagent's runs report their root run's ID, so one trace has one conversation ID.
+
+To use your own ID, set `conversationId` to a string, or to a function that maps the run's Pi conversation number to your session ID:
+
+<TypeScriptExample>
+
+```ts
+harness = new PiHarness({
+	harness: ({ storage, context, instrument }) =>
+		Harness.open(
+			storage,
+			instrument({ models, registry: this.registry }),
+			context,
+		),
+	defaults: { model },
+	tracing: {
+		exporter: this.env.OTLP,
+		conversationId: (run) => sessionIdFor(run.conversationId),
+	},
+});
+```
+
+</TypeScriptExample>
+
+To group usage and cost by user, put the user's ID in `attributes` rather than `conversationId`, because one user has many conversations:
+
+<TypeScriptExample>
+
+```ts
+harness = new PiHarness({
+	harness: ({ storage, context, instrument }) =>
+		Harness.open(
+			storage,
+			instrument({ models, registry: this.registry }),
+			context,
+		),
+	defaults: { model },
+	tracing: {
+		exporter: this.env.OTLP,
+		attributes: () => ({ "user.id": userId }),
+	},
+});
+```
+
+</TypeScriptExample>
+
+### Tracing options
+
+`tracing` accepts these options:
+
+| Option                                                           | Description                                                                                                                                                                                   |
+| ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `exporter`                                                       | Required. The `otlp` binding, or anything with its `ingest()` method.                                                                                                                         |
+| `agentId`, `conversationId`                                      | Override `gen_ai.agent.id` and `gen_ai.conversation.id`.                                                                                                                                      |
+| `attributes`                                                     | More attributes on every span of a run, such as a tenant ID. Called once per run, and again if the object restarts mid-run. Return IDs, not content.                                          |
+| `content`                                                        | All content on or off: messages, system instructions, full tool definitions, tool arguments and results, and error text. On by default. Tool names are always recorded.                       |
+| `messages`, `systemInstructions`, `tools`, `toolCalls`, `errors` | One kind of content each, overriding `content`. For example, `{ errors: false }` records everything except error text. Each takes `true`, `false`, or a function called as spans are written. |
+| `onError`                                                        | Receives tracing's own warnings, such as a failed export. Defaults to a line on `console.warn`.                                                                                               |
+
+Tracing errors do not fail Pi runs. If a conversation selects its own extensions, include `agents.tracing` to record content, and do not reuse that name for your own extensions.
+
+To trace a Pi `Harness` that you open without `PiHarness`, use `piTracing()` from `agents/observability/pi`. Refer to [Tracing](/agents/runtime/observability/tracing/#pi).
 
 ## Recovery
 
