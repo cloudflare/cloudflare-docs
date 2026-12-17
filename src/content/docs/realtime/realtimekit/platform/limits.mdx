@@ -40,6 +40,17 @@ messages per minute.
 | Fetch meeting participants (`getAllJoinedPeers()`)                                                                                                                | 10 invocations per minute    |
 | Update participant permissions (`updatePermissions()`)                                                                                                            | 1,000 invocations per minute |
 
+## SIP dial-in
+
+[RealtimeKit phone dial-in](/realtime/realtimekit/sip-dial-in/) applies these meeting limits:
+
+| Resource or condition                | Limit                                                           |
+| ------------------------------------ | --------------------------------------------------------------- |
+| Audio tracks in a phone caller's mix | Up to 32 tracks (unmuted tracks fill slots first)               |
+| Alone timeout                        | 60 seconds without another non-phone participant in the meeting |
+
+For shared SIP protocol, codec, and deployment limits, refer to [Realtime SFU SIP dial-in limits](/realtime/sfu/platform/limits/#sip-dial-in).
+
 ## Data retention
 
 For the retention periods for recordings, chat, transcripts, analytics, and webhook logs, refer to [Data retention](/realtime/realtimekit/platform/data-retention/).

@@ -1,0 +1,67 @@
+---
+{}
+---
+
+import { TypeScriptExample } from "~/components";
+
+<TypeScriptExample filename="src/verify.ts">
+
+```ts
+const encoder = new TextEncoder();
+
+function hexToBytes(hex: string) {
+	const bytes = new Uint8Array(hex.length / 2);
+	for (let i = 0; i < bytes.length; i++) {
+		bytes[i] = Number.parseInt(hex.slice(i * 2, i * 2 + 2), 16);
+	}
+	return bytes;
+}
+
+export async function verifySipEvent(
+	headers: Headers,
+	rawBody: Uint8Array,
+	sipSigningSecret: string,
+): Promise<boolean> {
+	const id = headers.get("Webhook-Id");
+	const timestamp = headers.get("Webhook-Timestamp");
+	const signature = headers.get("Webhook-Signature");
+	if (
+		!id ||
+		!timestamp ||
+		!signature ||
+		!/^\d+$/.test(timestamp) ||
+		!/^v1=[0-9a-f]{64}$/.test(signature)
+	) {
+		return false;
+	}
+
+	const seconds = Number(timestamp);
+	if (
+		!Number.isSafeInteger(seconds) ||
+		Math.abs(Date.now() / 1000 - seconds) > 300
+	) {
+		return false;
+	}
+
+	const prefix = encoder.encode(`${id}.${timestamp}.`);
+	const payload = new Uint8Array(prefix.byteLength + rawBody.byteLength);
+	payload.set(prefix, 0);
+	payload.set(rawBody, prefix.byteLength);
+
+	const key = await crypto.subtle.importKey(
+		"raw",
+		encoder.encode(sipSigningSecret),
+		{ name: "HMAC", hash: "SHA-256" },
+		false,
+		["verify"],
+	);
+	return crypto.subtle.verify(
+		"HMAC",
+		key,
+		hexToBytes(signature.slice(3)),
+		payload,
+	);
+}
+```
+
+</TypeScriptExample>
