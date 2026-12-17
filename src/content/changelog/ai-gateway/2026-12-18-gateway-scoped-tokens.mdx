@@ -33,6 +33,6 @@ If you use the API to create secrets on a new account, name them from the gatewa
 | Previous | `{gateway_id}_{provider_slug}_{alias}`         | `my-gateway_anthropic_default`                                  |
 | New      | `cf-aig-{internal_id}-{provider_slug}-{alias}` | `cf-aig-59bbdef5-49fc-4cc1-a2bc-ea6c027dc7b9-anthropic-default` |
 
-Create the gateway first, then the secret, then the provider configuration. Use the read-only `secret_name_prefix` from the gateway's API response instead of building the prefix yourself. For [custom providers](/ai-gateway/configuration/custom-providers/), use the custom provider's `id` instead of its slug. If you use Terraform, use the latest version of the Cloudflare Terraform provider.
+Create the gateway first, then the secret, then the provider configuration. Use the read-only `secret_name_prefix` from the gateway's API response instead of building the prefix yourself. For [custom providers](/ai-gateway/configuration/custom-providers/), use the custom provider's `id` instead of its slug. The Cloudflare Terraform provider does not include `secret_name_prefix`. If you use Terraform on a new account, build secret names from the gateway's `internal_id` attribute, for example `cf-aig-${cloudflare_ai_gateway.example.internal_id}-anthropic-default`.
 
 For details, refer to [Scope a token to specific gateways](/ai-gateway/configuration/authentication/#scope-a-token-to-specific-gateways) and [Bring your own keys](/ai-gateway/configuration/bring-your-own-keys/#api).

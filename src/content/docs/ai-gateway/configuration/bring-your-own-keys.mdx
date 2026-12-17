@@ -75,11 +75,11 @@ For a [custom provider](/ai-gateway/configuration/custom-providers/), `provider_
 
 On `internal_id`, store [xAI](/ai-gateway/usage/providers/grok/) keys under the `grok` provider slug. Store [Google AI Studio](/ai-gateway/usage/providers/google-ai-studio/) keys under `google-ai-studio`. On `id`, some requests read these keys under `xai` or `google` instead.
 
-If you manage gateways with Terraform, use the latest version of the Cloudflare Terraform provider, which includes `secret_name_format` and `secret_name_prefix`.
+The Cloudflare Terraform provider does not include `secret_name_format` or `secret_name_prefix`. If you use Terraform on an account that uses `internal_id`, build secret names from the gateway's `internal_id` attribute, for example `cf-aig-${cloudflare_ai_gateway.example.internal_id}-anthropic-default`.
 
 #### Move to the new secret names
 
-To move an existing account from `id` to `internal_id`, contact your account team or Cloudflare support. The move applies to every gateway in the account, including existing ones, and cannot be undone. AI Gateway copies each secret to its new name and does not delete the old secrets, so you can delete them after the move.
+To move an existing account from `id` to `internal_id`, contact your account team or Cloudflare support. The move applies to every gateway in the account, including existing ones, and cannot be undone. AI Gateway copies each secret to its new name and does not delete the old secrets, so you can delete them after the move. If you create secrets with Terraform, update the secret names in your configuration after the move.
 
 ### Update your applications
 
