@@ -886,30 +886,26 @@ For more information, refer to [Sandbox security](/sandbox/concepts/security/#th
 
 <Steps>
 
-1. Create a file named `.secrets.json` with your gateway token:
+1. Add `.env` to `.gitignore`. In the project root, create a `.env` file and replace `<AI_GATEWAY_TOKEN>` with your gateway token.
 
-   ```json title=".secrets.json"
-   { "AI_GATEWAY_TOKEN": "<AI_GATEWAY_TOKEN>" }
+   ```txt title=".env"
+   AI_GATEWAY_TOKEN="<AI_GATEWAY_TOKEN>"
    ```
+
+   Include only secrets for this Worker. The `--secrets-file` flag uploads every key in the file.
 
 2. Deploy your Worker with the secret:
 
    <PackageManagers
-   	type="exec"
-   	pkg="wrangler"
-   	args="deploy --secrets-file .secrets.json"
-   	cfCommand="cf deploy --secrets-file .secrets.json"
+       type="exec"
+       pkg="wrangler"
+       args="deploy --secrets-file .env"
+       cfCommand="cf deploy --secrets-file .env"
    />
 
    The CLI builds the image with Docker, pushes it to your account, and uploads the Worker with the `AI_GATEWAY_TOKEN` secret.
 
-3. Delete the secrets file:
-
-   ```sh
-   rm .secrets.json
-   ```
-
-4. Save the `workers.dev` URL printed by the deploy command in a shell variable:
+3. Save the `workers.dev` URL printed by the deploy command in a shell variable:
 
    ```sh
    WORKER_URL=https://sandbox-coding-agent.<YOUR_SUBDOMAIN>.workers.dev
