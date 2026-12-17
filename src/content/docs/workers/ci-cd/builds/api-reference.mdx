@@ -74,7 +74,7 @@ One request connects your Worker to a repository and sets the build settings for
      | jq '.result[] | {build_token_uuid, build_token_name}'
    ```
 
-   To register an existing user-owned Cloudflare API token as a build token, call `POST /accounts/{account_id}/builds/tokens` (or run `cf builds tokens create`) with all three required fields:
+   To register an existing user-owned Cloudflare API token as a build token, call [`POST /accounts/{account_id}/builds/tokens`](/api/resources/workers_builds/subresources/tokens/methods/create/) or run `cf builds tokens create`. All three fields are required:
 
    ```bash
    curl -s "https://api.cloudflare.com/client/v4/accounts/{account_id}/builds/tokens" \
@@ -89,8 +89,8 @@ One request connects your Worker to a repository and sets the build settings for
    ```
 
    - `build_token_name` (1–120 characters): Display name for the build token.
-   - `build_token_secret` (1–64 characters): Secret value of the user-owned Cloudflare API token.
-   - `cloudflare_token_id` (1–64 characters): ID of the user-owned Cloudflare API token.
+   - `build_token_secret` (1–64 characters): Secret value of your user-owned Cloudflare API token.
+   - `cloudflare_token_id` (1–64 characters): Token ID of that API token, returned when you create the token or from `GET /user/tokens`.
 
 ### Create the build configuration
 
@@ -140,16 +140,16 @@ Pushes to `main` now deploy your Worker with `wrangler deploy`. Pushes to any ot
 
 `production_settings` and `previews_base_config` accept the same fields:
 
-| Field                   | Type    | Description                                                                                                                                      |
-| ----------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `build_command`         | string  | Command to build your project (for example, `npm run build`). Maximum 512 characters. Empty string is allowed.                                   |
-| `deploy_command`        | string  | Command to deploy your Worker (for example, `npx wrangler deploy` or `npx wrangler preview`). 1–512 characters. Cannot be empty.                 |
-| `build_token_uuid`      | string  | UUID of the build token used to deploy your Worker                                                                                               |
-| `root_directory`        | string  | Path to your project, relative to the repository root. Defaults to `/`. Maximum 256 characters.                                                  |
-| `path_includes`         | array   | File path patterns that start a build. 1–256 characters per entry.                                                                               |
-| `path_excludes`         | array   | File path patterns that do not start a build. 1–256 characters per entry.                                                                        |
-| `build_caching_enabled` | boolean | Whether builds reuse cached dependencies and build artifacts. Defaults to `true`.                                                                |
-| `environment_variables` | object  | Build-time variables. Set `is_secret` to `true` to mask a value in build logs.                                                                   |
+| Field                   | Type    | Description                                                                                                                      |
+| ----------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `build_command`         | string  | Command to build your project (for example, `npm run build`). Up to 512 characters. Can be empty.                                |
+| `deploy_command`        | string  | Command to deploy your Worker (for example, `npx wrangler deploy` or `npx wrangler preview`). 1–512 characters. Cannot be empty. |
+| `build_token_uuid`      | string  | UUID of the build token used to deploy your Worker.                                                                              |
+| `root_directory`        | string  | Path to your project, relative to the repository root. Defaults to `/`. Up to 256 characters.                                    |
+| `path_includes`         | array   | File path patterns that start a build. 1–256 characters per entry.                                                               |
+| `path_excludes`         | array   | File path patterns that do not start a build. 1–256 characters per entry.                                                        |
+| `build_caching_enabled` | boolean | Whether builds reuse cached dependencies and build artifacts. Defaults to `true`.                                                |
+| `environment_variables` | object  | Build-time variables. Set `is_secret` to `true` to mask a value in build logs.                                                   |
 
 <Aside type="note">
 	`environment_variables` are only available during the build. For runtime
@@ -197,9 +197,9 @@ curl -s "https://api.cloudflare.com/client/v4/accounts/{account_id}/builds/worke
 - To delete an environment variable, set it to `null`.
 - To change your production branch, send `{"git_repository": {"branch": "<BRANCH_NAME>"}}`.
 - To turn Previews on or off, send `{"previews_enabled": true}` or `{"previews_enabled": false}`.
-- To update existing Previews when changing `previews_base_config`, add `?patch_existing_previews=true` to the request URL.
+- To also update existing Previews when changing `previews_base_config`, add `?patch_existing_previews=true` to the request URL.
 
-Updating `previews_base_config` alone applies only to **new** Previews. Existing Previews retain their copied build and deploy settings unless you pass `?patch_existing_previews=true` (REST API) or `--patch-existing-previews true` (`cf builds workers update`). Passing `patch_existing_previews=true` requires `previews_base_config` in the request body — omitting it returns HTTP `400` with error `12002`. Only the fields you include in `previews_base_config` overwrite settings on existing Previews, while omitted fields preserve existing per-Preview overrides.
+By default, changes to `previews_base_config` apply only to new Previews. Existing Previews keep their copied settings unless you opt in with `?patch_existing_previews=true` or `cf builds workers edit --patch-existing-previews true`. The API updates only the fields you include in `previews_base_config`, leaving per-Preview overrides on omitted fields intact. Passing `patch_existing_previews=true` without `previews_base_config` in the request body returns HTTP `400` (`12002`).
 
 <Aside type="note">
 	Workers connected to Builds before [Worker Previews](/workers/previews/) use
@@ -213,15 +213,15 @@ Updating `previews_base_config` alone applies only to **new** Previews. Existing
 Use `cf` to update an existing Builds configuration. First, [look up your Worker tag and set `worker_tag`](/workers/ci-cd/builds/configuration/#view-build-settings-with-cf). For example, change the production build command and set a non-secret build variable:
 
 ```sh
-cf builds workers update "$worker_tag" \
+cf builds workers edit "$worker_tag" \
   --production-settings-build-command 'npm run build' \
   --production-settings-environment-variables '{"BUILD_FLAG":{"value":"production","is_secret":false}}'
 ```
 
-To update `previews_base_config` and apply those changes to existing Previews as well as new ones, pass `--patch-existing-previews true`:
+To apply `previews_base_config` changes to both new and existing Previews, pass `--patch-existing-previews true`:
 
 ```sh
-cf builds workers update "$worker_tag" \
+cf builds workers edit "$worker_tag" \
   --previews-base-config-build-command 'npm run build' \
   --previews-base-config-deploy-command 'npx wrangler preview' \
   --patch-existing-previews true
@@ -231,7 +231,7 @@ cf builds workers update "$worker_tag" \
 
 When Previews are enabled, the first push to a branch that is not your production branch creates a Preview for that branch. Each Preview gets its own copy of `previews_base_config`.
 
-Updating `previews_base_config` alone applies only to **new** Previews. Existing Previews retain their copied build and deploy settings unless you pass `?patch_existing_previews=true` (REST API) or `--patch-existing-previews true` (`cf builds workers update`). Passing `patch_existing_previews=true` requires `previews_base_config` in the request body (otherwise the API returns HTTP `400` with error `12002`). Only the fields included in `previews_base_config` overwrite settings on existing Previews. Omitted fields preserve existing per-Preview overrides.
+Later changes to `previews_base_config` apply only to new Previews unless you also patch existing Previews. For details, refer to [Update build settings](#update-build-settings).
 
 ### List Previews
 
