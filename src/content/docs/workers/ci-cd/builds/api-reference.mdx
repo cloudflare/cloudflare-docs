@@ -66,7 +66,7 @@ One request connects your Worker to a repository and sets the build settings for
    curl -s "https://api.github.com/repos/<GITHUB_USERNAME>/<REPO_NAME>" | jq '.id'
    ```
 
-3. **Get a build token UUID.** Select or create a build token in your Worker's **Settings** > **Builds** > **API token**, or list your build tokens with the [`GET /builds/tokens`](/api/resources/workers_builds/subresources/tokens/methods/list/) endpoint:
+3. **Get a build token UUID.** Select or create a build token in your Worker's **Settings** > **Builds** > **API token**, or list your build tokens with the [`GET /builds/tokens`](/api/resources/workers_builds/subresources/tokens/methods/list/) endpoint. Like the Builds API token above, a build token must be a **user-owned** API token — registering an account-owned token via [`POST /builds/tokens`](/api/resources/workers_builds/subresources/tokens/methods/create/) succeeds, but builds using it will fail during initialization.
 
    ```bash
    curl -s "https://api.cloudflare.com/client/v4/accounts/{account_id}/builds/tokens" \

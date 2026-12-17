@@ -44,11 +44,16 @@ If you see this error, a Wrangler configuration file is likely missing from the 
 
 If you see this error, the Wrangler configuration file likely has an `account_id` for a different account. Remove the `account_id` argument or update it with your account's `account_id`, available in **Workers & Pages Overview** under **Account Details**.
 
-### Stale API token
+### Stale or unsupported API token
 
-` Failed: The build token selected for this build has been deleted or rolled and cannot be used for this build. Please update your build token in the Worker Builds settings and retry the build.`
+`Failed: The build token selected for this build has been deleted or rolled and cannot be used for this build. Please update your build token in the Worker Builds settings and retry the build.`
 
-The API Token dropdown in Build Configuration settings may show stale tokens that were edited, deleted, or rolled. If you encounter an error due to a stale token, create a new API Token and select it for the build.
+This error occurs when:
+
+- The API Token dropdown in Build Configuration settings references a stale token that was edited, deleted, or rolled.
+- An [account-owned API token](/fundamentals/api/get-started/account-owned-tokens/) was registered as a build token. Workers Builds only supports **user-owned** API tokens as build tokens.
+
+To resolve this, create a new user-owned API token from **My Profile** > **API Tokens** (or select **Create new token** in your Worker's **Settings** > **Build** > **API token**) and select it for the build.
 
 ### Build timed out
 
@@ -88,7 +93,20 @@ To confirm the Preview was created, find its URLs in the build log or in the **P
 
 ### Git integration issues
 
-If you are running into errors associated with your Git integration, you can try removing access to your [GitHub](/workers/ci-cd/builds/git-integration/github-integration/#removing-access) or [GitLab](/workers/ci-cd/builds/git-integration/gitlab-integration/#removing-access) integration from Cloudflare, then reinstalling the [GitHub](/workers/ci-cd/builds/git-integration/github-integration/#reinstall-a-git-integration) or [GitLab](/workers/ci-cd/builds/git-integration/gitlab-integration/#reinstall-a-git-integration) integration.
+If your Git integration fails with symptoms such as an empty branch picker in the dashboard, `Failed: error occurred while fetching repository`, or `404` errors (`8000008` or `12000`) after changing repository permissions or transferring repository ownership, try removing access to your [GitHub](/workers/ci-cd/builds/git-integration/github-integration/#remove-access) or [GitLab](/workers/ci-cd/builds/git-integration/gitlab-integration/#remove-access) integration from Cloudflare, then reinstalling the [GitHub](/workers/ci-cd/builds/git-integration/github-integration/#reinstall-the-cloudflare-github-app) or [GitLab](/workers/ci-cd/builds/git-integration/gitlab-integration/#reinstall-the-cloudflare-gitlab-app) integration.
+
+### SHA-256 Git repositories
+
+`Failed: error occurred while fetching repository`
+
+Workers Builds only supports **SHA-1** Git repositories. Repositories initialized with the SHA-256 Git object format fail during repository cloning even when the GitHub App is installed and repository configuration autofill succeeds. To check your repository's object format locally, run `git rev-parse --show-object-format`.
+
+### Build skipped immediately
+
+A build can transition immediately to `skipped` with empty build logs when:
+
+- **Superseded by a newer build:** Workers Builds automatically skips a queued build when a newer build for the same trigger is also queued.
+- **Branch or watch path filters:** The commit does not match the configured [branch controls](/workers/ci-cd/builds/build-branches/) or [build watch paths](/workers/ci-cd/builds/build-watch-paths/).
 
 ## Builds API errors
 
