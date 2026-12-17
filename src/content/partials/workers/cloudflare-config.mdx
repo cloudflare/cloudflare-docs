@@ -246,7 +246,7 @@ same file.
 TypeScript wildcard patterns skip dot-prefixed directories, so include the
 generated directory explicitly. The `.ts` import paths and
 `with { type: "cf-worker" }` import attributes in these examples also require
-`allowImportingTsExtensions` and a modern `"module"` setting. Use `"Preserve"`,
+`allowImportingTsExtensions` and a compatible `"module"` setting. Use `"Preserve"`,
 `"NodeNext"` (with `"type": "module"` in `package.json`), or `"ESNext"` paired
 with `"moduleResolution": "bundler"`. Other `"module"` settings (such as
 `"CommonJS"`) fail with `TS2823`:
