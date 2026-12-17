@@ -15,3 +15,12 @@ export function absolutizeUrls(html: string): string {
 		(_match, attr) => `${attr}="${SITE_ORIGIN}/`,
 	);
 }
+
+// <Image> with a dark version renders two <img>, and feed readers have no
+// stylesheet to hide one of them. Keep the light one.
+const IMG = /<img\b(?:"[^"]*"|'[^']*'|[^>"'])*>/g;
+const DARK_ONLY = /\sclass=(["'])(?:[^"']*\s)?dark-only(?:\s[^"']*)?\1/;
+
+export function dropDarkImages(html: string): string {
+	return html.replace(IMG, (img) => (DARK_ONLY.test(img) ? "" : img));
+}
