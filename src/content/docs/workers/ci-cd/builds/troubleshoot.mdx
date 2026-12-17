@@ -115,25 +115,26 @@ To change your production branch, [update `git_repository.branch`](/workers/ci-c
 
 #### Field limits, Preview flags, and missing fields
 
-The Builds API also returns HTTP `400` with error `12002` (`Invalid request body`) in the following cases:
+The Builds API also returns HTTP `400` with error code `12002` in these cases:
 
 - `build_command` or `deploy_command` exceeds 512 characters.
 - `deploy_command` is empty.
 - `root_directory` exceeds 256 characters.
-- The request passes `patch_existing_previews=true` without `previews_base_config` in the request body.
-- The request omits required body fields (for example, `build_token_name`, `build_token_secret`, or `cloudflare_token_id` on `POST /accounts/{account_id}/builds/tokens`).
+- A `path_includes` or `path_excludes` entry is empty or exceeds 256 characters, or `path_includes` is an empty array (`[]`).
+- The request passes `patch_existing_previews=true` without `previews_base_config` in the body (returns `"patch_existing_previews=true requires previews_base_config"`).
+- The request omits required fields, such as `build_token_name`, `build_token_secret`, or `cloudflare_token_id` on [`POST /accounts/{account_id}/builds/tokens`](/api/resources/workers_builds/subresources/tokens/methods/create/).
 
-For long build or deploy commands, place the steps in a `package.json` script or a shell script committed in your repository, and call that script from `build_command` or `deploy_command`. Refer to [Limits & pricing](/workers/ci-cd/builds/limits-and-pricing/) for exact length limits.
+If a command exceeds 512 characters, put the steps in a `package.json` script or repository shell script. Call that script from `build_command` or `deploy_command`. For all length limits, refer to [Limits & pricing](/workers/ci-cd/builds/limits-and-pricing/).
 
 ### "Not found" (12000) from `config_autofill`
 
-The `GET /accounts/{account_id}/builds/repos/{provider}/{owner}/{repo}/config_autofill` endpoint returns the same HTTP `404` error with code `12000` (`Not found`) in all three of the following situations:
+The [`GET /accounts/{account_id}/builds/repos/{provider_type}/{provider_account_id}/{repo_id}/config_autofill?branch={branch}`](/api/resources/workers_builds/subresources/repos/subresources/config_autofill/methods/get/) endpoint returns the same HTTP `404` error with code `12000` (`Not found`) in any of these cases:
 
-- `root_directory` exists, but contains no `package.json`, Wrangler configuration file (`wrangler.jsonc`, `wrangler.json`, or `wrangler.toml`), or `cloudflare.config.ts`.
-- `root_directory` does not exist in the repository on that branch.
-- The Cloudflare GitHub App (or Git provider integration) does not have access to the repository.
+- The Cloudflare GitHub App or Git provider integration does not have access to the repository.
+- The requested `branch` or `root_directory` does not exist in the repository.
+- `root_directory` exists, but has no supported project configuration: a Wrangler config (`wrangler.jsonc`, `wrangler.json`, or `wrangler.toml`), a `package.json` with `scripts.build`, a `cloudflare.config.ts` with `cf` in `package.json`, or a `pyproject.toml` with `workers-py`.
 
-Because the response is identical in all three cases, `config_autofill` cannot distinguish repository authorization failures from missing project files. Verify both that the Git integration has access to the repository and that the target branch and `root_directory` contain a supported configuration file.
+Because all of these cases return the same `12000` error, verify both access and repository files when debugging. Confirm that your Git integration can access the repository and that you passed numeric `provider_account_id` and `repo_id` values. Then confirm that the `branch` and `root_directory` exist and include a supported configuration file.
 
 ## For additional support
 
