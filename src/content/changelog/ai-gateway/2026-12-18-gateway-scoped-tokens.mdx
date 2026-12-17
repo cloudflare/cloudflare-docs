@@ -24,6 +24,8 @@ Tokens name each gateway by its `internal_id`, which is never reused. If you del
 
 Starting today (2026-12-18), new accounts use [Secrets Store](/secrets-store/) secret names that are unique to each gateway, so a gateway can never read another gateway's secrets. This applies to [stored provider keys](/ai-gateway/configuration/bring-your-own-keys/) and [OpenTelemetry](/ai-gateway/observability/otel-integration/) authorization secrets. Existing accounts keep their current secret names. If you add secrets from the dashboard, AI Gateway names them for you.
 
+The new names close a gap in the previous format that matters once you use gateway-scoped tokens. Gateway IDs, provider slugs, and aliases can all contain `_`, so one previous-format name can belong to two gateways. For example, on gateway `team`, a key with the alias `openai_default` is named `team_openai_openai_default`, which is also the default OpenAI key of a gateway named `team_openai`. A new gateway that reuses a deleted gateway's ID also reads the deleted gateway's secrets. With account-wide tokens this does not matter, because those tokens can already use every gateway's keys. AI Gateway checks for these overlaps, but rare edge cases remain. If you use gateway-scoped tokens on an existing account and want full isolation between gateways, move the account to the new names by contacting your account team or Cloudflare support.
+
 If you use the API to create secrets on a new account, name them from the gateway's `internal_id` instead of its ID. The separators also change from `_` to `-`:
 
 | Format   | Secret name                                    | Example                                                         |
@@ -32,7 +34,5 @@ If you use the API to create secrets on a new account, name them from the gatewa
 | New      | `cf-aig-{internal_id}-{provider_slug}-{alias}` | `cf-aig-59bbdef5-49fc-4cc1-a2bc-ea6c027dc7b9-anthropic-default` |
 
 Create the gateway first, then the secret, then the provider configuration. Use the read-only `secret_name_prefix` from the gateway's API response instead of building the prefix yourself. For [custom providers](/ai-gateway/configuration/custom-providers/), use the custom provider's `id` instead of its slug. If you use Terraform, use the latest version of the Cloudflare Terraform provider.
-
-To move an existing account to the new secret names, contact your account team or Cloudflare support.
 
 For details, refer to [Scope a token to specific gateways](/ai-gateway/configuration/authentication/#scope-a-token-to-specific-gateways) and [Bring your own keys](/ai-gateway/configuration/bring-your-own-keys/#api).
