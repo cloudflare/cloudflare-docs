@@ -232,7 +232,7 @@ These steps use the [Durable Object example](#answer-calls-in-a-durable-object).
 
 ## Update the audio mix during a call
 
-When another participant publishes a microphone, your backend can add that track to the connected call with `POST /calls/<CALL_ID>/mix`. Send both the original tracks and the new track, because each update replaces the caller's entire mix.
+When another participant publishes a microphone, your backend can add that track to the connected call with `POST /sip/calls/<CALL_ID>/mix`. Send both the original tracks and the new track, because each update replaces the caller's entire mix.
 
 When someone leaves, send a new mix containing only the remaining tracks. If a participant reconnects with a new `sessionId` or `trackName`, replace the old values. The [Durable Object example](#answer-calls-in-a-durable-object) sends a new mix each time a browser joins or leaves. Refer to [Change what the caller hears](/realtime/sfu/features/sip/api/#change-what-the-caller-hears) for the full request format and error handling.
 
@@ -357,6 +357,31 @@ This example has no authentication. Anyone with the URL can join a room and spea
    				});
    			}
 
+   			function waitForConnection(pc) {
+   				if (pc.connectionState === "connected") return Promise.resolve();
+   				if (
+   					pc.connectionState === "failed" ||
+   					pc.connectionState === "closed"
+   				) {
+   					return Promise.reject(new Error("WebRTC connection failed"));
+   				}
+   				return new Promise((resolve, reject) => {
+   					function onChange() {
+   						if (pc.connectionState === "connected") {
+   							pc.removeEventListener("connectionstatechange", onChange);
+   							resolve();
+   						} else if (
+   							pc.connectionState === "failed" ||
+   							pc.connectionState === "closed"
+   						) {
+   							pc.removeEventListener("connectionstatechange", onChange);
+   							reject(new Error("WebRTC connection failed"));
+   						}
+   					}
+   					pc.addEventListener("connectionstatechange", onChange);
+   				});
+   			}
+
    			joinButton.onclick = async () => {
    				joinButton.disabled = true;
 
@@ -392,7 +417,9 @@ This example has no authentication. Anyone with the URL can join a room and spea
 
    				const enqueue = (task) => {
    					queue = queue.then(task).catch((error) => {
-   						status.textContent = error.message;
+   						if (ws.readyState === WebSocket.OPEN) {
+   							status.textContent = error.message;
+   						}
    					});
    				};
 
@@ -415,22 +442,28 @@ This example has no authentication. Anyone with the URL can join a room and spea
    					else resolve(message);
    				};
 
-   				// 1. Publish the microphone as soon as the signaling socket opens.
+   				// 1. Publish the microphone and wait for WebRTC media to connect.
    				ws.onopen = () =>
    					enqueue(async () => {
    						await pc.setLocalDescription(await pc.createOffer());
    						await waitForIce(pc);
 
-   						const reply = await request({
+   						const published = await request({
    							type: "publish",
    							sdp: pc.localDescription.sdp,
    							mid: micTransceiver.mid,
    						});
-   						await pc.setRemoteDescription({ type: "answer", sdp: reply.sdp });
+   						await pc.setRemoteDescription({
+   							type: "answer",
+   							sdp: published.sdp,
+   						});
+   						await waitForConnection(pc);
+
+   						const ready = await request({ type: "ready" });
    						status.textContent = "Waiting for a call.";
 
-   						if (reply.caller) {
-   							await syncCaller(reply.caller);
+   						if (ready.caller) {
+   							await syncCaller(ready.caller);
    						}
    					});
 

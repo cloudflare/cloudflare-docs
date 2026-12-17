@@ -38,8 +38,14 @@ interface ActiveCall {
 	caller?: Track;
 }
 
+interface BrowserSession {
+	sessionId: string;
+	ready: boolean;
+}
+
 type ClientMessage =
 	| { type: "publish"; sdp: string; mid: string }
+	| { type: "ready" }
 	| { type: "subscribe" }
 	| { type: "answer"; sdp: string };
 
@@ -144,22 +150,22 @@ export class PhoneRoom extends DurableObject<Env> {
 	}
 
 	async webSocketClose(ws: WebSocket) {
-		const hadSession = ws.deserializeAttachment() !== null;
+		const peer = ws.deserializeAttachment() as BrowserSession | null;
 		ws.close();
-		if (hadSession) this.queueMixUpdate();
+		if (peer?.ready) this.queueMixUpdate();
 	}
 
 	async webSocketError(ws: WebSocket) {
-		const hadSession = ws.deserializeAttachment() !== null;
+		const peer = ws.deserializeAttachment() as BrowserSession | null;
 		ws.close();
-		if (hadSession) this.queueMixUpdate();
+		if (peer?.ready) this.queueMixUpdate();
 	}
 
 	// Browser signaling: publish microphone audio, then subscribe to any caller.
 	private async handleClientMessage(ws: WebSocket, message: ClientMessage) {
-		const sessionId = ws.deserializeAttachment() as string | null;
+		const peer = ws.deserializeAttachment() as BrowserSession | null;
 
-		if (message.type === "publish" && !sessionId) {
+		if (message.type === "publish" && !peer) {
 			const session = await this.sfu<{ sessionId: string }>(
 				"POST",
 				"/sessions/new",
@@ -172,33 +178,38 @@ export class PhoneRoom extends DurableObject<Env> {
 			});
 			if (ws.readyState !== WebSocket.OPEN) return;
 
-			// Attach the SFU sessionId to the WebSocket so it survives hibernation.
-			ws.serializeAttachment(session.sessionId);
+			// Wait for the browser's WebRTC connection ("ready") before adding its mic
+			// to the SIP mix; calling /mix before media flows returns HTTP 422.
+			ws.serializeAttachment({
+				sessionId: session.sessionId,
+				ready: false,
+			} satisfies BrowserSession);
+			return { type: "published", sdp: published.sessionDescription.sdp };
+		}
+
+		if (message.type === "ready" && peer && !peer.ready) {
+			ws.serializeAttachment({ ...peer, ready: true } satisfies BrowserSession);
 			this.queueMixUpdate();
 
 			const call = this.ctx.storage.kv.get<ActiveCall>("call");
-			return {
-				type: "published",
-				sdp: published.sessionDescription.sdp,
-				caller: call?.caller ?? null,
-			};
+			return { type: "ready", caller: call?.caller ?? null };
 		}
 
-		if (message.type === "subscribe" && sessionId) {
+		if (message.type === "subscribe" && peer) {
 			const caller = this.ctx.storage.kv.get<ActiveCall>("call")?.caller;
 			if (!caller) {
 				throw new Error("No active caller");
 			}
 			const offer = await this.sfu<{
 				sessionDescription: { type: string; sdp: string };
-			}>("POST", `/sessions/${sessionId}/tracks/new`, {
+			}>("POST", `/sessions/${peer.sessionId}/tracks/new`, {
 				tracks: [{ location: "remote", ...caller }],
 			});
 			return { type: "offer", sdp: offer.sessionDescription.sdp };
 		}
 
-		if (message.type === "answer" && sessionId) {
-			await this.sfu("PUT", `/sessions/${sessionId}/renegotiate`, {
+		if (message.type === "answer" && peer) {
+			await this.sfu("PUT", `/sessions/${peer.sessionId}/renegotiate`, {
 				sessionDescription: { type: "answer", sdp: message.sdp },
 			});
 			return { type: "subscribed" };
@@ -302,21 +313,22 @@ export class PhoneRoom extends DurableObject<Env> {
 		this.ctx.waitUntil(this.mixQueue);
 	}
 
-	// Up to 32 published browser microphones (the SIP mixer input limit).
+	// Up to 32 connected browser microphones (the SIP mixer input limit).
 	private publishedMics(): Track[] {
 		return this.ctx
 			.getWebSockets()
 			.filter((ws) => ws.readyState === WebSocket.OPEN)
-			.map((ws) => ws.deserializeAttachment() as string | null)
-			.filter((sessionId): sessionId is string => sessionId !== null)
+			.map((ws) => ws.deserializeAttachment() as BrowserSession | null)
+			.filter((peer): peer is BrowserSession => Boolean(peer?.ready))
 			.slice(0, 32)
-			.map((sessionId) => ({ sessionId, trackName: "mic" }));
+			.map(({ sessionId }) => ({ sessionId, trackName: "mic" }));
 	}
 
 	private broadcast(message: unknown) {
 		const payload = JSON.stringify(message);
 		for (const ws of this.ctx.getWebSockets()) {
-			if (ws.readyState === WebSocket.OPEN && ws.deserializeAttachment()) {
+			const peer = ws.deserializeAttachment() as BrowserSession | null;
+			if (ws.readyState === WebSocket.OPEN && peer?.ready) {
 				ws.send(payload);
 			}
 		}
