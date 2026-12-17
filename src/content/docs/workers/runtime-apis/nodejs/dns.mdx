@@ -22,7 +22,13 @@ console.log(addresses);
 ```
 </TypeScriptExample>
 
-All `node:dns` functions are available, except `lookupService`, which throws a "Not implemented" error when called.
+Workers partially supports `node:dns`. Both the callback (`node:dns`) and promise (`node:dns/promises`) APIs export unsupported operations as callable stubs. Calling any of the following operations throws or rejects as unimplemented:
+
+- `lookupService()`
+- `resolveAny()` and `resolve(name, "ANY")`
+- `setServers()`
+- `Resolver.prototype.cancel()`
+- `Resolver.prototype.setLocalAddress()`
 
 :::note
 
