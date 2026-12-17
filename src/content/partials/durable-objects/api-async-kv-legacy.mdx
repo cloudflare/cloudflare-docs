@@ -23,7 +23,11 @@ import {Type, MetaInfo, AnchorHeading} from "~/components";
 <AnchorHeading title="put" slug="do-kv-async-put" depth={3} />
 
 - <code>put(key <Type text="string" />, value <Type text="any" />, options <Type text="Object" /> <MetaInfo text="optional" />)</code>: <Type text="Promise" />
-  - Stores the value and associates it with the given key. The value can be any type supported by the [structured clone algorithm](https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API/Structured_clone_algorithm), which is true of most types.
+  - Stores the value under the given key. The value must be supported by the [structured clone algorithm](https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API/Structured_clone_algorithm) and cannot be `undefined`.
+
+    Passing `undefined` as `value` fails with a `TypeError` without writing to storage. If [`capture_async_api_throws`](/workers/configuration/compatibility-flags/#do-not-throw-from-async-functions) is enabled (the default for compatibility dates on or after `2022-10-31`), `put()` returns a rejected promise. Otherwise, `put()` throws synchronously.
+
+    To store an explicit empty value, pass `null`. To remove a key, use [`delete()`](#do-kv-async-delete).
 
     The size of keys and values have different limits depending on the Durable Object storage backend you are using. Refer to either:
     - [SQLite-backed Durable Object limits](/durable-objects/platform/limits/#sqlite-backed-durable-objects-general-limits)
@@ -32,8 +36,8 @@ import {Type, MetaInfo, AnchorHeading} from "~/components";
     On a KV-backed Durable Object, if the serialized value exceeds the 128 KiB (131072 bytes) value-size limit, `put()` throws a `RangeError` (for example, `Values cannot be larger than 131072 bytes.`) before the write is applied.<br/><br/>
 
 - <code>put(entries <Type text="Object" />, options <Type text="Object" /> <MetaInfo text="optional" />)</code>: <Type text="Promise" />
-  - Takes an Object and stores each of its keys and values to storage.
-  - Each value can be any type supported by the [structured clone algorithm](https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API/Structured_clone_algorithm), which is true of most types.
+  - Stores entries with values other than `undefined`. Those values must be supported by the [structured clone algorithm](https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API/Structured_clone_algorithm).
+  - `put()` skips entries whose value is `undefined`, leaving any existing values for those keys unchanged. This does not apply to nested properties. For example, `put({ key: { field: undefined } })` stores the object with its `field` property intact. To store an explicit empty value, pass `null`. To remove a key, use [`delete()`](#do-kv-async-delete).
   - Supports up to 128 key-value pairs at a time. The size of keys and values have different limits depending on the flavor of Durable Object you are using. Refer to either:
     - [SQLite-backed Durable Object limits](/durable-objects/platform/limits/#sqlite-backed-durable-objects-general-limits)
     - [KV-backed Durable Object limits](/durable-objects/platform/limits/#key-value-backed-durable-objects-general-limits)
