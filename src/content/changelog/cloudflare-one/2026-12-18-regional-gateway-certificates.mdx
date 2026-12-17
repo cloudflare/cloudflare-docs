@@ -1,0 +1,33 @@
+---
+title: Regional Gateway certificates and self-service region switching
+description: Switch among the Cloudflare One processing regions provisioned for your account and protect Gateway certificate private keys within each region.
+date: 2026-12-18
+products:
+  - cloudflare-one
+  - data-localization
+---
+
+Accounts entitled to Regional Services for Cloudflare One are provisioned with a specific set of processing regions. Organizations that use Gateway TLS inspection may need to change their active region to establish a new TLS inspection configuration when regulatory, contractual, or operational requirements change, or as part of a disaster recovery procedure.
+
+These customers can now switch among the regions provisioned for their account, or return to **Earth (default)**, directly from the Cloudflare dashboard or API. Previously, Cloudflare had to perform this switch for the customer. Customers cannot add or remove provisioned regions themselves; their account team manages changes to this set.
+
+This release also introduces regional Gateway TLS inspection certificates. Customers can generate a Cloudflare-managed certificate or upload a customer-managed certificate for each provisioned region where they enable TLS inspection. Regional Gateway certificates use Geo Key Manager to ensure that their private keys can only be used inside the assigned region.
+
+Together, these capabilities give organizations greater control over where Gateway decrypts and inspects supported HTTPS traffic and where Gateway certificate private keys can be used.
+
+## What is new
+
+- **Self-service region switching:** Select the active processing region for Gateway TLS inspection from the set provisioned for your account.
+- **Regional Gateway certificates:** Prepare a separate Cloudflare-managed or customer-managed certificate for each provisioned region where TLS inspection is enabled.
+- **Regional private-key protection:** Restrict use of each Gateway certificate's private key to its assigned region.
+- **Prepared recovery regions:** Configure TLS inspection settings and, where inspection is enabled, certificates for additional provisioned regions before they are needed.
+
+## Plan before switching
+
+Each processing region where TLS inspection is enabled requires its own Gateway certificate. A certificate assigned to one region cannot be selected for another region, and its assigned region cannot be changed after creation. Regions where TLS inspection remains disabled do not require certificates.
+
+If TLS inspection will be enabled in the destination region, distribute its certificate to end-user devices and prepare its TLS inspection settings before switching. Switching may interrupt connections and cause packet loss. Cloudflare does not automatically switch to a fallback region. Returning to **Earth (default)** uses the account's default TLS inspection settings and does not remove the regions provisioned for the account or their prepared TLS inspection configurations.
+
+Monitor the expiration dates of selected regional certificates and rotate them before they expire. Gateway continues to use a selected certificate after expiration, which may cause client applications to reject inspected TLS connections.
+
+Refer to [Configure regional Gateway TLS inspection](/data-localization/how-to/gateway-regional-services/) to prepare regions, manage certificates, and switch the active processing region.

@@ -161,7 +161,7 @@ The tables below show whether each Cloudflare product is compatible with each DL
 
 [^19]: Uses Gateway HTTP and CASB.
 
-[^20]: You can [bring your own certificate](https://blog.cloudflare.com/bring-your-certificates-cloudflare-gateway/) to Gateway but these cannot yet be restricted to a specific region.
+[^20]: Gateway supports Geo Key Manager for both Cloudflare-managed and customer-managed Gateway CA certificates on accounts entitled to Regional Services for Cloudflare One. Each processing region where TLS inspection is enabled requires its own Gateway certificate, and a certificate assigned to one region cannot be selected for another. Configure regional Gateway certificates in Cloudflare One; the Geo Key Manager setup for zone edge certificates does not apply. Refer to [Configure regional Gateway TLS inspection](/data-localization/how-to/gateway-regional-services/).
 
 [^21]: Gateway HTTP (web traffic filtering) supports Regional Services. Gateway DNS (domain name filtering) does not yet support regionalization. <br/> ICMP proxy (forwarding network diagnostic traffic like ping) and Mesh proxy are not available to Regional Services users. [File Sandboxing](/cloudflare-one/traffic-controls/http-policies/file-sandboxing/) (an add-on that quarantines and scans suspicious files in an isolated environment) is incompatible with DLS.
 

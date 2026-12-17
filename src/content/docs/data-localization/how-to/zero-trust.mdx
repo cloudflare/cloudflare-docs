@@ -31,11 +31,17 @@ Customers that require a FedRAMP-authorized Cloudflare One deployment should use
 
 ## Processing region for Gateway
 
-Processing region (Regional Services for Gateway) controls where Cloudflare Gateway decrypts HTTPS traffic and performs HTTP inspection. Gateway HTTP inspection requires [TLS decryption](/cloudflare-one/traffic-controls/http-policies/tls-decryption/). 
+Processing region (Regional Services for Gateway) controls where Cloudflare Gateway decrypts HTTPS traffic and performs HTTP inspection. Gateway HTTP inspection requires [TLS decryption](/cloudflare-one/traffic-controls/http-policies/tls-decryption/).
 
-Processing region for Gateway does not apply to Gateway DNS or network policy processing.  Gateway DNS or network policy processing occurs at the Cloudflare data center where traffic is received.
+Processing region for Gateway does not apply to Gateway DNS or network policy processing. Gateway DNS or network policy processing occurs at the Cloudflare data center where traffic is received.
 
 Processing region for Gateway is configured at the Cloudflare One account level. The selected region applies to Gateway HTTP traffic from supported on-ramps for the account.
+
+Regional Services for Cloudflare One is available only to entitled accounts. Each entitled account is provisioned with a specific set of processing regions. Customers can switch only among those regions or return to **Earth (default)**. Customers cannot add or remove provisioned regions themselves; contact your account team to request changes to this set.
+
+Regional Gateway certificates use Geo Key Manager to restrict where their private keys can be used. You can generate a Cloudflare-managed certificate or upload a customer-managed certificate for each region provisioned for your account. Configure these certificates in Cloudflare One rather than through the Geo Key Manager setup for edge certificates.
+
+Each processing region where you enable TLS inspection requires its own Gateway certificate. A certificate assigned to one region cannot be selected for another. A region where TLS inspection remains disabled does not require a certificate. If you will use TLS inspection in the destination region, prepare and distribute its certificate before switching. For the complete workflow, refer to [Configure regional Gateway TLS inspection](/data-localization/how-to/gateway-regional-services/).
 
 ### Supported on-ramps
 
@@ -69,9 +75,19 @@ Processing region for Gateway is available in these regions:
 
 Refer to [Region support](/data-localization/region-support/) for region definitions. Contact your account team to configure or inquire about the availability of other regions.
 
-### Gateway limitations
+### Gateway certificates
 
-You can [bring your own certificate](/cloudflare-one/team-and-resources/devices/user-side-certificates/custom-certificate/) to Gateway, but the certificate cannot be restricted to a specific region.
+You can assign both [Cloudflare-managed and customer-managed Gateway certificates](/cloudflare-one/team-and-resources/devices/user-side-certificates/) to a processing region provisioned for your account. Geo Key Manager restricts use of the certificate's private key to its assigned region. Each region where you enable TLS inspection requires a separate certificate. The certificate's assigned region cannot be changed after creation.
+
+If TLS inspection will be enabled in the destination region, prepare a certificate for that region and install it on end-user devices and in any application-specific trust stores before switching. Refer to [Configure regional Gateway TLS inspection](/data-localization/how-to/gateway-regional-services/).
+
+### Region switching
+
+Organizations that use Gateway TLS inspection may switch regions to establish a new TLS inspection configuration when regulatory, contractual, or operational requirements change, or as part of a disaster recovery procedure. Switching the active processing region may interrupt connections and cause packet loss for several minutes or longer. Cloudflare does not automatically switch to a fallback region.
+
+Switching to **Earth (default)** uses the account's default TLS inspection settings and allows processing outside the previously selected region. It does not remove the regions provisioned for the account or their prepared TLS inspection configurations.
+
+### Gateway limitations
 
 [File Sandboxing](/cloudflare-one/traffic-controls/http-policies/file-sandboxing/) processes quarantined files in the United States, regardless of the selected Gateway processing region. Using File Sandboxing with a non-US processing region sends those files outside the selected region. 
 

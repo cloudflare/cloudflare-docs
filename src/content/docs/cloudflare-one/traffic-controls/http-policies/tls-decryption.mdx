@@ -24,6 +24,12 @@ When you turn on TLS decryption, Gateway will decrypt all traffic sent over HTTP
 
 Cloudflare prevents traffic interference by decrypting, inspecting, and re-encrypting HTTPS requests in its data centers in memory only. Gateway only stores eligible cache content at rest. All cache disks are encrypted at rest. You can configure where TLS decryption takes place with [Regional Services](/data-localization/regional-services/) in the [Cloudflare Data Localization Suite (DLS)](/data-localization/). To further control what data centers traffic egresses from, you can use [dedicated egress IPs](/cloudflare-one/traffic-controls/egress-policies/dedicated-egress-ips/).
 
+Regional Services for Cloudflare One is available only to entitled accounts, and each entitled account is provisioned with a specific set of processing regions. Customers can switch only among those regions or return to **Earth (default)**. Customers cannot add or remove provisioned regions themselves; contact your account team to request changes to this set. Regional Gateway certificates use Geo Key Manager to restrict private-key use to the assigned processing region. Each region where you enable TLS inspection requires its own Cloudflare-managed or customer-managed Gateway certificate; a certificate assigned to one region cannot be selected for another, and its assigned region cannot be changed after creation. If you will use TLS inspection in the destination region, install and select its certificate before switching. Refer to [Configure regional Gateway TLS inspection](/data-localization/how-to/gateway-regional-services/).
+
+Organizations that use Gateway TLS inspection may switch regions to establish a new TLS inspection configuration when regulatory, contractual, or operational requirements change, or as part of a disaster recovery procedure. Switching may interrupt connections and cause packet loss.
+
+The dashboard does not allow you to newly select an expired regional certificate. If a selected certificate expires, Gateway continues to use it for TLS inspection and the dashboard displays an expiration warning. Client applications may reject TLS handshakes that use the expired certificate. Rotate selected certificates before they expire.
+
 Cloudflare supports connections from users to Gateway over TLS 1.1, 1.2, and 1.3.
 
 The [Forward action](/cloudflare-one/traffic-controls/integrate-workers/forward-traffic/) (beta) also requires TLS decryption for HTTPS traffic. Gateway does not invoke a Worker for traffic matching Do Not Inspect. If you configure a Worker to archive decrypted content, that storage is controlled by your Worker code and bindings.
@@ -32,6 +38,8 @@ The [Forward action](/cloudflare-one/traffic-controls/integrate-workers/forward-
 
 :::note[Prerequisite]
 Before you turn on TLS decryption, ensure you have installed either a [Cloudflare-generated certificate](/cloudflare-one/team-and-resources/devices/user-side-certificates/) or [custom certificate](/cloudflare-one/team-and-resources/devices/user-side-certificates/custom-certificate/) on your users' devices.
+
+For a regionalized account, if TLS inspection is enabled for the active processing region, end-user devices must trust the certificate selected for that region.
 :::
 
 To turn on TLS decryption:

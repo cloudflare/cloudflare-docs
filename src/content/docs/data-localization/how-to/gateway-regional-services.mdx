@@ -1,0 +1,186 @@
+---
+title: Configure regional Gateway TLS inspection
+pcx_content_type: how-to
+description: Prepare Gateway certificates for processing regions provisioned to your account and switch the active Cloudflare One processing region.
+products:
+  - data-localization
+  - cloudflare-one
+tags:
+  - TLS
+sidebar:
+  order: 2
+---
+
+import { APIRequest, Steps, TabItem, Tabs } from "~/components";
+
+Regional Services can restrict where Cloudflare Gateway decrypts and inspects HTTPS traffic. Regional Services for Cloudflare One is available only to entitled accounts. Each entitled account is provisioned with a specific set of processing regions. You can prepare a separate Gateway certificate for each region where you enable TLS inspection and switch among provisioned regions from the Cloudflare dashboard or API.
+
+The private key for a regional Gateway certificate is cryptographically restricted to its assigned region. Gateway can only use the regional private key and decrypt inspected HTTPS traffic inside that region. The public certificate can still be distributed to devices in any location.
+
+Regional Gateway certificates use Geo Key Manager to enforce this geographic restriction on private-key use. Configure these certificates in Cloudflare One using the procedure on this page. The Geo Key Manager setup procedure for website and application edge certificates does not apply to Gateway inspection certificates.
+
+This setting does not control where a Cloudflare One Client, Cloudflare Tunnel, or another on-ramp connects to Cloudflare. Refer to [Data residency for Cloudflare One](/data-localization/how-to/zero-trust/) for the supported on-ramps and the distinction between connection termination and Gateway inspection.
+
+## When to switch regions
+
+For accounts that use Gateway TLS inspection, switching changes the geographic area in which Gateway decrypts and inspects supported HTTPS traffic. Organizations may switch regions to establish a new TLS inspection configuration when regulatory, contractual, or operational requirements change, or as part of a disaster recovery procedure. Switching may interrupt connections and cause packet loss.
+
+## Prerequisites
+
+- Your account must be entitled to Regional Services for Cloudflare One.
+- Each processing region that you want to use must be included in the set provisioned for your account. Customers cannot add or remove provisioned regions themselves. Contact your account team to request changes to this set.
+- You must have permission to update the account's processing region and Gateway settings.
+- If TLS inspection will be enabled in the destination region, prepare and distribute a separate certificate for that region before switching to it.
+
+Only regions provisioned for your account appear in the processing region selector. **Earth (default)** is always available and does not restrict processing to a specific region.
+
+:::note[One certificate per region]
+Each processing region where you enable TLS inspection requires its own Gateway certificate. A certificate assigned to one region cannot be selected for another region. A region where TLS inspection remains disabled does not require a certificate. If Earth's default TLS inspection setting is enabled and you may return to **Earth (default)**, retain a certificate configured for Earth as well. Devices can trust certificates for multiple prepared regions at the same time.
+
+Existing regionalized accounts can continue using their current global Gateway certificate while they migrate. To restrict private-key use to a region, prepare and select a regional certificate as described in [Existing regionalized accounts](#existing-regionalized-accounts).
+:::
+
+## Prepare a processing region
+
+Prepare every region that you may need, including fallback regions, before switching production traffic. If you will use TLS inspection in the region, follow this procedure to prepare its certificate and TLS inspection settings. If TLS inspection will remain disabled for the region, you do not need to create or select a certificate.
+
+<Steps>
+
+1. In [Cloudflare One](https://one.dash.cloudflare.com/), go to **Traffic controls** > **Traffic settings**.
+2. In **Inspect HTTPS requests with TLS decryption**, select **Manage certificates**.
+3. Create a certificate for the region.
+
+   <Tabs>
+   <TabItem label="Cloudflare-managed certificate">
+
+   1. Select **Generate certificate**.
+   2. In **Processing region**, select the region that you are preparing.
+   3. Choose the certificate expiration.
+   4. Select **Generate certificate**.
+
+   </TabItem>
+   <TabItem label="Customer-managed certificate">
+
+   1. Select **Upload certificate**.
+   2. In **Processing region**, select the region that you are preparing.
+   3. Enter the **Private key** and **SSL certificate**. Alternatively, select **Paste private key from file** and **Paste certificate from file** to upload them.
+   4. Select **Upload custom certificate**.
+
+   For certificate requirements, refer to [Deploy a custom certificate](/cloudflare-one/team-and-resources/devices/user-side-certificates/custom-certificate/).
+
+   </TabItem>
+   </Tabs>
+
+   The certificate's processing region cannot be changed after creation. To use a certificate in another region, generate or upload a new certificate for that region.
+
+4. Open the certificate and select **Activate**.
+5. Wait for the certificate status to change to **Available**.
+6. Install the certificate on end-user devices and in any application-specific trust stores. Devices can trust certificates for multiple prepared regions. Refer to [User-side certificates](/cloudflare-one/team-and-resources/devices/user-side-certificates/).
+7. On representative devices, verify that the certificate appears in the system and application trust stores before switching production traffic.
+8. In **TLS inspection by region**, open the actions menu for the region and select **Select certificate**.
+9. Select the available certificate that you prepared for the region, then select **Save**.
+10. Turn on TLS inspection for the region and select **Enable**.
+
+</Steps>
+
+Gateway only lets you select an available, unexpired certificate assigned to that region. A selected certificate cannot be deactivated or deleted until you select a different certificate for the region.
+
+Repeat this procedure for every region where you will use TLS inspection. Preparing a fallback region in advance reduces the work required during an incident, but Cloudflare does not automatically switch regions for you.
+
+## Switch the processing region
+
+:::caution
+Switching processing regions may interrupt connections and cause packet loss for several minutes or longer. If TLS inspection is enabled in the destination region, devices must trust that region's inspection certificate before you switch.
+:::
+
+<Steps>
+
+1. In [Cloudflare One](https://one.dash.cloudflare.com/), go to **Settings**.
+2. In **Processing region**, select **Edit**.
+3. From **Active region**, select a region provisioned for your account or **Earth (default)**.
+4. Select **Save**.
+5. Review the interruption warning and confirm that you understand the impact.
+6. Select **Switch region**.
+
+</Steps>
+
+Switching to **Earth (default)** allows processing outside the previously selected region. Earth uses the account's default TLS inspection settings. Returning to Earth does not remove the regions provisioned for the account or their prepared TLS inspection configurations.
+
+## Verify the configuration
+
+After the switch:
+
+<Steps>
+
+1. In **Settings** > **Processing region**, verify that **Active region** shows the destination region.
+2. Go to **Traffic controls** > **Traffic settings**.
+3. Under **TLS inspection by region**, verify that the active region shows the intended TLS inspection setting.
+4. If TLS inspection is enabled, open **Inspection certificates** and verify that the certificate for the active region shows **In-use**.
+
+</Steps>
+
+A certificate that is selected but not currently used for inspection shows **Selected** rather than **In-use**. For example, the region may be inactive or TLS inspection may be disabled. Gateway uses a selected certificate when its region is active and TLS inspection is enabled for that region.
+
+:::caution[Rotate certificates before they expire]
+The dashboard does not allow you to newly select an expired certificate. However, if a selected certificate expires, Gateway continues to use it for TLS inspection and the dashboard displays an expiration warning. Client applications may reject TLS handshakes that use the expired certificate. Rotate the certificate before its expiration date to avoid connectivity failures.
+:::
+
+If devices report certificate trust errors after the switch, verify certificate distribution and the affected system and application trust stores. Depending on the impact, follow your change or disaster recovery procedure to decide whether to switch back to the previous region. Keep the previous region's certificate and TLS inspection configuration in place until you have verified the new region.
+
+## Rotate a regional certificate
+
+To minimize interruption while rotating a certificate:
+
+<Steps>
+
+1. Generate or upload a replacement certificate for the same processing region.
+2. Activate the replacement and distribute it to end-user devices and application-specific trust stores.
+3. Verify that representative devices trust the replacement.
+4. Select the replacement under **TLS inspection by region**.
+5. Verify inspected traffic in the region.
+6. Deactivate the old certificate only after you verify that inspected traffic uses the replacement.
+7. Retire the old certificate from end-user devices:
+   - If the Cloudflare One Client installed the certificate using **Install CA to system certificate store**, the client automatically removes it from supported system trust stores after the certificate is deactivated and no longer provided to the client.
+   - Remove copies that your organization installed manually from device system stores and application-specific trust stores.
+
+</Steps>
+
+## Configure with the API
+
+You can use the API to list the regions provisioned for your account, generate and activate certificates, switch the active region, or return to **Earth (default)**. Use the dashboard procedure above to assign a certificate and configure TLS inspection for each region.
+
+| Task | API |
+| - | - |
+| List regions provisioned for the account | [List Zero Trust regions](/api/resources/zero_trust/subresources/regions/methods/list/) |
+| Get the active processing region | [Get the Zero Trust region](/api/resources/zero_trust/subresources/regions/methods/get/) |
+| Select an active processing region | [Update the Zero Trust region](/api/resources/zero_trust/subresources/regions/methods/update/) |
+| Return to Earth | [Delete the Zero Trust region](/api/resources/zero_trust/subresources/regions/methods/delete/) |
+| Generate a Cloudflare-managed certificate | [Create a Zero Trust certificate](/api/resources/zero_trust/subresources/gateway/subresources/certificates/methods/create/) |
+| Activate a certificate | [Activate a Zero Trust certificate](/api/resources/zero_trust/subresources/gateway/subresources/certificates/methods/activate/) |
+
+To generate a regional Cloudflare-managed certificate, include the key of a region provisioned for your account in the request:
+
+<APIRequest
+	path="/accounts/{account_id}/gateway/certificates"
+	method="POST"
+	json={{
+		validity_period_days: 1826,
+		region: "<REGION_KEY>",
+	}}
+/>
+
+To switch to a region provisioned for your account, send its region key:
+
+<APIRequest
+	path="/accounts/{account_id}/zerotrust/region"
+	method="PUT"
+	json={{ region_key: "<REGION_KEY>" }}
+/>
+
+Use the delete operation for the same resource to return the account to **Earth (default)**.
+
+## Existing regionalized accounts
+
+Existing regionalized accounts continue to work with their current global Gateway certificate. To restrict private-key use to the active region, prepare a new certificate specifically for that region, distribute it to devices, and select it under **TLS inspection by region**. Repeat this process for every region where you enable TLS inspection; the certificate for one region cannot be reused for another. Retain the global certificate for Earth if Earth's default TLS inspection setting is enabled and you may return to **Earth (default)**. When you replace a certificate within the same region, follow the rotation procedure above before deactivating the old certificate.
+
+The account's existing active region appears among its provisioned regions. Customers cannot add or remove provisioned regions themselves. Contact your account team to request changes to this set, including a fallback region.

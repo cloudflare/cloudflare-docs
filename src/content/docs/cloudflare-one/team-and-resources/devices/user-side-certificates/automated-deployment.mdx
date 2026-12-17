@@ -150,6 +150,6 @@ The Cloudflare One Client will also place the certificate in `/var/lib/cloudflar
 
 ## Uninstall the certificate
 
-If the certificate was installed by the Cloudflare One Client, it is automatically removed when you turn on another certificate for inspection in Cloudflare One, turn off **Install CA to system certificate store**, or [uninstall the Cloudflare One Client](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/uninstall/). The Cloudflare One Client does not remove certificates that were installed manually (for example, certificates added to third-party applications).
+If a certificate was installed by the Cloudflare One Client, the client automatically removes it from supported system trust stores when the certificate is deactivated and no longer provided to the client, when you turn off **Install CA to system certificate store**, or when you [uninstall the Cloudflare One Client](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/uninstall/). The Cloudflare One Client does not remove certificates that were installed manually, including certificates added to application-specific trust stores.
 
 To manually remove the certificate, refer to the instructions supplied by your operating system or the third-party application.
