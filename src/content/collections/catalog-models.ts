@@ -162,14 +162,15 @@ export function createCatalogModelsLoader(
 			}
 
 			const archiveDotTmpPath = `${cacheSubdir}/models.tar.gz`;
+			const archiveSha256 = manifest.files["models.tar.gz"].sha256;
 			await downloadToDotTempIfNotPresent(
-				`${baseUrl}${MODELS_ARCHIVE_PATH}`,
+				// The manifest is not edge-cached, but the files it lists are cached
+				// for up to four hours. Key the URL on the expected hash so a new
+				// manifest never pairs with a stale cached archive.
+				`${baseUrl}${MODELS_ARCHIVE_PATH}?sha256=${archiveSha256}`,
 				archiveDotTmpPath,
 				{
-					validate: verifySha256(
-						manifest.files["models.tar.gz"].sha256,
-						MODELS_ARCHIVE_PATH,
-					),
+					validate: verifySha256(archiveSha256, MODELS_ARCHIVE_PATH),
 				},
 			);
 
@@ -240,15 +241,12 @@ export function createCatalogProvidersLoader(
 			}
 
 			const providersDotTmpPath = `${cacheSubdir}/providers.json`;
+			const providersSha256 = manifest.files["providers.json"].sha256;
 			await downloadToDotTempIfNotPresent(
-				`${baseUrl}${PROVIDERS_PATH}`,
+				// Keyed on the hash for the same reason as models.tar.gz.
+				`${baseUrl}${PROVIDERS_PATH}?sha256=${providersSha256}`,
 				providersDotTmpPath,
-				{
-					validate: verifySha256(
-						manifest.files["providers.json"].sha256,
-						PROVIDERS_PATH,
-					),
-				},
+				{ validate: verifySha256(providersSha256, PROVIDERS_PATH) },
 			);
 
 			const providersPath = join(

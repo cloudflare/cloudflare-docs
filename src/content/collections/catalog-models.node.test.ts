@@ -138,7 +138,7 @@ describe("catalog loaders (tarball + manifest)", () => {
 		server = http.createServer((req, res) => {
 			const urlPath = req.url ?? "/";
 			hits.push(urlPath);
-			const body = routes[urlPath];
+			const body = routes[new URL(urlPath, "http://localhost").pathname];
 			if (!body) {
 				res.statusCode = 404;
 				res.end("not found");
@@ -217,8 +217,8 @@ describe("catalog loaders (tarball + manifest)", () => {
 		expect(providersCtx.entries.size).toBe(1);
 		expect(hits).toEqual([
 			"/v1/ai-model-catalog/manifest.json",
-			"/v1/ai-model-catalog/models.tar.gz",
-			"/v1/ai-model-catalog/providers.json",
+			`/v1/ai-model-catalog/models.tar.gz?sha256=${sha256(tar1)}`,
+			`/v1/ai-model-catalog/providers.json?sha256=${sha256(providersJson)}`,
 		]);
 
 		// Second load with empty .tmp/ (simulating CI with Astro cache hit):
@@ -264,6 +264,10 @@ describe("catalog loaders (tarball + manifest)", () => {
 		hits.length = 0;
 		modelsCtx.resetParseCalls();
 		await modelsLoader.load(modelsCtx.context);
+		expect(hits).toEqual([
+			"/v1/ai-model-catalog/manifest.json",
+			`/v1/ai-model-catalog/models.tar.gz?sha256=${sha256(tar2)}`,
+		]);
 		expect(modelsCtx.getParseCalls()).toBe(1);
 		expect(modelsCtx.entries.get("anthropic-claude-4")?.data.name).toBe(
 			"Claude 4.1",
