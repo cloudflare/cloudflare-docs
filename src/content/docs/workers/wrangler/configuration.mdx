@@ -400,11 +400,11 @@ Example:
 The [Observability](/workers/observability/logs/workers-logs/) setting allows you to automatically ingest, store, filter, and analyze logging and tracing data emitted from Cloudflare Workers directly from your Cloudflare Worker's dashboard.
 
 - `enabled` <Type text="boolean" /> <MetaInfo text="optional" />
-  - Shorthand for `logs.enabled`. Enables logs only — does not enable traces (`traces.enabled` defaults to `false`). Defaults to `true` for all new Workers.
+  - Shorthand for `logs.enabled`. Turns on logs only (`traces.enabled` defaults to `false`). Defaults to `true` for newly created Workers.
 - `head_sampling_rate` <Type text="number" /> <MetaInfo text="optional" />
   - Shorthand for `logs.head_sampling_rate`. A number between `0` and `1`, where `0` indicates zero out of one hundred requests are logged and `1` indicates every request is logged. Defaults to `1`. Refer to [Head-based sampling](/workers/observability/logs/workers-logs/#head-based-sampling).
 - `redact_query_string` <Type text="boolean" /> <MetaInfo text="optional" />
-  - Whether to redact query string values from logged request URLs.
+  - Whether to remove query strings from request URLs in both logs and traces. Defaults to `false`.
 - `logs` <Type text="object" /> <MetaInfo text="optional" />
   - `enabled` <Type text="boolean" /> <MetaInfo text="optional" /> Whether [Workers Logs](/workers/observability/logs/workers-logs/) is enabled for the Worker.
   - `head_sampling_rate` <Type text="number" /> <MetaInfo text="optional" /> A number between `0` and `1` controlling the fraction of invocations logged. Defaults to `1`.
