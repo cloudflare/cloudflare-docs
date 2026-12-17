@@ -17,6 +17,7 @@ const mocks = vi.hoisted(() => ({
 	closePullRequest: vi.fn().mockResolvedValue(undefined),
 	postComment: vi.fn().mockResolvedValue(undefined),
 	startReview: vi.fn().mockResolvedValue(undefined),
+	evaluateThirdPartyIntegration: vi.fn(),
 }));
 vi.mock("../lib/github", () => ({
 	getInstallationToken: vi.fn().mockResolvedValue("token"),
@@ -33,8 +34,17 @@ vi.mock("../lib/spam-filter", async (importOriginal) => ({
 	evaluateItemSpam: mocks.evaluateItemSpam,
 }));
 
+vi.mock("../lib/third-party-integration", async (importOriginal) => ({
+	...(await importOriginal<typeof import("../lib/third-party-integration")>()),
+	evaluateThirdPartyIntegration: mocks.evaluateThirdPartyIntegration,
+}));
+
 import { IngestWorkflow, type IngestParams } from "./ingest-workflow";
 import { OFF_TOPIC_COMMENT, SPAM_COMMENT } from "../lib/spam-filter";
+import {
+	THIRD_PARTY_INTEGRATION_LABEL,
+	THIRD_PARTY_INTEGRATION_POLICIES,
+} from "../lib/third-party-integration";
 
 const step = {
 	do: async (...args: unknown[]) => (args[args.length - 1] as () => unknown)(),
@@ -91,6 +101,142 @@ function run(
 		step as never,
 	);
 }
+
+const notSpam = {
+	...verdict("none", 0.1),
+	is_spam: false,
+	confidence: "low",
+};
+
+function thirdPartyContext(
+	author_association = "FIRST_TIME_CONTRIBUTOR",
+	state = "open",
+) {
+	return {
+		item: { ...context(state).item, author_association },
+		diff: {
+			truncated: false,
+			files: [
+				{
+					filename: "src/content/docs/r2/examples/some-tool.mdx",
+					status: "added",
+					additions: 100,
+					deletions: 0,
+					changes: 100,
+				},
+			],
+		},
+	};
+}
+
+function thirdPartyVerdict(probability: number) {
+	return {
+		is_third_party_integration: probability >= 0.8,
+		confidence: probability >= 0.8 ? "high" : "low",
+		probability,
+		reason: "r",
+	};
+}
+
+describe("IngestWorkflow third-party integration gate", () => {
+	beforeEach(() => {
+		vi.clearAllMocks();
+		mocks.getGitHubContext.mockResolvedValue(thirdPartyContext());
+		mocks.evaluateItemSpam.mockResolvedValue(notSpam);
+		mocks.evaluateThirdPartyIntegration.mockResolvedValue(
+			thirdPartyVerdict(0.95),
+		);
+	});
+
+	it("labels, closes and comments on a new third-party page", async () => {
+		expect(await run("log", { action: "opened" })).toMatchObject({
+			closed: true,
+		});
+		expect(mocks.addLabels).toHaveBeenCalledWith("token", 7, [
+			THIRD_PARTY_INTEGRATION_LABEL,
+		]);
+		expect(mocks.closePullRequest).toHaveBeenCalled();
+		expect(mocks.postComment).toHaveBeenCalledWith(
+			"token",
+			7,
+			THIRD_PARTY_INTEGRATION_POLICIES[0].comment,
+		);
+		expect(mocks.startReview).not.toHaveBeenCalled();
+		expect(mocks.evaluateThirdPartyIntegration).toHaveBeenCalledWith(
+			{},
+			expect.objectContaining({
+				product: "Cloudflare R2",
+				newPages: ["src/content/docs/r2/examples/some-tool.mdx"],
+			}),
+			undefined,
+		);
+	});
+
+	it("leaves the PR open below high confidence and kicks review", async () => {
+		mocks.evaluateThirdPartyIntegration.mockResolvedValue(
+			thirdPartyVerdict(0.6),
+		);
+		expect(await run("log", { action: "opened" })).toMatchObject({
+			closed: false,
+			review: "kicked",
+		});
+		expect(mocks.closePullRequest).not.toHaveBeenCalled();
+	});
+
+	it("fails open on a Clef error", async () => {
+		mocks.evaluateThirdPartyIntegration.mockRejectedValue(new Error("boom"));
+		expect(await run("log", { action: "opened" })).toMatchObject({
+			closed: false,
+			review: "kicked",
+		});
+		expect(mocks.closePullRequest).not.toHaveBeenCalled();
+	});
+
+	it.each(["synchronize", "reopened", "ready_for_review"])(
+		"does not run on %s",
+		async (action) => {
+			await run("log", { action });
+			expect(mocks.evaluateThirdPartyIntegration).not.toHaveBeenCalled();
+			expect(mocks.closePullRequest).not.toHaveBeenCalled();
+		},
+	);
+
+	it("skips maintainers", async () => {
+		mocks.getGitHubContext.mockResolvedValue(thirdPartyContext("MEMBER"));
+		await run("log", { action: "opened" });
+		expect(mocks.evaluateThirdPartyIntegration).not.toHaveBeenCalled();
+	});
+
+	it("does not run when the spam gate already closed the PR", async () => {
+		mocks.evaluateItemSpam.mockResolvedValue(verdict("spam"));
+		await run("log", { action: "opened" });
+		expect(mocks.evaluateThirdPartyIntegration).not.toHaveBeenCalled();
+		expect(mocks.addLabels).toHaveBeenCalledWith("token", 7, ["spam"]);
+	});
+
+	it("log-mode replay reports wouldClose without writes", async () => {
+		const result = await run("log", { replay: true });
+		expect(result).toMatchObject({
+			closed: false,
+			wouldClose: true,
+			thirdParty: { probability: 0.95 },
+		});
+		expect(mocks.addLabels).not.toHaveBeenCalled();
+		expect(mocks.closePullRequest).not.toHaveBeenCalled();
+		expect(mocks.postComment).not.toHaveBeenCalled();
+	});
+
+	it("replay of a closed PR reports the verdict but would not close", async () => {
+		mocks.getGitHubContext.mockResolvedValue(
+			thirdPartyContext("CONTRIBUTOR", "closed"),
+		);
+		const result = await run("log", { replay: true });
+		expect(result).toMatchObject({
+			wouldClose: false,
+			thirdParty: { probability: 0.95 },
+		});
+	});
+});
 
 describe("IngestWorkflow", () => {
 	beforeEach(() => {

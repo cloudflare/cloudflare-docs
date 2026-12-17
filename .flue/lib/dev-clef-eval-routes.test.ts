@@ -88,6 +88,24 @@ describe("clefEvalRoutes", () => {
 		expect(ai.run).toHaveBeenCalledTimes(1);
 	});
 
+	it("evaluates a third-party integration PR", async () => {
+		const ai = {
+			run: vi.fn(async () => ({
+				answers: { is_third_party_integration: { type: "noul", noul: 0.9 } },
+			})),
+		};
+		const env = { AI: ai, DOCS_FLUE_INTERNAL_TOKEN: "secret" };
+		const res = await post(
+			"/third-party",
+			{ product: "Cloudflare R2", newPages: [], item: {}, diff: null },
+			env,
+			"secret",
+		);
+		expect(res.status).toBe(200);
+		const body = (await res.json()) as { is_third_party_integration: boolean };
+		expect(body.is_third_party_integration).toBe(true);
+	});
+
 	it("evaluates a comment", async () => {
 		const env = {
 			AI: fakeAi("link_promo"),
