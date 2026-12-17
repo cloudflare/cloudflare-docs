@@ -12,6 +12,8 @@ Separate application requests, WebRTC connection state, and media delivery when 
 
 For a returned API error, use the [Error codes reference](/realtime/sfu/observability/error-codes/) to interpret the response and choose the next action.
 
+For incoming phone calls, [troubleshoot SIP dial-in](/realtime/sfu/observability/sip/) to distinguish provider, webhook, and audio problems.
+
 ## Record useful context
 
 Record the operation, UTC timestamp, App ID, target SFU session or adapter ID, HTTP status, `cf-ray` response header, and per-item error codes. On the endpoint, record signaling, connection, and DataChannel state transitions.

@@ -1,0 +1,19 @@
+---
+title: Receive phone calls with Realtime SFU and RealtimeKit
+description: Route incoming calls from a SIP provider to a RealtimeKit meeting or your own WebRTC application.
+date: 2026-12-16
+---
+
+Session Initiation Protocol (SIP) dial-in is available in beta for Realtime SFU and RealtimeKit. Connect a number from your voice provider without running a separate SIP gateway.
+
+For RealtimeKit, include this field when creating or updating a meeting:
+
+```json
+{
+	"enable_sip": true
+}
+```
+
+RealtimeKit answers calls to a live meeting and mixes participant audio. To control calls from your own backend, use Realtime SFU. You decide when to answer, who can subscribe to the caller's audio, and which tracks the caller hears.
+
+[Add dial-in to a meeting](/realtime/realtimekit/sip-dial-in/) or [receive a call in your application](/realtime/sfu/features/sip/receive-a-call/). Check the [provider requirements](/realtime/sfu/features/sip/providers/) before routing a number.

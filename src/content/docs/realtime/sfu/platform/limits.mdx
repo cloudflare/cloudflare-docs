@@ -1,6 +1,6 @@
 ---
 title: Limits, timeouts, and quotas
-description: Reference Realtime SFU API limits, resource timeouts, DataChannel constraints, and supported media codecs.
+description: Reference Realtime SFU API limits, resource timeouts, DataChannel constraints, supported media codecs, and SIP dial-in limits.
 pcx_content_type: reference
 sidebar:
   order: 2
@@ -59,6 +59,25 @@ Realtime SFU supports these media-track codecs:
 | Audio | Opus, G.711 A-law, G.711 µ-law |
 
 Endpoint support varies by WebRTC implementation. WebSocket adapters have their own [format and direction constraints](/realtime/sfu/features/media-transport-adapters/websocket-adapter/#supported-media-and-directions), including PCM audio and JPEG video output.
+
+## SIP dial-in
+
+These limits apply to [incoming SIP calls](/realtime/sfu/features/sip/). For RealtimeKit meeting policies, refer to [RealtimeKit dial-in limits](/realtime/realtimekit/platform/limits/#sip-dial-in).
+
+| Resource or condition                                                     | Limit                                                                                                                        |
+| ------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Dial-in addresses per SFU app                                             | 10 by default. Check `maxConfigsPerApp` when you [list configurations](/realtime/sfu/features/sip/api/#list-configurations). |
+| Caller audio mix                                                          | Up to 32 distinct audio tracks from the same app, excluding the caller's own track                                           |
+| Time to accept or reject                                                  | 30 seconds by default, unless the caller hangs up sooner                                                                     |
+| Time for the provider to acknowledge an answer                            | 32 seconds                                                                                                                   |
+| Previous SIP password after rotation                                      | Up to seven days. The default is immediate expiry.                                                                           |
+| [Webhook delivery](/realtime/sfu/features/sip/webhooks/#delivery-retries) | Up to three attempts in 20 seconds, with a five-second timeout per attempt                                                   |
+
+The SIP connection requires TLS signaling and unencrypted G.711 audio over RTP. Refer to [provider requirements](/realtime/sfu/features/sip/providers/) for codecs, ports, and network routing.
+
+The SFU does not place outbound calls, register phones, or expose keypad events to your backend. SIP `INFO` requests for dual-tone multi-frequency (DTMF) digits and `REFER` requests for call transfers return `405 Method Not Allowed`.
+
+During the beta, an SFU upgrade can interrupt an active SIP call. The caller must dial again.
 
 ## Usage allowance
 
