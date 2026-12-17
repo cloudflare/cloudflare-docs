@@ -40,9 +40,33 @@ Reference: [PQC for all websites and APIs](https://blog.cloudflare.com/post-quan
 - The Cloudflare API and dashboard.
 - [Cloudflare Access](/cloudflare-one/access-controls/applications/http-apps/self-hosted-public-app/) self-hosted applications (browser-to-edge leg).
 
-Customers can measure per-zone post-quantum key agreement adoption on their inbound traffic using the [`ClientTLSKeyExchangeGroup`](/logs/logpush/logpush-job/datasets/zone/http_requests/#clienttlskeyexchangegroup) field in the `http_requests` Logpush dataset, which is also queryable in [Log Explorer](/observability/logs/log-explorer/).
+Customers can measure post-quantum key agreement adoption on their inbound traffic. Refer to [Measure post-quantum adoption](#measure-post-quantum-adoption).
 
 This section only covers the inbound TLS connection from the end-user client to Cloudflare's edge. When a Worker fetches data from a backend storage service ([D1](/d1/), [KV](/kv/), [Durable Objects](/durable-objects/), [R2](/r2/), [Workers AI](/workers-ai/), [Hyperdrive](/hyperdrive/), and similar), that connection is governed by the [Cloudflare internal network](#cloudflare-internal-network) section. When a Worker calls out to a third-party origin via `fetch()`, it is governed by the [Cloudflare to origin](#cloudflare-to-origin) section.
+
+## Measure post-quantum adoption
+
+You can measure how much of your visitor traffic to Cloudflare uses post-quantum key agreement. This visibility covers the [visitor to Cloudflare](#visitor-to-cloudflare) connection only.
+
+### HTTP Traffic analytics
+
+HTTP Traffic analytics includes a **Client key exchange mechanism** section. It shows the share of requests that use each TLS key exchange group.
+
+To view the key exchange groups for your account, go to [HTTP Traffic analytics](https://dash.cloudflare.com/?to=/:account/http-traffic) in the Cloudflare dashboard. Filter by a single group, for example `X25519MLKEM768`, to see only the requests protected with post-quantum key agreement.
+
+### Custom dashboards
+
+To track post-quantum adoption over time, create a chart in a [custom dashboard](/analytics/custom-dashboards/) with the following settings:
+
+- Dataset: **HTTP requests**
+- Metric: **Requests - Total**
+- Filter: **Client key exchange mechanism** equals `X25519MLKEM768`
+
+### Logpush and Log Explorer
+
+The [`ClientTLSKeyExchangeGroup`](/logs/logpush/logpush-job/datasets/zone/http_requests/#clienttlskeyexchangegroup) field in the `http_requests` dataset records the key exchange group for each request. Use this field in [Log Explorer](/observability/logs/log-explorer/) or Logpush to inspect individual connections.
+
+Reference: [Post-quantum visibility](https://blog.cloudflare.com/post-quantum-visibility/).
 
 ## Cloudflare internal network
 
