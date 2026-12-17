@@ -22,7 +22,11 @@
 		"@720p non-video input (per second)": 0.2312,
 		"@480p video input (per second)": 0.4304,
 		"@720p video input (per second)": 0.9676,
-		"Default (per second)": 0.2312
+		"Default (per second)": 0.2312,
+		"@1080p non-video input (per second)": 0.5686,
+		"@4k non-video input (per second)": 0.9136,
+		"@1080p video input (per second)": 2.3814,
+		"@4k video input (per second)": 3.9464
 	},
 	"examples": [
 		{
@@ -195,7 +199,11 @@
 				"720p_non_video_in": 0.2312,
 				"480p_video_in": 0.4304,
 				"720p_video_in": 0.9676,
-				"default": 0.2312
+				"default": 0.2312,
+				"1080p_non_video_in": 0.5686,
+				"4k_non_video_in": 0.9136,
+				"1080p_video_in": 2.3814,
+				"4k_video_in": 3.9464
 			}
 		}
 	],
@@ -207,7 +215,11 @@
 				"720p_non_video_in": 0.2312,
 				"480p_video_in": 0.4304,
 				"720p_video_in": 0.9676,
-				"default": 0.2312
+				"default": 0.2312,
+				"1080p_non_video_in": 0.5686,
+				"4k_non_video_in": 0.9136,
+				"1080p_video_in": 2.3814,
+				"4k_video_in": 3.9464
 			},
 			"rates": [
 				{
@@ -222,6 +234,18 @@
 							"value": 0.2312
 						},
 						{
+							"key": "1080p_non_video_in",
+							"label": "@1080p non-video input (per second)",
+							"unit": null,
+							"value": 0.5686
+						},
+						{
+							"key": "1080p_video_in",
+							"label": "@1080p video input (per second)",
+							"unit": null,
+							"value": 2.3814
+						},
+						{
 							"key": "480p_non_video_in",
 							"label": "@480p non-video input (per second)",
 							"unit": null,
@@ -232,6 +256,18 @@
 							"label": "@480p video input (per second)",
 							"unit": null,
 							"value": 0.4304
+						},
+						{
+							"key": "4k_non_video_in",
+							"label": "@4k non-video input (per second)",
+							"unit": null,
+							"value": 0.9136
+						},
+						{
+							"key": "4k_video_in",
+							"label": "@4k video input (per second)",
+							"unit": null,
+							"value": 3.9464
 						},
 						{
 							"key": "720p_non_video_in",
