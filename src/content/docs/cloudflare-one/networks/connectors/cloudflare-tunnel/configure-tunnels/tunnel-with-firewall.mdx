@@ -55,7 +55,11 @@ Ensure port `7844` is allowed for both TCP and UDP protocols (for `http2` and `q
 
 ### Optional
 
-Opening port `443` enables some optional features. Failure to allow these connections may prompt a log error, but `cloudflared` will still run correctly.
+Opening port `443` enables some optional features. Failure to allow these connections may prompt a log error, but `cloudflared` will still run correctly. However, access to `api.cftunnel.com` is required when running `cloudflared` with `--pq` for the ML-DSA certificate beta.
+
+#### `api.cftunnel.com`
+
+Required when `cloudflared` runs with [`--pq`](/cloudflare-one/networks/connectors/cloudflare-tunnel/configure-tunnels/run-parameters/#post-quantum) (or `--post-quantum`). `cloudflared` uses this endpoint to retrieve tunnel bootstrap metadata and the [ML-DSA](https://csrc.nist.gov/pubs/fips/204/final) trust anchor. Allow outbound TCP connections over HTTPS on port `443`.
 
 #### `api.cloudflare.com`
 
