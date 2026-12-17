@@ -88,6 +88,53 @@ To start using Durable Object logging:
 For information on log limits (such as maximum log retention period), refer to the [Workers Logs documentation](/workers/observability/logs/workers-logs/#limits).
 :::
 
+## Inspect SQLite row usage
+
+Namespace metrics show total row usage, but do not show which queries used those rows. Workers tracing records SQLite operations without changes to your Durable Object code or to how it consumes query results.
+
+### Find the queries behind one request
+
+<Steps>
+
+1. [Enable Workers tracing](/workers/observability/traces/#how-to-enable-tracing) on the Worker that defines your Durable Object class and deploy it. If another Worker calls the object, enable tracing on that Worker too. Keep trace persistence on to view traces in the dashboard.
+2. Send a request that calls your Durable Object. In the Cloudflare dashboard, go to **Workers & Pages** and select your Worker.
+
+   <DashButton url="/?to=/:account/workers-and-pages" />
+
+3. In **Observability**, open the trace for the request. Expand the Durable Object invocation and select a [`durable_object_storage_exec`](/workers/observability/traces/spans-and-attributes/#durable_object_storage_exec) span.
+4. In the span details, check `db.query.text`, `cloudflare.durable_object.response.rows_read`, and `cloudflare.durable_object.response.rows_written`.
+
+</Steps>
+
+For a remote procedure call (RPC), follow the SQLite span's parents within the Durable Object invocation to the nearest `jsRpcCall` span. Check `jsrpc.method`. On the callee side, the span also has `jsrpc.caller_span_id`. A single trace can contain multiple calls to the same object.
+
+Use bound parameters in `sql.exec()` for values that should not appear in `db.query.text`.
+
+### Rank queries by row usage
+
+To rank SQLite statements by row usage across requests, use the [Analytics SQL API](/analytics/sql-api/) to query `logs.traces`, the dataset that contains the spans Workers tracing records. The query sums the row counts from those spans without querying your Durable Object's database. You do not need [Workers Analytics Engine](/analytics/analytics-engine/).
+
+Run the following query with the [Cloudflare CLI](/analytics/sql-api/get-started/#use-the-cloudflare-cli). Replace `<ACCOUNT_TAG>` with your account ID and `<START_TIME>` with an ISO 8601 timestamp within the [trace retention window](/workers/observability/traces/#limits-and-pricing).
+
+```bash
+cf sql query "
+  SELECT attributes['db.query.text'] AS statement,
+         SUM(attributes['cloudflare.durable_object.response.rows_read']) AS rows_read,
+         SUM(attributes['cloudflare.durable_object.response.rows_written']) AS rows_written
+  FROM logs.traces
+  WHERE spanName = 'durable_object_storage_exec'
+  GROUP BY attributes['db.query.text']
+  ORDER BY rows_read DESC
+  LIMIT 10
+" --scope-account "<ACCOUNT_TAG>" --time-since "<START_TIME>"
+```
+
+To rank statements by writes, change `ORDER BY rows_read DESC` to `ORDER BY rows_written DESC`. To focus on one service, filter on `serviceName`.
+
+To group by RPC method, fetch all spans for the trace IDs you want to analyze, including the parent spans. Follow `parentSpanId` to the callee-side method within each invocation in your own code or in an [OpenTelemetry destination](/observability/export/opentelemetry/). The SQL API [does not support joins](/analytics/sql-api/sql-reference/#unsupported-features) between spans.
+
+Use these totals to investigate usage, not to reconcile a bill. [Sampling](/workers/observability/traces/#sampling) can omit traces, and not every statement produces row counts. The totals cover SQL only. They exclude other billable operations, such as key-value storage calls and `setAlarm()`. For billing details, refer to [SQLite storage backend pricing](/durable-objects/platform/pricing/#sqlite-storage-backend).
+
 ## Query via the GraphQL API
 
 Durable Object metrics are powered by GraphQL.
