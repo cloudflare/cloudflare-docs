@@ -121,6 +121,18 @@ API configuration property name: `"email_obfuscation"` (boolean).
 
 Use this setting to turn on or off Cloudflare Fonts for matching requests.
 
+:::note[Include the `/cf-fonts/` path]
+Cloudflare Fonts rewrites font links in your HTML so that browsers request font files from your own domain under the `/cf-fonts/` path prefix. Cloudflare only serves these requests when Cloudflare Fonts is turned on for that path. Otherwise, the requests go to your origin server and the fonts fail to load.
+
+If your rule turns on Cloudflare Fonts for only some paths (for example, `/blog`), make sure the rule expression also matches the `/cf-fonts/` path prefix. For example:
+
+```txt
+starts_with(http.request.uri.path, "/blog") or starts_with(http.request.uri.path, "/cf-fonts/")
+```
+
+To turn on Cloudflare Fonts for all requests, use the [zone setting](/speed/optimization/content/fonts/#get-started) instead of a configuration rule.
+:::
+
 <Details header="API information">
 
 API configuration property name: `"fonts"` (boolean).
@@ -202,6 +214,18 @@ API configuration property name: `"content_converter"` (boolean).
 [Opportunistic Encryption](/ssl/edge-certificates/additional-options/opportunistic-encryption/) allows browsers to access HTTP URIs over an encrypted TLS channel.
 
 Use this setting to turn on or off Opportunistic Encryption for matching requests.
+
+:::note[Include the `/.well-known/http-opportunistic` path]
+Opportunistic Encryption relies on a follow-up request. After receiving the `Alt-Svc` header, the browser requests `/.well-known/http-opportunistic` to confirm that the origin supports Opportunistic Encryption, as defined in [RFC 8164](https://www.rfc-editor.org/rfc/rfc8164#section-2.1). Cloudflare only responds to this request when Opportunistic Encryption is turned on for that path. Otherwise, the request goes to your origin server, which usually returns a `404` error.
+
+If your rule turns on Opportunistic Encryption for only some paths (for example, `/abc`), make sure the rule expression also matches `/.well-known/http-opportunistic`. Otherwise, Opportunistic Encryption will not work. For example:
+
+```txt
+http.request.uri.path eq "/abc" or http.request.uri.path eq "/.well-known/http-opportunistic"
+```
+
+To turn on Opportunistic Encryption for all requests, use the [zone setting](/ssl/edge-certificates/additional-options/opportunistic-encryption/#enable-opportunistic-encryption) instead of a configuration rule.
+:::
 
 <Details header="API information">
 
