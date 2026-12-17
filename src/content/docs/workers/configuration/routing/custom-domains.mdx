@@ -39,7 +39,7 @@ You cannot create a Custom Domain on a hostname with an existing CNAME DNS recor
 
 :::note[Reassign a Custom Domain via the API]
 
-Reassigning a Custom Domain that is already attached to another Worker via `PUT /accounts/{account_id}/workers/domains` returns HTTP `409` (error code `100116`) unless you pass `"override_existing_origin": true` in the request body.
+To move a Custom Domain from another Worker with `PUT /accounts/{account_id}/workers/domains`, set `"override_existing_origin": true` in the request body. Without it, the request returns HTTP `409` (error code `100116`).
 
 :::
 
