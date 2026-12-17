@@ -3,6 +3,12 @@ link: "/realtime/changelog/"
 productName: Realtime
 productLink: "/realtime/"
 entries:
+  - publish_date: "2026-12-16"
+    title: Receive phone calls with Realtime SFU and RealtimeKit
+    description: |-
+      Route incoming phone calls from a SIP provider to [a RealtimeKit meeting](/realtime/realtimekit/sip-dial-in/) or [your own application](/realtime/sfu/features/sip/) without running a separate SIP gateway. SIP dial-in is in beta.
+
+      Check the [provider requirements](/realtime/sfu/features/sip/providers/) and [announcement](/changelog/post/2026-12-16-sip-dial-in/).
   - publish_date: "2026-09-30"
     title: Realtime SFU WebSocket adapter is generally available
     description: |-

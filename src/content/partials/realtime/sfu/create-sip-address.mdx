@@ -1,0 +1,37 @@
+---
+{}
+---
+
+import { Steps } from "~/components";
+
+<Steps>
+
+1. In a private terminal, set `APP_ID` and `APP_SECRET` to the credentials of the SFU app. Set `WEBHOOK_URL` to the public HTTPS endpoint that will receive signed events. Generate a signing secret with OpenSSL:
+
+   ```sh
+   export APP_ID="<APP_ID>"
+   export APP_SECRET="<APP_SECRET>"
+   export WEBHOOK_URL="https://<YOUR_HOST>/webhooks/sip"
+   export SIP_SIGNING_SECRET="$(openssl rand -hex 32)"
+   ```
+
+   Store `SIP_SIGNING_SECRET` on the backend. Cloudflare does not return it.
+
+2. [Create a SIP configuration](/realtime/sfu/features/sip/api/#create-a-configuration) using `jq` and `curl`. The response contains a password. Do not log it or share the terminal output.
+
+   ```sh
+   jq -n '{
+     name: "Support line",
+     webhook: { url: env.WEBHOOK_URL, signingSecret: env.SIP_SIGNING_SECRET }
+   }' | curl --fail-with-body \
+     "https://rtc.live.cloudflare.com/v1/apps/$APP_ID/sip/configs" \
+     --header "Authorization: Bearer $APP_SECRET" \
+     --header "Content-Type: application/json" \
+     --data-binary @-
+   ```
+
+3. From the `201` response, save `id` as `SIP_CONFIG_ID` on your backend. Securely store `sipUri`, `username`, and the one-time `password` for your provider. If the request times out, [check for an existing address](/realtime/sfu/features/sip/api/#list-configurations) before creating another one.
+
+</Steps>
+
+The address is active immediately. Wait until your receiver is ready before routing calls to it.
