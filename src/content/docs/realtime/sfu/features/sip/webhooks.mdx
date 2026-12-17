@@ -78,13 +78,13 @@ A `sip.call_ended` event uses the same base fields and can include a `reason` st
 
 Pass the 64-character `SIP_SIGNING_SECRET` to HMAC-SHA256 as UTF-8 text, and hex-decode the digest from `Webhook-Signature`. Do not parse and reserialize the JSON before verification, because reserialization can change the signed bytes.
 
-#### Cloudflare Workers receiver
+#### Cloudflare Workers helper
 
-The following Worker reads the raw request bytes, verifies the signature with Web Crypto within a five-minute timestamp window, returns HTTP `204` immediately, and accepts incoming calls in `ctx.waitUntil()`:
+For a Worker, pass the request headers, the raw request body as a `Uint8Array`, and your stored 64-character `SIP_SIGNING_SECRET` string. The helper verifies the signature with Web Crypto and rejects timestamps more than five minutes old:
 
-<Render file="sfu/sip-worker-receiver" product="realtime" />
+<Render file="sfu/sip-verify-worker" product="realtime" />
 
-In production, deduplicate events by `event.id` and read the `/accept` response to save `callsIngress.sessionId` and `callsIngress.trackName`.
+For a complete Worker that uses this helper and answers calls from a Durable Object, refer to [Answer calls in a Durable Object](/realtime/sfu/features/sip/#answer-calls-in-a-durable-object).
 
 #### Node.js helper
 

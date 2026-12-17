@@ -14,14 +14,14 @@ products:
 
 import {
 	APIRequest,
-	CliVariant,
-	CliVariants,
 	DashButton,
+	Details,
 	PackageManagers,
 	Render,
 	Steps,
 	TabItem,
 	Tabs,
+	WranglerConfig,
 } from "~/components";
 import RealtimeSequenceDiagram from "~/components/realtime/sfu/RealtimeSequenceDiagram.astro";
 
@@ -54,9 +54,9 @@ If you use RealtimeKit meetings, follow [Add phone dial-in to a meeting](/realti
 You need:
 
 - A [Cloudflare account](/fundamentals/account/create-account/).
-- A public HTTPS endpoint on your backend for call webhooks. To host the webhook handler on Cloudflare, deploy the [Worker example](#answer-calls-in-a-worker) below.
+- A public HTTPS endpoint on your backend for call webhooks. To host the webhook handler on Cloudflare, deploy the [Durable Object example](#answer-calls-in-a-durable-object).
 - A SIP provider that supports Transport Layer Security (TLS) and digest authentication, a challenge-response method that verifies a username and password without sending the password in plain text, and a voice-capable phone number to accept calls from regular phones.
-- For two-way audio, [publish a browser microphone](/realtime/sfu/get-started/connection-patterns/#publish-audio-or-video) or [send audio from a WebSocket adapter](/realtime/sfu/features/media-transport-adapters/websocket-adapter/#send-audio-into-the-sfu) in the same SFU app. Save the publisher's `sessionId` and `trackName` for your webhook receiver.
+- For two-way audio, an audio track in the same SFU app for the caller to hear. The [Durable Object example](#answer-calls-in-a-durable-object) publishes each browser's microphone for you. In your own backend, [publish a browser microphone](/realtime/sfu/get-started/connection-patterns/#publish-audio-or-video) or [send audio from a WebSocket adapter](/realtime/sfu/features/media-transport-adapters/websocket-adapter/#send-audio-into-the-sfu).
 
 ## Create an SFU app
 
@@ -181,7 +181,7 @@ Store the App ID as `APP_ID` and the App Secret as `APP_SECRET` on your backend,
 
    Save `id` as `SIP_CONFIG_ID` for your webhook receiver. Save `sipUri`, `username`, and `password` for your provider. Cloudflare returns `password` only when you create or rotate credentials.
 
-3. **Deploy your webhook receiver.** Host a receiver at `WEBHOOK_URL`, such as the [Cloudflare Worker example](#answer-calls-in-a-worker) below, or build a custom handler by following [Receive SIP webhooks](/realtime/sfu/features/sip/webhooks/). Store `SIP_SIGNING_SECRET` on your backend keyed by `APP_ID` and the returned `id` (`SIP_CONFIG_ID`). Your receiver is ready when it verifies signed `POST` requests from Cloudflare and returns HTTP `204`. When a `sip.incoming_call` event arrives, the caller's phone keeps ringing until your backend accepts the call, rejects it, or the call times out.
+3. **Deploy your webhook receiver.** Host a receiver at `WEBHOOK_URL`, such as the [Durable Object example](#answer-calls-in-a-durable-object), or build a custom handler by following [Receive SIP webhooks](/realtime/sfu/features/sip/webhooks/). Store `SIP_SIGNING_SECRET` on your backend keyed by `APP_ID` and the returned `id` (`SIP_CONFIG_ID`). Your receiver is ready when it verifies signed `POST` requests from Cloudflare and returns HTTP `204`. When a `sip.incoming_call` event arrives, the caller's phone keeps ringing until your backend accepts the call, rejects it, or the call times out.
 
 4. **Configure your SIP provider.** Set your provider to dial `sipUri` and authenticate with `username` and `password`, and confirm incoming calls for your phone number route to `sipUri`. For a complete provider setup, follow [Route a Twilio number to Cloudflare](/realtime/sfu/features/sip/twilio/).
 
@@ -189,13 +189,15 @@ Store the App ID as `APP_ID` and the App Secret as `APP_SECRET` on your backend,
 
 ## Answer and exchange audio
 
+These steps use the [Durable Object example](#answer-calls-in-a-durable-object). If you build your own backend, send the same API requests from it.
+
 <Steps>
 
-1. **Call your provider's phone number.** Dial the number from a phone. Cloudflare sends a `sip.incoming_call` event with a `callId` to your webhook receiver, and the phone rings. Your backend normally has 30 seconds to accept or reject the call.
+1. **Join a room from a browser.** Open your deployed Worker in a browser, select **Join room**, and allow microphone access. The browser joins the `lobby` room. The room's Durable Object creates an SFU session for the browser and publishes its microphone.
 
-2. **Answer the call from your webhook receiver.** The [Worker example](#answer-calls-in-a-worker) automatically [accepts the call](/realtime/sfu/features/sip/api/#accept-a-call) with your published audio track in `initialMixConfig.inputs`. This is the audio the phone caller hears. If you build your own receiver, send the same accept request from your webhook handler.
+2. **Call your provider's phone number.** Dial the number from a phone. Cloudflare sends a `sip.incoming_call` event with a `callId` to your webhook receiver, and the phone rings. Your backend normally has 30 seconds to accept or reject the call.
 
-   The response includes the caller's audio track in `callsIngress`. Store these values with the webhook `callId` in the room signaling state:
+3. **Answer the call.** The Durable Object [accepts the call](/realtime/sfu/features/sip/api/#accept-a-call) with every microphone in the room in `initialMixConfig.inputs`. This is the audio the phone caller hears. The response includes the caller's audio track in `callsIngress`:
 
    ```json output
    {
@@ -206,7 +208,7 @@ Store the App ID as `APP_ID` and the App Secret as `APP_SECRET` on your backend,
    }
    ```
 
-3. **Subscribe your browser client to the caller's track.** Use `callsIngress.sessionId` and `callsIngress.trackName` in the following request. From your backend, request the track on the authorized browser's SFU session (`POST https://rtc.live.cloudflare.com/v1/apps/<APP_ID>/sessions/<SUBSCRIBER_SESSION_ID>/tracks/new`):
+4. **Play the caller in the browser.** The Durable Object sends the caller's track to each browser over its signaling WebSocket. Each browser then asks the Durable Object to add the track to its SFU session. The Durable Object sends this request to `POST https://rtc.live.cloudflare.com/v1/apps/<APP_ID>/sessions/<SUBSCRIBER_SESSION_ID>/tracks/new`:
 
    ```json
    {
@@ -220,11 +222,11 @@ Store the App ID as `APP_ID` and the App Secret as `APP_SECRET` on your backend,
    }
    ```
 
-   Finish the WebRTC offer and answer exchange by following [Receive a published track](/realtime/sfu/get-started/connection-patterns/#receive-a-published-track). If your browser client filters WebRTC codecs, allow PCMA and PCMU so the browser can play the caller's G.711 audio. After subscription completes, the browser receives the caller's audio.
+   The browser answers the SFU's offer, and the Durable Object sends that answer to `PUT /sessions/<SUBSCRIBER_SESSION_ID>/renegotiate`. This is the exchange in [Receive a published track](/realtime/sfu/get-started/connection-patterns/#receive-a-published-track). If your browser client filters WebRTC codecs, allow PCMA and PCMU so the browser can play the caller's G.711 audio.
 
-4. **Test two-way audio.** Speak into the phone and confirm the browser plays your voice. Next, speak into the browser microphone and confirm the phone plays your voice.
+5. **Test two-way audio.** Speak into the phone and confirm the browser plays your voice. Next, speak into the browser microphone and confirm the phone plays your voice.
 
-5. **Hang up the phone.** End the call from the phone. Cloudflare sends a `sip.call_ended` event to your backend so your app can stop playback in the browser and remove the caller.
+6. **Hang up the phone.** End the call from the phone. Cloudflare sends a `sip.call_ended` event. The Durable Object clears the call and tells each browser to stop playback.
 
 </Steps>
 
@@ -232,48 +234,261 @@ Store the App ID as `APP_ID` and the App Secret as `APP_SECRET` on your backend,
 
 When another participant publishes a microphone, your backend can add that track to the connected call with `POST /calls/<CALL_ID>/mix`. Send both the original tracks and the new track, because each update replaces the caller's entire mix.
 
-When someone leaves, send a new mix containing only the remaining tracks. If a participant reconnects with a new `sessionId` or `trackName`, replace the old values. Refer to [Change what the caller hears](/realtime/sfu/features/sip/api/#change-what-the-caller-hears) for the full request format and error handling.
+When someone leaves, send a new mix containing only the remaining tracks. If a participant reconnects with a new `sessionId` or `trackName`, replace the old values. The [Durable Object example](#answer-calls-in-a-durable-object) sends a new mix each time a browser joins or leaves. Refer to [Change what the caller hears](/realtime/sfu/features/sip/api/#change-what-the-caller-hears) for the full request format and error handling.
 
-## Answer calls in a Worker
+## Answer calls in a Durable Object
 
-This example connects one published microphone to incoming calls. Use a dedicated test number because the Worker automatically shares that microphone with every caller. For production, check who can join and select the correct track for each call.
+Deploy this example to answer phone calls from one or more browsers in a named room. Everyone in the room hears the caller, and the caller hears everyone in the room, including browsers that join after the call starts.
 
-The Worker verifies the webhook signature, returns HTTP `204`, and uses `ctx.waitUntil()` to answer the call.
+Incoming calls route to the room named by the [`destination` parameter](/realtime/sfu/features/sip/api/#route-calls-with-a-destination-parameter) on your SIP URI, or to `lobby` when none is set. Browsers pick a room with the `room` query parameter, such as `/?room=support`.
 
-<Render file="sfu/sip-worker-receiver" product="realtime" />
+Each part has one role:
 
-The example only sends browser audio to the caller. To play caller audio in the browser, read `callsIngress.sessionId` and `callsIngress.trackName` from the accept response. Send a room-change notification through your application's signaling channel, then have the authorized browser fetch the room state and subscribe to the caller track.
+| Component                     | Role                                                                                                                                                              |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Worker (`src/index.ts`)       | Verifies signed webhooks at `/webhooks/sip` and routes webhooks and browser WebSockets (`/rooms/<ROOM>/ws`) to the room Durable Object.                           |
+| Durable Object (`PhoneRoom`)  | Holds hibernating browser WebSockets, stores active call state in SQLite KV, calls the SFU and SIP APIs, and updates the caller audio mix.                        |
+| Browser (`public/index.html`) | Publishes microphone audio to Realtime SFU, exchanges SDP over the room WebSocket, and plays the caller audio track.                                              |
+| Realtime SFU                  | Terminates SIP, mixes browser microphones for the caller, and forwards the caller track to each browser. Media never passes through the Worker or Durable Object. |
 
-The [SFU get started application](/realtime/sfu/get-started/) already uses one Durable Object per room and WebSockets for room-change notifications. You can route the SIP webhook to that Durable Object, store the caller track with the room state, and broadcast a new revision. Media continues to flow through Realtime SFU, not through the Durable Object. In production, deduplicate events by `event.id` for at least the [webhook retry window](/realtime/sfu/features/sip/webhooks/).
+:::caution
+This example has no authentication. Anyone with the URL can join a room and speak to callers. Test with a dedicated phone number, and add authentication such as [Cloudflare Access](/workers/configuration/cloudflare-access/) before routing real calls. [Bypass Access](/cloudflare-one/access-controls/policies/common-policies/#bypass-a-public-endpoint) for `/webhooks/sip` so Cloudflare can deliver signed webhooks.
+:::
 
-Set `PUBLISHER_SESSION_ID` and `TRACK_NAME` to the `sessionId` and `trackName` of the live microphone track, not the caller's track. Update these values if the publisher reconnects with a new session or track. Add them and your app and SIP credentials as [Worker secrets](/workers/configuration/secrets/), then deploy:
+<Steps>
 
-<CliVariants>
-<CliVariant cli="cf">
+1. **Configure the Worker.** In a [Worker project](/cf/get-started/first-worker/), bind the `PhoneRoom` Durable Object with SQLite storage and declare the four secrets:
 
-In your [Worker project](/cf/get-started/first-worker/), declare `APP_ID`, `APP_SECRET`, `SIP_CONFIG_ID`, `SIP_SIGNING_SECRET`, `PUBLISHER_SESSION_ID`, and `TRACK_NAME` with `bindings.secret()` in `worker.env` in `cloudflare.config.ts`. Create a private `.dev.vars` file with only these six values, one `KEY=value` per line. Exclude it from version control. Deploy the Worker and its secrets together:
+   <WranglerConfig
+   	cfConfig={[
+   		'import { bindings, defineConfig, exports } from "cf/config";',
+   		'import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };',
+   		"",
+   		"export default defineConfig({",
+   		"\tworker: {",
+   		'\t\tname: "sip-phone-room",',
+   		"\t\tentrypoint,",
+   		'\t\tcompatibilityDate: "$today",',
+   		"\t\tenv: {",
+   		"\t\t\tAPP_ID: bindings.secret(),",
+   		"\t\t\tAPP_SECRET: bindings.secret(),",
+   		"\t\t\tSIP_CONFIG_ID: bindings.secret(),",
+   		"\t\t\tSIP_SIGNING_SECRET: bindings.secret(),",
+   		"\t\t\tPHONE_ROOMS: bindings.durableObject({",
+   		'\t\t\t\tworker: "sip-phone-room",',
+   		'\t\t\t\texportName: "PhoneRoom",',
+   		"\t\t\t}),",
+   		"\t\t},",
+   		"\t\texports: {",
+   		'\t\t\tPhoneRoom: exports.durableObject({ storage: "sqlite" }),',
+   		"\t\t},",
+   		"\t},",
+   		"});",
+   	].join("\n")}
+   >
 
-```sh
-cf deploy --secrets-file .dev.vars
-```
+   ```toml
+   name = "sip-phone-room"
+   main = "src/index.ts"
+   compatibility_date = "$today"
 
-</CliVariant>
-<CliVariant cli="wrangler">
+   [assets]
+   directory = "./public"
 
-```sh
-npx wrangler secret put APP_ID
-npx wrangler secret put APP_SECRET
-npx wrangler secret put SIP_CONFIG_ID
-npx wrangler secret put SIP_SIGNING_SECRET
-npx wrangler secret put PUBLISHER_SESSION_ID
-npx wrangler secret put TRACK_NAME
-npx wrangler deploy
-```
+   [[durable_objects.bindings]]
+   name = "PHONE_ROOMS"
+   class_name = "PhoneRoom"
 
-</CliVariant>
-</CliVariants>
+   [exports.PhoneRoom]
+   type = "durable-object"
+   storage = "sqlite"
+   ```
 
-For signature verification details, Node.js verification code, retry rules, and signing-secret rotation, refer to [Receive SIP webhooks](/realtime/sfu/features/sip/webhooks/).
+   </WranglerConfig>
+
+   Wrangler serves `public/index.html` through `assets.directory`. With `cf`, the Cloudflare Vite plugin serves `public/` as [static assets](/workers/vite-plugin/reference/static-assets/) automatically, so `cloudflare.config.ts` does not need an `assets` field.
+
+2. **Add the Worker and Durable Object.** Save the Worker entrypoint and `PhoneRoom` Durable Object as `src/index.ts`:
+
+   <Render file="sfu/sip-phone-room" product="realtime" />
+
+   Save the [Workers signature verification helper](/realtime/sfu/features/sip/webhooks/#cloudflare-workers-helper) as `src/verify.ts` alongside `src/index.ts`:
+
+   <Details header="src/verify.ts">
+
+   <Render file="sfu/sip-verify-worker" product="realtime" />
+
+   </Details>
+
+3. **Add the browser page.** Save the following as `public/index.html`. Selecting **Join room** publishes your microphone to Realtime SFU and subscribes to the caller's audio track whenever a call is active:
+
+   ```html title="public/index.html"
+   <!doctype html>
+   <html lang="en">
+   	<head>
+   		<meta charset="utf-8" />
+   		<meta name="viewport" content="width=device-width, initial-scale=1" />
+   		<title>Phone room</title>
+   	</head>
+   	<body>
+   		<button id="join">Join room</button>
+   		<p id="status">Select Join room to answer calls.</p>
+   		<audio id="caller" autoplay></audio>
+   		<script type="module">
+   			const room = new URLSearchParams(location.search).get("room") || "lobby";
+   			const joinButton = document.getElementById("join");
+   			const status = document.getElementById("status");
+   			const callerAudio = document.getElementById("caller");
+
+   			// Wait briefly for ICE candidates before sending an SDP offer or answer.
+   			function waitForIce(pc) {
+   				if (pc.iceGatheringState === "complete") return Promise.resolve();
+   				return new Promise((resolve) => {
+   					const timer = setTimeout(done, 1000);
+   					function done() {
+   						clearTimeout(timer);
+   						pc.removeEventListener("icegatheringstatechange", onChange);
+   						resolve();
+   					}
+   					function onChange() {
+   						if (pc.iceGatheringState === "complete") done();
+   					}
+   					pc.addEventListener("icegatheringstatechange", onChange);
+   				});
+   			}
+
+   			joinButton.onclick = async () => {
+   				joinButton.disabled = true;
+
+   				let micStream;
+   				try {
+   					micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+   				} catch (error) {
+   					status.textContent = `Microphone error: ${error.message}`;
+   					joinButton.disabled = false;
+   					return;
+   				}
+
+   				const pc = new RTCPeerConnection({
+   					bundlePolicy: "max-bundle",
+   					iceServers: [{ urls: "stun:stun.cloudflare.com:3478" }],
+   				});
+   				const micTransceiver = pc.addTransceiver(micStream.getAudioTracks()[0], {
+   					direction: "sendonly",
+   				});
+   				pc.ontrack = (event) => {
+   					callerAudio.srcObject = new MediaStream([event.track]);
+   				};
+
+   				const scheme = location.protocol === "https:" ? "wss:" : "ws:";
+   				const ws = new WebSocket(
+   					`${scheme}//${location.host}/rooms/${encodeURIComponent(room)}/ws`,
+   				);
+
+   				// Serialize SDP negotiations: complete one offer/answer before starting another.
+   				let queue = Promise.resolve();
+   				let pendingReply = null;
+   				let subscribedKey = null;
+
+   				const enqueue = (task) => {
+   					queue = queue.then(task).catch((error) => {
+   						status.textContent = error.message;
+   					});
+   				};
+
+   				const request = (message) =>
+   					new Promise((resolve, reject) => {
+   						pendingReply = { resolve, reject };
+   						ws.send(JSON.stringify(message));
+   					});
+
+   				ws.onmessage = ({ data }) => {
+   					const message = JSON.parse(data);
+   					if (message.type === "call") {
+   						enqueue(() => syncCaller(message.caller));
+   						return;
+   					}
+   					if (!pendingReply) return;
+   					const { resolve, reject } = pendingReply;
+   					pendingReply = null;
+   					if (message.type === "error") reject(new Error(message.message));
+   					else resolve(message);
+   				};
+
+   				// 1. Publish the microphone as soon as the signaling socket opens.
+   				ws.onopen = () =>
+   					enqueue(async () => {
+   						await pc.setLocalDescription(await pc.createOffer());
+   						await waitForIce(pc);
+
+   						const reply = await request({
+   							type: "publish",
+   							sdp: pc.localDescription.sdp,
+   							mid: micTransceiver.mid,
+   						});
+   						await pc.setRemoteDescription({ type: "answer", sdp: reply.sdp });
+   						status.textContent = "Waiting for a call.";
+
+   						if (reply.caller) {
+   							await syncCaller(reply.caller);
+   						}
+   					});
+
+   				// 2. Subscribe to the caller's audio track, or stop playback when the call ends.
+   				async function syncCaller(caller) {
+   					if (!caller) {
+   						subscribedKey = null;
+   						callerAudio.srcObject = null;
+   						status.textContent = "Waiting for a call.";
+   						return;
+   					}
+   					const key = `${caller.sessionId}/${caller.trackName}`;
+   					if (key === subscribedKey) return;
+
+   					const offer = await request({ type: "subscribe" });
+   					await pc.setRemoteDescription({ type: "offer", sdp: offer.sdp });
+   					await pc.setLocalDescription(await pc.createAnswer());
+   					await waitForIce(pc);
+   					await request({ type: "answer", sdp: pc.localDescription.sdp });
+
+   					subscribedKey = key;
+   					status.textContent = "On a call.";
+   				}
+
+   				ws.onclose = () => {
+   					pendingReply?.reject(new Error("WebSocket closed"));
+   					pendingReply = null;
+   					status.textContent = "Disconnected. Reload the page to rejoin.";
+   					pc.close();
+   					micStream.getTracks().forEach((track) => track.stop());
+   				};
+   			};
+   		</script>
+   	</body>
+   </html>
+   ```
+
+4. **Deploy with secrets.** Put `APP_ID`, `APP_SECRET`, `SIP_CONFIG_ID`, and `SIP_SIGNING_SECRET` in a `.dev.vars` file, one `KEY=value` per line, and exclude it from version control. Deploy the Worker and its secrets together:
+
+   <PackageManagers
+   	type="exec"
+   	pkg="wrangler"
+   	args="deploy --secrets-file .dev.vars"
+   	cfCommand="cf deploy --secrets-file .dev.vars"
+   />
+
+5. **Set the webhook URL.** Set your SIP configuration's webhook URL to `https://<WORKER_HOST>/webhooks/sip` when you [create the configuration](#set-up-the-dial-in-address), or [update the configuration](/realtime/sfu/features/sip/api/#update-a-configuration) after deploying. Then place a test call by following [Answer and exchange audio](#answer-and-exchange-audio).
+
+</Steps>
+
+Before adapting this example for production, keep these limits in mind:
+
+- Each room handles one active call at a time. A busy room rejects new calls with `486 Busy Here`, and an empty room rejects calls with `480 Temporarily Unavailable`.
+- The room answers incoming calls automatically while a browser is connected. To require a person to answer, wait for a message from their browser before calling `POST /sip/calls/<CALL_ID>/accept`.
+- On a timeout or HTTP `503` from `/accept` or `/mix`, check `GET /sip/calls/<CALL_ID>` or retry `/mix` with the same `requestId`. Refer to [Change what the caller hears](/realtime/sfu/features/sip/api/#change-what-the-caller-hears).
+- `PhoneRoom` recognizes repeated `sip.incoming_call` deliveries by `callId`. If your backend queues events, deduplicate them by `event.id` for at least the [webhook retry window](/realtime/sfu/features/sip/webhooks/#delivery-retries).
+
+For Node.js verification code, retry rules, and signing-secret rotation, refer to [Receive SIP webhooks](/realtime/sfu/features/sip/webhooks/).
 
 ## How SIP routing works with Anycast
 
