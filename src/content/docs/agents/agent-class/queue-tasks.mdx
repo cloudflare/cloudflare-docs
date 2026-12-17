@@ -143,26 +143,26 @@ agent.dequeueAllByCallback("processEmail");
 
 ### `getQueue()`
 
-Retrieves a specific queued task by ID. This method is synchronous.
+Retrieves a specific queued task by ID. This method is asynchronous.
 
 ```ts
-getQueue<T>(id: string): QueueItem<T> | undefined
+async getQueue<T>(id: string): Promise<QueueItem<T> | undefined>
 ```
 
 **Parameters:**
 
 - `id` - The ID of the task to retrieve
 
-**Returns:** The `QueueItem` with parsed payload or `undefined` if not found
+**Returns:** A `Promise` that resolves to the `QueueItem` with parsed payload, or `undefined` if not found
 
-The payload is automatically parsed from JSON before being returned.
+The payload is automatically parsed from JSON before being returned. Always `await` the call before checking for absence — testing an unawaited `Promise` in `if (task)` always evaluates to truthy, even when no task exists.
 
 **Example:**
 
 <TypeScriptExample>
 
 ```ts
-const task = agent.getQueue("abc123def");
+const task = await agent.getQueue("abc123def");
 if (task) {
 	console.log(`Task callback: ${task.callback}`);
 	console.log(`Task payload:`, task.payload);
@@ -173,10 +173,10 @@ if (task) {
 
 ### `getQueues()`
 
-Retrieves all queued tasks that match a specific key-value pair in their payload. This method is synchronous.
+Retrieves all queued tasks that match a specific key-value pair in their payload. This method is asynchronous.
 
 ```ts
-getQueues<T>(key: string, value: string): QueueItem<T>[]
+async getQueues<T>(key: string, value: string): Promise<QueueItem<T>[]>
 ```
 
 **Parameters:**
@@ -184,7 +184,7 @@ getQueues<T>(key: string, value: string): QueueItem<T>[]
 - `key` - The key to filter by in the payload
 - `value` - The value to match
 
-**Returns:** Array of matching `QueueItem` objects
+**Returns:** A `Promise` that resolves to an array of matching `QueueItem` objects
 
 This method fetches all queue items and filters them in memory by parsing each payload and checking if the specified key matches the value.
 
@@ -194,7 +194,7 @@ This method fetches all queue items and filters them in memory by parsing each p
 
 ```ts
 // Find all tasks for a specific user
-const userTasks = agent.getQueues("userId", "12345");
+const userTasks = await agent.getQueues("userId", "12345");
 ```
 
 </TypeScriptExample>
