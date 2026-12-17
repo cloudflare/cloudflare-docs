@@ -12,7 +12,7 @@ import { useEffect, useRef, useState } from "react";
 import { Diagram, useDiagramOrDefault } from "@cloudflare/nimbus-docs/react";
 import { LabelCard, makeRect } from "../diagram-weld";
 import { WeldCanvas, weldEnter } from "../container/WeldCanvas";
-import { LabeledButton, Toolbar } from "../container/Transport";
+import { LabeledButton, ResetButton, Toolbar } from "../container/Transport";
 import type { DiagramFallbackProps } from "../container/DiagramFallback";
 import { NetBoundary, Port, Pour, Sparks, Squash } from "./TunnelKit";
 
@@ -128,25 +128,47 @@ function TrafficBody() {
 			}
 			controls={
 				<Toolbar className="justify-end">
-					<div className="flex flex-col items-stretch gap-1">
-						<LabeledButton
-							ariaLabel="Enable the tunnel"
-							ariaDisabled={tunnel !== "none"}
-							onClick={() => tunnel === "none" && setTunnel("connecting")}
-						>
-							{tunnel === "connecting" ? "Connecting…" : "Enable tunnel"}
-						</LabeledButton>
-						<LabeledButton
-							ariaLabel="Connect the public hostname"
-							ariaDisabled={route}
-							onClick={() => !route && setRoute(true)}
-						>
-							Connect hostname
-						</LabeledButton>
-						<LabeledButton ariaLabel="Send a request" onClick={send}>
-							Send request
-						</LabeledButton>
-					</div>
+					<LabeledButton
+						ariaLabel={
+							tunnel === "up" ? "Disable the tunnel" : "Enable the tunnel"
+						}
+						ariaDisabled={tunnel === "connecting"}
+						onClick={() => {
+							if (tunnel === "none") setTunnel("connecting");
+							else if (tunnel === "up") {
+								setTunnel("none");
+								setReq(null);
+								setStage(0);
+							}
+						}}
+					>
+						{tunnel === "connecting"
+							? "Connecting…"
+							: tunnel === "up"
+								? "Disable tunnel"
+								: "Enable tunnel"}
+					</LabeledButton>
+					<LabeledButton
+						ariaLabel={
+							route
+								? "Disconnect the public hostname"
+								: "Connect the public hostname"
+						}
+						onClick={() => {
+							setRoute((r) => !r);
+							setReq(null);
+							setStage(0);
+						}}
+					>
+						{route ? "Disconnect hostname" : "Connect hostname"}
+					</LabeledButton>
+					<LabeledButton ariaLabel="Send a request" onClick={send}>
+						Send request
+					</LabeledButton>
+					<ResetButton
+						onClick={ctx.reset}
+						disabled={!route && tunnel === "none" && req === null}
+					/>
 				</Toolbar>
 			}
 		>
@@ -184,24 +206,46 @@ function TrafficBody() {
 			)}
 			{/* Reduced motion: the same outcomes, held statically. */}
 			{reduced && req && stage >= 1 && kind === "no-route" && (
-				<rect
-					x={CX - 5}
-					y={USER.b + 10}
-					width={10}
-					height={3}
-					rx={1}
-					className="fill-brand"
-				/>
+				<g>
+					<line
+						x1={CX}
+						y1={USER.b}
+						x2={CX}
+						y2={USER.b + 12}
+						strokeWidth={1.5}
+						strokeLinecap="round"
+						className="stroke-brand"
+					/>
+					<rect
+						x={CX - 5}
+						y={USER.b + 10}
+						width={10}
+						height={3}
+						rx={1}
+						className="fill-brand"
+					/>
+				</g>
 			)}
 			{reduced && req && stage >= 1 && kind === "no-tunnel" && (
-				<rect
-					x={CX - 5}
-					y={CF_REGION.b - 9}
-					width={10}
-					height={3}
-					rx={1}
-					className="fill-brand"
-				/>
+				<g>
+					<line
+						x1={CX}
+						y1={USER.b}
+						x2={CX}
+						y2={CF_REGION.b - 6}
+						strokeWidth={1.5}
+						strokeLinecap="round"
+						className="stroke-brand"
+					/>
+					<rect
+						x={CX - 5}
+						y={CF_REGION.b - 9}
+						width={10}
+						height={3}
+						rx={1}
+						className="fill-brand"
+					/>
+				</g>
 			)}
 			{reduced && delivering && stage >= 1 && (
 				<g>
