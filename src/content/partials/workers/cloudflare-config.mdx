@@ -244,16 +244,18 @@ development and builds. Outside the Vite workflow, `cf workers types` writes the
 same file.
 
 TypeScript wildcard patterns skip dot-prefixed directories, so include the
-generated directory explicitly. The `.ts` extensions and `with { type: "cf-worker" }`
-import attributes in the examples on this page also require
-`allowImportingTsExtensions` and `"module"` set to `"ESNext"`, `"Preserve"`, or
-`"NodeNext"` (with `"type": "module"` in `package.json`). Without a supported
-`"module"` setting, TypeScript fails with `TS2823`:
+generated directory explicitly. The `.ts` import paths and
+`with { type: "cf-worker" }` import attributes in these examples also require
+`allowImportingTsExtensions` and a modern `"module"` setting. Use `"Preserve"`,
+`"NodeNext"` (with `"type": "module"` in `package.json`), or `"ESNext"` paired
+with `"moduleResolution": "bundler"`. Other `"module"` settings (such as
+`"CommonJS"`) fail with `TS2823`:
 
 ```json title="tsconfig.json"
 {
 	"compilerOptions": {
 		"module": "ESNext",
+		"moduleResolution": "bundler",
 		"allowImportingTsExtensions": true,
 		"noEmit": true
 	},
@@ -662,13 +664,13 @@ export default defineConfig({
 Container names must be unique. Each Container can be linked to only one
 Durable Object export.
 
-:::caution[Migrating an existing Container from Wrangler]
-If your project migrates an existing Container deployment where
-`containers[].name` was omitted in Wrangler, set
-`defineContainer({ name: "<worker>-<class_name>" })` in lowercase with spaces
-replaced by `-` (or `<worker>-<class_name>-<env>` for a named environment) to
-match Wrangler's default Container name. Otherwise, your first `cf deploy`
-provisions a duplicate Container application.
+:::caution[Keep existing Container names]
+If your Wrangler configuration omitted `containers[].name`, match Wrangler's
+default name in `defineContainer({ name: "..." })` so `cf deploy` updates your
+existing Container instead of creating a duplicate. Use
+`<worker>-<class_name>` for the default environment, or
+`<worker>-<class_name>-<env>` for a named environment, in lowercase with spaces
+replaced by `-`.
 :::
 
 `cf deploy` applies supported Container application changes.
