@@ -190,15 +190,15 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      # Saved by warm-astro-cache.yml. Merge queue builds deploy, so they build every page.
       - name: Restore Astro cache
-        uses: actions/cache@668228422ae6a00e4ad889ee87cd7109ec5666a7 # v5
+        if: github.event_name == 'pull_request'
+        uses: actions/cache/restore@668228422ae6a00e4ad889ee87cd7109ec5666a7 # v5
         with:
-          path: |
-            node_modules/.astro
-          key: astro-cache-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.event.pull_request.head.sha || github.sha }}
+          path: node_modules/.astro
+          key: astro-cache-v1-${{ github.sha }}
           restore-keys: |
-            astro-cache-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-
-            astro-cache-${{ runner.os }}-
+            astro-cache-v1-
 
       - name: Build
         id: build
@@ -206,9 +206,10 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           NODE_OPTIONS: "--max-old-space-size=8192"
           DEPLOYMENT_ENV: ${{ github.event_name == 'merge_group' && 'production' || 'preview' }}
+          BUILD_SCRIPT: ${{ github.event_name == 'pull_request' && 'build:incremental:parallel' || 'build:parallel' }}
         run: |
           set -o pipefail
-          pnpm run build:parallel 2>&1 | tee build.log
+          pnpm run "$BUILD_SCRIPT" 2>&1 | tee build.log
           echo "succeeded=true" >> "$GITHUB_OUTPUT"
 
       - name: Upload build artifact
