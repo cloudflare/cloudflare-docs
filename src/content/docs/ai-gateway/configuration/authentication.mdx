@@ -9,7 +9,7 @@ products:
   - ai-gateway
 ---
 
-import { DashButton } from "~/components";
+import { DashButton, Steps } from "~/components";
 
 New AI Gateways require authentication. Existing gateways with authentication turned off can continue without it or turn it on. Once authentication is on, you cannot turn it off. Authentication prevents unauthorized access and protects against invalid requests that can inflate log storage usage.
 
@@ -21,16 +21,25 @@ The `cf-aig-authorization` header is used with the `gateway.ai.cloudflare.com` e
 
 ## Setting up Authenticated Gateway using the dashboard
 
-1. Go to **Settings** for your gateway. Authentication is already required for new gateways.
-2. Select **Create account-wide token** to generate a token with the `AI Gateway Run` permission for every gateway in the account, or **Create token for this gateway** to [scope the token to this gateway](#scope-a-token-to-specific-gateways). Be sure to securely save this token, as it will not be displayed again.
-3. Include the API token in each request:
-   - If using the REST API (`/ai/run`), include your Cloudflare API token in the standard `Authorization` header.
-   - If using [provider-native endpoints](/ai-gateway/usage/providers/) at `gateway.ai.cloudflare.com`, use the `cf-aig-authorization` header.
-4. If you are using an existing gateway with authentication turned off, return to the settings page and turn on **Authenticated Gateway**. You cannot turn it off again.
+<Steps>
+1. In the Cloudflare dashboard, go to the **AI Gateway** page and select your gateway.
+
+   <DashButton url="/?to=/:account/ai/ai-gateway" />
+
+2. Go to **Settings**. New gateways already require authentication. For an existing gateway with authentication turned off, turn on **Authenticated Gateway**. You cannot turn it off again.
+3. Create a token:
+   - **Create token for this gateway** opens the account API token builder with **Individual AI Gateway Run** and this gateway selected. The token only works on the gateways it names. For details, refer to [Scope a token to specific gateways](#scope-a-token-to-specific-gateways).
+   - **Create account-wide token** creates a token with `AI Gateway Run` on every gateway in the account.
+
+   Save the token securely. It is not displayed again.
+4. Send the token with each request, in the `Authorization` header for the REST API or the `cf-aig-authorization` header for provider-native endpoints.
+</Steps>
 
 ## Scope a token to specific gateways
 
 An API token with the `AI Gateway Run`, `Read`, or `Edit` permissions works on every gateway in the account. That includes gateways with stored provider keys through [Bring Your Own Keys (BYOK)](/ai-gateway/configuration/bring-your-own-keys/), whose keys any such token can spend. To give each team, application, or tenant access to only its own gateways, create a token scoped to one or more gateways.
+
+To create a token for one gateway, select **Create token for this gateway** in the gateway's **Settings**, as described in [Setting up Authenticated Gateway using the dashboard](#setting-up-authenticated-gateway-using-the-dashboard). To create a token for several gateways, [create an account-owned token](/fundamentals/api/get-started/account-owned-tokens/), select the **Specified AI Gateways** scope, select the gateways, and add the permissions the token needs. Gateway-scoped permissions are only available on account-owned tokens.
 
 ### Permissions
 
@@ -41,22 +50,6 @@ An API token with the `AI Gateway Run`, `Read`, or `Edit` permissions works on e
 | Individual AI Gateway Write | View, edit, and delete the selected gateways, including log request and response bodies and provider keys. Does not grant access to run inference or to store keys in Secrets Store. |
 
 The permissions do not overlap. A token that runs inference through a gateway and manages it needs both Run and Write.
-
-### Create a gateway-scoped token
-
-To create a token for one gateway from AI Gateway:
-
-1. In the Cloudflare dashboard, go to the **AI Gateway** page.
-
-   <DashButton url="/?to=/:account/ai/ai-gateway" />
-
-2. Select your gateway.
-3. Go to **Settings** and select **Create token for this gateway**. The account API token builder opens with **Individual AI Gateway Run** and the gateway already selected.
-4. (Optional) Add more gateways or permissions, then create the token.
-
-To create a token for several gateways, [create an account-owned token](/fundamentals/api/get-started/account-owned-tokens/), select the **Specified AI Gateways** scope, select the gateways, and add the permissions the token needs.
-
-Gateway-scoped permissions are only available on account-owned tokens.
 
 ### What a gateway-scoped token can access
 
