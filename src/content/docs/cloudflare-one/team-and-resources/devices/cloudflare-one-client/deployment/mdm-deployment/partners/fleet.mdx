@@ -263,3 +263,122 @@ Fleet configures always-on VPN with a JSON configuration profile, not with a set
 For more information, refer to the [Fleet documentation](https://fleetdm.com/guides/custom-os-settings).
 
 Set `lockdownEnabled` to `true` to block all network traffic on the device while the VPN is not connected. Lockdown requires Cloudflare One Agent version 2.5.4 or greater with [`use_in_app_webview`](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/deployment/mdm-deployment/parameters/#use_in_app_webview) set to `true` in the `app_config_bundle_list` entry, otherwise sign-in cannot complete. Verify always-on VPN with lockdown disabled before you turn lockdown on. If the Cloudflare One Agent cannot connect while lockdown is on, the device has no network access and cannot receive configuration changes from Fleet.
+
+## iOS and iPadOS
+
+Fleet can deploy the Cloudflare One Agent to iOS and iPadOS devices as a managed app and configure it with a managed configuration file.
+
+### Prerequisites
+
+- [Apple MDM turned on in Fleet](https://fleetdm.com/guides/apple-mdm-setup).
+- [Volume Purchasing Program (VPP) connected to Fleet](https://fleetdm.com/guides/apple-mdm-setup#volume-purchasing-program-vpp).
+- A Zero Trust organization with [device enrollment permissions](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/deployment/device-enrollment/) that allow your users to enroll.
+- A web browser installed on the device. The Cloudflare One Agent opens a browser to sign in, and a fully managed device might not have one available by default. Add a browser such as [Chrome](https://apps.apple.com/us/app/google-chrome/id535886823) to the same fleet.
+
+### 1. Add the Cloudflare One Agent to Fleet
+
+1. Log in to [Apple Business](https://business.apple.com/), select **Apps & Services** > **App Store**, and find the [Cloudflare One Agent](https://apps.apple.com/us/app/cloudflare-one-agent/id6443476492).
+2. Add the app to your library: Select **Add**. Under **Organizational Units**, choose the unit you connected to Fleet, select **Review**, and then select **Add to Library**.
+3. In the Fleet admin console, go to **Software**.
+4. From the **Fleets** dropdown, select the fleet that requires the Cloudflare One Agent.
+5. Select **Add software** > **App store**, then select Cloudflare One Agent for iOS or iPadOS.
+
+For more information, including how to add the app with the REST API, refer to the [Fleet documentation](https://fleetdm.com/guides/install-app-store-apps#apple-vpp).
+
+### 2. Edit the app's configuration
+
+In the Fleet admin console, edit the [configuration](https://fleetdm.com/guides/install-app-store-apps#managed-configuration) for the Cloudflare One Agent:
+
+1. Expand the version you just added on the same page and select the pencil (edit) icon.
+2. In the modal dialog that opens, edit the **configuration** text box.
+3. Add your desired [deployment parameters](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/deployment/mdm-deployment/parameters/).
+4. Save the change.
+
+Place the Cloudflare One Agent deployment parameters inside `Configuration`:
+
+```xml
+<dict>
+  <key>Command</key>
+  <dict>
+    <key>Configuration</key>
+    <dict>
+      <key>organization</key>
+      <string>your-team-name</string>
+      <key>display_name</key>
+      <string>Production environment</string>
+      <key>service_mode</key>
+      <string>warp</string>
+      <key>auto_connect</key>
+      <integer>0</integer>
+    </dict>
+  </dict>
+</dict>
+```
+
+To deploy with GitOps, create an XML file for the configuration, then add the app to the fleet YAML file's `software.app_store_apps` list. The `path` values follow the repository layout that `fleetctl new` generates:
+
+```yaml
+software:
+  app_store_apps:
+    - app_store_id: "6443476492"
+      configuration:
+        path: ../platforms/ios/managed-app-configurations/cloudflare-one-agent.xml
+      platform: ios
+    - app_store_id: "6443476492"
+      configuration:
+        path: ../platforms/ipados/managed-app-configurations/cloudflare-one-agent.xml
+      platform: ipados
+```
+
+### 3. Install the Cloudflare One Agent on enrolled devices
+
+1. In the Fleet admin console, go to **Hosts**.
+2. Select the host that requires the Cloudflare One Client.
+3. Go to **Software** and search for `Cloudflare`.
+4. Select **Actions** > **Install**.
+
+<Render file="warp/connectivity-status-check" product="cloudflare-one" />
+
+### 4. (Optional) Use per-app VPN
+
+[Per-app VPN](https://support.apple.com/guide/deployment/depae3d361d0/web) sends traffic from only the apps you choose through the Cloudflare One Client. It requires Cloudflare One Agent version 1.8 or greater. Before you set up per-app VPN, you must turn off [Auto connect](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/configure/settings/#auto-connect) in Zero Trust.
+
+#### Create a custom MDM file
+
+1. [Download](/cloudflare-one/static/mdm/CloudflareOnePerAppVPN.mobileconfig) an example `.mobileconfig` file.
+2. Modify the file to set `VPNUUID` to a new UUID. Generate one with the `uuidgen` command on macOS or Linux, or `New-Guid` in PowerShell.
+
+#### Upload the MDM file to Fleet
+
+1. In the Fleet admin console, go to **Controls**.
+2. From the **Fleets** dropdown, select the fleet that requires the Cloudflare One Client.
+3. Select **OS settings** > **Configuration profiles**.
+4. Select **Add profile** and upload the custom `.mobileconfig`.
+5. Select the hosts which require the Cloudflare One Client:
+   - **All hosts**: Deploys the Cloudflare One Client to all hosts in the fleet.
+   - **Custom**: Deploys the Cloudflare One Client to a subset of the hosts in the fleet. Use [labels](https://fleetdm.com/guides/managing-labels-in-fleet) to define the hosts that should be included or excluded.
+6. Select **Add profile**.
+
+The defined hosts will immediately receive the deployment profile. You should be able to see it in **Settings** > **General** > **VPN & Device Management** > **VPN** > **Per-App VPN** on a device.
+
+#### Add apps that require per-app VPN to Fleet
+
+1. Add any app that requires per-app VPN to Fleet via the admin console, REST API, or GitOps. For example, [Google Chrome](https://apps.apple.com/us/app/google-chrome/id535886823).
+2. Edit this app's `Attributes` under [managed configuration](https://fleetdm.com/guides/install-app-store-apps#managed-configuration) to include `VPNUUID`:
+
+```xml
+<dict>
+  <key>Command</key>
+  <dict>
+    <key>Attributes</key>
+    <dict>
+      <key>VPNUUID</key>
+      <string>YOUR_VPN_UUID_HERE</string>
+    </dict>
+  </dict>
+</dict>
+```
+
+3. Install the app on hosts that need it. You should be able to see the app under **Settings** > **General** > **VPN & Device Management** > **VPN** > **Per-App VPN** > **Cloudflare One** > **Included Apps** on a device.
+
+To check that it works, open `https://www.cloudflare.com/cdn-cgi/trace` in the app you added (Google Chrome) and in an app that was not added (Safari). In Chrome, the response includes `warp=on`. In Safari, it includes `warp=off`.
