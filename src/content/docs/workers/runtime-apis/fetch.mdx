@@ -104,7 +104,9 @@ When making a subrequest with the `fetch()` API, you can specify which forms of 
 
 Workers supports both the gzip and brotli compression algorithms. Usually it is not necessary to specify `Accept-Encoding` or `Content-Encoding` headers in the Workers Runtime production environment – brotli or gzip compression is automatically requested when fetching from an origin and applied to the response when returning data to the client, depending on the capabilities of the client and origin server.
 
-To support requesting brotli from the origin, you must enable the [`brotli_content_encoding`](/workers/configuration/compatibility-flags/#brotli-content-encoding-support) compatibility flag in your Worker. Soon, this compatibility flag will be enabled by default for all Workers past an upcoming compatibility date.
+Brotli (`br`) content encoding support in `fetch()` is enabled by default for compatibility dates on or after `2024-04-29`. For earlier compatibility dates, add the [`brotli_content_encoding`](/workers/configuration/compatibility-flags/#brotli-content-encoding-support) compatibility flag to opt in. To opt out on compatibility dates on or after `2024-04-29`, add the `no_brotli_content_encoding` compatibility flag.
+
+This compatibility flag controls only whether the Workers runtime supports Brotli content encoding on `fetch()`. Compression negotiation with origins and clients (`Accept-Encoding` and `Content-Encoding`) and [Compression Rules](/rules/compression-rules/) are configured separately.
 
 ### Passthrough behavior
 
