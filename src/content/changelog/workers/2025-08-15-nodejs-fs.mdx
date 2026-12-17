@@ -14,7 +14,7 @@ The `node:fs` module provides access to a virtual file system in Workers. You ca
 
 The virtual file system is ephemeral with each individual request havig its own isolated temporary file space. Files written to the file system will not persist across requests and will not be shared across requests or across different Workers.
 
-Workers running with the `nodejs_compat` compatibility flag will have access to the `node:fs` module by default when the compatibility date is set to `2025-09-01` or later. Support for the API can also be enabled using the `enable_nodejs_fs_module` compatibility flag together with the `nodejs_compat` flag. The `node:fs` module can be disabled using the `disable_nodejs_fs_module` compatibility flag.
+Workers running with the `nodejs_compat` compatibility flag have access to the `node:fs` module by default when the compatibility date is set to `2025-09-15` or later. For earlier compatibility dates (including `2025-09-01` through `2025-09-14`), enable `node:fs` using the `enable_nodejs_fs_module` compatibility flag together with the `nodejs_compat` flag. To disable the `node:fs` module, set the `disable_nodejs_fs_module` compatibility flag.
 
 ```js
 import fs from "node:fs";

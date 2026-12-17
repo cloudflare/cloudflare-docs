@@ -15,11 +15,11 @@ system in Workers.
 
 The `node:fs` module is available in Workers runtimes that support Node.js
 compatibility using the `nodejs_compat` compatibility flag. Any Worker
-running with `nodejs_compat` enabled and with a compatibility date of
-`2025-09-01` or later will have access to `node:fs` by default. It is
-also possible to enable `node:fs` on Workers with an earlier compatibility
-date using a combination of the `nodejs_compat` and `enable_nodejs_fs_module`
-flags. To disable `node:fs` you can set the `disable_nodejs_fs_module` flag.
+running with `nodejs_compat` enabled and a compatibility date of
+`2025-09-15` or later has access to `node:fs` by default. For earlier
+compatibility dates (including `2025-09-01` through `2025-09-14`), enable
+`node:fs` with both the `nodejs_compat` and `enable_nodejs_fs_module`
+flags. To disable `node:fs`, set the `disable_nodejs_fs_module` flag.
 
 ```js
 import { readFileSync, writeFileSync } from "node:fs";
