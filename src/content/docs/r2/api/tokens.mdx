@@ -77,7 +77,7 @@ You can create API tokens via the API and use them to generate corresponding Acc
 
 :::warning[The S3 Secret Access Key is a SHA-256 hash of the token value]
 
-When you use an API-created token as S3 credentials, the **Secret Access Key is the SHA-256 hex digest of the API token `value`** — not the raw `value` itself. Using the raw value authenticates the request but fails signature validation with `The request signature we calculated does not match the signature you provided`, which reads like a permissions problem and is a common debugging trap. Refer to [Get S3 API credentials from an API token](#get-s3-api-credentials-from-an-api-token) below for the exact derivation.
+When you use an API-created token as S3 credentials, the **Secret Access Key is the SHA-256 hex digest of the API token `value`** — not the raw `value` itself. If you use the raw value, the Access Key ID is recognized, but the signature check fails with `The request signature we calculated does not match the signature you provided`. The error looks like a permissions problem, so it is easy to look for the cause in the wrong place. Refer to [Get S3 API credentials from an API token](#get-s3-api-credentials-from-an-api-token) below for the exact derivation.
 
 :::
 
@@ -229,7 +229,9 @@ You can get the Access Key ID and Secret Access Key values from the response of 
 - **Access Key ID**: The `id` of the API token.
 - **Secret Access Key**: The **SHA-256 hash of the API token `value`**. Using the raw `value` as the Secret Access Key results in `The request signature we calculated does not match the signature you provided` on every S3 request.
 
-The same derivation applies when you [roll a token](/api/resources/user/subresources/tokens/methods/roll/) (`PUT /tokens/{token_id}/value`): the rolled response contains a new `value`, and the new Secret Access Key is the SHA-256 hash of that new value. The Access Key ID (the token `id`) does not change, which makes roll-based rotation atomic for S3 consumers.
+The same derivation applies when you roll a token: `PUT /user/tokens/{token_id}/value` for a [user token](/api/resources/user/subresources/tokens/subresources/value/methods/update/), or `PUT /accounts/{account_id}/tokens/{token_id}/value` for an [account token](/api/resources/accounts/subresources/tokens/subresources/value/methods/update/). The response's `result` is the new token value, and the new Secret Access Key is its SHA-256 hash. The Access Key ID (the token `id`) does not change.
+
+Rolling a token immediately invalidates the previous Secret Access Key. Every S3 client still signing with the old secret fails with the signature error above until you update it, and [temporary credentials](#temporary-credentials) derived from the old secret also stop working. To rotate credentials without downtime, create a second token, move your clients to it, then revoke the original token.
 
 Refer to [Authenticate against R2 API using auth tokens](/r2/examples/authenticate-r2-auth-tokens/) for a tutorial with JavaScript, Python, and Go examples.
 
