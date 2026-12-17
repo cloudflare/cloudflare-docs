@@ -1,32 +1,51 @@
 ---
 pcx_content_type: concept
 title: Local Development
-description: Develop and test Cloudflare Queues locally using Wrangler.
+description: Develop and test Cloudflare Queues locally using the Cloudflare CLI (cf) or Wrangler.
 sidebar:
   order: 7
 products:
   - queues
 ---
 
-import { Render } from "~/components";
+import { CliVariant, CliVariants, Render } from "~/components";
 
-Queues support local development workflows using [Wrangler](/workers/wrangler/install-and-update/), the command-line interface for Workers. Wrangler runs the same version of Queues as Cloudflare runs globally.
+Queues support local development workflows using the [Cloudflare CLI (`cf`)](/cf/get-started/) or [Wrangler](/workers/wrangler/install-and-update/). Both simulate Queues locally using the Workers runtime so you can test your Workers before deploying.
 
 ## Prerequisites
 
-To develop locally with Queues, you will need:
+<CliVariants>
+<CliVariant cli="wrangler">
 
-- [Wrangler v3.1.0](https://blog.cloudflare.com/wrangler3/) or later.
+To develop locally with Queues using Wrangler, you need:
+
+- [Wrangler](/workers/wrangler/install-and-update/) installed.
 
 - A [Node.js version supported by Wrangler](/workers/wrangler/install-and-update/#install-wrangler).
 
   <Render file="nodejs-version-manager" product="workers" />
 
-- If you are new to Queues and/or Cloudflare Workers, refer to the [Queues tutorial](/queues/get-started/) to install `wrangler` and deploy their first Queue.
+- If you are new to Queues or Cloudflare Workers, refer to the [Queues getting started guide](/queues/get-started/) to install `wrangler` and deploy your first queue.
+
+</CliVariant>
+<CliVariant cli="cf">
+
+To develop locally with Queues using `cf`, you need:
+
+- The [Cloudflare CLI (`cf`)](/cf/get-started/) installed.
+- A project configured with [`cloudflare.config.ts`](/cf/projects/cloudflare-config/) (for example, created with `cf init`).
+- If you are new to Queues or Cloudflare Workers, refer to the [Queues getting started guide](/queues/get-started/) to create and deploy your first queue.
+
+</CliVariant>
+</CliVariants>
 
 ## Start a local development session
 
-Open your terminal and run the following commands to start a local development session:
+<CliVariants>
+<CliVariant cli="wrangler">
+
+Open your terminal and run the following command to start a local development session:
+
 ```sh
 npx wrangler@latest dev
 ```
@@ -41,17 +60,38 @@ Your worker has access to the following bindings:
 
 Local development sessions create a standalone, local-only environment that mirrors the production environment Queues runs in so you can test your Workers _before_ you deploy to production.
 
-Refer to the [`wrangler dev` documentation](/workers/wrangler/commands/general/#dev) to learn more about how to configure a local development session.
+For more information on configuring a local development session, refer to [`wrangler dev`](/workers/wrangler/commands/general/#dev).
+
+</CliVariant>
+<CliVariant cli="cf">
+
+Open your terminal in your project directory and run the following command to start a local development session:
+
+```sh
+cf dev
+```
+
+`cf dev` starts your project's local development server and simulates queue producers and consumers locally, storing persisted state in `.cloudflare/state/` by default.
+
+For more information on configuring a local development session with `cf`, refer to [Develop, build, and deploy](/cf/projects/).
+
+</CliVariant>
+</CliVariants>
 
 ## Separating producer & consumer Workers
+
+<CliVariants>
+<CliVariant cli="wrangler">
+
 Wrangler supports running multiple Workers simultaneously with a single command. If your architecture separates the producer and consumer into distinct Workers, you can use this functionality to test the entire message flow locally.
 
 :::caution
-Support for running multiple Workers at once with one Wrangler command is experimental, and subject to change as we work on the experience. If you run into bugs or have any feedback, [open an issue on the workers-sdk repository](https://github.com/cloudflare/workers-sdk/issues/new)
+Support for running multiple Workers at once with one Wrangler command is experimental, and subject to change as we work on the experience. If you run into bugs or have any feedback, [open an issue on the workers-sdk repository](https://github.com/cloudflare/workers-sdk/issues/new).
 :::
 
-For example, if your project has the following directory structure: 
-```
+For example, if your project has the following directory structure:
+
+```txt
 producer-worker/
 ├── wrangler.jsonc
 ├── index.ts
@@ -60,17 +100,50 @@ producer-worker/
     └── index.ts
 ```
 
-You can start development servers for both workers with the following command:
+You can start development servers for both Workers with the following command:
+
 ```sh
 npx wrangler@latest dev -c wrangler.jsonc -c consumer-worker/wrangler.jsonc --persist-to .wrangler/state
 ```
 
-When the producer Worker sends messages to the queue, the consumer Worker will automatically be invoked to handle them.
+</CliVariant>
+<CliVariant cli="cf">
+
+In a `cf` project built with the [Cloudflare Vite plugin](/workers/vite-plugin/v2-beta/), run your primary Worker (for example, your producer) and configure additional Workers as [`auxiliaryWorkers`](/workers/vite-plugin/v2-beta/#configuration) in that Worker's `vite.config.ts`.
+
+For example, export the consumer Worker definition using [`defineWorker()`](/cf/projects/cloudflare-config/#reuse-definitions) in `consumer-worker/cloudflare.config.ts` and register it in the producer's `vite.config.ts`:
+
+```ts title="vite.config.ts"
+import { defineConfig } from "vite";
+import { cloudflare } from "@cloudflare/vite-plugin";
+import { consumerWorker } from "./consumer-worker/cloudflare.config.ts";
+
+export default defineConfig({
+	plugins: [
+		cloudflare({
+			auxiliaryWorkers: [{ config: consumerWorker }],
+		}),
+	],
+});
+```
+
+Then start local development from the producer directory:
+
+```sh
+cf dev
+```
+
+</CliVariant>
+</CliVariants>
+
+When the producer Worker sends messages to the queue, the consumer Worker is automatically invoked to handle them.
+
 :::note
 [Consumer concurrency](/queues/configuration/consumer-concurrency/) is not supported while running locally.
 :::
 
-## Known Issues
+## Known issues
 
-- Queue producer bindings send to the local queue even if you set `remote: true`.
+- Queue producer bindings send to the local queue even if you set `remote: true` (`dev: { remote: true }` in `cloudflare.config.ts`).
+- Queue consumers only consume from locally simulated queues during local development.
 - Queues does not support Wrangler remote mode (`wrangler dev --remote`).

@@ -1,4 +1,4 @@
-import { PackageManagers } from "~/components";
+import { CliVariant, CliVariants, PackageManagers } from "~/components";
 
 [Browser Run crawl](/browser-run/quick-actions/crawl-endpoint/) events are account-level. A subscription receives events for all crawl jobs in your account and does not require a source-specific selector.
 
@@ -8,7 +8,10 @@ import { PackageManagers } from "~/components";
 
 Follow the [subscription creation procedure](/queues/event-subscriptions/manage-event-subscriptions/#create-subscription) and select **Browser Run** as the source.
 
-##### Wrangler
+##### CLI
+
+<CliVariants>
+<CliVariant cli="wrangler">
 
 To subscribe with Wrangler, run the following command:
 
@@ -17,6 +20,24 @@ To subscribe with Wrangler, run the following command:
 	pkg="wrangler"
 	args="queues subscription create <QUEUE_NAME> --source browserRun --events crawl.started,crawl.updated,crawl.finished"
 />
+
+</CliVariant>
+<CliVariant cli="cf">
+
+To subscribe with `cf`, pass the subscription payload with `--body` (using the queue ID returned by `cf queues create` or `cf queues list`):
+
+```sh
+cf queues subscriptions create --body '{
+  "destination": { "type": "queues.queue", "queue_id": "<QUEUE_ID>" },
+  "source": { "type": "browserRun" },
+  "events": ["crawl.started", "crawl.updated", "crawl.finished"],
+  "name": "<SUBSCRIPTION_NAME>",
+  "enabled": true
+}'
+```
+
+</CliVariant>
+</CliVariants>
 
 #### `crawl.started`
 

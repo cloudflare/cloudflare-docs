@@ -7,7 +7,7 @@ sidebar:
 products:
   - queues
 ---
-import { WranglerConfig, Type, MetaInfo } from "~/components";
+import { CliVariant, CliVariants, MetaInfo, Type } from "~/components";
 
 ## Pause Delivery
 
@@ -17,25 +17,54 @@ Queues continue to receive and store messages even while delivery is paused. Mes
 
 Pausing affects both [push-based consumer Workers](/queues/reference/how-queues-works#consumers) and [pull based consumers](/queues/configuration/pull-consumers).
 
-### Pause and resume delivery using Wrangler
+### Pause and resume delivery using the CLI
 
-The following command will pause message delivery from your queue:
+<CliVariants>
+<CliVariant cli="wrangler">
+
+The following command pauses message delivery from your queue:
 
 ```sh
-$ npx wrangler queues pause-delivery <QUEUE-NAME>
+npx wrangler queues pause-delivery <QUEUE-NAME>
 ```
 
 - `queue-name` <Type text="string" /> <MetaInfo text="required" />
   - The name of the queue for which delivery should be paused.
 
-The following command will resume message delivery:
+The following command resumes message delivery:
 
 ```sh
-$ npx wrangler queues resume-delivery <QUEUE-NAME>
+npx wrangler queues resume-delivery <QUEUE-NAME>
 ```
 
 - `queue-name` <Type text="string" /> <MetaInfo text="required" />
   - The name of the queue for which delivery should be resumed.
+
+</CliVariant>
+<CliVariant cli="cf">
+
+Pass the queue ID returned by `cf queues create` or `cf queues list`.
+
+The following command pauses message delivery from your queue:
+
+```sh
+cf queues edit <QUEUE_ID> --settings-delivery-paused true
+```
+
+- `queue-id` <Type text="string" /> <MetaInfo text="required" />
+  - The ID of the queue for which delivery should be paused.
+
+The following command resumes message delivery:
+
+```sh
+cf queues edit <QUEUE_ID> --settings-delivery-paused false
+```
+
+- `queue-id` <Type text="string" /> <MetaInfo text="required" />
+  - The ID of the queue for which delivery should be resumed.
+
+</CliVariant>
+</CliVariants>
 
 ### What happens to HTTP Pull consumers with a paused queue?
 When a queue is paused, messages cannot be pulled by an [HTTP pull based consumer](/queues/configuration/pull-consumers). Requests to pull messages will receive a `409` response, along with an error message stating `queue_delivery_paused`.
@@ -49,13 +78,38 @@ Note that any in flight messages, which are currently being processed by consume
 Purging a queue is an irreversible operation. Make sure to use this operation carefully.
 :::
 
-### Purge queue using Wrangler
-The following command will purge messages from your queue. You will be prompted to enter the queue name to confirm the operation.
-```sh
-$ npx wrangler queues purge <QUEUE-NAME>
+### Purge queue using the CLI
 
+<CliVariants>
+<CliVariant cli="wrangler">
+
+The following command purges messages from your queue. You will be prompted to enter the queue name to confirm the operation.
+
+```sh
+npx wrangler queues purge <QUEUE-NAME>
+```
+
+```txt
 This operation will permanently delete all the messages in Queue <QUEUE-NAME>. Type <QUEUE-NAME> to proceed.
 ```
+
+</CliVariant>
+<CliVariant cli="cf">
+
+The following command starts a purge that permanently deletes all messages from your queue. Pass the queue ID returned by `cf queues create` or `cf queues list`. Add `--force` (or `-f`) to skip the confirmation prompt in scripts and CI.
+
+```sh
+cf queues purge start <QUEUE_ID> --delete-messages-permanently
+```
+
+To check the status of a purge operation, run:
+
+```sh
+cf queues purge status <QUEUE_ID>
+```
+
+</CliVariant>
+</CliVariants>
 
 ### Does purging a Queue affect my bill?
 Purging a queue counts as a single billable operation, regardless of how many messages are deleted. For example, if you purge a queue which has 100 messages, all 100 messages will be permanently deleted, and you will be billed for 1 billable operation. Refer to the [pricing](/queues/platform/pricing) page for more information about how Queues is billed.

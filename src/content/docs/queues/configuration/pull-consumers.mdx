@@ -12,11 +12,12 @@ products:
 ---
 
 import {
-	WranglerConfig,
+	CliVariant,
+	CliVariants,
 	DashButton,
-	TypeScriptExample,
-	Tabs,
 	TabItem,
+	Tabs,
+	TypeScriptExample,
 } from "~/components";
 
 A pull-based consumer allows you to pull from a queue over HTTP from any environment and/or programming language outside of Cloudflare Workers. A pull-based consumer can be useful when your message consumption rate is limited by upstream infrastructure or long-running tasks.
@@ -45,13 +46,18 @@ To configure a pull-based consumer and receive messages from a queue, you need t
 
 ## 1. Enable HTTP pull
 
-You can enable HTTP pull or change a queue from push-based to pull-based via the `wrangler` CLI or via the [Cloudflare dashboard](https://dash.cloudflare.com/). Enabling HTTP pull from a [Wrangler configuration file](/workers/wrangler/configuration/) is no longer supported.
+You can enable HTTP pull or change a queue from push-based to pull-based via the CLI or via the [Cloudflare dashboard](https://dash.cloudflare.com/).
+
+### CLI
+
+<CliVariants>
+<CliVariant cli="wrangler">
+
+Enabling HTTP pull from a [Wrangler configuration file](/workers/wrangler/configuration/) is no longer supported.
 
 :::note
 If you have specified `type = "http_pull"` in your Wrangler configuration file, remove and redeploy. Your Worker will retain access to the HTTP pull endpoint, and HTTP pull will remain enabled on your queue.
 :::
-
-### wrangler CLI
 
 You can enable a pull-based consumer on any existing queue by using the `wrangler queues consumer http` sub-commands and providing a queue name.
 
@@ -59,19 +65,46 @@ You can enable a pull-based consumer on any existing queue by using the `wrangle
 npx wrangler queues consumer http add $QUEUE-NAME
 ```
 
-If you have an existing push-based consumer, you will need to remove that first. `wrangler` will return an error if you attempt to call `consumer http add` on a queue with an existing consumer configuration:
+If you have an existing push-based consumer, you need to remove that first. `wrangler` returns an error if you attempt to call `consumer http add` on a queue with an existing consumer configuration:
 
 ```sh
-wrangler queues consumer worker remove $QUEUE-NAME $SCRIPT_NAME
+npx wrangler queues consumer worker remove $QUEUE-NAME $SCRIPT_NAME
 ```
 
 :::note
 
-If you remove the Worker consumer with `wrangler` but do not delete the `[[queues.consumer]]` configuration from your [Wrangler configuration file](/workers/wrangler/configuration/), subsequent deployments of your Worker will fail when they attempt to add a conflicting consumer configuration.
+If you remove the Worker consumer with `wrangler` but do not delete the `queues.consumers` configuration from your [Wrangler configuration file](/workers/wrangler/configuration/), subsequent deployments of your Worker fail when they attempt to add a conflicting consumer configuration.
 
 Ensure you remove the consumer configuration first.
 
 :::
+
+</CliVariant>
+<CliVariant cli="cf">
+
+You can enable a pull-based consumer on any existing queue using `cf queues consumers create` with `--type http_pull`. Pass the queue ID returned by `cf queues create` or `cf queues list`:
+
+```sh
+cf queues consumers create <QUEUE_ID> --type http_pull
+```
+
+If you have an existing push-based consumer, remove it first. Find its consumer ID with `cf queues consumers list`, then delete it:
+
+```sh
+cf queues consumers list --queue-id <QUEUE_ID>
+cf queues consumers delete <CONSUMER_ID> --queue-id <QUEUE_ID>
+```
+
+:::note
+
+If you remove the Worker consumer with `cf` but do not delete the corresponding `triggers.queue(...)` entry from `cloudflare.config.ts`, subsequent deployments of your Worker fail when they attempt to add a conflicting consumer configuration.
+
+Ensure you remove the queue trigger from `cloudflare.config.ts` first.
+
+:::
+
+</CliVariant>
+</CliVariants>
 
 ## 2. Consumer authentication
 
