@@ -40,7 +40,7 @@ To enable OpenTelemetry tracing for your gateway, configure one or more OTEL exp
 
 ### Authorization secret
 
-The **Authorization** value is part of a secret's name, not the secret itself. AI Gateway reads the secret from the Secrets Store that the gateway's `store_id` names. The secret's name depends on the gateway's `secret_name_format`:
+The **Authorization** value is part of a secret's name, not the secret itself. AI Gateway reads the secret from the Secrets Store that the gateway's `store_id` names. The secret's name depends on your account's secret name format, shown in the gateway's `secret_name_format`:
 
 | `secret_name_format` | Secret name                                 | Example for Authorization `honeycomb`                        |
 | -------------------- | ------------------------------------------- | ------------------------------------------------------------ |
@@ -49,7 +49,7 @@ The **Authorization** value is part of a secret's name, not the secret itself. A
 
 For details about the two formats, refer to [BYOK](/ai-gateway/configuration/bring-your-own-keys/#api).
 
-When you save a gateway's configuration, AI Gateway checks that the secret exists. The exception is creating a gateway on `internal_id`: the secret's name contains the `internal_id`, which AI Gateway assigns only when it creates the gateway. Create the secret after you create the gateway. Until the secret exists, AI Gateway sends nothing to that exporter.
+When you save a gateway's configuration, AI Gateway checks that the secret exists. The exception is creating a gateway on an account that uses `internal_id`: the secret's name contains the `internal_id`, which AI Gateway assigns only when it creates the gateway. Create the secret after you create the gateway. Until the secret exists, AI Gateway sends nothing to that exporter.
 
 On `internal_id`, **Authorization** can be up to 206 characters long, so that the full secret name is at most 255 characters.
 
