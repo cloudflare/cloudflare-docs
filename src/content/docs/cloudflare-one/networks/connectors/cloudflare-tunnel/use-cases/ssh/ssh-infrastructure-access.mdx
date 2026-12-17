@@ -153,23 +153,18 @@ You configure allowed SSH actions on each Access policy. This lets you grant dif
 | **SFTP**                     | `sftp`                  | Transfers files with the SSH File Transfer Protocol (SFTP).                                                                     | `sftp`, `scp` on OpenSSH 9.0 and later, WinSCP, Cyberduck         |
 | **Port forwarding**          | `local_port_forwarding` | Forwards TCP connections from the user's device to hosts that the target can reach. Covers local, dynamic, and standard I/O forwarding. | `ssh -L`, `ssh -D`, `ssh -W`                                      |
 
-Terminal settings, environment variables, window size changes, and signals are always allowed. For example, `ssh -N -L` only requires port forwarding.
+### Backward compatibility
 
-### Default behavior
+A policy without allowed SSH actions configured allows interactive shell, remote command execution, and SFTP, and denies port forwarding. This applies to:
 
-The actions a policy allows depend on how the policy was created:
+- Policies created before allowed SSH actions were available.
+- Policies created or updated with the API or Terraform without `capabilities`.
 
-- **New policies created in the dashboard**: Allow interactive shell and remote command execution.
-- **Existing policies**: Allow interactive shell, remote command execution, and SFTP. Port forwarding is denied. These policies keep this behavior until you configure allowed SSH actions on them.
-- **Policies created with the API or Terraform without `capabilities`**: Behave the same as existing policies.
-
-Every policy must allow at least one action.
+These policies keep this behavior until you configure allowed SSH actions on them.
 
 ### Multiple matching policies
 
-When a user matches more than one policy, the user can perform every action that any matching policy allows. To restrict a user, configure allowed SSH actions on every policy that the user matches.
-
-A policy without allowed SSH actions configured still allows interactive shell, remote command execution, and SFTP. If a user matches this policy, the user keeps those actions even if another matching policy denies them.
+If a user matches more than one policy, they can perform any action allowed by at least one of those policies. To prevent an action, make sure that none of the user's matching policies allow it.
 
 ### Block file transfers
 
@@ -207,11 +202,10 @@ Allowed SSH actions are evaluated when the user connects. Policy changes apply t
 <TabItem label="Dashboard">
 
 1. In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Zero Trust** > **Access controls** > **Applications**.
-2. Locate your infrastructure application and select **Configure**.
-3. Select the **Policies** tab.
-4. Create a new policy or select an existing policy to edit.
-5. In **Connection context**, go to **Allowed SSH actions** and turn on each action that you want to allow.
-6. Select **Save policy**.
+2. Select an existing infrastructure application and choose **Configure**, or [create a new infrastructure application](#5-add-an-infrastructure-application).
+3. Create a new policy or select an existing policy to edit.
+4. In **Connection context**, go to **Allowed SSH actions** and turn on each action that you want to allow.
+5. Save the policy.
 
 </TabItem>
 <TabItem label="API">
@@ -248,7 +242,7 @@ The following example updates a policy on an infrastructure application. The pol
 />
 
 :::caution
-A `PUT` request replaces the entire policy. If the request omits `capabilities`, the policy resets to the [default behavior](#default-behavior) for existing policies. To avoid this, send a `GET` request first and include the existing `capabilities` object in your `PUT` request.
+A `PUT` request replaces the entire policy. If the request omits `capabilities`, the policy resets to the [backward-compatible behavior](#backward-compatibility). To avoid this, send a `GET` request first and include the existing `capabilities` object in your `PUT` request.
 :::
 
 </TabItem>
@@ -294,7 +288,7 @@ resource "cloudflare_zero_trust_access_application" "infra-app" {
 ```
 
 :::caution
-Terraform provider versions that do not support `capabilities` reset the policy to the [default behavior](#default-behavior) for existing policies whenever they update it. This includes actions configured in the dashboard.
+Terraform provider versions that do not support `capabilities` reset the policy to the [backward-compatible behavior](#backward-compatibility) whenever they update it. This includes actions configured in the dashboard.
 :::
 
 </TabItem>
@@ -386,8 +380,6 @@ The following SSH features are not supported:
 - `ProxyJump`
 - SSH agent forwarding
 - X11 forwarding
-
-Local, dynamic, and standard I/O port forwarding are controlled by [allowed SSH actions](#allowed-ssh-actions).
 
 ### Session duration
 
