@@ -366,7 +366,13 @@ Specifies the maximum number of retries for connection/protocol errors. Retries 
 | ------------------------------------------------------- | -------------------- |
 | `cloudflared tunnel --tag <KEY=VAL> run <UUID or NAME>` | `TUNNEL_TAG`         |
 
-Specifies custom tags used to identify this tunnel. Multiple tags may be specified by adding additional `--tag <KEY=VAL>` flags to the command. If entering multiple tags into a configuration file, delimit with commas: `tag: {KEY1=VALUE1, KEY2=VALUE2}`.
+Specifies custom tags used to identify this tunnel. Multiple tags may be specified by adding additional `--tag <KEY=VAL>` flags to the command. In a YAML configuration file, specify multiple tags as a YAML sequence — for example, `tag: ["KEY1=VALUE1", "KEY2=VALUE2"]` or a block list:
+
+```yaml
+tag:
+  - KEY1=VALUE1
+  - KEY2=VALUE2
+```
 
 ### `token`
 
