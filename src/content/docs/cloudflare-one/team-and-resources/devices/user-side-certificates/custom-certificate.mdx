@@ -21,9 +21,9 @@ Only available on Enterprise plans.
 
 Enterprise customers who do not want to install a Cloudflare-managed certificate can upload their own root certificate to Cloudflare. This feature is sometimes referred to as Bring Your Own Public Key Infrastructure (BYOPKI). Gateway uses the uploaded certificate to encrypt inspected sessions between end users and Gateway. You must upload the private key to intercept domains with just-in-time certificates and enable the [Gateway block page](/cloudflare-one/reusable-components/custom-pages/gateway-block-page/).
 
-Regional Services for Cloudflare One is available only to entitled accounts. Each entitled account is provisioned with a specific set of processing regions. These accounts assign each uploaded certificate to **Earth (default)** or a region provisioned for the account. Customers cannot add or remove provisioned regions themselves; contact your account team to request changes to this set. Regional Gateway certificates use Geo Key Manager to restrict private-key use to the assigned region. Configure the certificate in Cloudflare One rather than through the Geo Key Manager setup for edge certificates.
+Regional Services for Cloudflare One is available only to entitled accounts. Each entitled account is provisioned with a specific set of processing regions. These accounts assign each uploaded certificate to **Earth (default)** or a region provisioned for the account. Customers cannot add or remove provisioned regions themselves. Contact your account team to request changes to this set. Regional Gateway certificates use Geo Key Manager to restrict private-key use to the assigned region. Configure the certificate in Cloudflare One rather than through the Geo Key Manager setup for edge certificates.
 
-Each processing region where you enable TLS inspection requires its own custom Gateway certificate. A region where TLS inspection remains disabled does not require a certificate. A certificate assigned to one region cannot be selected for another region, and its assigned region cannot be changed after upload. Gateway uses the selected certificate when its region is active and TLS inspection is enabled. If a selected certificate expires, Gateway continues to use it and client applications may reject the resulting TLS handshakes. Rotate selected certificates before they expire.
+For accounts entitled to Regional Services, each processing region where you enable TLS inspection requires its own custom Gateway certificate. A region where TLS inspection remains disabled does not require a certificate. A certificate assigned to one region cannot be selected for another region, and its assigned region cannot be changed after upload. Gateway uses the selected certificate when its region is active and TLS inspection is enabled. If a selected certificate expires, Gateway continues to use it and client applications may reject the resulting TLS handshakes. Rotate selected certificates before they expire.
 
 You can upload either a root certificate or a full certificate chain (root certificate plus intermediate certificates). Uploading a certificate chain allows end-user devices to only install the root certificate, which can simplify certificate management for larger enterprises.
 
@@ -132,9 +132,9 @@ You can upload a single root certificate or a full certificate chain. When uploa
 1. In [Cloudflare One](https://one.dash.cloudflare.com/), go to **Traffic controls** > **Traffic settings**.
 2. Expand **Inspection certificates**.
 3. Select **Upload certificate**.
-4. In **Processing region**, select **Earth (default)** or a region provisioned for your account.
+4. For accounts entitled to Regional Services, in **Processing region**, select **Earth (default)** or a region provisioned for your account. For accounts not entitled to Regional Services, skip this step.
 
-   The processing region cannot be changed after the certificate is uploaded. To use a certificate in another region, upload a new certificate for that region.
+   For accounts entitled to Regional Services, the processing region cannot be changed after the certificate is uploaded. To use a certificate in another region, upload a new certificate for that region.
 
 5. Enter the **Private key** and **SSL certificate**. Alternatively, select **Paste private key from file** and **Paste certificate from file** to upload them. If uploading a certificate chain, paste all certificates (root and intermediates) in PEM format with the root certificate first.
 6. Select **Upload custom certificate**.

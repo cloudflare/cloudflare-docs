@@ -20,7 +20,7 @@ This procedure is only required to enable specific Cloudflare Zero Trust feature
 
 If your device does not support [certificate installation via the Cloudflare One Client](/cloudflare-one/team-and-resources/devices/user-side-certificates/automated-deployment/), you can manually install a Cloudflare certificate. You must add the certificate to both the [system keychain](#add-the-certificate-to-operating-systems) and to [individual application stores](#add-the-certificate-to-applications). These steps must be performed on each new device that is to be subject to HTTP filtering.
 
-Zero Trust will only inspect traffic using installed certificates set to [**Available** and **In-Use**](/cloudflare-one/team-and-resources/devices/user-side-certificates/#activate-a-root-certificate).
+For Gateway to inspect traffic, end-user devices must trust the certificate selected for inspection. Accounts not entitled to Regional Services for Cloudflare One select one account-wide certificate. Accounts entitled to Regional Services select a certificate for each processing region where TLS inspection is enabled.
 
 To install a certificate manually, you must:
 
