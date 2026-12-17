@@ -1,9 +1,10 @@
 {
 	"model_id": "alibaba/wan-3.0",
-	"provider_id": "alibaba",
 	"name": "Wan 3.0 Video",
 	"description": "Alibaba's Wan 3.0 text-to-video model. Generates cinematic videos from text prompts with adaptive aspect ratio, 480P, 720P, or 1080P resolution, and configurable duration.",
 	"task": "Text-to-Video",
+	"author": "alibaba",
+	"modality": "text-to-video",
 	"tags": [
 		"Text-to-Video",
 		"Video Generation"
@@ -12,10 +13,10 @@
 	"max_output_tokens": null,
 	"schema_version": "1.0.0",
 	"pricing": {
-		"Default (per second)": 0.05,
-		"@480p (per second)": 0.05,
 		"@720p (per second)": 0.1,
-		"@1080p (per second)": 0.2
+		"@1080p (per second)": 0.2,
+		"Default (per second)": 0.05,
+		"@480p (per second)": 0.05
 	},
 	"examples": [
 		{
@@ -67,19 +68,66 @@
 		"Resolutions": "480P, 720P, 1080P"
 	},
 	"request_formats": null,
+	"provider_id": "alibaba",
 	"providers": null,
 	"provider_details": [
 		{
 			"id": "alibaba",
 			"pricing": {
-				"default": 0.05,
-				"480p": 0.05,
 				"720p": 0.1,
-				"1080p": 0.2
+				"1080p": 0.2,
+				"default": 0.05,
+				"480p": 0.05
 			}
 		}
 	],
+	"model_providers": [
+		{
+			"provider": "alibaba",
+			"pricing": {
+				"720p": 0.1,
+				"1080p": 0.2,
+				"default": 0.05,
+				"480p": 0.05
+			},
+			"rates": [
+				{
+					"key": null,
+					"label": null,
+					"description": null,
+					"rates": [
+						{
+							"key": "default",
+							"label": "Default (per second)",
+							"unit": null,
+							"value": 0.05
+						},
+						{
+							"key": "1080p",
+							"label": "@1080p (per second)",
+							"unit": null,
+							"value": 0.2
+						},
+						{
+							"key": "480p",
+							"label": "@480p (per second)",
+							"unit": null,
+							"value": 0.05
+						},
+						{
+							"key": "720p",
+							"label": "@720p (per second)",
+							"unit": null,
+							"value": 0.1
+						}
+					]
+				}
+			],
+			"byok_only": false
+		}
+	],
 	"banner": null,
+	"pinned": false,
 	"created_at": "2026-08-25 16:36:31",
 	"schema": {
 		"input": {

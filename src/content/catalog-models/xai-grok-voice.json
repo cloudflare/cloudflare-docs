@@ -1,9 +1,10 @@
 {
 	"model_id": "xai/grok-voice",
-	"provider_id": "xai",
 	"name": "Grok Voice",
 	"description": "xAI's real-time voice conversation model with low-latency audio input and output streaming.",
 	"task": "websocket",
+	"author": "xai",
+	"modality": "websocket",
 	"tags": [
 		"Voice",
 		"Real-time",
@@ -69,6 +70,7 @@
 		"Turn Detection": "Server VAD"
 	},
 	"request_formats": null,
+	"provider_id": "xai",
 	"providers": null,
 	"provider_details": [
 		{
@@ -79,7 +81,39 @@
 			}
 		}
 	],
+	"model_providers": [
+		{
+			"provider": "xai",
+			"pricing": {
+				"total_audio_minutes": 0.05,
+				"input_text_messages": 0.004
+			},
+			"rates": [
+				{
+					"key": null,
+					"label": null,
+					"description": null,
+					"rates": [
+						{
+							"key": "total_audio_minutes",
+							"label": "Per audio minute",
+							"unit": null,
+							"value": 0.05
+						},
+						{
+							"key": "input_text_messages",
+							"label": "Per text message",
+							"unit": null,
+							"value": 0.004
+						}
+					]
+				}
+			],
+			"byok_only": false
+		}
+	],
 	"banner": null,
+	"pinned": false,
 	"created_at": "2026-06-08 18:08:26",
 	"schema": {
 		"input": {

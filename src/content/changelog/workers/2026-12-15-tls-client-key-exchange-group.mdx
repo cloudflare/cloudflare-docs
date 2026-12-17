@@ -1,0 +1,66 @@
+---
+title: Detect post-quantum TLS connections in Workers
+description: The new request.cf.tlsClientKeyExchangeGroup property reports the TLS key exchange group a browser or client negotiated with Cloudflare.
+date: 2026-12-15
+---
+
+import { TypeScriptExample } from "~/components";
+
+Workers can now tell whether a visitor's connection to Cloudflare used a [hybrid post-quantum key exchange](/ssl/post-quantum-cryptography/#hybrid-key-agreement). The new [`request.cf.tlsClientKeyExchangeGroup`](/workers/runtime-apis/request/#incomingrequestcfproperties) property reports the TLS key exchange group that the browser or client negotiated with Cloudflare.
+
+| Value                     | Meaning                                                                                        |
+| ------------------------- | ---------------------------------------------------------------------------------------------- |
+| `X25519MLKEM768`          | The connection used a hybrid post-quantum key exchange that combines `X25519` with ML-KEM-768. |
+| `X25519`, `P-256`         | The connection used a classical key exchange.                                                  |
+| `UNK`                     | TLS was used, but no group was reported. This does not prove the exchange was classical.       |
+| `NONE`                    | No named group was used. For example, TLS 1.2 with RSA key exchange.                           |
+| `undefined` (not present) | Client TLS metadata is unavailable for this request.                                           |
+
+Your Worker can use the value to choose a response for each request. For example, you can show visitors a notice when their browser does not support post-quantum TLS, serve different HTML or JSON, or return a `403` on a sensitive path.
+
+The property describes the connection between the client and Cloudflare. It does not tell you whether the client supports post-quantum TLS, only what this connection used, and it does not describe the connection from Cloudflare to your origin.
+
+:::caution[Your Worker runs after the TLS handshake]
+By the time your Worker reads `tlsClientKeyExchangeGroup`, the connection is already established and may have used a classical key exchange. A Worker can change its response, but it cannot upgrade the connection to post-quantum TLS.
+
+To require post-quantum TLS for every connection, enforce it in your zone's TLS settings rather than in your Worker.
+:::
+
+This example adds a notice to HTML pages when the visitor's connection used a classical key exchange:
+
+<TypeScriptExample filename="index.ts">
+
+```ts
+export default {
+	async fetch(request): Promise<Response> {
+		const response = await fetch(request);
+		const group = request.cf?.tlsClientKeyExchangeGroup;
+		const isClassical =
+			typeof group === "string" && group !== "UNK" && !group.includes("MLKEM");
+
+		if (
+			!isClassical ||
+			!response.headers.get("content-type")?.includes("text/html")
+		) {
+			return response;
+		}
+
+		return new HTMLRewriter()
+			.on("body", {
+				element(body) {
+					body.prepend(
+						`<div role="alert">This connection is not using post-quantum encryption. Update your browser to stay protected.</div>`,
+						{ html: true },
+					);
+				},
+			})
+			.transform(response);
+	},
+} satisfies ExportedHandler;
+```
+
+</TypeScriptExample>
+
+![A Worker shows a notice that the connection used the classical X25519 key exchange instead of X25519MLKEM768, with Learn more and OK buttons](~/assets/images/changelog/workers/tls-key-exchange-group-banner.png)
+
+The same value is available in Rules as the [`cf.tls_client_key_exchange_group`](/ruleset-engine/rules-language/fields/reference/cf.tls_client_key_exchange_group/) field, and in Logpush as `ClientTLSKeyExchangeGroup` in the [`http_requests`](/logs/logpush/logpush-job/datasets/zone/http_requests/) dataset. For a complete example that shows a notice only to browsers and lets visitors dismiss it, refer to [Warn visitors without post-quantum TLS](/workers/examples/post-quantum-tls-notice/).

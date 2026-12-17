@@ -21,7 +21,7 @@ import {
 import { sortByPubDateDesc } from "~/util/changelog-updates";
 import { entryToString } from "~/util/container";
 import { renderMarkdown } from "~/util/markdown";
-import { absolutizeUrls } from "~/util/rss";
+import { absolutizeUrls, dropDarkImages } from "~/util/rss";
 import { compareWarpVersions } from "~/util/warp-version";
 import { sub } from "date-fns";
 
@@ -169,6 +169,8 @@ export async function getRSSItems({
 	notes,
 	locals,
 }: GetRSSItemsOptions): Promise<Array<RSSFeedItem>> {
+	const { livePostPubDate, liveUpdates } = await import("~/util/changelog-git");
+
 	const itemsPerNote = await Promise.all(
 		notes.map(async (note) => {
 			const { title, date, products } = note.data;
@@ -179,12 +181,14 @@ export async function getRSSItems({
 			const customData = `<product>${productTitles.at(0)}</product>`;
 			const postLink = `/changelog/post/${note.id}/`;
 
-			const html = absolutizeUrls((await entryToString(note, locals)) ?? "");
+			const html = absolutizeUrls(
+				dropDarkImages((await entryToString(note, locals)) ?? ""),
+			);
 
 			const item: RSSFeedItem = {
 				title: `${productLabel} - ${title}`,
 				description: html,
-				pubDate: date,
+				pubDate: livePostPubDate(date, note.filePath),
 				categories: productTitles,
 				link: postLink,
 				customData,
@@ -196,10 +200,7 @@ export async function getRSSItems({
 			// as already seen.
 			const updates =
 				note.data.updates.length > 0
-					? (await import("~/util/changelog-git")).liveUpdates(
-							note.data.updates,
-							note.filePath,
-						)
+					? liveUpdates(note.data.updates, note.filePath)
 					: [];
 
 			const updateItems = updates.map(

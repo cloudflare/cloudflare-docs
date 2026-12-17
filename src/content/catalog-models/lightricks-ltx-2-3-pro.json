@@ -3,6 +3,8 @@
 	"name": "LTX-2.3 Pro",
 	"description": "Lightricks LTX-2.3 Pro is a high-fidelity video generation model for text-to-video and image-to-video, with synchronized audio, first-to-last frame control, and portrait and landscape output up to 4K, in 6, 8 or 10 second clips.",
 	"task": "Text-to-Video",
+	"author": "lightricks",
+	"modality": "text-to-video",
 	"tags": [
 		"Video Generation",
 		"Image-to-Video",
@@ -162,7 +164,8 @@
 						}
 					]
 				}
-			]
+			],
+			"byok_only": false
 		}
 	],
 	"banner": null,

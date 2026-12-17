@@ -129,7 +129,11 @@ Show the output of a command in a browser while the command runs. The Durable Ob
    ];
 
    export default {
-   	async fetch(request: Request, env: Env): Promise<Response> {
+   	async fetch(
+   		request: Request,
+   		_env: Env,
+   		ctx: ExecutionContext,
+   	): Promise<Response> {
    		const url = new URL(request.url);
    		const match = /^\/sandboxes\/([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)\/build$/.exec(url.pathname);
 
@@ -137,7 +141,7 @@ Show the output of a command in a browser while the command runs. The Durable Ob
    			return new Response("Not found", { status: 404 });
    		}
 
-   		const sandbox = env.MY_CONTAINER.getByName(match[1]);
+   		const sandbox = ctx.exports.MyContainer.getByName(match[1]);
    		return sandbox.stream(build);
    	},
    } satisfies ExportedHandler<Env>;
@@ -149,9 +153,14 @@ Show the output of a command in a browser while the command runs. The Durable Ob
 
 3. Deploy your Worker:
 
-   <PackageManagers type="exec" pkg="wrangler" args="deploy" />
+   <PackageManagers
+   	type="exec"
+   	pkg="wrangler"
+   	args="deploy"
+   	cfCommand="cf deploy"
+   />
 
-4. Stream the command in the sandbox named `ada`. Replace the example hostname with the `workers.dev` URL that Wrangler prints:
+4. Stream the command in the sandbox named `ada`. Replace the example hostname with the `workers.dev` URL printed by the deploy command:
 
    ```sh
    curl https://<YOUR_WORKER>.<YOUR_SUBDOMAIN>.workers.dev/sandboxes/ada/build --no-buffer

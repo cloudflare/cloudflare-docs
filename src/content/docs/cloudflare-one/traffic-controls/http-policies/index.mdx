@@ -49,6 +49,11 @@ API value: `allow`
 
 <Render file="gateway/http-allow-block-selectors" product="cloudflare-one" />
 
+<Render
+	file="gateway/selectors/device-attribute-links"
+	product="cloudflare-one"
+/>
+
 </Details>
 
 The Allow action allows outbound traffic to reach destinations you specify within the [Selectors](#selectors) and [Value](#value) fields. For example, the following configuration allows traffic to reach all websites we categorize as belonging to the Education content category:
@@ -81,6 +86,11 @@ API value: `block`
 
 <Render file="gateway/http-allow-block-selectors" product="cloudflare-one" />
 
+<Render
+	file="gateway/selectors/device-attribute-links"
+	product="cloudflare-one"
+/>
+
 </Details>
 
 The Block action blocks outbound traffic from reaching destinations you specify within the [Selectors](#selectors) and [Value](#value) fields. For example, the following configuration blocks users from being able to upload any file type to Google Drive:
@@ -89,6 +99,8 @@ The Block action blocks outbound traffic from reaching destinations you specify 
 | ---------------- | ------------- | -------------- | ----- | ------ |
 | Application      | in            | `Google Drive` | And   | Block  |
 | Upload Mime Type | matches regex | `.*`           |       |        |
+
+When an HTTP policy blocks a WebSocket upgrade request, Gateway returns `403 Forbidden` instead of a `302 Found` redirect to the [block page](/cloudflare-one/reusable-components/custom-pages/gateway-block-page/).
 
 #### Cloudflare One Client block notifications
 
@@ -141,6 +153,11 @@ API value: `redirect`
 **Device Posture**
 
 - [Passed Device Posture Checks](#device-posture)
+
+<Render
+	file="gateway/selectors/device-attribute-links"
+	product="cloudflare-one"
+/>
 
 </Details>
 
@@ -220,6 +237,11 @@ API value: `isolate`
 
 - [Passed Device Posture Checks](#device-posture)
 
+<Render
+	file="gateway/selectors/device-attribute-links"
+	product="cloudflare-one"
+/>
+
 </Details>
 
 The Isolate action serves matched traffic to users via [Cloudflare Browser Isolation](/cloudflare-one/remote-browser-isolation/). For more information on this action, refer to [Isolation policies](/cloudflare-one/remote-browser-isolation/isolation-policies/#isolate).
@@ -259,6 +281,11 @@ API value: `off`
 **Device Posture**
 
 - [Passed Device Posture Checks](#device-posture)
+
+<Render
+	file="gateway/selectors/device-attribute-links"
+	product="cloudflare-one"
+/>
 
 </Details>
 
@@ -310,6 +337,11 @@ API value: `noisolate`
 
 - [Passed Device Posture Checks](#device-posture)
 
+<Render
+	file="gateway/selectors/device-attribute-links"
+	product="cloudflare-one"
+/>
+
 </Details>
 
 The Do Not Isolate action turns off browser isolation for matched traffic. For more information on this action, refer to [Isolation policies](/cloudflare-one/remote-browser-isolation/isolation-policies/#do-not-isolate).
@@ -354,6 +386,11 @@ API value: `noscan`
 **Device Posture**
 
 - [Passed Device Posture Checks](#device-posture)
+
+<Render
+	file="gateway/selectors/device-attribute-links"
+	product="cloudflare-one"
+/>
 
 </Details>
 
@@ -406,6 +443,11 @@ API value: `quarantine`
 
 - [Passed Device Posture Checks](#device-posture)
 
+<Render
+	file="gateway/selectors/device-attribute-links"
+	product="cloudflare-one"
+/>
+
 </Details>
 
 The Quarantine action sends files in matching requests to a file sandbox to scan for malware. Gateway will only quarantine files not previously seen in the file sandbox. For more information on this action, refer to [File sandboxing](/cloudflare-one/traffic-controls/http-policies/file-sandboxing/).
@@ -417,6 +459,10 @@ In **Sandbox file types**, you can select which file types to quarantine with yo
 <Render file="gateway/sandbox-file-types" product="cloudflare-one" />
 
 ## Selectors
+
+Use the [shared selector names](/cloudflare-one/traffic-controls/expression-syntax/#selector-names) when creating or updating expressions. Existing expressions using legacy names remain supported.
+
+Use [traffic profiles](/cloudflare-one/traffic-controls/traffic-profiles/) to reuse conditions from this policy section. A profile must support the policy type and match the section where you reference it.
 
 :::note
 Policies created using the URL selector are case-sensitive.
@@ -488,14 +534,14 @@ Whether the current session is running inside [Remote Browser Isolation](/cloudf
 
 | UI name           | API example               |
 | ----------------- | ------------------------- |
-| Browser Isolation | `net.is_isolated == true` |
+| Browser Isolation | `is_isolated == true` |
 
 ### Content Categories
 
 <Render
 	file="gateway/selectors/net-http-content-categories"
 	product="cloudflare-one"
-	params={{ APIendpoint: "http.request.uri.content_category" }}
+	params={{ APIendpoint: "content_categories" }}
 />
 
 ### Destination Continent
@@ -531,8 +577,12 @@ Only applies to traffic sent through the [Cloudflare One Client](/cloudflare-one
 <Render
 	file="gateway/selectors/destination-ip"
 	product="cloudflare-one"
-	params={{ APIendpoint: "http.conn.dst_ip" }}
+	params={{ APIendpoint: "ip.dst" }}
 />
+
+### Device attributes
+
+<Render file="gateway/selectors/device-attributes" product="cloudflare-one" />
 
 ### Device Posture
 
@@ -543,7 +593,7 @@ Only applies to traffic sent through the [Cloudflare One Client](/cloudflare-one
 <Render
 	file="gateway/selectors/domain-http"
 	product="cloudflare-one"
-	params={{ APIendpoint: "http.request.domains" }}
+	params={{ APIendpoint: "domains" }}
 />
 
 ### Download and Upload File Size
@@ -685,7 +735,7 @@ For example, the following policy blocks MCP traffic that does not arrive throug
 <Render
 	file="gateway/selectors/host-http"
 	product="cloudflare-one"
-	params={{ APIendpoint: "http.request.host" }}
+	params={{ APIendpoint: "host" }}
 />
 
 ### HTTP Method
@@ -753,7 +803,7 @@ The version of the package detected from the HTTP request URL. Supports exact ma
 <Render
 	file="gateway/selectors/security-risks"
 	product="cloudflare-one"
-	params={{ APIendpoint: "http.request.uri.security_category" }}
+	params={{ APIendpoint: "security_categories" }}
 />
 
 ### Source Continent
@@ -769,7 +819,7 @@ The country of the user making the request. <Render file="gateway/selectors/sour
 <Render
 	file="gateway/selectors/source-internal-ip"
 	product="cloudflare-one"
-	params={{ one: "HTTP", two: "http.conn.internal_src_ip" }}
+	params={{ one: "HTTP", two: "ip.src_internal" }}
 />
 
 ### Source IP
@@ -777,7 +827,7 @@ The country of the user making the request. <Render file="gateway/selectors/sour
 <Render
 	file="gateway/selectors/source-ip"
 	product="cloudflare-one"
-	params={{ APIendpoint: "http.conn.src_ip" }}
+	params={{ APIendpoint: "ip.src" }}
 />
 
 ### Traffic Destination <Badge text="Beta" variant="caution"/>
@@ -786,7 +836,7 @@ The method used to off-ramp traffic from Cloudflare. Use this selector to apply 
 
 | UI name             | API example                      |
 | ------------------- | -------------------------------- |
-| Traffic Destination | `net.offramp.type == "internet"` |
+| Traffic Destination | `offramp.type == "internet"` |
 
 Available values: `internet` (Internet), `cloudflare_wan` (Cloudflare WAN), `cloudflare_tunnel` (Cloudflare Tunnel), `device_client` (Cloudflare One Client), `mesh` (Mesh).
 
@@ -796,7 +846,7 @@ The method used to on-ramp traffic to Cloudflare. Use this selector to apply pol
 
 | UI name        | API example                          |
 | -------------- | ------------------------------------ |
-| Traffic Source | `net.onramp.type == "device_client"` |
+| Traffic Source | `onramp.type == "device_client"` |
 
 Available values: `device_client` (Device client), `mesh` (Mesh), `cloudflare_wan` (Cloudflare WAN), `clientless_rdp` (Clientless RDP), `proxy_endpoint` (Proxy endpoint), `agentless_biso` (Clientless Browser Isolation), `mcp_portal` (MCP portal).
 
@@ -841,8 +891,18 @@ The query of a webpage's URL.
 <Render
 	file="gateway/selectors/virtual-network"
 	product="cloudflare-one"
-	params={{ one: "http.conn.vnet_id" }}
+	params={{ one: "vnet.id" }}
 />
+
+### WebSocket Upgrade
+
+Whether the client requested a WebSocket upgrade, regardless of whether it succeeded. Use this Boolean selector in HTTP Allow and Block policies.
+
+| UI name           | API example  |
+| ----------------- | ------------ |
+| WebSocket Upgrade | `ws.upgrade` |
+
+Use `not ws.upgrade` to match requests without a WebSocket upgrade. For a policy example and logging details, refer to [Filter WebSocket traffic](/cloudflare-one/traffic-controls/http-policies/common-policies/#filter-websocket-traffic).
 
 ## Comparison operators
 

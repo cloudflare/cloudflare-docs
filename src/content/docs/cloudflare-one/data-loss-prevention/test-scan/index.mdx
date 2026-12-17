@@ -12,7 +12,7 @@ tags:
   - Debugging
 ---
 
-import { Steps } from "~/components";
+import { Steps, TabItem, Tabs } from "~/components";
 
 :::note[Availability]
 Available as an add-on to Zero Trust Enterprise plans.
@@ -39,6 +39,9 @@ Use this tool to:
 
 ## Run a test scan
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
 <Steps>
 1. In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Zero Trust** > **Data loss prevention** > **Test scan**.
 
@@ -52,6 +55,14 @@ Use this tool to:
 
 4. Select **Scan**.
 </Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+The DLP CLI command groups inspected do not include a Test scan operation. Test scans run directly in the dashboard and do not evaluate Gateway policies or create Gateway activity logs.
+
+</TabItem>
+</Tabs>
 
 ## Review scan results
 
@@ -73,6 +84,9 @@ To save the complete response as `dlp-scan-results.json`, open **JSON** and sele
 
 A Gateway policy that uses a custom profile is not blocking a spreadsheet that contains credit card numbers. Use a test scan to find out whether the profile or the policy is responsible.
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
 <Steps>
 1. Run a test scan with the same file and select only the custom profile. This tests the profile on its own, with Gateway removed from the path.
 
@@ -86,6 +100,14 @@ A Gateway policy that uses a custom profile is not blocking a spreadsheet that c
 
 6. Check the profile's [confidence threshold](/cloudflare-one/data-loss-prevention/dlp-profiles/advanced-settings/#confidence-thresholds). Test scan does not show detections below the threshold in **Match contexts**. To check whether the threshold prevented a match, temporarily lower it and run the scan again. If a match appears, review the match context. For example, adding relevant proximity keywords such as "payment" or "billing" may increase confidence. You can also lower the profile's confidence threshold if appropriate.
 </Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+The CLI has no Test scan command. Use the dashboard to test sample content; use the DLP CLI reference only for supported profile and detection-entry management tasks.
+
+</TabItem>
+</Tabs>
 
 ## Troubleshoot scan results
 

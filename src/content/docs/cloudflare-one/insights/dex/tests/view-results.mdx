@@ -8,7 +8,7 @@ sidebar:
   order: 3
 ---
 
-import { Render } from "~/components";
+import { Render, Steps, TabItem, Tabs } from "~/components";
 
 Use the results of a Digital Experience Monitoring (DEX) test to monitor availability and performance for a specific application. DEX stores test results for 7 days on all plans, according to the [log retention policy](/cloudflare-one/insights/logs/#log-retention).
 
@@ -21,18 +21,87 @@ Use the results of a Digital Experience Monitoring (DEX) test to monitor availab
 
 To view an overview of test results for all devices:
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
+<Steps>
 1. In [Cloudflare One](https://one.dash.cloudflare.com/), go to **Insights** > **Digital experience**.
 2. Select the **Tests** tab.
 3. Select a test to view detailed results.
+</Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Cloudflare DEX Read** permission.
+
+<Steps>
+1. List your tests with their average availability and response times:
+
+   ```sh
+   cf zero-trust dex overview tests list
+   ```
+
+   To show a single test, add `--test-name "<TEST_NAME>"`. To show one type of test, add `--kind http` or `--kind traceroute`. Note the `id` of the test.
+
+2. Get detailed results for an HTTP test over a time range:
+
+   ```sh
+   cf zero-trust dex test-results http get <TEST_ID> \
+     --from <START_TIME> \
+     --to <END_TIME> \
+     --interval hour
+   ```
+
+   Replace `<START_TIME>` and `<END_TIME>` with ISO 8601 timestamps in UTC, for example `2026-01-01T00:00:00Z`. Test results are kept for 7 days.
+
+3. Get response time percentiles (p50, p90, p95, p99) for the same time range:
+
+   ```sh
+   cf zero-trust dex test-results http percentiles get <TEST_ID> \
+     --from <START_TIME> \
+     --to <END_TIME>
+   ```
+
+   For a traceroute test, use `cf zero-trust dex test-results traceroute percentiles get` with the same options.
+</Steps>
+
+</TabItem>
+</Tabs>
 
 ## View results for an individual device
 
 To view analytics on a per-device level:
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
+<Steps>
 1. In [Cloudflare One](https://one.dash.cloudflare.com/), go to **Team & Resources** > **Devices** > **Your devices**.
 2. Select the device you want to view, and then select **View details**.
 3. Select the **Tests** tab.
 4. Select a test to view detailed results.
+</Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+<Steps>
+1. Find the device ID:
+
+   ```sh
+   cf zero-trust devices list --search "<DEVICE_NAME>"
+   ```
+
+2. Add `--device-id <DEVICE_ID>` to the commands in [View results for all devices](#view-results-for-all-devices). For example:
+
+   ```sh
+   cf zero-trust dex overview tests list --device-id <DEVICE_ID>
+   ```
+</Steps>
+
+</TabItem>
+</Tabs>
 
 ## Export DEX application test logs
 

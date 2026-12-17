@@ -273,6 +273,8 @@ Wrangler config must use `WranglerConfig` with TOML input. Use `$today` for `com
 
 Package install commands must use `PackageManagers`.
 
+Do not add Wrangler-only content. New or changed Wrangler commands, config blocks, and workflows must also cover the Cloudflare CLI (`cf`) and `cloudflare.config.ts`, with `cf` as the most prominent path: `cfConfig` on `WranglerConfig`, `cfCommand` on `PackageManagers` and `WranglerCommand`, `cfNamespace` on `WranglerNamespace`, or `CliVariants` for prose that differs. Command reference tabs put `Cloudflare CLI (cf)` first. `cf` runs on Node.js, so do not run it through Bun. Wrangler's own docs (`/workers/wrangler/`), Pages, and Python Workers are exceptions. For the full rules, refer to `.agents/skills/contributing/references/cli-coverage.md`.
+
 ---
 
 ## Components
@@ -282,8 +284,8 @@ Add reusable components to the `~/components` barrel export (`src/components.ts`
 **Mandatory component usage** — do not use bare fences for these:
 
 - Workers JS/TS examples → `TypeScriptExample` (type-only snippets → plain `ts` fence)
-- Wrangler config → `WranglerConfig` (TOML input, use `$today` for `compatibility_date`)
-- Package install/exec commands → `PackageManagers`
+- Wrangler config → `WranglerConfig` (TOML input, use `$today` for `compatibility_date`), with `cfConfig` for the `cloudflare.config.ts` equivalent
+- Package install/exec commands → `PackageManagers` (with `cfCommand` for Wrangler exec commands)
 - Multi-step procedures → `Steps`
 - Dashboard navigation steps → `DashButton` (not bare links)
 
@@ -397,12 +399,23 @@ Guidelines:
 - Do not include sensitive information (redact if needed).
 - Avoid including the sidebar navigation (it changes frequently).
 - Always provide descriptive alt text.
-- Use Markdown image syntax for content images. Do not use raw `<img>` tags for screenshots or diagrams.
+- Use the `Image` component from `~/components` or Markdown image syntax for content images. Do not use raw `<img>` tags for screenshots or diagrams.
 - Use inline image syntax only (`![alt](~/assets/images/{product}/file.png)`). Do not use reference-style image links (`![alt][1]` with a `[1]: ~/assets/images/...` definition): Astro's asset pipeline does not resolve the `~/` alias in reference-style definitions, so the image renders as a broken relative URL.
 - Store images in `src/assets/images/{product}/` and reference them with `~/assets/images/{product}/...`. This enables Astro's asset pipeline (optimization, responsive variants, cache-busting). Only use `public/` for assets that need a stable static URL (e.g. OG images, badges, files referenced from non-Astro contexts). Do not use `public/images/` for docs screenshots or diagrams.
 
 ```mdx
 ![Cloudflare dashboard showing the DNS records page with an A record highlighted](~/assets/images/dns/dns-records.png)
+```
+
+The `Image` component takes the same path in `src`, plus `alt`. `dark` is optional: add it to show a different file in dark mode (see `.agents/references/components.md`). Use Markdown image syntax when the image needs a caption.
+
+```mdx
+import { Image } from "~/components";
+
+<Image
+	src="~/assets/images/dns/dns-records.png"
+	alt="Cloudflare dashboard showing the DNS records page with an A record highlighted"
+/>
 ```
 
 Alt text rules:

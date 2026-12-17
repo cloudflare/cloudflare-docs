@@ -8,6 +8,8 @@ products:
   - artifacts
 ---
 
+import { TabItem, Tabs } from "~/components";
+
 Import an existing repository when you already have a baseline outside Artifacts and want to start using it as an Artifacts repo.
 
 This works well for:
@@ -16,7 +18,7 @@ This works well for:
 - a template repo for new sessions or users
 - a shared prompts or configuration repo used across workflows
 
-Artifacts imports public HTTPS remotes through the [REST API](/artifacts/api/rest-api/#import-a-public-https-remote) or the [Workers binding](/artifacts/api/workers-binding/#importparams). After import, the repo has a normal Artifacts remote URL and can be cloned, forked, or issued repo-scoped tokens like any other repo.
+Artifacts imports public HTTPS remotes through the [CLI](/artifacts/api/cli-commands/), the [REST API](/artifacts/api/rest-api/#import-a-public-https-remote), or the [Workers binding](/artifacts/api/workers-binding/#importparams). After import, the repo has a normal Artifacts remote URL and can be cloned, forked, or issued repo-scoped tokens like any other repo.
 
 Review [Namespaces](/artifacts/concepts/namespaces/) first, then use one namespace name consistently across your import workflow.
 
@@ -24,9 +26,30 @@ Review [Namespaces](/artifacts/concepts/namespaces/) first, then use one namespa
 
 This example imports a public GitHub repo into the `default` namespace. You can use the same flow with other public HTTPS Git remotes.
 
-Use a [Cloudflare API token](/fundamentals/api/get-started/create-token/) with **Artifacts** > **Edit**.
-
 This example uses `jq` to extract the returned fields.
+
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Cloudflare CLI (cf)">
+
+Sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` with **Artifacts** > **Edit** permission.
+
+```sh
+IMPORT_RESPONSE=$(cf artifacts namespaces repos import workers-sdk-baseline \
+  --namespace default \
+  --url https://github.com/cloudflare/workers-sdk \
+  --branch main \
+  --depth 100)
+
+export ARTIFACTS_REMOTE=$(printf '%s' "$IMPORT_RESPONSE" | jq -r '.remote')
+export ARTIFACTS_TOKEN=$(printf '%s' "$IMPORT_RESPONSE" | jq -r '.token')
+```
+
+`cf` unwraps the API envelope and returns the new Artifacts repo metadata directly, including `remote` and `token`.
+
+</TabItem>
+<TabItem label="REST API">
+
+Use a [Cloudflare API token](/fundamentals/api/get-started/create-token/) with **Artifacts** > **Edit**.
 
 ```sh
 export ACCOUNT_ID="<YOUR_ACCOUNT_ID>"
@@ -59,11 +82,14 @@ The response includes the new Artifacts repo metadata, including `result.remote`
 
 If the request fails, this check prints the API response and exits before it exports empty values.
 
+</TabItem>
+</Tabs>
+
 The token encodes its expiry directly in the `?expires=` suffix.
 
-Treat `result.token` as a secret. Do not log it or store it in a long-lived remote URL unless your workflow requires it.
+Treat the returned token as a secret. Do not log it or store it in a long-lived remote URL unless your workflow requires it.
 
-An import can still be in progress after this request returns. If follow-up REST calls return `409 Conflict`, retry after a short delay.
+An import can still be in progress after this request returns. If follow-up requests return `409 Conflict`, retry after a short delay.
 
 ## Use the imported repo
 
@@ -73,4 +99,4 @@ After the import finishes, use the repo like any other Artifacts repo.
 - clone it with a repo-scoped token for direct Git access
 - mark it read-only if you want a fixed template repo
 
-For the endpoint details, refer to [REST API](/artifacts/api/rest-api/#import-a-public-https-remote). For auth details, refer to [Authentication](/artifacts/guides/authentication/).
+For command and endpoint details, refer to [CLI commands](/artifacts/api/cli-commands/) and [REST API](/artifacts/api/rest-api/#import-a-public-https-remote). For auth details, refer to [Authentication](/artifacts/guides/authentication/).

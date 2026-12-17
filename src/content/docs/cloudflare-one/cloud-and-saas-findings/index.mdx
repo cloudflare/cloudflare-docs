@@ -44,3 +44,12 @@ To review detected findings and their affected assets, refer to [Manage findings
 ## Manage CASB integrations
 
 <Render file="casb/manage-integrations" product="cloudflare-one" />
+
+### Manage integrations with the CLI
+
+You can also manage integrations, findings, custom finding types, policies, and webhooks with the [Cloudflare CLI (`cf`)](/cf/). For all commands, refer to [CASB CLI commands](/cloudflare-one/cloud-and-saas-findings/cli-commands/).
+
+To find the ID of an integration, run [`cf zero-trust casb integrations list`](/cloudflare-one/cloud-and-saas-findings/cli-commands/#cf-zero-trust-casb-integrations-list). Then:
+
+- To pause an integration, run `cf zero-trust casb integrations pause <INTEGRATION_ID>`. To resume scanning, run `cf zero-trust casb integrations resume <INTEGRATION_ID>`.
+- To delete an integration, run `cf zero-trust casb integrations delete <INTEGRATION_ID>`. Deleting an integration removes all keys and OAuth data, and you cannot restore it.

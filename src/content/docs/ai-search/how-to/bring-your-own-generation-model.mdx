@@ -12,11 +12,13 @@ products:
 ---
 
 import {
-	Render,
-	PackageManagers,
-	WranglerConfig,
-	TypeScriptExample,
+	CliVariant,
+	CliVariants,
 	LinkCard,
+	PackageManagers,
+	Render,
+	TypeScriptExample,
+	WranglerConfig,
 } from "~/components";
 
 By default, AI Search uses a Workers AI model to generate responses. To use a model outside of Workers AI, use AI Search for `search` and pass the retrieved content to a different model for generation. This guide uses an OpenAI model.
@@ -36,6 +38,9 @@ You also need:
 
 ## 1. Create a Worker project
 
+<CliVariants>
+<CliVariant cli="wrangler">
+
 Create a new Worker project using the `create-cloudflare` CLI (C3). [C3](https://github.com/cloudflare/workers-sdk/tree/main/packages/create-cloudflare) is a command-line tool designed to help you set up and deploy new applications to Cloudflare.
 
 Create a new project named `byo-model` by running:
@@ -51,6 +56,18 @@ Create a new project named `byo-model` by running:
 	}}
 />
 
+</CliVariant>
+<CliVariant cli="cf">
+
+Create a new Worker project named `byo-model` using the [Cloudflare CLI (`cf`)](/cf/get-started/first-worker/):
+
+```sh
+cf init byo-model
+```
+
+</CliVariant>
+</CliVariants>
+
 Go to your application directory:
 
 ```sh
@@ -65,9 +82,27 @@ Install the [AI SDK](https://sdk.vercel.ai/) and its OpenAI provider:
 
 ## 3. Bind your Worker and set your API key
 
-Add the AI Search binding to your [Wrangler configuration file](/workers/wrangler/configuration/):
+Add the AI Search binding to your Worker configuration file ([`cloudflare.config.ts`](/cf/projects/cloudflare-config/) or your [Wrangler configuration file](/workers/wrangler/configuration/)):
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "byo-model",
+		entrypoint,
+		compatibilityDate: "$today",
+		env: {
+			AI_SEARCH: bindings.aiSearchNamespace({
+				namespace: "default",
+				dev: { remote: true },
+			}),
+			OPENAI_API_KEY: bindings.secret(),
+		},
+	},
+});`}
+>
 
 ```toml
 [[ai_search_namespaces]]
@@ -77,6 +112,9 @@ remote = true
 ```
 
 </WranglerConfig>
+
+<CliVariants>
+<CliVariant cli="wrangler">
 
 Store your OpenAI API key as a [secret](/workers/configuration/secrets/):
 
@@ -89,6 +127,20 @@ For local development, add the key to a `.dev.vars` file in your project root in
 ```txt title=".dev.vars"
 OPENAI_API_KEY="<YOUR_OPENAI_API_KEY>"
 ```
+
+</CliVariant>
+<CliVariant cli="cf">
+
+In `cloudflare.config.ts`, declaring `OPENAI_API_KEY: bindings.secret()` exposes the secret to both `cf dev` and `cf deploy`. Add your key to an uncommitted `.dev.vars` file in your project root for local development:
+
+```txt title=".dev.vars"
+OPENAI_API_KEY="<YOUR_OPENAI_API_KEY>"
+```
+
+You will upload this file when deploying with `cf deploy --secrets-file .dev.vars`.
+
+</CliVariant>
+</CliVariants>
 
 ## 4. Add the code
 
@@ -148,7 +200,10 @@ export default {
 
 ## 5. Run and deploy
 
-Start a local development server, then query it at `/?query=your+search+terms`:
+<CliVariants>
+<CliVariant cli="wrangler">
+
+Start a local development server, then query it at `http://localhost:8787/?query=your+search+terms`:
 
 ```sh
 npx wrangler dev
@@ -160,6 +215,25 @@ Log in with your Cloudflare account, then deploy your Worker to make it accessib
 npx wrangler login
 npx wrangler deploy
 ```
+
+</CliVariant>
+<CliVariant cli="cf">
+
+Start a local development server, then query it at `http://localhost:5173/?query=your+search+terms`:
+
+```sh
+cf dev
+```
+
+Authenticate with your Cloudflare account, then deploy your Worker with your secrets file:
+
+```sh
+cf auth login
+cf deploy --secrets-file .dev.vars
+```
+
+</CliVariant>
+</CliVariants>
 
 ## Next steps
 

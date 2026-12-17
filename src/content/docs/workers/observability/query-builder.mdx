@@ -208,3 +208,46 @@ Now, we can investigate by selecting the **Invocations** tab. We can see that th
 We can expand a single invocation to view the relevant logs, and continue to debug.
 
 ![Viewing the logs for a single Invocation](~/assets/images/workers-observability/wobs_invocation_logs_122.png)
+
+## Query telemetry via the REST API
+
+You can run Query Builder queries programmatically with `POST /accounts/{account_id}/workers/observability/telemetry/query` and list available dataset fields with `POST /accounts/{account_id}/workers/observability/telemetry/keys`. Refer to the [Workers Observability REST API](/api/resources/workers/subresources/observability/) reference for the full request and response schemas.
+
+Keep these behaviors in mind when calling `POST /accounts/{account_id}/workers/observability/telemetry/query`:
+
+- **Granularity**: The `granularity` parameter specifies the bucket width in **milliseconds** (not a bucket count), with a minimum of `1000` ms. When omitted, it defaults to `roundToNearest((to - from) / 60, 1000)`.
+- **Timestamp formats**: Timestamps in `series[].time` use the format `"YYYY-MM-DD HH:MM:SS"` in **UTC** with no timezone suffix, while `events[].timestamp` is in Unix epoch milliseconds.
+- **Empty buckets**: Time buckets with no matching events return `data: []` (an empty array), not `0`.
+- **List filter operators**: The `in` and `not_in` filter operators require a **comma-separated string** value (for example, `"ok,exception"`). Passing a JSON array fails with HTTP `400`.
+- **Ingestion latency**: Expect approximately 15–60 seconds of ingestion latency before newly generated logs appear in query results.
+
+## Limits
+
+| Description                         | Limit                 |
+| ----------------------------------- | --------------------- |
+| Maximum time range                  | 7 days                |
+| Maximum events returned per request | 2,000                 |
+| API requests<sup>1</sup>            | 1,200 per 5 minutes   |
+| Data read per account<sup>2</sup>   | 500 GB per 60 seconds |
+
+<sup>1</sup> Queries sent through the REST API count toward the [global
+Cloudflare API rate limit](/fundamentals/api/reference/limits/).
+
+<sup>2</sup> Data read is the amount of data a query scans to find matching
+events, not the amount it returns. The API reports it in
+`result.statistics.bytes_read`. The limit covers queries from both the dashboard
+and the API.
+
+Requests over the API or data read limit return HTTP `429` with a `Retry-After` header.
+
+## Query performance
+
+Queries run faster when they scan less data:
+
+- Use a shorter time range. This has the largest effect.
+- Select a single dataset.
+- Filter on `$metadata.service`, which is the Worker name, or the bucket name for R2.
+- Use Equals where you can. Includes, Regex, and [Search](#search) compare text in every event in the time range.
+- To count or summarize events, use a [visualization](#visualization) with [Group By](#group-by) instead of retrieving the events themselves.
+
+If you query the API on a schedule to copy events into another system, check whether you can [export](/observability/export/) the data to a destination instead. Export is not available for every dataset. Refer to [supported telemetry](/observability/export/opentelemetry/#supported-telemetry) for what you can export today.

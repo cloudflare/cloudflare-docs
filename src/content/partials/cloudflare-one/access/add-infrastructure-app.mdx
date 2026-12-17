@@ -3,16 +3,18 @@
 ---
 
 import {
-	Tabs,
-	TabItem,
-	Render,
 	APIRequest,
 	GlossaryTooltip,
+	Render,
+	Steps,
+	TabItem,
+	Tabs,
 } from "~/components";
 
 <Tabs syncKey="dashPlusAPI">
 <TabItem label="Dashboard">
 
+<Steps>
 1. In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Zero Trust** > **Access controls** > **Applications**.
 2. Select **Create new application**.
 3. Select **Infrastructure**.
@@ -37,6 +39,60 @@ import {
       :::
 
 11. Select **Add application**.
+</Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Access: Apps and Policies Write** permission.
+
+<Steps>
+1. Create a JSON file that describes the application and its policy. Infrastructure applications do not support reusable policies, so define the policy inline in the `policies` array:
+
+   ```json title="infra-app.json"
+   {
+   	"name": "Example infrastructure app",
+   	"type": "infrastructure",
+   	"session_duration": "24h",
+   	"target_criteria": [
+   		{
+   			"port": 22,
+   			"protocol": "SSH",
+   			"include": {
+   				"target_attributes": { "hostname": ["infra-access-target"] },
+   				"tags": { "environment": ["production", "staging"] }
+   			},
+   			"require": {
+   				"tags": { "team": ["platform"] }
+   			}
+   		}
+   	],
+   	"policies": [
+   		{
+   			"name": "Allow a specific email",
+   			"decision": "allow",
+   			"include": [{ "email": { "email": "jdoe@example.com" } }],
+   			"connection_rules": {
+   				"ssh": {
+   					"usernames": ["root", "ec2-user"],
+   					"allow_email_alias": false
+   				}
+   			}
+   		}
+   	]
+   }
+   ```
+
+   - `target_criteria`: The targets that the application covers, and the **Protocol** and **Port** used to connect. Match targets by hostname, tag, or both with `include`, `require`, and `exclude`. To cover more than one port, add another entry. For details, refer to [Target criteria](/cloudflare-one/access-controls/applications/non-http/infrastructure-apps/#target-criteria).
+   - `connection_rules.ssh.usernames`: The **SSH user** names that users can log in as.
+   - `connection_rules.ssh.allow_email_alias`: Corresponds to **Allow users to log in as their email alias**.
+
+2. Create the application with [`cf zero-trust access applications create`](/cloudflare-one/access-controls/cli-commands/#cf-zero-trust-access-applications-create):
+
+   ```sh
+   cf zero-trust access applications create --body "$(cat infra-app.json)"
+   ```
+</Steps>
 
 </TabItem>
 <TabItem label="API">

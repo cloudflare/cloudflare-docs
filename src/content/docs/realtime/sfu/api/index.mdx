@@ -1,12 +1,14 @@
 ---
 title: Connection API
-description: Use the Realtime SFU HTTPS API from your backend to manage sessions, tracks, DataChannels, and WebSocket media adapters.
+description: Use the Realtime SFU HTTPS API from your backend to manage sessions, tracks, DataChannels, WebSocket media adapters, and SIP calls.
 pcx_content_type: reference
 sidebar:
   order: 5
 products:
   - realtime
 ---
+
+import { Render } from "~/components";
 
 Use the Connection API to manage a Realtime SFU application's media resources. Your backend sends authenticated HTTPS requests, while endpoints exchange media and DataChannels with the SFU over WebRTC.
 
@@ -24,7 +26,9 @@ To implement a connection, follow the [browser and backend recipes](/realtime/sf
 
 ## Create an application
 
-Create an SFU app in the dashboard or through the [Cloudflare account API](/api/resources/calls/subresources/sfu/methods/create/). App creation uses your Cloudflare account authorization. The Connection API uses the resulting SFU App ID and App Secret.
+App creation uses your Cloudflare account authorization. The Connection API uses the resulting SFU App ID and App Secret.
+
+<Render file="sfu/create-app" product="realtime" />
 
 The [quickstart](/realtime/sfu/get-started/) shows this setup with a Worker backend.
 
@@ -32,14 +36,14 @@ The [quickstart](/realtime/sfu/get-started/) shows this setup with a Worker back
 
 The paths in this table are relative to the base URL:
 
-| Operation                      | Method and path                                        |
-| ------------------------------ | ------------------------------------------------------ |
-| Create a session               | `POST /apps/{appId}/sessions/new`                      |
-| Publish or subscribe to tracks | `POST /apps/{appId}/sessions/{sessionId}/tracks/new`   |
-| Update tracks                  | `PUT /apps/{appId}/sessions/{sessionId}/tracks/update` |
-| Submit a renegotiation answer  | `PUT /apps/{appId}/sessions/{sessionId}/renegotiate`   |
-| Close tracks                   | `PUT /apps/{appId}/sessions/{sessionId}/tracks/close`  |
-| Read session information       | `GET /apps/{appId}/sessions/{sessionId}`               |
+| Operation                               | Method and path                                        |
+| --------------------------------------- | ------------------------------------------------------ |
+| Create a session                        | `POST /apps/{appId}/sessions/new`                      |
+| Publish or subscribe to tracks          | `POST /apps/{appId}/sessions/{sessionId}/tracks/new`   |
+| Update tracks                           | `PUT /apps/{appId}/sessions/{sessionId}/tracks/update` |
+| Submit a renegotiation answer           | `PUT /apps/{appId}/sessions/{sessionId}/renegotiate`   |
+| Close tracks                            | `PUT /apps/{appId}/sessions/{sessionId}/tracks/close`  |
+| Inspect a connected session’s resources | `GET /apps/{appId}/sessions/{sessionId}`               |
 
 Refer to [sessions and tracks](/realtime/sfu/concepts/sessions-tracks/) for publication and identifier ownership.
 
@@ -49,27 +53,29 @@ The optional `correlationId` query parameter on `sessions/new` is a diagnostic l
 
 ### Inspect a session
 
-Call `GET /apps/{appId}/sessions/{sessionId}` to inspect the session's media tracks and DataChannels. The response identifies media by `mid` and channels by their allocated `id`. For a remote resource, `sessionId` identifies its publisher:
+While your endpoint is connected to the SFU, use `GET /apps/{appId}/sessions/{sessionId}` to inspect its current tracks and DataChannels. After the PeerConnection closes, [discard the session ID](/realtime/sfu/concepts/sessions-tracks/#resource-lifetime). There is no final session snapshot to poll for.
+
+The response identifies media by `mid` and channels by their allocated `id`. A remote resource’s `sessionId` identifies its publisher.
 
 ```json
 {
-  "tracks": [
-    {
-      "location": "local",
-      "mid": "0",
-      "trackName": "camera",
-      "status": "inactive"
-    }
-  ],
-  "dataChannels": [
-    {
-      "location": "remote",
-      "sessionId": "<PUBLISHER_SESSION_ID>",
-      "dataChannelName": "controls",
-      "id": 2,
-      "status": "active"
-    }
-  ]
+	"tracks": [
+		{
+			"location": "local",
+			"mid": "0",
+			"trackName": "camera",
+			"status": "inactive"
+		}
+	],
+	"dataChannels": [
+		{
+			"location": "remote",
+			"sessionId": "<PUBLISHER_SESSION_ID>",
+			"dataChannelName": "controls",
+			"id": 2,
+			"status": "active"
+		}
+	]
 }
 ```
 
@@ -81,7 +87,7 @@ Interpret the resource's `status` as follows:
 | `inactive`     | Closed or unavailable.                | No longer connecting or open. |
 | `initializing` | Not applicable.                       | Still connecting.             |
 
-A media track marked `active` does not prove that packets are arriving or playing. Use [endpoint statistics](/realtime/sfu/observability/#inspect-browser-media-statistics) to check delivery. Forced closure can leave a track listed as `inactive`.
+A media track marked `active` does not prove that packets are arriving or playing. Use [endpoint statistics](/realtime/sfu/observability/#inspect-browser-media-statistics) to check delivery. A track can remain listed as `inactive` while the session is connected.
 
 The response contains resource state, not SDP or request history. Pending requests can still change it, even when the resource lists are empty. Follow [retry and reconnect guidance](/realtime/sfu/concepts/negotiation/#retry-and-reconnect) before resuming mutations.
 
@@ -108,6 +114,10 @@ Create adapters to ingest external audio or stream existing audio/video publicat
 | Close adapters  | `POST /apps/{appId}/adapters/websocket/close` |
 
 The [WebSocket adapter reference](/realtime/sfu/features/media-transport-adapters/websocket-adapter/) covers formats, request limits, partial success, reconnect, and close behavior.
+
+## SIP operations
+
+Use the [SIP API](/realtime/sfu/features/sip/api/) to manage dial-in addresses at `/apps/{appId}/sip/configs` and control calls at `/apps/{appId}/sip/calls/{callId}`. The `callId` comes from a [signed webhook](/realtime/sfu/features/sip/webhooks/), not from a WebRTC session. To connect the caller to an existing publication, follow [Receive a call](/realtime/sfu/features/sip/receive-a-call/).
 
 ## Batch resource operations
 

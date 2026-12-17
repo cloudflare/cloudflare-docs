@@ -40,6 +40,7 @@ Find your task and read the listed reference(s). Paths are relative to this skil
 | Write or edit a documentation page             | `references/writing-docs.md` (the authoring workflow — start here)                                       |
 | Decide which `pcx_content_type` and page shape | `references/content-types.md`                                                                            |
 | Decide how to present data / which component   | `references/choosing-components.md`                                                                      |
+| Add or edit CLI commands or Worker config      | `references/cli-coverage.md` (cover the Cloudflare CLI first, Wrangler alongside)                        |
 | Where a page belongs, redirects, reuse, stubs  | `references/information-architecture.md`                                                                 |
 | Look up writing and formatting rules           | `.agents/references/style-guide.md` (canonical) and `.agents/references/procedures.md` for step-by-steps |
 | Look up a component's props and examples       | `.agents/references/components.md`                                                                       |

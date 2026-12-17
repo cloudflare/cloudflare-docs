@@ -440,10 +440,7 @@ function workerLines() {
 						refLine(2, "", ref, ": ["),
 						...exampleObjectLines(
 							ref,
-							[
-								{ name: "worker", value: '"log-sink"' },
-								{ name: "streaming", value: "true" },
-							],
+							[{ name: "worker", value: '"log-sink"' }],
 							4,
 							[],
 							"},",
@@ -503,6 +500,56 @@ function workerLines() {
 						"},",
 					);
 				}
+				if (ref.name === "access") {
+					return exampleObjectLines(
+						ref,
+						[
+							{
+								name: "dev",
+								value: [{ name: "aud", value: '"<ACCESS_AUD>"' }],
+							},
+						],
+						2,
+						[{ ref }, ": "],
+						"},",
+					);
+				}
+				if (ref.name === "images") {
+					return exampleObjectLines(
+						ref,
+						[
+							{
+								name: "urlTransformations",
+								value: [
+									{ name: "enabled", value: "true" },
+									{ name: "allowedOrigins", value: '["images.example.com"]' },
+								],
+							},
+						],
+						2,
+						[{ ref }, ": "],
+						"},",
+					);
+				}
+				if (ref.name === "experimental") {
+					const streamingTailConsumers = requireChildReference(
+						ref,
+						"streamingTailConsumers",
+					);
+					return [
+						refLine(2, "", ref, ": {"),
+						refLine(4, "", streamingTailConsumers, ": ["),
+						...exampleObjectLines(
+							streamingTailConsumers,
+							[{ name: "worker", value: '"streaming-log-sink"' }],
+							6,
+							[],
+							"},",
+						),
+						plainLine(4, "],"),
+						plainLine(2, "},"),
+					];
+				}
 				if (ref.name === "unsafe") {
 					return exampleObjectLines(
 						ref,
@@ -549,13 +596,26 @@ function bindingLines(): CodeLine[] {
 						"}),",
 					);
 				}
-				return refsLine(4, [
+				const arg = argumentFor(ref);
+				const singleLine = refsLine(4, [
 					`${binding}: bindings.`,
 					{ ref },
 					"(",
-					...argumentFor(ref),
+					...arg,
 					"),",
 				]);
+				if (
+					singleLine.text.length + 2 > MAX_IMPORT_LINE_LENGTH &&
+					arg.length === 1 &&
+					arg[0] === "{ /* settings */ }"
+				) {
+					return [
+						refsLine(4, [`${binding}: bindings.`, { ref }, "({"]),
+						plainLine(6, "/* settings */"),
+						plainLine(4, "}),"),
+					];
+				}
+				return singleLine;
 			}),
 			plainLine(2, "},"),
 		]),

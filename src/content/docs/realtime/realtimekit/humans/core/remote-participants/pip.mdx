@@ -15,7 +15,7 @@ import RTKCodeSnippet from "~/components/realtimekit/RTKCodeSnippet/RTKCodeSnipp
 Picture-in-Picture API allows you to render `meeting.participants.active` participant's video as a floating tile outside of the current webpage's context.
 
 :::note
-Supported in Chrome, Edge, and Chromium-based browsers only.
+Supported in Chrome, Edge, and Chromium-based browsers only. RealtimeKit plans to add support for Firefox and Safari in a future release.
 :::
 
 <RTKSDKSelector />
@@ -23,6 +23,12 @@ Supported in Chrome, Edge, and Chromium-based browsers only.
 <RTKCodeSnippet id={["mobile-android", "mobile-ios", "mobile-react-native"]}>
 
 Picture-in-Picture is not available on this platform.
+
+</RTKCodeSnippet>
+
+<RTKCodeSnippet id={["web-web-components", "web-angular", "web-react"]}>
+
+This page shows only the basic methods. For the complete guide, refer to [Picture-in-Picture](/realtime/realtimekit/humans/core/picture-in-picture/). The guide explains how to choose a resolution, how to show screen shares and livestreams, and how to choose the participants in the window.
 
 </RTKCodeSnippet>
 
@@ -38,14 +44,17 @@ const isSupported = meeting.participants.pip.isSupported();
 
 ## Enable Picture-in-Picture
 
+First call `init()`. Then call `enable()`. Call `enable()` only after a user action, such as a click.
+
 ```js
-await meeting.participants.pip.enable();
+meeting.participants.pip.init();
+meeting.participants.pip.enable();
 ```
 
 ## Disable Picture-in-Picture
 
 ```js
-await meeting.participants.pip.disable();
+meeting.participants.pip.disable();
 ```
 
 </RTKCodeSnippet>
@@ -62,14 +71,17 @@ const isSupported = meeting.participants.pip.isSupported();
 
 ## Enable Picture-in-Picture
 
+First call `init()`. Then call `enable()`. Call `enable()` only after a user action, such as a click.
+
 ```jsx
-await meeting.participants.pip.enable();
+meeting.participants.pip.init();
+meeting.participants.pip.enable();
 ```
 
 ## Disable Picture-in-Picture
 
 ```jsx
-await meeting.participants.pip.disable();
+meeting.participants.pip.disable();
 ```
 
 </RTKCodeSnippet>

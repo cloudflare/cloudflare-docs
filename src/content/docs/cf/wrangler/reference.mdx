@@ -52,6 +52,29 @@ provides, such as KV keys, D1 through `cf d1 raw`, `cf d1 migrations list`, and
 [Local resource data](/cf/projects/#local-resource-data). Commands without a
 local equivalent, such as `cf d1 query`, return an error.
 
+### Secrets {/* secrets */}
+
+The `wrangler secret` commands are under `cf workers secrets` in `cf`. To add
+or change a single secret, use `update` where you used `put` in Wrangler, and
+pass the Worker name with `--worker`:
+
+```sh
+cf workers secrets update <SECRET_NAME> --worker <WORKER_NAME>
+```
+
+In a terminal, `cf` asks you to choose the secret type and then to enter the
+value, which it masks as you type. In CI or a script, pass `--type secret_text`
+and pipe the value through standard input:
+
+```sh
+echo "$SECRET_VALUE" | cf workers secrets update <SECRET_NAME> --worker <WORKER_NAME> --type secret_text
+```
+
+The group also has `list`, `get`, `delete`, and `bulk-edit` commands. Run
+`cf workers secrets --help` to see their options. To upload secrets with a new
+Worker version instead, pass `--secrets-file <PATH>` to `cf deploy` or
+`cf workers versions create`.
+
 ## Configuration fields {/* configuration-fields */}
 
 `cf migrate` converts Wrangler fields as the following table shows. Worker
@@ -60,44 +83,46 @@ settings go under `worker` in `cloudflare.config.ts`, and bindings go under
 described in
 [Resolve follow-up items](/cf/wrangler/migrate/#resolve-follow-up-items).
 
-| Wrangler field                                                   | `cloudflare.config.ts`                                 | Notes                                                                                            |
-| ---------------------------------------------------------------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------ |
-| `name`                                                           | `worker.name`                                          | —                                                                                                |
-| `main`                                                           | `worker.entrypoint`                                    | Written as a string path. You can replace it with a `cf-worker` import.                          |
-| `compatibility_date`                                             | `worker.compatibilityDate`                             | —                                                                                                |
-| `compatibility_flags`                                            | `worker.compatibilityFlags`                            | —                                                                                                |
-| `account_id`                                                     | `accountId`                                            | Top level                                                                                        |
-| `compliance_region`                                              | `complianceRegion`                                     | Top level. `fedramp_high` becomes `fedramp-high`.                                                |
-| `vars`                                                           | `bindings.text()` or `bindings.json()`                 | Strings use `text()`. Other values use `json()`.                                                 |
-| `secrets.required`                                               | `bindings.secret()`                                    | —                                                                                                |
-| KV, D1, R2, Hyperdrive, and other bindings                       | The matching `bindings` builder                        | Preview resource fields are a required item.                                                     |
-| `services`                                                       | `bindings.worker({ worker })`                          | A legacy service environment is a required item.                                                 |
-| `queues.producers`                                               | `bindings.queue({ name })`                             | —                                                                                                |
-| `queues.consumers`                                               | `triggers.queue({ name })`                             | Consumer settings become camelCase options, such as `maxBatchSize`.                              |
-| Hyperdrive `localConnectionString`                               | `dev: { connectionString }` on `bindings.hyperdrive()` | —                                                                                                |
-| `remote: true` on a binding                                      | `dev: { remote: true }`                                | —                                                                                                |
-| `routes` with `zone_name`                                        | `triggers.fetch({ pattern, zone })`                    | —                                                                                                |
-| `routes` with `zone_id`                                          | `triggers.fetch({ pattern, zone })`                    | Required item. `zone` accepts a zone name or a zone ID.                                          |
-| `routes` with `custom_domain: true`                              | `worker.domains`                                       | —                                                                                                |
-| `triggers.crons`                                                 | `triggers.scheduled({ schedule })`                     | —                                                                                                |
-| `durable_objects.bindings`                                       | `bindings.durableObject({ worker, exportName })`       | Required item. Review each binding.                                                              |
-| `migrations`                                                     | `worker.exports`                                       | Not converted. Refer to [Convert Durable Object migrations](#convert-durable-object-migrations). |
-| `workflows`                                                      | `bindings.workflow()` and `exports.workflow()`         | Required item. Refer to [Workflows](/cf/projects/cloudflare-config/#declare-exports).            |
-| `containers`                                                     | `defineContainer()` in top-level `containers`          | Required item. Refer to [Containers](/cf/projects/cloudflare-config/#attach-a-container).        |
-| `assets.binding`                                                 | `bindings.assets()`                                    | —                                                                                                |
-| `assets.html_handling`, `not_found_handling`, `run_worker_first` | `worker.assets`                                        | Keys become camelCase, such as `notFoundHandling`.                                               |
-| `assets.directory`                                               | Build settings                                         | Refer to [Build settings](#build-settings).                                                      |
-| `observability`                                                  | `worker.observability`                                 | Keys become camelCase, such as `headSamplingRate`.                                               |
-| `limits`                                                         | `worker.limits`                                        | Keys become camelCase, such as `cpuMs`.                                                          |
-| `placement`                                                      | `worker.placement`                                     | —                                                                                                |
-| `tail_consumers`                                                 | `worker.tailConsumers`                                 | —                                                                                                |
-| `workers_dev`                                                    | `worker.workersDev`                                    | —                                                                                                |
-| `preview_urls`                                                   | `worker.previewUrls`                                   | —                                                                                                |
-| `env.<NAME>`                                                     | A `case` in `switch (ctx.mode)`                        | Refer to [Convert environments to modes](#environments-to-modes).                                |
-| `previews`                                                       | A branch on `ctx.isPreview`                            | Required item. Review the branch.                                                                |
-| `site`                                                           | —                                                      | Not supported. Move the site to [Workers Static Assets](/workers/static-assets/).                |
-| D1 `migrations_dir`, `migrations_pattern`, `migrations_table`    | —                                                      | Pass `--dir`, `--pattern`, and `--table` to `cf d1 migrations apply`.                            |
-| `build`, `minify`, `alias`, and other build fields               | Build settings                                         | Refer to [Build settings](#build-settings).                                                      |
+| Wrangler field                                                   | `cloudflare.config.ts`                                                                         | Notes                                                                                                |
+| ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `name`                                                           | `worker.name`                                                                                  | —                                                                                                    |
+| `main`                                                           | `worker.entrypoint`                                                                            | Written as a string path. You can replace it with a `cf-worker` import.                              |
+| `compatibility_date`                                             | `worker.compatibilityDate`                                                                     | —                                                                                                    |
+| `compatibility_flags`                                            | `worker.compatibilityFlags`                                                                    | —                                                                                                    |
+| `account_id`                                                     | `accountId`                                                                                    | Top level                                                                                            |
+| `compliance_region`                                              | `complianceRegion`                                                                             | Top level. `fedramp_high` becomes `fedramp-high`.                                                    |
+| `vars`                                                           | `bindings.text()` or `bindings.json()`                                                         | Strings use `text()`. Other values use `json()`.                                                     |
+| `secrets.required`                                               | `bindings.secret()`                                                                            | —                                                                                                    |
+| KV, D1, R2, Hyperdrive, and other bindings                       | The matching `bindings` builder                                                                | Preview resource fields are a required item.                                                         |
+| `federated_credentials`                                          | `bindings.federatedCredential({ provider, ... })`                                              | Pass `provider`. Keys become camelCase, such as `roleArn` and `workloadIdentityProvider`.            |
+| `oidc_tokens`                                                    | `bindings.oidcToken({ audience, alg })`                                                        | —                                                                                                    |
+| `services`                                                       | `bindings.worker({ worker })`                                                                  | A legacy service environment is a required item.                                                     |
+| `queues.producers`                                               | `bindings.queue({ name })`                                                                     | —                                                                                                    |
+| `queues.consumers`                                               | `triggers.queue({ name })`                                                                     | Consumer settings become camelCase options, such as `maxBatchSize`.                                  |
+| Hyperdrive `localConnectionString`                               | `dev: { connectionString }` on `bindings.hyperdrive()`                                         | —                                                                                                    |
+| `remote: true` on a binding                                      | `dev: { remote: true }`                                                                        | —                                                                                                    |
+| `routes` with `zone_name`                                        | `triggers.fetch({ pattern, zone })`                                                            | —                                                                                                    |
+| `routes` with `zone_id`                                          | `triggers.fetch({ pattern, zone })`                                                            | Required item. `zone` accepts a zone name or a zone ID.                                              |
+| `routes` with `custom_domain: true`                              | `worker.domains`                                                                               | —                                                                                                    |
+| `triggers.crons`                                                 | `triggers.scheduled({ schedule })`                                                             | —                                                                                                    |
+| `durable_objects.bindings`                                       | `bindings.durableObject({ worker, exportName })`                                               | Required item. Review each binding.                                                                  |
+| `migrations`                                                     | `worker.exports`                                                                               | Not converted. Refer to [Convert Durable Object migrations](#convert-durable-object-migrations).     |
+| `workflows`                                                      | `bindings.workflow()` and `exports.workflow()`                                                 | Required item. Refer to [Workflows](/cf/projects/cloudflare-config/#declare-exports).                |
+| `containers`                                                     | `defineContainer()` in top-level `containers`                                                  | Required item. Refer to [Containers](/cf/projects/cloudflare-config/#attach-a-container).            |
+| `assets.binding`                                                 | `bindings.assets()`                                                                            | —                                                                                                    |
+| `assets.html_handling`, `not_found_handling`, `run_worker_first` | `worker.assets`                                                                                | Keys become camelCase, such as `notFoundHandling`.                                                   |
+| `assets.directory`                                               | Build settings                                                                                 | Refer to [Build settings](#build-settings).                                                          |
+| `observability`                                                  | `worker.observability`                                                                         | Keys become camelCase, such as `headSamplingRate`.                                                   |
+| `limits`                                                         | `worker.limits`                                                                                | Keys become camelCase, such as `cpuMs`.                                                              |
+| `placement`                                                      | `worker.placement`                                                                             | —                                                                                                    |
+| `tail_consumers`                                                 | `worker.tailConsumers`                                                                         | —                                                                                                    |
+| `workers_dev`                                                    | `worker.workersDev`                                                                            | —                                                                                                    |
+| `preview_urls`                                                   | `worker.previewUrls`                                                                           | —                                                                                                    |
+| `env.<NAME>`                                                     | A `case` in `switch (ctx.mode)`                                                                | Refer to [Convert environments to modes](#environments-to-modes).                                    |
+| `previews`                                                       | A branch on `ctx.isPreview`                                                                    | Required item. Review the branch.                                                                    |
+| `site`                                                           | —                                                                                              | Not supported. Move the site to [Workers Static Assets](/workers/static-assets/).                    |
+| D1 `migrations_dir`, `migrations_pattern`, `migrations_table`    | —                                                                                              | Pass `--dir`, `--pattern`, and `--table` to `cf d1 migrations apply`.                                |
+| `build`, `minify`, `alias`, and other build fields               | Build settings                                                                                 | Refer to [Build settings](#build-settings).                                                          |
 
 For every field and builder, refer to
 [Programmatic configuration](/cf/projects/cloudflare-config/) and the

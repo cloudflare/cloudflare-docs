@@ -1,0 +1,44 @@
+---
+title: "WAF Emergency Release - 2026-12-11"
+description: Cloudflare WAF managed and free rulesets 2026-12-11 release
+date: 2026-12-11
+---
+
+import { RuleID } from "~/components";
+
+This release introduces new rules in the Cloudflare Managed Ruleset and the Cloudflare Free Ruleset to cover out of band Microsoft Internet Information Services Remote Code Execution Vulnerability CVE-2026-105519. Supplementary information around the security advisories covered is available through Zero Wire [Exploited Microsoft IIS flaw bypasses access restrictions in ASP.NET Forms authentication apps](https://radar.cloudflare.com/zero-wire/microsoft-iis-forms-authentication-bypass) 
+
+<table style="width: 100%">
+	<thead>
+		<tr>
+			<th>Ruleset</th>
+			<th>Rule ID</th>
+			<th>Description</th>
+			<th>Previous Action</th>
+			<th>New Action</th>
+			<th>Comments</th>
+		</tr>
+	</thead>
+	<tbody>
+		<tr>
+			<td>Cloudflare Free Ruleset</td>
+			<td>
+				<RuleID id="f48ed0c17c2d47a3b0f97cafc34e398f" />
+			</td>
+			<td>Microsoft IIS - Auth Bypass - CVE:CVE-2026-105519</td>
+			<td>N/A</td>
+			<td>Block</td>
+			<td>This is a new detection.</td>
+		</tr>
+		<tr>
+			<td>Cloudflare Managed Ruleset</td>
+			<td>
+				<RuleID id="9c4b7984adbc4a5782396b3753d12139" />
+			</td>
+			<td>Microsoft IIS - Auth Bypass - CVE:CVE-2026-105519</td>
+			<td>N/A</td>
+			<td>Block</td>
+			<td>This is a new detection.</td>
+		</tr>
+	</tbody>
+</table>

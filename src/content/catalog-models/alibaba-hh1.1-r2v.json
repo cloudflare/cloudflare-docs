@@ -1,9 +1,10 @@
 {
 	"model_id": "alibaba/hh1.1-r2v",
-	"provider_id": "alibaba",
 	"name": "HappyHorse 1.1 R2V",
 	"description": "Alibaba's HappyHorse 1.1 reference-to-video model. Takes 1-9 reference images (characters and scenes) and a prompt that choreographs them into a single video, keeping each subject's identity consistent. Supports 720P and 1080P output with durations from 3 to 15 seconds.",
 	"task": "Image-to-Video",
+	"author": "alibaba",
+	"modality": "image-to-video",
 	"tags": [
 		"Image-to-Video",
 		"Reference-to-Video",
@@ -13,9 +14,9 @@
 	"max_output_tokens": null,
 	"schema_version": "1.0.0",
 	"pricing": {
-		"Default (per second)": 0.18,
 		"@720p (per second)": 0.14,
-		"@1080p (per second)": 0.18
+		"@1080p (per second)": 0.18,
+		"Default (per second)": 0.18
 	},
 	"examples": [
 		{
@@ -73,18 +74,58 @@
 		"Resolutions": "720P, 1080P"
 	},
 	"request_formats": null,
+	"provider_id": "alibaba",
 	"providers": null,
 	"provider_details": [
 		{
 			"id": "alibaba",
 			"pricing": {
-				"default": 0.18,
 				"720p": 0.14,
-				"1080p": 0.18
+				"1080p": 0.18,
+				"default": 0.18
 			}
 		}
 	],
+	"model_providers": [
+		{
+			"provider": "alibaba",
+			"pricing": {
+				"720p": 0.14,
+				"1080p": 0.18,
+				"default": 0.18
+			},
+			"rates": [
+				{
+					"key": null,
+					"label": null,
+					"description": null,
+					"rates": [
+						{
+							"key": "default",
+							"label": "Default (per second)",
+							"unit": null,
+							"value": 0.18
+						},
+						{
+							"key": "1080p",
+							"label": "@1080p (per second)",
+							"unit": null,
+							"value": 0.18
+						},
+						{
+							"key": "720p",
+							"label": "@720p (per second)",
+							"unit": null,
+							"value": 0.14
+						}
+					]
+				}
+			],
+			"byok_only": false
+		}
+	],
 	"banner": null,
+	"pinned": false,
 	"created_at": "2026-06-24 01:07:11",
 	"schema": {
 		"input": {

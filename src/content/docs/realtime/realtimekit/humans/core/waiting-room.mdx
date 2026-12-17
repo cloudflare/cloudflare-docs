@@ -77,7 +77,9 @@ function MeetingStatus() {
 Alternatively, use event listeners:
 
 ```jsx
-import { useRealtimeKitClient } from "@cloudflare/realtimekit-react";
+import { useRealtimeKitMeeting } from "@cloudflare/realtimekit-react";
+
+const { meeting } = useRealtimeKitMeeting();
 
 useEffect(() => {
 	if (!meeting) return;
@@ -155,7 +157,9 @@ function MeetingStatus() {
 Alternatively, use event listeners:
 
 ```tsx
-import { useRealtimeKitClient } from "@cloudflare/realtimekit-react-native";
+import { useRealtimeKitMeeting } from "@cloudflare/realtimekit-react-native";
+
+const { meeting } = useRealtimeKitMeeting();
 
 useEffect(() => {
 	if (!meeting) return;
@@ -568,12 +572,12 @@ Hosts can manage waiting room requests using participant management methods. For
 
 ```jsx
 import {
-	useRealtimeKitClient,
+	useRealtimeKitMeeting,
 	useRealtimeKitSelector,
 } from "@cloudflare/realtimekit-react";
 
 function WaitingRoomHost() {
-	const [meeting] = useRealtimeKitClient();
+	const { meeting } = useRealtimeKitMeeting();
 	const waitlistedParticipants = useRealtimeKitSelector((m) =>
 		m.participants.waitlisted.toArray(),
 	);
@@ -703,13 +707,13 @@ extension MeetingViewModel: RtkWaitlistEventListener {
 
 ```tsx
 import {
-	useRealtimeKitClient,
+	useRealtimeKitMeeting,
 	useRealtimeKitSelector,
 } from "@cloudflare/realtimekit-react-native";
 import { View, Text, Button } from "react-native";
 
 function WaitingRoomHost() {
-	const [meeting] = useRealtimeKitClient();
+	const { meeting } = useRealtimeKitMeeting();
 	const waitlistedParticipants = useRealtimeKitSelector((m) =>
 		m.participants.waitlisted.toArray(),
 	);

@@ -17,7 +17,7 @@ Logpush supports four jobs per account. Each exported log can be up to 1 MB.
 
 :::note[Note]
 
-Logpush exports logs whether or not logs are turned on for the gateway. The `cf-aig-collect-log` and `cf-aig-collect-log-payload` headers do not change what Logpush exports.
+Logpush exports logs whether or not logs are turned on for the gateway. The `cf-aig-collect-log` and `cf-aig-collect-log-payload` headers do not change what Logpush exports. Exported logs include the encrypted request and response bodies, even when payload collection is turned off.
 
 :::
 
@@ -94,7 +94,9 @@ Once you have generated the key pair, upload the public key to your AI Gateway s
 
 Uploading your public key and turning on Logpush in your gateway settings enables Logpush for the gateway, but logs will not be exported until you also create and enable a Logpush job that specifies where to send them. All three are required.
 
-To create the Logpush job, choose your destination and follow the steps in the [Enable destinations](/logs/logpush/logpush-job/enable-destinations/) documentation. For example, to export logs to Cloudflare R2, refer to [Enable Cloudflare R2](/logs/logpush/logpush-job/enable-destinations/r2/). When configuring the job, select the AI Gateway dataset.
+To create the Logpush job, choose your destination and follow the steps in the [Enable destinations](/logs/logpush/logpush-job/enable-destinations/) documentation. For example, to export logs to a lakehouse on R2 via Basin Pipelines, refer to [Enable Basin Pipelines](/logs/logpush/logpush-job/enable-destinations/pipelines/). When configuring the job, select the AI Gateway dataset.
+
+The decryption script in [step 5](#5-decrypt-logs) reads gzip-compressed, newline-delimited JSON files. If you use Basin Pipelines, select **JSON** as the storage format and configure the sink to use [`gzip` compression](/basin-pipelines/sinks/available-sinks/r2/#json-format).
 
 ## 4. Receive encrypted logs
 

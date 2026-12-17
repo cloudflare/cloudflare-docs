@@ -1,0 +1,102 @@
+---
+title: "Agent tracing: inspect every session, model call, and tool run"
+description: Understand what your agent did in every session — model calls, tool runs, prompts, responses, and tokens spent — in the dashboard or via the CLI and SQL API.
+products:
+  - agents
+  - workers
+date: 2026-12-17
+---
+
+import {
+	CopyPromptButton,
+	TypeScriptExample,
+	WranglerConfig,
+} from "~/components";
+
+[Agent tracing](/agents/runtime/observability/tracing/) lets you understand what your agent did in every session. See every model call, tool call, prompt, response, and token spent in a single trace.
+
+Inspect sessions in the [Agents dashboard](https://dash.cloudflare.com/?to=/:account/agents) through a [session replay](/agents/runtime/observability/tracing/#session-replay) and [trace waterfall](/agents/runtime/observability/tracing/#trace-waterfall), or query agent traces with your agent using `cf sql query` in the [Cloudflare CLI (`cf`)](/cf/get-started/) and the [SQL API](/analytics/sql-api/).
+
+<CopyPromptButton
+	tooltip="Configure agent tracing with an AI coding agent"
+	prompt="Read https://developers.cloudflare.com/agent-setup/tracing.md and configure Cloudflare agent tracing for this project."
+/>
+
+![Activity view showing user prompt, model thinking, tool calls, and subagent output](~/assets/images/workers-observability/agent_tracing_session_replay.png)
+
+![Timeline waterfall showing nested agent, model, tool, and subagent spans](~/assets/images/workers-observability/agent_tracing_waterfall.png)
+
+## What is new
+
+- **Full-run traces.** Pi and Flue runs, including multi-step runs, retries, and long-running agents, stay together in one trace across invocations and restarts.
+- **Framework support.** Trace agents built with [Pi](/agents/harnesses/pi/#trace-runs), [AI SDK](/agents/runtime/observability/tracing/#ai-sdk), Flue v3, or custom harnesses.
+- **Content recorded by default.** Prompts, responses, system instructions, tool definitions, tool arguments and results, and errors are recorded by default for session replay. Set `content: false` for metadata only in your harness to stop recording content.
+- **Linked to Workers traces.** With [Workers traces](/workers/observability/traces/) turned on, inspect platform operations such as model `fetch` calls and D1 queries alongside model and tool calls.
+- **OpenTelemetry GenAI conventions and export.** Traces follow the [OpenTelemetry GenAI semantic conventions](https://opentelemetry.io/docs/specs/semconv/gen-ai/). Configure agent trace sampling and export to any compatible [OpenTelemetry destination](/observability/export/opentelemetry/) from Observability settings.
+
+## Get started
+
+1. Turn on agent tracing in your account's [Observability settings](https://dash.cloudflare.com/?to=/:account/observability/settings) or run `cf o11y config datasets update`
+2. Add an `otlp` binding to your Worker configuration and pass the binding to your framework's `tracing` option.
+
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "my-agent",
+		entrypoint,
+		compatibilityDate: "$today",
+		env: {
+			OTLP: bindings.otlp(),
+		},
+	},
+});`}
+>
+
+```toml
+[otlp]
+binding = "OTLP"
+```
+
+</WranglerConfig>
+
+<TypeScriptExample>
+
+```ts {17}
+import { DurableObject } from "cloudflare:workers";
+import { createRegistry, Harness } from "@earendil-works/pi-durable";
+import { PiHarness } from "agents/harness/pi";
+import { Lifecycle } from "agents/lifecycle";
+
+export class Assistant extends DurableObject<Env> {
+	registry = createRegistry();
+
+	harness = new PiHarness({
+		harness: ({ storage, context, instrument }) =>
+			Harness.open(
+				storage,
+				instrument({ models, registry: this.registry }),
+				context,
+			),
+		defaults: { model },
+		tracing: { exporter: this.env.OTLP },
+	});
+
+	lifecycle = Lifecycle.install(this).use(this.harness);
+}
+```
+
+</TypeScriptExample>
+
+## Action required for existing users
+
+If you previously used agent traces through Workers traces alone, your agents will no longer appear in the Agents dashboard until you update your setup:
+
+- Upgrade your packages
+- Add the `otlp` binding to your Worker configuration
+- Remove any `observability.agents` setting from your Wrangler configuration
+- Pass the binding to your framework's `tracing` option
+
+For full setup and migration instructions, refer to the [Agent tracing documentation](/agents/runtime/observability/tracing/).

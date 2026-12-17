@@ -8,11 +8,13 @@ products:
   - vectorize
 ---
 
+import { CliVariant, CliVariants } from "~/components";
+
 The list-vectors operation allows you to enumerate all vector identifiers in a Vectorize index using paginated requests. This guide covers best practices for efficiently using this operation.
 
 :::note[Python SDK availability]
 
-The `client.vectorize.indexes.list_vectors()` method is not yet available in the current release of the [Cloudflare Python SDK](https://pypi.org/project/cloudflare/). While the method appears in the [API reference](/api/python/resources/vectorize/subresources/indexes/methods/list_vectors/), it has not been included in a published SDK version as of v4.3.1. In the meantime, you can use the [REST API](/api/resources/vectorize/subresources/indexes/methods/list_vectors/) or the Wrangler CLI to list vectors.
+The `client.vectorize.indexes.list_vectors()` method is not yet available in the current release of the [Cloudflare Python SDK](https://pypi.org/project/cloudflare/). While the method appears in the [API reference](/api/python/resources/vectorize/subresources/indexes/methods/list_vectors/), it has not been included in a published SDK version as of v4.3.1. In the meantime, you can use the [REST API](/api/resources/vectorize/subresources/indexes/methods/list_vectors/), the [Cloudflare CLI (`cf`)](/vectorize/reference/cli-commands/#cf-vectorize-vectors-list), or Wrangler to list vectors.
 
 :::
 
@@ -62,12 +64,31 @@ Take care to have sufficient gap between consecutive requests to avoid hitting r
 
 Here's a typical pattern for processing all vectors in an index:
 
+<CliVariants>
+<CliVariant cli="wrangler">
+
 ```sh
 # Start iteration
-wrangler vectorize list-vectors my-index --count=1000
+npx wrangler vectorize list-vectors my-index --count=1000
 
 # Continue with cursor from response
-wrangler vectorize list-vectors my-index --count=1000 --cursor="<cursor-from-response>"
+npx wrangler vectorize list-vectors my-index --count=1000 --cursor="<CURSOR_FROM_RESPONSE>"
 
 # Repeat until no more results
 ```
+
+</CliVariant>
+<CliVariant cli="cf">
+
+```sh
+# Start iteration
+cf vectorize vectors list --index-name my-index --result-count 1000
+
+# Continue with cursor from response
+cf vectorize vectors list --index-name my-index --result-count 1000 --cursor "<CURSOR_FROM_RESPONSE>"
+
+# Repeat until no more results
+```
+
+</CliVariant>
+</CliVariants>

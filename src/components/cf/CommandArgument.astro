@@ -24,7 +24,10 @@ const typeText =
 		? ""
 		: typeof type === "string"
 			? type
-			: type.map((value) => `"${value}"`).join(" | ");
+			: type
+					.filter((value) => value !== undefined)
+					.map((value) => `"${value}"`)
+					.join(" | ");
 
 let aliasText;
 if (definition.alias) {

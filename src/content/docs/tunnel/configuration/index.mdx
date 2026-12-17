@@ -32,7 +32,7 @@ A replica is an additional `cloudflared` instance that points to the same tunnel
 
 ### Deploy a replica
 
-<Tabs>
+<Tabs syncKey="dashPlusAPI">
 <TabItem label="Dashboard">
 
 To deploy a replica for a remotely-managed tunnel:
@@ -47,14 +47,56 @@ To deploy a replica for a remotely-managed tunnel:
 5. Copy the installation command and run it on the host.
 
 </TabItem>
+<TabItem label="Cloudflare CLI">
 
-<TabItem label="CLI">
+To deploy a replica for a remotely-managed or [locally-managed tunnel](/tunnel/features/locally-managed-tunnels/):
+
+1. Get the tunnel token:
+
+   ```sh
+   cf tunnels token get <TUNNEL_ID> | jq -r '.'
+   ```
+
+2. On the additional host, run the tunnel with the token:
+
+   ```sh
+   cf tunnels run --token <TUNNEL_TOKEN>
+   ```
+
+   If `cf` is signed in on that host with access to read tunnel tokens, you can run `cf tunnels run <TUNNEL_ID or NAME>` instead.
+
+   For a locally-managed tunnel, the host also needs the same [configuration file](/tunnel/features/locally-managed-tunnels/configuration-file/), which defines the tunnel's ingress rules.
+
+To confirm that the replica connected, run `cf tunnels connections list --tunnel-id <TUNNEL_ID>`. Each replica appears as a separate connector.
+
+</TabItem>
+<TabItem label="cloudflared">
 To deploy a replica for a [locally-managed tunnel](/tunnel/features/locally-managed-tunnels/), run `cloudflared tunnel run <NAME>` on an additional host using the same [tunnel credentials](/tunnel/features/locally-managed-tunnels/tunnel-permissions/).
 </TabItem>
-
 </Tabs>
+
 :::note
 For intelligent traffic steering, failover logic, or health alerts, use [Cloudflare Load Balancing](/tunnel/concepts/routing/#load-balancing) instead of replicas.
+:::
+
+## Post-quantum authentication (beta)
+
+All Cloudflare Tunnel connections use TLS 1.3 with [X25519MLKEM768 key agreement](/ssl/post-quantum-cryptography/#hybrid-key-agreement) by default. This hybrid key agreement protects tunnel traffic against [harvest-now, decrypt-later attacks](https://en.wikipedia.org/wiki/Harvest_now,_decrypt_later). By default, `cloudflared` prefers X25519MLKEM768 and falls back to classical encryption if a connection issue occurs.
+
+Starting with [`cloudflared` version 2026.12.2](https://github.com/cloudflare/cloudflared/releases/tag/2026.12.2), you can also authenticate Cloudflare tunnel endpoints with [ML-DSA-44 certificates](https://csrc.nist.gov/pubs/fips/204/final). To opt in to the beta:
+
+1. [Update](/tunnel/guides/update-cloudflared/) every `cloudflared` replica to version 2026.12.2 or later.
+2. Allow outbound HTTPS connections to `api.cftunnel.com` on port `443`, as described in [Firewall rules](#firewall-rules).
+3. Start each replica with the `--pq` flag:
+
+   ```sh
+   cloudflared tunnel run --pq --token <TUNNEL_TOKEN>
+   ```
+
+[`--pq`](/tunnel/reference/run-parameters/#post-quantum) is an alias for [`--post-quantum`](/tunnel/reference/run-parameters/#post-quantum). You can also set `TUNNEL_POST_QUANTUM=true`. When this setting is active, `cloudflared` authenticates the Cloudflare tunnel endpoint using a certificate signed by Cloudflare's private [ML-DSA-44](https://csrc.nist.gov/pubs/fips/204/final) certificate authority. It also requires post-quantum key agreement and does not permit classical key-exchange fallback.
+
+:::note[WebPKI dependency]
+Post-quantum authentication protects the tunnel connection after `cloudflared` establishes trust. Downloading `cloudflared` and retrieving the [ML-DSA](https://csrc.nist.gov/pubs/fips/204/final) trust anchor at startup still use certificates from the [public WebPKI](https://blog.cloudflare.com/pq-ca-with-mtcs/). These bootstrap steps are not yet post-quantum authenticated because browsers and operating systems do not yet trust [Merkle Tree Certificates](https://datatracker.ietf.org/doc/draft-ietf-plants-merkle-tree-certs/).
 :::
 
 ## Firewall rules
@@ -93,16 +135,17 @@ For intelligent traffic steering, failover logic, or health alerts, use [Cloudfl
 
 <Details header="Optional port 443 destinations">
 
-Opening port `443` enables optional features like software auto-updates and Access JWT validation. `cloudflared` runs correctly without these connections.
+Opening port `443` enables optional features like software auto-updates and Access JWT validation. `cloudflared` runs correctly without these connections, except `api.cftunnel.com`, which is required when `--pq` is active.
 
-| Destination                             | Purpose                                   |
-| --------------------------------------- | ----------------------------------------- |
-| `api.cloudflare.com`                    | Software update checks                    |
-| `update.argotunnel.com`                 | Software update checks                    |
-| `github.com`                            | Download latest release                   |
-| `<team-name>.cloudflareaccess.com`      | Access JWT validation (if Access enabled) |
-| `pqtunnels.cloudflareresearch.com`      | Post-quantum error reporting              |
-| `cfd-features.argotunnel.com` (DNS TXT) | UDP datagram version negotiation          |
+| Destination                             | Purpose                                            |
+| --------------------------------------- | -------------------------------------------------- |
+| `api.cftunnel.com`                      | Tunnel bootstrap and ML-DSA trust anchor retrieval |
+| `api.cloudflare.com`                    | Software update checks                             |
+| `update.argotunnel.com`                 | Software update checks                             |
+| `github.com`                            | Download latest release                            |
+| `<team-name>.cloudflareaccess.com`      | Access JWT validation (if Access enabled)          |
+| `pqtunnels.cloudflareresearch.com`      | Post-quantum error reporting                       |
+| `cfd-features.argotunnel.com` (DNS TXT) | UDP datagram version negotiation                   |
 
 </Details>
 

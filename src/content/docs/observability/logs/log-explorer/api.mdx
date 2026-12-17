@@ -20,6 +20,10 @@ For detailed information on permissions required for each feature, refer to the 
 
 Log Explorer includes a SQL API for submitting queries.
 
+:::note
+Each API query returns a maximum of 10,000 records. This limit cannot be increased. To retrieve more records, run multiple queries with narrower filters (such as shorter time ranges), or use [Logpush](/logs/logpush/) for bulk export.
+:::
+
 For example, to find an HTTP request with a specific [Ray ID](/fundamentals/reference/cloudflare-ray-id/), use the following SQL query:
 
 ```bash

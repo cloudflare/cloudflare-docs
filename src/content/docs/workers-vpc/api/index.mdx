@@ -112,6 +112,8 @@ export default {
 };
 ```
 
+To authenticate HTTP requests to a private API without storing a static bearer token in a secret, add an [OIDC token binding](/workers/configuration/federated-credentials/oidc-tokens/) and pass `await env.API_TOKEN.getToken()` in the `Authorization` header. Refer to [Authenticate to a private API with OIDC tokens](/workers-vpc/examples/authenticate-private-api-oidc/).
+
 #### Request with HTTPS and IP address
 
 ```js

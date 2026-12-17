@@ -3,6 +3,8 @@
 	"name": "MiniMax H3 Image Highspeed",
 	"description": "The faster version of MiniMax H3 Image, with the same text-to-image, multi-reference generation and image editing features, up to 4K output and up to 16 reference images.",
 	"task": "Text-to-Image",
+	"author": "minimax",
+	"modality": "text-to-image",
 	"tags": [
 		"Image Generation",
 		"Image Editing",
@@ -191,7 +193,8 @@
 						}
 					]
 				}
-			]
+			],
+			"byok_only": false
 		}
 	],
 	"banner": null,

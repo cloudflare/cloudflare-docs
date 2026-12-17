@@ -10,11 +10,13 @@ products:
 ---
 
 import {
-	Render,
-	PackageManagers,
-	WranglerConfig,
-	TypeScriptExample,
+	CliVariant,
+	CliVariants,
 	LinkCard,
+	PackageManagers,
+	Render,
+	TypeScriptExample,
+	WranglerConfig,
 } from "~/components";
 
 This guide builds a search engine that returns the file names matching a query, using the `search()` method on the [Workers binding](/ai-search/api/search/workers-binding/). You can adapt it to use the [REST API](/ai-search/api/search/rest-api/) instead.
@@ -32,6 +34,9 @@ You also need an AI Search instance that already contains indexed content. To cr
 
 ## 1. Create a Worker project
 
+<CliVariants>
+<CliVariant cli="wrangler">
+
 Create a new Worker project using the `create-cloudflare` CLI (C3). [C3](https://github.com/cloudflare/workers-sdk/tree/main/packages/create-cloudflare) is a command-line tool designed to help you set up and deploy new applications to Cloudflare.
 
 Create a new project named `search-engine` by running:
@@ -47,6 +52,18 @@ Create a new project named `search-engine` by running:
 	}}
 />
 
+</CliVariant>
+<CliVariant cli="cf">
+
+Create a new Worker project named `search-engine` using the [Cloudflare CLI (`cf`)](/cf/get-started/first-worker/):
+
+```sh
+cf init search-engine
+```
+
+</CliVariant>
+</CliVariants>
+
 Go to your application directory:
 
 ```sh
@@ -55,9 +72,26 @@ cd search-engine
 
 ## 2. Bind your Worker to AI Search
 
-Add the following to your [Wrangler configuration file](/workers/wrangler/configuration/):
+Add the following to your Worker configuration file ([`cloudflare.config.ts`](/cf/projects/cloudflare-config/) or your [Wrangler configuration file](/workers/wrangler/configuration/)):
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "search-engine",
+		entrypoint,
+		compatibilityDate: "$today",
+		env: {
+			AI_SEARCH: bindings.aiSearchNamespace({
+				namespace: "default",
+				dev: { remote: true },
+			}),
+		},
+	},
+});`}
+>
 
 ```toml
 [[ai_search_namespaces]]
@@ -68,7 +102,7 @@ remote = true
 
 </WranglerConfig>
 
-This binds the `default` [namespace](/ai-search/concepts/namespaces/) to `env.AI_SEARCH`. The `remote` option lets `wrangler dev` proxy requests to your deployed instance, since AI Search does not run locally.
+This binds the `default` [namespace](/ai-search/concepts/namespaces/) to `env.AI_SEARCH`. Enabling the remote option lets your local development server proxy requests to your deployed instance, since AI Search does not run locally.
 
 ## 3. Add the search code
 
@@ -101,18 +135,29 @@ export default {
 
 ## 4. Run and deploy
 
-Start a local development server, then query it at `/?query=your+search+terms`:
+Start a local development server:
 
-```sh
-npx wrangler dev
-```
+<PackageManagers type="exec" pkg="wrangler" args="dev" cfCommand="cf dev" />
 
-Log in with your Cloudflare account, then deploy your Worker to make it accessible on the Internet:
+Query the local server at the URL printed in your terminal, for example `http://localhost:8787/?query=your+search+terms` (Wrangler) or `http://localhost:5173/?query=your+search+terms` (`cf`).
 
-```sh
-npx wrangler login
-npx wrangler deploy
-```
+Log in with your Cloudflare account:
+
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="login"
+	cfCommand="cf auth login"
+/>
+
+Deploy your Worker to make it accessible on the Internet:
+
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="deploy"
+	cfCommand="cf deploy"
+/>
 
 ## Next steps
 

@@ -1,9 +1,10 @@
 {
 	"model_id": "openai/tts-1",
-	"provider_id": "openai",
 	"name": "TTS-1",
 	"description": "OpenAI's text-to-speech model optimized for real-time use with low latency.",
 	"task": "Text-to-Speech",
+	"author": "openai",
+	"modality": "text-to-speech",
 	"tags": [
 		"TTS",
 		"Speech Synthesis"
@@ -198,6 +199,7 @@
 		"Voices": "alloy, echo, fable, onyx, nova, shimmer"
 	},
 	"request_formats": null,
+	"provider_id": "openai",
 	"providers": null,
 	"provider_details": [
 		{
@@ -207,7 +209,32 @@
 			}
 		}
 	],
+	"model_providers": [
+		{
+			"provider": "openai",
+			"pricing": {
+				"input_characters": 0.000015
+			},
+			"rates": [
+				{
+					"key": null,
+					"label": null,
+					"description": null,
+					"rates": [
+						{
+							"key": "input_characters",
+							"label": "Per character",
+							"unit": null,
+							"value": 0.000015
+						}
+					]
+				}
+			],
+			"byok_only": false
+		}
+	],
 	"banner": null,
+	"pinned": false,
 	"created_at": "2026-05-22 17:53:43",
 	"schema": {
 		"input": {

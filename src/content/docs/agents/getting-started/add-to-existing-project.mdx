@@ -27,6 +27,8 @@ If you are starting a new project, follow [Build your first Durable Agent](/agen
 - A Workers project with a [Wrangler configuration file](/workers/wrangler/configuration/).
 - A Durable Object class with [SQLite storage](/durable-objects/api/sqlite-storage-api/), or a new one. The Lifecycle keeps its job queue in SQLite, so it does not run on a [KV-backed Durable Object](/durable-objects/api/legacy-kv-storage-api/).
 - Objects addressed by name, with `getByName()` or `idFromName()`. The Lifecycle reads the object's name from `ctx.id.name`, which objects created with `newUniqueId()` or `idFromString()` do not have.
+- Node.js 22 or later, which Wrangler 4.145.0 requires.
+- For local development and tests: Wrangler 4.145.0 or later and, if you test with Vitest, `@cloudflare/vitest-plugin` 1.9.1 or later. Agents store up to 8 MB in one SQLite row, as production allows. Older local runtimes, including every `@cloudflare/vitest-pool-workers` release, store less (about 2.2 MB per row in most releases, 4 MiB in a few) and fail larger writes with `SQLITE_TOOBIG`.
 
 ## 1. Install the Agents SDK
 

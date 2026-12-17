@@ -48,10 +48,10 @@ import {
 	RtkPollsToggle,
 	RtkParticipantsToggle,
 	RtkPluginsToggle,
-} from "@cloudflare/realtimekit-ui";
+} from "@cloudflare/realtimekit-react-ui";
 ```
 
-In your `RtkUIProvider` from [Build Your Own UI](/realtime/realtimekit/humans/ui-kit/build-your-own-ui/), replace:
+In your `RtkUiProvider` from [Build Your Own UI](/realtime/realtimekit/humans/ui-kit/build-your-own-ui/), replace:
 
 ```jsx
 <RtkControlbar />
@@ -111,8 +111,8 @@ Define a ref for the fullscreen target and attach it to your container element:
 ```jsx
 const fullScreenRef = useRef<HTMLDivElement>(null);
 
-// In your RtkUIProvider, add the ref to the container
-<RtkUIProvider
+// In your RtkUiProvider, add the ref to the container
+<RtkUiProvider
 	ref={fullScreenRef}
 	meeting={meeting}
 	showSetupScreen={false}
@@ -124,7 +124,7 @@ const fullScreenRef = useRef<HTMLDivElement>(null);
 	}}
 >
 	{/* Your controlbar and other components */}
-</RtkUIProvider>
+</RtkUiProvider>
 
 // Pass the ref's current element to RtkFullscreenToggle
 <RtkFullscreenToggle targetElement={fullScreenRef.current} />

@@ -3,6 +3,8 @@
 	"name": "Lyria 3",
 	"description": "Google's Lyria 3 model generates 30-second MP3 music clips from text and optional image prompts.",
 	"task": "Music Generation",
+	"author": "google",
+	"modality": "music-generation",
 	"tags": [
 		"Music",
 		"Audio Generation",
@@ -89,7 +91,8 @@
 						}
 					]
 				}
-			]
+			],
+			"byok_only": false
 		}
 	],
 	"banner": null,

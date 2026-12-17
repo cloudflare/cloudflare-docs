@@ -10,7 +10,7 @@ products:
 
 VPC Services can be managed as infrastructure using the [`cloudflare_connectivity_directory_service`](https://registry.terraform.io/providers/cloudflare/cloudflare/latest/docs/resources/connectivity_directory_service) resource in the [Cloudflare Terraform provider](/terraform/).
 
-This maps directly to the [connectivity directory](/api/resources/connectivity/subresources/directory/subresources/services/) — the underlying API that the dashboard and Wrangler CLI also use to create and manage VPC Services. The same [VPC Service configuration fields](/workers-vpc/configuration/vpc-services/#vpc-service-configuration) (type, host, ports, tunnel ID) apply regardless of how the service is created.
+This maps directly to the [connectivity directory](/api/resources/connectivity/subresources/directory/subresources/services/) — the underlying API that the dashboard, Cloudflare CLI (`cf`), and Wrangler also use to create and manage VPC Services. The same [VPC Service configuration fields](/workers-vpc/configuration/vpc-services/#vpc-service-configuration) (type, host, ports, tunnel ID) apply regardless of how the service is created.
 
 :::note
 Requires Cloudflare Terraform provider v5.13.0 or later.
@@ -187,7 +187,7 @@ For TCP services, `tcp_port` is required.
 
 ## Workers binding configuration
 
-Once a VPC Service exists, bind it to a Worker using the `vpc_service` binding type in the `bindings` array of a `cloudflare_worker_version` resource. This is equivalent to the [`vpc_services` array in Wrangler configuration](/workers-vpc/configuration/vpc-services/#workers-binding-configuration).
+Once a VPC Service exists, bind it to a Worker using the `vpc_service` binding type in the `bindings` array of a `cloudflare_worker_version` resource. This is equivalent to the [Workers binding configuration](/workers-vpc/configuration/vpc-services/#workers-binding-configuration) in `cloudflare.config.ts` or your Wrangler configuration file.
 
 ```tf
 resource "cloudflare_worker_version" "my_worker_version" {
@@ -244,7 +244,7 @@ data "cloudflare_connectivity_directory_service" "existing" {
 }
 ```
 
-This is useful for binding to a VPC Service that is managed outside of your Terraform configuration (for example, created through the dashboard or Wrangler CLI).
+This is useful for binding to a VPC Service that is managed outside of your Terraform configuration (for example, created through the dashboard, `cf`, or Wrangler).
 
 ### List VPC Services
 

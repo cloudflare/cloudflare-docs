@@ -14,14 +14,7 @@ tags:
   - MASQUE
 ---
 
-import {
-	Details,
-	GlossaryTooltip,
-	Badge,
-	Render,
-	Tabs,
-	TabItem,
-} from "~/components";
+import { Badge, Details, GlossaryTooltip, Render, Steps, TabItem, Tabs } from "~/components";
 
 Device client settings (formerly WARP) allow you to customize the Cloudflare One Client modes and permissions available to end users.
 
@@ -65,12 +58,42 @@ If [Auto connect](#auto-connect) is enabled, the Cloudflare One Client will auto
 
 To retrieve the one-time code for a user:
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
+<Steps>
 1. Enable **Allow admin override codes**.
 2. Go to **Team & Resources** > **Devices**.
 3. Select **View details** for a connected device.
 4. Scroll down to **User details** and select the user's name.
 5. Copy the 7-digit **Override code** shown in the side panel.
 6. Share this code with the user for them to enter on their device.
+</Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Zero Trust Read** permission.
+
+<Steps>
+1. In the dashboard, enable **Allow admin override codes**.
+2. Find the device registration for the user and device:
+
+   ```sh
+   cf zero-trust devices registrations list --search user@example.com
+   ```
+
+3. Get the override code for the registration with [`cf zero-trust devices registrations override-codes get`](/cloudflare-one/team-and-resources/devices/cli-commands/#cf-zero-trust-devices-registrations-override-codes-get):
+
+   ```sh
+   cf zero-trust devices registrations override-codes get <REGISTRATION_ID>
+   ```
+
+4. Copy the 7-digit override code from the output and share it with the user for them to enter on their device.
+</Steps>
+
+</TabItem>
+</Tabs>
 
 The user must enter the override code before the **Timeout** elapses, counted from the start of the hour in which the code was retrieved. The override then lasts for the **Timeout**, minus one hour for each new hour that has started since the code was retrieved.
 
@@ -188,6 +211,8 @@ Requires the [Super Administrator](/cloudflare-one/roles-permissions/) role.
 **Disconnect the Cloudflare One Client on all devices** allows administrators to fail open the Cloudflare One Client in case of an incident occurring in your environment, independent from incidents or outages affecting Cloudflare's services. When you turn on **Disconnect the Cloudflare One Client on all devices**, Cloudflare will disconnect all Windows, macOS, and Linux Cloudflare One Clients that are connected to your Zero Trust organization. This includes end user devices and [Cloudflare Mesh](/mesh/) nodes. End users will receive a notification on their device and the Cloudflare One Client will display [`Admin directed disconnect`](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/troubleshooting/client-errors/#admin-directed-disconnect).
 
 To resume normal operations, turn off **Disconnect the Cloudflare One Client on all devices**. The Cloudflare One Client will automatically reconnect.
+
+You can also turn this setting on or off with the [Cloudflare CLI (`cf`)](/cf/). Run [`cf zero-trust devices emergency-disconnect set`](/cloudflare-one/team-and-resources/devices/cli-commands/#cf-zero-trust-devices-emergency-disconnect-set) with `--disconnect true` to disconnect all devices or `--disconnect false` to resume normal operations, and describe the reason in `--justification`. The justification appears in your audit logs. To check the current state, run `cf zero-trust devices emergency-disconnect get`.
 
 For more information on how **Disconnect the Cloudflare One Client on all devices** works with other device client settings, refer to [Device client settings precedence](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/configure/settings/emergency-disconnect/#device-client-settings-precedence).
 
@@ -491,6 +516,12 @@ To turn on local network access in the Cloudflare One Client:
 When `Enabled`, the operating system will register the Cloudflare One Client's [local interface IP](#assign-a-unique-ip-address-to-each-device) (CGNAT IP or `172.16.0.2`) with your on-premise DNS server when the DNS server is reachable.
 
 If you use on-premise DNS infrastructure (such as Active Directory), we recommend turning this setting on for remote [device profiles](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/configure/device-profiles/) and turning it off for [managed network](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/configure/managed-networks/) device profiles. In this configuration, remote devices will register their client interface IP, while on-premise devices will only register their local DHCP address. This allows the on-premise DNS server to resolve device hostnames no matter where the device is located.
+
+:::caution[Warning]
+
+Note that this feature will be no-op on Windows builds older than 19044 (specifically, Windows 10 19H2 LTSC and WS2019 are affected).
+
+:::
 
 ### SCCM VPN boundary support
 

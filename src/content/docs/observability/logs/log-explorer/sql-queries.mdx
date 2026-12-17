@@ -22,7 +22,7 @@ Examples of queries include:
 - `SELECT a, b, c FROM table WHERE d >= "GB" LIMIT 10`
 
 :::note 
-- A default `LIMIT` of 10,000 is applied if the `LIMIT` clause is omitted.
+- Each query returns a maximum of 10,000 rows, which is also the default `LIMIT` if the `LIMIT` clause is omitted. This limit cannot be increased. To retrieve more records, run multiple queries with narrower filters (such as shorter time ranges), or use [Logpush](/logs/logpush/) for bulk export.
 - The `WHERE` clause supports up to 25 predicates, which can be grouped using parentheses.
 :::
 

@@ -63,7 +63,7 @@ The supported parameters are as follows:
 
 :::note[Note]
 
-The `ownership_challenge` parameter is not required to create a Logpush job to an HTTP endpoint. You need to make sure that the file upload to validate the destination accepts a gzipped `test.txt.gz` with content as `{"content":"tests"}` compressed, otherwise it will return an error, like `error validating destination: error writing object: error uploading`.
+The `ownership_challenge` parameter is not required to create a Logpush job to an HTTP endpoint. You need to make sure that the file upload to validate the destination accepts a gzipped `test.txt.gz` with content as `{"content":"test"}` compressed (sent with the `Content-Encoding: gzip` header), otherwise it will return an error, like `error validating destination: error writing object: error uploading`.
 
 :::
 
