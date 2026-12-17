@@ -344,6 +344,8 @@ ctx.storage.onNextSessionRestoreBookmark(bookmark)
 
 ## Export a SQLite database
 
+You need at least [`Editor` access](/workers/authorization/durable-objects/) to the Worker that implements the Durable Object.
+
 Use the [Cloudflare CLI (`cf`)](/cf/) to download a SQLite-backed Durable Object's database as a single `.sqlite` file without waking the object:
 
 ```sh
