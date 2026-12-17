@@ -35,6 +35,7 @@ Or you can run this on [Google Colab](https://colab.research.google.com/github/c
 This notebook will explore the Workers AI REST API using the [official Python SDK](https://github.com/cloudflare/cloudflare-python).
 
 ```python
+import base64
 import os
 from getpass import getpass
 
@@ -135,13 +136,13 @@ By using these keyboard shortcuts, you'll be able to work more efficiently and q
 Explore all [Text to Image models](/workers-ai/models)
 
 ```python
-data = client.workers.ai.with_raw_response.run(
-    "@cf/lykon/dreamshaper-8-lcm",
+data = client.workers.ai.run(
+    "@cf/black-forest-labs/flux-1-schnell",
     account_id=account_id,
     prompt="A software developer incredibly excited about AI, huge smile",
 )
 
-display(Image(data.read()))
+display(Image(base64.b64decode(data["image"])))
 ```
 
 ![png](/workers-ai-notebooks/cloudflare-workers-ai/assets/output_13_0.png)
@@ -158,14 +159,14 @@ image_request = requests.get(url, allow_redirects=True)
 display(Image(image_request.content, format="jpg"))
 
 data = client.workers.ai.run(
-    "@cf/llava-hf/llava-1.5-7b-hf",
+    "@cf/moondream/moondream3.1-9B-A2B",
     account_id=account_id,
-    image=image_request.content,
-    prompt="Describe this photo",
-    max_tokens=2048
+    task="caption",
+    image=url,
+    caption_length="long",
 )
 
-print(data["description"])
+print(data["caption"])
 ```
 
 ![lava lamps](https://blog.cloudflare.com/content/images/2017/11/lava-lamps.jpg)

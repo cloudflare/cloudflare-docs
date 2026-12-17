@@ -178,7 +178,7 @@ export class TalkToDocs extends VoiceAgent<Env> {
 
 		const result = await generateText({
 			// Use a Workers AI model that supports function calling.
-			model: ai("@cf/zai-org/glm-5.2"),
+			model: ai("@cf/zai-org/glm-5.3"),
 			system:
 				"You are a helpful voice assistant that answers from a Cloudflare AI Search knowledge base. " +
 				"For questions about the product, call the searchKnowledgeBase tool first and answer using the results. " +

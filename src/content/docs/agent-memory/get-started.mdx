@@ -241,7 +241,7 @@ export class ChatAgent extends DurableObject<Env> {
 
 		const ai = createAI({ binding: this.env.AI });
 		const result = await generateText({
-			model: ai("@cf/zai-org/glm-5.3-flash"),
+			model: ai("@cf/zai-org/glm-5.3"),
 			system: SYSTEM_PROMPT,
 			messages: await convertToModelMessages(
 				(await this.session.getHistory()) as UIMessage[],
