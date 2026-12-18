@@ -242,7 +242,7 @@ To skip this optimization step, set `wasm-opt = false` in the same section or pa
 
 ## Source maps and stack traces
 
-To show Rust file names and line numbers in stack traces from your deployed Worker, set `source-map = true` in `[package.metadata.wasm-pack.profile.release]`, then deploy with Wrangler. For requirements and limits, refer to [Rust and WebAssembly Workers](/workers/observability/source-maps/#rust-and-webassembly-workers).
+To show Rust file names and line numbers in stack traces from your deployed Worker, set `source-map = true` in `[package.metadata.wasm-pack.profile.release]`, then deploy with Wrangler with `upload_source_maps = true` or `observability` turned on. For requirements and limits, refer to [Rust and WebAssembly Workers](/workers/observability/source-maps/#rust-and-webassembly-workers).
 
 ## Related resources
 

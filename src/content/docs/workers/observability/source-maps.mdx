@@ -105,8 +105,8 @@ Wrangler also uploads source maps for WebAssembly modules, such as the module th
 
 WebAssembly source maps require:
 
-- `worker-build` 0.X.Y or later, with a `wasm-bindgen` dependency of 0.2.131 or later. With an earlier `wasm-bindgen`, `worker-build` warns and builds without a source map. Builds with `--emscripten` also write a source map.
-- Wrangler X.Y.Z or later.
+- `worker-build` 0.X.Y or later, with a `wasm-bindgen` dependency of 0.2.131 or later. With an earlier `wasm-bindgen`, `worker-build` warns and builds without a source map. Builds with `--emscripten` also write a source map, and need `wasm-bindgen` 0.2.129 or later.
+- Wrangler X.Y.Z or later, with source map upload turned on: set `upload_source_maps = true`, or turn on `observability`, which uploads source maps when `upload_source_maps` is not set.
 - A [compatibility date](/workers/configuration/compatibility-dates/) of `2026-12-01` or later, or the [`wasm_source_url_support`](/workers/configuration/compatibility-flags/#name-webassembly-modules-after-their-module-in-stack-traces) compatibility flag.
 
 To write a source map, turn on `source-map` for the release profile in `Cargo.toml`:
@@ -116,12 +116,12 @@ To write a source map, turn on `source-map` for the release profile in `Cargo.to
 source-map = true
 ```
 
-The source map needs debug information, so `worker-build` raises the release profile's `debug` setting to `"limited"` for the build and prints a warning when it does. The deployed module does not include the debug information. `worker-build` writes the source map next to the module and names it in the module's `sourceMappingURL` custom section. When you deploy, Wrangler reads that section, loads the source map from the module's directory, and uploads it with the module. `upload_source_maps` controls WebAssembly source maps in the same way as JavaScript source maps. To check what Wrangler uploads, run `wrangler deploy --dry-run --outdir <DIRECTORY>`, which writes the source map to that directory. Wrangler skips a `sourceMappingURL` that is a remote URL, and does not support inline `data:` source maps.
+The source map needs debug information, so `worker-build` raises the release profile's `debug` setting to `"limited"` for the build and prints a warning when it does. The deployed module does not include the debug information, unless the profile sets `dwarf-debug-info = true`. `worker-build` writes the source map next to the module and names it in the module's `sourceMappingURL` custom section. When you deploy, Wrangler reads that section, loads the source map from the module's directory, and uploads it with the module. `upload_source_maps` controls WebAssembly source maps in the same way as JavaScript source maps. To check what Wrangler uploads, run `wrangler deploy --dry-run --outdir <DIRECTORY>`, which writes the source map to that directory. Wrangler skips a `sourceMappingURL` that is a remote URL, and does not support inline `data:` source maps.
 
 Without a source map, a WebAssembly frame shows a function index and a byte offset in the module:
 
 ```txt
-at my_worker::parse_port (index_bg.wasm:wasm-function[146]:0xf081)
+at my_worker.wasm.my_worker::parse_port::h1d2a6c3e9b7f4a05 (file:///bundle/a60cdebf63810a719aed47831ff09f2d43f74e65-index_bg.wasm:wasm-function[146]:0xf081)
 ```
 
 With a source map, the same frame shows the Rust source location:
@@ -136,13 +136,14 @@ The source map also describes the functions that the compiler inlined, so each i
 
 WebAssembly source maps have these limits:
 
+- In very large modules, or after about 1,000 inlined calls in one stack trace, frames do not show inlined calls. With `debug = 0`, these frames also have no function name.
 - Source maps from `--emscripten` builds do not describe inlined functions, so their frames show function names only when the module keeps its name section. `worker-build` removes the name section when the release profile has `debug = 0`, the default. To keep it, set `debug = "limited"` in `[profile.release]`.
 - A stack trace inside a log message, such as a `workers-rs` panic message, is not remapped in your logs.
 - An exception from asynchronous Rust code can reach logs without a stack trace to remap.
-- [`wrangler dev`](/workers/wrangler/commands/general/#dev) does not remap WebAssembly frames.
+- [`wrangler dev`](/workers/wrangler/commands/workers/#dev) does not remap WebAssembly frames.
 - WebAssembly source maps count toward the [source map size limits](#limits).
 
-The Cloudflare CLI (`cf`) does not support Rust Workers yet. Use Wrangler to deploy them.
+The Cloudflare CLI (`cf`) does not support Rust Workers. Use Wrangler to deploy them.
 
 ## Limits
 
