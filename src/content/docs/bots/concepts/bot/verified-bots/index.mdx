@@ -12,7 +12,7 @@ learning_center:
 
 ---
 
-import { GlossaryTooltip } from "~/components";
+import { GlossaryTooltip, Steps } from "~/components";
 
 A <GlossaryTooltip term="verified bot">Verified bot</GlossaryTooltip> is a bot or agent that Cloudflare has confirmed is **transparent about who it is and what it does**: it represents itself honestly and does not abuse the access that honesty earns. Examples include search engine crawlers, monitoring services, and user-driven agents.
 
@@ -98,11 +98,13 @@ The bot must be Verified using one of the following validation methods:
 
 ### Update an existing verified bot
 
-To change a bot that is already verified, such as its verification method, IP list, key directory, user agents, or categories, edit the bot instead of creating a new submission. A new submission for a bot that is already verified is declined as a duplicate.
+To change a bot that is already verified, such as its verification method, IP list, key directory, user agents, or categories, edit the bot instead of creating a new submission. Cloudflare declines a new submission for an already verified bot as a duplicate.
 
+<Steps>
 1. In the Cloudflare dashboard, go to [BotBase](https://dash.cloudflare.com/?to=/:account/application-security/botbase/directory).
 2. In the bots directory, select **My bots**.
-3. On your bot's row, open the actions menu and select **Edit bot**.
+3. In the row for your bot, open the actions menu and select **Edit bot**.
+</Steps>
 
 If your bot is not listed under **My bots**, for example because it was verified before BotBase existed, contact [Cloudflare Support](/support/contacting-cloudflare-support/) to have it assigned to your account.
 

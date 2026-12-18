@@ -54,8 +54,9 @@ Many existing [JWK libraries](https://jwt.io/libraries) support WebCrypto API fo
 
 ### Key custody
 
-- Keep your private signing keys only on infrastructure you operate. Do not ship them in software that runs on your customers' or users' devices, such as desktop applications, browser extensions, or mobile apps. Anyone who can extract a key can sign requests as your bot, so bots whose keys are distributed this way are not eligible for verification.
-- A key can belong to only one bot. To rotate a key, add the new key to your directory with its signature, then remove the old key.
+Keep your private signing keys only on infrastructure you operate. Do not ship them in software that runs on the devices of your customers or users, such as desktop applications, browser extensions, or mobile apps. Anyone who can extract a key can sign requests as your bot, so bots whose keys are distributed this way are not eligible for verification.
+
+A key can belong to only one bot. To rotate a key, add the new key to your directory with its signature, then remove the old key.
 
 ## 2. Host a key directory
 
@@ -67,7 +68,7 @@ This directory should follow the definition from [draft-meunier-http-message-sig
 2. Serve the web page over HTTPS (not HTTP). Make sure it is reachable without a login, challenge, or WAF blocking. If the directory is hosted on a Cloudflare zone, exclude its URL from challenges and [Bot Fight Mode](/bots/get-started/bot-fight-mode/).
 3. [Calculate the base64 URL-encoded JWK thumbprint](https://www.rfc-editor.org/rfc/rfc8037.html#appendix-A.3) associated with your Ed25519 public key.
 4. Sign your HTTP response using the HTTP message signature specification by attaching one signature per key in your key directory. This ensures no one else can mirror your directory and attempt to register on your behalf. Your response must include the following headers:
-   - `Content-Type`: This header must have the value `application/http-message-signatures-directory+json`. Media type parameters, such as `charset=utf-8`, are allowed.
+   - `Content-Type`: This header must have the value `application/http-message-signatures-directory+json`. You can include media type parameters, such as `charset=utf-8`.
    - `Signature`: Construct a [`Signature` header](https://www.rfc-editor.org/rfc/rfc9421#name-the-signature-http-field) over your chosen components.
    - `Signature-Input`: Construct a [`Signature-Input` header](https://www.rfc-editor.org/rfc/rfc9421#name-the-signature-input-http-fi) over your chosen components. The header must meet the following requirements.
      | Required component / parameter | Requirement                                                                                                                                                                                       |
@@ -101,7 +102,7 @@ This directory should follow the definition from [draft-meunier-http-message-sig
 :::note
 This URL serves a standard JSON Web Key Set. Besides `x`, `crv`, and `kty`, you can include other standard JSON Web Key parameters. Multiple Ed25519 keys are supported.
 
-Only publish Ed25519 keys in your directory, and provide a signature in the above format for every key. Do not include information that would leak your private key, such as the `d` parameter.
+Only publish Ed25519 keys in your directory, and attach a signature for every key to your directory response. Do not include information that would leak your private key, such as the `d` parameter.
 :::
 
 You can use the Cloudflare-developed [`http-signature-directory` CLI tool](https://crates.io/crates/http-signature-directory) to assist you in validating your directory.
@@ -111,14 +112,13 @@ You can use the Cloudflare-developed [`http-signature-directory` CLI tool](https
 You need to register your bot and its key directory to add your bot to the list of verified bots.
 
 <Steps>
-1. Log in to the [Cloudflare dashboard](https://dash.cloudflare.com/), and select your account.
-2. Go to the [BotBase **Submission form**](https://dash.cloudflare.com/?to=/:account/application-security/botbase/form).
-3. For **Identity attestation method**, select **Web Bot Auth**.
-4. For **Signature URL**, enter the full URL of your key directory, including the `/.well-known/http-message-signatures-directory` path. Do not enter only your domain.
-5. Fill in the remaining bot details, then select **Review submission** and submit your application.
+1. Log in to the [Cloudflare dashboard](https://dash.cloudflare.com/) and go to [BotBase > Submission form](https://dash.cloudflare.com/?to=/:account/application-security/botbase/form).
+2. For **Identity attestation method**, select **Web Bot Auth**.
+3. For **Signature URL**, enter the full URL of your key directory, including the `/.well-known/http-message-signatures-directory` path. Do not enter only your domain.
+4. Fill in the remaining bot details, then select **Review submission** and submit your application.
 </Steps>
 
-Web Bot Auth bots do not need a user-agent match pattern, and may send a standard browser user agent. Your bot's name must still be distinct from other verified bots, and must not imitate another bot.
+Web Bot Auth bots do not need a user-agent match pattern, and may send a standard browser user agent. The name of your bot must still be distinct from other verified bots, and must not imitate another bot.
 
 If your bot is already verified, for example with an IP list or reverse DNS, do not create a new submission. [Edit your existing bot](/bots/concepts/bot/verified-bots/#update-an-existing-verified-bot) instead.
 
@@ -268,7 +268,7 @@ If your key directory is failing validation, the cause(s) may include:
 
 - The URL you submitted is your domain instead of the full key directory URL, including the `/.well-known/http-message-signatures-directory` path.
 - The directory signature covers `@authority` without the `req` parameter. Use `"@authority";req`.
-- A signature's `keyid` is not the JWK thumbprint of its key, or a key in the directory has no signature.
+- The `keyid` of a signature is not the JWK thumbprint of its key, or a key in the directory has no signature.
 - The directory contains keys that are not Ed25519.
 - The directory was served with an expired signature, for example because a cache served an old response.
 - Your WAF, a challenge, or Bot Fight Mode blocks requests to the directory.

@@ -18,16 +18,13 @@ If you can publish a list of your bot's IP addresses instead, refer to [IP list 
 
 ## Requirements
 
-To verify a bot using reverse DNS, you need to provide:
-
-- One or more domain suffixes (for example, `crawl.example.com`) that the PTR records of your bot's IP addresses resolve to.
-- The user agents your bot sends, and user-agent patterns that match them. The user-agent patterns you provide must be distinct.
+To verify a bot using reverse DNS, provide one or more domain suffixes, for example `crawl.example.com`. Also provide the user agents your bot sends and user-agent patterns that match them. The user-agent patterns you provide must be distinct.
 
 ### Domain suffix
 
 - The suffix must be a domain you own and control, ideally the same domain as your bot documentation.
-- Suffixes that belong to a cloud or hosting provider, such as default PTR names assigned by the provider, are not accepted, because you do not control who else receives them.
-- Suffixes match whole DNS labels: `crawl1.example.com` matches the suffix `example.com`, but `badexample.com` does not. Use the most specific suffix that covers all of your bot's hostnames.
+- Cloudflare does not accept suffixes that belong to a cloud or hosting provider, such as default PTR names the provider assigns, because you do not control who else receives them.
+- Suffixes match whole DNS labels: `crawl1.example.com` matches the suffix `example.com`, but `badexample.com` does not. Use the most specific suffix that covers all the hostnames your bot uses.
 
 ### DNS records
 
@@ -37,14 +34,24 @@ To verify a bot using reverse DNS, you need to provide:
 
 ## Check your records
 
-You can check an address with standard DNS tools before you submit. For example, with `dig`:
+You can check an address with standard DNS tools, such as `dig`, before you submit.
+
+To check the reverse lookup, run the following command. It should return a hostname under your suffix.
 
 ```sh
-# Reverse lookup: should return a hostname under your suffix
 dig -x 203.0.113.10 +short
-# crawl-203-0-113-10.crawl.example.com.
+```
 
-# Forward lookup: should return the same IP address
+```txt output
+crawl-203-0-113-10.crawl.example.com.
+```
+
+To check the forward lookup, run the following command. It should return the same IP address.
+
+```sh
 dig crawl-203-0-113-10.crawl.example.com A +short
-# 203.0.113.10
+```
+
+```txt output
+203.0.113.10
 ```

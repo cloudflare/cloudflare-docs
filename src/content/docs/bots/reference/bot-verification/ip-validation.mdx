@@ -12,16 +12,13 @@ sidebar:
 
 IP list validation identifies a bot by the IP addresses it sends requests from, together with its user agent. It is only used to verify [verified bots](/bots/concepts/bot/verified-bots/).
 
-You host a public list of your bot's IP addresses or ranges (for example, [Googlebot's list](https://developers.google.com/static/search/apis/ipranges/googlebot.json)).
+You host a public list of the IP addresses or ranges your bot uses (for example, [Googlebot's list](https://developers.google.com/static/search/apis/ipranges/googlebot.json)).
 
 If your IP addresses have reverse DNS records under your own domain, you can use [reverse DNS validation](/bots/reference/bot-verification/reverse-dns-validation/) instead.
 
 ## Requirements
 
-To verify a bot using an IP list, you need to provide:
-
-- The URL of a public list of your bot's IP addresses or CIDR ranges, in plain-text, `JSON`, or `CSV` format.
-- The user agents your bot sends, and user-agent patterns that match them. The user-agent patterns you provide must be distinct.
+To verify a bot using an IP list, provide the URL of a public list of the IP addresses or CIDR ranges your bot uses, in plain-text, `JSON`, or `CSV` format. Also provide the user agents your bot sends and user-agent patterns that match them. The user-agent patterns you provide must be distinct.
 
 Your IP list URL must:
 
