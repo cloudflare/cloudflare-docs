@@ -62,13 +62,26 @@ binding = "BROWSER"
 
 ## Acquire and connect to a session
 
-`acquire()` returns session metadata. Use `connectSession()` to get a session-pinned Fetcher, then open a WebSocket upgrade and send Chrome DevTools Protocol (CDP) commands.
+`acquire()` returns session metadata. Use `connectSession()` to get a session-pinned Fetcher, then open a WebSocket upgrade and send Chrome DevTools Protocol (CDP) commands. The upgrade request can use any URL, because Browser Run routes it by session, not by hostname.
 
 <TypeScriptExample filename="src/index.ts">
 
 ```ts
 interface Env {
 	BROWSER: BrowserRun;
+}
+
+// Browser Run ignores the URL. The Fetcher is already tied to the session.
+async function openCdpSocket(webSocket: Fetcher): Promise<WebSocket> {
+	const response = await webSocket.fetch("http://host", {
+		headers: { Upgrade: "websocket" },
+	});
+	if (!response.webSocket) {
+		throw new Error("Browser Run did not return a WebSocket");
+	}
+
+	response.webSocket.accept();
+	return response.webSocket;
 }
 
 type CdpResponse = {
@@ -129,16 +142,7 @@ export default {
 	async fetch(request: Request, env: Env): Promise<Response> {
 		const session = await env.BROWSER.acquire({ targets: true });
 		const connection = await env.BROWSER.connectSession(session.sessionId);
-		const response = await connection.webSocket.fetch(
-			"https://browser-binding.invalid",
-			{ headers: { Upgrade: "websocket" } },
-		);
-		if (!response.webSocket) {
-			throw new Error("Browser Run did not return a WebSocket");
-		}
-
-		const socket = response.webSocket;
-		socket.accept();
+		const socket = await openCdpSocket(connection.webSocket);
 
 		try {
 			await sendCdpCommand(socket, "Page.navigate", {
@@ -156,7 +160,7 @@ export default {
 
 </TypeScriptExample>
 
-Use `launch()` when you do not need to separate acquisition from connection:
+Use `launch()` when you do not need to separate acquisition from connection. This example reuses `openCdpSocket()` and `sendCdpCommand()` from the previous example:
 
 <TypeScriptExample>
 
@@ -167,16 +171,7 @@ interface Env {
 
 async function useLaunch(env: Env): Promise<unknown> {
 	const session = await env.BROWSER.launch();
-	const response = await session.webSocket.fetch(
-		"https://browser-binding.invalid",
-		{ headers: { Upgrade: "websocket" } },
-	);
-	if (!response.webSocket) {
-		throw new Error("Browser Run did not return a WebSocket");
-	}
-
-	const socket = response.webSocket;
-	socket.accept();
+	const socket = await openCdpSocket(session.webSocket);
 
 	try {
 		return await sendCdpCommand(socket, "Browser.getVersion");
