@@ -188,7 +188,14 @@ export default {
 
 ## Required roles
 
-To bind a VPC Service or VPC Network in a Worker, your user needs `Connectivity Directory Bind` (or `Connectivity Directory Admin`). Binding directly to a Cloudflare Tunnel through a VPC Network binding requires `Connectivity Directory Admin`. For role definitions, refer to [Roles](/fundamentals/manage-members/roles/#account-scoped-roles).
+Use the appropriate role on the Worker's account:
+
+- **VPC Service binding:** Use **Connectivity Directory Bind** or **Connectivity Directory Admin** to bind an existing VPC Service.
+- **VPC Network binding:** Use **Connectivity Directory Admin** for `cf1:network`, `cf1:vnet:<UUID>`, or a direct Cloudflare Tunnel binding. **Connectivity Directory Bind** does not authorize VPC Network bindings.
+
+If you authenticate with an API token, include the matching account permission in the token. These permissions are in addition to the [Workers permissions needed to upload or deploy](/workers/authorization/workers/#wrangler).
+
+For role definitions, refer to [Roles](/fundamentals/manage-members/roles/#account-scoped-roles).
 
 ## Next steps
 
