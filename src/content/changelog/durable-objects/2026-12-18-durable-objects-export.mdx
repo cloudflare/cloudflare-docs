@@ -14,7 +14,7 @@ With [Cloudflare CLI](/cf/) (`cf`) version `1.0.0` or later, specify the Worker,
 cf durable-objects export --worker my-worker --class ChatRoom --name lobby
 ```
 
-Use `--bookmark` or `--timestamp` to export the database as it existed at any point in the past 30 days, without restoring or modifying the live object.
+With `cf` version `1.2.0` or later, use `--bookmark` or `--timestamp` to export the database as it existed at any point in the past 30 days, without restoring or modifying the live object.
 
 The command writes `lobby.sqlite` to the current directory, which opens in any SQLite client. Pass `--output` to choose the file name, `--id` with an existing 64-character hex ID for objects created with [`newUniqueId()`](/durable-objects/api/namespace/#newuniqueid), `--jurisdiction` (`eu`, `us`, or `fedramp`) for named objects in a [jurisdiction](/durable-objects/reference/data-location/#restrict-durable-objects-to-a-jurisdiction), or `--namespace-id` to target a namespace directly. Changing the local file does not change the object, and this feature does not add file import or restore.
 
