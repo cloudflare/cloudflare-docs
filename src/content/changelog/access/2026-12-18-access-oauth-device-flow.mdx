@@ -1,0 +1,25 @@
+---
+title: Sign in to Access-protected apps from a remote terminal
+description: Approve a sign-in in a browser on another device without forwarding a callback port to your CLI.
+products:
+  - cloudflare-one
+date: 2026-12-18
+---
+
+You can now sign in to an Access-protected app from a CLI running over SSH or in a container without forwarding a callback port. The CLI displays a URL and a short code. Open the URL in a browser, confirm the code, and sign in to approve the request. The CLI gets its token without your browser ever needing to connect to it.
+
+The flow uses the standard OAuth 2.0 Device Authorization Grant (RFC 8628), so clients that support it can use the same flow with Access. Access still applies your sign-in policies. If a policy checks device posture or source IP, it checks the device and network you use to approve the sign-in, not the remote machine running the CLI.
+
+To turn on the device flow for a self-hosted or MCP server application that already uses Managed OAuth, add this setting to its existing API configuration:
+
+```json
+{
+	"oauth_configuration": {
+		"device_authorization": {
+			"enabled": true
+		}
+	}
+}
+```
+
+For the full configuration and client requirements, refer to [Device authorization grant](/cloudflare-one/access-controls/applications/http-apps/managed-oauth/#device-authorization-grant).
