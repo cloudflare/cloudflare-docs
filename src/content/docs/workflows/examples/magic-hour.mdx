@@ -1,0 +1,213 @@
+---
+title: Generate AI media asynchronously with Magic Hour
+description: Orchestrate long-running Magic Hour image and video generation jobs in Cloudflare Workflows with non-retryable creation steps and durable polling.
+summary: Submit an async Magic Hour image or video job without duplicate retries, poll for completion with durable sleeps, and recover accepted project IDs.
+pcx_content_type: example
+tags:
+  - TypeScript
+reviewed: 2026-12-18
+sidebar:
+  order: 6
+products:
+  - workflows
+  - workers
+---
+
+Long-running media generation APIs return a project ID immediately and finish rendering asynchronously. Retrying the creation `POST` request on a timeout or transient error can submit a second paid job, while holding an open Worker request while polling risks hitting request duration limits.
+
+This example shows how to orchestrate [Magic Hour API](https://magichour.ai/api) image and video generation jobs in [Cloudflare Workflows](/workflows/) using native `fetch`:
+
+1. Submit the creation request inside a non-retryable `step.do()` (`retries: { limit: 0 }`) so an accepted project ID is persisted as a step result and never duplicated.
+2. Poll the Magic Hour project status endpoint with exponential retries on `GET` requests and durable `step.sleep()` waits between checks.
+3. Support a `recover` operation that resumes polling an existing project ID without calling the creation endpoint again.
+
+You can explore the complete runnable project in the [Magic Hour Cloudflare Workflows repository](https://github.com/magichourhq/magic-hour-cloudflare-workflows) or read the [Magic Hour Cloudflare Workflows guide](https://docs.magichour.ai/integration/cloudflare-workflows).
+
+## Configure Wrangler
+
+Define the Workflow binding and require a private `MAGIC_HOUR_API_KEY` secret (created at [magichour.ai/developer](https://magichour.ai/developer?tab=api-keys)) in `wrangler.jsonc`:
+
+```jsonc
+{
+	"$schema": "./node_modules/wrangler/config-schema.json",
+	"name": "magic-hour-media",
+	"main": "src/index.ts",
+	"compatibility_date": "2026-10-23",
+	"secrets": {
+		"required": ["MAGIC_HOUR_API_KEY"]
+	},
+	"workflows": [
+		{
+			"name": "magic-hour-media",
+			"binding": "MEDIA_WORKFLOW",
+			"class_name": "MagicHourMedia"
+		}
+	]
+}
+```
+
+## Implement the Workflow
+
+In `src/index.ts`, separate non-retryable job creation (`create-project-no-retries`) from retryable status polling (`status-*`) and durable waits (`step.sleep`):
+
+```ts
+import {
+	WorkflowEntrypoint,
+	type WorkflowEvent,
+	type WorkflowStep,
+} from "cloudflare:workers";
+import { NonRetryableError } from "cloudflare:workflows";
+
+type Env = {
+	MAGIC_HOUR_API_KEY: string;
+};
+
+type Params =
+	| { operation: "create"; media: "image" | "video"; prompt: string }
+	| { operation: "recover"; media: "image" | "video"; projectId: string };
+
+type CreatedProject = {
+	id: string;
+	credits_charged: number;
+};
+
+type Project = {
+	id: string;
+	status: "draft" | "queued" | "rendering" | "complete" | "error" | "canceled";
+	credits_charged: number;
+	downloads: { url: string; expires_at: string }[];
+};
+
+export class MagicHourMedia extends WorkflowEntrypoint<Env, Params> {
+	private async request<T>(path: string, init?: RequestInit): Promise<T> {
+		const response = await fetch(`https://api.magichour.ai/v1/${path}`, {
+			...init,
+			headers: {
+				Authorization: `Bearer ${this.env.MAGIC_HOUR_API_KEY}`,
+				"X-MagicHour-Source": "cloudflare-workflows",
+				"Content-Type": "application/json",
+			},
+			redirect: "manual",
+			signal: AbortSignal.timeout(30_000),
+		});
+		if (!response.ok) {
+			const message = `Magic Hour returned HTTP ${response.status}.`;
+			if (response.status < 500 && response.status !== 429) {
+				throw new NonRetryableError(message);
+			}
+			throw new Error(message);
+		}
+		return response.json<T>();
+	}
+
+	async run(event: WorkflowEvent<Params>, step: WorkflowStep) {
+		const params = event.payload;
+		if (!params || !["image", "video"].includes(params.media)) {
+			throw new NonRetryableError("Choose image or video media.");
+		}
+		if (!this.env.MAGIC_HOUR_API_KEY) {
+			throw new NonRetryableError("Configure the MAGIC_HOUR_API_KEY secret.");
+		}
+
+		let projectId: string;
+		if (params.operation === "recover") {
+			if (typeof params.projectId !== "string" || !params.projectId.trim()) {
+				throw new NonRetryableError("Recovery requires an accepted project ID.");
+			}
+			projectId = await step.do("accepted-project", async () => params.projectId);
+		} else if (params.operation === "create") {
+			if (typeof params.prompt !== "string" || !params.prompt.trim()) {
+				throw new NonRetryableError("Creation requires a prompt.");
+			}
+			projectId = await step.do(
+				"create-project-no-retries",
+				{ retries: { limit: 0, delay: "1 second" }, timeout: "40 seconds" },
+				async () => {
+					const body =
+						params.media === "image"
+							? {
+									image_count: 1,
+									aspect_ratio: "1:1",
+									style: { prompt: params.prompt },
+								}
+							: {
+									end_seconds: 5,
+									aspect_ratio: "16:9",
+									style: { prompt: params.prompt },
+								};
+					const created = await this.request<CreatedProject>(
+						params.media === "image" ? "ai-image-generator" : "text-to-video",
+						{ method: "POST", body: JSON.stringify(body) },
+					);
+					if (typeof created.id !== "string" || !created.id) {
+						throw new NonRetryableError(
+							"Creation returned no project ID. Reconcile acceptance before submitting again.",
+						);
+					}
+					return created.id;
+				},
+			);
+		} else {
+			throw new NonRetryableError("Choose create or recover operation.");
+		}
+
+		for (let poll = 0; poll < 120; poll++) {
+			const project = await step.do(
+				`status-${poll}`,
+				{
+					retries: { limit: 3, delay: "5 seconds", backoff: "exponential" },
+					timeout: "40 seconds",
+				},
+				() =>
+					this.request<Project>(
+						`${params.media}-projects/${encodeURIComponent(projectId)}`,
+					),
+			);
+			if (project.id !== projectId) {
+				throw new NonRetryableError(
+					"The status response did not match the accepted project ID.",
+				);
+			}
+			if (project.status === "complete") {
+				return {
+					projectId,
+					media: params.media,
+					status: project.status,
+					credits_charged: project.credits_charged,
+					downloads: project.downloads,
+				};
+			}
+			if (project.status === "error" || project.status === "canceled") {
+				throw new NonRetryableError(
+					`Magic Hour project ${projectId} ended with ${project.status}.`,
+				);
+			}
+			if (!["draft", "queued", "rendering"].includes(project.status)) {
+				throw new NonRetryableError(
+					`Unexpected status for Magic Hour project ${projectId}.`,
+				);
+			}
+			if (poll < 119) {
+				await step.sleep(`wait-${poll}`, "15 seconds");
+			}
+		}
+
+		throw new NonRetryableError(
+			`Polling ended; recover accepted project ${projectId} instead of creating again.`,
+		);
+	}
+}
+```
+
+## Key patterns demonstrated
+
+- **Non-retryable side effects**: Wrapping the creation `POST` in `retries: { limit: 0 }` and throwing [`NonRetryableError`](/workflows/build/sleeping-and-retrying/) on `4xx` responses prevents accidental duplicate credit billing on retries.
+- **Durable polling without idle compute**: Each status check runs inside its own retryable `step.do()`, separated by `step.sleep("wait-...", "15 seconds")`.
+- **Safe project recovery**: Passing `{ "operation": "recover", "media": "image", "projectId": "..." }` resumes polling for an already-accepted project ID without issuing another creation request.
+
+## Related resources
+
+- [Complete example repository on GitHub](https://github.com/magichourhq/magic-hour-cloudflare-workflows)
+- [Magic Hour Cloudflare Workflows integration guide](https://docs.magichour.ai/integration/cloudflare-workflows)
+- [Magic Hour API documentation](https://magichour.ai/api)
+- [Workflows sleeping and retrying guide](/workflows/build/sleeping-and-retrying/)
