@@ -188,5 +188,15 @@
 		"deeplink": "/?to=/:account/:zone/analytics/logs/configuration",
 		"name": "Logpush configuration",
 		"parent": ["Observability", "Export", "Logpush"]
+	},
+	{
+		"deeplink": "/?to=/:account/application-security/botbase/directory",
+		"name": "BotBase",
+		"parent": ["Application security"]
+	},
+	{
+		"deeplink": "/?to=/:account/application-security/botbase/form",
+		"name": "Submission form",
+		"parent": ["Application security", "BotBase"]
 	}
 ]
