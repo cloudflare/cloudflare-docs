@@ -262,12 +262,39 @@ Use the [OAuth 2.0 Device Authorization Grant (RFC 8628)](https://www.rfc-editor
 
 The device flow is off by default. You can turn it on for a self-hosted or MCP server application that uses Managed OAuth. MCP server portals and Access for SaaS applications do not support this flow.
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
 <Steps>
 
-1. Get the existing application configuration with `GET /accounts/{account_id}/access/apps/{app_id}`.
-2. Send a `PUT` request to the same endpoint. Keep the existing application and OAuth settings, and set `oauth_configuration.device_authorization.enabled` to `true`. `oauth_configuration.enabled` must also be `true`.
+1. In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Zero Trust** > **Access controls** > **Applications**.
+2. Open the application you want to edit and go to **Additional settings** > **OAuth**.
+3. Turn on **Managed OAuth** if it is off, then turn on **Allow device authorization**.
+4. Select **Save**.
 
 </Steps>
+</TabItem>
+<TabItem label="API">
+<Steps>
+
+1. Retrieve the existing application configuration with `GET /accounts/{account_id}/access/apps/{app_id}`.
+2. Merge the following fields into the existing configuration. Keep the other application and OAuth settings.
+
+   ```json
+   {
+     "oauth_configuration": {
+       "enabled": true,
+       "device_authorization": {
+         "enabled": true
+       }
+     }
+   }
+   ```
+
+3. Send the updated configuration in a `PUT` request to `/accounts/{account_id}/access/apps/{app_id}`.
+
+</Steps>
+</TabItem>
+</Tabs>
 
 ### Use the device flow in a client
 
