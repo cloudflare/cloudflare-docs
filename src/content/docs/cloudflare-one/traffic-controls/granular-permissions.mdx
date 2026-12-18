@@ -22,12 +22,12 @@ Gateway provides dedicated account-level roles that grant access to specific res
 | ---------------------------------- | ----------------------------------------------------------------------- |
 | Zero Trust Gateway Read Only       | Read-only access to all Gateway resources.                              |
 | Zero Trust Account Lists Admin     | Full create, edit, and delete access to all Gateway lists.              |
-| Zero Trust DNS Location Admin      | Full create, edit, and delete access to all DNS locations.              |
-| Zero Trust DNS Policies Admin      | Full create, edit, delete, and reorder access to all DNS policies.      |
-| Zero Trust HTTP Policies Admin     | Full create, edit, delete, and reorder access to all HTTP policies.     |
-| Zero Trust Network Policies Admin  | Full create, edit, delete, and reorder access to all network policies.  |
-| Zero Trust Resolver Policies Admin | Full create, edit, delete, and reorder access to all resolver policies. |
-| Zero Trust Egress Policies Admin   | Full create, edit, delete, and reorder access to all egress policies.   |
+| Zero Trust DNS Locations Admin      | Full create, edit, and delete access to all DNS locations.              |
+| Zero Trust Gateway DNS Policies Admin      | Full create, edit, delete, and reorder access to all DNS policies.      |
+| Zero Trust Gateway HTTP Policies Admin     | Full create, edit, delete, and reorder access to all HTTP policies.     |
+| Zero Trust Gateway Network Policies Admin  | Full create, edit, delete, and reorder access to all network policies.  |
+| Zero Trust Gateway Resolver Policies Admin | Full create, edit, delete, and reorder access to all resolver policies. |
+| Zero Trust Gateway Egress Policies Admin   | Full create, edit, delete, and reorder access to all egress policies.   |
 | Zero Trust Proxy Endpoints Admin   | Full create, edit, and delete access to all proxy endpoints.            |
 
 These roles appear in the [roles reference](/fundamentals/manage-members/roles/#account-scoped-roles).
@@ -50,14 +50,14 @@ Gateway supports resource-scoped permissions for:
   - Egress policies
 
 :::note
-Resource-scoped Gateway permissions do not include DNS locations. DNS locations are managed through the account-level `Zero Trust DNS Location Admin` role.
+Resource-scoped Gateway permissions do not include DNS locations. DNS locations are managed through the account-level `Zero Trust DNS Locations Admin` role.
 :::
 
 ## How it works
 
 For any API request on a specific Gateway policy, list, or profile, access is granted if the principal has **either**:
 
-- An account-level role that covers the resource (for example, `Zero Trust HTTP Policies Admin`, `Cloudflare Gateway`, or `Cloudflare Zero Trust`), **or**
+- An account-level role that covers the resource (for example, `Zero Trust Gateway HTTP Policies Admin`, `Cloudflare Gateway`, or `Cloudflare Zero Trust`), **or**
 - A [resource-scoped role](/fundamentals/manage-members/roles/#resource-scoped-roles) bound to that specific policy, list, or profile.
 
 [Listing endpoints](#resource-enumeration) return only the policies, lists, and profiles the principal has at least read access to.
