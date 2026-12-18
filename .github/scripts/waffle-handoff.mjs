@@ -67,6 +67,10 @@ export function parseReply(text) {
 	if (from < 0 || to <= from)
 		throw new Error("the model's answer held no JSON object");
 	const o = JSON.parse(s.slice(from, to + 1));
+	if (![o?.title, o?.problem, o?.change].every((v) => typeof v === "string"))
+		throw new Error(
+			"the model's answer did not give the title, problem and change as text",
+		);
 	const title = clean(o.title, 120).replace(/\s+/g, " ");
 	const problem = clean(o.problem, 1500);
 	const change = clean(o.change, 2500);
@@ -84,7 +88,10 @@ const person = (login) =>
 export function issueBody({ pr, files, written, commenter, note }) {
 	const listed = files
 		.slice(0, FILES_LISTED)
-		.map((f) => `- \`${f.filename}\` (+${f.additions} -${f.deletions})`);
+		.map(
+			(f) =>
+				`- \`${clean(f.filename, 300).replace(/`/g, "'")}\` (+${f.additions} -${f.deletions})`,
+		);
 	if (files.length > FILES_LISTED)
 		listed.push(`- and ${files.length - FILES_LISTED} more`);
 	const parts = [
@@ -95,7 +102,7 @@ export function issueBody({ pr, files, written, commenter, note }) {
 		"## Files",
 		listed.join("\n"),
 		"## Where this came from",
-		`A model wrote this up from #${pr.number} ("${clean(pr.title, 200).replace(/\s+/g, " ")}") by ${person(pr.user.login)}, which was closed in favour of this issue when ${person(commenter)} handed it to Waffle. The pull request's diff is the proposed fix. Nothing in it has been checked against the product.`,
+		`A model wrote this up from #${pr.number} ("${clean(pr.title, 200).replace(/\s+/g, " ")}") by ${pr.user?.login ? person(pr.user.login) : "a deleted account"}, which was closed in favour of this issue when ${person(commenter)} handed it to Waffle. The pull request's diff is the proposed fix. Nothing in it has been checked against the product.`,
 	];
 	if (note)
 		parts.push(
@@ -211,6 +218,7 @@ async function main() {
 	}
 
 	let issue = null;
+	let closed = false;
 	try {
 		const pr = await github("GET", `/repos/${repo}/pulls/${number}`);
 		if (pr.state !== "open") {
@@ -246,7 +254,8 @@ async function main() {
 			return;
 		}
 
-		// The issue first, so the pull request's last comment can link to it. If the close fails the issue still stands.
+		// The issue first, so the pull request's last comment can link to it, then the close, then the comment that says it
+		// is closed: if the close fails, the issue still stands and nothing on the pull request says it was closed.
 		issue = (
 			await github("POST", `/repos/${repo}/issues`, {
 				title: written.title,
@@ -254,19 +263,22 @@ async function main() {
 				labels,
 			})
 		).number;
-		await github("POST", `/repos/${repo}/issues/${number}/comments`, {
-			body: closingComment({ issue, commenter }),
-		});
 		await github("PATCH", `/repos/${repo}/pulls/${number}`, {
 			state: "closed",
+		});
+		closed = true;
+		await github("POST", `/repos/${repo}/issues/${number}/comments`, {
+			body: closingComment({ issue, commenter }),
 		});
 		console.log(`#${number} handed to Waffle as #${issue}.`);
 	} catch (error) {
 		console.error(error);
 		const run = `${process.env.GITHUB_SERVER_URL}/${repo}/actions/runs/${process.env.GITHUB_RUN_ID}`;
-		const what = issue
-			? `It was written up as #${issue}, but this pull request could not be closed.`
-			: "Nothing was changed.";
+		const what = closed
+			? `It was closed in favour of #${issue}.`
+			: issue
+				? `It was written up as #${issue}, but this pull request could not be closed.`
+				: "Nothing was changed.";
 		if (!dry)
 			await github("POST", `/repos/${repo}/issues/${number}/comments`, {
 				body: `\`${COMMAND}\` could not hand this pull request over. ${what} [The run](${run}) says why.`,
