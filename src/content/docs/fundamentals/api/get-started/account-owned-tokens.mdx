@@ -10,6 +10,8 @@ products:
   - api
 ---
 
+import { DashButton } from "~/components";
+
 While user tokens act on behalf of a particular user and inherit a subset of that user's permissions, account API tokens allow you to set up durable integrations that can act as service principals with their own specific set of permissions. This approach is ideal for scenarios like CI/CD, or building integrations with external services like SIEMs where it is important that the integration continues working, even long after the user who configured the integration may have left your organization altogether. User tokens are better for ad hoc tasks like scripting, where acting as the user is ideal and durability is less of a concern.
 
 New account API tokens use the `cfat_` prefixed [scannable format](/fundamentals/api/get-started/token-formats/), which allows credential scanning tools to detect leaked tokens.
@@ -25,7 +27,10 @@ Account members may only grant account API tokens permissions which are a subset
 :::
 
 1. Log in to the [Cloudflare dashboard](https://dash.cloudflare.com) and select your account.
-2. Go to **Manage account** > **Account API tokens**. If your dashboard shows the new **Settings** view, go to **Manage account** > **Settings**, or select your profile icon > **Settings**. Then, under **Account settings**, select **Account API tokens**.
+2. Go to **Manage account** > **Settings**. You can also select your profile icon in the top-right corner > **Settings**. In the settings window, under **Account settings**, go to **Access management** > **Account API tokens**.
+
+   <DashButton url="/?to=/:account/settings/api-tokens" />
+
 3. Select **Create token**.
 4. Keep the generated token name, or enter a name that describes how the token is used.
 5. Under **Permission policies**, select a template or **Start from scratch**. The templates and permissions available to you depend on your membership roles. A template can create more than one policy, for example one for the account, one for all zones, and one for specific resources.
