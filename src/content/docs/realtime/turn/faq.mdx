@@ -195,3 +195,9 @@ Even though this is not common, in certain scenarios TURN allocations may be dis
 ### What will happen if TURN credentials expire while the TURN allocation is in use?
 
 Cloudflare Realtime will immediately stop billing and recording usage for analytics. After a short delay, the connection will be disconnected.
+
+### My allocation continues relaying data after my TURN credential expires. Why is this?
+
+Cloudflare Realtime TURN validates credential expiration asynchronously to keep connection setup fast and maintain high availability. As a result, an active allocation can relay data briefly after the credential expires. A new Allocate request with an expired credential can also succeed briefly before Cloudflare closes the allocation.
+
+Cloudflare does not bill for traffic relayed after credential expiration. Refresh requests with an expired credential fail. To keep an allocation active, send a Refresh request with a new valid credential.
