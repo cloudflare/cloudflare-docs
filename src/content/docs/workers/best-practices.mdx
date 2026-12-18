@@ -634,15 +634,33 @@ For more information, refer to [Workers Static Assets](/workers/static-assets/).
 
 ## Observability
 
-### Enable Workers Logs and Traces
+### Set up Workers Logs, Traces, and Issues
 
-Production Workers without observability are a black box. Enable logs and traces before you deploy to production. When an intermittent error appears, you need data already being collected to diagnose it.
+For a new Worker with runtime code, turn on [Workers Logs](/workers/observability/logs/workers-logs/), [Traces](/workers/observability/traces/), and [Issues](/workers/observability/issues/). Issues groups related failures so you can identify recurring problems. Skip this configuration for static assets without Worker code.
 
-Enable them in your Wrangler configuration and use `head_sampling_rate` to control volume and manage costs. A sampling rate of `1` captures everything; lower it for high-traffic Workers.
+This example samples 5% of invocations for tracing. Logs keep their default sampling rate of 100%. On paid plans, log and trace ingestion and storage can exceed your [included usage](/observability/pricing/) and incur charges. Sampling reduces volume but does not cap costs.
 
-Use structured JSON logging with `console.log` so logs are searchable and filterable. Use `console.error` for errors and `console.warn` for warnings. These appear at the correct severity level in the Workers Observability dashboard.
+Use the configuration for the [Cloudflare CLI (`cf`)](/cf/get-started/) or Wrangler. If your project already specifies sampling rates or turns off a feature, keep those choices.
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "my-worker",
+		entrypoint,
+		compatibilityDate: "$today",
+		compatibilityFlags: ["nodejs_compat"],
+		observability: {
+			enabled: true,
+			logs: { enabled: true },
+			traces: { enabled: true, headSamplingRate: 0.05 },
+			issues: { enabled: true },
+		},
+	},
+});`}
+>
 
 ```jsonc
 {
@@ -651,22 +669,24 @@ Use structured JSON logging with `console.log` so logs are searchable and filter
 	"upload_source_maps": true,
 	"compatibility_date": "$today",
 	"compatibility_flags": ["nodejs_compat"],
-
 	"observability": {
 		"enabled": true,
-		"logs": {
-			// Capture 100% of logs — lower this for high-traffic Workers
-			"head_sampling_rate": 1,
-		},
-		"traces": {
-			"enabled": true,
-			"head_sampling_rate": 0.01, // Sample 1% of traces
-		},
-	},
+		"logs": { "enabled": true },
+		"traces": { "enabled": true, "head_sampling_rate": 0.05 },
+		"issues": { "enabled": true }
+	}
 }
 ```
 
 </WranglerConfig>
+
+For JavaScript and TypeScript, check that your build generates [source maps](/workers/observability/source-maps/) for the Worker. `cf deploy` uploads maps from the build output. Wrangler uses `upload_source_maps`.
+
+After deployment, send a test request and check Workers Logs. A single request might not produce a sampled trace. Issues shows failures that occur after you turn it on.
+
+### Write structured logs
+
+Use structured JSON logging with `console.log` so logs are searchable and filterable. Use `console.error` for errors and `console.warn` for warnings. Never log the entire `env` object or secrets.
 
 <TypeScriptExample filename="src/index.ts">
 
@@ -714,8 +734,6 @@ const badHandler = {
 ```
 
 </TypeScriptExample>
-
-For more information, refer to [Workers Logs](/workers/observability/logs/workers-logs/) and [Traces](/workers/observability/traces/).
 
 For more information on all available observability tools, refer to [Workers Observability](/workers/observability/).
 

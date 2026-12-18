@@ -1,0 +1,32 @@
+---
+title: Introducing the Artifacts SDK
+description: Build repository browsers, file viewers, and diff UIs with @cloudflare/artifacts and the drop-in Kumo Artifacts component.
+products:
+  - artifacts
+  - workers
+date: 2026-12-17
+---
+
+import { PackageManagers } from "~/components";
+
+You can now add repository browsers, file viewers, commit logs, and diffs to your app with the [`@cloudflare/artifacts`](https://www.npmjs.com/package/@cloudflare/artifacts) SDK and the drop-in Kumo [`Artifacts`](https://kumo-ui.com/blocks/artifacts/) React component. Try the components live at [artifacts.cloudflare.app](https://artifacts.cloudflare.app/).
+
+![The Kumo Artifacts component displaying a repository file tree, branch selector, and syntax-highlighted TypeScript file](~/assets/images/artifacts/artifacts-ui-component.png)
+
+Install the SDK:
+
+<PackageManagers pkg="@cloudflare/artifacts" />
+
+Add the Kumo component to your React app:
+
+<PackageManagers type="dlx" pkg="@cloudflare/kumo" args="add Artifacts" />
+
+## New read APIs and bindings
+
+Artifacts now also supports:
+
+- **`repo.listRefs()` and `GET /refs`** — List `HEAD`, branches, and tags with prefix filtering, cursor pagination, and `peeledHash` for annotated tags.
+- **Path-based `repo.readTree(opts?)` and `GET /tree`** — List directories by `ref` and `path` with optional recursion, file sizes, and cursor pagination. `readTree(hash)` also resolves commit hashes to their root tree.
+- **CORS-enabled [browser `/content` routes](/artifacts/api/rest-api/#browser-and-cors-access)** — Read refs, commit history, trees, blobs, and raw files directly from browsers over `/content/:namespace/:repo/*` using repo-scoped Bearer tokens.
+
+Get started with the [Artifacts SDK guide](/artifacts/guides/artifacts-sdk/), explore the [live demo](https://artifacts.cloudflare.app/), or review the [Workers binding](/artifacts/api/workers-binding/) and [REST API](/artifacts/api/rest-api/) docs.

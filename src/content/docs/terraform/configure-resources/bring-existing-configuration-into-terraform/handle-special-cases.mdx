@@ -1,0 +1,481 @@
+---
+title: Handle special cases
+description: Fix the resources that the standard cf-terraforming commands do not generate or import correctly.
+pcx_content_type: how-to
+sidebar:
+  order: 3
+products:
+  - terraform
+---
+
+import { Steps } from "~/components";
+
+Some resources do not work with the two commands in [Generate configuration](/terraform/configure-resources/bring-existing-configuration-into-terraform/generate-configuration/). Each section on this page describes one kind of special case: what you see, why it happens, and how to fix it, with an example.
+
+To find the section for your case, use the following table.
+
+| What you see                                                                                                  | Section                                                                                             |
+| ------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `cf-terraforming` fails with `No resource IDs defined in Terraform for resource <TYPE>`.                      | [Resources that need IDs](#resources-that-need-ids)                                                 |
+| A generated file is empty, and the resource type is account-level.                                            | [Account-level resources](#account-level-resources)                                                 |
+| A generated file is empty, and `cf-terraforming` prints `Unsupported terraform v5 provider resource`.         | [Resources that cf-terraforming does not support](#resources-that-cf-terraforming-does-not-support) |
+| `terraform plan` fails with `Resource Import Not Implemented`.                                                | [Resources that cannot be imported](#resources-that-cannot-be-imported)                             |
+| `terraform plan` shows a resource that `will be updated in-place`, or fails with `404 Not Found`.             | [Generated configuration that needs corrections](#generated-configuration-that-needs-corrections)   |
+| You generate both `cloudflare_url_normalization_settings` and a ruleset in the `http_request_sanitize` phase. | [Duplicate resources](#duplicate-resources)                                                         |
+| `terraform plan` fails with `Missing Configuration for Required Attribute` for a ruleset.                     | [Resources that Cloudflare manages](#resources-that-cloudflare-manages)                             |
+
+## Resources that need IDs
+
+Some resource types need the ID of each resource you want to generate. Without the IDs, both `cf-terraforming` commands fail:
+
+```txt
+level=fatal msg="No resource IDs defined in Terraform for resource cloudflare_zone_setting"
+```
+
+To fix it, pass the IDs with `--resource-id "<TYPE>=<ID>,<ID>"` in both commands. To check which resource types need IDs, refer to the **CLI Flags Example** column of the [supported resources](https://github.com/cloudflare/cf-terraforming#supported-resources) table. If an ID does not exist, the command fails with `400 Bad Request` and the error from the API, for example `Undefined zone setting: not_a_setting`.
+
+For example, zone settings need the ID of each setting. To list the setting IDs of your zone, run:
+
+```sh
+curl "https://api.cloudflare.com/client/v4/zones/$ZONE_ID/settings" \
+--header "Authorization: Bearer $CLOUDFLARE_API_TOKEN"
+```
+
+Then generate the resource blocks and the import blocks. For example, for the settings from the [Configure HTTPS settings](/terraform/configure-resources/start-from-scratch/configure-https-settings/) tutorial:
+
+```sh
+cf-terraforming generate --zone $ZONE_ID --resource-type cloudflare_zone_setting \
+--resource-id "cloudflare_zone_setting=tls_1_3,automatic_https_rewrites,ssl" > zone_settings.tf
+
+cf-terraforming import --zone $ZONE_ID --resource-type cloudflare_zone_setting \
+--resource-id "cloudflare_zone_setting=tls_1_3,automatic_https_rewrites,ssl" --modern-import-block >> imports.tf
+```
+
+```hcl title="zone_settings.tf"
+resource "cloudflare_zone_setting" "terraform_managed_resource_tls_1_3_0" {
+  setting_id = "tls_1_3"
+  zone_id    = "<ZONE_ID>"
+  value      = "on"
+}
+
+resource "cloudflare_zone_setting" "terraform_managed_resource_automatic_https_rewrites_1" {
+  setting_id = "automatic_https_rewrites"
+  zone_id    = "<ZONE_ID>"
+  value      = "on"
+}
+
+resource "cloudflare_zone_setting" "terraform_managed_resource_ssl_2" {
+  setting_id = "ssl"
+  zone_id    = "<ZONE_ID>"
+  value      = "strict"
+}
+```
+
+```hcl title="imports.tf"
+import {
+  to = cloudflare_zone_setting.terraform_managed_resource_tls_1_3_0
+  id = "<ZONE_ID>/tls_1_3"
+}
+
+import {
+  to = cloudflare_zone_setting.terraform_managed_resource_automatic_https_rewrites_1
+  id = "<ZONE_ID>/automatic_https_rewrites"
+}
+
+import {
+  to = cloudflare_zone_setting.terraform_managed_resource_ssl_2
+  id = "<ZONE_ID>/ssl"
+}
+```
+
+## Account-level resources
+
+Some resource types belong to an account, not to a zone, such as Load Balancing pools and monitors, and lists. The **Identifier Type** column of the [supported resources](https://github.com/cloudflare/cf-terraforming#supported-resources) table shows whether a type is zone-level or account-level.
+
+For account-level types:
+
+- With `--zone`, `cf-terraforming generate` writes an empty file, without an error.
+- With `--account`, it generates every resource of that type in the account, not only the resources that your zone uses.
+- You cannot pass both flags. The command fails with `--account and --zone are mutually exclusive`.
+
+To fix it, run both commands with `--account $ACCOUNT_ID`. Then delete the resource blocks and import blocks of the resources that your zone does not use. To find the resources that your zone uses, look for their IDs in your zone configuration. For example, a load balancer refers to its pools in `default_pools`, and each pool refers to its monitor in `monitor`.
+
+Put account-level resources in a folder for the account, next to your zone folders. Refer to [Split the configuration into folders](/terraform/configure-resources/bring-existing-configuration-into-terraform/organize-configuration/#split-the-configuration-into-folders).
+
+For example, the load balancer from [Generate configuration](/terraform/configure-resources/bring-existing-configuration-into-terraform/generate-configuration/#load-balancer) refers to a pool, and the pool refers to a monitor. To generate the pool and the monitor:
+
+```sh
+cf-terraforming generate --account $ACCOUNT_ID --resource-type cloudflare_load_balancer_pool > load_balancing_account.tf
+cf-terraforming generate --account $ACCOUNT_ID --resource-type cloudflare_load_balancer_monitor >> load_balancing_account.tf
+
+cf-terraforming import --account $ACCOUNT_ID --resource-type cloudflare_load_balancer_pool --modern-import-block >> imports.tf
+cf-terraforming import --account $ACCOUNT_ID --resource-type cloudflare_load_balancer_monitor --modern-import-block >> imports.tf
+```
+
+In an account with 25 monitors, this generates 25 monitor resource blocks and 25 import blocks. Keep the pools whose IDs are in the load balancer's `default_pools` and `fallback_pool`, and the monitor whose ID is in that pool's `monitor`. Delete the others. The generated origins also include health status, such as `healthy`, which Terraform ignores:
+
+```hcl title="load_balancing_account.tf"
+resource "cloudflare_load_balancer_pool" "terraform_managed_resource_<POOL_ID>_4" {
+  account_id      = "<ACCOUNT_ID>"
+  check_regions   = ["WNAM"]
+  description     = "Primary www server pool"
+  enabled         = true
+  minimum_origins = 1
+  monitor         = "<MONITOR_ID>"
+  name            = "www-origins"
+  origins = [{
+    address = "203.0.113.10"
+    enabled = true
+    name    = "www-us"
+  }, {
+    address = "198.51.100.15"
+    enabled = true
+    name    = "www-asia"
+  }]
+}
+
+resource "cloudflare_load_balancer_monitor" "terraform_managed_resource_<MONITOR_ID>_17" {
+  account_id       = "<ACCOUNT_ID>"
+  allow_insecure   = false
+  description      = "Health check for www origins"
+  expected_body    = "alive"
+  expected_codes   = "2xx"
+  follow_redirects = false
+  header = {
+    Host = ["example.com"]
+  }
+  interval = 60
+  method   = "GET"
+  path     = "/health"
+  retries  = 2
+  timeout  = 5
+  type     = "https"
+}
+```
+
+Lists are account-level, but do not use `cf-terraforming` for them. Refer to [Lists](#lists).
+
+## Resources that cf-terraforming does not support
+
+`cf-terraforming` does not support every resource type in the Cloudflare provider. For an unsupported type, `cf-terraforming generate` writes an empty file and prints a warning. `cf-terraforming import` writes nothing, without a warning. Both commands still succeed.
+
+```txt
+level=warning msg="Unsupported terraform v5 provider resource" resource=cloudflare_security_txt
+```
+
+When a generated file is empty, check for this warning. The supported resources table in the `cf-terraforming` README does not always match what the tool supports.
+
+To fix it, write the import block yourself, and let Terraform generate the resource block.
+
+### Generate configuration from import blocks
+
+<Steps>
+
+1. Find the import ID of the resource. The **Import** section of each resource in the [Cloudflare provider documentation](https://registry.terraform.io/providers/cloudflare/cloudflare/latest/docs) shows the format.
+
+2. Add an import block to `imports.tf`. Choose the resource name in `to`.
+
+3. Generate the resource blocks:
+
+   ```sh
+   terraform plan -generate-config-out=generated.tf
+   ```
+
+   Terraform writes a resource block to `generated.tf` for each import block that does not have one. The file must not exist yet. If it does, use another file name.
+
+4. Review `generated.tf`. Terraform cannot read some values, and sets them to `null` with the comment `# sensitive`. If your resource uses one of these values, replace `null` with a [sensitive variable](https://developer.hashicorp.com/terraform/language/values/variables#sensitive-values-in-variables), and do not write the real value in your files. Otherwise, Terraform removes the value from the resource.
+
+</Steps>
+
+For example, for `security.txt`, the import ID is your zone ID:
+
+```hcl title="imports.tf"
+import {
+  to = cloudflare_security_txt.this
+  id = "<ZONE_ID>"
+}
+```
+
+```sh
+terraform plan -generate-config-out=generated.tf
+```
+
+```txt output
+  # cloudflare_security_txt.this will be imported
+  # (config will be generated)
+
+Plan: 1 to import, 0 to add, 0 to change, 0 to destroy.
+```
+
+```hcl title="generated.tf"
+# __generated__ by Terraform
+# Please review these resources and move them into your main configuration files.
+
+# __generated__ by Terraform from "<ZONE_ID>"
+resource "cloudflare_security_txt" "this" {
+  acknowledgments     = null
+  canonical           = ["https://example.com/.well-known/security.txt"]
+  contact             = ["mailto:security@example.com"]
+  enabled             = true
+  encryption          = null
+  expires             = "2027-12-31T00:00:00Z"
+  hiring              = null
+  policy              = null
+  preferred_languages = "en"
+  zone_id             = "<ZONE_ID>"
+}
+```
+
+The following table lists the import ID of common resources that `cf-terraforming` does not support:
+
+| Configuration   | Resource type               | Import ID                    |
+| --------------- | --------------------------- | ---------------------------- |
+| `security.txt`  | `cloudflare_security_txt`   | `<ZONE_ID>`                  |
+| Workers scripts | `cloudflare_workers_script` | `<ACCOUNT_ID>/<SCRIPT_NAME>` |
+
+## Resources that cannot be imported
+
+Some resource types in the Cloudflare provider do not support import, such as `cloudflare_zone_dns_settings`. For these types, the **Import** section of the resource in the [Cloudflare provider documentation](https://registry.terraform.io/providers/cloudflare/cloudflare/latest/docs) says `This resource does not currently support terraform import`.
+
+`cf-terraforming` still generates a resource block and an import block for some of these types. The plan then fails:
+
+```txt
+Error: Resource Import Not Implemented
+
+This resource does not support import. Please contact the provider developer
+for additional information.
+```
+
+To fix it, delete the import block, and keep the resource block. Check that every value in the resource block matches the current value in Cloudflare. If you write the resource block yourself, read the current values with the API.
+
+In [Import and verify](/terraform/configure-resources/bring-existing-configuration-into-terraform/import-and-verify/), the plan shows the resource as `1 to add`. When you apply, Terraform sends the same values to Cloudflare, so your token needs Edit access for this resource. The plan also shows a `Resource Destruction Considerations` warning: if you remove the resource from Terraform later, its settings stay in Cloudflare.
+
+For example, for zone DNS settings:
+
+<Steps>
+
+1. Generate the resource block and the import block:
+
+   ```sh
+   cf-terraforming generate --zone $ZONE_ID --resource-type cloudflare_zone_dns_settings > dns_settings.tf
+
+   cf-terraforming import --zone $ZONE_ID --resource-type cloudflare_zone_dns_settings --modern-import-block >> imports.tf
+   ```
+
+2. Delete the import block for `cloudflare_zone_dns_settings` from `imports.tf`.
+
+3. Compare the values in `dns_settings.tf` with the current values in Cloudflare:
+
+   ```sh
+   curl "https://api.cloudflare.com/client/v4/zones/$ZONE_ID/dns_settings" \
+   --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN"
+   ```
+
+4. Run `terraform plan`:
+
+   ```txt output
+     # cloudflare_zone_dns_settings.terraform_managed_resource_<ZONE_ID>_0 will be created
+
+   Plan: 1 to add, 0 to change, 0 to destroy.
+   ```
+
+</Steps>
+
+After you apply, `terraform plan` shows no changes for the resource.
+
+## Generated configuration that needs corrections
+
+For some resources, `cf-terraforming` generates configuration that does not match Cloudflare. If you import it as it is, the next apply changes your configuration in Cloudflare. Run `terraform plan`, and check every resource that the plan does not only import.
+
+### Rulesets
+
+`cloudflare_ruleset` generates one resource for each zone ruleset, such as your WAF custom rules, rate limiting rules, redirect rules, and cache rules.
+
+If your API token does not have the Read permission for a rules product, `cf-terraforming` generates the ruleset of that product without its rules. It does not show an error or a warning. For example, with a token that has the Zone WAF Read permission but not the Single Redirects Read permission, the redirect rules are generated without rules:
+
+```hcl title="rulesets.tf"
+resource "cloudflare_ruleset" "terraform_managed_resource_<RULESET_ID>_0" {
+  kind    = "zone"
+  name    = "default"
+  phase   = "http_request_dynamic_redirect"
+  zone_id = "<ZONE_ID>"
+}
+```
+
+The plan then removes the rules:
+
+```txt output
+  # cloudflare_ruleset.terraform_managed_resource_<RULESET_ID>_0 will be updated in-place
+  ~ resource "cloudflare_ruleset" "terraform_managed_resource_<RULESET_ID>_0" {
+      ~ rules        = [
+          - {
+              - action            = "redirect" -> null
+
+Plan: 2 to import, 0 to add, 1 to change, 0 to destroy.
+```
+
+To fix it, add the Read permission for that product to your token, or create the token from the **Read All Resources** [template](/fundamentals/api/reference/template/). Then generate the ruleset again.
+
+If a redirect rule was created with the API without `preserve_query_string`, the plan adds `preserve_query_string = false`, even if your file sets it. To fix it, set `preserve_query_string` on the rule with the [API](/ruleset-engine/rulesets-api/update-rule/), and set the same value in your file.
+
+### Lists
+
+A rule refers to a list by its name, for example `ip.src in $blocked_ips`. Import the lists that your rules use, so that Terraform manages both.
+
+Do not use `cf-terraforming` for lists. It generates every list in your account, and leaves out the items of each list. The plan then removes the items:
+
+```txt output
+  # cloudflare_list.terraform_managed_resource_<LIST_ID>_54 will be updated in-place
+  ~ resource "cloudflare_list" "terraform_managed_resource_<LIST_ID>_54" {
+      - items                   = [
+          - {
+              - comment = "Example range" -> null
+              - ip      = "198.51.100.0/24" -> null
+
+Plan: 1 to import, 0 to add, 1 to change, 0 to destroy.
+```
+
+To fix it, generate each list from an import block, as described in [Generate configuration from import blocks](#generate-configuration-from-import-blocks). The import ID is `<ACCOUNT_ID>/<LIST_ID>`:
+
+```hcl title="imports.tf"
+import {
+  to = cloudflare_list.blocked_ips
+  id = "<ACCOUNT_ID>/<LIST_ID>"
+}
+```
+
+Terraform generates the list with its items:
+
+```hcl title="generated.tf"
+resource "cloudflare_list" "blocked_ips" {
+  account_id  = "<ACCOUNT_ID>"
+  description = "IP addresses to block"
+  items = [
+    {
+      asn      = null
+      comment  = "Example range"
+      hostname = null
+      ip       = "198.51.100.0/24"
+      redirect = null
+    },
+    {
+      asn      = null
+      comment  = null
+      hostname = null
+      ip       = "203.0.113.7"
+      redirect = null
+    },
+  ]
+  kind = "ip"
+  name = "blocked_ips"
+}
+```
+
+### Tiered Cache
+
+In the import block that `cf-terraforming` generates for `cloudflare_tiered_cache`, the ID is not your zone ID. The plan fails:
+
+```txt
+Error: failed to make http request
+
+GET
+"https://api.cloudflare.com/client/v4/zones/tiered_cache_smart_topology_enable/cache/tiered_cache_smart_topology_enable":
+404 Not Found
+```
+
+To fix it, set `id` to your zone ID:
+
+```hcl title="imports.tf" del={3} ins={4}
+import {
+  to = cloudflare_tiered_cache.terraform_managed_resource_tiered_cache_smart_topology_enable_0
+  id = "tiered_cache_smart_topology_enable"
+  id = "<ZONE_ID>"
+}
+```
+
+### Managed Transforms
+
+`cf-terraforming` generates every managed header of `cloudflare_managed_transforms`, including the headers that are turned off (`enabled = false`). The plan then adds them:
+
+```txt output
+  # cloudflare_managed_transforms.terraform_managed_resource_<ZONE_ID>_0 will be updated in-place
+  ~ resource "cloudflare_managed_transforms" "terraform_managed_resource_<ZONE_ID>_0" {
+      ~ managed_request_headers  = [
+          + {
+              + enabled = false
+              + id      = "add_bot_protection_headers"
+
+Plan: 1 to import, 0 to add, 1 to change, 0 to destroy.
+```
+
+To fix it, remove the headers with `enabled = false`. If no header is turned on, set both lists to `[]`:
+
+```hcl title="managed_transforms.tf"
+resource "cloudflare_managed_transforms" "terraform_managed_resource_<ZONE_ID>_0" {
+  zone_id                  = "<ZONE_ID>"
+  managed_request_headers  = []
+  managed_response_headers = []
+}
+```
+
+## Duplicate resources
+
+Some configuration is generated as two different resources that manage the same setting. Both import without changes, so the plan does not show the problem.
+
+For example, if the URL normalization settings of your zone were ever changed, Cloudflare stores them in a zone ruleset in the `http_request_sanitize` phase. `cf-terraforming` then generates URL normalization twice:
+
+- As `cloudflare_url_normalization_settings`:
+
+  ```hcl
+  resource "cloudflare_url_normalization_settings" "terraform_managed_resource_<ZONE_ID>_0" {
+    scope   = "both"
+    type    = "cloudflare"
+    zone_id = "<ZONE_ID>"
+  }
+  ```
+
+- As a `cloudflare_ruleset` with `phase = "http_request_sanitize"` and `name = "Entrypoint for url normalization ruleset"`.
+
+Keep `cloudflare_url_normalization_settings`, and delete the resource block and import block of the ruleset. When the URL normalization settings change, Cloudflare replaces this ruleset with a new one that has a new ID.
+
+## Resources that Cloudflare manages
+
+Cloudflare creates and updates some resources itself, such as managed rulesets. `cf-terraforming` does not generate them. Do not add import blocks for them. The generated configuration does not include the expressions of their rules, so the plan fails:
+
+```txt
+Error: Missing Configuration for Required Attribute
+
+Must set a configuration value for the rules[0].expression attribute as the
+provider has marked it as required.
+```
+
+To manage a managed ruleset, manage the rule that deploys it: an `execute` rule in the entrypoint ruleset of your zone for that phase. `cf-terraforming` generates entrypoint rulesets as `cloudflare_ruleset` with `kind = "zone"`:
+
+```hcl title="rulesets.tf"
+resource "cloudflare_ruleset" "terraform_managed_resource_<RULESET_ID>_2" {
+  kind    = "zone"
+  name    = "default"
+  phase   = "http_request_firewall_managed"
+  zone_id = "<ZONE_ID>"
+  rules = [{
+    action = "execute"
+    action_parameters = {
+      id      = "<MANAGED_RULESET_ID>"
+      version = "latest"
+    }
+    description  = "Execute Cloudflare Managed Ruleset"
+    enabled      = true
+    expression   = "true"
+    id           = null
+    last_updated = "<TIMESTAMP>"
+    ref          = "<RULE_REF>"
+    version      = "1"
+  }]
+}
+```
+
+To change how a managed ruleset behaves, add overrides to the `execute` rule. Refer to [WAF Managed Rules configuration using Terraform](/terraform/examples-by-product/security/waf-managed-rulesets/).
+
+## Next steps
+
+Continue to [Organize configuration](/terraform/configure-resources/bring-existing-configuration-into-terraform/organize-configuration/).

@@ -53,7 +53,7 @@ Smart Placement automatically analyzes your Worker's traffic patterns and places
 - You do not know the exact location of your infrastructure
 - Your back-end services are distributed or replicated
 
-Smart Placement is enabled on a per-Worker basis. Once enabled, it analyzes the [request duration](/workers/observability/metrics-and-analytics/#request-duration) of the Worker in different Cloudflare locations on a regular basis.
+Smart Placement is enabled on a per-Worker basis. Once enabled, it analyzes the request duration of the Worker in different Cloudflare locations on a regular basis.
 
 For each candidate location, Smart Placement considers the Worker's performance and the network latency added by forwarding the request. If a candidate location is significantly faster, the request is forwarded there. Otherwise, the Worker runs in the default location closest to the request.
 
@@ -116,7 +116,37 @@ Possible placement states:
 
 Once Smart Placement is enabled, data about request duration is collected. Request duration is measured at the data center closest to the end user. By default, 1% of requests are not routed with Smart Placement to serve as a baseline for comparison.
 
-View your Worker's [request duration analytics](/workers/observability/metrics-and-analytics/#request-duration) to measure the impact of Smart Placement.
+To measure the impact of Smart Placement, query the `workerPlacementAdaptiveGroups` dataset with the [GraphQL Analytics API](/analytics/graphql-api/). The `placementUsed` dimension shows whether Smart Placement routed each request. The following query returns the P90 request duration by client data center, with and without Smart Placement:
+
+```graphql
+query GetWorkerPlacementPerformance(
+  $accountTag: String!
+  $scriptName: String
+  $datetimeStart: Time
+  $datetimeEnd: Time
+) {
+  viewer {
+    accounts(filter: { accountTag: $accountTag }) {
+      workerPlacementAdaptiveGroups(
+        limit: 10000
+        filter: {
+          scriptName: $scriptName
+          datetime_geq: $datetimeStart
+          datetime_leq: $datetimeEnd
+        }
+      ) {
+        quantiles {
+          requestDurationP90
+        }
+        dimensions {
+          placementUsed
+          clientColoCode
+        }
+      }
+    }
+  }
+}
+```
 
 ## Configure explicit Placement Hints
 

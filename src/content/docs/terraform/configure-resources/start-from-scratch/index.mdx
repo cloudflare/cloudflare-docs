@@ -1,0 +1,24 @@
+---
+title: Start from scratch
+description: Build your Cloudflare configuration in Terraform, from a first DNS record to Load Balancing and Page Rules.
+pcx_content_type: concept
+sidebar:
+  order: 1
+products:
+  - terraform
+---
+
+If you have not configured Cloudflare yet, you can build your configuration in Terraform from the start. These tutorials set up a new zone, `example.com`. Start with tutorial 1, which creates the DNS record and the shared files that the other tutorials use. Each product gets its own folder, so you can plan and apply its changes separately.
+
+Before you start, complete [Get started](/terraform/get-started/). Each tutorial lists the API token permissions and any other prerequisites it needs.
+
+:::note
+Terraform code snippets in these tutorials refer to the v5 provider only.
+:::
+
+## Steps
+
+1. [Initialize Terraform](/terraform/configure-resources/start-from-scratch/initialize-terraform/): create a DNS record that points `www.example.com` to a web server.
+2. [Configure HTTPS settings](/terraform/configure-resources/start-from-scratch/configure-https-settings/): turn on TLS 1.3 and Automatic HTTPS Rewrites, and set the SSL mode to Full (strict).
+3. [Improve performance](/terraform/configure-resources/start-from-scratch/use-load-balancing/): add a second web server, and use Load Balancing to spread traffic between both servers.
+4. [Add exceptions with Page Rules](/terraform/configure-resources/start-from-scratch/add-page-rules/): raise the security level for one URL, and redirect an old URL.
