@@ -58,7 +58,7 @@ MoQ uses its own account permissions, separate from Realtime permissions. Select
 For examples, refer to [Use the MoQ API](/moq/use-the-api/).
 
 :::note
-The `AI Gateway Read`, `Run`, and `Edit` permissions are account-scoped only — they cannot be restricted to a single gateway. For details, refer to [Authenticated Gateway](/ai-gateway/configuration/authentication/).
+The account-scoped `AI Gateway Read`, `Run`, and `Edit` permissions cannot be restricted to a single gateway. The API name for `AI Gateway Edit` is `AI Gateway Write`. For details, refer to [Authenticated Gateway](/ai-gateway/configuration/authentication/).
 :::
 
 <Tabs syncKey="dashPlusAPI"> <TabItem label="Dashboard">
@@ -658,6 +658,8 @@ The applicable scope of zone permissions is `com.cloudflare.api.account.zone`.
 ## Resource-scoped permissions
 
 Resource-scoped permissions restrict an [Account API token](/fundamentals/api/get-started/account-owned-tokens/) to specific resources instead of an entire account or zone.
+
+For API permission group names, IDs, and scope identifiers, use the account token [List permission groups](/api/resources/accounts/subresources/tokens/subresources/permission_groups/methods/list/) endpoint.
 
 | Dashboard scope | Dashboard permission | Description |
 | --- | --- | --- |
