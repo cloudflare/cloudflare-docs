@@ -24,11 +24,17 @@ When you enable zone-level Authenticated Origin Pulls (AOP), all proxied traffic
 
 [Global](/ssl/origin-configuration/authenticated-origin-pull/set-up/global/), zone-level, and [per-hostname](/ssl/origin-configuration/authenticated-origin-pull/set-up/per-hostname/) AOP are independent configurations. Enabling or disabling one does not affect the others.
 
-## Durable Object requests
+## Workers subrequests
 
-Zone-level AOP does not apply to requests originating from Durable Objects. This includes requests that continue through service bindings.
+When a Worker calls `fetch()`, zone-level AOP behavior depends on the zone under which the Worker runs and whether the destination hostname is proxied by Cloudflare.
 
-To present a client certificate for supported origin destinations, configure and use a [Workers mTLS certificate binding](/workers/runtime-apis/bindings/mtls/).
+- **Routes and Custom Domains:** A Worker invoked through a route or Custom Domain on a zone runs under that zone. Zone-level AOP applies to its `fetch()` requests to origins not proxied by Cloudflare. Workers it calls through service bindings inherit the caller's zone.
+
+- **Durable Objects and Queue consumers:** Requests originating from Durable Objects, including Durable Object alarms, and Queue consumers do not use the invoking zone's AOP certificate. Zone-level AOP also does not apply to requests made by Workers they call through service bindings.
+
+- **Cloudflare-proxied destinations:** If the destination hostname is proxied by Cloudflare, the destination zone's origin settings, including AOP, apply when Cloudflare connects to the origin, regardless of which Worker initiated the request.
+
+To present a client certificate regardless of how your Worker is invoked, configure and use a [Workers mTLS certificate binding](/workers/runtime-apis/bindings/mtls/).
 
 ## Before you begin
 
