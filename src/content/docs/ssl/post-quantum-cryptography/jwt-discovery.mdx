@@ -85,7 +85,7 @@ The following families can appear in JWT algorithm declarations. Refer to the [I
 | RSA-PSS signatures, PS family                  | `PS256`, `PS384`, `PS512`                          | Also RSA-based. These algorithms should be migrated.                                                                                                          |
 | Elliptic-curve signatures, ECDSA / ES family   | `ES256`, `ES384`, `ES512`                          | Classical cryptography based on NIST elliptic curves. These algorithms should be migrated.                                                                    |
 | Edwards-curve signatures, EdDSA                | `Ed25519`, `Ed448`; deprecated identifier: `EdDSA` | Also based on elliptic curves. These algorithms should be migrated.                                                                                           |
-| Shared-secret authentication, HMAC / HS family | `HS256`, `HS384`, `HS512`                          | Not public-key signatures and not subject to the same RSA or elliptic-curve attack. No need for migration.                                                    |
+| Shared-secret authentication, HMAC / HS family | `HS256`, `HS384`, `HS512`                          | Symmetric cryptography. No need for migration.                                                    |
 | Post-quantum lattice-based signatures, ML-DSA  | `ML-DSA-44`, `ML-DSA-65`, `ML-DSA-87`              | Post-quantum. Requires compatible issuers and verifiers; larger signatures increase token size.                                                               |
 
 ## Scope and sampling
