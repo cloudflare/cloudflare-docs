@@ -18,6 +18,12 @@ These apply to every task below.
 - **This is an open-source, public repository.** Never put private Cloudflare information, secrets, credentials, internal URLs, or environment variable values into pages, code examples, commits, pull requests, comments, or anywhere else in this repository. If there is any doubt — even slight — about whether something is safe to publish, stop and ask the user.
 - **Branch off the latest `production`.** Before starting work, create your branch from an up-to-date `production` commit (`git fetch origin` then branch from `origin/production`), unless the user asks for a different base. This repo's default branch is `production`, not `main`.
 - **Never commit or push automatically.** Make the file changes, then ask the user whether they want to commit and push. Do not run `git commit` or `git push` unprompted.
+- **Keep model references in examples current.** Whenever you create or edit a page or changelog entry, check every code example and curl example on it that names an AI model. If a newer version of that model exists, update the example to the newest version.
+  - Look up current models in `src/content/catalog-models/` (third-party models, such as `openai/gpt-6-luna`) and `src/content/workers-ai-models/` (Workers AI `@cf/` models). Only use model IDs that exist there.
+  - Stay in the same family and tier. For example, replace a small or efficient model with the newest small or efficient model, not the flagship.
+  - Use the model ID format the example already uses. For example, keep provider-native examples unprefixed (`gpt-6-luna`) and REST API examples prefixed (`openai/gpt-6-luna`).
+  - Leave a model unchanged when the example is about that specific model, such as a deprecation notice, a model-specific page, or a previously published changelog entry.
+  - In your summary to the user, list the model references you updated.
 
 ## Before you start: gather context
 

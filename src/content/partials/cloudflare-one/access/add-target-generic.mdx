@@ -4,15 +4,17 @@
 
 import {
 	APIRequest,
+	CURL,
 	Details,
 	GlossaryTooltip,
-	Render,
 	Steps,
 	TabItem,
 	Tabs,
 } from "~/components";
 
-A target represents a single resource in your infrastructure (such as a server, Kubernetes cluster, database, or container) that users will connect to through Cloudflare.
+A target represents a single resource in your infrastructure (such as a server, Kubernetes cluster, database, or container) that users connect to through Cloudflare.
+
+Users can connect to a target by its IP address or by its hostname. To choose between them, refer to [Target types](/cloudflare-one/access-controls/applications/non-http/infrastructure-apps/#target-types).
 
 <p>Targets are protocol-agnostic, meaning that you do not need to define a new target for each protocol that runs on the server. To create a new target: </p>
 
@@ -21,29 +23,38 @@ A target represents a single resource in your infrastructure (such as a server, 
 
 <Steps>
 1. In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Zero Trust** > **Access controls** > **Targets**.
-2. Select **Add a target**.
-3. In **Target hostname**, enter a user-friendly name for the <GlossaryTooltip term="target">target</GlossaryTooltip>. We recommend using the server hostname, for example `production-server`. The target hostname does not need to be unique and can be reused for multiple targets. Hostnames are used to define the targets secured by an Access application; they are not used for DNS address resolution.
-	<Details header="Hostname format restrictions">
-			- Case insensitive
-			- Contain no more than 253 characters
-			- Contain only alphanumeric characters, `-`, or `.` (no spaces allowed)
-			- Start and end with an alphanumeric character
-	</Details>
-4. In **IP addresses**, enter the IPv4 and/or IPv6 address of the target resource. The dropdown menu will not populate until you type in the full IP address.
-   :::note
-   If the target IP does not appear in the dropdown, go to **Networking** > **Routes** and confirm that the IP routes through Cloudflare Tunnel.
-   :::
-5. In the dropdown menu, select the IP address and [virtual network](/cloudflare-one/networks/connectors/cloudflare-tunnel/private-net/cloudflared/tunnel-virtual-networks/) where the resource is located. This IP address and virtual network pairing is now assigned to this target and cannot be reused in another target by design.
+2. Select **Add target**.
+3. Choose the target type:
+   - **Hostname** (beta): Users connect to the server by name, such as `ssh.internal.local`. The target keeps working when the server's IP address changes.
+   - **IP**: Users connect to the server by its IP address.
+4. In **Hostname**, enter the name of the <GlossaryTooltip term="target">target</GlossaryTooltip>:
+   - For a hostname target, enter the exact hostname that users connect to, for example `ssh.internal.local`. The hostname must be in [standard form](/cloudflare-one/networks/routes/add-routes/#standard-hostname-form) and unique among the hostname targets in your account.
+   - For an IP target, enter a label that Access applications use to select the target. We recommend the server's hostname, for example `production-server`. The label does not need to be unique and is not used for DNS resolution.
+
+     <Details header="Hostname format restrictions for IP targets">
+     - Case insensitive
+     - Contain no more than 253 characters
+     - Contain only alphanumeric characters, `-`, or `.` (no spaces allowed)
+     - Start and end with an alphanumeric character
+     </Details>
+5. Configure routing or IP addresses:
+   - For a hostname target, choose the hostname route that carries its traffic. If a route already covers the hostname, the dashboard selects it. To give the hostname its own route instead, select **Create an exact route** and choose a Cloudflare Tunnel or Mesh node. If no route covers the hostname, you must create an exact route.
+   - For an IP target, enter the IPv4 or IPv6 address, or both, in **IP addresses**. The dropdown menu populates after you type the full IP address. Select the IP address and the [virtual network](/cloudflare-one/networks/connectors/cloudflare-tunnel/private-net/cloudflared/tunnel-virtual-networks/) where the resource is located. No other target can use the same IP address and virtual network pair.
+
+     If the IP address does not appear in the dropdown, go to **Networking** > **Routes** and confirm that a route covers it.
 6. (Optional) In **Tags**, add key-value tags to organize your target. For example, use `environment`, `team`, or `region` to group targets and match them later in [target criteria](/cloudflare-one/access-controls/applications/non-http/infrastructure-apps/#target-criteria). Each tag key can only appear once on a target. For example, a single target can have `environment:production` or `environment:staging`, but not both.
 7. Select **Add target**.
 </Steps>
 
+If Cloudflare saves the target but cannot create the exact route, the dashboard shows the error. Select **Retry route** to try again.
 </TabItem>
 <TabItem label="Cloudflare CLI (cf)">
 
 Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Zero Trust Write** permission.
 
-Create the target with [`cf zero-trust access targets create`](/cloudflare-one/access-controls/cli-commands/#cf-zero-trust-access-targets-create):
+`cf` cannot create hostname targets yet. To create a hostname target, use the dashboard or the API.
+
+Create an IP target with [`cf zero-trust access targets create`](/cloudflare-one/access-controls/cli-commands/#cf-zero-trust-access-targets-create):
 
 ```sh
 cf zero-trust access targets create \
@@ -53,7 +64,7 @@ cf zero-trust access targets create \
   --tags '{"environment":"production","team":"platform"}'
 ```
 
-- `--hostname`: The **Target hostname**. Hostnames do not need to be unique and are not used for DNS resolution.
+- `--hostname`: The label for the IP target. It does not need to be unique and is not used for DNS resolution.
 - `--ip-ipv4-ip-addr` and `--ip-ipv6-ip-addr`: The IPv4 and IPv6 addresses of the target. Pass at least one.
 - `--ip-ipv4-virtual-network-id` and `--ip-ipv6-virtual-network-id`: (Optional) The [virtual network](/cloudflare-one/networks/connectors/cloudflare-tunnel/private-net/cloudflared/tunnel-virtual-networks/) where the resource is located. If you omit these options, the target uses your default virtual network.
 - `--tags`: (Optional) Key-value tags for the target. Each key can only appear once on a target.
@@ -63,7 +74,9 @@ To add many targets at once, pass a JSON array of targets to `cf zero-trust acce
 </TabItem>
 <TabItem label="API">
 
-Make a `POST` request to the [Infrastructure Access Targets](/api/resources/zero_trust/subresources/access/subresources/infrastructure/subresources/targets/methods/create/) endpoint:
+Make a `POST` request to the [Infrastructure Access Targets](/api/resources/zero_trust/subresources/access/subresources/infrastructure/subresources/targets/methods/create/) endpoint.
+
+To create an IP target:
 
 <APIRequest
   path="/accounts/{account_id}/infrastructure/targets"
@@ -86,6 +99,23 @@ Make a `POST` request to the [Infrastructure Access Targets](/api/resources/zero
     },
   }}
 />
+
+To create a hostname target, set `target_type` to `hostname` and send `hostname` without an `ip` field. If you omit `target_type`, it defaults to `ip`.
+
+<CURL
+  url="https://api.cloudflare.com/client/v4/accounts/$ACCOUNT_ID/infrastructure/targets"
+  method="POST"
+  headers={{ Authorization: "Bearer $CLOUDFLARE_API_TOKEN" }}
+  json={{
+    target_type: "hostname",
+    hostname: "ssh.internal.local",
+    tags: {
+      environment: "production",
+    },
+  }}
+/>
+
+Creating a hostname target does not create a route. If no route covers the hostname, [create an exact hostname route](/cloudflare-one/networks/routes/add-routes/#create-a-hostname-route) for it so that you do not unintentionally expose subdomains under the hostname.
 
 The `tags` field is optional. Use [Resource Tagging](/resource-tagging/) to manage tags. Each key can only appear once per target.
 
