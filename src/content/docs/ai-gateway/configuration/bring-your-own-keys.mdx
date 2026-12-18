@@ -52,7 +52,7 @@ AI Gateway reads each provider key from the gateway's Secrets Store by name. It 
 - `id`: names start with the gateway ID.
 - `internal_id`: names start with `cf-aig-` and the gateway's `internal_id`. AI Gateway assigns this UUID when it creates the gateway and never reuses it. A gateway on this format never reads another gateway's secrets, including those of a deleted gateway with the same ID.
 
-Every gateway in an account uses the same format, which the account's first gateway sets. Accounts that already use AI Gateway keep `id` until they [move to the new names](#move-to-the-new-secret-names). Accounts that create their first gateway after `internal_id` reaches them use `internal_id`. Deleting gateways does not change an account's format, and you cannot set `secret_name_format` yourself.
+Every gateway in an account uses the same format, which the account's first gateway sets. Accounts that already use AI Gateway keep `id`. Accounts that create their first gateway after `internal_id` reaches them use `internal_id`. Deleting gateways does not change an account's format, and you cannot set `secret_name_format` yourself.
 
 The following table shows the name of a provider key in each format:
 
@@ -76,10 +76,6 @@ For a [custom provider](/ai-gateway/configuration/custom-providers/), `provider_
 On `internal_id`, store [xAI](/ai-gateway/usage/providers/grok/) keys under the `grok` provider slug. Store [Google AI Studio](/ai-gateway/usage/providers/google-ai-studio/) keys under `google-ai-studio`. On `id`, some requests read these keys under `xai` or `google` instead.
 
 The Cloudflare Terraform provider does not include `secret_name_format` or `secret_name_prefix`. If you use Terraform on an account that uses `internal_id`, build secret names from the gateway's `internal_id` attribute, for example `cf-aig-${cloudflare_ai_gateway.example.internal_id}-anthropic-default`.
-
-#### Move to the new secret names
-
-To move an existing account from `id` to `internal_id`, contact your account team or Cloudflare support. The move applies to every gateway in the account, including existing ones, and cannot be undone. AI Gateway copies each secret to its new name and does not delete the old secrets, so you can delete them after the move. If you create secrets with Terraform, update the secret names in your configuration after the move.
 
 ### Update your applications
 

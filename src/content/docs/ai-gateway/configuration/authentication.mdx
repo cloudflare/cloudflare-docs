@@ -66,7 +66,7 @@ A gateway-scoped token also cannot create gateways, view account-wide analytics,
 A gateway-scoped token does not include access to [Secrets Store](/secrets-store/). To store provider keys with the API, the token also needs a Secrets Store permission, which applies to every secret in the account.
 
 :::caution[Accounts that use the previous secret names]
-On accounts that use the `id` [secret name format](/ai-gateway/configuration/bring-your-own-keys/#api), one secret name can belong to two gateways, because gateway IDs, provider slugs, and aliases can all contain `_`. AI Gateway checks for these overlaps, but in rare edge cases a gateway-scoped token can use a key stored for another gateway. For full isolation between gateways, [move the account to the new secret names](/ai-gateway/configuration/bring-your-own-keys/#move-to-the-new-secret-names).
+On accounts that use the `id` [secret name format](/ai-gateway/configuration/bring-your-own-keys/#api), one secret name can belong to two gateways, because gateway IDs, provider slugs, and aliases can all contain `_`. AI Gateway checks for these overlaps, but in rare edge cases a gateway-scoped token can use a key stored for another gateway. Only a gateway whose ID is another gateway's ID followed by `_`, such as `team_openai` next to `team`, can overlap. To keep gateways apart, do not create gateways with such IDs, and delete a gateway's secrets when you delete the gateway, because a new gateway with the same ID reads them.
 :::
 
 ### Deleted gateways
