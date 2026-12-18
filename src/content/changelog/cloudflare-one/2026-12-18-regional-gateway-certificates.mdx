@@ -7,9 +7,9 @@ products:
   - data-localization
 ---
 
-Meeting data sovereignty requirements depends on controlling where traffic is decrypted and where encryption keys can be used. [Regional Services](/data-localization/regional-services/), part of the [Cloudflare Data Localization Suite (DLS)](/data-localization/), now gives you direct control over your Cloudflare One processing region. You can switch between regions available to your account or return to **Earth (default)** from the Cloudflare dashboard or API. Previously, you had to contact Cloudflare to switch regions.
+Meeting data sovereignty requirements depends on controlling where traffic is decrypted and where encryption keys can be used. [Regional Services](/data-localization/regional-services/), part of the [Cloudflare Data Localization Suite (DLS)](/data-localization/), now gives you direct control over your Cloudflare One processing region. You can switch between the regions entitled to your account or return to **Earth (default)** from the Cloudflare dashboard or API. Previously, you had to contact Cloudflare to switch regions. Now region switching can be used to satisfy changing requirements or to recover from disasters.
 
-Gateway TLS inspection now supports regional Cloudflare-managed and customer-managed certificates. Create a separate certificate for each processing region where you turn on TLS inspection. Cloudflare uses Geo Key Manager to restrict each certificate's private-key use to its assigned region.
+Gateway TLS inspection now supports regional Cloudflare-managed and customer-managed certificates. Create a separate certificate for each processing region where you turn on TLS inspection. Cloudflare uses Geo Key Manager to restrict each certificate's private-key use to its assigned region.  
 
 These capabilities give you greater control over where Gateway decrypts and inspects supported HTTPS traffic. They also control where Gateway can use certificate private keys.
 
