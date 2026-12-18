@@ -1,0 +1,229 @@
+{
+	"model_id": "meta/muse-image-2.0",
+	"name": "Muse Image 2",
+	"description": "Muse Image 2 is Meta's most capable image model. It generates and edits images from text and up to 10 input images, with clean lettering and people and products that stay recognizable from one image to the next.",
+	"task": "Text-to-Image",
+	"author": "meta",
+	"modality": "text-to-image",
+	"tags": [
+		"Image Generation",
+		"Image Editing",
+		"Multimodal"
+	],
+	"context_length": null,
+	"max_output_tokens": null,
+	"schema_version": "1.0.0",
+	"pricing": {
+		"Per image": 0.01
+	},
+	"examples": [
+		{
+			"name": "Travel Poster",
+			"description": "Generate a poster with legible lettering from a text prompt.",
+			"input": {
+				"prompt": "A retro travel poster of Lisbon at dusk, with the words \"Lisboa\" in bold serif type.",
+				"size": "1024x1536",
+				"safety_identifier": "user-1234"
+			},
+			"output": {
+				"image": "https://examples.aig.cloudflare.com/meta/muse-image-2.0/travel-poster.webp"
+			},
+			"raw_response": {
+				"state": "Completed",
+				"result": {
+					"image": "https://examples.aig.cloudflare.com/meta/muse-image-2.0/travel-poster.webp",
+					"images": [
+						"https://examples.aig.cloudflare.com/meta/muse-image-2.0/travel-poster.webp"
+					]
+				}
+			},
+			"code_snippets": [
+				{
+					"label": "typescript",
+					"language": "typescript",
+					"code": "const response = await env.AI.run(\n  'meta/muse-image-2.0',\n  {\n    prompt: 'A retro travel poster of Lisbon at dusk, with the words \"Lisboa\" in bold serif type.',\n    size: '1024x1536',\n    safety_identifier: 'user-1234',\n  },\n)\nconsole.log(response)"
+				},
+				{
+					"label": "curl",
+					"language": "bash",
+					"code": "curl https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/ai/run \\\n  --header \"Authorization: Bearer $CLOUDFLARE_API_TOKEN\" \\\n  --header \"Content-Type: application/json\" \\\n  --data '{\n  \"model\": \"meta/muse-image-2.0\",\n  \"input\": {\n    \"prompt\": \"A retro travel poster of Lisbon at dusk, with the words \\\"Lisboa\\\" in bold serif type.\",\n    \"size\": \"1024x1536\",\n    \"safety_identifier\": \"user-1234\"\n  }\n}'"
+				}
+			]
+		},
+		{
+			"name": "Watercolor Edit",
+			"description": "Edit an input image while keeping the rest of it as it was.",
+			"input": {
+				"images": [
+					"https://storage.googleapis.com/cloud-samples-data/generative-ai/image/scones.jpg"
+				],
+				"prompt": "Turn @Image1 into a loose watercolor painting. Keep the composition unchanged.",
+				"safety_identifier": "user-1234"
+			},
+			"output": {
+				"image": "https://examples.aig.cloudflare.com/meta/muse-image-2.0/watercolor-edit.webp"
+			},
+			"raw_response": {
+				"state": "Completed",
+				"result": {
+					"image": "https://examples.aig.cloudflare.com/meta/muse-image-2.0/watercolor-edit.webp",
+					"images": [
+						"https://examples.aig.cloudflare.com/meta/muse-image-2.0/watercolor-edit.webp"
+					]
+				}
+			},
+			"code_snippets": [
+				{
+					"label": "typescript",
+					"language": "typescript",
+					"code": "const response = await env.AI.run(\n  'meta/muse-image-2.0',\n  {\n    images: ['https://storage.googleapis.com/cloud-samples-data/generative-ai/image/scones.jpg'],\n    prompt: 'Turn @Image1 into a loose watercolor painting. Keep the composition unchanged.',\n    safety_identifier: 'user-1234',\n  },\n)\nconsole.log(response)"
+				},
+				{
+					"label": "curl",
+					"language": "bash",
+					"code": "curl https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/ai/run \\\n  --header \"Authorization: Bearer $CLOUDFLARE_API_TOKEN\" \\\n  --header \"Content-Type: application/json\" \\\n  --data '{\n  \"model\": \"meta/muse-image-2.0\",\n  \"input\": {\n    \"images\": [\n      \"https://storage.googleapis.com/cloud-samples-data/generative-ai/image/scones.jpg\"\n    ],\n    \"prompt\": \"Turn @Image1 into a loose watercolor painting. Keep the composition unchanged.\",\n    \"safety_identifier\": \"user-1234\"\n  }\n}'"
+				}
+			]
+		}
+	],
+	"default_example": null,
+	"code_snippets": [],
+	"supports_async": false,
+	"zdr": true,
+	"zdr_comment": "Meta lists Muse Image 2 as covered by zero data retention: https://dev.meta.ai/docs/muse-image",
+	"external_info": "https://dev.meta.ai/docs/muse-image",
+	"terms": null,
+	"cover_image_url": null,
+	"metadata": {
+		"Billing": "Pay-as-you-go, per returned image",
+		"Images Per Request": "1-10",
+		"Input Images": "Up to 10",
+		"Output Formats": "webp, png, jpeg",
+		"Sizes": "Any aspect ratio from 1:4 to 4:1, up to about 4.6 megapixels",
+		"Text Rendering": "Yes"
+	},
+	"request_formats": null,
+	"provider_id": "meta",
+	"providers": null,
+	"provider_details": [
+		{
+			"id": "meta",
+			"pricing": {
+				"output_image_count": 0.01
+			}
+		}
+	],
+	"model_providers": [
+		{
+			"provider": "meta",
+			"pricing": {
+				"output_image_count": 0.01
+			},
+			"rates": [
+				{
+					"key": null,
+					"label": null,
+					"description": null,
+					"rates": [
+						{
+							"key": "output_image_count",
+							"label": "Per image",
+							"unit": null,
+							"value": 0.01
+						}
+					]
+				}
+			],
+			"byok_only": false
+		}
+	],
+	"banner": null,
+	"pinned": false,
+	"created_at": "2026-12-18 15:33:45",
+	"schema": {
+		"input": {
+			"$schema": "https://json-schema.org/draft/2020-12/schema",
+			"type": "object",
+			"properties": {
+				"prompt": {
+					"type": "string",
+					"minLength": 1,
+					"description": "What to make or change. Name input images as @Image1, @Image2 and so on, in the order of `images`. Put any words that should appear in the image in quotes."
+				},
+				"images": {
+					"description": "Up to 10 input images to edit or combine. Without them, the model generates.",
+					"minItems": 1,
+					"maxItems": 10,
+					"type": "array",
+					"items": {
+						"type": "string",
+						"pattern": "^(?:https?:\\/\\/|data:)",
+						"description": "An http(s) URL or a base64 data URI of a JPEG, PNG, GIF, WebP or ICO image."
+					}
+				},
+				"size": {
+					"description": "Output size in pixels as \"WxH\", such as \"1280x720\": any aspect ratio from 1:4 to 4:1, with 262,144 to 4,608,000 pixels. \"auto\", or no size, lets the model pick the shape.",
+					"anyOf": [
+						{
+							"type": "string",
+							"const": "auto"
+						},
+						{
+							"type": "string",
+							"pattern": "^\\d+x\\d+$"
+						}
+					]
+				},
+				"n": {
+					"default": 1,
+					"description": "Number of images, 1 to 10.",
+					"type": "integer",
+					"minimum": 1,
+					"maximum": 10
+				},
+				"output_format": {
+					"description": "Defaults to webp.",
+					"type": "string",
+					"enum": [
+						"webp",
+						"png",
+						"jpeg"
+					]
+				},
+				"safety_identifier": {
+					"description": "A stable ID for the end user behind the request, such as a hashed user ID.",
+					"type": "string",
+					"maxLength": 64
+				}
+			},
+			"required": [
+				"prompt",
+				"n"
+			],
+			"additionalProperties": false
+		},
+		"output": {
+			"$schema": "https://json-schema.org/draft/2020-12/schema",
+			"type": "object",
+			"properties": {
+				"image": {
+					"type": "string",
+					"description": "The first generated image."
+				},
+				"images": {
+					"minItems": 1,
+					"type": "array",
+					"items": {
+						"type": "string"
+					},
+					"description": "Every generated image in provider order; the first is `image`."
+				}
+			},
+			"required": [
+				"image",
+				"images"
+			],
+			"additionalProperties": false
+		}
+	}
+}
