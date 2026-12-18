@@ -63,7 +63,7 @@ To connect to the server through a [hostname target](/cloudflare-one/access-cont
 
 1. Make sure a [hostname route](/cloudflare-one/networks/routes/add-routes/#add-a-hostname-route) covers the hostname. If none does, you can create an exact route when you add the target in step 4.
 2. Configure devices to send the initial resolved IPs and DNS queries for the hostname to Cloudflare. Refer to the [private hostname prerequisites](/cloudflare-one/networks/connectors/cloudflare-tunnel/private-net/cloudflared/connect-private-hostname/#prerequisites).
-3. Make sure `cloudflared` can resolve the hostname to the server's private IP address. Refer to [Configure DNS resolution](/cloudflare-one/networks/connectors/cloudflare-tunnel/private-net/cloudflared/connect-private-hostname/#2-configure-dns-resolution).
+3. Make sure the host running `cloudflared` (or your [Mesh node](/mesh/features/routes/#configure-dns-resolution)) can resolve the hostname to the server's private IP address. For `cloudflared`, refer to [Configure DNS resolution](/cloudflare-one/networks/connectors/cloudflare-tunnel/private-net/cloudflared/connect-private-hostname/#2-configure-dns-resolution).
 
 If a CIDR route also covers the server, connections to its IP address skip the hostname target. Refer to [Other paths to the server](/cloudflare-one/access-controls/applications/non-http/infrastructure-apps/#other-paths-to-the-server).
 
