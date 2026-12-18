@@ -38,21 +38,6 @@ To enable OpenTelemetry tracing for your gateway, configure one or more OTEL exp
 3. Add an OTEL exporter with your collector endpoint URL.
 4. If your collector requires authentication, add an `Authorization` header in the **Headers** field with your token value.
 
-### Authorization secret
-
-The **Authorization** value is part of a secret's name, not the secret itself. AI Gateway reads the secret from the Secrets Store that the gateway's `store_id` names. The secret's name depends on your account's secret name format, shown in the gateway's `secret_name_format`:
-
-| `secret_name_format` | Secret name                                 | Example for Authorization `honeycomb`                        |
-| -------------------- | ------------------------------------------- | ------------------------------------------------------------ |
-| `id`                 | `{gateway_id}_otel_{authorization}`         | `my-gateway_otel_honeycomb`                                  |
-| `internal_id`        | `cf-aig-{internal_id}-otel-{authorization}` | `cf-aig-59bbdef5-49fc-4cc1-a2bc-ea6c027dc7b9-otel-honeycomb` |
-
-For details about the two formats, refer to [BYOK](/ai-gateway/configuration/bring-your-own-keys/#api).
-
-When you save a gateway's configuration, AI Gateway checks that the secret exists. The exception is creating a gateway on an account that uses `internal_id`: the secret's name contains the `internal_id`, which AI Gateway assigns only when it creates the gateway. Create the secret after you create the gateway. Until the secret exists, AI Gateway sends nothing to that exporter.
-
-On `internal_id`, **Authorization** can be up to 206 characters long, so that the full secret name is at most 255 characters.
-
 ## Exported Span Attributes
 
 AI Gateway exports spans with the following attributes following the [Semantic Conventions for Gen AI](https://opentelemetry.io/docs/specs/semconv/gen-ai/):
