@@ -279,7 +279,7 @@ Fleet can deploy the Cloudflare One Agent to iOS and iPadOS devices as a managed
 1. Log in to [Apple Business](https://business.apple.com/), select **Apps & Services** > **App Store**, and find the [Cloudflare One Agent](https://apps.apple.com/us/app/cloudflare-one-agent/id6443476492).
 2. Add the app to your library: Select **Add**. Under **Organizational Units**, choose the unit you connected to Fleet, select **Review**, and then select **Add to Library**.
 3. In the Fleet admin console, go to **Software**.
-4. From the **Fleets** dropdown, select the fleet that requires the Cloudflare One Agent.
+4. Select the fleet that requires the Cloudflare One Agent at the top of the page.
 5. Select **Add software** > **App store**, then select Cloudflare One Agent for iOS or iPadOS.
 
 For more information, including how to add the app with the REST API, refer to the [Fleet documentation](https://fleetdm.com/guides/install-app-store-apps#apple-vpp).
@@ -289,7 +289,7 @@ For more information, including how to add the app with the REST API, refer to t
 In the Fleet admin console, edit the [configuration](https://fleetdm.com/guides/install-app-store-apps#managed-configuration) for the Cloudflare One Agent:
 
 1. Select the Cloudflare One Agent to open its **Software details** page, expand the app's version, and select the pencil (edit) icon.
-2. Add your desired [deployment parameters](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/deployment/mdm-deployment/parameters/).
+2. Add your desired [deployment parameters](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/deployment/mdm-deployment/parameters/). See the example below.
 3. Save the change.
 
 Place the Cloudflare One Agent deployment parameters inside `Configuration`:
@@ -332,28 +332,25 @@ software:
 
 1. In the Fleet admin console, go to **Hosts**.
 2. Select the host that requires the Cloudflare One Agent.
-3. Select **Software > Library**, and find the Cloudflare One Agent.
+3. Select **Software** > **Library**, and find the Cloudflare One Agent.
 4. Select **Actions** > **Install**.
 
 <Render file="warp/connectivity-status-check" product="cloudflare-one" />
 
 ### 4. (Optional) Use per-app VPN
 
-[Per-app VPN](https://support.apple.com/guide/deployment/depae3d361d0/web) sends traffic from only the apps you choose through the Cloudflare One Client. It requires Cloudflare One Agent version 1.8 or greater. Before you set up per-app VPN, you must turn off [Auto connect](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/configure/settings/#auto-connect) in Zero Trust.
-[Per-app VPN](https://support.apple.com/guide/deployment/depae3d361d0/web) sends traffic from only the apps you choose through the Cloudflare One Agent. It requires Cloudflare One Agent version 1.8 or greater. Before you set up per-app VPN, you must turn off [Auto connect](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/configure/settings/#auto-connect) in Zero Trust.
-#### Create a custom MDM file
+[Per-app VPN](https://support.apple.com/guide/deployment/depae3d361d0/web) sends traffic from only the apps you choose through the Cloudflare One Client. It requires Cloudflare One Agent version 1.8 or later. Before you set up per-app VPN, you must turn off [Auto connect](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/configure/settings/#auto-connect) in Zero Trust.
+#### Create a MDM configuration profile
 
 1. [Download](/cloudflare-one/static/mdm/CloudflareOnePerAppVPN.mobileconfig) an example `.mobileconfig` file.
 2. Modify the file to set `VPNUUID` to a new UUID. Generate one with the `uuidgen` command on macOS or Linux, or `New-Guid` in PowerShell.
 
-#### Upload the MDM file to Fleet
+#### Upload the configuration profile to Fleet
 
 1. In the Fleet admin console, go to **Controls**.
-2. From the **Fleets** dropdown, select the fleet that requires the Cloudflare One Client.
-3. Select the fleet that requires the Cloudflare One Agent at the top of the page.
+2. Select the fleet that requires the Cloudflare One Agent at the top of the page.
 3. Select **OS settings** > **Configuration profiles**.
-4. Select **Add profile** and upload the custom `.mobileconfig`.
-5. Select the hosts which require the Cloudflare One Client:
+4. Select **Add profile** and upload the configuration profile (`.mobileconfig`).
 5. Select the hosts that should get the per-app VPN profile:
    - **All hosts**: Deploys the profile to all hosts in the fleet.
    - **Custom**: Deploys the profile to a subset of the hosts in the fleet. Use [labels](https://fleetdm.com/guides/managing-labels-in-fleet) to define the hosts that should be included or excluded.
