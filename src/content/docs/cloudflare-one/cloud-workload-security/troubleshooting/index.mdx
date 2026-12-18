@@ -221,7 +221,7 @@ The client receives HTTP `403`, a `CWS.Error` response, or a rejected CONNECT re
 
 A domain access control list (ACL) can reject CONNECT before request-policy evaluation. Look for `domain_acl_denied_connect`. Inspect the ACL attached to your deployment and its default action.
 
-Check the destination pattern: `example.com` is an exact match, while `.example.com` includes the parent domain and its subdomains. Correct the entry for the intended destination using [Manage traffic scope](/cloudflare-one/cloud-workload-security/guides/manage-traffic-scope/).
+Check the destination pattern: `example.com` is an exact match, while `.example.com` includes the parent domain and its subdomains. Starting in `cws-proxy` 0.4.0, the most specific matching entry applies, and **Block** applies when equally specific entries conflict. Refer to [Overlapping entries](/cloudflare-one/cloud-workload-security/guides/manage-traffic-scope/#overlapping-entries). Correct the entry for the intended destination using [Manage traffic scope](/cloudflare-one/cloud-workload-security/guides/manage-traffic-scope/).
 
 An ACL allow decision permits the connection. It does not bypass request policies.
 
@@ -357,6 +357,13 @@ To check proxy status or investigate a request, inspect these events and fields:
 | `request.context`           | Redacted policy input for diagnosis. It can be truncated and is not a complete copy of policy input.               |
 
 Starting in `cws-proxy` 0.3.0, `request.policy_sets` includes configured tags for matching policy sets and workloads. The `tags` field on each evaluated policy is a key/value object instead of an array of strings. Update any log parser that expects an array at `request.policy_sets[].policies[].tags`.
+
+Starting in `cws-proxy` 0.4.0:
+
+- `request.context.http.request.id` contains the same identifier as `cws.request_id`. Policies can read it as `http.request.id`.
+- Sensitive headers, such as `authorization` and `cookie`, appear in `request.context` with the value `[redacted]`. Policies receive these headers as the client sent them.
+- Request fields that an application marks as sensitive appear as `[redacted]` in `request.context` and in the logged request URI. Policies receive these fields as the client sent them.
+- Policy evaluation errors in `request.outcome_reason` report the error code and the policy line that raised it, such as `eval_builtin_error at <POLICY>:<LINE>`. The message does not include request values.
 
 JSON-encoded log values can be truncated. A truncated audit is not a complete policy list. CONNECT denials and failures before policy evaluation can have their own events. The absence of a normal request record does not, by itself, prove that the client bypassed the proxy.
 

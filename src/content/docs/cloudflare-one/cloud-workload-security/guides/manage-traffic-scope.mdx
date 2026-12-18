@@ -61,6 +61,18 @@ Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth 
 
 Use `example.com` for an exact domain match. Use `.example.com` to match the parent domain and its subdomains.
 
+### Overlapping entries
+
+Starting in `cws-proxy` 0.4.0, when more than one entry matches a destination, the most specific entry applies, regardless of the order of the entries:
+
+1. An exact domain, such as `api.example.com`, takes precedence over a parent-domain entry, such as `.example.com`.
+2. Between entries of the same kind, the longer domain takes precedence. For example, `.prod.example.com` takes precedence over `.example.com`.
+3. If equally specific entries have different actions, **Block** applies.
+
+For example, with a default action of **Allow**, an entry that blocks `.example.com` and an entry that allows `api.example.com` let the proxy reach `api.example.com` while blocking `www.example.com`.
+
+Earlier proxy versions apply the first matching entry. Review domain ACLs with overlapping entries before upgrading.
+
 ## Attach a domain ACL
 
 <Tabs syncKey="dashPlusAPI">

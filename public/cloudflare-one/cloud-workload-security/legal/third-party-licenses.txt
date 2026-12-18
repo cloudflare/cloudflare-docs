@@ -11,13 +11,13 @@ This section lists the licenses of the Rust crates and Go packages used in CWS P
 OVERVIEW OF LICENSES
 ===================
 
-  APACHE-2.0 (342)
+  APACHE-2.0 (343)
   BSD-2-CLAUSE (13)
   BSD-3-CLAUSE (35)
   BSL-1.0 (1)
   CDLA-PERMISSIVE-2.0 (2)
   ISC (5)
-  MIT (155)
+  MIT (157)
   MIT-0 (1)
   UNICODE-3.0 (19)
   ZLIB (1)
@@ -520,6 +520,8 @@ Used by:
     Source: https://github.com/tokio-rs/prost
   prost-derive
     Source: https://github.com/tokio-rs/prost
+  prost-reflect
+    Source: https://github.com/andrewhickman/prost-reflect
   prost-types
     Source: https://github.com/tokio-rs/prost
   quote
@@ -10597,6 +10599,8 @@ Used by:
     Source: https://github.com/tokio-rs/prost
   prost-derive
     Source: https://github.com/tokio-rs/prost
+  prost-reflect
+    Source: https://github.com/andrewhickman/prost-reflect
   prost-types
     Source: https://github.com/tokio-rs/prost
   regex
@@ -17214,6 +17218,8 @@ Used by:
     Source: https://github.com/nushell/nu-ansi-term
   oem_cp
     Source: https://github.com/tats-u/rust-oem-cp/
+  ordered-float
+    Source: https://github.com/reem/rust-ordered-float
   outref
     Source: https://github.com/Nugine/outref
   oval
@@ -17264,6 +17270,8 @@ Used by:
     Source: https://github.com/getsentry/sentry-rust
   sentry-types
     Source: https://github.com/getsentry/sentry-rust
+  serde-value
+    Source: https://github.com/arcnmx/serde-value
   sharded-slab
     Source: https://github.com/hawkw/sharded-slab
   sigs.k8s.io/yaml
@@ -17621,6 +17629,9 @@ Copyright (c) 2021-2022 The Nushell Project Developers
   oem_cp:
 Copyright © 2020 Tatsunori Uchino <tats.u@live.jp>
 
+  ordered-float:
+Copyright (c) 2015 Jonathan Reem
+
   outref:
 Copyright (c) 2022 Nugine
 
@@ -17690,6 +17701,9 @@ Copyright (c) 2021 Functional Software, Inc. dba Sentry
    Copyright 2021 Functional Software, Inc. dba Sentry (https://sentry.io)
    and individual contributors. All rights reserved.
 Copyright (c) 2021 Functional Software, Inc. dba Sentry
+
+  serde-value:
+Copyright (c) 2016 arcnmx
 
   sharded-slab:
 Copyright (c) 2019 Eliza Weisman
@@ -18342,6 +18356,39 @@ THE SOFTWARE.
 License text:
 
 Used by:
+  ordered-float
+    Source: https://github.com/reem/rust-ordered-float
+
+Copyright (c) 2015 Jonathan Reem
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+
+
+License text:
+
+Used by:
   atty
     Source: https://github.com/softprops/atty
 
@@ -18462,6 +18509,33 @@ CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
 OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
+
+
+License text:
+
+Used by:
+  serde-value
+    Source: https://github.com/arcnmx/serde-value
+
+Copyright (c) 2016 arcnmx
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
 
 
 License text:
