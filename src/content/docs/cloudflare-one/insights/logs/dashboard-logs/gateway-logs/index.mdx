@@ -316,7 +316,7 @@ Gateway does not log HTTP bodies. The exception is error requests: when an HTTP 
 | **Destination Port**         | Port of the destination requested.                                                                                                                         |
 | **Destination IP continent** | Continent code of the destination requested.                                                                                                               |
 | **Destination IP country**   | Country code of the destination requested.                                                                                                                 |
-| **Blocked file reason**      | Reason why the file was blocked if a file transfer occurred or was attempted.                                                                              |
+| **Blocked file reason**      | Reason why the file was blocked if a file transfer occurred or was attempted. Files blocked by anti-virus scanning show `Anti-virus scanning`.             |
 | **Category details**         | Detailed information on the category the blocked file belongs to.                                                                                          |
 | **Application ID**           | ID of the application that matched the domain.                                                                                                             |
 | **Application name**         | Name of the application that matched the domain.                                                                                                           |
@@ -336,6 +336,22 @@ Gateway does not log HTTP bodies. The exception is error requests: when an HTTP 
 | **Content type** | MIME type of the detected file.                    |
 | **Direction**    | Upload or download direction of the detected file. |
 | **Action**       | The Action Gateway applied to the request.         |
+
+#### AV scan details
+
+Anti-virus (AV) scan results appear in the **AV scan summary** side panel of an HTTP log, with one entry per file scan. The HTTP request list also has an AV column. AV results require the [Antivirus scanning](/cloudflare-one/traffic-controls/http-policies/antivirus-scanning/) setting to be turned on. Requests with no file scan show no AV scan summary.
+
+| Field                 | Description                                                                |
+| --------------------- | -------------------------------------------------------------------------- |
+| **Direction**         | Upload or download direction of the scanned file.                          |
+| **Scan status**       | Status of the file scan.                                                   |
+| **Verdict**           | AV verdict for the file: `Unknown`, `Clean`, `Malicious`, or `Suspicious`. |
+| **Findings category** | Category of each AV finding for the file.                                  |
+| **Malware type**      | Malware type of each AV finding for the file.                              |
+| **Scan conditions**   | Conditions recorded for the file scan.                                     |
+| **File SHA-256**      | SHA-256 hash of the scanned file.                                          |
+
+To filter HTTP logs by AV results, use the **AV verdict** filter (Unknown, Clean, Malicious, or Suspicious) and the **AV scan status** filter. The **AV scan status** filter is single-select and uses the equals operator. The chart does not change when AV filters are applied.
 
 ### Enhanced file detection
 
