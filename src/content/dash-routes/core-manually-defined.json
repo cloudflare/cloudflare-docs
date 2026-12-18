@@ -30,6 +30,21 @@
 		"parent": ["Manage account", "Configurations"]
 	},
 	{
+		"deeplink": "/?to=/:account/settings/api-tokens",
+		"name": "Account API tokens",
+		"parent": ["Manage account", "Settings", "Access management"]
+	},
+	{
+		"deeplink": "/?to=/:account/settings/profile/api-tokens",
+		"name": "API tokens",
+		"parent": ["Settings", "User settings", "API credentials"]
+	},
+	{
+		"deeplink": "/?to=/:account/settings/profile/api-keys",
+		"name": "API keys",
+		"parent": ["Settings", "User settings", "API credentials"]
+	},
+	{
 		"deeplink": "/?to=/:account/tunnels",
 		"name": "Tunnels",
 		"parent": ["Networking"]
