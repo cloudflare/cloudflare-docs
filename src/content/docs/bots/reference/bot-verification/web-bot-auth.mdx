@@ -11,7 +11,7 @@ tags:
   - Authentication
 ---
 
-import { GlossaryTooltip, Steps } from "~/components";
+import { DashButton, GlossaryTooltip, Steps } from "~/components";
 
 Web Bot Auth is an authentication method that leverages cryptographic signatures in HTTP messages to verify that a request comes from an automated bot. Web Bot Auth is used as a verification method for [verified bots and agents](/bots/concepts/bot/verified-bots/).
 
@@ -112,7 +112,10 @@ You can use the Cloudflare-developed [`http-signature-directory` CLI tool](https
 You need to register your bot and its key directory to add your bot to the list of verified bots.
 
 <Steps>
-1. Log in to the [Cloudflare dashboard](https://dash.cloudflare.com/) and go to [BotBase > Submission form](https://dash.cloudflare.com/?to=/:account/application-security/botbase/form).
+1. In the Cloudflare dashboard, go to the **BotBase** > **Submission form** page.
+
+    <DashButton url="/?to=/:account/application-security/botbase/form" />
+
 2. For **Identity attestation method**, select **Web Bot Auth**.
 3. For **Signature URL**, enter the full URL of your key directory, including the `/.well-known/http-message-signatures-directory` path. Do not enter only your domain.
 4. Fill in the remaining bot details, then select **Review submission** and submit your application.
