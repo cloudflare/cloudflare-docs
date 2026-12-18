@@ -92,6 +92,8 @@ OAuth scope names correspond to Cloudflare API token permission names. Use the [
 	</TabItem>
 </Tabs>
 
+Marking a sensitive scope as required does not select it by default on the consent screen. Users must explicitly opt in to [sensitive scopes](/fundamentals/oauth/authorizing-an-application/#sensitive-scopes), such as `account-api-tokens.write`. If a user leaves a required sensitive scope off, Cloudflare does not complete authorization. If the scope is optional, the user can authorize the client without granting that scope.
+
 ## Supported OAuth flows
 
 Cloudflare OAuth clients that you create in the dashboard or API support the OAuth 2.0 Authorization Code flow.

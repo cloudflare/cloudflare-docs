@@ -22,7 +22,7 @@ When a third-party application requests access to your Cloudflare account, you w
 - **Application name and logo**: The name and branding of the requesting application
 - **Publisher domain**: The domain and verification status of the application publisher
 - **Account selection**: Choose which Cloudflare account(s) the application can access
-- **Requested permissions**: After selecting the account(s) the application may access, the specific scopes the application is requesting will be displayed before consent is complete. You can also decline optional permissions. To finish the authorization process, review the permissions the application is requesting and select “**Authorize**”
+- **Requested permissions**: After selecting the accounts the application can access, review the requested scopes. You can decline optional permissions. Granting a sensitive scope requires explicit opt-in. To finish, select **Authorize**.
 
 Each shield icon indicates who owns the application and whether its domain ownership is verified:
 
@@ -34,13 +34,19 @@ Domain verification only confirms that the application owner controls the displa
 
 ### Edit optional permissions
 
-All requested permissions are selected by default. You can turn off optional permissions, but required permissions remain selected. Select **Read only** to include only optional scopes with read access, or **Full access** to include all optional scopes. If the client has no permissions configured as optional, editing controls do not appear.
+Requested permissions are selected by default, except sensitive scopes. You can turn off optional permissions. Required permissions that are not sensitive remain selected.
 
 <Steps>
-	1. In **Additional access**, select **Edit Permissions**.
-	2. Turn permissions on or off individually or by category.
-	3. Select **Authorize** to grant required and selected optional permissions.
+	1. In **Additional access**, select **Edit Permissions** if available.
+	2. Turn optional permissions on or off individually or by category. When available, select **Read only** to include only optional scopes with read access, or **Full access** to include all selectable scopes, including sensitive scopes.
+	3. Select **Authorize** to grant the selected permissions.
 </Steps>
+
+#### Sensitive scopes
+
+Sensitive scopes, such as **Account API Tokens Write** (`account-api-tokens.write`), are off by default, even if the client marks them as **Required**. To opt in from the consent screen, go to **Additional access** > **Sensitive scopes** and turn on the scope you want to grant.
+
+If you leave a required sensitive scope off, Cloudflare does not complete authorization. If you leave an optional sensitive scope off, the application does not receive that permission.
 
 ## View and revoke authorized applications
 
