@@ -354,8 +354,9 @@ software:
 3. Select **OS settings** > **Configuration profiles**.
 4. Select **Add profile** and upload the custom `.mobileconfig`.
 5. Select the hosts which require the Cloudflare One Client:
-   - **All hosts**: Deploys the Cloudflare One Client to all hosts in the fleet.
-   - **Custom**: Deploys the Cloudflare One Client to a subset of the hosts in the fleet. Use [labels](https://fleetdm.com/guides/managing-labels-in-fleet) to define the hosts that should be included or excluded.
+5. Select the hosts that should get the per-app VPN profile:
+   - **All hosts**: Deploys the profile to all hosts in the fleet.
+   - **Custom**: Deploys the profile to a subset of the hosts in the fleet. Use [labels](https://fleetdm.com/guides/managing-labels-in-fleet) to define the hosts that should be included or excluded.
 6. Select **Add profile**.
 
 The defined hosts will immediately receive the deployment profile. You should be able to see it in **Settings** > **General** > **VPN & Device Management** > **VPN** > **Per-App VPN** on a device.
