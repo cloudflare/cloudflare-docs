@@ -35,7 +35,24 @@ The supervisor's database and the facet's database are stored together as part o
 
 Your Worker needs two things: a Durable Object class with a SQLite storage backend, and a Worker Loader binding.
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig, exports } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "facet-supervisor",
+		entrypoint,
+		compatibilityDate: "$today",
+		env: {
+			LOADER: bindings.workerLoader(),
+		},
+		exports: {
+			AppRunner: exports.durableObject({ storage: "sqlite" }),
+		},
+	},
+});`}
+>
 
 ```toml
 compatibility_date = "$today"

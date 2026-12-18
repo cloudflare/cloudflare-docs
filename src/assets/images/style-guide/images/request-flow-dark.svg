@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 120" width="520" height="120" font-family="system-ui,sans-serif" font-size="15" role="img" aria-labelledby="title desc">
+<title id="title">A request from a browser to a Worker</title>
+<desc id="desc">A request passes from a browser to a Worker. This is the dark version of the diagram.</desc>
+<rect width="520" height="120" fill="#141414"/>
+<rect x="40" y="35" width="160" height="50" rx="6" fill="#231b11" stroke="#683d01"/>
+<rect x="320" y="35" width="160" height="50" rx="6" fill="#231b11" stroke="#683d01"/>
+<path d="M200 60H312M304 54l8 6-8 6" fill="none" stroke="#e7e7ed" stroke-width="1.5"/>
+<g fill="#e7e7ed" text-anchor="middle" font-weight="600"><text x="120" y="65">Browser</text><text x="400" y="65">Worker</text></g>
+</svg>

@@ -167,7 +167,11 @@ Use a browser to open a web server that runs in a sandbox. The server has no pub
    }
 
    export default {
-   	async fetch(request: Request, env: Env): Promise<Response> {
+   	async fetch(
+   		request: Request,
+   		_env: Env,
+   		ctx: ExecutionContext,
+   	): Promise<Response> {
    		const url = new URL(request.url);
    		const preview = /^\/previews\/([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)(\/.*)?$/.exec(url.pathname);
 
@@ -175,7 +179,7 @@ Use a browser to open a web server that runs in a sandbox. The server has no pub
    			return new Response("Not found", { status: 404 });
    		}
 
-   		const sandbox = env.MY_CONTAINER.getByName(preview[1]);
+   		const sandbox = ctx.exports.MyContainer.getByName(preview[1]);
    		return forward(sandbox, request, preview[2]);
    	},
    } satisfies ExportedHandler<Env>;
@@ -191,9 +195,14 @@ Use a browser to open a web server that runs in a sandbox. The server has no pub
 
 5. Deploy your Worker:
 
-   <PackageManagers type="exec" pkg="wrangler" args="deploy" />
+   <PackageManagers
+   	type="exec"
+   	pkg="wrangler"
+   	args="deploy"
+   	cfCommand="cf deploy"
+   />
 
-6. Request a page from the preview named `ada`. Replace the example hostname with the `workers.dev` URL that Wrangler prints:
+6. Request a page from the preview named `ada`. Replace the example hostname with the `workers.dev` URL printed by the deploy command:
 
    ```sh
    curl https://<YOUR_WORKER>.<YOUR_SUBDOMAIN>.workers.dev/previews/ada/hello
@@ -342,7 +351,7 @@ Give someone access to one preview for a limited time. In this example, the Dura
    const share = /^\/shares\/([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)$/.exec(url.pathname);
 
    if (share && request.method === "POST") {
-   	const sandbox = env.MY_CONTAINER.getByName(share[1]);
+   	const sandbox = ctx.exports.MyContainer.getByName(share[1]);
    	const token = await sandbox.share(60 * 60 * 1000);
    	return Response.json({ url: `${url.origin}/shared/${share[1]}/${token}/` });
    }
@@ -350,7 +359,7 @@ Give someone access to one preview for a limited time. In this example, the Dura
    const shared = /^\/shared\/([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)\/([^/]+)(\/.*)?$/.exec(url.pathname);
 
    if (shared) {
-   	const sandbox = env.MY_CONTAINER.getByName(shared[1]);
+   	const sandbox = ctx.exports.MyContainer.getByName(shared[1]);
 
    	if (!(await sandbox.isShared(shared[2]))) {
    		return new Response("Not found", { status: 404 });

@@ -1,5 +1,15 @@
 [
 	{
+		"deeplink": "/account-recovery",
+		"name": "Recovery center",
+		"parent": []
+	},
+	{
+		"deeplink": "/login",
+		"name": "Cloudflare login",
+		"parent": []
+	},
+	{
 		"deeplink": "/?to=/:account/:zone/agent-readiness/markdown-for-agents",
 		"name": "Markdown for Agents",
 		"parent": ["Agent Readiness"]
@@ -12,6 +22,11 @@
 	{
 		"deeplink": "/?to=/:account/configurations/dns-settings",
 		"name": "DNS Settings",
+		"parent": ["Manage account", "Configurations"]
+	},
+	{
+		"deeplink": "/?to=/:account/settings/configurations/payload-logging",
+		"name": "Payload logging",
 		"parent": ["Manage account", "Configurations"]
 	},
 	{

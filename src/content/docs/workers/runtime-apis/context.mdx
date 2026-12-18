@@ -55,6 +55,12 @@ The configuration contains a `props` value. This in an arbitrary JSON value. Whe
 
 The Workers platform is designed to ensure that `ctx.props` can only be set by someone who has permission to edit and deploy the worker to which it is being delivered. This means that you can trust that the content of `ctx.props` is authentic. There is no need to use secret keys or cryptographic signatures in a `ctx.props` value.
 
+:::caution[Placement]
+
+If the Worker receiving the call uses [placement](/workers/configuration/placement/), `ctx.props` can be missing. Placement does not pass on `props` when it forwards a `fetch()` call to the Worker's default entrypoint. RPC calls and calls to named entrypoints are not affected. For more information, refer to [Placement Behavior](/workers/configuration/placement/#placement-behavior).
+
+:::
+
 `ctx.props` can also be used to configure an RPC interface to represent a _specific_ resource, thus creating a "custom binding". For example, we could configure a Service Binding to our "doc-worker" which grants access only to a specific document:
 
 <WranglerConfig>
@@ -84,9 +90,9 @@ Here, we've placed a `docId` property in `ctx.props`. The `DocumentApi` class co
 
 ## `exports`
 
-:::note[Compatibility flag required]
+:::note[Compatibility date and flag]
 
-To use `ctx.exports`, you must use [the `enable_ctx_exports` compatibility flag](/workers/configuration/compatibility-flags#enable-ctxexports).
+`ctx.exports` is enabled by default for Workers with a `compatibility_date` of `2025-11-17` or later. You only need to set the [`enable_ctx_exports` compatibility flag](/workers/configuration/compatibility-flags/#enable-ctxexports) for earlier compatibility dates. Specifying `enable_ctx_exports` with a compatibility date of `2025-11-17` or later is redundant and triggers a warning in current `workerd` releases (or an error on older releases).
 
 :::
 

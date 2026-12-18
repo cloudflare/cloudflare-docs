@@ -45,7 +45,7 @@ Choose an enrollment method based on what you want to connect:
 
 ## 1. Configure Mesh
 
-Choose the dashboard wizard or API and Terraform resources.
+Choose the dashboard wizard, the Cloudflare CLI, or API and Terraform resources.
 
 <Tabs syncKey="dashPlusAPI">
 <TabItem label="Dashboard">
@@ -69,6 +69,45 @@ The setup wizard [configures your account for Mesh networking](#required-account
 </Steps>
 
 If you installed the node, it should appear as **Online** on the Mesh overview page along with its assigned **Mesh IP**. If the node does not come online, refer to [Troubleshooting](#troubleshooting).
+
+</TabItem>
+<TabItem label="Cloudflare CLI">
+
+Use the [Cloudflare CLI (`cf`)](/cf/) to create Mesh nodes without the dashboard wizard. [Install `cf` and sign in](/cf/get-started/), and install `jq`, before you continue. If you sign in with an API token, it needs either `Cloudflare One Connectors Write` or `Cloudflare One Connector: WARP Write` permission.
+
+Before connecting a node, configure every item in [Required account settings](#required-account-settings), including a Mesh node device profile that uses MASQUE. For a device profile example, refer to the **API / Terraform** tab.
+
+<Steps>
+
+1. Create a Mesh node:
+
+   ```sh
+   NODE_ID=$(cf mesh nodes create --name web-server | jq -r '.id')
+   ```
+
+   To create a [highly available](/mesh/features/high-availability/) node, add `--ha true`.
+
+2. Get the node's connector token:
+
+   ```sh
+   MESH_NODE_TOKEN=$(cf mesh nodes token get "$NODE_ID" | jq -r '.')
+   ```
+
+   Treat the token as a secret. Anyone with the token can register a host as this node. If token retrieval fails, retry only this command with the existing `NODE_ID`. Do not create the node again.
+
+3. Install the node and replace `<TOKEN>` with the value of `MESH_NODE_TOKEN`:
+
+   <Render file="mesh/install-node" product="cloudflare-one" />
+
+4. Confirm that the node is connected:
+
+   ```sh
+   cf mesh nodes get "$NODE_ID"
+   ```
+
+   A connected node reports a `status` of `healthy`. To list all your nodes, run `cf mesh nodes list --is-deleted false`.
+
+</Steps>
 
 </TabItem>
 <TabItem label="API / Terraform">
@@ -264,7 +303,7 @@ If your account already has a Cloudflare One deployment, the setup wizard will n
 
 ## Troubleshooting
 
-- **Node shows as Offline** — On the server, run `warp-cli status`. If the output does not show `Status update: Connected`:
+- **Node shows as Offline** — To check the node's status from any machine, run `cf mesh nodes get <NODE_ID>` with the [Cloudflare CLI](/cf/). On the server, run `warp-cli status`. If the output does not show `Status update: Connected`:
   - Run `warp-cli connect`.
   - If your private network uses a firewall to restrict Internet traffic, ensure that it allows the [WARP ports and IPs](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/deployment/firewall/).
   - Review your [WARP daemon logs](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/troubleshooting/diagnostic-logs/) for information about why the connection is failing.

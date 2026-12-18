@@ -1,9 +1,10 @@
 {
 	"model_id": "runwayml/aleph-2",
-	"provider_id": "runwayml",
 	"name": "RunwayML Aleph 2",
 	"description": "RunwayML's video editing model. Edit one frame to update your whole video, make changes across multiple shots, and work with up to 30 seconds of video. Supports keyframe-guided editing for precise control over specific moments in the clip.",
 	"task": "Text-to-Video",
+	"author": "runwayml",
+	"modality": "text-to-video",
 	"tags": [
 		"Video Editing",
 		"Video-to-Video",
@@ -176,6 +177,7 @@
 		"Operation": "Video-to-Video Editing"
 	},
 	"request_formats": null,
+	"provider_id": "runwayml",
 	"providers": null,
 	"provider_details": [
 		{
@@ -185,7 +187,32 @@
 			}
 		}
 	],
+	"model_providers": [
+		{
+			"provider": "runwayml",
+			"pricing": {
+				"default": 0.336
+			},
+			"rates": [
+				{
+					"key": null,
+					"label": null,
+					"description": null,
+					"rates": [
+						{
+							"key": "default",
+							"label": "Default (per second)",
+							"unit": null,
+							"value": 0.336
+						}
+					]
+				}
+			],
+			"byok_only": false
+		}
+	],
 	"banner": null,
+	"pinned": false,
 	"created_at": "2026-06-15 19:47:34",
 	"schema": {
 		"input": {

@@ -8,7 +8,13 @@ products:
   - workflows
 ---
 
-import { APIRequest, TypeScriptExample, WranglerConfig } from "~/components";
+import {
+	APIRequest,
+	CliVariant,
+	CliVariants,
+	TypeScriptExample,
+	WranglerConfig,
+} from "~/components";
 
 Workflows has two ways to limit concurrency. A [per-Workflow concurrency limit](#per-workflow-concurrency-limits) caps how many instances of one Workflow run at the same time. [Step concurrency](#step-concurrency) caps how many steps that reference a key run at the same time, across all of your Workflows:
 
@@ -36,9 +42,28 @@ A concurrency limit caps instances. To cap only the steps that call a shared res
 
 ### Set a per-Workflow concurrency limit
 
-Configure `limit` within the `concurrency` property of your Workflow definition in your Wrangler configuration, then deploy your Worker:
+Configure `limit` within the `concurrency` property of your Workflow definition in your configuration file, then deploy your Worker:
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { defineConfig, exports } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "my-worker",
+		entrypoint,
+		compatibilityDate: "$today",
+		exports: {
+			MyWorkflow: exports.workflow({
+				name: "my-workflow",
+				concurrency: {
+					limit: 10,
+				},
+			}),
+		},
+	},
+});`}
+>
 
 ```jsonc
 {
@@ -59,17 +84,28 @@ Configure `limit` within the `concurrency` property of your Workflow definition 
 
 With this configuration, no more than 10 instances of `MyWorkflow` run at once, no matter how many you create.
 
+<CliVariants>
+<CliVariant cli="wrangler">
+
 You can also set `concurrency` on a Workflow declared in [`exports`](/workflows/build/workers-api/#declare-workflows-in-exports). For all the fields, refer to the [Wrangler configuration reference](/workers/wrangler/configuration/#workflows).
+
+Concurrency limits require Wrangler 4.127.0 or above.
+
+</CliVariant>
+<CliVariant cli="cf">
+
+For all fields on `exports.workflow()`, refer to [Declare exports](/cf/projects/cloudflare-config/#declare-exports).
+
+</CliVariant>
+</CliVariants>
 
 `limit` must be a positive integer, and cannot be higher than your account's concurrency limit. A Workflow's concurrency limit can only make it more restrictive. It does not raise your account limit.
 
 When you choose a limit, count instances that sleep or retry briefly as using a slot while they wait.
 
-Concurrency limits require Wrangler 4.127.0 or above.
-
 :::note
 
-`concurrency` cannot be combined with `script_name`. If you bind to a Workflow defined in another Worker, set `concurrency` on the Worker that defines the Workflow.
+If you bind to a Workflow defined in another Worker, set `concurrency` on the Worker that defines the Workflow (`concurrency` cannot be combined with `script_name` in Wrangler).
 
 Concurrency limits are not applied in local development.
 
@@ -89,7 +125,18 @@ Concurrency limits are not applied in local development.
 
 To change the limit, update `concurrency.limit` and redeploy your Worker.
 
+<CliVariants>
+<CliVariant cli="wrangler">
+
 To remove the limit, remove `concurrency` from your Wrangler configuration and run `wrangler deploy`.
+
+</CliVariant>
+<CliVariant cli="cf">
+
+To remove the limit, remove `concurrency` from `exports.workflow()` in `cloudflare.config.ts` and run `cf deploy`.
+
+</CliVariant>
+</CliVariants>
 
 :::caution
 

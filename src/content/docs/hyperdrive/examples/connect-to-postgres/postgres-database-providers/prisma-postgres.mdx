@@ -11,7 +11,14 @@ products:
   - hyperdrive
 ---
 
-import { Render, TabItem, Tabs, Steps } from "~/components";
+import {
+	CliVariant,
+	CliVariants,
+	Render,
+	Steps,
+	TabItem,
+	Tabs,
+} from "~/components";
 
 This example shows you how to connect Hyperdrive to a [Prisma Postgres](https://www.prisma.io/postgres) database.
 
@@ -28,7 +35,7 @@ You can connect Hyperdrive to any existing Prisma Postgres database by using you
   - Add the database name after the port. You may remove any query parameters, such as `?sslmode=require`.
   - The final string will look like:
   
-   ```txt ins="database_name"
+   ```txt
    postgres://USERNAME:PASSWORD@HOSTNAME_OR_IP_ADDRESS:PORT/database_name
     ```   
 
@@ -70,19 +77,47 @@ Hyperdrive's origin connection limit should be lower than the Prisma Postgres co
 3. In **Origin connection limit**, select **Edit Settings**, and set your maximum connections to a number that is lower than your Prisma connection limit.
 </Steps>
 </TabItem>
-<TabItem label={"Wrangler CLI"}>
+<TabItem label="CLI">
+
+<CliVariants>
+<CliVariant cli="wrangler">
+
 <Steps>
 1. Edit your existing Hyperdrive configuration with the `--origin-connection-limit` parameter:
-	```bash
+
+	```sh
 	npx wrangler hyperdrive update <HYPERDRIVE_ID> --origin-connection-limit=10
 	```
 
 	Replace `<HYPERDRIVE_ID>` with your Hyperdrive configuration ID and set the connection limit to a number that is less than your Prisma connection limit.
 2. Verify the configuration change:
-	```bash
+
+	```sh
 	npx wrangler hyperdrive get <HYPERDRIVE_ID>
 	```
 </Steps>
+
+</CliVariant>
+<CliVariant cli="cf">
+
+<Steps>
+1. Update your existing Hyperdrive configuration with `--origin-connection-limit`:
+
+	```sh
+	cf hyperdrive edit <HYPERDRIVE_ID> --origin-connection-limit 10
+	```
+
+	Replace `<HYPERDRIVE_ID>` with your Hyperdrive configuration ID and set the connection limit to a number that is less than your Prisma connection limit.
+2. Verify the configuration change:
+
+	```sh
+	cf hyperdrive get <HYPERDRIVE_ID>
+	```
+</Steps>
+
+</CliVariant>
+</CliVariants>
+
 </TabItem>
 </Tabs>
 

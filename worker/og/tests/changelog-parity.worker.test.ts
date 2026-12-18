@@ -19,7 +19,7 @@ const BASELINES: Record<string, string> = {
 	"2026-09-25-sending-domain-suppressions":
 		"10d65b9ad1864226d16d07da7884e69e32f02a1117344ad7232bc25139f7df09",
 	"2026-09-25-release-flows-workers-metrics":
-		"979b0e116bc47a841db7d55ab207137c932efdbe18ef62b77e0480a75e088fe7",
+		"8de126aad5ea1b3eb25b081f93042465b02ec973f004ddc49089dc66734fe7a3",
 	"2026-09-25-emergency-waf-release":
 		"f3a5f112104b6837692f99e6edf35c1850b98e1e569d81ba8a5c383b70bf7cde",
 	"2026-09-25-custom-span-apis":

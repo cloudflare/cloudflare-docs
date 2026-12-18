@@ -1,9 +1,10 @@
 {
 	"model_id": "deepseek/deepseek-v4-pro",
-	"provider_id": "deepseek",
 	"name": "DeepSeek V4 Pro",
 	"description": "DeepSeek V4 Pro is a high-capability reasoning model from DeepSeek, served via Fireworks infrastructure for production-grade inference.",
 	"task": "Text Generation",
+	"author": "deepseek",
+	"modality": "text-generation",
 	"tags": [
 		"LLM",
 		"Reasoning"
@@ -13,8 +14,8 @@
 	"schema_version": "1.0.0",
 	"pricing": {
 		"Input tokens (per 1M)": 1.74,
-		"Output tokens (per 1M)": 3.48,
-		"Cached input tokens (per 1M)": 0.145
+		"Cached input tokens (per 1M)": 0.145,
+		"Output tokens (per 1M)": 3.48
 	},
 	"examples": [
 		{
@@ -10969,18 +10970,58 @@
 	"request_formats": [
 		"chat-completions"
 	],
+	"provider_id": "deepseek",
 	"providers": null,
 	"provider_details": [
 		{
 			"id": "fireworks",
 			"pricing": {
 				"input_tokens": 1.74,
-				"output_tokens": 3.48,
-				"input_cached_tokens": 0.145
+				"input_cached_tokens": 0.145,
+				"output_tokens": 3.48
 			}
 		}
 	],
+	"model_providers": [
+		{
+			"provider": "fireworks",
+			"pricing": {
+				"input_tokens": 1.74,
+				"input_cached_tokens": 0.145,
+				"output_tokens": 3.48
+			},
+			"rates": [
+				{
+					"key": null,
+					"label": null,
+					"description": null,
+					"rates": [
+						{
+							"key": "input_tokens",
+							"label": "Input",
+							"unit": "per_1m_tokens",
+							"value": 1.74
+						},
+						{
+							"key": "input_cached_tokens",
+							"label": "Cached input",
+							"unit": "per_1m_tokens",
+							"value": 0.145
+						},
+						{
+							"key": "output_tokens",
+							"label": "Output",
+							"unit": "per_1m_tokens",
+							"value": 3.48
+						}
+					]
+				}
+			],
+			"byok_only": false
+		}
+	],
 	"banner": null,
+	"pinned": false,
 	"created_at": "2026-06-08 18:17:18",
 	"schema": {
 		"input": {

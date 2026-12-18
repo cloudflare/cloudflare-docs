@@ -1,0 +1,23 @@
+---
+title: Basin Catalog now supports object-level role-based access control
+description: Grant account members and Account API tokens access to specific Basin Catalog catalogs, namespaces, tables, and views.
+products:
+  - basin-catalog
+  - basin
+date: 2026-12-03
+---
+
+[Basin Catalog](/basin-catalog/) now supports object-level role-based access control (RBAC). You can scope account member policies and Account API tokens to specific catalogs, namespaces, tables, and views, instead of every catalog in your account.
+
+Previously, Basin Catalog permissions applied to all catalogs in an account. Object-level access lets you follow the principle of least privilege. For example, you can give an analytics team read access to one namespace, and give an ingestion pipeline write access to only the tables it updates.
+
+![Basin Catalog object picker in a permission policy, filtered to show the tables in a catalog](~/assets/images/basin-catalog/basin-rbac-picker.png)
+
+The update includes:
+
+- **New roles** — Assign **Basin Catalog Object Reader** or **Basin Catalog Object Editor** to account members. Account API tokens use the **Basin Catalog Object** permission with **Read** or **Edit** access.
+- **New scopes** — Select **Individual Basin Catalog objects** as the scope of a member policy, or **Specified Basin Catalog Objects** as the scope of an Account API token.
+
+Object-level grants authorize catalog metadata operations only. To read or write table data, the member or token also needs R2 storage permissions on the bucket that stores the catalog.
+
+For more information, refer to [Role-based access control](/basin-catalog/platform/role-based-access-control/).

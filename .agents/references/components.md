@@ -141,9 +141,9 @@ import { PackageManagers } from "~/components";
 
 <PackageManagers pkg="wrangler" />
 
-<!-- Install a global package: -->
+<!-- Install a global package (omit bun for cf, which does not support Bun): -->
 
-<PackageManagers pkg="cf" global />
+<PackageManagers pkg="cf" global managers={["npm", "yarn", "pnpm"]} />
 
 <!-- Execute a command: -->
 
@@ -161,7 +161,7 @@ import { PackageManagers } from "~/components";
 
 Use `global` only for packages designed to be installed globally. Use `cfCommand` only for a reviewed, single-line `cf` equivalent of a Wrangler execution command. The value is the complete alternative command and must begin with `cf `; `args` continues to define only the Wrangler invocation. Unlike `WranglerCommand`'s `cfCommand` prop, this prop includes the `cf` prefix. Supplying it surfaces the shared CLI selector. Existing calls without `cfCommand` remain Wrangler-only.
 
-Use `managers` to show only supported package managers when a command or workflow has been validated with a subset. For example, `<PackageManagers type="dlx" pkg="create-foldkit-app@latest" args="--name my-foldkit-app" managers={["npm"]} />` shows only the npm command. Without this prop, the component shows every manager supported by the command type.
+Use `managers` to show only supported package managers when a command or workflow has been validated with a subset. For example, `<PackageManagers type="dlx" pkg="create-foldkit-app@latest" args="--name my-foldkit-app" managers={["npm"]} />` shows only the npm command. Without this prop, the component shows every manager supported by the command type. When installing `cf` (globally or as a dev dependency, including `cf@latest`), always pass `managers={["npm", "yarn", "pnpm"]}` to omit Bun, because `cf` does not support Bun.
 
 ---
 
@@ -894,6 +894,28 @@ import { Width } from "~/components";
 ```
 
 Props: `size` (required, `"large"` | `"medium"` | `"small"`), `center` (boolean).
+
+---
+
+## Image
+
+Shows any image from `src/assets/images/`. `dark` is optional: add it to show a different file in dark mode, following the site's theme toggle. Without it, the same file shows in both themes. Markdown image syntax also works; use it when the image needs a caption.
+
+```mdx
+import { Image } from "~/components";
+
+<Image
+	src="~/assets/images/dns/dns-records.png"
+	dark="~/assets/images/dns/dns-records-dark.png"
+	alt="Cloudflare dashboard showing the DNS records page with an A record highlighted"
+/>
+```
+
+Props: `src` (required, path under `~/assets/images/`), `dark` (optional, path under `~/assets/images/`), `alt` (required). Other `<img>` attributes, such as `class`, pass through.
+
+Import `Image` from `~/components`, not from `astro:assets`.
+
+Make both files the same size. Use two files for an SVG too; do not switch colors inside the SVG with a `prefers-color-scheme` media query.
 
 ---
 

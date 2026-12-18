@@ -14,6 +14,8 @@ reviewed: 2026-09-24
 ---
 
 import {
+	CliVariant,
+	CliVariants,
 	PackageManagers,
 	Steps,
 	TypeScriptExample,
@@ -42,9 +44,47 @@ In `https://ada.example-previews.com/app/`, a wildcard DNS record and the route 
 
    The record lets Cloudflare receive requests for every preview hostname. The Worker route handles those requests, so Cloudflare never contacts the address in the record.
 
-2. In `wrangler.jsonc`, add the preview domain as a variable and route its subdomains to your Worker. Replace `example-previews.com` with your preview domain:
+2. In your Worker configuration, add the preview domain as a variable and route its subdomains to your Worker. Replace `example-previews.com` with your preview domain:
 
-   <WranglerConfig>
+   <WranglerConfig
+   	cfConfig={[
+   		'import { bindings, defineConfig, defineContainer, exports, triggers } from "cf/config";',
+   		'import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };',
+   		"",
+   		"const myContainer = defineContainer({",
+   		'\tname: "sandbox-linux-mycontainer",',
+   		'\tschedulingPolicy: "durable-object",',
+   		"});",
+   		"",
+   		"export default defineConfig({",
+   		"\tworker: {",
+   		'\t\tname: "sandbox-linux",',
+   		"\t\tentrypoint,",
+   		'\t\tcompatibilityDate: "$today",',
+   		"\t\tobservability: {",
+   		"\t\t\tenabled: true,",
+   		"\t\t},",
+   		"\t\tworkersDev: true,",
+   		"\t\ttriggers: [",
+   		"\t\t\ttriggers.fetch({",
+   		'\t\t\t\tpattern: "*.example-previews.com/*",',
+   		'\t\t\t\tzone: "example-previews.com",',
+   		"\t\t\t}),",
+   		"\t\t],",
+   		"\t\tenv: {",
+   		'\t\t\tPREVIEW_DOMAIN: bindings.text("example-previews.com"),',
+   		"\t\t},",
+   		"\t\texports: {",
+   		"\t\t\tMyContainer: exports.durableObject({",
+   		'\t\t\t\tstorage: "sqlite",',
+   		"\t\t\t\tcontainer: myContainer,",
+   		"\t\t\t}),",
+   		"\t\t},",
+   		"\t},",
+   		"\tcontainers: [myContainer],",
+   		"});",
+   	].join("\n")}
+   >
 
    ```jsonc
    {
@@ -63,11 +103,27 @@ In `https://ada.example-previews.com/app/`, a wildcard DNS record and the route 
 
    </WranglerConfig>
 
+   <CliVariants>
+   <CliVariant cli="wrangler">
+
    Wrangler turns off the `workers.dev` URL when `routes` is set. `workers_dev: true` keeps it for requests that manage previews.
+
+   </CliVariant>
+   <CliVariant cli="cf">
+
+   Deploying a Worker with fetch triggers turns off the `workers.dev` URL by default. `workersDev: true` keeps it for requests that manage previews.
+
+   </CliVariant>
+   </CliVariants>
 
 3. Generate types for the new variable:
 
-   <PackageManagers type="exec" pkg="wrangler" args="types" />
+   <PackageManagers
+   	type="exec"
+   	pkg="wrangler"
+   	args="types"
+   	cfCommand="cf workers types"
+   />
 
 4. In the `fetch()` handler of your Worker, send each preview hostname to the Durable Object with the same name:
 
@@ -75,7 +131,11 @@ In `https://ada.example-previews.com/app/`, a wildcard DNS record and the route 
 
    ```ts
    export default {
-   	async fetch(request: Request, env: Env): Promise<Response> {
+   	async fetch(
+   		request: Request,
+   		env: Env,
+   		ctx: ExecutionContext,
+   	): Promise<Response> {
    		const url = new URL(request.url);
    		const suffix = `.${env.PREVIEW_DOMAIN}`;
 
@@ -91,7 +151,9 @@ In `https://ada.example-previews.com/app/`, a wildcard DNS record and the route 
    			// Forward with the `http:` scheme, because `getTcpPort().fetch()`
    			// does not accept `https:` URLs
    			url.protocol = "http:";
-   			return env.MY_CONTAINER.getByName(name).fetch(new Request(url, request));
+   			return ctx.exports.MyContainer.getByName(name).fetch(
+   				new Request(url, request),
+   			);
    		}
 
    		// Other hostnames manage previews.
@@ -108,7 +170,12 @@ In `https://ada.example-previews.com/app/`, a wildcard DNS record and the route 
 
 5. Deploy your Worker:
 
-   <PackageManagers type="exec" pkg="wrangler" args="deploy" />
+   <PackageManagers
+   	type="exec"
+   	pkg="wrangler"
+   	args="deploy"
+   	cfCommand="cf deploy"
+   />
 
 6. Open the preview named `ada` in your browser, and store a value in its browser console. Replace `example-previews.com` with your preview domain:
 
@@ -142,9 +209,47 @@ To serve previews under a subdomain of a domain you already use, such as `previe
 
 1. In the DNS settings of `example.com`, add a proxied `AAAA` record with the name `*.previews` and the content `100::`. A [wildcard record](/dns/manage-dns-records/reference/wildcard-dns-records/#wildcards-are-multi-level-by-default) named `*` does not apply below `previews.example.com` if that hostname has its own record, and it also matches every other unused subdomain of `example.com`. A record named `*.previews` matches only preview hostnames.
 
-2. In `wrangler.jsonc`, set `PREVIEW_DOMAIN` to the subdomain and route its subdomains to your Worker:
+2. In your Worker configuration, set `PREVIEW_DOMAIN` to the subdomain and route its subdomains to your Worker:
 
-   <WranglerConfig>
+   <WranglerConfig
+   	cfConfig={[
+   		'import { bindings, defineConfig, defineContainer, exports, triggers } from "cf/config";',
+   		'import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };',
+   		"",
+   		"const myContainer = defineContainer({",
+   		'\tname: "sandbox-linux-mycontainer",',
+   		'\tschedulingPolicy: "durable-object",',
+   		"});",
+   		"",
+   		"export default defineConfig({",
+   		"\tworker: {",
+   		'\t\tname: "sandbox-linux",',
+   		"\t\tentrypoint,",
+   		'\t\tcompatibilityDate: "$today",',
+   		"\t\tobservability: {",
+   		"\t\t\tenabled: true,",
+   		"\t\t},",
+   		"\t\tworkersDev: true,",
+   		"\t\ttriggers: [",
+   		"\t\t\ttriggers.fetch({",
+   		'\t\t\t\tpattern: "*.previews.example.com/*",',
+   		'\t\t\t\tzone: "example.com",',
+   		"\t\t\t}),",
+   		"\t\t],",
+   		"\t\tenv: {",
+   		'\t\t\tPREVIEW_DOMAIN: bindings.text("previews.example.com"),',
+   		"\t\t},",
+   		"\t\texports: {",
+   		"\t\t\tMyContainer: exports.durableObject({",
+   		'\t\t\t\tstorage: "sqlite",',
+   		"\t\t\t\tcontainer: myContainer,",
+   		"\t\t\t}),",
+   		"\t\t},",
+   		"\t},",
+   		"\tcontainers: [myContainer],",
+   		"});",
+   	].join("\n")}
+   >
 
    ```jsonc
    {

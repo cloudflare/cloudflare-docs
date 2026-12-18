@@ -260,6 +260,7 @@ In both forms, Email Service sets the `In-Reply-To` and `References` headers fro
 
 Replies through the Workers API must satisfy the following requirements, otherwise `reply()` throws an exception:
 
+- The incoming email must include a `Message-ID` header.
 - The incoming email must have a valid DMARC result.
 - An email can only be replied to once per `EmailMessage` event. A failed `reply()` call also counts as the one reply.
 - With a raw `EmailMessage`, the recipient in the reply must match the sender of the incoming email.
@@ -273,13 +274,16 @@ Replies through the Workers API must satisfy the following requirements, otherwi
 export default {
 	async email(message, env, ctx): Promise<void> {
 		const subject = message.headers.get("subject") || "";
+		const messageId = message.headers.get("Message-ID");
 
-		await message.reply({
-			from: message.to,
-			subject: `Re: ${subject}`,
-			text: "Thank you for your message. We have received your email and will respond shortly.",
-			html: "<h1>Thank you for your message</h1><p>We have received your email and will respond shortly.</p>",
-		});
+		if (messageId) {
+			await message.reply({
+				from: message.to,
+				subject: `Re: ${subject}`,
+				text: "Thank you for your message. We have received your email and will respond shortly.",
+				html: "<h1>Thank you for your message</h1><p>We have received your email and will respond shortly.</p>",
+			});
+		}
 
 		// Also forward to human team
 		await message.forward("team@example.com");
@@ -329,12 +333,15 @@ export default {
             `;
 		}
 
-		await message.reply({
-			from: recipient,
-			subject: `Re: ${subject}`,
-			text: html.replace(/<[^>]*>/g, ""),
-			html,
-		});
+		const messageId = message.headers.get("Message-ID");
+		if (messageId) {
+			await message.reply({
+				from: recipient,
+				subject: `Re: ${subject}`,
+				text: html.replace(/<[^>]*>/g, ""),
+				html,
+			});
+		}
 
 		// Forward to appropriate team
 		await message.forward("team@example.com");
@@ -358,22 +365,22 @@ export default {
 		const subject = message.headers.get("subject") || "";
 		const messageId = message.headers.get("Message-ID");
 
-		const reply = createMimeMessage();
 		if (messageId) {
+			const reply = createMimeMessage();
 			// Email Service populates References automatically to preserve the full thread chain
 			reply.setHeader("In-Reply-To", messageId);
-		}
-		reply.setSender(message.to);
-		reply.setRecipient(message.from);
-		reply.setSubject(`Re: ${subject}`);
-		reply.addMessage({
-			contentType: "text/plain",
-			data: "Thank you for your message. We have received your email and will respond shortly.",
-		});
+			reply.setSender(message.to);
+			reply.setRecipient(message.from);
+			reply.setSubject(`Re: ${subject}`);
+			reply.addMessage({
+				contentType: "text/plain",
+				data: "Thank you for your message. We have received your email and will respond shortly.",
+			});
 
-		await message.reply(
-			new EmailMessage(message.to, message.from, reply.asRaw()),
-		);
+			await message.reply(
+				new EmailMessage(message.to, message.from, reply.asRaw()),
+			);
+		}
 	},
 };
 ```

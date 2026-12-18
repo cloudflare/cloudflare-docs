@@ -1,0 +1,39 @@
+---
+{}
+---
+
+import { DashButton, PackageManagers, TabItem, Tabs } from "~/components";
+
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Cloudflare CLI">
+
+Run the [Cloudflare CLI](/cf/get-started/) in a private terminal:
+
+<PackageManagers type="exec" pkg="cf" args="realtime sfu apps create --name my-app" managers={["npm", "yarn", "pnpm"]} />
+
+The output includes the App ID as `uid` and the App Secret as `secret`.
+
+</TabItem>
+<TabItem label="API">
+
+Use a Cloudflare API token with **Realtime** or **Realtime Admin** permission to [create an SFU app](/api/realtime/sfu/apps/methods/create/). Send `POST /accounts/{account_id}/realtime/sfu_apps` to the Cloudflare account API with this body:
+
+```json
+{
+	"name": "my-app"
+}
+```
+
+Read the App ID from `result.uid` and the App Secret from `result.secret`.
+
+</TabItem>
+<TabItem label="Dashboard">
+
+In the Cloudflare dashboard, select your account and go to **Realtime** > **Serverless SFU**. Create an app and save the **App ID** and **App Secret**.
+
+<DashButton url="/?to=/:account/realtime/sfu" />
+
+</TabItem>
+</Tabs>
+
+Save the App Secret when you create the app. Keep it on your backend, never in browser code.

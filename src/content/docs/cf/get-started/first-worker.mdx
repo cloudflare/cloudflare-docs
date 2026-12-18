@@ -13,6 +13,7 @@ products:
 import {
 	AnnotatedConfigExplorer,
 	FileTree,
+	PackageManagers,
 	Steps,
 	TypeScriptExample,
 } from "~/components";
@@ -68,8 +69,8 @@ these files:
   the Workers runtime.
 - `package.json` has `dev`, `build`, and `deploy` scripts that run the matching
   `cf` commands, and `check`, `format`, `test`, and `typecheck` scripts that run
-  Vite+. It lists `cf` and the release candidate of the Cloudflare Vite plugin 2.0,
-  which `cf` uses, but not Wrangler.
+  Vite+. It lists `cf` and the Cloudflare Vite plugin 2.0 as development
+  dependencies.
 - `.cloudflare/types/index.d.ts` holds generated binding and runtime types. The
   Vite plugin updates it when you run `cf dev` or `cf build`. The generated
   `.gitignore` excludes `.cloudflare/`.
@@ -138,13 +139,22 @@ another port, run `cf dev --port 8788`.
 ## 3. Deploy
 
 <Steps>
-1. If you have not signed in yet, sign in:
+1. In the project directory, run the `check` script to regenerate types
+   and check formatting, lint rules, and TypeScript errors:
+
+   <PackageManagers type="run" args="check" />
+
+   To catch floating promises that can leave work unfinished, you can
+   [add `@cloudflare/oxlint-config`](/workers/vite-plugin/vite-plus/#lint-a-worker-with-oxlint)
+   with Vite+ 1.7.0 or later. Run `check` again after setup.
+
+2. If you have not signed in yet, sign in:
 
    ```sh
    cf auth login
    ```
 
-2. Deploy the Worker:
+3. Deploy the Worker:
 
    ```sh
    cf deploy
@@ -187,6 +197,8 @@ Worker name, framework, build command, and output directory. After you confirm,
 `cf` changes the project. For a Vite app, it:
 
 - Installs `cf` and `@cloudflare/vite-plugin` as development dependencies.
+- Creates a missing `package.json` or `tsconfig.json` and installs required
+  tooling, preserving existing scripts and compiler settings.
 - Adds the Cloudflare plugin to `vite.config.ts`, or creates the file.
 - Creates `cloudflare.config.ts`, with observability turned on.
 - Adds a `deploy` script that runs `cf deploy`.
@@ -210,17 +222,16 @@ setup the first time you use them. In CI, they apply the changes without
 asking, so run `cf init .` locally and commit the result first. For details,
 refer to [Automatic configuration](/cf/projects/#automatic-configuration).
 
-Plain Vite apps work with this flow. `cf` also detects other frameworks, such
-as Astro, React Router, and SvelteKit, but detection does not mean the project
-builds. For example, Astro 6 and later does not build with `cf` during the
-beta.
+`cf` detects plain Vite apps and frameworks such as Astro, React Router, and
+SvelteKit. For automatic configuration with Astro, use Astro 7 or later.
 
 :::caution[Wrangler projects]
-Do not run `cf init .`, `cf dev`, `cf build`, or `cf deploy` in a project that
-has a `wrangler.jsonc`, `wrangler.json`, or `wrangler.toml` file. The automatic
-setup ignores the Wrangler configuration and can produce a Worker that does not
-match it. To convert a Wrangler project, use `cf migrate` instead. Refer to
-[Migrate a Wrangler project](/cf/wrangler/migrate/).
+In a project that has a `wrangler.jsonc`, `wrangler.json`, or `wrangler.toml`
+file without `cloudflare.config.ts`, `cf init .`, `cf dev`, `cf build`, and
+`cf deploy` detect the Wrangler file and offer to run `cf migrate` in a
+terminal, or stop without changing files when declined, when multiple Wrangler
+configs exist, or in CI. To convert a Wrangler project directly, run
+`cf migrate`. Refer to [Migrate a Wrangler project](/cf/wrangler/migrate/).
 :::
 
 ## Next steps

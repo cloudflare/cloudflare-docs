@@ -1,12 +1,9 @@
 ---
 {}
-
 ---
 
-:::caution[Deprecation notice]
-Cloudflare is deprecating the Anomaly Detection engine and is not onboarding new customers. Future behavioral detections will cover the same detection areas.
+:::caution[Retired]
+Cloudflare has retired the legacy **Anomaly Detection (AD)** engine, and it is no longer available to enable on Enterprise zones. The **Anomaly detection** (`Behavioral Analysis`) score source remains active for newer behavioral detections, such as scraping and account takeover detections.
 :::
 
-The **Anomaly Detection (AD)** engine is an optional detection engine that uses a form of unsupervised learning. Cloudflare records a baseline of your domain's traffic and uses the baseline to intelligently detect outlier requests. This approach is user agent-agnostic and can be turned on or off by your account team.
-
-Cloudflare does not recommend AD for domains that use [Cloudflare for SaaS](/cloudflare-for-platforms/cloudflare-for-saas/security/certificate-management/) or expect large amounts of API traffic. The AD engine immediately gives automated requests a score of one.
+The legacy **Anomaly Detection (AD)** engine used unsupervised learning to record a baseline of a domain's traffic and assign a bot score of `1` to outlier requests. To get the latest detection coverage, turn on **Auto-update machine learning** under **Security** > **Settings** > **Bot Management** > **Configurations** for [Adaptive Intelligence](/bots/concepts/bot-detection-engines/#adaptive-intelligence-business-and-enterprise).

@@ -11,7 +11,13 @@ head:
     content: "Environment variables (Sandbox SDK 0.x)"
 ---
 
-import { WranglerConfig, Render } from "~/components";
+import {
+	CliVariant,
+	CliVariants,
+	PackageManagers,
+	WranglerConfig,
+	Render,
+} from "~/components";
 
 <Render file="sdk-0x-note" product="sandbox" params={{ href: "/sandbox/", title: "Sandboxes" }} />
 
@@ -19,7 +25,7 @@ Pass configuration, secrets, and runtime settings to your sandboxes using enviro
 
 ## SDK configuration variables
 
-These environment variables configure how the Sandbox SDK behaves. Set these as Worker `vars` in your `wrangler.jsonc` file. The SDK reads them from the Worker's environment bindings.
+These environment variables configure how the Sandbox SDK behaves. Set these as Worker variables in your Worker configuration. The SDK reads them from the Worker's environment bindings.
 
 ### SANDBOX_TRANSPORT
 
@@ -30,7 +36,21 @@ These environment variables configure how the Sandbox SDK behaves. Set these as 
 
 Controls the transport protocol for SDK-to-container communication. RPC transport multiplexes all operations over a single persistent connection, avoiding [subrequest limits](/workers/platform/limits/#subrequests) when performing many SDK operations per request.
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "my-sandbox-worker",
+		entrypoint,
+		compatibilityDate: "$today",
+		env: {
+			SANDBOX_TRANSPORT: bindings.text("rpc"),
+		},
+	},
+});`}
+>
 ```jsonc
 {
 	"vars": {
@@ -53,7 +73,21 @@ Sets a global default timeout for every `exec()` call. When set, any command tha
 
 Per-command `timeout` on `exec()` and session-level `commandTimeoutMs` on [`createSession()`](/sandbox/sdk/api/sessions/#createsession) both override this value. For more details on timeout precedence, refer to [Execute commands - Timeouts](/sandbox/sdk/guides/execute-commands/#timeouts).
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "my-sandbox-worker",
+		entrypoint,
+		compatibilityDate: "$today",
+		env: {
+			COMMAND_TIMEOUT_MS: bindings.text("30000"),
+		},
+	},
+});`}
+>
 ```jsonc
 {
 	"vars": {
@@ -205,12 +239,26 @@ await sandbox.setEnvVars({ NODE_ENV: undefined });
 
 ### Pass Worker secrets to sandbox
 
-Securely pass secrets from your Worker to the sandbox. First, set secrets using Wrangler:
+Securely pass secrets from your Worker to the sandbox. First, configure the secrets:
 
-```bash
-wrangler secret put OPENAI_API_KEY
-wrangler secret put DATABASE_URL
+<CliVariants>
+<CliVariant cli="wrangler">
+
+<PackageManagers type="exec" pkg="wrangler" args="secret put OPENAI_API_KEY" />
+
+<PackageManagers type="exec" pkg="wrangler" args="secret put DATABASE_URL" />
+
+</CliVariant>
+<CliVariant cli="cf">
+
+Declare `OPENAI_API_KEY: bindings.secret()` and `DATABASE_URL: bindings.secret()` under `worker.env` in `cloudflare.config.ts`, put both values in an uncommitted JSON or `.env` file, and upload them when deploying with [`cf deploy --secrets-file`](/cf/projects/#deploy):
+
+```sh
+cf deploy --secrets-file <SECRETS_FILE>
 ```
+
+</CliVariant>
+</CliVariants>
 
 Then pass them to your sandbox:
 
@@ -296,13 +344,28 @@ When mounting S3-compatible object storage, the SDK uses **s3fs-fuse** under the
 
 **Set credentials as Worker secrets:**
 
-```bash
-wrangler secret put AWS_ACCESS_KEY_ID
-# Paste your R2 Access Key ID
+<CliVariants>
+<CliVariant cli="wrangler">
 
-wrangler secret put AWS_SECRET_ACCESS_KEY
-# Paste your R2 Secret Access Key
+<PackageManagers type="exec" pkg="wrangler" args="secret put AWS_ACCESS_KEY_ID" />
+
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="secret put AWS_SECRET_ACCESS_KEY"
+/>
+
+</CliVariant>
+<CliVariant cli="cf">
+
+Declare `AWS_ACCESS_KEY_ID: bindings.secret()` and `AWS_SECRET_ACCESS_KEY: bindings.secret()` under `worker.env` in `cloudflare.config.ts`, put your R2 API token credentials in an uncommitted JSON or `.env` file, and upload them when deploying with [`cf deploy --secrets-file`](/cf/projects/#deploy):
+
+```sh
+cf deploy --secrets-file <SECRETS_FILE>
 ```
+
+</CliVariant>
+</CliVariants>
 
 **Mount buckets with automatic credential detection:**
 

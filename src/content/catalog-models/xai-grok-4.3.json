@@ -1,9 +1,10 @@
 {
 	"model_id": "xai/grok-4.3",
-	"provider_id": "xai",
 	"name": "Grok 4.3",
 	"description": "xAI's Grok 4.3 model with a 1M-token context window and strong agentic tool calling with minimal hallucinations. Accepts text and image inputs, and supports function calling, structured outputs, and configurable reasoning effort (none, low, medium, high).",
 	"task": "Text Generation",
+	"author": "xai",
+	"modality": "text-generation",
 	"tags": [
 		"LLM",
 		"Reasoning",
@@ -7930,12 +7931,12 @@
 	"metadata": {
 		"Architecture": "Transformer",
 		"Input Modalities": "Text, Image",
-		"Reasoning": "Configurable (none, low, medium, high)",
-		"fedrampAvailable": "true"
+		"Reasoning": "Configurable (none, low, medium, high)"
 	},
 	"request_formats": [
 		"chat-completions"
 	],
+	"provider_id": "xai",
 	"providers": null,
 	"provider_details": [
 		{
@@ -7947,7 +7948,46 @@
 			}
 		}
 	],
+	"model_providers": [
+		{
+			"provider": "xai",
+			"pricing": {
+				"input_tokens": 1.25,
+				"output_tokens": 2.5,
+				"input_cached_tokens": 0.2
+			},
+			"rates": [
+				{
+					"key": null,
+					"label": null,
+					"description": null,
+					"rates": [
+						{
+							"key": "input_tokens",
+							"label": "Input",
+							"unit": "per_1m_tokens",
+							"value": 1.25
+						},
+						{
+							"key": "input_cached_tokens",
+							"label": "Cached input",
+							"unit": "per_1m_tokens",
+							"value": 0.2
+						},
+						{
+							"key": "output_tokens",
+							"label": "Output",
+							"unit": "per_1m_tokens",
+							"value": 2.5
+						}
+					]
+				}
+			],
+			"byok_only": false
+		}
+	],
 	"banner": null,
+	"pinned": false,
 	"created_at": "2026-05-22 17:54:03",
 	"schema": {
 		"input": {

@@ -1,9 +1,10 @@
 {
 	"model_id": "vidu/q3-pro",
-	"provider_id": "vidu",
 	"name": "Vidu Q3 Pro",
 	"description": "Vidu Q3 Pro is a high-quality video generation model supporting text-to-video, image-to-video, and start/end-frame-to-video workflows with audio and up to 16-second clips.",
 	"task": "Text-to-Video",
+	"author": "vidu",
+	"modality": "text-to-video",
 	"tags": [
 		"Video Generation",
 		"Image-to-Video",
@@ -13,10 +14,10 @@
 	"max_output_tokens": null,
 	"schema_version": "1.0.0",
 	"pricing": {
-		"Default (per second)": 0.125,
-		"@540p (per second)": 0.05,
 		"@720p (per second)": 0.125,
-		"@1080p (per second)": 0.15
+		"@1080p (per second)": 0.15,
+		"Default (per second)": 0.125,
+		"@540p (per second)": 0.05
 	},
 	"examples": [
 		{
@@ -28,16 +29,13 @@
 				"resolution": "720p"
 			},
 			"output": {
-				"video": "https://pub-04a6d208d361438ea01b797e6973bd19.r2.dev/catalog/vidu__q3-pro/simple-text-to-video.mp4"
+				"video": "https://examples.aig.cloudflare.com/vidu/q3-pro/simple-text-to-video.mp4"
 			},
 			"raw_response": {
-				"gatewayMetadata": {
-					"keySource": "Unified"
-				},
+				"state": "Completed",
 				"result": {
-					"video": "https://video.cf.vidu.com/infer_64/tasks/26/0417/05/942597991691198464/creation-01/video.mp4"
-				},
-				"state": "Completed"
+					"video": "https://examples.aig.cloudflare.com/vidu/q3-pro/simple-text-to-video.mp4"
+				}
 			},
 			"code_snippets": [
 				{
@@ -62,16 +60,13 @@
 				"resolution": "720p"
 			},
 			"output": {
-				"video": "https://pub-04a6d208d361438ea01b797e6973bd19.r2.dev/catalog/vidu__q3-pro/portrait-aspect-ratio.mp4"
+				"video": "https://examples.aig.cloudflare.com/vidu/q3-pro/portrait-aspect-ratio.mp4"
 			},
 			"raw_response": {
-				"gatewayMetadata": {
-					"keySource": "Unified"
-				},
+				"state": "Completed",
 				"result": {
-					"video": "https://video.cf.vidu.com/infer_88/tasks/26/0417/05/942598607041753088/creation-01/video.mp4"
-				},
-				"state": "Completed"
+					"video": "https://examples.aig.cloudflare.com/vidu/q3-pro/portrait-aspect-ratio.mp4"
+				}
 			},
 			"code_snippets": [
 				{
@@ -96,16 +91,13 @@
 				"resolution": "720p"
 			},
 			"output": {
-				"video": "https://pub-04a6d208d361438ea01b797e6973bd19.r2.dev/catalog/vidu__q3-pro/silent-video.mp4"
+				"video": "https://examples.aig.cloudflare.com/vidu/q3-pro/silent-video.mp4"
 			},
 			"raw_response": {
-				"gatewayMetadata": {
-					"keySource": "Unified"
-				},
+				"state": "Completed",
 				"result": {
-					"video": "https://video.cf.vidu.com/infer_76/tasks/26/0417/05/942599305355595776/creation-01/final_video.mp4"
-				},
-				"state": "Completed"
+					"video": "https://examples.aig.cloudflare.com/vidu/q3-pro/silent-video.mp4"
+				}
 			},
 			"code_snippets": [
 				{
@@ -130,16 +122,13 @@
 				"resolution": "720p"
 			},
 			"output": {
-				"video": "https://pub-04a6d208d361438ea01b797e6973bd19.r2.dev/catalog/vidu__q3-pro/square-format.mp4"
+				"video": "https://examples.aig.cloudflare.com/vidu/q3-pro/square-format.mp4"
 			},
 			"raw_response": {
-				"gatewayMetadata": {
-					"keySource": "Unified"
-				},
+				"state": "Completed",
 				"result": {
-					"video": "https://video.cf.vidu.com/infer_40/tasks/26/0417/05/942599364482723840/creation-01/video.mp4"
-				},
-				"state": "Completed"
+					"video": "https://examples.aig.cloudflare.com/vidu/q3-pro/square-format.mp4"
+				}
 			},
 			"code_snippets": [
 				{
@@ -171,19 +160,66 @@
 		"Resolutions": "540p, 720p, 1080p"
 	},
 	"request_formats": null,
+	"provider_id": "vidu",
 	"providers": null,
 	"provider_details": [
 		{
 			"id": "vidu",
 			"pricing": {
-				"default": 0.125,
-				"540p": 0.05,
 				"720p": 0.125,
-				"1080p": 0.15
+				"1080p": 0.15,
+				"default": 0.125,
+				"540p": 0.05
 			}
 		}
 	],
+	"model_providers": [
+		{
+			"provider": "vidu",
+			"pricing": {
+				"720p": 0.125,
+				"1080p": 0.15,
+				"default": 0.125,
+				"540p": 0.05
+			},
+			"rates": [
+				{
+					"key": null,
+					"label": null,
+					"description": null,
+					"rates": [
+						{
+							"key": "default",
+							"label": "Default (per second)",
+							"unit": null,
+							"value": 0.125
+						},
+						{
+							"key": "1080p",
+							"label": "@1080p (per second)",
+							"unit": null,
+							"value": 0.15
+						},
+						{
+							"key": "540p",
+							"label": "@540p (per second)",
+							"unit": null,
+							"value": 0.05
+						},
+						{
+							"key": "720p",
+							"label": "@720p (per second)",
+							"unit": null,
+							"value": 0.125
+						}
+					]
+				}
+			],
+			"byok_only": false
+		}
+	],
 	"banner": null,
+	"pinned": false,
 	"created_at": "2026-05-22 17:54:00",
 	"schema": {
 		"input": {

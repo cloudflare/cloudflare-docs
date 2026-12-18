@@ -12,7 +12,7 @@ tags:
   - Logging
 ---
 
-import { Badge, GlossaryTooltip } from "~/components";
+import { Badge, GlossaryTooltip, Steps, TabItem, Tabs } from "~/components";
 
 You can scan HTTP traffic for sensitive data through [Secure Web Gateway](/cloudflare-one/traffic-controls/) policies. To enforce <GlossaryTooltip term="Cloudflare Data Loss Prevention (DLP)">DLP</GlossaryTooltip> policies, first configure a **DLP profile** that defines what sensitive data patterns to detect. Then build a **Gateway HTTP policy** that defines what action to take (allow, block, or log) when Gateway finds matching data.
 
@@ -36,7 +36,11 @@ A DLP profile defines the sensitive data patterns you want to detect — for exa
 
 DLP Profiles may be used alongside other Cloudflare One rules in a [Gateway HTTP policy](/cloudflare-one/traffic-controls/http-policies/). To start logging or blocking traffic, create a policy for DLP:
 
-1. In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Zero Trust** > **Traffic policies** > **Firewall policies**. Select **HTTP**.
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
+<Steps>
+1. In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Zero Trust** > **Traffic controls** > **Firewall policies**. Select **HTTP**.
 2. Select **Add a policy**.
 3. Build an [HTTP policy](/cloudflare-one/traffic-controls/http-policies/) using the [DLP Profile](/cloudflare-one/traffic-controls/http-policies/#dlp-profile) selector. For example, the following policy blocks users from uploading sensitive data to any location other than an approved corporate application. It combines three conditions: the request content matches a DLP profile, the HTTP method is `POST`, and the destination is not an approved application:
 
@@ -47,6 +51,15 @@ DLP Profiles may be used alongside other Cloudflare One rules in a [Gateway HTTP
    | Application | not in   | _Workday_                                                 |       |        |
 
 4. Select **Create policy**.
+</Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+The Cloudflare CLI exposes Gateway rule creation through `cf zero-trust gateway rules create`. Use the [Gateway rules command reference](/cloudflare-one/data-loss-prevention/cli-commands/#gateway-http-policies) to review available flags. The exact DLP Profile selector expression and live behavior still require verification in a test account before using a CLI-created rule in production.
+
+</TabItem>
+</Tabs>
 
 Gateway now applies the configured action when traffic matches the complete HTTP policy.
 
@@ -62,9 +75,22 @@ Worker context does not include DLP match details. DLP matches cannot select a F
 
 You can test your DLP policy on any device connected to your [Zero Trust organization](/cloudflare-one/). To perform a basic test:
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
+<Steps>
 1. Go to [dlptest.com](http://dlptest.com/http-post/).
 2. Enter a text message or upload a file containing the sensitive data.
 3. Select **Submit** to send the request.
+</Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+The DLP CLI namespace does not provide a command to send test traffic through Gateway or inspect a DLP policy decision. Use the dashboard test procedure and then review the resulting [DLP logs](#4-view-dlp-logs).
+
+</TabItem>
+</Tabs>
 
 The request will be allowed or blocked according to your DLP policies. If the data matches a DLP policy, you will see the request in your [DLP logs](#4-view-dlp-logs).
 
@@ -74,11 +100,24 @@ If the request is not blocked as expected, use [Test scan](/cloudflare-one/data-
 
 ## 4. View DLP logs
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
+<Steps>
 1. In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Zero Trust** > **Insights** > **Logs** > **HTTP request logs**.
 2. Select **Filter**.
 3. Choose an item under one of the following filters:
    - **DLP Profiles** shows the requests which matched a specific DLP profile.
    - **Policy** shows the requests which matched a specific DLP policy.
+</Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+The DLP CLI namespace does not expose a command for the Gateway HTTP request logs described here. Use the dashboard procedure to review matching events.
+
+</TabItem>
+</Tabs>
 
 You can expand an individual row to view details about the request. By default, logs show that a match occurred but do not include the actual matched content. To see the data that triggered the DLP policy, [configure logging options](/cloudflare-one/data-loss-prevention/dlp-policies/logging-options/).
 
@@ -86,8 +125,21 @@ You can expand an individual row to view details about the request. By default, 
 
 If DLP flags a request that does not actually contain sensitive data (a false positive), you can report it to Cloudflare:
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
+<Steps>
 1. Select the log you want to report.
 2. Select **Report DLP false positive** under **DLP details**.
 3. The information to be sent to Cloudflare will appear. To confirm your report, select **Send report**.
+</Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Reporting a false positive from a DLP log is a dashboard workflow; no equivalent command was found in the DLP CLI namespace.
+
+</TabItem>
+</Tabs>
 
 Cloudflare will not respond directly to your report, but reporting false positives helps us improve our products. If you require technical assistance, reach out to [support](https://dash.cloudflare.com/?to=/:account/support).

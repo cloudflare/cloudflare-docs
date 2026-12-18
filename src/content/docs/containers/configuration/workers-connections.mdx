@@ -16,7 +16,7 @@ The container makes a plain HTTP request to a virtual hostname (for example, `ht
 
 ## Use bindings in an entrypoint
 
-Define a `WorkerEntrypoint` for each virtual hostname. `this.env` gives you access to every binding declared in your Wrangler configuration. Pass per-instance values, such as the Durable Object ID, in `props`. `ctx.exports` requires a [compatibility date](/workers/configuration/compatibility-dates/) of `2025-11-17` or later, or the `enable_ctx_exports` compatibility flag.
+Define a `WorkerEntrypoint` for each virtual hostname. `this.env` gives you access to every binding declared in `cloudflare.config.ts` or your Wrangler configuration. Pass per-instance values, such as the Durable Object ID, in `props`. `ctx.exports` requires a [compatibility date](/workers/configuration/compatibility-dates/) of `2025-11-17` or later, or the `enable_ctx_exports` compatibility flag.
 
 <TypeScriptExample>
 

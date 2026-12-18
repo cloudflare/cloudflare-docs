@@ -139,6 +139,8 @@ npx <some-cli-tool> --get-secret | npx wrangler secret put API_KEY
 echo "$API_KEY" | npx wrangler secret put API_KEY
 ```
 
+For providers that support OpenID Connect (OIDC) workload identity federation — such as AWS, Google Cloud, Anthropic, and OpenAI — prefer [Federated credentials (OIDC)](/workers/configuration/federated-credentials/) so you do not store static API keys at all.
+
 For more information, refer to [Secrets](/workers/configuration/secrets/).
 
 ### Configure environments deliberately
@@ -632,15 +634,33 @@ For more information, refer to [Workers Static Assets](/workers/static-assets/).
 
 ## Observability
 
-### Enable Workers Logs and Traces
+### Set up Workers Logs, Traces, and Issues
 
-Production Workers without observability are a black box. Enable logs and traces before you deploy to production. When an intermittent error appears, you need data already being collected to diagnose it.
+For a new Worker with runtime code, turn on [Workers Logs](/workers/observability/logs/workers-logs/), [Traces](/workers/observability/traces/), and [Issues](/workers/observability/issues/). Issues groups related failures so you can identify recurring problems. Skip this configuration for static assets without Worker code.
 
-Enable them in your Wrangler configuration and use `head_sampling_rate` to control volume and manage costs. A sampling rate of `1` captures everything; lower it for high-traffic Workers.
+This example samples 5% of invocations for tracing. Logs keep their default sampling rate of 100%. On paid plans, log and trace ingestion and storage can exceed your [included usage](/observability/pricing/) and incur charges. Sampling reduces volume but does not cap costs.
 
-Use structured JSON logging with `console.log` so logs are searchable and filterable. Use `console.error` for errors and `console.warn` for warnings. These appear at the correct severity level in the Workers Observability dashboard.
+Use the configuration for the [Cloudflare CLI (`cf`)](/cf/get-started/) or Wrangler. If your project already specifies sampling rates or turns off a feature, keep those choices.
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "my-worker",
+		entrypoint,
+		compatibilityDate: "$today",
+		compatibilityFlags: ["nodejs_compat"],
+		observability: {
+			enabled: true,
+			logs: { enabled: true },
+			traces: { enabled: true, headSamplingRate: 0.05 },
+			issues: { enabled: true },
+		},
+	},
+});`}
+>
 
 ```jsonc
 {
@@ -649,22 +669,24 @@ Use structured JSON logging with `console.log` so logs are searchable and filter
 	"upload_source_maps": true,
 	"compatibility_date": "$today",
 	"compatibility_flags": ["nodejs_compat"],
-
 	"observability": {
 		"enabled": true,
-		"logs": {
-			// Capture 100% of logs — lower this for high-traffic Workers
-			"head_sampling_rate": 1,
-		},
-		"traces": {
-			"enabled": true,
-			"head_sampling_rate": 0.01, // Sample 1% of traces
-		},
-	},
+		"logs": { "enabled": true },
+		"traces": { "enabled": true, "head_sampling_rate": 0.05 },
+		"issues": { "enabled": true }
+	}
 }
 ```
 
 </WranglerConfig>
+
+For JavaScript and TypeScript, check that your build generates [source maps](/workers/observability/source-maps/) for the Worker. `cf deploy` uploads maps from the build output. Wrangler uses `upload_source_maps`.
+
+After deployment, send a test request and check Workers Logs. A single request might not produce a sampled trace. Issues shows failures that occur after you turn it on.
+
+### Write structured logs
+
+Use structured JSON logging with `console.log` so logs are searchable and filterable. Use `console.error` for errors and `console.warn` for warnings. Never log the entire `env` object or secrets.
 
 <TypeScriptExample filename="src/index.ts">
 
@@ -712,8 +734,6 @@ const badHandler = {
 ```
 
 </TypeScriptExample>
-
-For more information, refer to [Workers Logs](/workers/observability/logs/workers-logs/) and [Traces](/workers/observability/traces/).
 
 For more information on all available observability tools, refer to [Workers Observability](/workers/observability/).
 
@@ -773,15 +793,9 @@ A `Promise` that is not `await`ed, `return`ed, or passed to `ctx.waitUntil()` is
 
 Choose based on whether the response depends on the work. Use `await` or `return` for work that must complete before the response is correct. Use `ctx.waitUntil()` for work that can run after the response is sent and can finish within the `waitUntil()` time limit.
 
-Enable the `no-floating-promises` lint rule to catch these at development time. If you use ESLint, enable [`@typescript-eslint/no-floating-promises`](https://typescript-eslint.io/rules/no-floating-promises/). If you use oxlint, enable [`typescript/no-floating-promises`](https://oxc.rs/docs/guide/usage/linter/rules/typescript/no-floating-promises.html).
+For new Workers projects, use [`@cloudflare/oxlint-config`](https://github.com/cloudflare/oxlint-config). This preset enables `typescript/no-floating-promises` to catch unfinished work before deployment. For setup instructions, refer to [Lint a Worker with Oxlint](/workers/vite-plugin/vite-plus/#lint-a-worker-with-oxlint).
 
-```bash
-# ESLint (typescript-eslint)
-npx eslint --rule '{"@typescript-eslint/no-floating-promises": "error"}' src/
-
-# oxlint
-npx oxlint --deny typescript/no-floating-promises src/
-```
+If your project already uses type-aware linting, enable [`@typescript-eslint/no-floating-promises`](https://typescript-eslint.io/rules/no-floating-promises/) in ESLint or [`typescript/no-floating-promises`](https://oxc.rs/docs/guide/usage/linter/rules/typescript/no-floating-promises.html) in Oxlint.
 
 <TypeScriptExample filename="src/index.ts">
 
@@ -822,6 +836,43 @@ export default {
 </TypeScriptExample>
 
 ## Security
+
+### Prefer federated credentials over static API keys
+
+When calling external cloud or AI providers that support OpenID Connect (OIDC) federation — such as AWS, Google Cloud, Anthropic, and OpenAI — avoid storing long-lived API keys or IAM access keys in Worker secrets. Use [federated credential bindings](/workers/configuration/federated-credentials/) (`federated_credentials`) instead.
+
+With a federated credential binding, Cloudflare signs a short-lived OIDC JWT, exchanges it for temporary provider credentials, and authenticates outbound requests outside your Worker's memory. Neither the OIDC JWT nor the provider credential is accessible to Worker code, dependencies, or logs.
+
+<WranglerConfig>
+
+```toml
+[[federated_credentials]]
+binding = "ORDERS_AWS"
+provider = "aws"
+role_arn = "arn:aws:iam::123456789012:role/orders-worker"
+region = "eu-west-1"
+```
+
+</WranglerConfig>
+
+<TypeScriptExample filename="src/index.ts">
+
+```ts
+export default {
+	async fetch(_request: Request, env: Env): Promise<Response> {
+		// ✅ Good: Cloudflare handles STS exchange and SigV4 signing outside Worker memory
+		return env.ORDERS_AWS.fetch(
+			"https://orders-bucket.s3.eu-west-1.amazonaws.com/latest.json",
+		);
+	},
+} satisfies ExportedHandler<Env>;
+```
+
+</TypeScriptExample>
+
+For custom APIs, Azure, HashiCorp Vault, or other OIDC verifiers without a built-in provider adapter, isolate an [`oidc_tokens` binding](/workers/configuration/federated-credentials/oidc-tokens/) inside a [dedicated gateway Worker](/workers/configuration/federated-credentials/custom-provider-gateways/) and expose narrow RPC methods or a host-allowlisted `fetch()` handler over a [Service binding](/workers/runtime-apis/bindings/service-bindings/).
+
+For more information, refer to [Federated credentials (OIDC)](/workers/configuration/federated-credentials/).
 
 ### Use Web Crypto for secure token generation
 

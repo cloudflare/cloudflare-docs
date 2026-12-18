@@ -12,7 +12,7 @@ products:
 reviewed: 2026-09-24
 ---
 
-import { PackageManagers, Steps } from "~/components";
+import { PackageManagers, Steps, TypeScriptExample } from "~/components";
 
 The runtime does not wake a Durable Object when its container stops. Your Durable Object watches the container while the Durable Object is in memory, and checks for a missed stop on every command and alarm. In this example, the Durable Object also stops idle sandboxes itself, so the record shows why each one stopped.
 
@@ -206,10 +206,16 @@ The runtime does not wake a Durable Object when its container stops. Your Durabl
 
 6. Add routes to your Worker. `GET` returns the record, `DELETE` stops the sandbox, and `POST` runs a command:
 
-   ```ts title="src/index.ts"
+   <TypeScriptExample filename="src/index.ts">
+
+   ```ts
    export default {
-   	async fetch(request: Request, env: Env): Promise<Response> {
-   		const sandbox = env.MY_CONTAINER.getByName("sandbox");
+   	async fetch(
+   		request: Request,
+   		_env: Env,
+   		ctx: ExecutionContext,
+   	): Promise<Response> {
+   		const sandbox = ctx.exports.MyContainer.getByName("sandbox");
 
    		if (request.method === "GET") {
    			return Response.json(await sandbox.status());
@@ -226,13 +232,20 @@ The runtime does not wake a Durable Object when its container stops. Your Durabl
    };
    ```
 
+   </TypeScriptExample>
+
    Authenticate callers first, so other people cannot use or stop the sandbox. For more information, refer to [Sandbox security](/sandbox/concepts/security/).
 
 7. Deploy your Worker:
 
-   <PackageManagers type="exec" pkg="wrangler" args="deploy" />
+   <PackageManagers
+   	type="exec"
+   	pkg="wrangler"
+   	args="deploy"
+   	cfCommand="cf deploy"
+   />
 
-8. Run a command, stop the sandbox, and read the record, on the `workers.dev` URL that Wrangler prints:
+8. Run a command, stop the sandbox, and read the record, on the `workers.dev` URL printed by the deploy command:
 
    ```sh
    curl https://<YOUR_WORKER>.<YOUR_SUBDOMAIN>.workers.dev --request POST --json '{"argv":["uname","-s"]}'

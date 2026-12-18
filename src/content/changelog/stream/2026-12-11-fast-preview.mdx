@@ -1,0 +1,77 @@
+---
+title: Faster, higher-quality previews for new Stream uploads
+description: Use the new preview-first encoding mode to get a faster, higher-quality preview while Stream encodes a new video.
+date: 2026-12-11
+---
+
+import { APIRequest } from "~/components";
+
+Cloudflare Stream customers can now request a faster, higher-quality preview while Stream processes newly uploaded videos. Set the new `encodingMode` property to `previewFirst` when you define an upload. For eligible videos, Stream prioritizes an original-quality preview that is ready for playback while the video finishes encoding. Overall, previews are ready to play 20% to 30% faster and start at maximum quality instead of a more compressed rendition.
+
+### What viewers see
+
+Preview-first encoding is opt-in. You set it when you start an upload or create a direct creator upload. When you apply this setting, viewers who play the video as soon as it is ready see higher-quality playback, which can use more bandwidth. While the preview is available, the quality selector in the Stream player shows "preview", and the HLS manifest names the track `preview`.
+
+Stream's standard encoding continues in the background. When it finishes, Stream replaces the preview with the standard set of quality levels, so each viewer's device can select the best quality for its screen size, capabilities, and network conditions.
+
+### Get started
+
+You can upload a video to Stream with the [Cloudflare CLI (`cf`)](/cf/) or the API, and set `encodingMode` in the request. You can use this setting with any upload method. For simplicity, these examples copy a video from a URL:
+
+```sh title="Cloudflare CLI"
+cf stream videos copy \
+  --input "https://pub-2da57dbfcf5f4369863991d59747d686.r2.dev/preview_first.mp4" \
+  --meta '{"name":"My First Stream Video"}' \
+  --encoding-mode previewFirst
+```
+
+To use the API, send a `POST` request to the copy endpoint:
+
+<APIRequest
+	path="/accounts/{account_id}/stream/copy"
+	method="POST"
+	json={{
+		input:
+			"https://pub-2da57dbfcf5f4369863991d59747d686.r2.dev/preview_first.mp4",
+		meta: { name: "My First Stream Video" },
+		encodingMode: "previewFirst",
+	}}
+/>
+
+### Supported videos
+
+To be eligible for preview-first encoding, a video must meet all of these requirements:
+
+- MP4 or MOV container
+- H.264 video, and either AAC audio or no audio
+- Maximum resolution of 1920x1080 (landscape) or 1080x1920 (portrait)
+- Combined video and audio bitrate of 10 Mbps or less
+- `yuv420p` pixel format
+- Keyframe interval of 10 seconds or less
+- No empty edits in the edit list
+
+Stream still accepts videos that do not meet these requirements and processes them with the standard encoding flow. To transcode a video that meets these requirements with FFmpeg, run a command like the following:
+
+```sh title="Transcode a video for preview-first encoding"
+ffmpeg -i input.mp4 \
+  -vf "scale=w='if(gte(iw,ih),min(iw,1920),min(iw,1080))':h='if(gte(iw,ih),min(ih,1080),min(ih,1920))':force_original_aspect_ratio=decrease:force_divisible_by=2" \
+  -c:v libx264 -profile:v high -pix_fmt yuv420p \
+  -b:v 8M -maxrate 8M -bufsize 8M \
+  -force_key_frames "expr:gte(t,n_forced*4)" \
+  -c:a aac -b:a 128k -ac 2 \
+  -movflags +faststart \
+  output.mp4
+```
+
+If a video is not eligible for a preview, the `previewStatus` field in the API response gives the reason, as in this excerpt.
+
+```json title="API response excerpt"
+{
+	"result": {
+		"encodingMode": "previewFirst",
+		"previewStatus": "not-eligible-pixel-format"
+	}
+}
+```
+
+For more information, refer to [Preview-first encoding](/stream/uploading-videos/#preview-first-encoding).

@@ -8,7 +8,7 @@ products:
   - ai-search
 ---
 
-import { Render, MetaInfo, Type } from "~/components";
+import { MetaInfo, Render, Type, WranglerConfig } from "~/components";
 
 [Workers](/workers/) provides a serverless execution environment that allows you to create new applications or augment existing ones. Use a [Workers binding](/workers/runtime-apis/bindings/) to create, list, update, and delete AI Search instances from a Cloudflare Worker. You can also check instance configuration and monitor indexing progress.
 
@@ -18,7 +18,7 @@ import { Render, MetaInfo, Type } from "~/components";
 
 ## Namespace methods
 
-The following methods are only available when using the `ai_search_namespaces` binding. The namespace handle (`env.AI_SEARCH`) exposes methods for working with instances within a [namespace](/ai-search/concepts/namespaces/).
+The following methods are only available when using the namespace binding (`bindings.aiSearchNamespace()` in `cloudflare.config.ts`, `ai_search_namespaces` in Wrangler). The namespace handle (`env.AI_SEARCH`) exposes methods for working with instances within a [namespace](/ai-search/concepts/namespaces/).
 
 ### `get()`
 
@@ -175,7 +175,7 @@ Deleting an instance permanently removes all indexed data, including embeddings,
 
 ## Instance methods
 
-The following methods are available on both the `ai_search_namespaces` and `ai_search` bindings. With the namespace binding, call methods on the handle returned by `get()`. With the instance binding, call methods directly on the binding (for example, `env.MY_SEARCH.info()`).
+The following methods are available on both namespace and instance bindings. With the namespace binding, call methods on the handle returned by `get()`. With the instance binding, call methods directly on the binding (for example, `env.MY_SEARCH.info()`).
 
 The examples below use the namespace binding.
 
@@ -352,17 +352,32 @@ The configured AI Gateway receives generation, query rewriting, and external-pro
 
 ## Local development
 
-Local development is supported by proxying requests to your deployed AI Search instance. Add `remote: true` to your binding configuration to enable local development with `wrangler dev`.
+Local development is supported by proxying requests to your deployed AI Search instance. Enable remote mode on your binding (`dev: { remote: true }` in `cloudflare.config.ts`, or `remote = true` in Wrangler) for local development with `cf dev` or `wrangler dev`:
 
-```jsonc
-// wrangler.jsonc
-{
-	"ai_search": [
-		{
-			"binding": "MY_SEARCH",
-			"instance_name": "my-instance",
-			"remote": true,
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "my-worker",
+		entrypoint,
+		compatibilityDate: "$today",
+		env: {
+			MY_SEARCH: bindings.aiSearch({
+				name: "my-instance",
+				dev: { remote: true },
+			}),
 		},
-	],
-}
+	},
+});`}
+>
+
+```toml
+[[ai_search]]
+binding = "MY_SEARCH"
+instance_name = "my-instance"
+remote = true
 ```
+
+</WranglerConfig>

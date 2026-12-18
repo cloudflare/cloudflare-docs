@@ -1,9 +1,10 @@
 {
 	"model_id": "vidu/q3-turbo",
-	"provider_id": "vidu",
 	"name": "Vidu Q3 Turbo",
 	"description": "Vidu Q3 Turbo is a faster version of Vidu Q3 optimized for lower latency video generation while maintaining audio support and up to 16-second clips.",
 	"task": "Text-to-Video",
+	"author": "vidu",
+	"modality": "text-to-video",
 	"tags": [
 		"Video Generation",
 		"Image-to-Video",
@@ -14,10 +15,10 @@
 	"max_output_tokens": null,
 	"schema_version": "1.0.0",
 	"pricing": {
-		"Default (per second)": 0.06,
-		"@540p (per second)": 0.04,
 		"@720p (per second)": 0.06,
-		"@1080p (per second)": 0.07
+		"@1080p (per second)": 0.07,
+		"@540p (per second)": 0.04,
+		"Default (per second)": 0.06
 	},
 	"examples": [
 		{
@@ -203,19 +204,66 @@
 		"Resolutions": "540p, 720p, 1080p"
 	},
 	"request_formats": null,
+	"provider_id": "vidu",
 	"providers": null,
 	"provider_details": [
 		{
 			"id": "vidu",
 			"pricing": {
-				"default": 0.06,
-				"540p": 0.04,
 				"720p": 0.06,
-				"1080p": 0.07
+				"1080p": 0.07,
+				"540p": 0.04,
+				"default": 0.06
 			}
 		}
 	],
+	"model_providers": [
+		{
+			"provider": "vidu",
+			"pricing": {
+				"720p": 0.06,
+				"1080p": 0.07,
+				"540p": 0.04,
+				"default": 0.06
+			},
+			"rates": [
+				{
+					"key": null,
+					"label": null,
+					"description": null,
+					"rates": [
+						{
+							"key": "default",
+							"label": "Default (per second)",
+							"unit": null,
+							"value": 0.06
+						},
+						{
+							"key": "1080p",
+							"label": "@1080p (per second)",
+							"unit": null,
+							"value": 0.07
+						},
+						{
+							"key": "540p",
+							"label": "@540p (per second)",
+							"unit": null,
+							"value": 0.04
+						},
+						{
+							"key": "720p",
+							"label": "@720p (per second)",
+							"unit": null,
+							"value": 0.06
+						}
+					]
+				}
+			],
+			"byok_only": false
+		}
+	],
 	"banner": null,
+	"pinned": false,
 	"created_at": "2026-05-22 17:54:00",
 	"schema": {
 		"input": {

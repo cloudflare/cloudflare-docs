@@ -2,7 +2,7 @@
 {}
 ---
 
-import { Tabs, TabItem } from "~/components";
+import { Steps, TabItem, Tabs } from "~/components";
 
 You can customize the Cloudflare-hosted block page by making global changes that Gateway will display every time a user reaches your block page. Customizations will apply regardless of the type of policy (DNS or HTTP) that blocks the traffic.
 
@@ -10,6 +10,7 @@ To customize your block page:
 
 <Tabs syncKey="dashPlusAPI"> <TabItem label="Dashboard">
 
+<Steps>
 1. In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Zero Trust** > **Reusable components** > **Custom pages**.
 2. Under **Account Gateway block page**, select **Customize**.
 3. Choose **Custom Gateway block page**. Gateway will display a preview of your custom block page. Available customizations include:
@@ -20,7 +21,44 @@ To customize your block page:
    - [Mailto link](/cloudflare-one/reusable-components/custom-pages/gateway-block-page/#allow-users-to-email-an-administrator)
    - Background color
 4. Select **Save**.
+</Steps>
 
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Zero Trust Write** permission.
+
+<Steps>
+1. Review your current block page settings:
+
+   ```sh
+   cf zero-trust gateway configurations get
+   ```
+
+   The block page settings are in `settings.block_page`.
+
+2. Turn on the custom block page and set your customizations with [`cf zero-trust gateway configurations edit`](/cloudflare-one/traffic-controls/cli-commands/#cf-zero-trust-gateway-configurations-edit):
+
+   ```sh
+   cf zero-trust gateway configurations edit \
+     --settings-block-page-enabled true \
+     --settings-block-page-mode customized_block_page \
+     --settings-block-page-name "Example Inc." \
+     --settings-block-page-logo-path "https://example.com/logo.png" \
+     --settings-block-page-header-text "This website is blocked" \
+     --settings-block-page-footer-text "Contact your IT team for help" \
+     --settings-block-page-mailto-address admin@example.com \
+     --settings-block-page-mailto-subject "Blocked Request" \
+     --settings-block-page-background-color "#ffffff"
+   ```
+
+   - `--settings-block-page-enabled true` and `--settings-block-page-mode customized_block_page`: Selects **Custom Gateway block page**.
+   - `--settings-block-page-name`: Your organization's name.
+   - `--settings-block-page-header-text` and `--settings-block-page-footer-text`: The header text and the global block message.
+   - `--settings-block-page-mailto-address` and `--settings-block-page-mailto-subject`: The [mailto link](/cloudflare-one/reusable-components/custom-pages/gateway-block-page/#allow-users-to-email-an-administrator).
+
+   `configurations edit` replaces the whole `block_page` settings group, so include every block page setting that you want to keep. If a value starts with `--`, pass it with an equals sign, for example `--settings-block-page-footer-text="--footer--"`.
+</Steps>
 
 </TabItem>
 <TabItem label="Terraform (v5)">

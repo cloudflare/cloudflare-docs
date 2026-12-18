@@ -144,39 +144,39 @@ Because this Worker calls `message.forward()`, the forwarding address must be a 
 
    		// Route based on recipient
    		if (recipient.includes("support@")) {
-   			// Send auto-reply
-   			const msg = createMimeMessage();
+   			// Send auto-reply when the incoming email has a Message-ID
    			const messageId = message.headers.get("Message-ID");
    			if (messageId) {
+   				const msg = createMimeMessage();
    				// Email Service populates References automatically to preserve the full thread chain
    				msg.setHeader("In-Reply-To", messageId);
+   				msg.setSender({
+   					name: "Support Team",
+   					addr: `support@${YOUR_DOMAIN}`,
+   				});
+   				msg.setRecipient(message.from);
+   				msg.setSubject(`Re: ${subject}`);
+
+   				// Add plain text version
+   				msg.addMessage({
+   					contentType: "text/plain",
+   					data: "Thank you for contacting support. Your ticket number is 123.\n\nA member of our support team will get back to you shortly.",
+   				});
+
+   				// Add HTML version
+   				msg.addMessage({
+   					contentType: "text/html",
+   					data: "<p>Thank you for contacting support. Your ticket number is <strong>123</strong>.</p><p>A member of our support team will get back to you shortly.</p>",
+   				});
+
+   				const replyMessage = new EmailMessage(
+   					`support@${YOUR_DOMAIN}`,
+   					message.from,
+   					msg.asRaw(),
+   				);
+
+   				await message.reply(replyMessage);
    			}
-   			msg.setSender({
-   				name: "Support Team",
-   				addr: `support@${YOUR_DOMAIN}`,
-   			});
-   			msg.setRecipient(message.from);
-   			msg.setSubject(`Re: ${subject}`);
-
-   			// Add plain text version
-   			msg.addMessage({
-   				contentType: "text/plain",
-   				data: "Thank you for contacting support. Your ticket number is 123.\n\nA member of our support team will get back to you shortly.",
-   			});
-
-   			// Add HTML version
-   			msg.addMessage({
-   				contentType: "text/html",
-   				data: "<p>Thank you for contacting support. Your ticket number is <strong>123</strong>.</p><p>A member of our support team will get back to you shortly.</p>",
-   			});
-
-   			const replyMessage = new EmailMessage(
-   				`support@${YOUR_DOMAIN}`,
-   				message.from,
-   				msg.asRaw(),
-   			);
-
-   			await message.reply(replyMessage);
 
    			// Forward to support team
    			await message.forward(FORWARD_TO_EMAIL);
@@ -195,6 +195,8 @@ Because this Worker calls `message.forward()`, the forwarding address must be a 
 
    Calls to `message.forward()` fail if `FORWARD_TO_EMAIL` is not verified on your account. To add and verify an address, refer to [Add a destination address](/email-service/configuration/destination-addresses/#add-a-destination-address).
    :::
+
+   To simulate incoming email before deploying, [test your Email Routing Worker locally](/email-service/observability/local-development/routing/).
 
 5. Deploy your Worker:
 

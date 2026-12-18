@@ -36,6 +36,16 @@ Yes, if your Worker makes multiple queries per request. [Placement](/workers/con
 
 Use `placement.region` if your database runs in AWS, GCP, or Azure. Use `placement.host` for databases hosted elsewhere.
 
+### Why do I need to enable a certificate for Hyperdrive after uploading it?
+
+Uploading a CA certificate or client (mTLS) certificate stores it in your Cloudflare account, but does not make it available to Hyperdrive. Enabling the certificate deploys it to the Cloudflare network so your Hyperdrive configurations can reference it. Run the following command after you upload the certificate and before you create or update a Hyperdrive configuration that uses it:
+
+```sh
+cf hyperdrive mtls bind --mtls-certificate-id <CERTIFICATE_ID> --enabled
+```
+
+Wrangler does not have a command for this step. If you use Wrangler, run the command with `npx cf`. For the full steps, refer to [SSL/TLS certificates](/hyperdrive/configuration/tls-ssl-certificates-for-hyperdrive/).
+
 ## Caching
 
 ### Does Hyperdrive invalidate cached reads when I write to my database

@@ -1,9 +1,10 @@
 {
 	"model_id": "minimax/h3",
-	"provider_id": "minimax",
 	"name": "MiniMax H3",
 	"description": "A multimodal video generation model supporting text-to-video, first and last frame image-to-video, and reference-to-video generation with 768P and 2K output.",
 	"task": "Text-to-Video",
+	"author": "minimax",
+	"modality": "text-to-video",
 	"tags": [
 		"Video Generation",
 		"Text-to-Video",
@@ -16,9 +17,9 @@
 	"max_output_tokens": null,
 	"schema_version": "1.0.0",
 	"pricing": {
-		"Default (per second)": 0.08,
 		"@768p (per second)": 0.08,
-		"@2k (per second)": 0.13
+		"@2k (per second)": 0.13,
+		"Default (per second)": 0.08
 	},
 	"examples": [
 		{
@@ -354,18 +355,58 @@
 		"Resolutions": "768P, 2K"
 	},
 	"request_formats": null,
+	"provider_id": "minimax",
 	"providers": null,
 	"provider_details": [
 		{
 			"id": "minimax",
 			"pricing": {
-				"default": 0.08,
 				"768p": 0.08,
-				"2k": 0.13
+				"2k": 0.13,
+				"default": 0.08
 			}
 		}
 	],
+	"model_providers": [
+		{
+			"provider": "minimax",
+			"pricing": {
+				"768p": 0.08,
+				"2k": 0.13,
+				"default": 0.08
+			},
+			"rates": [
+				{
+					"key": null,
+					"label": null,
+					"description": null,
+					"rates": [
+						{
+							"key": "default",
+							"label": "Default (per second)",
+							"unit": null,
+							"value": 0.08
+						},
+						{
+							"key": "2k",
+							"label": "@2k (per second)",
+							"unit": null,
+							"value": 0.13
+						},
+						{
+							"key": "768p",
+							"label": "@768p (per second)",
+							"unit": null,
+							"value": 0.08
+						}
+					]
+				}
+			],
+			"byok_only": false
+		}
+	],
 	"banner": null,
+	"pinned": false,
 	"created_at": "2026-09-16 19:44:34",
 	"schema": {
 		"input": {

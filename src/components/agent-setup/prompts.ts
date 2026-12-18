@@ -29,6 +29,7 @@ export const SHARED_PROMPTS = [
 	"Set up a Waiting Room to handle flash sale traffic spikes without dropping requests.",
 	"Optimize my Worker to serve WebP images with responsive resizing using Cloudflare Images.",
 	// Observability & DevOps
+	"Create a Worker API with Workers Logs, 5% trace sampling, Issues, and source maps. Show me how to verify the configuration and estimate costs.",
 	"Check my Workers deployment logs for errors and suggest fixes.",
 	"Set up GitHub Actions to deploy this Worker to staging and production on Cloudflare.",
 	"Create a Logpush job to stream Workers analytics to my data warehouse.",

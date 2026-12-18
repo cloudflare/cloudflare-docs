@@ -13,10 +13,12 @@ description: >-
 ---
 
 import {
-	Render,
+	CliVariant,
+	CliVariants,
 	PackageManagers,
-	WranglerConfig,
+	Render,
 	TypeScriptExample,
+	WranglerConfig,
 } from "~/components";
 
 By following this guide, you will create a Worker that uses the Browser Run API along with [Durable Objects](/durable-objects/) to take screenshots from web pages and store them in [R2](/r2/).
@@ -29,13 +31,32 @@ Using Durable Objects to persist browser sessions improves performance by elimin
 
 [Cloudflare Workers](/workers/) provides a serverless execution environment that allows you to create new applications or augment existing ones without configuring or maintaining infrastructure. Your Worker application is a container to interact with a headless browser to do actions, such as taking screenshots.
 
-Create a new Worker project named `browser-worker` by running:
+Create a new Worker project named `browser-worker`:
+
+<CliVariants>
+<CliVariant cli="wrangler">
 
 <PackageManagers
 	type="create"
 	pkg="cloudflare@latest"
 	args={"browser-worker"}
 />
+
+</CliVariant>
+<CliVariant cli="cf">
+
+```sh
+cf init browser-worker
+```
+
+</CliVariant>
+</CliVariants>
+
+Change into the project directory:
+
+```sh
+cd browser-worker
+```
 
 ## 2. Install Puppeteer
 
@@ -45,34 +66,63 @@ In your `browser-worker` directory, install Cloudflare’s [fork of Puppeteer](/
 
 ## 3. Create a R2 bucket
 
-Create two R2 buckets, one for production, and one for development.
+<CliVariants>
+<CliVariant cli="wrangler">
 
-Note that bucket names must be lowercase and can only contain dashes.
+Create an R2 bucket. Note that bucket names must be lowercase and can contain only letters, numbers, and dashes.
 
-```sh
-wrangler r2 bucket create screenshots
-wrangler r2 bucket create screenshots-test
-```
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="r2 bucket create screenshots"
+/>
 
-To check that your buckets were created, run:
+To check that your bucket was created, run:
 
-```sh
-wrangler r2 bucket list
-```
+<PackageManagers type="exec" pkg="wrangler" args="r2 bucket list" />
 
-After running the `list` command, you will see all bucket names, including the ones you have just created.
+After running the `list` command, you will see all bucket names, including the one you have just created.
 
-## 4. Configure your Wrangler configuration file
+</CliVariant>
+<CliVariant cli="cf">
 
-Configure your `browser-worker` project's [Wrangler configuration file](/workers/wrangler/configuration/) by adding a browser [binding](/workers/runtime-apis/bindings/) and a [Node.js compatibility flag](/workers/configuration/compatibility-flags/#nodejs-compatibility-flag). Browser bindings allow for communication between a Worker and a headless browser which allows you to do actions such as taking a screenshot, generating a PDF and more.
+With `cf`, you do not need to create an R2 bucket manually. Declare `bindings.r2()` without a `name` in the next step, and `cf deploy` provisions the bucket automatically (while `cf dev` uses local R2 storage).
 
-Update your Wrangler configuration file with the Browser Run API binding, the R2 bucket you created and a Durable Object:
+</CliVariant>
+</CliVariants>
+
+## 4. Configure your Worker
+
+Configure your `browser-worker` project by adding a [browser binding](/browser-run/reference/configuration/#bindings), the R2 bucket binding, a Durable Object, and the [Node.js compatibility flag](/workers/configuration/compatibility-flags/#nodejs-compatibility-flag).
 
 :::note
-Your Worker configuration must include the `nodejs_compat` compatibility flag and a `compatibility_date` of 2025-09-15 or later.
+Your Worker configuration must include the `nodejs_compat` compatibility flag and a compatibility date of `2025-09-15` or later.
 :::
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig, exports } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "rendering-api-demo",
+		entrypoint,
+		compatibilityDate: "$today",
+		compatibilityFlags: ["nodejs_compat"],
+		exports: {
+			Browser: exports.durableObject({ storage: "sqlite" }),
+		},
+		env: {
+			MYBROWSER: bindings.browser(),
+			BUCKET: bindings.r2(),
+			BROWSER: bindings.durableObject({
+				worker: "rendering-api-demo",
+				exportName: "Browser",
+			}),
+		},
+	},
+});`}
+>
 
 ```jsonc
 {
@@ -92,7 +142,6 @@ Your Worker configuration must include the `nodejs_compat` compatibility flag an
 		{
 			"binding": "BUCKET",
 			"bucket_name": "screenshots",
-			"preview_bucket_name": "screenshots-test",
 		},
 	],
 	// Binding to a Durable Object
@@ -249,13 +298,27 @@ export class Browser extends DurableObject<Env> {
 
 ## 6. Test
 
-Run `npx wrangler dev` to test your Worker locally.
+Test your Worker locally:
+
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="dev"
+	cfCommand="cf dev"
+/>
 
 <Render file="remote-binding-note" product="workers" />
 
 ## 7. Deploy
 
-Run [`npx wrangler deploy`](/workers/wrangler/commands/workers/#deploy) to deploy your Worker to the Cloudflare global network.
+Deploy your Worker to the Cloudflare global network:
+
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="deploy"
+	cfCommand="cf deploy"
+/>
 
 ## Related resources
 

@@ -1,0 +1,108 @@
+---
+pcx_content_type: concept
+title: Lab sessions
+description: Use lab sessions to test experimental Chrome features, such as WebMCP, and to render WebGL and WebGL2 content.
+sidebar:
+  order: 9
+  badge: Beta
+products:
+  - browser-run
+---
+
+import { CliVariant, CliVariants } from "~/components";
+
+Lab sessions run on Browser Run's experimental pool. The browsers in this pool turn on experimental Chrome features, so you can test new browser features before they reach stable Chrome. Lab browsers also render WebGL and WebGL2.
+
+Lab sessions are experimental. Do not use them for production workloads. Your sessions on the standard pool and your [Quick Actions](/browser-run/quick-actions/) stay on the stable configuration.
+
+## What lab sessions add
+
+### Experimental Chrome features
+
+Lab browsers turn on Chrome features that are still in testing. For example, [WebMCP](/browser-run/features/webmcp/) needs a lab session.
+
+### WebGL and WebGL2
+
+Browser Run does not use a hardware GPU. WebGL needs Chrome's software renderer, SwiftShader. From Chrome 159, Chrome allows SwiftShader only for trusted content, because Chrome then runs its GPU process without its own sandbox. For this reason:
+
+- **Standard sessions and Quick Actions do not support WebGL.** `canvas.getContext("webgl")` and `canvas.getContext("webgl2")` return `null`. Pages that need WebGL, such as 3D viewers, maps, or `three.js` scenes, do not render their WebGL content.
+- **Lab sessions support WebGL and WebGL2.** Browser Run runs the GPU process of lab browsers in an additional sandbox of its own. The GPU process cannot reach the network, other processes, or the files of the browser host.
+
+WebGL in lab sessions uses software rendering. Complex 3D scenes render more slowly than on a computer with a GPU.
+
+## Start a lab session
+
+### Use the CLI
+
+<CliVariants>
+<CliVariant cli="wrangler">
+
+To start a lab session with a 5-minute keep-alive and open its live view, run:
+
+```sh
+wrangler browser create --lab --keep-alive 300
+```
+
+</CliVariant>
+<CliVariant cli="cf">
+
+To start a lab session with a 5-minute keep-alive, run the following command. `--keep-alive` is in milliseconds.
+
+```sh
+cf browser-run devtools browser create --lab --keep-alive 300000 --targets
+```
+
+To view the session, open `targets[0].devtoolsFrontendUrl` from the JSON response in your browser.
+
+</CliVariant>
+</CliVariants>
+
+### Use the CDP endpoint
+
+Add `lab=true` when you acquire a session. For example, connect a Chrome DevTools Protocol (CDP) client to this URL:
+
+```txt
+wss://api.cloudflare.com/client/v4/accounts/<ACCOUNT_ID>/browser-run/devtools/browser?keep_alive=600000&lab=true
+```
+
+Refer to [CDP](/browser-run/cdp/) for the other parameters and headers.
+
+### Use a Workers binding
+
+Pass `lab: true` to `launch()` in [`@cloudflare/puppeteer`](/browser-run/puppeteer/) or [`@cloudflare/playwright`](/browser-run/playwright/):
+
+```ts
+import puppeteer from "@cloudflare/puppeteer";
+
+export default {
+	async fetch(request, env) {
+		const browser = await puppeteer.launch(env.MYBROWSER, { lab: true });
+		const page = await browser.newPage();
+		await page.goto("https://example.com");
+		const screenshot = await page.screenshot();
+		await browser.close();
+		return new Response(screenshot, {
+			headers: { "content-type": "image/png" },
+		});
+	},
+};
+```
+
+You can also pass `lab: true` to `acquire()` and `launch()` in the [Browser binding API](/browser-run/reference/browser-binding-api/#session-options), and to [`/script`](/browser-run/script/).
+
+## Make sure that WebGL works
+
+To find out if a page can use WebGL, run this code in the page. In a lab session, it returns `true` for both context types.
+
+```js
+["webgl", "webgl2"].map(
+	(type) => document.createElement("canvas").getContext(type) !== null,
+);
+```
+
+## Limitations
+
+- Lab sessions are experimental. Browser Run can change the Chrome features and configuration of lab browsers at any time.
+- Quick Actions do not run in lab sessions. To render WebGL content, use a lab session through the CLI, CDP, or a Workers binding.
+- [Kitesurf](/browser-run/kitesurf/) does not render WebGL.
+- [Session recordings](/browser-run/features/session-recording/#rrweb-limitations) do not capture WebGL rendering.

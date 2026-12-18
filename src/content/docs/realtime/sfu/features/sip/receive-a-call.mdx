@@ -1,0 +1,142 @@
+---
+title: Receive a call
+description: Answer an incoming SIP call from your backend, play the caller's voice in a browser, and send microphone audio back to the phone.
+pcx_content_type: how-to
+sidebar:
+  order: 1
+products:
+  - realtime
+---
+
+import { Render, Steps } from "~/components";
+import RealtimeSequenceDiagram from "~/components/realtime/sfu/RealtimeSequenceDiagram.astro";
+
+Connect an incoming phone call to a browser in your own application. Your backend answers the call, selects the microphone the caller hears, and gives the browser access to the caller's track.
+
+To start from a complete application instead, [run the phone dial-in example](/realtime/sfu/examples/phone-dial-in/).
+
+## Prerequisites
+
+- A [Cloudflare account](/fundamentals/account/create-account/) and a [compatible SIP provider](/realtime/sfu/features/sip/providers/) with a voice number. The SIP leg uses TLS signaling and **unencrypted RTP audio**.
+- A backend with a public HTTPS endpoint for webhooks and a browser client with microphone access. Use headphones to prevent feedback.
+- `curl`, `jq`, and OpenSSL to create the address.
+
+## Create an SFU app
+
+If your browser already publishes to an SFU app, reuse that app. The call and the microphone must belong to the same app.
+
+<Render file="sfu/create-app" product="realtime" />
+
+## Create a dial-in address
+
+<Render file="sfu/create-sip-address" product="realtime" />
+
+## Prepare to answer
+
+Send the requests in this guide from your backend to `https://rtc.live.cloudflare.com/v1/apps/{appId}`. Set `Authorization: Bearer <APP_SECRET>` and use `Content-Type: application/json` for JSON bodies. Replace the placeholders in each request with values from your application.
+
+<Steps>
+
+1. **Prepare the webhook.** At `WEBHOOK_URL`, [verify the signature](/realtime/sfu/features/sip/webhooks/#verify-and-acknowledge-an-event) on the original request body. Check that `appId` and `sipConfigId` match your configuration. Persist each event once by `id`, then return HTTP `204`, including for duplicates. Use `callId` to associate different events with one call.
+2. **Publish a microphone.** [Publish browser audio](/realtime/sfu/get-started/connection-patterns/#publish-audio-or-video) as a local track named `mic`. Check the per-track result, apply the SFU answer, and wait for the publishing connection to reach `connected`. Save the publisher's `sessionId` and `trackName` on the backend. Only select tracks the caller is allowed to hear.
+3. **Route your number.** Set your [provider's dial destination](/realtime/sfu/features/sip/providers/#route-a-phone-number) to `sipUri`. Use the returned `username` and `password` for SIP digest authentication. Do not give the provider your App Secret or webhook signing secret.
+
+</Steps>
+
+## Answer the phone
+
+Dial the number from a phone. Cloudflare sends `sip.incoming_call` to your webhook. **HTTP `204` acknowledges the event. It does not answer the call.** Your backend normally has 30 seconds to accept or reject the call.
+
+<RealtimeSequenceDiagram
+	ariaLabel="The backend acknowledges an incoming call event, then accepts the call with a microphone. The SFU returns the caller's published track to the backend."
+	participants={[
+		{ id: "sfu", label: "Realtime SFU", tone: "accent" },
+		{ id: "app", label: "Your backend", tone: "blue" },
+	]}
+	events={[
+		{ from: "sfu", to: "app", label: "sip.incoming_call" },
+		{ from: "app", to: "sfu", label: "204 · Event saved", dashed: true },
+		{ from: "app", to: "sfu", label: "Accept with microphone" },
+		{ from: "sfu", to: "app", label: "200 · callsIngress", dashed: true },
+	]}
+/>
+
+Use the webhook's `callId`, not the provider's call identifier. If nobody can take the call, [reject it](/realtime/sfu/features/sip/api/#reject-a-call). Otherwise, send `POST /sip/calls/{callId}/accept` with the published microphone:
+
+```json
+{
+	"initialMixConfig": {
+		"inputs": [{ "sessionId": "<PUBLISHER_SESSION_ID>", "trackName": "mic" }]
+	}
+}
+```
+
+The connected response includes the following fields. `callsIngress` identifies the **phone's publication**, not your microphone:
+
+```json output
+{
+	"status": "SIP_CALL_STATUS_CONNECTED",
+	"callsIngress": {
+		"sessionId": "<CALLER_SESSION_ID>",
+		"trackName": "<CALLER_TRACK_NAME>"
+	}
+}
+```
+
+If the response is lost or returns `503`, [get the call state](/realtime/sfu/features/sip/api/#get-call-state). Recover `callsIngress` from a connected call. Retry the same decision only if the call is still pending. Never reopen a terminated call.
+
+## Play the caller in the browser
+
+This example uses a separate receiving connection so that publishing and receiving have independent offer/answer exchanges.
+
+<Steps>
+
+1. Create a receiving `RTCPeerConnection` in the browser. In its `track` event handler, assign `new MediaStream([event.track])` to an audio element's `srcObject`. Allow G.711 PCMA and PCMU if you filter codecs.
+2. From the backend, call `POST /sessions/new` without a body. Use its `sessionId` in the **URL** of `POST /sessions/{subscriberSessionId}/tracks/new`. Put the **caller's** `callsIngress` values in the request body:
+
+   ```json
+   {
+     "tracks": [
+       {
+         "location": "remote",
+         "sessionId": "<CALLER_SESSION_ID>",
+         "trackName": "<CALLER_TRACK_NAME>"
+       }
+     ]
+   }
+   ```
+
+3. Check each track result and save the receiving `mid` for cleanup. Send the returned offer to the browser. Apply it with `setRemoteDescription()`, create an answer, call `setLocalDescription()`, and [gather candidates](/realtime/sfu/get-started/connection-patterns/#network-connectivity).
+4. Return the browser's `pc.localDescription` to your backend. Send it as `sessionDescription` to `PUT /sessions/{subscriberSessionId}/renegotiate`. Wait for success before another operation on that session.
+
+   ```json
+   {
+     "sessionDescription": { "type": "answer", "sdp": "<LOCAL_ANSWER_SDP>" }
+   }
+   ```
+
+5. Speak into the phone and confirm the browser plays the caller's voice. Then speak into the browser microphone and confirm the phone plays it. If only one side hears audio, [check the missing direction](/realtime/sfu/observability/sip/#one-way-audio).
+
+</Steps>
+
+## Change speakers and end the call
+
+After the call connects, [replace the entire mix](/realtime/sfu/features/sip/api/#change-what-the-caller-hears) whenever a speaker joins, leaves, or republishes with a new session ID. For example, to add a second speaker, send `POST /sip/calls/{callId}/mix` with **both** microphones:
+
+```json
+{
+	"requestId": "add-second-speaker-1",
+	"mixConfig": {
+		"inputs": [
+			{ "sessionId": "<PUBLISHER_SESSION_ID>", "trackName": "mic" },
+			{ "sessionId": "<SECOND_SESSION_ID>", "trackName": "mic" }
+		]
+	}
+}
+```
+
+Use a new `requestId` for each change. After a timeout or `503`, retry the same request with the same ID. An empty list sends silence. Changing the mix does not change the caller's publication.
+
+Have the caller hang up or [end the call from your backend](/realtime/sfu/features/sip/api/#end-a-call). On `sip.call_ended`, stop playback, [close the receiving track](/realtime/sfu/get-started/connection-patterns/#close-media-tracks), and clear the active call. If the end event does not arrive, reconcile the stored call against `GET /sip/calls/{callId}` before treating the line as busy.
+
+Dial again to verify the line accepts another call. To stop future calls, remove the provider route and [delete the SIP configuration](/realtime/sfu/features/sip/api/#delete-a-configuration). Deleting the address does not end active calls.
