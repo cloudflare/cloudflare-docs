@@ -2,11 +2,15 @@
 title: "WAF Emergency Release - 2026-12-17"
 description: Cloudflare WAF managed ruleset 2026-12-17 release
 date: 2026-12-17
+
+updates:
+  - date: 2026-12-17T23:59:59Z
+    summary: Updated metadata for Cloudflare Managed Ruleset rule and released the same to Cloudflare Free Ruleset as well
 ---
 
 import { RuleID } from "~/components";
 
-This release introduces a new detection in the Cloudflare Managed Ruleset.
+This release introduces new rules in the Cloudflare Managed Ruleset and the Cloudflare Free Ruleset for PHP CVE-2026-150728. Supplementary information around the underlying vulnerability is available through Zero Wire [PHP fixes gb18030 SQL injection and Apache module use-after-free in December 2026 release](https://radar.cloudflare.com/zero-wire/php-december-2026-security-release) 
 
 <table style="width: 100%">
 	<thead>
@@ -20,15 +24,25 @@ This release introduces a new detection in the Cloudflare Managed Ruleset.
 		</tr>
 	</thead>
 	<tbody>
+	    <tr>
+			<td>Cloudflare Free Ruleset</td>
+			<td>
+				<RuleID id="f10d6c3658e54a548f8ab5c6e13e782e" />
+			</td>
+			<td>PHP - Information Disclosure - CVE-2026-150728</td>
+			<td>N/A</td>
+			<td>Block</td>
+			<td>This is a new detection</td>
+		</tr>
 		<tr>
 			<td>Cloudflare Managed Ruleset</td>
 			<td>
 				<RuleID id="1ab2b52f793a4867902a1feb79d4c0a8" />
 			</td>
-			<td>Generic Rules - Information Disclosure</td>
+			<td>PHP - Information Disclosure - CVE-2026-150728</td>
 			<td>N/A</td>
 			<td>Block</td>
-			<td>This is a new detection.</td>
+			<td>This is a new detection</td>
 		</tr>
 	</tbody>
 </table>
