@@ -1,0 +1,81 @@
+name: Waffle
+
+# **What it does**: When a code owner comments `!waffle` on a pull request, hands it to Waffle (Cloudflare's software
+#   factory): a model reads the pull request and writes it up as an issue, the issue is labelled `waffle`, and the pull
+#   request is closed with a link to the issue. The label gives the issue to a Waffle agent, which checks the change and
+#   opens a pull request of its own that it keeps up to date until it is merged.
+# **Why we have it**: A pull request that is stuck (the author is gone, it needs work nobody has time for, nobody knows
+#   whether it is right) can be handed over whole instead of waiting in the queue.
+# **Who does it impact**: Anyone in CODEOWNERS, who can comment `!waffle` on any open pull request. Text after the
+#   command is passed on as a note, for example `!waffle the limits table on this page is out of date too`.
+#
+# SECURITY: this runs on pull requests from forks, with a token that can write. It is safe only because it checks out
+# the default branch (never a pull request's head) and reads the pull request through the API as data. The model has no
+# tools and its answer is only ever used as an issue's text. Do not add a step that checks out, builds or runs anything
+# from the pull request.
+
+on:
+  issue_comment:
+    types: [created]
+
+concurrency:
+  group: waffle-${{ github.event.issue.number }}
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  check-codeowner:
+    if: |
+      github.event.issue.pull_request &&
+      github.event.issue.state == 'open' &&
+      github.event.sender.type != 'Bot' &&
+      startsWith(github.event.comment.body, '!waffle')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      is-codeowner: ${{ steps.check.outputs.is-codeowner }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
+        with:
+          fetch-depth: 1
+          sparse-checkout: .github
+
+      - name: Check CODEOWNERS
+        id: check
+        uses: ./.github/actions/check-codeowner
+        with:
+          GH_ORG_TOKEN: ${{ secrets.GH_ORG_TOKEN }}
+
+  handoff:
+    name: Hand the pull request to Waffle
+    needs: check-codeowner
+    if: needs.check-codeowner.outputs.is-codeowner == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+    steps:
+      - name: Checkout (default branch only, never a pull request's head)
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
+        with:
+          fetch-depth: 1
+          sparse-checkout: .github
+          persist-credentials: false
+
+      - name: Set up node
+        uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6
+        with:
+          node-version: 24.x
+
+      - name: Write the issue and close the pull request
+        run: node .github/scripts/waffle-handoff.mjs
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_AI_GATEWAY_ACCOUNT_ID }}
+          CLOUDFLARE_GATEWAY_ID: ${{ secrets.CF_AI_GATEWAY_NAME }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_AI_GATEWAY_TOKEN }}
