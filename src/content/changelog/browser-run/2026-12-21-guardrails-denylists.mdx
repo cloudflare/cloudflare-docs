@@ -1,0 +1,44 @@
+---
+title: "Block specific hostnames with Browser Run guardrails denylists"
+description: Browser Run guardrails now support deniedDomains and deniedDomainSets to block specific hostnames.
+products:
+  - browser-run
+date: 2026-12-21
+---
+
+import { TypeScriptExample } from "~/components";
+
+[Browser Run guardrails](/browser-run/features/guardrails/) now support `deniedDomains` and `deniedDomainSets`, letting you block specific hostnames in a browser session.
+
+Use denylists when you need to:
+
+- Block specific hostnames while allowing all other HTTP and HTTPS requests.
+- Carve exceptions out of a broader `allowedDomains` or `allowedDomainSets` policy.
+- Share and reuse hosted denylist files across sessions with `deniedDomainSets`.
+
+Denylists always take precedence over allowlists, and blocked requests return a `403` response with `cf-mitigated: guardrails` and `cf-brapi-guardrails-reason: in-denylist`.
+
+With a browser binding named `MYBROWSER`, pass `deniedDomains` or `deniedDomainSets` when launching Puppeteer, Playwright, or a REST API session:
+
+<TypeScriptExample>
+
+```ts
+import puppeteer from "@cloudflare/puppeteer";
+
+interface Env {
+	MYBROWSER: Fetcher;
+}
+
+export async function startGuardedSession(env: Env) {
+	return puppeteer.launch(env.MYBROWSER, {
+		guardrails: {
+			allowedDomains: ["*.example.com"],
+			deniedDomains: ["admin.example.com"],
+		},
+	});
+}
+```
+
+</TypeScriptExample>
+
+Refer to the [guardrails documentation](/browser-run/features/guardrails/) for limits, pattern rules, and hosted domain set requirements.
