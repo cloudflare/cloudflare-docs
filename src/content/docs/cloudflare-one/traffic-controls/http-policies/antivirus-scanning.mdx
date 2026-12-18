@@ -62,6 +62,15 @@ When a request is blocked due to the presence of malware, Gateway will log the m
 	params={{ toggleName: "**Display AV block notification for Cloudflare One Client**" }}
 />
 
+## Logs
+
+Gateway records AV scan results in [HTTP logs](/cloudflare-one/insights/logs/dashboard-logs/gateway-logs/#http-logs):
+
+- **Dashboard**: In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Zero Trust** > **Insights** > **Logs** > **HTTP request logs**. Filter by **AV verdict** or **AV scan status** to find scanned files. For the fields, refer to [AV scan details](/cloudflare-one/insights/logs/dashboard-logs/gateway-logs/#av-scan-details).
+- **Logpush**: Add [`AVScans`](/logs/logpush/logpush-job/datasets/account/gateway_http/#avscans) to `output_options.field_names` in a Gateway HTTP Logpush job. Logpush does not send the field unless you list it. Each `AVScans` entry includes `direction`, `scan_status`, `verdict`, `findings`, `scan_conditions`, and `sha256`.
+
+A Clean verdict does not mean Gateway allowed the request. Other policies that run after antivirus evaluation, like continuous body scanning for [DLP profiles](/cloudflare-one/data-loss-prevention/dlp-profiles/), may still later block the request. For more information, refer to [Order of enforcement](/cloudflare-one/traffic-controls/order-of-enforcement/#http-policies).
+
 ## File scan criteria
 
 If AV scanning is turned on, Gateway uses the following criteria (in order) to detect and scan files. The first match triggers a scan:
