@@ -41,27 +41,38 @@ jobs:
       - name: Fetch model data
         run: |
           set -euo pipefail
+          catalog="$RUNNER_TEMP/ai-model-catalog"
+          mkdir -p "$catalog"
+          if curl -fsS --retry 3 https://middlecache.ced.cloudflare.com/v1/ai-model-catalog/models.tar.gz | tar -xz -C "$catalog" models.json; then
+            export CATALOG_MODELS_JSON="$catalog/models.json"
+          fi
           node bin/fetch-ai-models.js
 
-      - name: Stage new models
+      - name: Stage model changes
         id: models
         run: |
           set -euo pipefail
           destination="$RUNNER_TEMP/new-ai-models"
           manifest="$RUNNER_TEMP/new-ai-models.txt"
+          sync_patch="$RUNNER_TEMP/sync-ai-models.patch"
+          sync_manifest="$RUNNER_TEMP/sync-ai-models.txt"
           mkdir -p "$destination"
           git ls-files --others --exclude-standard -- src/content/workers-ai-models > "$manifest"
           while IFS= read -r file; do
             mkdir -p "$destination/$(dirname "$file")"
             cp "$file" "$destination/$file"
           done < "$manifest"
+          git diff --binary -- src/content/workers-ai-models > "$sync_patch"
+          git diff --name-status -- src/content/workers-ai-models > "$sync_manifest"
           git restore --source=HEAD --staged --worktree -- src/content/workers-ai-models
           git clean -fd -- src/content/workers-ai-models
           count=$(wc -l < "$manifest" | tr -d ' ')
+          sync_count=$(wc -l < "$sync_manifest" | tr -d ' ')
           echo "count=$count" >> "$GITHUB_OUTPUT"
+          echo "sync_count=$sync_count" >> "$GITHUB_OUTPUT"
 
       - name: Generate App token
-        if: steps.models.outputs.count != '0'
+        if: steps.models.outputs.count != '0' || steps.models.outputs.sync_count != '0'
         id: app-token
         uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
         with:
@@ -104,3 +115,45 @@ jobs:
             git_auth push --force-with-lease="refs/heads/$branch:$remote_sha" origin "HEAD:refs/heads/$branch"
             gh pr create --base "$base" --head "$branch" --title "docs: add $model model" --body "Adds the newly published \`$model\` model data from the automated catalog sync."
           done < <(while IFS= read -r file; do basename "$file" .json; done < "$manifest" | sort -u)
+
+      - name: Open a pull request for removed and updated models
+        if: steps.models.outputs.sync_count != '0'
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+        run: |
+          set -euo pipefail
+          base=production
+          branch=bot/sync-ai-models
+          title="docs: sync Workers AI models"
+          sync_patch="$RUNNER_TEMP/sync-ai-models.patch"
+          sync_manifest="$RUNNER_TEMP/sync-ai-models.txt"
+          body="$RUNNER_TEMP/sync-ai-models-body.md"
+          basic_auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
+          echo "::add-mask::$basic_auth"
+          git_auth() { git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $basic_auth" "$@"; }
+          git fetch --no-tags --depth=1 origin "+refs/heads/$base:refs/remotes/origin/$base"
+          git checkout --force -B "$branch" "origin/$base"
+          git apply --index "$sync_patch"
+          git config user.name "cloudflare-docs-bot[bot]"
+          git config user.email "cloudflare-docs-bot[bot]@users.noreply.github.com"
+          git commit --no-verify -m "$title"
+          {
+            echo "Syncs existing Workers AI model files with the upstream model API. Models in the Models CMS catalog are removed, because their pages come from the catalog. Check each change before you merge."
+            echo
+            awk '$1 == "D" { n = split($2, p, "/"); sub(/\.json$/, "", p[n]); print "- Removed: `" p[n] "`" }' "$sync_manifest"
+            awk '$1 == "M" { n = split($2, p, "/"); sub(/\.json$/, "", p[n]); print "- Updated: `" p[n] "`" }' "$sync_manifest"
+          } > "$body"
+          remote_sha=$(git ls-remote --heads origin "refs/heads/$branch" | cut -f1)
+          pr=$(gh pr list --head "$branch" --base "$base" --state open --json number --jq '.[0].number // empty')
+          if [ -n "$pr" ] && [ -n "$remote_sha" ]; then
+            git fetch --no-tags --depth=1 origin "refs/heads/$branch"
+            if [ "$(git rev-parse 'FETCH_HEAD^{tree}')" = "$(git rev-parse 'HEAD^{tree}')" ]; then
+              exit 0
+            fi
+          fi
+          git_auth push --force-with-lease="refs/heads/$branch:$remote_sha" origin "HEAD:refs/heads/$branch"
+          if [ -n "$pr" ]; then
+            gh pr edit "$pr" --body-file "$body"
+          else
+            gh pr create --base "$base" --head "$branch" --title "$title" --body-file "$body"
+          fi

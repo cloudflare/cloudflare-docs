@@ -64,6 +64,22 @@ try {
 	process.exit(0);
 }
 
+// Models in the Models CMS catalog get their pages from the catalog, so their
+// legacy files are deleted and never added again. Without the catalog, this
+// run cannot tell which models it owns, so it changes nothing.
+let catalogModelIds;
+try {
+	const { models } = JSON.parse(
+		fs.readFileSync(process.env.CATALOG_MODELS_JSON, "utf-8"),
+	);
+	catalogModelIds = new Set(models.map((model) => model.model_id));
+} catch (err) {
+	console.error(
+		`fetch-ai-models: Cannot read the catalog from CATALOG_MODELS_JSON (${err.message}). Keeping existing model files.`,
+	);
+	process.exit(0);
+}
+
 const existingFiles = new Set(
 	fs.readdirSync(OUTPUT_DIR).filter((file) => file.endsWith(".json")),
 );
@@ -72,6 +88,8 @@ const now = Date.now();
 
 for (const model of data.models) {
 	const fileName = `${model.name.split("/")[2]}.json`;
+
+	if (catalogModelIds.has(model.name)) continue;
 
 	const deprecation = (model.properties ?? []).find(
 		(p) => p.property_id === "planned_deprecation_date",
@@ -94,7 +112,11 @@ for (const fileName of existingFiles) {
 	const deprecation = (file.properties ?? []).find(
 		(p) => p.property_id === "planned_deprecation_date",
 	);
-	if (deprecation && new Date(deprecation.value).getTime() >= now) {
+	if (
+		!catalogModelIds.has(file.name) &&
+		deprecation &&
+		new Date(deprecation.value).getTime() >= now
+	) {
 		continue;
 	}
 	fs.unlinkSync(filePath);
