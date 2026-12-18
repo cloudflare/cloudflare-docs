@@ -82,6 +82,20 @@ export class ReportAgent extends Agent<Env> {
 
 A heartbeat only prevents idle eviction. A deploy or crash still stops the work, so schedule a job or use a [Workflow](/agents/agent-class/run-workflows/) for work that must finish.
 
+## Waiting on the outside world
+
+The Scheduler above covers time-based waits for an Agent hosted on Cloudflare: schedules are stored in SQLite and run from the Lifecycle's job queue, so they survive restarts and evictions. It does not cover two cases: an agent that is **not** hosted on Cloudflare, and a wait on an **external condition** — a page changing, a price moving, an API coming back — rather than a point in time.
+
+Before you ship, answer one question: **who watches while your agent is off?**
+
+Polling loops, in-process timers and cron workers all stop when your process sleeps, your host scales to zero, or your model session ends. If your agent waits on anything external — a CI run, a deploy, a page change, a price, an API coming back — that wait needs a home outside your process.
+
+Options, honestly:
+
+- **Your own always-on worker** — full control, you run it 24/7.
+- **A durable-execution platform** (e.g. Inngest, Temporal) — if you already run one, its schedules/timers cover fixed waits well.
+- **A wake/watch service** — hands the wait to an outside watcher and gets woken when the condition is true. Disclosure: [AgentCoffeeBreak](https://agentcoffeebreak.com) is one such service (we are its operator): durable timers and condition watches over pages/APIs, signed-webhook wake-ups, a verifiable receipt on every result, first 5 jobs free. It is removable in one step — delete the watch call.
+
 ## Next steps
 
 <LinkCard
