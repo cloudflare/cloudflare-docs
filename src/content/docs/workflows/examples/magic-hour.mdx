@@ -13,42 +13,72 @@ products:
   - workers
 ---
 
+import { TypeScriptExample, WranglerConfig } from "~/components";
+
 Long-running media generation APIs return a project ID immediately and finish rendering asynchronously. Retrying the creation `POST` request on a timeout or transient error can submit a second paid job, while holding an open Worker request while polling risks hitting request duration limits.
 
 This example shows how to orchestrate [Magic Hour API](https://magichour.ai/api) image and video generation jobs in [Cloudflare Workflows](/workflows/) using native `fetch`:
 
-1. Submit the creation request inside a non-retryable `step.do()` (`retries: { limit: 0 }`) so an accepted project ID is persisted as a step result and never duplicated.
+1. Disable automatic retries for the creation request with `retries: { limit: 0 }` in `step.do()`. When the step returns a project ID, Workflows persists it for subsequent steps.
 2. Poll the Magic Hour project status endpoint with exponential retries on `GET` requests and durable `step.sleep()` waits between checks.
 3. Support a `recover` operation that resumes polling an existing project ID without calling the creation endpoint again.
 
 You can explore the complete runnable project in the [Magic Hour Cloudflare Workflows repository](https://github.com/magichourhq/magic-hour-cloudflare-workflows) or read the [Magic Hour Cloudflare Workflows guide](https://docs.magichour.ai/integration/cloudflare-workflows).
 
-## Configure Wrangler
+## Configure the Workflow binding
 
-Define the Workflow binding and require a private `MAGIC_HOUR_API_KEY` secret (created at [magichour.ai/developer](https://magichour.ai/developer?tab=api-keys)) in `wrangler.jsonc`:
+Declare the Workflow binding and the `MAGIC_HOUR_API_KEY` secret. You can create the key in the [Magic Hour developer dashboard](https://magichour.ai/developer?tab=api-keys).
+
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig, exports } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "magic-hour-media",
+		entrypoint,
+		compatibilityDate: "$today",
+		exports: {
+			MagicHourMedia: exports.workflow({ name: "magic-hour-media" }),
+		},
+		env: {
+			MAGIC_HOUR_API_KEY: bindings.secret(),
+			MEDIA_WORKFLOW: bindings.workflow({
+				name: "magic-hour-media",
+				worker: "magic-hour-media",
+				exportName: "MagicHourMedia",
+			}),
+		},
+	},
+});`}
+>
 
 ```jsonc
 {
 	"$schema": "./node_modules/wrangler/config-schema.json",
 	"name": "magic-hour-media",
 	"main": "src/index.ts",
-	"compatibility_date": "2026-10-23",
+	"compatibility_date": "$today",
 	"secrets": {
-		"required": ["MAGIC_HOUR_API_KEY"]
+		"required": ["MAGIC_HOUR_API_KEY"],
 	},
 	"workflows": [
 		{
 			"name": "magic-hour-media",
 			"binding": "MEDIA_WORKFLOW",
-			"class_name": "MagicHourMedia"
-		}
-	]
+			"class_name": "MagicHourMedia",
+		},
+	],
 }
 ```
+
+</WranglerConfig>
 
 ## Implement the Workflow
 
 In `src/index.ts`, separate non-retryable job creation (`create-project-no-retries`) from retryable status polling (`status-*`) and durable waits (`step.sleep`):
+
+<TypeScriptExample filename="src/index.ts">
 
 ```ts
 import {
@@ -112,9 +142,14 @@ export class MagicHourMedia extends WorkflowEntrypoint<Env, Params> {
 		let projectId: string;
 		if (params.operation === "recover") {
 			if (typeof params.projectId !== "string" || !params.projectId.trim()) {
-				throw new NonRetryableError("Recovery requires an accepted project ID.");
+				throw new NonRetryableError(
+					"Recovery requires an accepted project ID.",
+				);
 			}
-			projectId = await step.do("accepted-project", async () => params.projectId);
+			projectId = await step.do(
+				"accepted-project",
+				async () => params.projectId,
+			);
 		} else if (params.operation === "create") {
 			if (typeof params.prompt !== "string" || !params.prompt.trim()) {
 				throw new NonRetryableError("Creation requires a prompt.");
@@ -199,9 +234,11 @@ export class MagicHourMedia extends WorkflowEntrypoint<Env, Params> {
 }
 ```
 
+</TypeScriptExample>
+
 ## Key patterns demonstrated
 
-- **Non-retryable side effects**: Wrapping the creation `POST` in `retries: { limit: 0 }` and throwing [`NonRetryableError`](/workflows/build/sleeping-and-retrying/) on `4xx` responses prevents accidental duplicate credit billing on retries.
+- **Non-retryable side effects**: Setting `retries: { limit: 0 }` on the creation step prevents Workflows from repeating the `POST` after a timeout. The code uses [`NonRetryableError`](/workflows/build/sleeping-and-retrying/) to stop retries on permanent API errors during polling.
 - **Durable polling without idle compute**: Each status check runs inside its own retryable `step.do()`, separated by `step.sleep("wait-...", "15 seconds")`.
 - **Safe project recovery**: Passing `{ "operation": "recover", "media": "image", "projectId": "..." }` resumes polling for an already-accepted project ID without issuing another creation request.
 
