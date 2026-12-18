@@ -50,8 +50,8 @@ importers:
         specifier: 1.1.1
         version: 1.1.1
       '@cloudflare/nimbus-docs':
-        specifier: 0.20.2
-        version: 0.20.2(@astrojs/markdown-remark@7.3.2(supports-color@10.2.2))(@types/node@26.6.12)(astro@7.5.1(@astrojs/markdown-remark@7.3.2(supports-color@10.2.2))(@types/node@26.6.12)(@typescript-eslint/types@8.75.0)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1))(esbuild@0.28.2)(jiti@2.7.0)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)(supports-color@10.2.2)(tsx@4.23.16)
+        specifier: 0.21.0
+        version: 0.21.0(@astrojs/markdown-remark@7.3.2(supports-color@10.2.2))(@types/node@26.6.12)(astro@7.5.1(@astrojs/markdown-remark@7.3.2(supports-color@10.2.2))(@types/node@26.6.12)(@typescript-eslint/types@8.75.0)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1))(esbuild@0.28.2)(jiti@2.7.0)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)(supports-color@10.2.2)(tsx@4.23.16)
       '@cloudflare/vitest-plugin':
         specifier: 1.11.3
         version: 1.11.3(@types/node@26.6.12)(vitest@5.1.2(@types/node@26.6.12)(happy-dom@21.0.4)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1)))
@@ -815,8 +815,8 @@ packages:
     resolution: {integrity: sha512-48OysfSW3MkQY1XjkhkpPkgrEkOvgfoyHzA2eyX5wpzFpijC02uWigv3hkNdJdT3C7ybW/U17yYHXeR68pLeww==, tarball: https://registry.npmjs.org/@cloudflare/kv-asset-handler/-/kv-asset-handler-0.5.1.tgz}
     engines: {node: '>=22.0.0'}
 
-  '@cloudflare/nimbus-docs@0.20.2':
-    resolution: {integrity: sha512-e7SQzEddvB8OPgaow4B0vjQF/chGTVuC5ZzCz0X34DBuvgEpBWettC5aWCncyc4M45ZJjMm6Q3bDWgA2xF2Zmw==, tarball: https://registry.npmjs.org/@cloudflare/nimbus-docs/-/nimbus-docs-0.20.2.tgz}
+  '@cloudflare/nimbus-docs@0.21.0':
+    resolution: {integrity: sha512-UGBIfXinQ534CUFDZWu1ENfAYkx3lFNwVkaaqUGrFy/kjVfnBf31a5B8r7lws5l/G1T7dLJSZaxVxFy3wVGBkQ==, tarball: https://registry.npmjs.org/@cloudflare/nimbus-docs/-/nimbus-docs-0.21.0.tgz}
     engines: {node: '>=22.23.4'}
     hasBin: true
     peerDependencies:
@@ -2855,6 +2855,10 @@ packages:
     resolution: {integrity: sha512-uV2QOWP2nWzsy2aMp8aRibhi9dlzF5Hgh5SHaB9OiTGEyDTiJJyx0uy51QXdyWbtAHNua4XJzUKca3OzKUd3vA==}
     engines: {node: '>= 8'}
 
+  cross-spawn@8.0.0:
+    resolution: {integrity: sha512-2/KkEzBTPqb9q9+cS43hbAmkAeD9WDSNAwXbwJz4bRbntJnMpFamzCCDfhzgGIp8HnZ8dkSmhPpcHGWTGlqd3g==}
+    engines: {node: '>=22.13.0'}
+
   crossws@0.3.5:
     resolution: {integrity: sha512-ojKiDvcmByhwa8YYqbQI/hg7MEU0NC03+pSdEq4ZUnZR9xXpwk7E43SMNGkn+JxJGPFtNvQ48+vV2p+P1ml5PA==}
 
@@ -4708,6 +4712,10 @@ packages:
   path-key@3.1.1:
     resolution: {integrity: sha512-ojmeN0qd+y0jszEtoY48r0Peq5dwMEkIlCOu6Q5f41lfkswXuKtYrhgoTpLnyIcHm24Uhqx+5Tqm2InSwLhE6Q==}
     engines: {node: '>=8'}
+
+  path-key@4.0.0:
+    resolution: {integrity: sha512-haREypq7xkM7ErfgIyA0z+Bj4AGKlMSdlQE2jvJo6huWD1EdkKYV+G/T4nq0YEF2vgTT8kqMFKo1uHn950r4SQ==}
+    engines: {node: '>=12'}
 
   path-parse@1.0.7:
     resolution: {integrity: sha512-LDJzPVEEEPR+y48z93A0Ed0yXb8pAByGWo/k5YYdYgpY2/2EsOsksJrq7lOHxryrVOn1ejG6oAp8ahvOIQD8sw==}
@@ -6572,7 +6580,7 @@ snapshots:
 
   '@cloudflare/kv-asset-handler@0.5.1': {}
 
-  '@cloudflare/nimbus-docs@0.20.2(@astrojs/markdown-remark@7.3.2(supports-color@10.2.2))(@types/node@26.6.12)(astro@7.5.1(@astrojs/markdown-remark@7.3.2(supports-color@10.2.2))(@types/node@26.6.12)(@typescript-eslint/types@8.75.0)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1))(esbuild@0.28.2)(jiti@2.7.0)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)(supports-color@10.2.2)(tsx@4.23.16)':
+  '@cloudflare/nimbus-docs@0.21.0(@astrojs/markdown-remark@7.3.2(supports-color@10.2.2))(@types/node@26.6.12)(astro@7.5.1(@astrojs/markdown-remark@7.3.2(supports-color@10.2.2))(@types/node@26.6.12)(@typescript-eslint/types@8.75.0)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1))(esbuild@0.28.2)(jiti@2.7.0)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)(supports-color@10.2.2)(tsx@4.23.16)':
     dependencies:
       '@astrojs/markdown-satteri': 0.4.7
       '@astrojs/mdx': 8.1.6(@astrojs/markdown-remark@7.3.2(supports-color@10.2.2))(@astrojs/markdown-satteri@0.4.7)(astro@7.5.1(@astrojs/markdown-remark@7.3.2(supports-color@10.2.2))(@types/node@26.6.12)(@typescript-eslint/types@8.75.0)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1))
@@ -6588,7 +6596,7 @@ snapshots:
       '@vercel/detect-agent': 1.2.7
       astro: 7.5.1(@astrojs/markdown-remark@7.3.2(supports-color@10.2.2))(@types/node@26.6.12)(@typescript-eslint/types@8.75.0)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1)
       clsx: 2.1.1
-      cross-spawn: 7.0.6
+      cross-spawn: 8.0.0
       giget: 3.3.1
       github-slugger: 2.0.0
       hast-util-from-html: 2.1.0
@@ -8655,6 +8663,11 @@ snapshots:
       path-key: 3.1.1
       shebang-command: 2.0.0
       which: 2.0.2
+
+  cross-spawn@8.0.0:
+    dependencies:
+      path-key: 4.0.0
+      shebang-command: 2.0.0
 
   crossws@0.3.5:
     dependencies:
@@ -11031,6 +11044,8 @@ snapshots:
   path-expression-matcher@1.6.2: {}
 
   path-key@3.1.1: {}
+
+  path-key@4.0.0: {}
 
   path-parse@1.0.7: {}
 
