@@ -32,6 +32,13 @@ To use Quick Actions via the REST API, [create a custom API Token](/fundamentals
 
 - `Browser Run - Edit`
 
+:::note[Browser Rendering names and paths]
+Browser Run was previously called Browser Rendering. The rename did not change permissions or endpoints:
+
+- `Browser Run - Edit` is the same permission as `Browser Rendering - Edit`. The [API reference](/api/resources/browser_rendering/) lists it as `Browser Rendering Write`. Existing tokens with the old name keep working.
+- Both `/accounts/{account_id}/browser-run/` and `/accounts/{account_id}/browser-rendering/` accept requests. Use `/browser-run/` for new code. The API reference still shows `/browser-rendering/`.
+:::
+
 ### Workers binding
 
 To use Quick Actions from a [Worker](/workers/), configure a [browser binding](/browser-run/reference/configuration/#bindings) in your Worker configuration. No API token is needed when using the Workers binding.
