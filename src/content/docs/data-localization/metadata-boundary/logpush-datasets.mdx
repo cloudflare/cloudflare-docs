@@ -59,8 +59,6 @@ If you enable CMB for a region where a dataset is not available (marked ✘ in t
 
 ## Audit Logs
 
-Audit logs are not End User Customer Logs, so CMB commitments do not apply. Audit Logs v2 provides regional storage and Logpush delivery for accounts with US or EU CMB enabled. For details and processing limitations, refer to [Regional storage](/fundamentals/account/account-security/audit-logs/#regional-storage).
-
-If your account uses EU CMB, create a new Logpush job for the `audit_logs_v2` dataset. A job using the legacy `audit_logs` dataset may send zero records and show no error.
+Audit logs are not End User Customer Logs, so the Customer Metadata Boundary (CMB) localization commitments in the [Service Specific Terms for our Data Localization Suite](https://www.cloudflare.com/service-specific-terms-other-terms/#data-localization-suite-cloudflares-regional-services-geo-key-manager-and-keyless-ssl) do not apply. For accounts with US or EU CMB enabled, Audit Logs v2 provides regional storage and Logpush delivery of account-level audit logs. For details and processing limitations, refer to [Regional storage](/fundamentals/account/account-security/audit-logs/#regional-storage).
 
 If your account uses EU CMB, create a new Logpush job for the `audit_logs_v2` dataset. A job using the legacy `audit_logs` dataset may send zero records and show no error.
