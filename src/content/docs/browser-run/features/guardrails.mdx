@@ -11,12 +11,13 @@ products:
 
 import { CURL, TypeScriptExample } from "~/components";
 
-Guardrails limit a Browser Run session's HTTP and HTTPS requests to permitted hostnames.
+Guardrails control which hostnames a Browser Run session can reach over HTTP and HTTPS, using allowlists, denylists, or both.
 
 This allows you to:
 
 - **Keep automation focused** — Limit each session to hostnames needed for its task.
 - **Support page dependencies** — Include required third-party APIs, scripts, images, and fonts.
+- **Block unwanted hostnames** — Deny specific domains, or carve exceptions out of a broader allowlist.
 - **Run self-contained pages** — Prevent external HTTP and HTTPS requests.
 
 Session guardrails apply to browser sessions created with [Puppeteer](/browser-run/puppeteer/), [Playwright](/browser-run/playwright/), or [Chrome DevTools Protocol (CDP)](/browser-run/cdp/). They are unavailable for [Quick Actions](/browser-run/quick-actions/).
@@ -29,23 +30,32 @@ Add the hostname the browser will visit and any hostnames required for redirects
 
 Set guardrails when you start a new session. The policy remains fixed for the lifetime of that session.
 
-Choose a property based on how you maintain the allowlist:
+Choose a property based on whether you are allowing or blocking hostnames and how you maintain the list:
 
-| Property            | Type       | Use when                                                                 | Limit        |
-| ------------------- | ---------- | ------------------------------------------------------------------------ | ------------ |
-| `allowedDomains`    | `string[]` | Your workflow needs a short, stable list with exact hostname control.    | 50 entries   |
-| `allowedDomainSets` | `string[]` | Many sessions share a longer list, or your team maintains one centrally. | Four entries |
+| Property            | Type       | Use when                                                                                 | Limit        |
+| ------------------- | ---------- | ---------------------------------------------------------------------------------------- | ------------ |
+| `allowedDomains`    | `string[]` | Your workflow needs a short, stable allowlist with exact hostname control.               | 50 entries   |
+| `allowedDomainSets` | `string[]` | Many sessions share a longer allowlist, or your team maintains one centrally.            | Four entries |
+| `deniedDomains`     | `string[]` | You want to block specific hostnames, on their own or as exceptions to an allowlist.     | 50 entries   |
+| `deniedDomainSets`  | `string[]` | Many sessions share a longer denylist, or your team maintains one centrally.             | Four entries |
 
-Both properties are optional and form one allowlist. If you omit both, HTTP and HTTPS requests remain unrestricted.
+All four properties are optional. If you omit all of them, HTTP and HTTPS requests remain unrestricted.
+
+- `allowedDomains` and `allowedDomainSets` combine into one allowlist.
+- `deniedDomains` and `deniedDomainSets` combine into one denylist.
+- Denylists take precedence over allowlists: if a hostname matches both, Browser Run blocks the request.
+- If you set only `deniedDomains` or `deniedDomainSets` without an allowlist, all other hostnames remain allowed.
 
 ### Check policy requirements
 
 Before starting a session, make sure your guardrail policy meets these requirements:
 
-- Add no more than 50 entries to `allowedDomains`.
-- Add no more than four entries to `allowedDomainSets`.
+- Add no more than 50 entries to `allowedDomains` and no more than 50 entries to `deniedDomains`.
+- Add no more than four entries to `allowedDomainSets` and no more than four entries to `deniedDomainSets`.
 - Write hostname patterns without a scheme, port, or path.
 - Use no more than one wildcard in each hostname pattern.
+- Do not list the exact same hostname in both `allowedDomains` and `deniedDomains` (denying a hostname matched by a wildcard or domain set is allowed).
+- Make sure every entry in `deniedDomainSets` resolves to at least one hostname.
 
 If a policy does not meet these requirements, Browser Run rejects the session request with a `400` response.
 
@@ -126,9 +136,28 @@ You can use one `*` wildcard in each entry to match variations of a hostname:
 A prefix wildcard such as `*example.com` also matches lookalike hostnames that an attacker can register, such as `evilexample.com`. Use `*.example.com` instead, and list the apex domain separately if you need it.
 :::
 
+## Block specific hostnames
+
+Use `deniedDomains` to block specific hostnames using the same hostname and wildcard pattern rules as `allowedDomains`.
+
+You can use `deniedDomains` on its own to block specific hosts while allowing all others, or combine it with `allowedDomains` or `allowedDomainSets` to carve out exceptions from a broader allowlist:
+
+```json
+{
+	"allowedDomains": ["*.example.com"],
+	"deniedDomains": ["admin.example.com"]
+}
+```
+
+Denylists always take precedence over allowlists. Listing the exact same hostname in both `allowedDomains` and `deniedDomains` is rejected with a `400` response.
+
+:::note[WebRTC traffic]
+`deniedDomains` and `deniedDomainSets` apply to HTTP, HTTPS, and WebSocket requests. Unlike `allowedDomains`, a denylist-only policy does not disable non-proxied WebRTC UDP traffic.
+:::
+
 ## Use a domain set
 
-Domain sets help you reuse shared hostname lists across sessions. The `allowedDomainSets` property accepts the `common-cdns` set name and HTTPS URLs.
+Domain sets help you reuse shared hostname lists across sessions. Both `allowedDomainSets` and `deniedDomainSets` accept the `common-cdns` set name and HTTPS URLs. Every entry in `deniedDomainSets` must resolve to at least one hostname, or Browser Run rejects the session request with a `400` response.
 
 ### Allow common CDN hostnames
 
@@ -232,11 +261,12 @@ export async function verifyGuardrails(env: Env) {
 
 A blocked request returns a `403` response with these headers:
 
-| Header                       | Value              | Meaning                                 |
-| ---------------------------- | ------------------ | --------------------------------------- |
-| `cf-mitigated`               | `guardrails`       | Confirms guardrails blocked the request |
-| `cf-brapi-guardrails-reason` | `not-in-allowlist` | Requested hostname was not permitted    |
+| Header                       | Value              | Meaning                                      |
+| ---------------------------- | ------------------ | -------------------------------------------- |
+| `cf-mitigated`               | `guardrails`       | Confirms guardrails blocked the request      |
+| `cf-brapi-guardrails-reason` | `not-in-allowlist` | Requested hostname was not in the allowlist  |
+| `cf-brapi-guardrails-reason` | `in-denylist`      | Requested hostname matched the denylist      |
 
 ## Use guardrails with Live View
 
-Session guardrails remain active when you use [Live View](/browser-run/features/live-view/). The `{ mode: "readonly" }` Live View setting controls viewer interaction and does not change the session hostname allowlist.
+Session guardrails remain active when you use [Live View](/browser-run/features/live-view/). The `{ mode: "readonly" }` Live View setting controls viewer interaction and does not change the session hostname policy.
