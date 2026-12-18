@@ -20,13 +20,11 @@ Workers VPC is currently in beta. Features and APIs may change before general av
 
 :::
 
+## Required roles
+
+Use **Connectivity Directory Admin** on the Worker's account for all VPC Network bindings. This includes `cf1:network`, `cf1:vnet:<UUID>`, and direct Cloudflare Tunnel bindings. If you use an API token, include **Connectivity Directory Admin** in the token's account permissions. For details, refer to [Workers VPC required roles](/workers-vpc/api/#required-roles).
+
 ## Bind to a Cloudflare Tunnel
-
-:::note
-
-Binding directly to a Cloudflare Tunnel through a VPC Network binding requires the **Connectivity Directory Admin** role.
-
-:::
 
 Reference a specific Cloudflare Tunnel directly by its UUID:
 
