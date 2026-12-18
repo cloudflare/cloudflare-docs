@@ -19,7 +19,7 @@ import { slug } from "github-slugger";
 import { config } from "virtual:nimbus/config";
 import { entryToString } from "~/util/container";
 import { renderMarkdown } from "~/util/markdown";
-import { absolutizeUrls, dropDarkImages } from "~/util/rss";
+import { absolutizeUrls, atomSelfLink, dropDarkImages } from "~/util/rss";
 
 export const prerender = true;
 
@@ -124,10 +124,14 @@ export const GET: APIRoute = async (context) => {
 		description: `Updates to ${rssName}`,
 		site,
 		trailingSlash: false,
+		...atomSelfLink(`/${entry.id}/index.xml`),
 		items: entries.map((entry) => {
 			return {
 				title: `${entry.product} - ${entry.title ?? entry.date}${entry.deprecated ? " (Deprecated)" : ""}`,
-				description: absolutizeUrls(renderMarkdown(entry.description ?? "")),
+				description: absolutizeUrls(
+					renderMarkdown(entry.description ?? ""),
+					site.href,
+				),
 				pubDate: new Date(entry.date),
 				link: entry.link,
 			};

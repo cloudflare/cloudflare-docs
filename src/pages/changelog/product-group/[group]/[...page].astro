@@ -13,7 +13,13 @@ import Pagination from "~/components/changelog/Pagination.astro";
 import ChangelogFeed from "~/components/changelog/ChangelogFeed.astro";
 
 import { getChangelogs } from "~/util/changelog";
-import { directoryByGroup } from "~/util/directory";
+import { directory, directoryByGroup } from "~/util/directory";
+
+const primaryGroups = new Set(
+	directory
+		.map((entry) => entry.data.entry?.group)
+		.filter((group): group is string => Boolean(group)),
+);
 
 export const prerender = true;
 
@@ -51,10 +57,13 @@ export const getStaticPaths = (async ({ paginate }) => {
 type Props = { page: Page<CollectionEntry<"changelog">>; groupName: string };
 
 const { page, groupName } = Astro.props as Props;
+const rssHref = primaryGroups.has(groupName)
+	? `/changelog/rss/${Astro.params.group}.xml`
+	: "/changelog/rss/index.xml";
 ---
 
-<ChangelogLayout title={`${groupName} Changelog`}>
-	<Header rssHref="/changelog/rss/index.xml" />
+<ChangelogLayout title={`${groupName} Changelog`} meta={{ rssHref }}>
+	<Header rssHref={rssHref} />
 	<ChangelogFeed entries={page.data} />
 	<Pagination
 		currentPage={page.currentPage}

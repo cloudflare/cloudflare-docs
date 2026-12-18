@@ -133,6 +133,7 @@
 /markdown.zip /llms-full.txt 301
 
 # changelog
+/changelog/index.xml /changelog/rss/index.xml 301
 /changelog/rss.xml /changelog/rss/index.xml 301
 /changelog/product/cloudflare-challenges/ /changelog/product/bots/ 301
 /changelog/rss/cloudflare-challenges.xml /changelog/rss/bots.xml 301

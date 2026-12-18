@@ -8,6 +8,7 @@ import rss from "@astrojs/rss";
 import { getCollection } from "astro:content";
 import { config } from "virtual:nimbus/config";
 import { getChangelogs, getRSSItems, slugifyArea } from "~/util/changelog";
+import { atomSelfLink } from "~/util/rss";
 
 import type {
 	APIRoute,
@@ -53,7 +54,11 @@ export const getStaticPaths = (async () => {
 type Props = InferGetStaticPropsType<typeof getStaticPaths>;
 type Params = InferGetStaticParamsType<typeof getStaticPaths>;
 
-export const GET: APIRoute<Props, Params> = async ({ props, locals }) => {
+export const GET: APIRoute<Props, Params> = async ({
+	params,
+	props,
+	locals,
+}) => {
 	const { title, products } = props;
 
 	const notes = await getChangelogs({
@@ -68,6 +73,7 @@ export const GET: APIRoute<Props, Params> = async ({ props, locals }) => {
 		title: `Cloudflare changelogs | ${title}`,
 		description: `Cloudflare changelogs for ${title} products`,
 		site: new URL("/changelog/", config.site).href,
+		...atomSelfLink(`/changelog/rss/${params.area}.xml`),
 		items,
 	});
 };

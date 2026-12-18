@@ -6,6 +6,7 @@ import rss from "@astrojs/rss";
 import { getCollection } from "astro:content";
 import { config } from "virtual:nimbus/config";
 import { getChangelogs, getRSSItems, slugifyArea } from "~/util/changelog";
+import { atomSelfLink } from "~/util/rss";
 
 import type {
 	APIRoute,
@@ -65,6 +66,7 @@ export const GET: APIRoute<Props, Params> = async ({
 		title: `Cloudflare changelogs | ${data.name}`,
 		description: `Cloudflare changelogs for ${data.name}`,
 		site: new URL("/changelog/", config.site).href,
+		...atomSelfLink(`/changelog/rss/${params.product}.xml`),
 		items,
 	});
 };

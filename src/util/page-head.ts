@@ -84,6 +84,25 @@ export function resolveSocialImagePath({
 	);
 }
 
+/** Resolve `<link rel="alternate" type="application/rss+xml">`: explicit
+ *  `rssHref` (absolutized against `site`), or the unified changelog feed on
+ *  `/changelog/*` routes. */
+export function resolveRssHref({
+	rssHref,
+	currentSection,
+	site,
+}: {
+	rssHref?: string;
+	currentSection: string;
+	site?: URL;
+}): string | undefined {
+	if (rssHref) return site ? new URL(rssHref, site).href : rssHref;
+	if (currentSection === "changelog" && site) {
+		return new URL("/changelog/rss/index.xml", site).href;
+	}
+	return undefined;
+}
+
 /** Infer pcx_content_type for pages without one: model pages → "reference",
  *  changelog section → "changelog-entry". */
 export function inferContentType(

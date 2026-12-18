@@ -6,6 +6,7 @@ import rss from "@astrojs/rss";
 import type { APIRoute } from "astro";
 import { config } from "virtual:nimbus/config";
 import { getChangelogs, getRSSItems } from "~/util/changelog";
+import { atomSelfLink } from "~/util/rss";
 
 export const prerender = true;
 
@@ -20,6 +21,7 @@ export const GET: APIRoute = async ({ locals }) => {
 		title: "Cloudflare changelogs",
 		description: "Updates to various Cloudflare products",
 		site: new URL("/changelog/", config.site).href,
+		...atomSelfLink("/changelog/rss/index.xml"),
 		items,
 	});
 };

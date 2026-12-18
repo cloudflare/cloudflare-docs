@@ -50,13 +50,14 @@ type Props = { page: Page<CollectionEntry<"changelog">> };
 
 const { page } = Astro.props as Props;
 const productId = Astro.params.product as string;
+const rssHref = `/changelog/rss/${productId}.xml`;
 
 const productEntry = await getEntry("directory", productId);
 const productTitle = productEntry?.data.entry?.title ?? productId;
 ---
 
-<ChangelogLayout title={`${productTitle} Changelog`}>
-	<Header />
+<ChangelogLayout title={`${productTitle} Changelog`} meta={{ rssHref }}>
+	<Header rssHref={rssHref} />
 	<ChangelogFeed entries={page.data} />
 	<Pagination
 		currentPage={page.currentPage}
