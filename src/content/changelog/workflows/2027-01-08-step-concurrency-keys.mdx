@@ -66,6 +66,8 @@ await step.do(
 
 The limit of `tenant-llm` then applies to each tenant separately, so a busy tenant cannot take slots from other tenants.
 
+To fall back to another resource or fail fast instead of waiting for as long as it takes, set [`maxWait`](/workflows/build/concurrency-limits/#limit-how-long-a-step-waits) on the key reference, for example `{ key: "llm-provider", maxWait: "30 seconds" }`. If no slot frees up in that time, `step.do()` throws a `ConcurrencyLimitError` that your Workflow can catch.
+
 Concurrency keys limit steps, not instances. To cap how many instances of a single Workflow run at once, set a [per-Workflow concurrency limit](/workflows/build/concurrency-limits/#per-workflow-concurrency-limits) instead.
 
 For more information, refer to [Step concurrency](/workflows/build/concurrency-limits/#step-concurrency).

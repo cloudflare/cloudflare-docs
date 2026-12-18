@@ -393,6 +393,80 @@ When a step needs a key that is at its limit, the step waits until a slot frees 
 - **Slots are handed out automatically.** When a slot frees up, Workflows gives it to a waiting step. A `queued` instance resumes once your account and the Workflow are also below their concurrency limits.
 - **Waiting steps are served in order, on a best-effort basis.** Workflows tries to give a free slot to the step that has waited the longest, but a step that started waiting later can get a slot first.
 
+### Limit how long a step waits
+
+By default, a step waits for a slot for as long as it takes. To fail the step instead when a key stays at its limit, reference the key with an object that sets `maxWait`. If the step does not get a slot on the key within `maxWait`, `step.do()` throws a `ConcurrencyLimitError` and the step does not run. Use `maxWait` when a step has a fallback, or when a result that arrives late is not useful.
+
+In the following example, the step waits 30 seconds for a slot on `primary-llm`. If no slot frees up in that time, the Workflow summarizes the document with a fallback provider instead:
+
+<TypeScriptExample>
+
+```ts
+import {
+	WorkflowEntrypoint,
+	type WorkflowEvent,
+	type WorkflowStep,
+} from "cloudflare:workers";
+
+type Params = {
+	documentId: string;
+};
+
+function isConcurrencyLimitError(error: unknown): boolean {
+	return (
+		error instanceof Error &&
+		(error.name === "ConcurrencyLimitError" ||
+			error.message.startsWith("ConcurrencyLimitError"))
+	);
+}
+
+export class SummaryWorkflow extends WorkflowEntrypoint<Env, Params> {
+	async run(event: WorkflowEvent<Params>, step: WorkflowStep) {
+		const { documentId } = event.payload;
+
+		try {
+			return await step.do(
+				"summarize with primary provider",
+				{ concurrency: { key: "primary-llm", maxWait: "30 seconds" } },
+				async () => {
+					return await summarizeWithPrimary(documentId);
+				},
+			);
+		} catch (error) {
+			if (!isConcurrencyLimitError(error)) {
+				throw error;
+			}
+		}
+
+		return await step.do("summarize with fallback provider", async () => {
+			return await summarizeWithFallback(documentId);
+		});
+	}
+}
+```
+
+</TypeScriptExample>
+
+The error can reach your Workflow with its `name` set to `ConcurrencyLimitError`, or as an `Error` whose `message` starts with `ConcurrencyLimitError`. To handle both, check the `name` and the `message`, as `isConcurrencyLimitError()` does. Rethrow other errors, so that a step that failed for another reason is not handled as a busy key.
+
+The error message names the step, the key, and the `maxWait` in milliseconds. For a grouped key, it also names the group. For example:
+
+```txt
+Step "summarize with primary provider" gave up waiting for concurrency key "primary-llm": no slot was free within its maxWait of 30000 ms
+```
+
+The following rules apply to `maxWait`:
+
+- `maxWait` is a number of milliseconds, or a duration string such as `"30 seconds"`. A negative value, or a string that is not a duration, makes `step.do()` throw a `Step config for "<STEP_NAME>" is in a invalid format` error before the step runs.
+- With a `maxWait` of `0`, the step gives up as soon as Workflows finds the key at its limit. If the key has a free slot, the step runs.
+- The wait starts when Workflows first finds the key at its limit, not when you call `step.do()`. Workflows saves when the wait started, so the wait does not start over if the instance restarts or becomes `queued`.
+- `maxWait` is the shortest time that a step waits before it gives up, not an exact deadline. For example, if the instance is `queued` when `maxWait` runs out, the step gives up only after the instance resumes, once your account and the Workflow are below their concurrency limits.
+- A step that gives up does not run, and Workflows does not retry it or run its rollback handler. If you do not catch the error, the instance fails.
+- When a step gives up, it releases every key it holds.
+- A step that gives up appears in the instance details as a failed step with one failed attempt that shows the error. When the instance replays, the step throws the same error again without waiting for a slot.
+- In a step that references more than one key, `maxWait` applies only to the key that sets it. The step waits for keys without `maxWait` for as long as it takes.
+- For a grouped key, set `maxWait` next to `group`, for example `{ key: "tenant-llm", group: tenantId, maxWait: "1 minute" }`. The step gives up if its group has no free slot within `maxWait`.
+
 ### Manage concurrency keys
 
 Use the Cloudflare API to list, inspect, update, and delete the concurrency keys in your account. Changes apply to every Workflow in your account without a redeploy. For the errors that the API returns, refer to [Concurrency key API errors](/workflows/observability/troubleshooting/#concurrency-key-api-errors).
