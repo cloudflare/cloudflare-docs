@@ -1206,7 +1206,7 @@ The portal does not support the optional `resources/directory/read` method. [Cod
 
 ## Events over MCP
 
-On accounts with Events enabled, MCP server portals support push delivery through the beta [MCP Events extension](https://modelcontextprotocol.io/seps/3415-events-extension) (`io.modelcontextprotocol/events`). Connect to your existing portal URL with an MCP client that supports push delivery on stateless MCP `2026-07-28`. Upstream servers must also support this protocol version over Streamable HTTP.
+MCP server portals support push delivery through the beta [MCP Events extension](https://modelcontextprotocol.io/seps/3415-events-extension) (`io.modelcontextprotocol/events`). Connect to your existing portal URL with an MCP client that supports push delivery on stateless MCP `2026-07-28`. Upstream servers must also support this protocol version over Streamable HTTP.
 
 1. Use `events/list` to discover event types from upstream servers that are enabled and that you are authorized to use. The portal prefixes each event name with the upstream server ID. For example, `incident.created` from the `ops` server becomes `ops_incident.created`.
 2. Use `events/stream` with the name returned by `events/list` to subscribe. The portal delivers events on the open response stream. If the stream disconnects, reconnect with the last cursor you received to resume where you left off.
