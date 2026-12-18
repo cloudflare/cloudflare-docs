@@ -49,15 +49,15 @@ The applicable scope of account permissions is `com.cloudflare.api.account`.
 
 MoQ uses its own account permissions, separate from Realtime permissions. Select **Account** > **MoQ** when [creating a token](/fundamentals/api/get-started/create-token/):
 
-| Dashboard permission | Permission-groups API name | Access |
-| -------------------- | -------------------------- | ------ |
-| MoQ Read | MoQ Read | Read and list MoQ relays and connection-token metadata. |
-| MoQ Edit | MoQ Write | Create, read, update, and delete MoQ relays, and create, list, and revoke their connection tokens. |
+| Dashboard permission | Permission-groups API name | Access                                                                                             |
+| -------------------- | -------------------------- | -------------------------------------------------------------------------------------------------- |
+| MoQ Read             | MoQ Read                   | Read and list MoQ relays and connection-token metadata.                                            |
+| MoQ Edit             | MoQ Write                  | Create, read, update, and delete MoQ relays, and create, list, and revoke their connection tokens. |
 
 For examples, refer to [Use the MoQ API](/moq/use-the-api/).
 
 :::note
-The `AI Gateway Read`, `Run`, and `Edit` permissions are account-scoped only — they cannot be restricted to a single gateway. For details, refer to [Authenticated Gateway](/ai-gateway/configuration/authentication/).
+The `AI Gateway Read`, `Run`, and `Edit` permissions apply to every gateway in the account. To limit a token to specific gateways, use the **Individual AI Gateway** permissions on an account-owned token. For details, refer to [Scope a token to specific gateways](/ai-gateway/configuration/authentication/#scope-a-token-to-specific-gateways).
 :::
 
 <Tabs syncKey="dashPlusAPI"> <TabItem label="Dashboard">

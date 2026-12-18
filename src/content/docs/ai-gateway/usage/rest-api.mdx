@@ -35,11 +35,14 @@ Claude Code sends requests using the Anthropic Messages API. It cannot use the O
 
 ## Authentication
 
-Authenticate with a [Cloudflare API token](/fundamentals/api/get-started/create-token/) that has the **Account** > **Workers AI** > **Read** permission. Pass it in the `Authorization` header.
+Authenticate with a [Cloudflare API token](/fundamentals/api/get-started/create-token/). Pass it in the `Authorization` header. The token needs one of the following permissions:
 
-All `/accounts/{account_id}/ai/*` endpoints require the Workers AI permission. This applies to third-party models and to Workers AI (`@cf/`) models. A token that holds only an `AI Gateway` permission returns `401` with error code `10000`.
+- **Workers AI Read**: works on every `/accounts/{account_id}/ai/*` endpoint, with or without a gateway.
+- **AI Gateway Run**, or **Individual AI Gateway Run** on the gateway: works on `/ai/run`, `/ai/run/{model}`, and `/ai/v1/*` when the request names a gateway in the `cf-aig-gateway-id` header. For details, refer to [Scope a token to specific gateways](/ai-gateway/configuration/authentication/#scope-a-token-to-specific-gateways).
 
-The `AI Gateway` permissions apply to the `/accounts/{account_id}/ai-gateway/*` endpoints, which manage gateway configuration, logs, and routes.
+This applies to third-party models and to Workers AI (`@cf/`) models. A token with only an AI Gateway permission returns `401` with error code `10000` if the request does not name a gateway, or on `/ai/run/proxy` and web search.
+
+The other `AI Gateway` permissions apply to the `/accounts/{account_id}/ai-gateway/*` endpoints, which manage gateway configuration, logs, and routes.
 
 :::note
 Ensure your Cloudflare account has [sufficient credits loaded](/ai-gateway/features/unified-billing/#load-credits) before calling third-party models or using prepaid credits for Workers AI.

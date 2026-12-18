@@ -29,7 +29,7 @@ Account members may only grant account API tokens permissions which are a subset
 3. Select **Create token**.
 4. Keep the generated token name, or enter a name that describes how the token is used.
 5. Under **Permission policies**, select a template or **Start from scratch**. The templates and permissions available to you depend on your membership roles. A template can create more than one policy, for example one for the account, one for all zones, and one for specific resources.
-6. Choose the scope of the policy. Options include **Entire Account**, **All Domains**, **Specified Domains**, **Specified Workers**, **Specified Namespaces**, **Specified Flagship apps**, **R2 Buckets**, and specified Access identity providers, applications, policies, service tokens, and SCIM populations. Other options appear depending on the products in your account.
+6. Choose the scope of the policy. Options include **Entire Account**, **All Domains**, **Specified Domains**, **Specified Workers**, **Specified Namespaces**, **Specified Flagship apps**, **Specified AI Gateways**, **R2 Buckets**, and specified Access identity providers, applications, policies, service tokens, and SCIM populations. Other options appear depending on the products in your account.
 
    The list of permissions changes with the scope. If you change the scope after you select permissions, those permissions stay under **Other selected permissions**. Clear them to remove them from the policy.
 
@@ -43,6 +43,7 @@ Account members may only grant account API tokens permissions which are a subset
    | **Specified Workers**                   | **Individual Workers**                                | **Metadata Read-only**, **Content Read-only**, **Editor**, or **Admin**                                                           |
    | **Specified Namespaces**                | **Workers Namespace**                                 | **Metadata Read-only**, **Content Read-only**, **Editor**, or **Admin**                                                           |
    | **Specified Flagship apps**             | **Flagship App**                                      | **Read**, **Evaluate**, or **Edit**                                                                                               |
+   | **Specified AI Gateways**               | **Individual AI Gateway**                             | **Run**, **Read**, or **Write**                                                                                                   |
    | **R2 Buckets**                          | **Workers R2 Storage Bucket Item**, **Basin Catalog** | **Read** or **Edit**                                                                                                              |
    | **Specified Access Identity Providers** | **Individual Access Identity Provider**               | **Read** or **Admin**                                                                                                             |
    | **Specified Access Applications**       | **Individual Access App**                             | **Read** or **Admin**                                                                                                             |
