@@ -1,0 +1,66 @@
+---
+title: Troubleshooting
+description: Find the cause of common Workflows errors, such as invalid step options and concurrency key errors, and learn how to fix them.
+pcx_content_type: troubleshooting
+sidebar:
+  order: 20
+products:
+  - workflows
+---
+
+## Common errors
+
+`step.do()` throws the following errors before the step runs. Each error message includes the text shown. Retrying the step does not resolve these errors, so the step is not retried. If you do not catch them, the instance fails.
+
+### Invalid step config
+
+```txt
+Step config for "<STEP_NAME>" is in a invalid format
+```
+
+An option in the [step config](/workflows/build/workers-api/#workflowstepconfig) has a value that Workflows does not accept. For [`concurrency`](/workflows/build/concurrency-limits/#reference-a-key-from-a-step), the value must be a key name, a `{ key, group }` object, or a non-empty array of these, and a `group` must be 1 to 255 characters long.
+
+To fix this error, check the options that you pass to `step.do()`.
+
+In local development, every step that sets `concurrency` throws this error, because [step concurrency is not supported locally](/workflows/build/concurrency-limits/#local-development).
+
+### Duplicate concurrency key
+
+```txt
+Step config for "<STEP_NAME>" references concurrency key "<KEY>" more than once
+```
+
+The `concurrency` array of the step names the same key more than once, even if each entry passes a different `group`.
+
+To fix this error, name each key only once in the array.
+
+### Grouped key without a group
+
+```txt
+Step config for "<STEP_NAME>" references grouped concurrency key "<KEY>" without a group
+```
+
+The key is a [grouped key](/workflows/build/concurrency-limits/#give-each-group-its-own-limit), and the step does not pass a `group` for it.
+
+To fix this error, reference the key with an object that includes the group, such as `{ key: "tenant-llm", group: tenantId }`.
+
+### Group on a key that is not grouped
+
+```txt
+Step config for "<STEP_NAME>" references concurrency key "<KEY>" with a group, but the key is not grouped
+```
+
+The step passes a `group` for a key that is not grouped.
+
+To fix this error, remove `group` from the reference, or reference a grouped key instead. You cannot change whether an existing key is grouped.
+
+## Concurrency key API errors
+
+The [concurrency key API](/workflows/build/concurrency-limits/#manage-concurrency-keys) returns the following errors:
+
+| HTTP status | Code    | Cause                                                                                                                                                   |
+| ----------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `400`       | `10002` | The request is not valid. For example, `limit` is not a positive integer.                                                                               |
+| `404`       | `10700` | No key with this `id` exists in your account.                                                                                                           |
+| `409`       | `10701` | A key with this `name` already exists in your account.                                                                                                  |
+| `409`       | `10703` | A deleted key with this `name` had a different `grouped` value, and steps that held it have not all finished. Use a different name, or try again later. |

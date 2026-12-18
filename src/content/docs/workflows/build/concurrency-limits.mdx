@@ -18,7 +18,7 @@ import {
 
 Workflows has two ways to limit concurrency. A [per-Workflow concurrency limit](#per-workflow-concurrency-limits) caps how many instances of one Workflow run at the same time. [Step concurrency](#step-concurrency) caps how many steps that reference a key run at the same time, across all of your Workflows:
 
-| Feature                     | Per-Workflow concurrency limit                     | Step concurrency                                          |
+| Feature                     | Workflow concurrency                               | Step concurrency                                          |
 | --------------------------- | -------------------------------------------------- | --------------------------------------------------------- |
 | What it limits              | Running instances of one Workflow                  | Running steps that reference a concurrency key            |
 | Scope                       | One Workflow                                       | Every Workflow in your account                            |
@@ -28,7 +28,7 @@ Workflows has two ways to limit concurrency. A [per-Workflow concurrency limit](
 
 Use a per-Workflow concurrency limit when a whole Workflow should run at a lower volume. Use step concurrency when only some steps call a constrained resource, or when several Workflows share it. You can use both at the same time.
 
-## Per-Workflow concurrency limits
+## Workflow concurrency {/* per-workflow-concurrency-limits */}
 
 By default, instances of a Workflow can run concurrently up to your account's [concurrency limit](/workflows/reference/limits/), which is shared by every Workflow in the account. A per-Workflow concurrency limit caps how many instances of a single Workflow run at the same time. Instances above the limit are not rejected. They are queued and start automatically as running instances finish.
 
@@ -111,7 +111,7 @@ Concurrency limits are not applied in local development.
 
 :::
 
-### How per-Workflow concurrency limits are applied
+### How Workflow concurrency works
 
 - **Instances above the limit are queued, not rejected.** They have the `queued` [status](/workflows/build/workers-api/#instancestatus) and start automatically as running instances finish. Queued instances start in the order they were queued, on a best-effort basis.
 - **`waiting` and `paused` instances do not count towards the limit.** An instance that sleeps, waits to retry a step, or waits for an event with `step.waitForEvent` moves to the `waiting` status and frees its slot, but not immediately. During short waits, the instance stays `running` and keeps its slot. `paused` instances do not count either. Instances that are `running`, finishing their current work before pausing (`waitingForPause`), or running rollback handlers count towards the limit. When a `waiting` or `paused` instance is ready to continue, it is queued again if your account or the Workflow is at its limit.
@@ -163,7 +163,7 @@ The following rules apply to every concurrency key:
 - **Completed steps do not take a slot again.** When an instance replays, a step that already completed returns its saved result without waiting for a slot.
 - **Rollback handlers do not take a slot.** [Rollback handlers](/workflows/build/sleeping-and-retrying/#register-rollback-handlers) run without the concurrency keys of their step.
 - **Keys are checked when a step runs.** You can create a key, change its limit, or delete it without redeploying your Workflows. Changes to a key can take up to about 10 seconds to apply.
-- **Keys fail open.** If a key does not exist, or Workflows cannot check the key when the step runs, the step runs without that key's limit instead of failing.
+- **Keys fail open.** If a key does not exist, the step runs without that key's limit instead of failing.
 
 Concurrency keys limit how many steps run at once. They do not limit the rate of requests per second. A step that sends many requests in a loop holds one slot for the whole loop.
 
@@ -299,7 +299,7 @@ A step that references more than one key runs only after it gets a slot on every
 - Workflows takes the keys one at a time, in the same order for every step, whatever order you list them in. Two steps that list the same keys in a different order cannot deadlock.
 - If a key is at its limit, the step keeps the keys it already holds for a short time. If no slot frees up in that time, the step releases every key it holds and waits.
 - If one of the keys does not exist, the other keys still limit the step.
-- A step cannot reference the same key more than once.
+- A step cannot reference the same key more than once. If it does, `step.do()` throws an error before the step runs. The step is not retried, and the instance fails unless you catch the error.
 
 ### Give each group its own limit
 
@@ -395,7 +395,7 @@ When a step needs a key that is at its limit, the step waits until a slot frees 
 
 ### Manage concurrency keys
 
-Use the Cloudflare API to list, inspect, update, and delete the concurrency keys in your account. Changes apply to every Workflow in your account without a redeploy.
+Use the Cloudflare API to list, inspect, update, and delete the concurrency keys in your account. Changes apply to every Workflow in your account without a redeploy. For the errors that the API returns, refer to [Concurrency key API errors](/workflows/observability/troubleshooting/#concurrency-key-api-errors).
 
 The [Cloudflare CLI](/cf/) has a matching command for each request:
 
@@ -440,36 +440,9 @@ The new limit applies to every step that references the key, including steps tha
 	method="DELETE"
 />
 
-When you delete a key:
-
-- The key no longer appears in the API.
-- Steps that hold a slot keep it until they finish.
-- Shortly after the deletion, steps that reference the key, including steps that are waiting for it, run without its limit.
-- Instances do not fail because the key was deleted.
+When you delete a key, steps that hold a slot keep it until they finish running, and steps that reference the key, including steps that are waiting for it, run without its limit.
 
 Workflows does not track which steps reference a key in your code, so you can delete a key that your code still uses. If you create a key with the same name again, steps that still hold a slot from the deleted key count towards the limit of the new key. A key that you create again soon after you delete it can have the same `id` as the deleted key.
-
-### Errors
-
-`step.do()` throws the following errors before the step runs. Each error message includes the text in the table:
-
-| Error message                                                                                               | Cause                                                                                                                                                                                                                     |
-| ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Step config for "<STEP_NAME>" is in a invalid format`                                                      | `concurrency` is not a string, a `{ key, group }` object, or a non-empty array of these. For example, a `group` is empty or longer than 255 characters. An invalid value for any other step option causes the same error. |
-| `Step config for "<STEP_NAME>" references concurrency key "<KEY>" more than once`                           | The `concurrency` array contains the same key twice, even with different groups.                                                                                                                                          |
-| `Step config for "<STEP_NAME>" references grouped concurrency key "<KEY>" without a group`                  | The key is grouped, and the step does not pass a `group`.                                                                                                                                                                 |
-| `Step config for "<STEP_NAME>" references concurrency key "<KEY>" with a group, but the key is not grouped` | The step passes a `group` for a key that is not grouped.                                                                                                                                                                  |
-
-Retrying the step does not resolve these errors. If you do not catch them, the instance fails.
-
-The concurrency key API returns the following errors:
-
-| HTTP status | Code    | Cause                                                                                                                                                   |
-| ----------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `400`       | `10002` | The request is not valid. For example, `limit` is not a positive integer.                                                                               |
-| `404`       | `10700` | No key with this `id` exists in your account.                                                                                                           |
-| `409`       | `10701` | A key with this `name` already exists in your account.                                                                                                  |
-| `409`       | `10703` | A deleted key with this `name` had a different `grouped` value, and steps that held it have not all finished. Use a different name, or try again later. |
 
 ### Local development
 
@@ -484,12 +457,13 @@ Step concurrency is not supported in local development. This includes `wrangler 
 - **Keep keyed steps small.** Put only the work that needs the limit in the keyed step. Do preparation and follow-up work in separate steps.
 - **Prefer short retry delays.** A step keeps its slot between retries, so a long retry delay keeps other steps waiting.
 - **Set the limit below the capacity of the resource.** Leave headroom for traffic to the resource that does not come from Workflows.
-- **Keep handling errors from the resource.** Step concurrency limits are best-effort. For example, a step runs without a limit if Workflows cannot check its key. Use [retries](/workflows/build/sleeping-and-retrying/#retry-steps) to handle errors, such as `429` responses, that the resource returns when it is at capacity.
+- **Keep handling errors from the resource.** Step concurrency limits are best-effort. Use [retries](/workflows/build/sleeping-and-retrying/#retry-steps) to handle errors, such as `429` responses, that the resource returns when it is at capacity.
 - **Define key names once.** Store key names in constants, so that a typo does not leave a step without a limit.
 
 ## Related resources
 
 - [Workflow limits](/workflows/reference/limits/): account-level concurrency and other limits.
 - [Metrics and analytics](/workflows/observability/metrics-analytics/): track `WORKFLOW_QUEUED` events to see when instances are waiting for capacity.
+- [Troubleshooting](/workflows/observability/troubleshooting/): errors that step concurrency can return, and how to fix them.
 - [Sleeping and retrying](/workflows/build/sleeping-and-retrying/): configure retries for a step.
 - [Workers API](/workflows/build/workers-api/#workflowstepconfig): reference for `WorkflowStepConfig`.
