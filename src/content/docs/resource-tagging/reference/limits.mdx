@@ -3,7 +3,7 @@ title: Limits and validation
 pcx_content_type: reference
 sidebar:
   order: 3
-description: API limits, tag key validation rules, and pagination behavior.
+description: API limits, tag key validation rules, pagination behavior, usage attribution limitations, and the Cloudflare-managed API token.
 ---
 
 ## API limits
@@ -71,3 +71,19 @@ Paginated endpoints:
 - `GET /accounts/{account_id}/tags/values/{tag_key}`
 
 Refer to [Filter resources by tag](/resource-tagging/how-to/filter-resources/#pagination) for pagination examples.
+
+## Usage attribution
+
+Cloudflare adds tags to R2 and Queues usage records when the usage is recorded. Some usage may not have the tags you expect:
+
+- **Tag changes are not instant.** The Tagging API saves your tags before they are available for usage attribution. Operations shortly after a change can be recorded with the previous tags, or with no tags. A `GET` request that returns the new tags does not mean new usage has them.
+- **Tagging an R2 bucket creates a billed operation.** Before saving tags on an R2 bucket, Cloudflare checks that the bucket exists. Each tag update records a `HeadBucket` request, which is a billed [Class B operation](/r2/pricing/#class-b-operations). This request carries the bucket's previous tags, or no tags if you are tagging the bucket for the first time.
+
+To reduce untagged usage, create and tag resources when you onboard a tenant, not when the tenant first uses them.
+
+## Cloudflare-managed API token
+
+Your account may include an account API token named `Cloudflare Resource Tagging System - Read Only`. Resource Tagging creates this token to check whether tagged resources still exist.
+
+Cloudflare manages this token and does not show you its value. You do not need to create or rotate it.
+
