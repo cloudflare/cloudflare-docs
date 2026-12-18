@@ -236,6 +236,10 @@ Strict service token authentication is a Zero Trust organization setting that ap
 
 Zero Trust organizations created on or after `2026-10-05` have strict service token authentication turned on by default and cannot turn it off. Cloudflare recommends that existing organizations turn it on as well.
 
+From November 11 through December 14, 2026, Cloudflare turned on this setting for organizations that had it turned off and had never created a service token. Cloudflare skipped organizations that had previously created a token, even if they later deleted it. This update did not affect existing traffic.
+
+If Cloudflare turned on the setting for your organization, your [audit logs](/fundamentals/account/account-security/audit-logs/) may show an `access_update_organization` event from `admin` with no email address. The event shows `strict_service_token_auth` changing from `false` to `true`. Cloudflare made this change; the event does not indicate unauthorized access.
+
 :::note
 Organizations created before `2026-10-05` can turn this setting on or off.
 :::

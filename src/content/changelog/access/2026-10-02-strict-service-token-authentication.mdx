@@ -18,7 +18,9 @@ The strict service token authentication setting applies consistent behavior to r
 
 Zero Trust organizations created on or after October 5, 2026 have strict service token authentication turned on by default and cannot turn it off. Cloudflare recommends that existing organizations turn it on as well.
 
-Organizations created before October 5, 2026 can configure the setting in the dashboard or through the API.
+From November 11 through December 14, 2026, Cloudflare turned on strict service token authentication for organizations that had it turned off and had never created a service token. Cloudflare skipped organizations that had previously created a token, even if they later deleted it. This update did not affect existing traffic.
+
+Organizations created before October 5, 2026 can still turn the setting on or off in the dashboard or through the API.
 
 <Tabs syncKey="dashPlusAPI"> <TabItem label="Dashboard">
 
