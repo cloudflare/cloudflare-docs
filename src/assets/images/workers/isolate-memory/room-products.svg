@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 220" width="760" height="220" font-family="Inter,system-ui,-apple-system,Segoe UI,sans-serif" role="img" aria-labelledby="title desc">
+<title id="title">Two Worker instances, one shared room history</title>
+<desc id="desc">Maya and Leo post at the same time. Different copies of the same Worker check each request. Both call the Durable Object named room:A. In this example, the room saves Maya's message as number 42 and Leo's as number 43.</desc>
+<defs><marker id="arrow" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto"><path d="M2 1.5L10 6 2 10.5" fill="none" stroke="#26262b" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></marker></defs>
+<rect width="760" height="220" fill="white"/>
+<g fill="#202024" text-anchor="middle" font-size="15" font-weight="700">
+<text x="55" y="23">Senders</text><text x="256" y="23">Regular Worker</text><text x="605" y="23">Durable Object</text>
+</g>
+<g fill="#f4f4f6"><rect x="4" y="47" width="102" height="54" rx="6"/><rect x="4" y="125" width="102" height="54" rx="6"/></g>
+<g fill="#e8f1ff"><rect x="156" y="43" width="200" height="62" rx="6"/><rect x="156" y="121" width="200" height="62" rx="6"/></g>
+<g fill="none" stroke="#26262b" stroke-width="1.5" marker-end="url(#arrow)"><path d="M106 74H153"/><path d="M106 152H153"/><path d="M356 74H404V113H451"/></g>
+<path d="M356 152H404V113" stroke="#26262b" fill="none" stroke-width="1.5"/>
+<rect x="454" y="43" width="302" height="140" rx="8" fill="#fdf1e4"/>
+<rect x="473" y="105" width="264" height="62" rx="5" fill="#fff"/>
+<g fill="#202024" text-anchor="middle" font-size="15" font-weight="650">
+<text x="55" y="79">Maya</text><text x="55" y="157">Leo</text>
+<text x="256" y="69">Instance 1</text><text x="256" y="147">Instance 2</text><text x="605" y="68" font-family="Menlo,monospace">room:A</text>
+</g>
+<g fill="#404048" text-anchor="middle" font-size="14" font-weight="500">
+<text x="256" y="90">Check Maya's access</text><text x="256" y="168">Check Leo's access</text><text x="605" y="90">Number and save each message</text>
+<text x="605" y="130">#42 &#160; Maya: “Anyone here?”</text><text x="605" y="153">#43 &#160; Leo: “Hello!”</text>
+</g>
+<g text-anchor="middle" font-size="13" font-weight="600"><text x="256" y="207" fill="#22599a">Same code, independent checks</text><text x="605" y="207" fill="#914100">One ID, one saved history</text></g>
+</svg>
