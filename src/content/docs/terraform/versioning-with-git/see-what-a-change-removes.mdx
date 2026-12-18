@@ -1,0 +1,32 @@
+---
+title: See what a change removes
+description: Review a Terraform plan to see which Cloudflare resources and rules a change removes.
+pcx_content_type: how-to
+sidebar:
+  order: 6
+products:
+  - terraform
+---
+
+Removing something by mistake is the most damaging change Terraform can make. It can happen when a file is deleted, a resource is renamed or a rule is dropped from a ruleset.
+
+Deleted and replaced resources appear in the plan as `will be destroyed` or `must be replaced`. The sample pipeline lists them at the end of each plan job.
+
+**A rule dropped from a ruleset does not appear as a deletion.** Terraform shows it as a change to the ruleset, so it is easy to miss.
+
+To list the rules a plan removes from rulesets, run this in a product folder after planning:
+
+```sh
+terraform plan -lock=false -out=tfplan
+
+terraform show -json tfplan | jq -r '
+  .resource_changes[]
+  | select(.type == "cloudflare_ruleset" and (.change.actions | index("update")))
+  | .address as $a
+  | ((.change.after.rules // []) | map(.ref // .description)) as $kept
+  | (.change.before.rules // [])[]
+  | select((.ref // .description) | IN($kept[]) | not)
+  | "\($a): \(.description // .ref) removed"'
+```
+
+Before approving, check that every removal is intended. Common causes of unintended removals are renaming a resource (add a `moved` block instead), changing a rule's `ref` (put it back) and deleting a block by mistake.

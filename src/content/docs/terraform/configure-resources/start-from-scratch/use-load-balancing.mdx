@@ -1,0 +1,209 @@
+---
+title: 3 – Improve performance
+pcx_content_type: tutorial
+difficulty: Intermediate
+head:
+  - tag: title
+    content: Improve performance and reliability
+description: >-
+  Learn how to use Terraform with Cloudflare Load Balancing product to fail traffic over as needed.
+sidebar:
+  order: 3
+  label: Improve performance
+products:
+  - terraform
+---
+
+In this tutorial, you will add a second origin for some basic round robining, and then use the [Cloudflare Load Balancing](/load-balancing/) product to fail traffic over as needed.
+
+## Prerequisites
+
+- Completed [Tutorial 1](/terraform/configure-resources/start-from-scratch/initialize-terraform/) and [Tutorial 2](/terraform/configure-resources/start-from-scratch/configure-https-settings/)
+- [Load Balancing](/load-balancing/get-started/enable-load-balancing/) enabled on your Cloudflare account
+- Your API token also needs the **Load Balancers: Edit** permission for your zone, and the **Load Balancing: Monitors and Pools: Edit** permission for your account.
+- Two web servers with public IP addresses. The examples use `203.0.113.10` and `198.51.100.15`.
+
+## 1. Add another DNS record for www
+
+Add a DNS record for a second web server, located in Asia. For example purposes,
+the IP address for this server is `198.51.100.15`. Go to the `dns` folder and add the second DNS record to
+`dns.tf`:
+
+```sh
+cd ../dns
+```
+
+```hcl title="dns.tf"
+# Asia origin server
+resource "cloudflare_dns_record" "www_asia" {
+  zone_id = var.cloudflare_zone_id
+  name    = "www.${var.domain}"
+  content = "198.51.100.15"
+  type    = "A"
+  ttl     = 1
+  proxied = true
+  comment = "Asia origin server"
+}
+```
+
+:::note
+Note that while the name of the `resource` is different because Terraform resources of the same type must be uniquely named, the DNS name, or what your customers will type in their browser, is the same: `www`.
+:::
+
+Apply this change to see basic round-robin behavior:
+
+```bash
+terraform plan
+terraform apply
+```
+
+Test the basic load distribution:
+
+```bash
+# Make several requests to see both origins
+for i in {1..4}; do
+  curl https://www.example.com
+  sleep 1
+done
+```
+
+Expected output:
+
+```bash output
+Hello, this is 203.0.113.10!
+Hello, this is 203.0.113.10!
+Hello, this is 198.51.100.15!
+Hello, this is 203.0.113.10!
+```
+
+You will see random distribution between your two origin servers. This basic DNS-based load balancing has limitations - no health checks, no geographic steering, and unpredictable distribution patterns. For more advanced scenarios like origins in different geographies or automatic failover, you will want to use [Cloudflare's Load Balancing](/load-balancing/).
+
+## 2. Switch to using Cloudflare's Load Balancing product
+
+As described in the [Load Balancing tutorial](/learning-paths/load-balancing/concepts/), you will need to complete three tasks:
+
+1. Create a monitor to run health checks against your origin servers.
+2. Create a pool of one or more origin servers that will receive load balanced traffic.
+3. Create a load balancer with an external hostname — for example, `www.example.com` — and one or more pools.
+
+You can monitor the origins by creating a basic health check that makes a GET request to `/health` on each origin. If the origin returns a 2xx status code with `alive` in the body within five seconds, it is considered healthy. If it fails to do so three times in a row (the first try and two retries), it is considered unhealthy. This health check will be run once per minute from the regions in `check_regions`, and you can configure an email notification in the event any failures are detected.
+
+In this example, the pool will be called `www-origins` with two origins added to it:
+
+- `www-us` (`203.0.113.10`)
+- `www-asia` (`198.51.100.15`)
+
+For now, skip any sort of [geo routing](/load-balancing/understand-basics/traffic-steering/steering-policies/geo-steering/).
+
+When you create a load balancer (LB), it will [replace any existing DNS records with the same name](/load-balancing/load-balancers/dns-records/). For example, if you create the `www.example.com` load balancer below, it will supersede the two `www` DNS records that you previously defined. One benefit of leaving the DNS records in place is that if you temporarily disable load balancing, connections to this hostname are still possible.
+
+Replace the origin addresses with the public IP addresses of your own servers. Cloudflare rejects addresses that are not publicly routable, such as the example addresses, when a monitor is attached.
+
+From the `dns` folder, create a folder for load balancing, copy the shared files into it, and initialize Terraform:
+
+```sh
+mkdir ../load_balancing
+cp provider.tf vars.tf terraform.tfvars ../load_balancing/
+cd ../load_balancing
+terraform init
+```
+
+To achieve the above, add the load balancing configuration to a file named `load_balancing.tf`:
+
+```hcl title="load_balancing.tf"
+# Health check monitor
+resource "cloudflare_load_balancer_monitor" "health_check" {
+  account_id     = var.cloudflare_account_id
+  expected_body  = "alive"
+  expected_codes = "2xx"
+  method         = "GET"
+  timeout        = 5
+  path           = "/health"
+  interval       = 60
+  retries        = 2
+  description    = "Health check for www origins"
+  type           = "https"
+
+  header = {
+    Host = ["${var.domain}"]
+  }
+}
+
+# Origin pool
+resource "cloudflare_load_balancer_pool" "www_pool" {
+  account_id = var.cloudflare_account_id
+  name       = "www-origins"
+  monitor    = cloudflare_load_balancer_monitor.health_check.id
+
+  origins = [{
+    name    = "www-us"
+    address = "203.0.113.10"
+    enabled = true
+  }, {
+    name    = "www-asia"
+    address = "198.51.100.15"
+    enabled = true
+  }]
+
+  description     = "Primary www server pool"
+  enabled         = true
+  minimum_origins = 1
+  check_regions   = ["WNAM"]
+}
+
+# Load balancer
+resource "cloudflare_load_balancer" "www_lb" {
+  zone_id       = var.cloudflare_zone_id
+  name          = "www.${var.domain}"
+  default_pools = [cloudflare_load_balancer_pool.www_pool.id]
+  fallback_pool = cloudflare_load_balancer_pool.www_pool.id
+  description   = "Load balancer for www.${var.domain}"
+  proxied       = true
+}
+```
+
+The number of regions you can use in `check_regions` depends on your Load Balancing plan.
+
+Preview and apply the changes:
+
+```bash
+terraform plan
+terraform apply
+```
+
+Test the improved load balancing:
+
+```bash
+# Test load distribution with health monitoring
+for i in {1..6}; do
+  echo "Request $i:"
+  curl -s https://www.example.com
+  sleep 2
+done
+```
+
+Expected output:
+
+```bash output
+Request 1:
+Hello, this is 198.51.100.15!
+Request 2:
+Hello, this is 203.0.113.10!
+Request 3:
+Hello, this is 198.51.100.15!
+Request 4:
+Hello, this is 203.0.113.10!
+Request 5:
+Hello, this is 203.0.113.10!
+Request 6:
+Hello, this is 198.51.100.15!
+```
+
+You should now see more predictable load distribution with the added benefits of health monitoring and automatic failover.
+
+Verify the configuration is working by checking the Cloudflare dashboard under **Traffic** > **Load Balancing**. You should see your monitor, pool, and load balancer with health status indicators.
+Your load balancer will now:
+
+- Distribute traffic intelligently between origins
+- Automatically route around unhealthy servers
+- Provide real-time health monitoring

@@ -1,0 +1,199 @@
+---
+title: Recommended workflow
+description: The recommended workflow for planning and applying Cloudflare Terraform changes through a pipeline.
+pcx_content_type: how-to
+sidebar:
+  order: 3
+products:
+  - terraform
+---
+
+This page describes the workflow Cloudflare recommends for managing your configuration with Git and a CI/CD pipeline. The pipeline runs Terraform for you every time your configuration changes. The workflow uses these components:
+
+- **A Git repository**: stores your Terraform files and the history of every change.
+- **A Git host**, such as GitLab or GitHub: where your team proposes changes in merge requests (pull requests on GitHub) and reviews them.
+- **A CI/CD pipeline**: a file in your repository, such as `.gitlab-ci.yml`, that defines jobs and when they run. Each job is a set of commands, such as `terraform plan`.
+- **Runners**: the machines that run the jobs. Your Git host can provide them, or you can run your own.
+- **CI/CD variables**: store your API tokens in the Git host, outside your files.
+- **Remote state**: stores your Terraform state in R2, so that every job uses the same state.
+
+## How the pipeline works
+
+In this workflow, three automated jobs preview proposed changes, apply merged changes, and check for differences between your configuration in Git and Cloudflare.
+
+Plan (`terraform plan`) previews what would change without modifying your live configuration. Apply (`terraform apply`) makes changes to your Cloudflare configuration.
+
+```mermaid
+%%{init: {"sequence": {"mirrorActors": false, "actorMargin": 40, "messageMargin": 20, "noteMargin": 8, "width": 160, "height": 40}}}%%
+sequenceDiagram
+    accTitle: How the pipeline works
+    accDescr: When you open or update a merge request, the plan job runs terraform plan against Cloudflare and makes the plan available for review. When you merge into main, the apply job runs terraform plan and then terraform apply to update Cloudflare. A daily scheduled drift job runs terraform plan and fails if Cloudflare differs from the configuration in Git.
+    participant G as Git repository
+    participant P as CI/CD pipeline
+    participant C as Cloudflare
+    rect rgba(100, 150, 230, 0.08)
+        Note over G,C: 1. Preview changes
+        G->>P: Open or update a merge request
+        Note over P: Plan job<br/>terraform plan
+        P->>C: Read current configuration
+        C-->>P: Current configuration
+        P-->>G: Plan available for review
+    end
+    rect rgba(60, 180, 100, 0.08)
+        Note over G,C: 2. Apply changes
+        G->>P: Merge into main
+        Note over P: Apply job<br/>terraform plan
+        P->>C: Read current configuration
+        C-->>P: Current configuration
+        Note over P: terraform apply
+        P->>C: Apply configuration changes
+        C-->>P: Configuration updated
+    end
+    rect rgba(150, 150, 150, 0.08)
+        Note over G,C: 3. Check for drift
+        G->>P: Daily scheduled run
+        Note over P: Drift job<br/>terraform plan
+        P->>C: Read current configuration
+        C-->>P: Current configuration
+        P-->>G: Fail job if differences are detected
+    end
+```
+
+Only the apply job can modify your Cloudflare configuration. The plan and drift jobs use read-only API tokens.
+
+The apply job generates a new plan from the main branch before applying changes. It applies the configuration on main, rather than the original plan generated during review.
+
+- **Rolling back a change**: revert the change in Git and submit it for review. The pipeline follows the same process to preview and apply the revert.
+- **Detecting drift**: a scheduled job checks whether your live Cloudflare configuration differs from the configuration stored in Git. If it detects differences, the job fails so your team can investigate.
+
+Adapt the workflow to your team, but keep these practices:
+
+- **Git is the source of truth.** Once Terraform manages an item, change it only through the repository.
+- **Review the plan, not just the code.** A small edit to a file can have a large effect in Cloudflare, so reviewers approve what the plan says will change.
+
+The examples on this page use GitLab. If you use a different Git host or CI system, refer to [Use your own pipeline](#use-your-own-pipeline).
+
+Before you begin, [put your configuration in a GitLab project](/terraform/versioning-with-git/track-history/) and [store your state in R2](/terraform/versioning-with-git/store-state-remotely/).
+
+## 1. Check your runners
+
+Check that the project has CI/CD runners with internet access to `registry.terraform.io`, `api.cloudflare.com` and your R2 endpoint. Go to **Settings** > **CI/CD** > **Runners**.
+
+## 2. Create the pipeline tokens
+
+Use two Cloudflare API tokens:
+
+- **A read token** for exporting your configuration and planning changes. You use it on your computer, and your pipeline uses it to plan merge requests and check for drift.
+- **A write token** for applying changes. Only your pipeline uses it, and only on your main branch. It needs the Edit permission for each product that your pipeline applies.
+
+For the read token's permissions, refer to [API token permissions](/terraform/configure-resources/bring-existing-configuration-into-terraform/before-you-begin/#api-token-permissions).
+
+The [Start from scratch](/terraform/configure-resources/start-from-scratch/initialize-terraform/) tutorials use a token with Edit access on your computer. In practice, if you follow the recommended workflow, do not use the write token on your computer.
+
+For a pipeline, create both as [account API tokens](/fundamentals/api/get-started/account-owned-tokens/#create-an-account-owned-token). Account API tokens belong to the account, not to a person, so they keep working when people leave. Before you choose them, check the following:
+
+- To create account API tokens, you need the Super Administrator role or API Token Provisioning capabilities.
+- Account API tokens cannot manage Page Rules. Refer to the [compatibility matrix](/fundamentals/api/get-started/account-owned-tokens/#compatibility-matrix). To manage Page Rules, use a user API token. The sample pipeline leaves out the `page_rules` folder for this reason.
+- To test an account API token, refer to [Verify an Account API token](/fundamentals/api/get-started/account-owned-tokens/#verify-an-account-api-token).
+
+## 3. Add CI/CD variables
+
+Go to **Settings** > **CI/CD** > **Variables**:
+
+| Key                          | Value                                   | Masked | Protected |
+| ---------------------------- | --------------------------------------- | ------ | --------- |
+| `CLOUDFLARE_API_TOKEN_READ`  | The read token                          | Yes    | No        |
+| `CLOUDFLARE_API_TOKEN_WRITE` | The write token                         | Yes    | **Yes**   |
+| `R2_READ_ACCESS_KEY_ID`      | Access key ID of the R2 read token      | Yes    | No        |
+| `R2_READ_SECRET_ACCESS_KEY`  | Secret access key of the R2 read token  | Yes    | No        |
+| `R2_WRITE_ACCESS_KEY_ID`     | Access key ID of the R2 write token     | Yes    | **Yes**   |
+| `R2_WRITE_SECRET_ACCESS_KEY` | Secret access key of the R2 write token | Yes    | **Yes**   |
+
+A protected variable is only available to pipelines on protected branches. Because only main is protected, a merge request cannot use the write tokens. The read tokens are not protected, so anyone who can push a branch can read them, and the R2 read token can read your state. Give the Developer role only to people who should propose changes, and limit the read token to the accounts and zones in this repository.
+
+## 4. Add the pipeline
+
+Add `.gitlab-ci.yml` at the top of the repository:
+
+```yaml title=".gitlab-ci.yml"
+image:
+  name: hashicorp/terraform:1.11
+  entrypoint: [""]
+
+default:
+  tags: [<your-runner-tag>]
+
+.folders:
+  parallel:
+    matrix:
+      - TF_DIR:
+          - demo_account_a/demo_zone_a/dns
+          - demo_account_a/demo_zone_a/zone_settings
+          - demo_account_a/demo_zone_a/rulesets
+  before_script:
+    - cd "$TF_DIR"
+    - terraform init -input=false -backend-config="$CI_PROJECT_DIR/backend.hcl"
+
+plan:
+  extends: .folders
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+  variables:
+    CLOUDFLARE_API_TOKEN: $CLOUDFLARE_API_TOKEN_READ
+    AWS_ACCESS_KEY_ID: $R2_READ_ACCESS_KEY_ID
+    AWS_SECRET_ACCESS_KEY: $R2_READ_SECRET_ACCESS_KEY
+  script:
+    - terraform plan -input=false -lock=false -out=tfplan
+    - terraform show -no-color tfplan | tee plan.txt
+    - echo "== Removed or replaced" && (grep -E 'will be destroyed|must be replaced' plan.txt || echo "none")
+  artifacts:
+    paths: ["$TF_DIR/plan.txt"]
+
+apply:
+  extends: .folders
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && ($CI_PIPELINE_SOURCE == "push" || $CI_PIPELINE_SOURCE == "web")
+  resource_group: cloudflare
+  variables:
+    CLOUDFLARE_API_TOKEN: $CLOUDFLARE_API_TOKEN_WRITE
+    AWS_ACCESS_KEY_ID: $R2_WRITE_ACCESS_KEY_ID
+    AWS_SECRET_ACCESS_KEY: $R2_WRITE_SECRET_ACCESS_KEY
+  script:
+    - terraform plan -input=false -out=tfplan
+    - terraform apply -input=false tfplan
+
+drift:
+  extends: .folders
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+  variables:
+    CLOUDFLARE_API_TOKEN: $CLOUDFLARE_API_TOKEN_READ
+    AWS_ACCESS_KEY_ID: $R2_READ_ACCESS_KEY_ID
+    AWS_SECRET_ACCESS_KEY: $R2_READ_SECRET_ACCESS_KEY
+  script:
+    - terraform plan -input=false -lock=false -detailed-exitcode
+```
+
+List your own folders under `TF_DIR`. Set the runner tag, or remove `default.tags` if your runners do not need one.
+
+If someone changes a managed item in the dashboard between the review and the merge, the apply puts it back to what the files say.
+
+The `resource_group` runs one apply at a time, but not always in merge order. An older apply that runs last can undo a newer change. To run applies in merge order, set the process mode of the `cloudflare` resource group to `oldest_first` with the [GitLab API](https://docs.gitlab.com/api/resource_groups/#update-a-resource-group).
+
+## 5. Protect the main branch
+
+Go to **Settings** > **Repository** > **Protected branches**. For main, set **Allowed to push and merge** to No one, **Allowed to merge** to Maintainers, and turn off force push. Then go to **Settings** > **Merge requests** and turn on **Pipelines must succeed**. If your plan supports it, require at least one approval from someone other than the author.
+
+## 6. Schedule the drift check
+
+Go to **Build** > **Pipeline schedules** and create a daily schedule for main. Set up a pipeline failure notification. Refer to [Spot changes made in the dashboard](/terraform/versioning-with-git/spot-changes-made-in-the-dashboard/).
+
+## Use your own pipeline
+
+If you use a different Git service or CI system, make sure your pipeline does these five things:
+
+1. Plans every merge request and shows the plan to reviewers.
+2. Shows anything the plan removes or replaces, where reviewers see it first. Refer to [See what a change removes](/terraform/versioning-with-git/see-what-a-change-removes/).
+3. Applies only from your main branch, with write tokens only main can read.
+4. Plans again before applying, then applies that saved plan, one apply at a time and in merge order.
+5. Runs a scheduled drift check and alerts someone when it fails.
