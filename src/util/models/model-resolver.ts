@@ -290,6 +290,19 @@ export async function getLegacyModels(): Promise<ModelView[]> {
 	return (await loadModels()).legacy;
 }
 
+/**
+ * Every Cloudflare-hosted model: catalog `@cf/` models, then legacy models not
+ * shadowed by a catalog `model_id`. Feeds the `/workers-ai/models` catalog,
+ * short-slug routes, and Workers AI `llms.txt`.
+ */
+export async function getWorkersAiModels(): Promise<ModelView[]> {
+	const { catalog, legacy } = await loadModels();
+	return [
+		...catalog.filter((model) => model.slug.startsWith("@cf/")),
+		...legacy,
+	];
+}
+
 /** Strip the heavy `schema` and `providers` data for the catalog index pages. */
 export function toModelCardData(model: ModelView): ModelCardData {
 	const { schema: _schema, providers: _providers, ...card } = model;
