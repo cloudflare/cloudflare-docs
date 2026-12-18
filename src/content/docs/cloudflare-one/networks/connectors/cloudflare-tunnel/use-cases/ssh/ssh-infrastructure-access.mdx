@@ -11,7 +11,14 @@ sidebar:
   label: SSH with Access for Infrastructure
 ---
 
-import { Tabs, TabItem, Render, APIRequest, DashButton } from "~/components";
+import {
+	Tabs,
+	TabItem,
+	Render,
+	APIRequest,
+	Badge,
+	DashButton,
+} from "~/components";
 
 [Access for Infrastructure](/cloudflare-one/access-controls/applications/non-http/infrastructure-apps/) provides granular control over how users can connect to your SSH servers. Like the [self-managed SSH keys](/cloudflare-one/networks/connectors/cloudflare-tunnel/use-cases/ssh/ssh-device-client/) method, it uses the Cloudflare One Client on user devices and Cloudflare Tunnel on the server to create a secure, private connection through Cloudflare's network. Access for Infrastructure adds application-level policies with per-target and per-username controls, as well as SSH command logging.
 
@@ -38,13 +45,27 @@ To connect your devices to Cloudflare:
 2. [Enable the Gateway proxy for TCP](/cloudflare-one/traffic-controls/proxy/#turn-on-the-gateway-proxy).
 3. [Create device enrollment rules](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/deployment/device-enrollment/) to determine which devices can enroll to your Zero Trust organization.
 
-## 3. Route server IPs through the Cloudflare One Client
+## 3. Route traffic to the server
+
+How you route traffic depends on the type of target you create in [step 4](#4-add-a-target): route the server's IP address for an IP target, or its hostname for a hostname target.
+
+### Route by IP address
 
 <Render
 	file="tunnel/warp-to-tunnel-route-ips"
 	params={{ one: "SSH server" }}
 	product="cloudflare-one"
 />
+
+### Route by hostname <Badge text="Beta" variant="caution" size="small" />
+
+To connect to the server through a [hostname target](/cloudflare-one/access-controls/applications/non-http/infrastructure-apps/#hostname-targets):
+
+1. Make sure a [hostname route](/cloudflare-one/networks/routes/add-routes/#add-a-hostname-route) covers the hostname. If none does, you can create an exact route when you add the target in step 4.
+2. Configure devices to send the initial resolved IPs and DNS queries for the hostname to Cloudflare. Refer to the [private hostname prerequisites](/cloudflare-one/networks/connectors/cloudflare-tunnel/private-net/cloudflared/connect-private-hostname/#prerequisites).
+3. Make sure `cloudflared` can resolve the hostname to the server's private IP address. Refer to [Configure DNS resolution](/cloudflare-one/networks/connectors/cloudflare-tunnel/private-net/cloudflared/connect-private-hostname/#2-configure-dns-resolution).
+
+If a CIDR route also covers the server, connections to its IP address skip the hostname target. Refer to [Other paths to the server](/cloudflare-one/access-controls/applications/non-http/infrastructure-apps/#other-paths-to-the-server).
 
 ## 4. Add a target
 
@@ -127,9 +148,15 @@ Users can use any SSH client while logged in to the Cloudflare One Client. If th
 ssh <username>@<target IP>
 ```
 
+For a hostname target, connect to its hostname instead:
+
+```sh
+ssh <username>@ssh.internal.local
+```
+
 Access for Infrastructure also supports `scp`, `sftp`, and `rsync` commands. Refer to [Known limitations](#known-limitations) for a list of unsupported SSH commands and features.
 
-To learn more about user connections, refer to the [Access for Infrastructure documentation](/cloudflare-one/access-controls/applications/non-http/infrastructure-apps/#4-connect-as-a-user).
+For more information on user connections, refer to [Connect as a user](/cloudflare-one/access-controls/applications/non-http/infrastructure-apps/#6-connect-as-a-user).
 
 ## SSH command logs
 
@@ -297,7 +324,9 @@ If you are still having connection issues after auditing your Access policies, c
 
 ### 2. Check client routing
 
-The target's IP address must route through the Cloudflare One Client. A device can receive a different Split Tunnel configuration than expected if it matches another device profile.
+For a hostname target, follow the [private hostname troubleshooting steps](/cloudflare-one/networks/connectors/cloudflare-tunnel/private-net/cloudflared/connect-private-hostname/#troubleshooting) instead.
+
+For an IP target, the target's IP address must route through the Cloudflare One Client. A device can receive a different Split Tunnel configuration than expected if it matches another device profile.
 
 To check the active profile and its Split Tunnel configuration:
 
@@ -322,7 +351,9 @@ To check the status of your tunnel:
 
 2. Search your IP to find the route and its associated tunnel.
 
-   This IP will be visible in the `warp-cli target list` output in [the previous step](#1-review-access-policies). If you are an admin, you can also go to **Networks** > **Targets** and find the IP next to your Hostname.
+   This IP will be visible in the `warp-cli target list` output in [the previous step](#1-review-access-policies). If you are an admin, you can also go to **Zero Trust** > **Access controls** > **Targets** and find the IP in the **Address** column next to your target.
+
+   For a hostname target, [test a route](/cloudflare-one/networks/routes/add-routes/#test-a-route) with the hostname instead. The **Winning route** shows the tunnel.
 
 3. Select the tunnel name in the **Connector** column to open the tunnel detail page.
 

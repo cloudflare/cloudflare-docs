@@ -43,6 +43,10 @@ Private hostname routing works with the off-ramps below. Other traffic off-ramps
 | [Cloudflare Mesh](/mesh/features/routes/#hostname-routes) | ✅             | 2026.6.822.0 (Linux) |
 | [Cloudflare WAN](/cloudflare-wan/zero-trust/cloudflare-gateway/)                                                             | ❌             | |
 
+## How hostnames match
+
+<Render file="tunnel/hostname-route-match-summary" product="cloudflare-one" />
+
 ## Connect a private hostname
 
 This section covers how to enable remote access to a private hostname application using `cloudflared`.
@@ -96,7 +100,9 @@ To attract a hostname's traffic to a Mesh node instead of a `cloudflared` tunnel
    	product="cloudflare-one"
    />
 
-10. Select **Save**.
+10. <Render file="tunnel/hostname-route-match-step" product="cloudflare-one" />
+
+11. Select **Save**.
 
 ### 2. Configure DNS resolution
 

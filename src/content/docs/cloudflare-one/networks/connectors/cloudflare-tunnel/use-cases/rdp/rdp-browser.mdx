@@ -15,10 +15,12 @@ import { Render, GlossaryTooltip, Details, Tabs, TabItem, APIRequest, Badge } fr
 
 Users can connect to an RDP server without installing an RDP client or the [Cloudflare One Client](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/) on their device. Browser-based RDP leverages [Cloudflare Tunnel](/cloudflare-one/networks/connectors/cloudflare-tunnel/), which creates a secure, outbound-only connection from your RDP server to Cloudflare's global network. Setup involves running the `cloudflared` daemon on the RDP server (or any other host machine within the private network) and routing RDP traffic over a public hostname.
 
-There are two ways for users to [reach the RDP server in their browser](#4-connect-as-a-user):
+There are two ways for users to [reach the RDP server in their browser](#6-connect-as-a-user):
 
 - **App Launcher (recommended)**: Users can log in to the [Access App Launcher](/cloudflare-one/access-controls/access-settings/app-launcher/) with their Cloudflare Access credentials and then initiate an RDP connection within the browser to their Windows machine. Users will authenticate to the Windows machine using their pre-configured Windows username and password. Cloudflare does not manage any credentials on the Windows server.
-- **Direct URL**: A user may also navigate directly to the Windows server at `https://<app-domain>/rdp/<vnet-id>/<target-ip>/<port>`, where `vnet-id` is the <GlossaryTooltip term="Virtual network">virtual network</GlossaryTooltip> assigned to the Cloudflare Tunnel route. The authentication flow is the same as for the App Launcher; first users must log in to Cloudflare Access and then use their Windows credentials to authenticate to the Windows machine.
+- **Direct URL**: A user can also go directly to the Windows server at `https://<app-domain>/rdp/<vnet-id>/<target-ip>/<port>`, where `vnet-id` is the <GlossaryTooltip term="Virtual network">virtual network</GlossaryTooltip> assigned to the Cloudflare Tunnel route. For a [hostname target](/cloudflare-one/access-controls/applications/non-http/infrastructure-apps/#hostname-targets), the URL is `https://<app-domain>/rdp/hostname/<target-hostname>/<port>`.
+
+  The authentication flow is the same as for the App Launcher. Users first log in to Cloudflare Access, then use their Windows credentials to authenticate to the Windows machine.
 
 Browser-based RDP can be used in conjunction with [the Cloudflare One Client](/cloudflare-one/networks/connectors/cloudflare-tunnel/use-cases/rdp/rdp-device-client/) so that there are multiple ways to connect to the server. You can reuse the same Cloudflare Tunnel when configuring each connection method.
 
@@ -40,84 +42,11 @@ Browser-based RDP can be used in conjunction with [the Cloudflare One Client](/c
 
 ## 2. Add a target
 
-A target represents a single resource in your infrastructure (such as a server, Kubernetes cluster, database, or container) that users will connect to through Cloudflare.
+Create a target for each Windows machine that requires RDP access.
 
-<p> Create a target for each Windows machine that requires RDP access.
-To create a new target:</p>
+<Render file="access/add-target-generic" product="cloudflare-one" />
 
-<Tabs syncKey="dashPlusAPI">
-<TabItem label="Dashboard">
-1. In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Zero Trust** > **Access controls** > **Targets**.
-2. Select **Add a target**.
-3. In **Target hostname**, enter a user-friendly name for the <GlossaryTooltip term="target">target</GlossaryTooltip>. We recommend using the server hostname, for example `production-server`. The target hostname does not need to be unique and can be reused for multiple targets. Hostnames are used to define the targets secured by an Access application; they are not used for DNS address resolution.
-	<Details header="Hostname format restrictions">
-			- Case insensitive
-			- Contain no more than 253 characters
-			- Contain only alphanumeric characters, `-`, or `.` (no spaces allowed)
-			- Start and end with an alphanumeric character
-	</Details>
-4. In **IP addresses**, enter the IPv4 and/or IPv6 address of the target resource. The dropdown menu will not populate until you type in the full IP address.
-:::note
-If the target IP does not appear in the dropdown, go to **Networking** > **Routes** and confirm that the IP routes through Cloudflare Tunnel.
-:::
-5. In the dropdown menu, select the IP address and [virtual network](/cloudflare-one/networks/connectors/cloudflare-tunnel/private-net/cloudflared/tunnel-virtual-networks/) where the resource is located. This IP address and virtual network pairing is now assigned to this target and cannot be reused in another target by design.
-6. Select **Add target**.
-</TabItem>
-<TabItem label="API">
-
-Make a `POST` request to the [Infrastructure Access Targets](/api/resources/zero_trust/subresources/access/subresources/infrastructure/subresources/targets/methods/create/) endpoint:
-
-<APIRequest
-  path="/accounts/{account_id}/infrastructure/targets"
-  method="POST"
-  json={{
-    hostname: "infra-access-target",
-    ip: {
-      ipv4: {
-        ip_addr: "187.26.29.249",
-        virtual_network_id: "c77b744e-acc8-428f-9257-6878c046ed55",
-      },
-      ipv6: {
-        ip_addr: "64c0:64e8:f0b4:8dbf:7104:72b0:ec8f:f5e0",
-        virtual_network_id: "c77b744e-acc8-428f-9257-6878c046ed55",
-      },
-    },
-  }}
-/>
-
-</TabItem>
-<TabItem label="Terraform">
-
-:::note[Provider versions]
-The following example requires Cloudflare provider version `>=4.45.0`.
-:::
-
-1. Add the following permission to your [`cloudflare_api_token`](https://registry.terraform.io/providers/cloudflare/cloudflare/4.45.0/docs/resources/api_token):
-	- `Zero Trust Write`
-
-2. Configure the [`cloudflare_zero_trust_infrastructure_access_target`](https://registry.terraform.io/providers/cloudflare/cloudflare/4.45.0/docs/resources/zero_trust_infrastructure_access_target) resource:
-
-	```tf
-	resource "cloudflare_zero_trust_infrastructure_access_target" "infra-ssh-target" {
-		account_id = var.cloudflare_account_id
-			hostname   = "infra-access-target"
-			ip = {
-				ipv4 = {
-					ip_addr = "187.26.29.249"
-					virtual_network_id = "c77b744e-acc8-428f-9257-6878c046ed55"
-				}
-				ipv6 = {
-					ip_addr = "64c0:64e8:f0b4:8dbf:7104:72b0:ec8f:f5e0"
-					virtual_network_id = "c77b744e-acc8-428f-9257-6878c046ed55"
-				}
-			}
-	}
-	```
-
-</TabItem>
-</Tabs>
-
-Next, create an Access application to secure the target.
+If you create a hostname target, `cloudflared` must be able to resolve its hostname to the private IP of the Windows machine. To set this up, refer to [Configure DNS resolution](/cloudflare-one/networks/connectors/cloudflare-tunnel/private-net/cloudflared/connect-private-hostname/#2-configure-dns-resolution).
 
 ## 3. Create a DNS record
 
@@ -268,11 +197,15 @@ To connect to a Windows machine over RDP:
 
 2. Follow the prompts to log in to your identity provider.
 
-   Once you have authenticated, the App Launcher will display tiles showing the applications that you are authorized to use. Windows servers (targets) available through browser-based RDP will also appear as tiles. If a target is reachable through multiple Access applications, the target will have a tile per Access application.
+   After you authenticate, the App Launcher displays tiles for the applications that you are authorized to use. Windows servers (targets) available through browser-based RDP, including hostname targets, also appear as tiles.
+
+   If a target is reachable through multiple Access applications, the target has a tile per Access application.
 
 3. Select the target you want to connect to.
 
-   The App Launcher tile will launch a URL of the form `https://<app-domain>/rdp/<vnet-id>/<target-ip>/<port>`. You may also navigate directly to this URL.
+   For an IP target, the App Launcher tile launches a URL of the form `https://<app-domain>/rdp/<vnet-id>/<target-ip>/<port>`. You can also go directly to this URL.
+
+   For a hostname target, the tile launches `https://<app-domain>/rdp/hostname/<target-hostname>/<port>`. Use this URL to open the target directly from a bookmark or link.
 
    :::note[Virtual network ID]
    `vnet-id` refers to the [virtual network](/cloudflare-one/networks/connectors/cloudflare-tunnel/private-net/cloudflared/tunnel-virtual-networks/) (VNET) that the RDP target is assigned to in your Cloudflare Tunnel configuration. If you did not specify a VNET when routing the target through Cloudflare Tunnel, the target is automatically added to the default VNET.

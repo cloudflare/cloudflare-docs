@@ -1,0 +1,26 @@
+---
+title: Connect to Access for Infrastructure targets by hostname instead of IP address (beta)
+description: Create infrastructure targets that users connect to by hostname, so targets keep working when server IP addresses change.
+date: 2026-12-18
+products:
+  - access
+  - cloudflare-one
+---
+
+You can now create [Access for Infrastructure](/cloudflare-one/access-controls/applications/non-http/infrastructure-apps/) targets that users connect to by hostname, such as `ssh.internal.local`, instead of by IP address. Previously, a target's hostname was only a label for selecting targets in applications, and users always connected by IP address.
+
+Hostname targets fit infrastructure that changes often, like autoscaling groups and servers that are regularly replaced or re-provisioned. When a server's IP address changes, its target keeps working, so you do not have to update targets to match.
+
+A hostname target works with a hostname route to a Cloudflare Tunnel or Mesh node. The target decides which Access policies apply, and the route carries the traffic to your network. You can use an existing route that already covers the hostname, or create an [exact route](/cloudflare-one/networks/routes/add-routes/#match-types) for that hostname only. Existing infrastructure applications continue to match targets by hostname or tag, so they select hostname targets without any changes.
+
+Users connect by hostname with the Cloudflare One Client:
+
+```sh
+ssh alice@ssh.internal.local
+```
+
+Hostname targets are also compatible with [browser-based RDP](/cloudflare-one/networks/connectors/cloudflare-tunnel/use-cases/rdp/rdp-browser/).
+
+Access applies a hostname target only to connections made by its hostname. If the server's IP address is also reachable, for example through a CIDR route, refer to [Other paths to the server](/cloudflare-one/access-controls/applications/non-http/infrastructure-apps/#other-paths-to-the-server).
+
+Hostname targets are in beta. For more information, refer to [Hostname targets](/cloudflare-one/access-controls/applications/non-http/infrastructure-apps/#hostname-targets).

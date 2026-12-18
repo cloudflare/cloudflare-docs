@@ -4,8 +4,10 @@
 
 import { DashButton } from "~/components";
 
-3. In the Cloudflare dashboard, go to **Networking** > **Routes**.
+3. (IP targets only) Add a Tunnel CIDR route for the server. If you use hostname targets, skip steps 3 and 4.
+
+   In the Cloudflare dashboard, go to **Networking** > **Routes**.
 
    <DashButton url="/?to=/:account/magic-networks/routes" />
 
-4. Select **Create route** > **Tunnel CIDR**. Select the tunnel you just created, enter the IP or CIDR address of your server (typically a private IP, but public IPs are also allowed), and select **Create route**.
+4. (IP targets only) Select **Create route** > **Tunnel CIDR**. Select the tunnel you just created, enter the IP or CIDR address of your server (typically a private IP, but public IPs are also allowed), and select **Create route**.
