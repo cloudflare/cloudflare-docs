@@ -342,7 +342,7 @@ software:
 [Per-app VPN](https://support.apple.com/guide/deployment/depae3d361d0/web) sends traffic from only the apps you choose through the Cloudflare One Agent. It requires Cloudflare One Agent version 1.8 or later. Before you set up per-app VPN, you must turn off [Auto connect](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/configure/settings/#auto-connect) in Zero Trust.
 
 
-#### Create MDM configuration profile
+#### Create the configuration profile
 
 1. [Download](/cloudflare-one/static/mdm/CloudflareOnePerAppVPN.mobileconfig) an example `.mobileconfig` file.
 2. Modify the file to set `VPNUUID` to a new UUID. Generate one with the `uuidgen` command on macOS or Linux, or `New-Guid` in PowerShell.
