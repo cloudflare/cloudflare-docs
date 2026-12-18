@@ -19,3 +19,9 @@ import { Badge, Render } from "~/components";
 If a Forward policy does not invoke your Worker or requests fail after enabling it, refer to [Forward troubleshooting](/cloudflare-one/traffic-controls/integrate-workers/forward-traffic/#troubleshooting). Worker invocation failures fail closed. Check HTTP filtering, TLS decryption, policy order, the named entrypoint, and Workers Logs before widening your policy scope.
 
 Deleting a Worker used by a Forward policy leaves the policy active. Matching requests fail with HTTP `500`. Update the policy to select an existing Worker, or delete the policy.
+
+## Custom Function errors <Badge text="Beta" variant="caution" />
+
+If a policy uses a Custom Function's default, check the `GatewayCustomSelector.compute(context)` entrypoint, declared return type, 200 ms execution limit, and available context. Refer to [Custom Functions troubleshooting](/cloudflare-one/traffic-controls/integrate-workers/custom-functions/#troubleshooting).
+
+A failed Custom Function uses its configured default and continues policy evaluation. Check that the default, condition, and policy action produce your intended decision. This differs from a Forward invocation failure, which fails closed.

@@ -26,6 +26,8 @@ import {
 
 The **Forward** action invokes a Worker on HTTP traffic that Gateway permits. Use it to implement request and response transformations, application-specific controls, or background tasks without operating a separate HTTP proxy.
 
+To compute a value for policy conditions, use [Custom Functions](/cloudflare-one/traffic-controls/integrate-workers/custom-functions/). You can reference a Custom Function in a Forward policy to decide which traffic invokes its Worker.
+
 Write your own Worker or adapt a [Worker template](/cloudflare-one/traffic-controls/integrate-workers/worker-templates/). The [gateway-workers skill](https://github.com/cloudflare/skills/blob/main/skills/gateway-workers/SKILL.md) provides guidance for coding agents working with this integration.
 
 ## How it works
@@ -190,7 +192,7 @@ Proxy HTTP `CONNECT` tunnels connect directly to the original upstream service a
 
 | Area            | Behavior                                                                                                                                                                                            |
 | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Policy matching | Forward uses request metadata, identity, and device posture conditions. Body inspection results, DLP matches, and response selectors cannot select a Worker.                                        |
+| Policy matching | Forward uses request metadata, identity, device posture, and Custom Function conditions. Functions receive request-stage metadata when evaluated here. Body inspection results, DLP matches, and response selectors cannot select a Worker. |
 | Decryption      | HTTPS traffic must be decrypted. Gateway does not invoke a Worker for traffic matching Do Not Inspect.                                                                                              |
 | Protocols       | Regular HTTP requests are supported. Gateway does not invoke a Worker for CONNECT tunnels, WebSocket connections, protocol upgrades, or HTTP trailers.                                              |
 | Destination     | `next()` preserves the original destination URL and host.                                                                                                                                           |

@@ -99,6 +99,12 @@ Through the Gateway API, you can reference a compatible [traffic profile](/cloud
 
 Selectors are the criteria that Gateway uses to match egress traffic against a policy. Gateway evaluates the following selectors:
 
+### Custom Functions
+
+<Render file="gateway/selectors/custom-functions" product="cloudflare-one" />
+
+Use a function to select an egress route using custom business logic. Egress evaluation provides destination IP and port metadata, rather than HTTP request or response data. Refer to [Custom Functions context](/cloudflare-one/traffic-controls/integrate-workers/available-context/#custom-functions-context).
+
 ### Application <Badge text="Beta" variant="caution"/>
 
 <Render

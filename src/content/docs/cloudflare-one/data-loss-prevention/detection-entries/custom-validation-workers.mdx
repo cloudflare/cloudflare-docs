@@ -21,6 +21,8 @@ Data loss prevention (DLP) can run a Cloudflare Worker in your account when a pa
 
 Custom functions appear in the entry editor when this feature is available for your account. You can attach them to custom pattern entries.
 
+To compute a selector value for Gateway policy conditions, use [Gateway Custom Functions](/cloudflare-one/traffic-controls/integrate-workers/custom-functions/) (beta). DLP validation Workers use the separate `DlpValidationEntrypoint.validate()` contract to evaluate detected patterns.
+
 ## Set up your Workers account
 
 <Steps>

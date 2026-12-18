@@ -97,6 +97,8 @@ Use egress policies to connect to partners or services that only allow traffic f
 
 Use the HTTP [Forward action](/cloudflare-one/traffic-controls/integrate-workers/forward-traffic/) to run a Worker on permitted requests and responses. Gateway handles proxy connections and routing while your Worker runs custom transformations or background tasks. Refer to [Integrate Workers](/cloudflare-one/traffic-controls/integrate-workers/).
 
+Use [Custom Functions](/cloudflare-one/traffic-controls/integrate-workers/custom-functions/) to extend HTTP, network, and egress policy conditions. Your Worker computes a boolean, string, or number that Gateway evaluates alongside built-in selectors. For example, block traffic when an external risk score exceeds your threshold.
+
 </Details>
 
 <Details header="Resolver policies">
@@ -163,6 +165,7 @@ The following table maps common traffic-filtering goals to the best Cloudflare G
 | Block non-HTTP traffic (SSH, RDP)         | Network             | Inspects TCP/UDP packets on any port                                          |
 | Block malware and threats                 | DNS _and_ HTTP      | DNS blocks known-bad domains. HTTP catches threats in allowed traffic.        |
 | Run custom logic on permitted web traffic | HTTP Forward (beta) | Invokes a Worker to transform requests or responses, or start background work |
+| Evaluate custom risk or entitlement conditions | HTTP, Network, or Egress with [Custom Functions](/cloudflare-one/traffic-controls/integrate-workers/custom-functions/) (beta) | Compares a Worker-computed value with your policy conditions |
 | Assign static egress IPs                  | Egress              | Lets third-party services identify your organization                          |
 | Drop traffic before other policies run    | Packet filtering    | Blocks by packet attributes without user context                              |
 | Route DNS to custom nameservers           | Resolver            | Overrides the default Cloudflare resolver                                     |

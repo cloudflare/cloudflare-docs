@@ -688,6 +688,10 @@
 		"name": "Reusable components"
 	},
 	{
+		"deeplink": "/?to=/:account/reusable-components/custom-functions",
+		"name": "Custom Functions"
+	},
+	{
 		"deeplink": "/?to=/:account/reusable-components/posture-checks",
 		"name": "Posture checks"
 	},

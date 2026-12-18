@@ -1,0 +1,80 @@
+---
+title: Evaluate a user risk score
+description: Return a user risk score from Workers KV for Gateway Custom Function conditions in HTTP, network, and egress policies.
+pcx_content_type: example
+products:
+  - cloudflare-one
+  - workers
+sidebar:
+  badge:
+    text: Beta
+    variant: caution
+  order: 8
+---
+
+import { PackageManagers, Render, TypeScriptExample } from "~/components";
+
+<Render file="gateway/custom-functions-availability" product="cloudflare-one" />
+
+This Custom Function reads a user risk score from [Workers KV](/kv/). A Gateway policy can compare the score against a threshold. Your risk system populates KV with scores from zero to 100, using the identity email as the key.
+
+## Configure the Worker
+
+Follow [Set up a Custom Function](/cloudflare-one/traffic-controls/integrate-workers/custom-functions/#set-up-a-custom-function). Replace the test Worker with this script and [bind a KV namespace](/kv/concepts/kv-bindings/) as `RISK_SCORES`. Keep the namespace private and restrict writes to your risk system.
+
+Install the shared identity type as a development dependency:
+
+<PackageManagers type="add" pkg="@cloudflare/zt-types" dev />
+
+<TypeScriptExample filename="src/index.ts">
+
+```ts
+import { WorkerEntrypoint } from "cloudflare:workers";
+import type { GatewayIdentity } from "@cloudflare/zt-types";
+
+interface Env {
+	RISK_SCORES: KVNamespace;
+}
+
+interface CustomFunctionContext {
+	identity(): Promise<GatewayIdentity | null>;
+}
+
+export class GatewayCustomSelector extends WorkerEntrypoint<Env> {
+	async compute(context: CustomFunctionContext): Promise<number> {
+		const identity = await context.identity();
+		if (!identity?.email) {
+			return 100;
+		}
+
+		const stored = await this.env.RISK_SCORES.get(identity.email);
+		if (stored === null || !/^\d{1,3}$/.test(stored)) {
+			throw new Error("Risk score unavailable");
+		}
+
+		const score = Number(stored);
+		if (score > 100) {
+			throw new Error("Risk score out of range");
+		}
+		return score;
+	}
+}
+```
+
+</TypeScriptExample>
+
+Create a Custom Function with expression name `risk_score`, return type `number`, default `100`, and this deployed Worker. Use the following traffic condition in a narrowly scoped Block policy:
+
+```txt
+custom.risk_score >= 80
+```
+
+Gateway blocks matching traffic when the score is at least 80. Anonymous users receive `100`. Missing or malformed scores, identity lookup errors, KV failures, and function timeouts use the configured default of `100`, which also matches the Block condition.
+
+## Test the function
+
+Store `20` under your test user's identity email, then send new traffic matching the policy's other conditions. This Block condition should not match. Update the score to `90` and confirm that new matching traffic is blocked after the KV change propagates. Remove the key to test fallback behavior.
+
+KV is [eventually consistent](/kv/concepts/how-kv-works/#consistency). Gateway can also reuse function results for the same traffic. This example does not provide immediate revocation. Test with new connections and requests after allowing the data to propagate.
+
+Keep evaluation within the [200 ms function limit](/cloudflare-one/traffic-controls/integrate-workers/custom-functions/#default-values-and-failures). If you replace KV with an external risk API, use a fixed trusted endpoint, protect credentials with [Workers secrets](/workers/configuration/secrets/), and handle errors through the configured default.

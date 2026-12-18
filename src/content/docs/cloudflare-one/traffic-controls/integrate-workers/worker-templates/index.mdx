@@ -1,6 +1,6 @@
 ---
 title: Worker templates
-description: Small Gateway Worker examples for notifications, capture, watermarking, coaching, and JSON redaction.
+description: Gateway Worker examples for custom risk evaluation, notifications, capture, watermarking, coaching, and JSON redaction.
 pcx_content_type: overview
 products:
   - cloudflare-one
@@ -20,7 +20,11 @@ import { Render } from "~/components";
 
 <Render file="gateway/forward-availability" product="cloudflare-one" />
 
-These templates are starting points for Workers invoked by Forward policies. You can adapt them or write your own Worker using the `GatewayMiddleware.handle(request, context, next)` entrypoint. Each script implements one task.
+These templates extend Gateway with Workers. Use [Forward templates](#forward-templates) to process HTTP traffic, or a [Custom Function template](#custom-function-templates) to compute a value for policy conditions.
+
+## Forward templates
+
+Forward templates use the `GatewayMiddleware.handle(request, context, next)` entrypoint. Each script implements one task.
 
 | Template                                                                                                              | What it does                                                                         |
 | --------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
@@ -33,6 +37,8 @@ These templates are starting points for Workers invoked by Forward policies. You
 | [Redact a JSON field](/cloudflare-one/traffic-controls/integrate-workers/worker-templates/json-redaction/)            | Replace a specific field in an application request before sending it upstream.       |
 
 ## Use a template
+
+This setup applies to the Forward templates.
 
 Follow [Set up Forward](/cloudflare-one/traffic-controls/integrate-workers/forward-traffic/#set-up-forward), replace the pass-through script with a template, and configure its bindings. Deploy the Worker before selecting it in a Forward policy. Each template lists a test and the traffic scope it expects.
 
@@ -47,3 +53,11 @@ Begin with a test host and test user group. Page loads produce multiple HTTP req
 Background examples use [`this.ctx.waitUntil()`](/workers/runtime-apis/context/#waituntil). They return the user's response without awaiting the background operation. A background failure is logged and does not change the returned response. Background work has [limited execution time](/workers/platform/limits/#duration). Use Queues or Workflows when you need durable processing.
 
 Body capture uses cloned streams. A slow capture consumer can cause a clone to buffer data while the other consumer advances. The examples limit captured bytes, but cloning is not a guarantee of constant memory use or zero impact on traffic. Keep capture policies narrow and test representative body sizes and transfer speeds.
+
+## Custom Function templates
+
+<Render file="gateway/custom-functions-availability" product="cloudflare-one" />
+
+[Evaluate a user risk score](/cloudflare-one/traffic-controls/integrate-workers/worker-templates/risk-score/) reads a score from Workers KV and returns a number for HTTP, network, or egress conditions. It uses `GatewayCustomSelector.compute(context)` and the [Custom Functions setup](/cloudflare-one/traffic-controls/integrate-workers/custom-functions/#set-up-a-custom-function).
+
+Custom Function templates return scalar values. They do not receive the traffic body or call `next()`. Configure a default that produces the intended policy decision if evaluation fails.

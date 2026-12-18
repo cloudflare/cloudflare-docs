@@ -1,0 +1,6 @@
+---
+---
+
+[Custom Functions](/cloudflare-one/traffic-controls/integrate-workers/custom-functions/) (beta) extend policy conditions with a value computed by a Worker in your account. Select a function under **Custom Functions** in the policy builder, or reference it as `custom.<key>` in an expression.
+
+For example, `custom.risk_score >= 80` matches a numeric risk score of at least 80. If evaluation fails, Gateway uses the function's [configured default](/cloudflare-one/traffic-controls/integrate-workers/custom-functions/#default-values-and-failures) and continues evaluating the policy.
