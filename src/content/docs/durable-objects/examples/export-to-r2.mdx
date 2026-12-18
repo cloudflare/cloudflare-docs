@@ -44,7 +44,7 @@ Install `cf` version `1.0.0-rc.8` or later, Wrangler, `jq`, `sqlite3`, `sha256su
 
 This example uses `wrangler r2 object put`, which supports uploads up to 300 MiB (314,572,800 bytes). This is an upload-command limit, not a Durable Object export limit. For larger files, use an S3-compatible tool such as `rclone` or an S3 SDK with multipart uploads.
 
-Configure authentication for both CLIs: [`cf` does not reuse a Wrangler login](/cf/get-started/#sign-in). The export requires Editor access to the Worker that implements the Durable Object. When using an API token for the Wrangler upload, grant [`Workers R2 Storage Write`](/r2/api/tokens/#permission-groups); Worker access alone does not grant R2 write permissions.
+Configure authentication for both CLIs: [`cf` does not reuse a Wrangler login](/cf/get-started/#sign-in). The export requires Editor access to the Worker that implements the Durable Object. When using an API token for the Wrangler upload, grant [`Workers R2 Storage Write`](/r2/api/tokens/#permission-groups). Worker access alone does not grant R2 write permissions.
 
 Set `CLOUDFLARE_ACCOUNT_ID` to the intended account before running resource commands. This script assumes the source Durable Object and destination R2 bucket are in the same account. [Create the destination bucket](/r2/buckets/create-buckets/) if it does not already exist; an object upload does not create it.
 

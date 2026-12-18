@@ -33,7 +33,7 @@ SQLite-backed Durable Objects that also use the [key-value Storage API](/durable
 ## Prerequisites and permissions
 
 - **Permissions:** You need at least `Editor` access to the Worker that implements the Durable Object (the same requirement as [Data Studio](/durable-objects/observability/data-studio/)). Refer to [Durable Objects roles and permissions](/workers/authorization/durable-objects/).
-- **CLI version:** `cf durable-objects export` was introduced in [Cloudflare CLI](/cf/) (`cf`) `1.0.0-rc.8`. The examples on this page require a release that supports `--worker`, `--class`, and `--name`. Run `cf durable-objects export --help` to check which options your version supports. You can also call the REST API endpoint directly with any HTTP client.
+- **CLI version:** The `--worker`, `--class`, and `--name` flags require [Cloudflare CLI](/cf/) (`cf`) version `1.0.0` or later. The `--bookmark` and `--timestamp` flags require version `1.2.0` or later. Run `cf --version` to check your installed version. You can also call the REST API directly with any HTTP client.
 
 ## Export with the Cloudflare CLI
 
@@ -83,6 +83,19 @@ cf durable-objects export --namespace-id 0123456789abcdef0123456789abcdef \
   --name lobby --output ./exports/lobby.sqlite
 ```
 
+### Export an earlier state
+
+By default, exports use the latest state available in [cold storage](#cold-storage-freshness). To export an earlier state from the past 30 days, pass either `--bookmark` or `--timestamp`, not both. Neither option changes the live object.
+
+For example, set `BOOKMARK` to a value from `ctx.storage.getCurrentBookmark()` or `ctx.storage.getBookmarkForTime()` for the same object:
+
+```sh
+cf durable-objects export --worker my-worker --class ChatRoom --name lobby \
+  --bookmark "$BOOKMARK" --output lobby-earlier.sqlite
+```
+
+A timestamp selects the latest state in cold storage at or before that time. Recent writes may still be missing. If a requested bookmark has not reached cold storage, the API returns HTTP `409`. Retry later.
+
 ### CLI options
 
 | Option | Description |
@@ -93,6 +106,8 @@ cf durable-objects export --namespace-id 0123456789abcdef0123456789abcdef \
 | `--id <hex>` | The object's 64-character hex ID. Mutually exclusive with `--name` and `--jurisdiction`. |
 | `--jurisdiction <value>` | Jurisdiction for name-based lookup: `eu`, `us`, `fedramp`, or `none` (default). |
 | `--namespace-id <id>` | 32-character hex Durable Object namespace ID. Use instead of `--worker` and `--class`. |
+| `--bookmark <bookmark>` | Export the state at a [point-in-time recovery bookmark](/durable-objects/api/sqlite-storage-api/#pitr-point-in-time-recovery-api) from the past 30 days. |
+| `--timestamp <time>` | Export the latest stored state at or before a time in the past 30 days. Specify Unix seconds or an RFC 3339 timestamp. |
 | `--output`, `-o <file>` | Destination path. Defaults to `<name or id>.sqlite` in the current directory (characters outside `A-Z`, `a-z`, `0-9`, `_`, `.`, and `-` are replaced with `_`). |
 | `--dry-run` | Validate arguments and print the API request without executing. |
 
@@ -100,12 +115,13 @@ cf durable-objects export --namespace-id 0123456789abcdef0123456789abcdef \
 
 ### Structured result
 
-When the command completes, it writes the file and outputs a structured result with two fields:
+The command returns `file` and `incomplete`. Starting in `cf` version `1.2.0`, the result also includes the bookmark of the exported state, or `null` if the archive has no bookmark:
 
 ```json
 {
   "file": "lobby.sqlite",
-  "incomplete": false
+  "incomplete": false,
+  "bookmark": "0000007b-0000b26e-00001538-0c3e87bb37b3db5cc52eedb93cd3b96b"
 }
 ```
 
@@ -123,11 +139,15 @@ GET https://api.cloudflare.com/client/v4/accounts/{account_id}/workers/durable_o
 
 Pass either `durable_object_id`, or both `durable_object_name` and `jurisdiction`. Unknown or repeated query parameters return HTTP `400`.
 
+Omit `bookmark` and `timestamp` for the latest state in cold storage. To [export an earlier state](#export-an-earlier-state), pass one of these parameters, not both.
+
 | Parameter | Required | Description |
 | --- | --- | --- |
 | `durable_object_id` | Required unless `durable_object_name` is set | The Durable Object's 64-character hex ID. Works for objects in any jurisdiction. |
 | `durable_object_name` | Required unless `durable_object_id` is set | Exact, case-sensitive object name. Must be paired with `jurisdiction`. |
 | `jurisdiction` | Required with `durable_object_name` | Jurisdiction of a named object: `none`, `eu`, `us`, or `fedramp`. Pass `none` for objects without a jurisdiction. |
+| `bookmark` | Optional | Export the state at a bookmark from the past 30 days. |
+| `timestamp` | Optional | Export the latest stored state at or before an RFC 3339 timestamp from the past 30 days. Unlike the CLI, the API does not accept Unix seconds. |
 
 ### Example requests
 
@@ -149,12 +169,13 @@ curl --fail-with-body -L \
   -o object.zip
 ```
 
-### Working with the ZIP archive
+### Open the ZIP archive
 
 On HTTP `200`, the API returns `Content-Type: application/zip` and `Content-Disposition: attachment; filename="<durable_object_id>.zip"`. The response streams an uncompressed ZIP64 archive containing:
 
 - `main.sqlite` — the base SQLite database snapshot.
 - `main.sqlite-wal` — committed write-ahead log (WAL) frames replayed after the snapshot.
+- `BOOKMARK.txt` — the bookmark of the exported state for a complete export.
 - `INCOMPLETE.txt` — present only if log replay stopped early after `main.sqlite` had already started streaming.
 
 :::caution[Keep `main.sqlite` and `main.sqlite-wal` together]
@@ -181,6 +202,7 @@ After `PRAGMA journal_mode = DELETE;` succeeds, `./lobby-export/main.sqlite` is 
 | `400` | Missing or invalid selector (for example, `durable_object_name` without `jurisdiction`), invalid `jurisdiction`, malformed `namespace_id`, or unknown/repeated query parameter. |
 | `401` / `403` | Missing or insufficient permissions (requires `Editor` access on the implementing Worker), namespace without an owning Worker, account mismatch, or unsupported namespace type (KV-backed or colo-local Durable Object). |
 | `404` | Namespace not found, or the Durable Object has no stored data. Because any name hashes to a valid Durable Object ID, a misspelled `durable_object_name` or wrong `jurisdiction` resolves to an empty object and returns `404`. |
+| `409` | The requested bookmark has not reached durable storage, or it identifies the state before a recovery that is still in progress. Retry later. |
 | `429` | The account has reached an export concurrency or start-rate limit. Wait at least the number of seconds in the `Retry-After` response header before retrying. |
 | `503` | Shared export capacity is temporarily exhausted. Exports are rejected rather than queued; retry with bounded exponential backoff and jitter. |
 
