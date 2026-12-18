@@ -35,7 +35,7 @@ The request object supports the following fields:
 | ------------ | --------------- | -------- | ------------------------------------------------------------------------------------ |
 | `query`      | string          | Yes      | One SQL `SELECT` statement.                                                           |
 | `params`     | array or object | No       | Values for positional or named placeholders in `query`.                               |
-| `scope`      | object          | No       | An optional account or zone scope supplied separately from SQL. Must match the path account. |
+| `scope`      | object          | No       | An optional zone scope, or deprecated account scope that must match the path account. Zones must belong to the path account. |
 | `time_range` | object          | No       | A time range supplied separately from the SQL statement.                              |
 
 ## Parameters
@@ -86,7 +86,9 @@ Use `zoneTag` for zone scope:
 
 A query that contains `zoneTag`, including request-level zone scope, requires either **Zone Analytics Read** permission for every named zone or **Account Analytics Read** permission for their owning account, and every zone must belong to the account in the URL path.
 
-You can also supply `accountTag`, but it must match the path account. The `scope` object must contain exactly one of `accountTag` or `zoneTag`. Do not combine request-level scope with an `accountTag`, `zoneTag`, or resource tenancy predicate in SQL. The API returns HTTP `422` if the request specifies tenancy in both places or the scope disagrees with the path account.
+The `scope.accountTag` field is deprecated. Omit it on account-scoped requests. During migration, it remains accepted but must match the account in the URL path.
+
+When you supply `scope`, it must contain exactly one of `accountTag` or `zoneTag`. Do not combine request-level scope with an `accountTag`, `zoneTag`, or resource tenancy predicate in SQL. The API returns HTTP `422` if the request specifies tenancy in both places or the scope disagrees with the path account.
 
 Account and zone tags must be 32-character lowercase hexadecimal strings.
 

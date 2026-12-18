@@ -89,6 +89,8 @@ CLOUDFLARE_ACCOUNT_ID="<ACCOUNT_TAG>" cf sql query \
   --time-since "<START_TIME>"
 ```
 
+The `--scope-account` flag is deprecated. It does not select the account and must match the resolved account when supplied. Use the configured account instead.
+
 Use `--scope-zone` for zone scope. The resolved account must own that zone. You can optionally add `--time-until`. Both time bounds are inclusive. Do not include tenancy or timestamp predicates in SQL when you supply the corresponding CLI flags.
 
 List the datasets available to the account with `cf sql datasets`.
