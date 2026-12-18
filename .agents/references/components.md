@@ -897,6 +897,28 @@ Props: `size` (required, `"large"` | `"medium"` | `"small"`), `center` (boolean)
 
 ---
 
+## Image
+
+Shows any image from `src/assets/images/`. `dark` is optional: add it to show a different file in dark mode, following the site's theme toggle. Without it, the same file shows in both themes. Markdown image syntax also works; use it when the image needs a caption.
+
+```mdx
+import { Image } from "~/components";
+
+<Image
+	src="~/assets/images/dns/dns-records.png"
+	dark="~/assets/images/dns/dns-records-dark.png"
+	alt="Cloudflare dashboard showing the DNS records page with an A record highlighted"
+/>
+```
+
+Props: `src` (required, path under `~/assets/images/`), `dark` (optional, path under `~/assets/images/`), `alt` (required). Other `<img>` attributes, such as `class`, pass through.
+
+Import `Image` from `~/components`, not from `astro:assets`.
+
+Make both files the same size. Use two files for an SVG too; do not switch colors inside the SVG with a `prefers-color-scheme` media query.
+
+---
+
 ## AvailableNotifications
 
 Lists available notification types for a product, sourced from `src/content/notifications/index.yaml`.

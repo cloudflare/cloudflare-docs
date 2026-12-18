@@ -1,0 +1,51 @@
+---
+title: Track your history
+pcx_content_type: how-to
+description: >-
+  Learn how to track history with Cloudflare Terraform.
+sidebar:
+  order: 1
+products:
+  - terraform
+---
+
+After you create or import your configuration, store it in version control for tracking, peer review, and rollback capabilities.
+
+While you can ultimately organize your repository however you like, the examples in this section use a `cf-config` folder with a folder for each account, zone, and product, such as `cf-config/demo_account_a/demo_zone_a/dns`. For the structure Cloudflare recommends, refer to [Directory structure](/terraform/best-practices/#directory-structure).
+
+## Store credentials safely
+
+Do not commit API tokens or other secrets to your repository. In [Create API tokens](/terraform/get-started/create-api-tokens/), you set your API token in the `CLOUDFLARE_API_TOKEN` environment variable, so it is not in your files. Terraform state files and saved plans can also contain sensitive values. The `.gitignore` file in the next section keeps them out of Git.
+
+For more information, refer to [Store credentials safely](/terraform/get-started/create-api-tokens/#store-credentials-safely).
+
+## Store configuration in GitLab
+
+In the `cf-config` folder, create a `.gitignore` file with these contents:
+
+```text
+.terraform/
+*.tfstate*
+tfplan
+plan.txt
+```
+
+Commit the `.terraform.lock.hcl` file of each folder. The lock file pins the provider version so every plan uses the same one.
+
+Initialize Git and commit your configuration:
+
+```sh
+git init
+git add .
+git commit -m "Initial Terraform configuration"
+```
+
+In GitLab, create a blank, private project, for example `cf-config`, and push:
+
+```sh
+git branch -M main
+git remote add origin https://gitlab.com/<YOUR_NAMESPACE>/cf-config.git
+git push -u origin main
+```
+
+Your Terraform configuration is now version controlled and ready for team collaboration.

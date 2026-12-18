@@ -1,0 +1,51 @@
+---
+title: SIP dial-in
+description: Connect incoming phone calls to WebRTC clients, browser microphones, and audio services using Realtime SFU.
+pcx_content_type: overview
+sidebar:
+  label: Overview
+  order: 4
+  group:
+    label: SIP dial-in
+    badge: Beta
+products:
+  - realtime
+---
+
+import { LinkButton } from "~/components";
+import SipAudioFlow from "~/components/realtime/sfu/SipAudioFlow.astro";
+
+Connect a phone number to your WebRTC application through a Session Initiation Protocol (SIP) provider. Your backend decides when to answer. Realtime SFU publishes the caller's voice as an audio track and mixes the tracks you choose back to the phone.
+
+For an existing RealtimeKit meeting, [add phone dial-in to the meeting](/realtime/realtimekit/sip-dial-in/) instead. RealtimeKit handles the call and mixes meeting audio for you.
+
+<LinkButton href="/realtime/sfu/features/sip/receive-a-call/">
+	Receive a call
+</LinkButton>
+<LinkButton variant="secondary" href="/realtime/sfu/examples/phone-dial-in/">
+	Try the browser example
+</LinkButton>
+
+## Two directions of audio
+
+An answered call gives you one audio track to subscribe to and one mix to control. Setting up one direction does not automatically set up the other.
+
+<SipAudioFlow />
+
+| Direction        | What your application does                                                                                                                                         |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Phone to browser | Subscribe to the caller's [published track](/realtime/sfu/concepts/sessions-tracks/) using the `sessionId` and `trackName` in `callsIngress`.                      |
+| Browser to phone | Include the published microphone in `initialMixConfig`. [Replace the mix](/realtime/sfu/features/sip/api/#change-what-the-caller-hears) as speakers join or leave. |
+
+Your backend exchanges [signed webhooks](/realtime/sfu/features/sip/webhooks/) and [HTTPS requests](/realtime/sfu/features/sip/api/) with Cloudflare. Audio travels between the provider, the SFU, and the endpoints, not through your webhook handler. Use Workers or your existing backend.
+
+## Before you connect a number
+
+Choose a [compatible provider](/realtime/sfu/features/sip/providers/) that supports SIP digest authentication and TLS signaling. Audio between the provider and Cloudflare uses **unencrypted RTP**. The SFU receives calls only. It does not provide phone numbers or dial out.
+
+Check [provider issues](/realtime/sfu/features/sip/providers/#known-issues) and [dial-in limits](/realtime/sfu/platform/limits/#sip-dial-in) before routing calls. For a failed call or one-way audio, [troubleshoot SIP dial-in](/realtime/sfu/observability/sip/).
+
+## Learn with an example
+
+- [Share a phone line in a browser](/realtime/sfu/examples/phone-dial-in/). Publish a microphone, talk to a caller, and answer a second call.
+- [Connect an audio service](/realtime/sfu/features/media-transport-adapters/). Send the caller's track to a transcription service and mix a separate generated speech track back to the phone.

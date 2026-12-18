@@ -1,0 +1,27 @@
+---
+title: AI Gateway API tokens can now be scoped to specific gateways
+description: Create API tokens that only work on the gateways you choose. AI Gateway Run tokens now also work on the REST API.
+date: 2026-12-18
+---
+
+You can now create API tokens that only work on the gateways you choose. Previously, any token with AI Gateway permissions worked on every gateway in the account, so a token made for one application could send traffic through, read the logs of, or spend the stored provider keys of every other gateway. Now each team, application, or tenant on an account can have a token for only its own gateways.
+
+Three new permissions are available on account API tokens, under the **Specified AI Gateways** scope:
+
+| Permission                  | Grants                                                                          |
+| --------------------------- | ------------------------------------------------------------------------------- |
+| Individual AI Gateway Run   | Run inference through the selected gateways.                                    |
+| Individual AI Gateway Read  | View the selected gateways, including logs and provider keys.                   |
+| Individual AI Gateway Write | View, edit, and delete the selected gateways, including logs and provider keys. |
+
+The permissions do not overlap, so a token that runs inference through a gateway and manages it needs both Run and Write. A gateway-scoped token works on provider-native endpoints, the REST API, and the AI Gateway API for the gateways it names.
+
+To create one, go to your gateway's **Settings** and select **Create token for this gateway**, or select the **Specified AI Gateways** scope when you [create an account-owned token](/fundamentals/api/get-started/account-owned-tokens/).
+
+Tokens name each gateway by its `internal_id`, which is never reused. If you delete a gateway and create a new one with the same ID, the token does not work on the new gateway.
+
+## REST API accepts AI Gateway Run tokens
+
+The [REST API](/ai-gateway/usage/rest-api/#authentication) (`/ai/run` and `/ai/v1/*`) now accepts AI Gateway Run tokens, account-wide or gateway-scoped, when a request names a gateway in the `cf-aig-gateway-id` header. Previously, REST inference needed the Workers AI permission, and tokens with only AI Gateway permissions got a `401`. Requests that do not name a gateway still need the Workers AI permission.
+
+For details, refer to [Scope a token to specific gateways](/ai-gateway/configuration/authentication/#scope-a-token-to-specific-gateways) and [REST API authentication](/ai-gateway/usage/rest-api/#authentication).

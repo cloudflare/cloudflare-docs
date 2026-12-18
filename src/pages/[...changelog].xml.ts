@@ -19,7 +19,7 @@ import { slug } from "github-slugger";
 import { config } from "virtual:nimbus/config";
 import { entryToString } from "~/util/container";
 import { renderMarkdown } from "~/util/markdown";
-import { absolutizeUrls } from "~/util/rss";
+import { absolutizeUrls, dropDarkImages } from "~/util/rss";
 
 export const prerender = true;
 
@@ -76,8 +76,9 @@ export const GET: APIRoute = async (context) => {
 							`Changelog entry points to ${link.slice(1, -1)} but unable to find entry with that slug`,
 						);
 
-					description =
-						(await entryToString(page, context.locals)) ?? page.body;
+					description = dropDarkImages(
+						(await entryToString(page, context.locals)) ?? page.body,
+					);
 				} else {
 					description = entry.description;
 				}

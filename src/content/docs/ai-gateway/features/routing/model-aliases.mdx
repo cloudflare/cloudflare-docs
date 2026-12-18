@@ -24,7 +24,7 @@ For conditional branches, percentage splits, or limits within a routing flow, us
 
 - [Create a gateway](/ai-gateway/get-started/) and turn on [authentication](/ai-gateway/configuration/authentication/).
 - Configure [Unified Billing](/ai-gateway/features/unified-billing/) or [store provider keys](/ai-gateway/configuration/bring-your-own-keys/) for the models you want to use.
-- To call the REST API, create a [Cloudflare API token](/fundamentals/api/get-started/create-token/) with **Account** > **Workers AI** > **Read** permission. This differs from the AI Gateway permissions used to manage aliases.
+- Create a [Cloudflare API token](/fundamentals/api/get-started/create-token/) with the **AI Gateway Run** and **AI Gateway Edit** permissions. Run lets you call aliases through the REST API, and Edit lets you create and manage them.
 
 Not every catalog model is available as an alias target. Targets must be available to alias routing and support the protocol format you use.
 
@@ -101,7 +101,7 @@ To override the alias's routing preferences for one request, add `options.routin
 
 ## Configure an alias through the API
 
-Alias configuration uses `/accounts/{account_id}/ai-gateway/gateways/{gateway_id}/model_aliases` under the Cloudflare API's `/client/v4` prefix. These operations require AI Gateway permissions, rather than the Workers AI permission used for inference.
+Alias configuration uses `/accounts/{account_id}/ai-gateway/gateways/{gateway_id}/model_aliases` under the Cloudflare API's `/client/v4` prefix.
 
 | Method   | Path suffix                 | Operation         |
 | -------- | --------------------------- | ----------------- |

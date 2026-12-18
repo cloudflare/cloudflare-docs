@@ -2278,6 +2278,36 @@
 # tenant
 /tenant/changelog/ /tenant/ 301
 /tenant/changelog/index.xml /changelog/rss/index.xml 301
+# terraform
+/terraform/additional-configurations/ /terraform/examples-by-product/ 301
+/terraform/additional-configurations/ddos-managed-rulesets/ /terraform/examples-by-product/security/ddos-managed-rulesets/ 301
+/terraform/additional-configurations/link-bulk-redirects/ /rules/url-forwarding/bulk-redirects/terraform-example/ 301
+/terraform/additional-configurations/link-cache-rules/ /cache/how-to/cache-rules/terraform-example/ 301
+/terraform/additional-configurations/link-configuration-rules/ /rules/configuration-rules/examples/define-single-configuration-terraform/ 301
+/terraform/additional-configurations/link-origin-rules/ /rules/origin-rules/examples/define-single-origin-terraform/ 301
+/terraform/additional-configurations/link-single-redirects/ /rules/url-forwarding/single-redirects/terraform-example/ 301
+/terraform/additional-configurations/link-snippets/ /rules/snippets/create-terraform/ 301
+/terraform/additional-configurations/link-workers/ /workers/platform/infrastructure-as-code/ 301
+/terraform/additional-configurations/rate-limiting-rules/ /terraform/examples-by-product/security/rate-limiting-rules/ 301
+/terraform/additional-configurations/transform-rules/ /terraform/examples-by-product/rules/transform-rules/ 301
+/terraform/additional-configurations/waf-custom-rules/ /terraform/examples-by-product/security/waf-custom-rules/ 301
+/terraform/additional-configurations/waf-managed-rulesets/ /terraform/examples-by-product/security/waf-managed-rulesets/ 301
+/terraform/advanced-topics/ /terraform/versioning-with-git/ 301
+/terraform/advanced-topics/best-practices/ /terraform/best-practices/ 301
+/terraform/advanced-topics/import-cloudflare-resources/ /terraform/configure-resources/bring-existing-configuration-into-terraform/ 301
+/terraform/advanced-topics/provider-customization/ /terraform/get-started/set-up-the-provider/ 301
+/terraform/advanced-topics/remote-backend/ /terraform/versioning-with-git/store-state-remotely/ 301
+/terraform/how-to/ /terraform/examples-by-product/ 301
+/terraform/how-to/create-partial-zone/ /terraform/examples-by-product/zones/create-partial-zone/ 301
+/terraform/how-to/create-secondary-zone/ /terraform/examples-by-product/zones/create-secondary-zone/ 301
+/terraform/installing/ /terraform/get-started/install-terraform/ 301
+/terraform/tutorial/ /terraform/configure-resources/start-from-scratch/ 301
+/terraform/tutorial/add-page-rules/ /terraform/configure-resources/start-from-scratch/add-page-rules/ 301
+/terraform/tutorial/configure-https-settings/ /terraform/configure-resources/start-from-scratch/configure-https-settings/ 301
+/terraform/tutorial/initialize-terraform/ /terraform/configure-resources/start-from-scratch/initialize-terraform/ 301
+/terraform/tutorial/revert-configuration/ /terraform/versioning-with-git/make-review-and-undo-a-change/ 301
+/terraform/tutorial/track-history/ /terraform/versioning-with-git/track-history/ 301
+/terraform/tutorial/use-load-balancing/ /terraform/configure-resources/start-from-scratch/use-load-balancing/ 301
 # turnstile
 /turnstile/get-started/domain-management/ /turnstile/additional-configuration/hostname-management/ 301
 /turnstile/get-started/migrating-from-recaptcha/ /turnstile/migration/recaptcha/ 301

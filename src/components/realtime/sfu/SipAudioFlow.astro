@@ -1,0 +1,127 @@
+---
+import RealtimeDiagramFrame from "./RealtimeDiagramFrame.astro";
+---
+
+<RealtimeDiagramFrame
+	ariaLabel="Your backend receives webhooks from Realtime SFU and controls the call over HTTPS. The SFU publishes phone audio to subscribers and mixes selected tracks back to the caller."
+	className="rt-sip"
+>
+	<div class="sip-flow">
+		<div class="rt-diagram__node rt-diagram__node--blue backend">
+			<strong>Your backend</strong>
+			<small>Answer calls and select tracks</small>
+		</div>
+		<div class="control">
+			<span>↑ Webhooks</span>
+			<span>Call control ↓</span>
+		</div>
+		<div class="rt-diagram__node caller">
+			<strong>Phone caller</strong>
+			<small>Via SIP provider</small>
+		</div>
+		<div class="rt-diagram__connector">
+			<span class="rt-diagram__connector-label">Caller audio</span>
+		</div>
+		<div class="rt-diagram__node rt-diagram__node--accent sfu">
+			<strong>Realtime SFU</strong>
+			<small>
+				Publish the caller
+				<br />
+				Mix the return audio
+			</small>
+		</div>
+		<div class="rt-diagram__connector">
+			<span class="rt-diagram__connector-label">Caller track</span>
+		</div>
+		<div class="rt-diagram__node browser">
+			<strong>WebRTC client</strong>
+			<small>Browser or app</small>
+		</div>
+		<div class="rt-diagram__connector rt-diagram__connector--left">
+			<span class="rt-diagram__connector-label">Audio mix</span>
+		</div>
+		<div class="rt-diagram__connector rt-diagram__connector--left">
+			<span class="rt-diagram__connector-label">Microphone</span>
+		</div>
+	</div>
+	<div class="rt-diagram__mobile-routes">
+		<div class="rt-diagram__mobile-route">
+			<span>Your backend</span>
+			<small>
+				← Webhooks
+				<br />
+				Control →
+			</small>
+			<span>Realtime SFU</span>
+		</div>
+		<div class="rt-diagram__mobile-route">
+			<span>Phone caller</span>
+			<small>
+				Track →<br />
+				via SFU
+			</small>
+			<span>WebRTC client</span>
+		</div>
+		<div class="rt-diagram__mobile-route">
+			<span>Phone caller</span>
+			<small>
+				← Mix
+				<br />
+				via SFU
+			</small>
+			<span>Microphone</span>
+		</div>
+	</div>
+</RealtimeDiagramFrame>
+
+<style>
+	.sip-flow {
+		display: grid;
+		grid-template-columns: 1fr 0.95fr 1.35fr 0.95fr 1fr;
+		grid-template-rows: auto auto 3.2rem 3.2rem;
+		max-width: 52rem;
+		margin: 0 auto;
+	}
+	.backend,
+	.control {
+		grid-column: 2 / 5;
+		justify-self: center;
+	}
+	.control {
+		display: flex;
+		grid-row: 2;
+		align-items: center;
+		padding-block: 0.8rem;
+		gap: 1rem;
+		font-size: 0.75rem;
+		color: var(--rtd-text);
+	}
+	.caller,
+	.sfu,
+	.browser {
+		grid-row: 3 / 5;
+	}
+	.caller {
+		grid-column: 1;
+	}
+	.sfu {
+		grid-column: 3;
+	}
+	.browser {
+		grid-column: 5;
+	}
+	.sip-flow .rt-diagram__connector {
+		grid-row: 3;
+	}
+	.sip-flow .rt-diagram__connector--left {
+		grid-row: 4;
+	}
+	@container (max-width: 38rem) {
+		.sip-flow {
+			display: none;
+		}
+		.rt-diagram__mobile-routes {
+			display: grid;
+		}
+	}
+</style>

@@ -318,7 +318,9 @@ Writes the application's process identifier (PID) to this file after the first s
 | ------------------------------------------------------ | --------------------- |
 | `cloudflared tunnel run --post-quantum <UUID or NAME>` | `TUNNEL_POST_QUANTUM` |
 
-By default, Cloudflare Tunnel connections are encrypted using [post-quantum cryptography (PQC)](/ssl/post-quantum-cryptography/) but will fall back to non-PQ if there are issues connecting. If the `--post-quantum` flag is provided, connections are only allowed to use PQ key agreements, with no fallback to non-PQ.
+By default, all Cloudflare Tunnel connections (over both [`quic`](#protocol) and [`http2`](#protocol)) prefer [X25519MLKEM768](/ssl/post-quantum-cryptography/#hybrid-key-agreement) post-quantum key agreement and fall back to classical encryption if a connection issue occurs. Starting with [`cloudflared` version 2026.12.2](https://github.com/cloudflare/cloudflared/releases/tag/2026.12.2), `--post-quantum` (or `--pq`) also activates [ML-DSA-44 certificate authentication](/tunnel/configuration/#post-quantum-authentication-beta) in beta.
+
+When the flag is active, `cloudflared` requires post-quantum key agreement without classical fallback and authenticates Cloudflare tunnel endpoints using certificates signed by Cloudflare's private [ML-DSA-44](https://csrc.nist.gov/pubs/fips/204/final) certificate authority.
 
 Starting in `cloudflared` version 2026.5.0, post-quantum key agreements are supported over both the `quic` and `http2` [protocols](#protocol). In earlier versions, post-quantum key agreements are only supported over `quic`, and the `--post-quantum` flag forces `cloudflared` to use `quic`.
 

@@ -1,6 +1,6 @@
 ---
 title: Limits
-description: Review RealtimeKit API and SDK limits.
+description: Review RealtimeKit API and SDK rate limits, SIP dial-in limits, and phone call timeouts.
 pcx_content_type: reference
 sidebar:
   order: 2
@@ -8,7 +8,7 @@ products:
   - realtime
 ---
 
-RealtimeKit applies limits to API requests and SDK operations. Use these values when designing your application.
+RealtimeKit applies limits to API requests, SDK operations, and SIP dial-in. Use these values when designing your application.
 
 ## API rate limits
 
@@ -39,6 +39,17 @@ messages per minute.
 | Fetch connected meetings (`getConnectedMeetings()`)                                                                                                               | 60 invocations per minute    |
 | Fetch meeting participants (`getAllJoinedPeers()`)                                                                                                                | 10 invocations per minute    |
 | Update participant permissions (`updatePermissions()`)                                                                                                            | 1,000 invocations per minute |
+
+## SIP dial-in
+
+These limits apply to [phone callers in a RealtimeKit meeting](/realtime/realtimekit/sip-dial-in/):
+
+| Condition                                       | Limit                                                                                                                                            |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Audio mix for each phone caller                 | Up to 32 tracks. RealtimeKit gives unmuted tracks priority.                                                                                      |
+| Time without another participant in the meeting | RealtimeKit disconnects the caller after 60 seconds. Other phone callers, recorders, livestreamers, and people in the waiting room do not count. |
+
+For shared protocol, codec, and deployment limits, refer to [SIP dial-in limits](/realtime/sfu/platform/limits/#sip-dial-in).
 
 ## Data retention
 

@@ -1,0 +1,126 @@
+---
+title: Add phone dial-in to a meeting
+description: Turn on SIP dial-in for a RealtimeKit meeting, route a phone number to it, test two-way audio, and stop new calls.
+pcx_content_type: how-to
+sidebar:
+  label: SIP dial-in
+  order: 8
+  badge: Beta
+products:
+  - realtime
+---
+
+import {
+	APIRequest,
+	PackageManagers,
+	Steps,
+	TabItem,
+	Tabs,
+} from "~/components";
+
+Let people join a live RealtimeKit meeting by phone. RealtimeKit answers incoming Session Initiation Protocol (SIP) calls and mixes meeting audio for each caller. You do not need a SIP webhook handler.
+
+Phone callers can join an [active session](/realtime/realtimekit/concepts/meeting/#session) but cannot start one. To answer calls in your own backend instead, use [Realtime SFU SIP dial-in](/realtime/sfu/features/sip/).
+
+## Prerequisites
+
+You need:
+
+- A [RealtimeKit app](/realtime/realtimekit/quickstart/) and a [preset](/realtime/realtimekit/concepts/preset/) that lets a browser or mobile participant publish audio.
+- A backend with a Cloudflare API token that has **Realtime** or **Realtime Admin** permission. Keep meeting responses out of clients and logs because they can contain the SIP password.
+- A voice-capable phone number from a [compatible SIP provider](/realtime/sfu/features/sip/providers/).
+
+## Turn on dial-in
+
+Dial-in is off by default. On your backend, set `enable_sip` to `true` for each meeting that needs a phone number.
+
+<Tabs>
+<TabItem label="New meeting">
+
+Use the [Cloudflare CLI](/cf/get-started/) in a private terminal:
+
+<PackageManagers type="exec" pkg="cf" args='realtime kit meetings create <APP_ID> --title "Support room" --enable-sip' managers={["npm", "yarn", "pnpm"]} />
+
+Or include `enable_sip` when you [create the meeting](/api/realtime/kit/meetings/methods/create/):
+
+<APIRequest
+	method="POST"
+	path="/accounts/{account_id}/realtime/kit/{app_id}/meetings"
+	json={{ title: "Support room", enable_sip: true }}
+	roles={false}
+/>
+
+</TabItem>
+<TabItem label="Existing meeting">
+
+Use the [Cloudflare CLI](/cf/get-started/) in a private terminal:
+
+<PackageManagers type="exec" pkg="cf" args="realtime kit meetings edit <MEETING_ID> --app-id <APP_ID> --enable-sip" managers={["npm", "yarn", "pnpm"]} />
+
+Or use `PATCH` to [update the meeting](/api/realtime/kit/meetings/methods/edit/). The `PUT` operation ignores `enable_sip`.
+
+<APIRequest
+	method="PATCH"
+	path="/accounts/{account_id}/realtime/kit/{app_id}/meetings/{meeting_id}"
+	json={{ enable_sip: true }}
+	roles={false}
+/>
+
+</TabItem>
+</Tabs>
+
+Both requests return the meeting ID in `data.id` and the dial-in settings in `data.sip`. To retrieve the settings later, [get the meeting by ID](/api/realtime/kit/meetings/methods/get/).
+
+## Connect your voice provider
+
+:::caution[Meeting access]
+Phone callers join with the reserved `sip_preset` and skip the waiting room. To require a PIN or screen callers, configure your provider to check access before forwarding calls.
+:::
+
+Route your phone number to the full `data.sip.sip_uri` address. For SIP digest authentication, use `data.sip.username` and `data.sip.password`. Share only the phone number with callers.
+
+If you use Twilio, follow the [Twilio setup guide](/realtime/sfu/features/sip/twilio/).
+
+## Test a call
+
+<Steps>
+
+1. [Join the meeting](/realtime/realtimekit/quickstart/#add-a-participant) from a browser or mobile client. You can start muted. Without an active session, RealtimeKit rejects the call with SIP `480`.
+2. Dial the provider's phone number. Look for a new audio participant. RealtimeKit displays the user part of the SIP caller address, often a phone number, or `Phone caller` if unavailable.
+3. Speak into the phone. Confirm you hear the caller in the meeting.
+4. Unmute the browser or mobile microphone and speak. Confirm you hear the speaker on the phone.
+5. Hang up the phone. Confirm the caller leaves the meeting.
+
+</Steps>
+
+## What the caller hears
+
+Each caller hears up to [32 audio tracks](/realtime/realtimekit/platform/limits/#sip-dial-in) from other participants, including other phone callers. The mix excludes the caller's own voice, screen-share audio, and video. RealtimeKit updates the mix about 300 ms after someone joins or leaves.
+
+A muted microphone can stay in the mix, but it stays silent until the speaker unmutes. If a host mutes a phone participant, RealtimeKit removes that caller's audio from the other callers' mixes.
+
+If audio is missing or a call ends unexpectedly, [troubleshoot meeting audio](/realtime/sfu/observability/sip/#realtimekit-meeting-audio).
+
+## Turn off dial-in
+
+To stop new calls, run the following command:
+
+<PackageManagers
+	type="exec"
+	pkg="cf"
+	args="realtime kit meetings edit <MEETING_ID> --app-id <APP_ID> --enable-sip=false"
+	managers={["npm", "yarn", "pnpm"]}
+/>
+
+Or send `PATCH` with `enable_sip` set to `false`:
+
+<APIRequest
+	method="PATCH"
+	path="/accounts/{account_id}/realtime/kit/{app_id}/meetings/{meeting_id}"
+	json={{ enable_sip: false }}
+	roles={false}
+/>
+
+RealtimeKit deletes the address and credentials. `data.sip` becomes `null`. Calls in progress stay connected. To disconnect a caller, a moderator can remove the participant or end the session.
+
+If you turn dial-in on again, update your provider with the new SIP address and credentials.

@@ -1107,10 +1107,546 @@ paths:
                 errorDescription: The SFU could not inspect this session. If your endpoint is connected, retry with backoff. If the connection has ended, discard its ID.
         default:
           $ref: "#/components/responses/RequestError"
+  /apps/{appId}/sip/configs:
+    parameters:
+      - $ref: "#/components/parameters/AppId"
+    post:
+      tags: [SIP configurations]
+      operationId: createSipConfig
+      summary: Create a SIP dial-in address
+      description: >
+        The address is active immediately. Save the returned SIP password.
+        Creation is not idempotent. If the response is lost, list configurations
+        before retrying. Rotate the password if the address already exists.
+      security:
+        - secret: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateSipConfigRequest"
+      responses:
+        "201":
+          description: Configuration metadata and the new SIP password.
+          headers:
+            Location:
+              description: Path of the new configuration.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SipConfigWithPassword"
+        "400":
+          $ref: "#/components/responses/SipInvalidParams"
+        "401":
+          $ref: "#/components/responses/SipUnauthorized"
+        "404":
+          $ref: "#/components/responses/SipNotFound"
+        "409":
+          $ref: "#/components/responses/SipConfigConflict"
+        "413":
+          $ref: "#/components/responses/SipBodyTooLarge"
+        "429":
+          description: The app reached its configuration limit. Delete an unused configuration first.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/RequestError"
+                  - type: object
+                    required: [maxConfigsPerApp]
+                    properties:
+                      errorCode:
+                        type: string
+                        enum: [sip_config_limit_exceeded]
+                      maxConfigsPerApp:
+                        type: integer
+                        example: 10
+        "503":
+          $ref: "#/components/responses/SipBackendError"
+        "504":
+          $ref: "#/components/responses/SipConfigTimeout"
+        default:
+          $ref: "#/components/responses/RequestError"
+    get:
+      tags: [SIP configurations]
+      operationId: listSipConfigs
+      summary: List SIP configurations for an app
+      security:
+        - secret: []
+      parameters:
+        - in: query
+          name: limit
+          description: Maximum number of configurations to return on this page.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+        - in: query
+          name: cursor
+          description: Pass nextCursor from the previous page for the same app.
+          schema:
+            $ref: "#/components/schemas/SipConfigCursor"
+      responses:
+        "200":
+          description: One page of configurations without passwords or webhook signing secrets.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListSipConfigsResponse"
+        "400":
+          $ref: "#/components/responses/SipInvalidParams"
+        "401":
+          $ref: "#/components/responses/SipUnauthorized"
+        "404":
+          $ref: "#/components/responses/SipNotFound"
+        "409":
+          $ref: "#/components/responses/SipConfigConflict"
+        "503":
+          $ref: "#/components/responses/SipBackendError"
+        "504":
+          $ref: "#/components/responses/SipConfigTimeout"
+        default:
+          $ref: "#/components/responses/RequestError"
+  /apps/{appId}/sip/configs/{sipConfigId}:
+    parameters:
+      - $ref: "#/components/parameters/AppId"
+      - $ref: "#/components/parameters/SipConfigId"
+    get:
+      tags: [SIP configurations]
+      operationId: getSipConfig
+      summary: Get a SIP configuration
+      security:
+        - secret: []
+      responses:
+        "200":
+          $ref: "#/components/responses/SipConfig"
+        "401":
+          $ref: "#/components/responses/SipUnauthorized"
+        "404":
+          $ref: "#/components/responses/SipNotFound"
+        "409":
+          $ref: "#/components/responses/SipConfigConflict"
+        "503":
+          $ref: "#/components/responses/SipBackendError"
+        "504":
+          $ref: "#/components/responses/SipConfigTimeout"
+        default:
+          $ref: "#/components/responses/RequestError"
+    patch:
+      tags: [SIP configurations]
+      operationId: updateSipConfig
+      summary: Rename a SIP configuration or replace its webhook
+      description: >
+        Supply name, webhook, or both. Each update increments version. Existing
+        calls keep the webhook URL and signing secret in use when they arrived.
+      security:
+        - secret: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateSipConfigRequest"
+      responses:
+        "200":
+          $ref: "#/components/responses/SipConfig"
+        "400":
+          $ref: "#/components/responses/SipInvalidParams"
+        "401":
+          $ref: "#/components/responses/SipUnauthorized"
+        "404":
+          $ref: "#/components/responses/SipNotFound"
+        "409":
+          $ref: "#/components/responses/SipConfigConflict"
+        "413":
+          $ref: "#/components/responses/SipBodyTooLarge"
+        "503":
+          $ref: "#/components/responses/SipBackendError"
+        "504":
+          $ref: "#/components/responses/SipConfigTimeout"
+        default:
+          $ref: "#/components/responses/RequestError"
+    delete:
+      tags: [SIP configurations]
+      operationId: deleteSipConfig
+      summary: Delete a SIP configuration
+      description: >
+        Stop new calls and free a configuration slot. Active calls continue
+        and send events to their original webhooks until they end.
+      security:
+        - secret: []
+      responses:
+        "204":
+          description: The configuration was deleted or was already absent.
+        "401":
+          $ref: "#/components/responses/SipUnauthorized"
+        "404":
+          $ref: "#/components/responses/SipNotFound"
+        "409":
+          $ref: "#/components/responses/SipConfigConflict"
+        "503":
+          $ref: "#/components/responses/SipBackendError"
+        "504":
+          $ref: "#/components/responses/SipConfigTimeout"
+        default:
+          $ref: "#/components/responses/RequestError"
+  /apps/{appId}/sip/configs/{sipConfigId}/rotate-credentials:
+    parameters:
+      - $ref: "#/components/parameters/AppId"
+      - $ref: "#/components/parameters/SipConfigId"
+    post:
+      tags: [SIP configurations]
+      operationId: rotateSipConfigCredentials
+      summary: Rotate the SIP password
+      description: >
+        Each request generates a new password without changing the username,
+        SIP address, or webhook signing secret. Omit the body or send an empty
+        object to invalidate the old password immediately. Only the most recent
+        previous password can remain valid during a grace period.
+      security:
+        - secret: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RotateSipCredentialsRequest"
+      responses:
+        "200":
+          description: Updated configuration metadata and the new SIP password.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SipConfigWithPassword"
+        "400":
+          $ref: "#/components/responses/SipInvalidParams"
+        "401":
+          $ref: "#/components/responses/SipUnauthorized"
+        "404":
+          $ref: "#/components/responses/SipNotFound"
+        "409":
+          $ref: "#/components/responses/SipConfigConflict"
+        "413":
+          $ref: "#/components/responses/SipBodyTooLarge"
+        "503":
+          $ref: "#/components/responses/SipBackendError"
+        "504":
+          $ref: "#/components/responses/SipConfigTimeout"
+        default:
+          $ref: "#/components/responses/RequestError"
+  /apps/{appId}/sip/configs/{sipConfigId}/previous-credentials:
+    parameters:
+      - $ref: "#/components/parameters/AppId"
+      - $ref: "#/components/parameters/SipConfigId"
+    delete:
+      tags: [SIP configurations]
+      operationId: revokeSipConfigPreviousCredentials
+      summary: End the SIP password grace period early
+      description: Revoke the previous password without changing the current password.
+      security:
+        - secret: []
+      responses:
+        "204":
+          description: The configuration no longer has a previous password, including on repeat requests.
+        "401":
+          $ref: "#/components/responses/SipUnauthorized"
+        "404":
+          $ref: "#/components/responses/SipNotFound"
+        "409":
+          $ref: "#/components/responses/SipConfigConflict"
+        "503":
+          $ref: "#/components/responses/SipBackendError"
+        "504":
+          $ref: "#/components/responses/SipConfigTimeout"
+        default:
+          $ref: "#/components/responses/RequestError"
+  /apps/{appId}/sip/calls/{callId}:
+    parameters:
+      - $ref: "#/components/parameters/AppId"
+      - $ref: "#/components/parameters/SipCallId"
+    get:
+      tags: [SIP calls]
+      operationId: getSipCall
+      summary: Get SIP call state
+      description: >
+        Check call state before retrying accept, reject, or terminate after a
+        timeout or HTTP 503. The desired mix is not proof of installation.
+      security:
+        - secret: []
+      responses:
+        "200":
+          $ref: "#/components/responses/SipCallState"
+        "400":
+          $ref: "#/components/responses/SipInvalidParams"
+        "401":
+          $ref: "#/components/responses/SipUnauthorized"
+        "404":
+          $ref: "#/components/responses/SipNotFound"
+        "503":
+          $ref: "#/components/responses/SipBackendError"
+        default:
+          $ref: "#/components/responses/RequestError"
+  /apps/{appId}/sip/calls/{callId}/accept:
+    parameters:
+      - $ref: "#/components/parameters/AppId"
+      - $ref: "#/components/parameters/SipCallId"
+    post:
+      tags: [SIP calls]
+      operationId: acceptSipCall
+      summary: Answer a pending SIP call
+      description: >
+        Send an empty JSON object for silence. The connected call state includes
+        callsIngress for the caller's incoming audio. Repeating the same decision
+        while connected returns the call state. A conflicting decision returns 409.
+      security:
+        - secret: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AcceptSipCallRequest"
+      responses:
+        "200":
+          $ref: "#/components/responses/SipCallState"
+        "400":
+          $ref: "#/components/responses/SipInvalidParams"
+        "401":
+          $ref: "#/components/responses/SipUnauthorized"
+        "404":
+          $ref: "#/components/responses/SipNotFound"
+        "409":
+          $ref: "#/components/responses/SipInvalidState"
+        "413":
+          $ref: "#/components/responses/SipBodyTooLarge"
+        "503":
+          $ref: "#/components/responses/SipBackendError"
+        default:
+          $ref: "#/components/responses/RequestError"
+  /apps/{appId}/sip/calls/{callId}/reject:
+    parameters:
+      - $ref: "#/components/parameters/AppId"
+      - $ref: "#/components/parameters/SipCallId"
+    post:
+      tags: [SIP calls]
+      operationId: rejectSipCall
+      summary: Reject a pending SIP call
+      description: >
+        Send a SIP status code and reason. An identical retry returns the
+        terminated state. A conflicting decision returns 409.
+      security:
+        - secret: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RejectSipCallRequest"
+            example:
+              statusCode: 486
+              reason: Busy Here
+      responses:
+        "200":
+          $ref: "#/components/responses/SipCallState"
+        "400":
+          $ref: "#/components/responses/SipInvalidParams"
+        "401":
+          $ref: "#/components/responses/SipUnauthorized"
+        "404":
+          $ref: "#/components/responses/SipNotFound"
+        "409":
+          $ref: "#/components/responses/SipInvalidState"
+        "413":
+          $ref: "#/components/responses/SipBodyTooLarge"
+        "503":
+          $ref: "#/components/responses/SipBackendError"
+        default:
+          $ref: "#/components/responses/RequestError"
+  /apps/{appId}/sip/calls/{callId}/mix:
+    parameters:
+      - $ref: "#/components/parameters/AppId"
+      - $ref: "#/components/parameters/SipCallId"
+    post:
+      tags: [SIP calls]
+      operationId: updateSipCallMix
+      summary: Replace the audio mix on a connected SIP call
+      description: >
+        Include every track the caller should hear. This does not change callsIngress.
+        Send one change at a time. After a timeout or HTTP 503, retry with the same
+        requestId and input set. Different inputs for the current requestId return
+        400. Replaying a superseded request returns 409. Only a 200 response confirms
+        installation. The desired mix can change even if installation fails.
+      security:
+        - secret: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateSipCallMixRequest"
+            example:
+              requestId: mute-call-1
+              mixConfig:
+                inputs: []
+      responses:
+        "200":
+          $ref: "#/components/responses/SipCallState"
+        "400":
+          $ref: "#/components/responses/SipInvalidParams"
+        "401":
+          $ref: "#/components/responses/SipUnauthorized"
+        "404":
+          $ref: "#/components/responses/SipNotFound"
+        "409":
+          $ref: "#/components/responses/SipInvalidState"
+        "413":
+          $ref: "#/components/responses/SipBodyTooLarge"
+        "422":
+          description: >
+            mix_attachment_failed. The previous mix keeps playing. Check that all
+            tracks are available and supported. Send a corrected mix with a new requestId.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RequestError"
+        "503":
+          description: >
+            outcome_unknown or backend_error. Retry the same requestId and input
+            set to confirm installation without creating another revision.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RequestError"
+        default:
+          $ref: "#/components/responses/RequestError"
+  /apps/{appId}/sip/calls/{callId}/terminate:
+    parameters:
+      - $ref: "#/components/parameters/AppId"
+      - $ref: "#/components/parameters/SipCallId"
+    post:
+      tags: [SIP calls]
+      operationId: terminateSipCall
+      summary: End an accepted or connected SIP call
+      description: >
+        An already terminated call returns its original final state.
+        A pending call returns 409. Reject it instead.
+      security:
+        - secret: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TerminateSipCallRequest"
+            example:
+              reason: agent_hangup
+      responses:
+        "200":
+          $ref: "#/components/responses/SipCallState"
+        "400":
+          $ref: "#/components/responses/SipInvalidParams"
+        "401":
+          $ref: "#/components/responses/SipUnauthorized"
+        "404":
+          $ref: "#/components/responses/SipNotFound"
+        "409":
+          $ref: "#/components/responses/SipInvalidState"
+        "413":
+          $ref: "#/components/responses/SipBodyTooLarge"
+        "503":
+          $ref: "#/components/responses/SipBackendError"
+        default:
+          $ref: "#/components/responses/RequestError"
 components:
+  parameters:
+    AppId:
+      in: path
+      name: appId
+      description: Realtime SFU App ID. Authenticate with the matching App Secret.
+      required: true
+      schema:
+        type: string
+    SipConfigId:
+      in: path
+      name: sipConfigId
+      description: The id returned when you created the SIP configuration.
+      required: true
+      schema:
+        $ref: "#/components/schemas/SipConfigId"
+    SipCallId:
+      in: path
+      name: callId
+      description: Cloudflare callId from the signed webhook, not the provider's SIP Call-ID.
+      required: true
+      schema:
+        $ref: "#/components/schemas/SipCallId"
   responses:
     RequestError:
       description: Request-level failure. Inspect the error code and follow recovery guidance for the operation.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/RequestError"
+    SipConfig:
+      description: Configuration metadata without the password or webhook signing secret.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/SipConfig"
+    SipCallState:
+      description: Current SIP call state.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/SipCallState"
+    SipInvalidParams:
+      description: invalid_params. Check the call ID, request body, and query parameters.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/RequestError"
+    SipUnauthorized:
+      description: unauthorized. The bearer token is missing or does not match the App Secret.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/RequestError"
+    SipNotFound:
+      description: not_found. Check the app, SIP configuration, or call ID.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/RequestError"
+    SipConfigConflict:
+      description: conflict. The app changed during the request. Check the app before retrying.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/RequestError"
+    SipInvalidState:
+      description: invalid_state. The action conflicts with the call state, a prior decision, or a newer mix.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/RequestError"
+    SipBodyTooLarge:
+      description: invalid_params. The JSON request body exceeds 256 KiB.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/RequestError"
+    SipBackendError:
+      description: backend_error. Check the call or configuration state before retrying a change.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/RequestError"
+    SipConfigTimeout:
+      description: outcome_unknown. The request timed out. Check whether the change took effect before retrying.
       content:
         application/json:
           schema:
@@ -1788,3 +2324,282 @@ components:
           type: string
         errorDescription:
           type: string
+    SipConfigId:
+      type: string
+      pattern: "^[0-9a-f]{32}$"
+    SipConfigName:
+      type: string
+      minLength: 1
+      maxLength: 128
+      description: Configuration name, 1 to 128 UTF-8 bytes.
+    SipWebhookUrl:
+      type: string
+      format: uri
+      maxLength: 16384
+      pattern: "^https://[^/?#@]+([/?][^#]*)?$"
+      description: HTTPS endpoint for signed call events. At most 16,384 bytes, without credentials or a fragment.
+    SipWebhookSettings:
+      type: object
+      additionalProperties: false
+      required: [url, signingSecret]
+      properties:
+        url:
+          $ref: "#/components/schemas/SipWebhookUrl"
+        signingSecret:
+          type: string
+          writeOnly: true
+          pattern: "^[0-9a-f]{64}$"
+          description: Use the 64 lowercase hexadecimal characters as UTF-8 text for the HMAC-SHA256 key.
+    CreateSipConfigRequest:
+      type: object
+      additionalProperties: false
+      required: [name, webhook]
+      properties:
+        name:
+          $ref: "#/components/schemas/SipConfigName"
+        webhook:
+          $ref: "#/components/schemas/SipWebhookSettings"
+    UpdateSipConfigRequest:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        name:
+          $ref: "#/components/schemas/SipConfigName"
+        webhook:
+          $ref: "#/components/schemas/SipWebhookSettings"
+    RotateSipCredentialsRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        previousSecretTtlSeconds:
+          type: integer
+          minimum: 0
+          maximum: 604800
+          default: 0
+          description: Seconds to keep the previous password valid. Zero revokes it immediately.
+    SipConfig:
+      type: object
+      required:
+        - id
+        - appId
+        - name
+        - version
+        - createdAtMs
+        - updatedAtMs
+        - username
+        - sipUri
+        - webhook
+      properties:
+        id:
+          $ref: "#/components/schemas/SipConfigId"
+        appId:
+          type: string
+        name:
+          $ref: "#/components/schemas/SipConfigName"
+        version:
+          type: integer
+          minimum: 1
+        createdAtMs:
+          type: integer
+          format: int64
+          description: Creation time in Unix milliseconds.
+        updatedAtMs:
+          type: integer
+          format: int64
+          description: Last update time in Unix milliseconds.
+        username:
+          type: string
+          description: Generated SIP digest username.
+        sipUri:
+          type: string
+          description: Dial-in address for the SIP provider. Keep the generated username intact.
+        previousSecretExpiresAtMs:
+          type: integer
+          format: int64
+          description: Expiration time in Unix milliseconds. Present only while the previous password is valid.
+        webhook:
+          type: object
+          required: [url, signingSecretConfigured]
+          properties:
+            url:
+              $ref: "#/components/schemas/SipWebhookUrl"
+            signingSecretConfigured:
+              type: boolean
+              description: Whether the webhook has a signing secret. The API never returns the secret.
+    SipConfigWithPassword:
+      allOf:
+        - $ref: "#/components/schemas/SipConfig"
+        - type: object
+          required: [password]
+          properties:
+            password:
+              type: string
+              description: SIP digest password. Save it now. Only creation and rotation return the new password.
+    SipConfigCursor:
+      type: string
+      maxLength: 1024
+      pattern: "^[A-Za-z0-9_-]+$"
+      description: Opaque pagination cursor for this app. Omitted on the last page.
+    ListSipConfigsResponse:
+      type: object
+      required: [configs, configCount, maxConfigsPerApp]
+      properties:
+        configs:
+          type: array
+          items:
+            $ref: "#/components/schemas/SipConfig"
+        configCount:
+          type: integer
+          minimum: 0
+          description: Total number of configurations for the app, not just this page.
+        maxConfigsPerApp:
+          type: integer
+          nullable: true
+          description: The app's configuration limit, normally 10. Null means no limit.
+          example: 10
+        nextCursor:
+          $ref: "#/components/schemas/SipConfigCursor"
+    SipCallId:
+      type: string
+      pattern: "^[0-9a-f]{64}$"
+    SipTrackIdentifier:
+      type: string
+      minLength: 1
+      maxLength: 256
+      pattern: '^[^\s:/\\?#&%+=;]+$'
+      description: >
+        Use 1 to 256 UTF-8 bytes of letters, marks, numbers, punctuation, or symbols.
+        Exclude whitespace and the characters : / \ ? # & % + = ;.
+    SipTrack:
+      type: object
+      additionalProperties: false
+      required: [sessionId, trackName]
+      properties:
+        sessionId:
+          $ref: "#/components/schemas/SipTrackIdentifier"
+        trackName:
+          $ref: "#/components/schemas/SipTrackIdentifier"
+    SipMixConfig:
+      type: object
+      additionalProperties: false
+      required: [inputs]
+      properties:
+        inputs:
+          type: array
+          maxItems: 32
+          uniqueItems: true
+          description: >
+            Distinct audio tracks in the same SFU app, without variants, using Opus,
+            PCMA, or PCMU. Exclude the caller's own callsIngress track. An empty
+            array selects silence.
+          items:
+            $ref: "#/components/schemas/SipTrack"
+    AcceptSipCallRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        initialMixConfig:
+          $ref: "#/components/schemas/SipMixConfig"
+    SipCallReason:
+      type: string
+      minLength: 1
+      maxLength: 256
+      pattern: '^[^\r\n]+$'
+      description: Single line of 1 to 256 UTF-8 bytes.
+    RejectSipCallRequest:
+      type: object
+      additionalProperties: false
+      required: [statusCode, reason]
+      properties:
+        statusCode:
+          type: integer
+          minimum: 400
+          maximum: 699
+          description: SIP response code to send to the provider.
+        reason:
+          $ref: "#/components/schemas/SipCallReason"
+    TerminateSipCallRequest:
+      type: object
+      additionalProperties: false
+      required: [reason]
+      properties:
+        reason:
+          $ref: "#/components/schemas/SipCallReason"
+    UpdateSipCallMixRequest:
+      type: object
+      additionalProperties: false
+      required: [requestId, mixConfig]
+      properties:
+        requestId:
+          type: string
+          minLength: 1
+          maxLength: 256
+          pattern: '\S'
+          description: >
+            Nonblank idempotency key of 1 to 256 UTF-8 bytes. Use a new value for
+            each change on this call. Reuse it only to retry the same set of tracks.
+        mixConfig:
+          $ref: "#/components/schemas/SipMixConfig"
+    SipCallTimestamp:
+      type: string
+      pattern: "^[0-9]+$"
+      description: Unix milliseconds encoded as a decimal string.
+    SipCallState:
+      type: object
+      description: >
+        The call's timestamps and desiredMixRevision are strings. When available,
+        callsIngress identifies the caller's published audio track in the SFU app.
+      required:
+        - appId
+        - callId
+        - sipConfigId
+        - status
+        - sipFrom
+        - sipTo
+        - createdAtMs
+        - desiredMixConfig
+        - desiredMixRevision
+      properties:
+        appId:
+          type: string
+        callId:
+          $ref: "#/components/schemas/SipCallId"
+        sipConfigId:
+          $ref: "#/components/schemas/SipConfigId"
+        destination:
+          type: string
+          pattern: "^[A-Za-z0-9._~-]{1,256}$"
+          description: Optional destination parameter from the dialed SIP address.
+        status:
+          type: string
+          enum:
+            - SIP_CALL_STATUS_PENDING
+            - SIP_CALL_STATUS_ACCEPTED
+            - SIP_CALL_STATUS_CONNECTED
+            - SIP_CALL_STATUS_TERMINATED
+        sipFrom:
+          type: string
+          description: Caller address from the SIP From header.
+        sipTo:
+          type: string
+          description: Dialed address from the SIP To header.
+        createdAtMs:
+          $ref: "#/components/schemas/SipCallTimestamp"
+        desiredMixConfig:
+          $ref: "#/components/schemas/SipMixConfig"
+        desiredMixRevision:
+          type: string
+          pattern: "^[0-9]+$"
+          description: Revision of the last requested mix, even if installation failed or is unconfirmed.
+        answeredAtMs:
+          $ref: "#/components/schemas/SipCallTimestamp"
+        connectedAtMs:
+          $ref: "#/components/schemas/SipCallTimestamp"
+        terminatedAtMs:
+          $ref: "#/components/schemas/SipCallTimestamp"
+        terminatedReason:
+          type: string
+          example: caller_bye
+        callsIngress:
+          $ref: "#/components/schemas/SipTrack"
