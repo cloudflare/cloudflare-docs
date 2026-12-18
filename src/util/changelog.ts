@@ -21,7 +21,7 @@ import {
 import { sortByPubDateDesc } from "~/util/changelog-updates";
 import { entryToString } from "~/util/container";
 import { renderMarkdown } from "~/util/markdown";
-import { absolutizeUrls, dropDarkImages } from "~/util/rss";
+import { absolutizeUrls, dropDarkImages, escapeXml } from "~/util/rss";
 import { compareWarpVersions } from "~/util/warp-version";
 import { sub } from "date-fns";
 
@@ -178,11 +178,13 @@ export async function getRSSItems({
 			const productEntries = await getEntries(products);
 			const productTitles = productEntries.map((p) => p.data.name as string);
 			const productLabel = productTitles.join(", ");
-			const customData = `<product>${productTitles.at(0)}</product>`;
+			const customData = `<product>${escapeXml(productTitles.at(0) ?? "")}</product>`;
 			const postLink = `/changelog/post/${note.id}/`;
+			const postUrl = new URL(postLink, config.site).href;
 
 			const html = absolutizeUrls(
 				dropDarkImages((await entryToString(note, locals)) ?? ""),
+				postUrl,
 			);
 
 			const item: RSSFeedItem = {

@@ -6,14 +6,36 @@ import { config } from "virtual:nimbus/config";
 
 const SITE_ORIGIN = new URL(config.site).origin;
 
-// Rewrite root-relative URLs (href="/..", src="/..") to absolute so feed
-// readers resolve them. Leaves protocol-relative (`//`) and absolute URLs
-// untouched.
-export function absolutizeUrls(html: string): string {
-	return html.replace(
+export function escapeXml(value: string): string {
+	return value
+		.replaceAll("&", "&amp;")
+		.replaceAll("<", "&lt;")
+		.replaceAll(">", "&gt;")
+		.replaceAll('"', "&quot;")
+		.replaceAll("'", "&apos;");
+}
+
+/** Build the `@astrojs/rss` `xmlns` + `customData` pair for `<atom:link rel="self">`. */
+export function atomSelfLink(feedPath: string) {
+	const href = new URL(feedPath, SITE_ORIGIN).href;
+	return {
+		xmlns: { atom: "http://www.w3.org/2005/Atom" },
+		customData: `<atom:link href="${escapeXml(href)}" rel="self" type="application/rss+xml" />`,
+	};
+}
+
+// Rewrite root-relative URLs (href="/..", src="/..") and optionally
+// same-page fragment links (href="#..") to absolute so feed readers resolve
+// them. Leaves protocol-relative (`//`) and absolute URLs untouched.
+export function absolutizeUrls(html: string, pageUrl?: string): string {
+	let result = html.replace(
 		/\b(href|src)="\/(?!\/)/g,
 		(_match, attr) => `${attr}="${SITE_ORIGIN}/`,
 	);
+	if (pageUrl) {
+		result = result.replace(/\bhref="#/g, `href="${pageUrl}#`);
+	}
+	return result;
 }
 
 // <Image> with a dark version renders two <img>, and feed readers have no

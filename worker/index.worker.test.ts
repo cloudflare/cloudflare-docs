@@ -320,6 +320,32 @@ describe("Cloudflare Docs", () => {
 	});
 
 	describe("rss endpoints", () => {
+		function assertValidRssFeed(xml: string, expectedSelfHref: string) {
+			expect(xml).toMatch(/^<\?xml version="1\.0" encoding="UTF-8"\?>/);
+			expect(xml).toContain('version="2.0"');
+			expect(xml).toContain('xmlns:atom="http://www.w3.org/2005/Atom"');
+			expect(xml).toContain(
+				`<atom:link href="${expectedSelfHref}" rel="self" type="application/rss+xml"`,
+			);
+			expect(xml).toContain("<channel>");
+			expect(xml).toContain("</channel></rss>");
+
+			const items = [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)];
+			expect(items.length).toBeGreaterThan(0);
+
+			for (const [, item] of items.slice(0, 25)) {
+				const title = item.match(/<title>([\s\S]*?)<\/title>/)?.[1];
+				const link = item.match(/<link>([\s\S]*?)<\/link>/)?.[1];
+				const pubDate = item.match(/<pubDate>([\s\S]*?)<\/pubDate>/)?.[1];
+
+				expect(title).toBeTruthy();
+				expect(link).toMatch(/^https:\/\/developers\.cloudflare\.com\//);
+				expect(pubDate).toBeTruthy();
+				expect(Number.isNaN(Date.parse(pubDate!))).toBe(false);
+				expect(item).not.toMatch(/\b(href|src)=(?:"|&quot;)\/(?!\/)/);
+			}
+		}
+
 		describe("changelog", () => {
 			it("global", async () => {
 				const request = new Request("http://fakehost/changelog/rss/index.xml");
@@ -328,6 +354,10 @@ describe("Cloudflare Docs", () => {
 				expect(response.status).toBe(200);
 
 				const xml = await response.text();
+				assertValidRssFeed(
+					xml,
+					"https://developers.cloudflare.com/changelog/rss/index.xml",
+				);
 
 				expect(xml).toContain("<title>Cloudflare changelogs</title>");
 				expect(xml).toContain(
@@ -339,6 +369,68 @@ describe("Cloudflare Docs", () => {
 					"<pubDate>Mon, 03 Mar 2025 00:00:00 GMT</pubDate>",
 				);
 			});
+
+			it.each([
+				"/changelog/rss/workers.xml",
+				"/changelog/rss/developer-platform.xml",
+				"/ddos-protection/change-log/http/index.xml",
+			])("valid RSS 2.0 XML at %s", async (feedPath) => {
+				const response = await SELF.fetch(
+					new Request(`http://fakehost${feedPath}`),
+				);
+				expect(response.status).toBe(200);
+				assertValidRssFeed(
+					await response.text(),
+					`https://developers.cloudflare.com${feedPath}`,
+				);
+			});
+
+			it("redirects /changelog/index.xml to /changelog/rss/index.xml", async () => {
+				const response = await SELF.fetch(
+					new Request("http://fakehost/changelog/index.xml"),
+					{ redirect: "manual" },
+				);
+				expect(response.status).toBe(301);
+				expect(response.headers.get("Location")).toBe(
+					"/changelog/rss/index.xml",
+				);
+			});
+
+			it.each([
+				["/changelog/", "/changelog/rss/index.xml"],
+				["/changelog/product/workers/", "/changelog/rss/workers.xml"],
+				[
+					"/changelog/product-group/developer-platform/",
+					"/changelog/rss/developer-platform.xml",
+				],
+				["/changelog/product-group/ai/", "/changelog/rss/index.xml"],
+				["/ai-gateway/changelog/", "/changelog/rss/ai-gateway.xml"],
+				[
+					"/ddos-protection/change-log/http/",
+					"/ddos-protection/change-log/http/index.xml",
+				],
+			])(
+				"page %s advertises a live RSS alternate link (%s)",
+				async (pagePath, expectedFeedPath) => {
+					const pageResponse = await SELF.fetch(
+						new Request(`http://fakehost${pagePath}`),
+					);
+					expect(pageResponse.status).toBe(200);
+
+					const dom = parse(await pageResponse.text());
+					const href = dom
+						.querySelector('link[rel="alternate"][type="application/rss+xml"]')
+						?.getAttribute("href");
+					expect(href).toBe(
+						`https://developers.cloudflare.com${expectedFeedPath}`,
+					);
+
+					const feedResponse = await SELF.fetch(
+						new Request(`http://fakehost${expectedFeedPath}`),
+					);
+					expect(feedResponse.status).toBe(200);
+				},
+			);
 		});
 	});
 

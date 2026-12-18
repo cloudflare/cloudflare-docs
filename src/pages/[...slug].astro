@@ -178,9 +178,14 @@ const effectiveNoindex =
 	entry.data.noindex ||
 	Boolean(externalLink) ||
 	NOINDEX_PRODUCTS.includes(sectionSegment ?? "");
+const changelogProductId = additionalProducts[0]?.id ?? sectionProduct?.id;
 const rssHref =
 	entry.data.pcx_content_type === "changelog" && Astro.site
-		? new URL(`/${entry.id}/index.xml`, Astro.site).href
+		? entry.data.release_notes_file_name
+			? new URL(`/${entry.id}/index.xml`, Astro.site).href
+			: changelogProductId
+				? new URL(`/changelog/rss/${changelogProductId}.xml`, Astro.site).href
+				: undefined
 		: undefined;
 ---
 
