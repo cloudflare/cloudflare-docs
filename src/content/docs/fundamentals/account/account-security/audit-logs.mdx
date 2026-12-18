@@ -50,12 +50,10 @@ Approximately 30 days of logs from the Beta period (back to ~February 8, 2026) a
 
 Audit logs record actions that administrators and Cloudflare systems take on your account. They are not End User Customer Logs, so [Customer Metadata Boundary (CMB)](/data-localization/metadata-boundary/) localization commitments in the [Service Specific Terms for our Data Localization Suite](https://www.cloudflare.com/service-specific-terms-other-terms/#data-localization-suite-cloudflares-regional-services-geo-key-manager-and-keyless-ssl) do not apply to them.
 
-If your account uses US or EU CMB, Cloudflare stores enriched account-level Audit Logs v2 records in your selected region and delivers them through Logpush from that region.
+If your account uses US or EU CMB, Cloudflare stores enriched account-level Audit Logs v2 records in your selected region and delivers them through Logpush from that region. Outside FedRAMP High, some audit log data is also processed or stored outside your selected region:
 
-Outside FedRAMP High:
-
-- Cloudflare may route and temporarily buffer raw events for account-level audit logs outside your selected region while it identifies the associated account. Temporary raw copies may remain after Cloudflare routes the enriched records.
-- Cloudflare stores [organization-level audit logs](#organization-activity-logs) in both the US and the EU. These logs record actions on a Cloudflare Organization rather than on a single account, so no single account's CMB setting applies to them.
+- **Raw events for account-level audit logs.** Cloudflare may send raw events outside your selected region and buffer them there while it identifies the account and adds account details. Raw copies can stay in that buffer after Cloudflare stores the enriched record in your region. The buffer keeps them for at most 14 days and then deletes them automatically.
+- **Organization-level audit logs.** [Organization-level audit logs](#organization-activity-logs) record actions on a Cloudflare Organization, not on a single account. The accounts in an organization can use different CMB settings, so Cloudflare stores these logs in both the US and the EU, whatever those settings are.
 
 For FedRAMP High accounts, Cloudflare processes and stores Audit Logs v2 data only in the United States. For details, refer to [Cloudflare for Government](https://www.cloudflare.com/cloudflare-for-government/).
 
