@@ -152,7 +152,7 @@ Step concurrency limits how many steps that reference a concurrency key run at t
 - A database with a connection limit
 - A large language model (LLM) provider with a concurrency quota
 
-You control step concurrency with concurrency keys. A concurrency key is a named limit that belongs to your account. Every step that references a key shares its limit, in every instance of every Workflow in your account. A step must get a free slot on the key before it runs. Steps over the limit wait for a slot instead of failing.
+You control step concurrency with concurrency keys. A concurrency key is a named limit that belongs to your account. Every step that references a key shares its limit, in every instance of every Workflow in your account. A step must get a free slot on the key before it runs. By default, steps over the limit wait for a slot instead of failing.
 
 ### How step concurrency works
 

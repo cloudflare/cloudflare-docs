@@ -10,7 +10,7 @@ products:
 
 ## Common errors
 
-`step.do()` throws the following errors before the step runs. Each error message includes the text shown. Retrying the step does not resolve these errors, so the step is not retried. If you do not catch them, the instance fails.
+`step.do()` throws the following errors before the step runs. Each error message includes the text shown. Workflows does not retry the step, and if you do not catch the error, the instance fails.
 
 ### Invalid step config
 
@@ -18,7 +18,7 @@ products:
 Step config for "<STEP_NAME>" is in a invalid format
 ```
 
-An option in the [step config](/workflows/build/workers-api/#workflowstepconfig) has a value that Workflows does not accept. For [`concurrency`](/workflows/build/concurrency-limits/#reference-a-key-from-a-step), the value must be a key name, a `{ key, group }` object, or a non-empty array of these, and a `group` must be 1 to 255 characters long.
+An option in the [step config](/workflows/build/workers-api/#workflowstepconfig) has a value that Workflows does not accept. For [`concurrency`](/workflows/build/concurrency-limits/#reference-a-key-from-a-step), the value must be a key name, an object with a `key` and an optional `group` and `maxWait`, or a non-empty array of these. A `group` must be 1 to 255 characters long. `maxWait` must be a number of milliseconds or a duration string, such as `"30 seconds"`, and cannot be negative.
 
 To fix this error, check the options that you pass to `step.do()`.
 
@@ -53,6 +53,18 @@ Step config for "<STEP_NAME>" references concurrency key "<KEY>" with a group, b
 The step passes a `group` for a key that is not grouped.
 
 To fix this error, remove `group` from the reference, or reference a grouped key instead. You cannot change whether an existing key is grouped.
+
+### Step gave up waiting for a concurrency key
+
+```txt
+Step "<STEP_NAME>" gave up waiting for concurrency key "<KEY>": no slot was free within its maxWait of <MAX_WAIT_MS> ms
+```
+
+The step references the key with [`maxWait`](/workflows/build/concurrency-limits/#limit-how-long-a-step-waits), and no slot on the key was free for the step within that time. For a [grouped key](/workflows/build/concurrency-limits/#give-each-group-its-own-limit), the message also names the group, for example `concurrency key "tenant-llm" (group "acme")`. The step did not run.
+
+The error is a `ConcurrencyLimitError`. It can reach your Workflow with its `name` set to `ConcurrencyLimitError`, or as an `Error` whose `message` starts with `ConcurrencyLimitError`, so check both when you catch it.
+
+To fix this error, catch it and run a fallback, increase `maxWait`, or remove `maxWait` so that the step waits until a slot frees up. If the resource can handle more concurrent steps, raise the `limit` of the key.
 
 ## Concurrency key API errors
 
