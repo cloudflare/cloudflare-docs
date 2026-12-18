@@ -19,6 +19,12 @@ Cloudflare has two types of API tokens:
 
 Create the token with the permissions Terraform needs, limited to the account and zones you want it to manage.
 
+:::caution[Do not use the Global API key]
+Cloudflare recommends against using your [Global API key](/fundamentals/api/get-started/keys/) with Terraform. The Global API key has full access to every resource your user can access, and you cannot limit it to specific accounts, zones, or permissions.
+
+A few resources require the Global API key because API tokens do not support them yet. Terraform supports these resources, but Cloudflare recommends that you manage them in the dashboard until API tokens support them.
+:::
+
 Keep the token in a password manager. Do not put it in a file in your repository.
 
 ## Use environment variables for authentication
