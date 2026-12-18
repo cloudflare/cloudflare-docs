@@ -220,21 +220,25 @@ Configure these settings via the `oauth_configuration` object on the [Access app
 
 ## Authorization flow
 
-When managed OAuth is enabled, Access returns a `401` response instead of a `302` redirect to non-browser clients. The `401` includes a `WWW-Authenticate` header that points the client to Access's OAuth discovery metadata.
+When managed OAuth is enabled, Access returns a `401` response instead of a `302` redirect to non-browser clients. The `WWW-Authenticate` header includes a `resource_metadata` URL on the application domain.
 
 The authorization flow proceeds as follows:
 
-1. The client fetches the OAuth authorization server metadata from the `/.well-known/` endpoint:
+1. The client follows the `resource_metadata` URL to fetch the application's [protected resource metadata (RFC 9728)](https://datatracker.ietf.org/doc/html/rfc9728#section-5). For example, for a request to `https://example.com/mcp`, the URL is `https://example.com/.well-known/cloudflare-access-protected-resource/mcp`.
+
+2. The client reads `authorization_servers` from the protected resource metadata. This field lists the Access team domain (`https://<TEAM_NAME>.cloudflareaccess.com`).
+
+3. The client fetches the [authorization server metadata (RFC 8414)](https://datatracker.ietf.org/doc/html/rfc8414) from the team domain:
 
    ```txt
-   https://<your-app-domain>/.well-known/oauth-authorization-server
+   https://<TEAM_NAME>.cloudflareaccess.com/.well-known/oauth-authorization-server
    ```
 
-   This endpoint conforms to [RFC 8414](https://datatracker.ietf.org/doc/html/rfc8414) and [RFC 9728](https://datatracker.ietf.org/doc/html/rfc9728) and returns the authorization and token endpoint URLs for the application.
+   The metadata contains the authorization and token endpoint URLs. The client verifies that `issuer` exactly matches the team domain URL from `authorization_servers`.
 
-2. The client initiates an authorization code flow. It opens the user's browser to the Access authorization endpoint, where the user logs in to their IdP as usual.
+4. The client initiates an authorization code flow. It opens the user's browser to the Access authorization endpoint, where the user logs in to their IdP as usual.
 
-3. Access issues an OAuth access token to the client. The client uses this token in subsequent requests to the protected application.
+5. Access issues an OAuth access token to the client. The client uses this token in subsequent requests to the protected application.
 
 ### Token format
 
