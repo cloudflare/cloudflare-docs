@@ -12,11 +12,14 @@ products:
 ---
 
 import {
+	CliVariant,
+	CliVariants,
 	Render,
 	PackageManagers,
-	WranglerConfig,
+	Steps,
 	Tabs,
 	TabItem,
+	TypeScriptExample,
 } from "~/components";
 
 Send emails from your applications using Cloudflare Email Service. You can use the **Workers binding** for applications built on Cloudflare Workers, the **REST API** from any platform, or **SMTP** from any SMTP-capable application or mail client.
@@ -40,82 +43,131 @@ On the Workers Free plan, you can send only to [verified destination addresses](
 <Tabs>
 <TabItem label="Workers">
 
-If you are building on Cloudflare Workers, you can use the Workers binding for native email sending. Start by creating a new Worker project.
+Use the [Cloudflare CLI (`cf`)](/cf/get-started/) or Wrangler to create a Worker with an email binding. Test the message locally before you send it to a real inbox.
+
+<Steps>
 
 1. Create a new Worker project:
 
+   <CliVariants>
+   <CliVariant cli="cf">
+
+   ```sh
+   cf init email-service-tutorial
+   ```
+
+   </CliVariant>
+   <CliVariant cli="wrangler">
+
    <PackageManagers
-   	type="create"
-   	pkg="cloudflare@latest"
-   	args="email-service-tutorial"
+     type="create"
+     pkg="cloudflare@latest"
+     args="email-service-tutorial"
    />
 
-   When prompted, select **"Hello World" Worker** as the template.
+   Select the **Hello World** Worker template and **TypeScript**. Do not deploy yet.
 
-2. Add the email binding to your Wrangler configuration file:
+   </CliVariant>
+   </CliVariants>
 
-   <WranglerConfig>
+2. Change to the project directory:
 
-   ```jsonc
+   ```sh
+   cd email-service-tutorial
+   ```
+
+3. Add an email binding named `EMAIL`:
+
+   <CliVariants>
+   <CliVariant cli="cf">
+
+   Add this entry to `worker.env` in `cloudflare.config.ts`. The starter imports `bindings` from `cf/config`.
+
+   ```ts title="cloudflare.config.ts"
+   EMAIL: bindings.sendEmail(),
+   ```
+
+   </CliVariant>
+   <CliVariant cli="wrangler">
+
+   Add `send_email` to `wrangler.jsonc`:
+
+   ```jsonc title="wrangler.jsonc"
    {
-   	"send_email": [
-   		{
-   			"name": "EMAIL",
-   			"remote": true,
-   		},
-   	],
+     "send_email": [{ "name": "EMAIL" }],
    }
    ```
 
-   </WranglerConfig>
+   </CliVariant>
+   </CliVariants>
 
-3. Generate TypeScript types for your bindings so that `Env` includes `EMAIL`:
+4. Generate TypeScript types for the binding:
 
-   <PackageManagers type="run" args="cf-typegen" />
+   <PackageManagers type="exec" pkg="wrangler" args="types" cfCommand="cf workers types" />
 
-4. Create your Worker code in `src/index.ts`:
+5. Replace the contents of `src/index.ts`. Set `YOUR_DOMAIN` to your sending domain and `RECIPIENT_EMAIL` to your test address.
+
+   <TypeScriptExample filename="src/index.ts">
 
    ```ts
-   // Configuration - Update these values
-   const YOUR_DOMAIN = "yourdomain.com"; // Replace with your verified domain
-   const RECIPIENT_EMAIL = "recipient@example.com"; // Replace with your email to receive test emails
+   const YOUR_DOMAIN = "yourdomain.com";
+   const RECIPIENT_EMAIL = "recipient@example.com";
 
    export default {
-   	async fetch(request: Request, env: Env): Promise<Response> {
-   		// Send a welcome email
-   		const response = await env.EMAIL.send({
-   			to: RECIPIENT_EMAIL,
-   			from: `welcome@${YOUR_DOMAIN}`,
-   			subject: "Welcome to our service!",
-   			html: "<h1>Welcome!</h1><p>Thanks for signing up.</p>",
-   			text: "Welcome! Thanks for signing up.",
-   		});
+     async fetch(request: Request, env: Env): Promise<Response> {
+       if (request.method !== "POST") {
+         return new Response("Method not allowed", { status: 405 });
+       }
 
-   		return new Response(`Email sent: ${response.messageId}`);
-   	},
+       const response = await env.EMAIL.send({
+         to: RECIPIENT_EMAIL,
+         from: `welcome@${YOUR_DOMAIN}`,
+         subject: "Welcome to our service!",
+         html: "<h1>Welcome!</h1><p>Thanks for signing up.</p>",
+         text: "Welcome! Thanks for signing up.",
+       });
+
+       return new Response(`Message ID: ${response.messageId}`);
+     },
    } satisfies ExportedHandler<Env>;
    ```
 
-5. Use `npx wrangler dev` to develop your Worker project and send emails. This runs your code locally while connecting to Cloudflare Email Service (using [remote bindings](/workers/local-development/#remote-bindings)).
+   </TypeScriptExample>
+
+6. Start the development server:
+
+   <PackageManagers type="exec" pkg="wrangler" args="dev" cfCommand="cf dev" />
+
+7. In another terminal, send a `POST` request to the local URL printed by the server:
+
+   <CliVariants>
+   <CliVariant cli="cf">
 
    ```sh
-   npx wrangler dev
-   # ⎔ Starting remote preview...
-   # Total Upload: 24.96 KiB / gzip: 6.17 KiB
-   # [wrangler:info] Ready on http://localhost:8787
+   curl -X POST http://localhost:5173/
    ```
 
-6. Deploy your Worker:
+   </CliVariant>
+   <CliVariant cli="wrangler">
 
    ```sh
-   npm run deploy
+   curl -X POST http://localhost:8787/
    ```
 
-After deploying, test that your Worker can send emails:
+   </CliVariant>
+   </CliVariants>
 
-1. Visit your Worker URL in a browser (shown in the deploy output, for example: `https://email-service-tutorial.<your-subdomain>.workers.dev`).
-2. You should see a response like `Email sent: <message-id>`.
-3. Check the inbox for the email address you specified in `RECIPIENT_EMAIL`. If you do not see the email, check your spam folder.
+   The [local simulator](/email-service/observability/local-development/sending/) returns a message ID and logs the message in the server terminal. It does not deliver the email.
+
+8. To send a real email without deploying a public endpoint, [enable the remote binding](/email-service/observability/local-development/sending/#remote-bindings-recommended). Restart the server and repeat the same local `POST` request once.
+
+   Check the response for `Message ID: <message-id>`, then check the recipient's inbox and spam folder. Remove the remote setting to resume local simulation.
+
+9. When you are ready to deploy, restrict access to the endpoint first. Anyone who can reach the deployed Worker can trigger a real email to `RECIPIENT_EMAIL`.
+
+   <PackageManagers type="exec" pkg="wrangler" args="deploy" cfCommand="cf deploy" />
+
+</Steps>
 
 </TabItem>
 <TabItem label="API">
