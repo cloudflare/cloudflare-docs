@@ -337,6 +337,22 @@ Gateway does not log HTTP bodies. The exception is error requests: when an HTTP 
 | **Direction**    | Upload or download direction of the detected file. |
 | **Action**       | The Action Gateway applied to the request.         |
 
+#### AV scan details
+
+Anti-virus (AV) scan results appear in the **AV scan summary** side panel of an HTTP log, with one entry per file scan. The HTTP request list also has an AV column. To see AV results, [turn on AV scanning](/cloudflare-one/traffic-controls/http-policies/antivirus-scanning/#get-started). Requests with no file scan show no AV scan summary.
+
+| Field               | Description                                                                    |
+| ------------------- | ------------------------------------------------------------------------------ |
+| **Direction**       | Upload or download direction, shown in the scan heading.                       |
+| **Result**          | Overall result of the file scan, such as Clean, Malicious, or Not scanned.     |
+| **Scan status**     | Status of the file scan.                                                       |
+| **Verdict**         | AV verdict for the file: _Unknown_, _Clean_, _Malicious_, or _Suspicious_.     |
+| **Findings**        | Category and malware type of each AV finding, in the format `Malware: <type>`. |
+| **Scan conditions** | Conditions recorded for the file scan.                                         |
+| **SHA-256**         | SHA-256 hash of the scanned file.                                              |
+
+To filter HTTP logs by AV results, use the **AV verdict** filter (_Unknown_, _Clean_, _Malicious_, or _Suspicious_) and the **AV scan status** filter. Both filters are single-select and support the equals and not-equals operators. The chart does not change when AV filters are applied.
+
 ### Enhanced file detection
 
 Enhanced file detection is an optional feature that extracts more file information from HTTP traffic. When turned on, Gateway reads file information from the HTTP body rather than the HTTP headers, providing greater accuracy and reliability. This feature may have a minor impact on performance for file-heavy organizations.
