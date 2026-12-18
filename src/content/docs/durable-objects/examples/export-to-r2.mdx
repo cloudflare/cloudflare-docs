@@ -1,0 +1,130 @@
+---
+summary: Export SQLite-backed Durable Object databases and archive them to Cloudflare R2 with completeness checks and manifests.
+pcx_content_type: example
+title: Archive Durable Object databases to R2
+sidebar:
+  order: 11
+description: Patterns for archiving SQLite-backed Durable Object database exports to R2 using the Cloudflare CLI or REST API.
+reviewed: 2026-12-04
+products:
+  - durable-objects
+  - r2
+---
+
+[Durable Objects database export](/durable-objects/observability/export-database/) produces a standalone SQLite file (via `cf durable-objects export`) or a streamed ZIP archive (via the REST API) without waking the object. It does not include a built-in R2 destination or scheduler, so you combine it with an archival job to store snapshots in [Cloudflare R2](/r2/).
+
+:::caution[Exporting to R2 is not a restore mechanism]
+
+Uploading an exported SQLite file to R2 does not create a managed Durable Object restore path. Do not delete a Durable Object's storage (`deleteAll()`) on the assumption that an R2 copy can be imported back into Durable Objects. For in-place rollback of a Durable Object within 30 days, use [Point-in-time recovery (PITR)](/durable-objects/api/sqlite-storage-api/#pitr-point-in-time-recovery-api).
+
+:::
+
+## Recommended archival workflow
+
+Whether you run the export from CI, a scheduled host job, or a backend service, validate the artifact before treating it as accepted:
+
+1. **Resolve the exact target** (account, Worker/class or namespace ID, exact object name + jurisdiction or existing 64-character hex ID).
+2. **Export** the database with bounded concurrency and retry backoff on HTTP `503`.
+3. **Verify transfer and completeness**:
+   - Confirm the archive/SQLite file is intact (not truncated).
+   - Require `incomplete: false` (CLI) or absence of `INCOMPLETE.txt` (REST API).
+4. **Apply your application's freshness policy** separately. `incomplete: false` does not guarantee that recently acknowledged writes on an active object have been uploaded to cold storage.
+5. **Upload to an immutable R2 key** (for example, keyed by namespace, object ID, and UTC timestamp).
+6. **Write a manifest** recording account, namespace, object identity, jurisdiction, export start/end timestamps, artifact format (`sqlite` or `zip`), SHA-256 checksum, and completeness. Update any "latest" pointer only after validation succeeds.
+
+## Pattern 1: Scheduled job with `cf` and R2 upload
+
+For trusted hosts, CI runners, or scheduled batch jobs, use `cf durable-objects export` to obtain a standalone SQLite file with the WAL already folded in, verify the structured output and SQLite integrity, then upload to R2 using a documented [R2 upload method](/r2/objects/upload-objects/):
+
+```sh
+#!/usr/bin/env bash
+set -euo pipefail
+
+WORKER="my-worker"
+CLASS="ChatRoom"
+OBJECT_NAME="lobby"
+R2_BUCKET="do-archives"
+TIMESTAMP="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+WORKDIR="$(mktemp -d)"
+trap 'rm -rf "$WORKDIR"' EXIT
+
+OUT_FILE="${WORKDIR}/${OBJECT_NAME}.sqlite"
+META_FILE="${WORKDIR}/result.json"
+
+# 1. Export without waking the Durable Object (requires cf 1.0.0-rc.8+)
+cf durable-objects export "$WORKER" "$CLASS" "$OBJECT_NAME" \
+  --output "$OUT_FILE" > "$META_FILE"
+
+# 2. Require an explicitly complete export
+INCOMPLETE="$(jq -r '.incomplete' "$META_FILE")"
+if [ "$INCOMPLETE" != "false" ]; then
+  echo "Export was incomplete; aborting archive upload." >&2
+  exit 1
+fi
+
+# 3. Verify SQLite file integrity before uploading
+INTEGRITY="$(sqlite3 "$OUT_FILE" "PRAGMA quick_check;")"
+if [ "$INTEGRITY" != "ok" ]; then
+  echo "SQLite integrity check failed: $INTEGRITY" >&2
+  exit 1
+fi
+
+SHA256="$(sha256sum "$OUT_FILE" | awk '{print $1}')"
+R2_KEY="durable-objects/${WORKER}/${CLASS}/${OBJECT_NAME}/${TIMESTAMP}.sqlite"
+MANIFEST_KEY="durable-objects/${WORKER}/${CLASS}/${OBJECT_NAME}/${TIMESTAMP}.manifest.json"
+
+# 4. Upload the immutable SQLite snapshot to R2
+wrangler r2 object put "${R2_BUCKET}/${R2_KEY}" \
+  --file="$OUT_FILE" \
+  --content-type="application/vnd.sqlite3" \
+  --remote
+
+# 5. Write a manifest alongside the snapshot
+jq -n \
+  --arg worker "$WORKER" \
+  --arg class "$CLASS" \
+  --arg name "$OBJECT_NAME" \
+  --arg timestamp "$TIMESTAMP" \
+  --arg key "$R2_KEY" \
+  --arg sha256 "$SHA256" \
+  --argjson incomplete "$INCOMPLETE" \
+  '{
+    worker: $worker,
+    class: $class,
+    object_name: $name,
+    exported_at: $timestamp,
+    format: "sqlite",
+    r2_key: $key,
+    sha256: $sha256,
+    incomplete: $incomplete
+  }' > "${WORKDIR}/manifest.json"
+
+wrangler r2 object put "${R2_BUCKET}/${MANIFEST_KEY}" \
+  --file="${WORKDIR}/manifest.json" \
+  --content-type="application/json" \
+  --remote
+```
+
+Keep the original uploaded snapshot immutable if downstream analytics jobs modify a local working copy.
+
+## Pattern 2: Archiving raw ZIP exports from the REST API
+
+When calling `GET /accounts/{account_id}/workers/durable_objects/namespaces/{namespace_id}/export` directly:
+
+- **Store the archive as `.zip`** (`application/zip`) with its format clearly labeled in your manifest. Do not rename the ZIP to `.sqlite` or strip `main.sqlite-wal`.
+- **Inspect the ZIP entries** before marking the archive complete: verify the archive has a valid end-of-central-directory record, contains both `main.sqlite` and `main.sqlite-wal`, and does **not** contain `INCOMPLETE.txt`.
+- **Avoid buffering large exports in Worker memory.** A SQLite-backed Durable Object can hold up to 10 GB of storage, and the export response streams with chunked transfer encoding (no `Content-Length` header). If you upload from a Worker, design around the [R2 Workers API](/r2/api/workers/workers-api-reference/) multipart upload methods and [Workers platform limits](/workers/platform/limits/) instead of passing an unknown-length stream directly to `R2Bucket.put()` or buffering the body in memory. For multi-gigabyte databases, run the transfer from a long-running host or container job rather than a short Worker invocation.
+
+## Operational guardrails
+
+- **Handle HTTP `404` and `503` distinctly:** Do not treat HTTP `404` (`Durable Object has no stored data`) as a successful empty backup—it can indicate a mistyped object name, wrong `--jurisdiction`, or wrong `--namespace-id`. Retry HTTP `503` with exponential backoff and limit concurrent exports per namespace.
+- **Do not use exports for live reads or fleet-wide search:** Use the owning Durable Object for coordinated live state, and build a dedicated index or analytical pipeline for cross-object queries. Refer to [Architecture guidance](/durable-objects/best-practices/architecture-guidance/) and [Rules of Durable Objects](/durable-objects/best-practices/rules-of-durable-objects/).
+- **Apply security and residency controls to the R2 bucket:** Keep administrative API tokens out of client code. If you export objects from a regulated [jurisdiction](/durable-objects/reference/data-location/#restrict-durable-objects-to-a-jurisdiction), configure matching jurisdiction, access, and retention policies on the destination R2 bucket.
+- **Filter tenant data before sharing:** The exported SQLite file contains the object's full database, including internal Durable Object tables. If you need a tenant-facing data export, extract and filter only the intended application rows.
+
+## Related resources
+
+- [Export SQLite database](/durable-objects/observability/export-database/)
+- [Upload objects to R2](/r2/objects/upload-objects/)
+- [R2 Workers API reference](/r2/api/workers/workers-api-reference/)
+- [Architecture guidance](/durable-objects/best-practices/architecture-guidance/)
