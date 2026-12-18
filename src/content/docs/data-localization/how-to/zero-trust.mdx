@@ -37,9 +37,9 @@ Processing region for Gateway does not apply to Gateway DNS or network policy pr
 
 Processing region for Gateway is configured at the Cloudflare One account level. The selected region applies to Gateway HTTP traffic from supported on-ramps for the account.
 
-Regional Services for Cloudflare One is available only to entitled accounts. Each entitled account is provisioned with a specific set of processing regions. Customers can switch only among those regions or return to **Earth (default)**. Customers cannot add or remove provisioned regions themselves. Contact your account team to request changes to this set.
+[Regional Services](/data-localization/regional-services/) is part of the [Cloudflare Data Localization Suite (DLS)](/data-localization/). When Regional Services is configured for Cloudflare One, you can switch between processing regions available to your account or return to **Earth (default)**. Contact your account team to confirm or change the available regions.
 
-Regional Gateway certificates use Geo Key Manager to restrict where their private keys can be used. You can generate a Cloudflare-managed certificate or upload a customer-managed certificate for each region provisioned for your account. Configure these certificates in Cloudflare One rather than through the Geo Key Manager setup for edge certificates.
+Cloudflare uses Geo Key Manager to restrict where regional Gateway certificate private keys can be used. You can generate a Cloudflare-managed certificate or upload a customer-managed certificate for each available region. Configure these certificates in Cloudflare One. No separate Geo Key Manager setup is required.
 
 Each processing region where you enable TLS inspection requires its own Gateway certificate. A certificate assigned to one region cannot be selected for another. A region where TLS inspection remains disabled does not require a certificate. If you will use TLS inspection in the destination region, prepare and distribute its certificate before switching. For the complete workflow, refer to [Configure regional Gateway TLS inspection](/data-localization/how-to/gateway-regional-services/).
 
@@ -55,7 +55,7 @@ Cloudflare WAN requires [unified routing](/cloudflare-one/networks/connectors/cl
 
 ### Connection termination is separate from inspection location
 
-These on-ramps create a connection that may terminate at a Cloudflare data center outside the selected region (for example, Cloudflare One Client creates a MASQUE tunnel that may terminate outside the region). HTTPS traffic carried inside the connection remains encrypted until Gateway forwards it to the selected region for TLS decryption and HTTP inspection.
+These on-ramps create a connection that may terminate at a Cloudflare data center outside the selected region. HTTPS traffic carried inside the connection remains encrypted until Gateway forwards it to the selected region for TLS decryption and HTTP inspection.
 
 For connection termination locations, refer to [Connection locations](#connection-locations).
 
@@ -77,7 +77,7 @@ Refer to [Region support](/data-localization/region-support/) for region definit
 
 ### Gateway certificates
 
-You can assign both [Cloudflare-managed and customer-managed Gateway certificates](/cloudflare-one/team-and-resources/devices/user-side-certificates/) to a processing region provisioned for your account. Geo Key Manager restricts use of the certificate's private key to its assigned region. Each region where you enable TLS inspection requires a separate certificate. The certificate's assigned region cannot be changed after creation.
+You can assign both [Cloudflare-managed and customer-managed Gateway certificates](/cloudflare-one/team-and-resources/devices/user-side-certificates/) to an available processing region. Geo Key Manager restricts use of the certificate's private key to its assigned region. Each region where you enable TLS inspection requires a separate certificate. The certificate's assigned region cannot be changed after creation.
 
 If TLS inspection will be enabled in the destination region, prepare a certificate for that region and install it on end-user devices and in any application-specific trust stores before switching. Refer to [Configure regional Gateway TLS inspection](/data-localization/how-to/gateway-regional-services/).
 

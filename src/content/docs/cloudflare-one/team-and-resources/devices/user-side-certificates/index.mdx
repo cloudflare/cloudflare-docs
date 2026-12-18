@@ -16,9 +16,7 @@ Advanced security features such as [HTTPS traffic inspection](/cloudflare-one/tr
 
 Zero Trust [generates a unique root certificate authority (CA)](#generate-a-cloudflare-root-certificate) for each account. Alternatively, Enterprise users can upload and deploy their own [custom certificate](/cloudflare-one/team-and-resources/devices/user-side-certificates/custom-certificate/).
 
-Regional Services for Cloudflare One is available only to entitled accounts. Each entitled account is provisioned with a specific set of processing regions. These accounts can assign each generated or uploaded certificate to **Earth (default)** or a region provisioned for the account. Customers cannot add or remove provisioned regions themselves. Contact your account team to request changes to this set. Regional Gateway certificates use Geo Key Manager to restrict private-key use to the assigned region.
-
-For accounts entitled to Regional Services, each processing region where you enable TLS inspection requires its own Gateway certificate. A certificate assigned to one region cannot be selected for another region, and its assigned region cannot be changed after creation. A region where TLS inspection remains disabled does not require a certificate. Prepare and distribute certificates for every region where you will use TLS inspection. Refer to [Configure regional Gateway TLS inspection](/data-localization/how-to/gateway-regional-services/).
+The [Cloudflare Data Localization Suite (DLS)](/data-localization/) includes [Regional Services](/data-localization/regional-services/). When Regional Services is configured for Cloudflare One, assign each generated or uploaded certificate to **Earth (default)** or an available processing region. Each region where you enable TLS inspection requires its own Gateway certificate. Cloudflare uses Geo Key Manager to restrict private-key use to the assigned region. A certificate's assigned region cannot be changed after creation. Refer to [Configure regional Gateway TLS inspection](/data-localization/how-to/gateway-regional-services/).
 
 :::caution[Default certificate expired on 2025-02-02]
 The default Cloudflare certificate expired on 2025-02-02 at 16:05 UTC.
@@ -36,16 +34,16 @@ Zero Trust will indicate if a certificate is ready for use in inspection based o
 | Pending | The certificate is being activated or deactivated. |
 | Available | The certificate is activated and ready to be selected for TLS inspection. If the certificate is unexpired, install it on end-user devices before selecting it. |
 
-For accounts not entitled to Regional Services for Cloudflare One, Gateway uses one account-wide certificate for TLS inspection. The dashboard shows the selected certificate as **Available and In-Use**.
+Without Regional Services configured, Gateway uses one account-wide certificate for TLS inspection. The dashboard shows the selected certificate as **Available and In-Use**.
 
-For accounts entitled to Regional Services for Cloudflare One, the public certificate can be distributed to devices in any location, while private-key use is restricted to the assigned processing region. The regional selection state is separate from the deployment status:
+With Regional Services configured, the public certificate can be distributed to devices in any location, while private-key use is restricted to the assigned processing region. The regional selection state is separate from the deployment status:
 
 | Regional selection state | Description |
 | - | - |
 | Selected | The certificate is selected for a processing region, but Gateway is not currently using it for inspection. For example, the region may be inactive or TLS inspection may be disabled. Selection alone does not indicate whether the certificate is unexpired. |
 | In-use | Gateway reports that it is currently using the selected certificate for TLS inspection. |
 
-For accounts entitled to Regional Services, deployment status, regional selection state, and certificate expiration are independent. The dashboard only lets you newly select an available, unexpired certificate. If a selected certificate expires, Gateway continues to use it when its region is active and TLS inspection is enabled. The dashboard displays an expiration warning, and client applications may reject TLS handshakes that use the expired certificate. Rotate selected certificates before they expire.
+With Regional Services configured, deployment status, regional selection state, and certificate expiration are independent. The dashboard only lets you newly select an available, unexpired certificate. If a selected certificate expires, Gateway continues to use it when its region is active and TLS inspection is enabled. The dashboard displays an expiration warning, and client applications may reject TLS handshakes that use the expired certificate. Rotate selected certificates before they expire.
 
 ## Generate a Cloudflare root certificate
 
@@ -58,9 +56,9 @@ To generate a new Cloudflare root certificate for your Zero Trust organization:
 1. In [Cloudflare One](https://one.dash.cloudflare.com/), go to **Traffic controls** > **Traffic settings**.
 2. Expand **Inspection certificates**.
 3. Select **Generate certificate**.
-4. For accounts entitled to Regional Services, in **Processing region**, select **Earth (default)** or a region provisioned for your account. For accounts not entitled to Regional Services, skip this step.
+4. If Regional Services is configured, in **Processing region**, select **Earth (default)** or an available region. Otherwise, skip this step.
 
-   For accounts entitled to Regional Services, the processing region cannot be changed after the certificate is created. To use a certificate in another region, generate a new certificate for that region.
+   The processing region cannot be changed after the certificate is created. To use a certificate in another region, generate a new certificate for that region.
 
 5. Choose a duration of time before the certificate expires. Cloudflare recommends expiration after five years. Alternatively, choose _Custom_ and enter a custom amount in days.
 6. Select **Generate certificate**.
@@ -80,11 +78,13 @@ cf zero-trust gateway certificates create --validity-period-days 1825
 
 `--validity-period-days` sets the number of days before the certificate expires, from `1` to `10950`. It defaults to `1825` (five years). The output includes the `id` and the contents of the new certificate.
 
+If Regional Services is configured, add `--region <REGION_KEY>` to assign the certificate to an available processing region. Omit `--region` to assign the certificate to **Earth (default)**.
+
 </TabItem>
 
 <TabItem label="API">
 
-Send a `POST` request to the [Create Zero Trust certificate](/api/resources/zero_trust/subresources/gateway/subresources/certificates/methods/create/) endpoint. For accounts entitled to Regional Services, include the optional `region` parameter as shown. For accounts not entitled to Regional Services, omit `region`.
+Send a `POST` request to the [Create Zero Trust certificate](/api/zero-trust/gateway/certificates/methods/create/) endpoint. If Regional Services is configured, include the optional `region` parameter as shown. Otherwise, omit `region`.
 
 <APIRequest
 	path="/accounts/{account_id}/gateway/certificates"
@@ -95,9 +95,9 @@ Send a `POST` request to the [Create Zero Trust certificate](/api/resources/zero
 	}}
 />
 
-For accounts entitled to Regional Services, omit `region` to assign the certificate to **Earth (default)**. If you include `region`, it must be provisioned for your account.
+Replace `<REGION_KEY>` with a `region_key` returned by the [List Zero Trust regions endpoint](/api/resources/zero_trust/subresources/regions/methods/list/). Omit `region` to assign the certificate to **Earth (default)**.
 
-For accounts entitled to Regional Services, the processing region cannot be changed after the certificate is created.
+The processing region cannot be changed after the certificate is created.
 
 The API will respond with the ID and contents of the new certificate.
 
@@ -154,7 +154,7 @@ Send a `POST` request to the [Activate a Zero Trust certificate](/api/resources/
 
 The status of the certificate will change to **Pending** while it deploys. Once the status of your certificate is **Available**, you can install it on your user's devices either [with the Cloudflare One Client](/cloudflare-one/team-and-resources/devices/user-side-certificates/automated-deployment/) or [manually](/cloudflare-one/team-and-resources/devices/user-side-certificates/manual-deployment/).
 
-To select the certificate for **Earth (default)**, use the following Dashboard or API procedure. To select it for a processing region provisioned for your account, use **TLS inspection by region** as described in [Configure regional Gateway TLS inspection](/data-localization/how-to/gateway-regional-services/).
+To select the certificate for **Earth (default)**, use the following Dashboard or API procedure. To select it for an available processing region, use **TLS inspection by region** as described in [Configure regional Gateway TLS inspection](/data-localization/how-to/gateway-regional-services/).
 
 <Tabs syncKey="dashPlusAPI"> <TabItem label="Dashboard">
 
@@ -198,8 +198,8 @@ Send a `PATCH` request to the [Patch Zero Trust account configuration endpoint](
 
 </TabItem> </Tabs>
 
-For accounts not entitled to Regional Services, you can set multiple certificates to **Available**, but you can select only one account-wide certificate for TLS inspection.
+Without Regional Services configured, you can set multiple certificates to **Available**, but you can select only one account-wide certificate for TLS inspection.
 
-For accounts entitled to Regional Services, you can select one certificate for TLS inspection in each processing region where TLS inspection is enabled. Each such region requires a different certificate. You cannot select a certificate assigned to another region. Gateway marks a certificate as **In-use** when it is currently using that certificate for TLS inspection. Certificates that are selected but not currently used for inspection remain **Selected**.
+With Regional Services configured, you can select one certificate for TLS inspection in each processing region where TLS inspection is enabled. Each such region requires a different certificate. You cannot select a certificate assigned to another region. Gateway marks a certificate as **In-use** when it is currently using that certificate for TLS inspection. Certificates that are selected but not currently used for inspection remain **Selected**.
 
-Before you deactivate or delete a certificate selected for inspection, select a replacement. For accounts entitled to Regional Services, select the replacement under **TLS inspection by region**.
+Before you deactivate or delete a certificate selected for inspection, select a replacement. With Regional Services configured, select the replacement under **TLS inspection by region**.
