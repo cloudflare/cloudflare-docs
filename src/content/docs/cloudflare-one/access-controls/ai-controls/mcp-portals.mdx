@@ -1204,6 +1204,27 @@ The portal adds the upstream server ID to each skill and file URI. For example, 
 
 The portal does not support the optional `resources/directory/read` method. [Code Mode](#code-mode) and [context optimization](#optimize-context) do not turn off skill discovery, but they can change how the tools referenced by a skill are exposed to the client.
 
+## Events over MCP
+
+On accounts with Events enabled, MCP server portals support push delivery through the beta [MCP Events extension](https://modelcontextprotocol.io/seps/3415-events-extension) (`io.modelcontextprotocol/events`). Connect to your existing portal URL with an MCP client that supports push delivery on stateless MCP `2026-07-28`. Upstream servers must also support this protocol version over Streamable HTTP.
+
+1. Use `events/list` to discover event types from upstream servers that are enabled and that you are authorized to use. The portal prefixes each event name with the upstream server ID. For example, `incident.created` from the `ops` server becomes `ops_incident.created`.
+2. Use `events/stream` with the name returned by `events/list` to subscribe. The portal delivers events on the open response stream. If the stream disconnects, reconnect with the last cursor you received to resume where you left off.
+
+Portals do not support polling (`events/poll`), webhooks (`events/subscribe`), legacy MCP clients and servers, or event types without replay support. If an upstream event type does not provide a replay cursor, the portal rejects the stream with `-32026` (`Unsupported`).
+
+### Event access and shared credentials
+
+The portal checks access when a client opens a stream and while the stream is active. If a user loses access to the upstream server, the portal ends that user's subscription.
+
+If the portal connects to an upstream server with a shared credential instead of the user's own credential, every portal user authorized to use that server can receive the events visible to the shared credential. The upstream server does not filter those events by portal user. If the upstream server returns `-32024` (`Forbidden`) for the shared credential, subscriptions for all users relying on that credential end.
+
+### Gateway inspection for event streams
+
+When you [route traffic through Gateway](#route-portal-traffic-through-gateway) for the portal or server, Gateway inspects the upstream event stream. To apply data loss prevention (DLP), configure a [Gateway HTTP policy](#example-gateway-policy) that matches the upstream server hostname, not the portal hostname.
+
+A DLP block can end the stream and cause events to be dropped. Because Gateway scans the response as it forwards it, some event data can reach the client before the block takes effect. The portal ends a blocked stream with `-32024` (`Forbidden`) and the reason `dlp_blocked`.
+
 ## Optimize context
 
 MCP server portals support context optimization options that reduce how many tokens tool definitions consume in the model's context window. These options are useful when a portal aggregates many MCP servers or servers that expose a large number of tools.

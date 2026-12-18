@@ -1,0 +1,14 @@
+---
+title: MCP server portals support Events over MCP
+description: Discover event types and stream events from upstream MCP servers through a Cloudflare Access portal.
+products:
+  - cloudflare-one
+date: 2026-12-18
+hidden: true
+---
+
+[MCP server portals](/cloudflare-one/access-controls/ai-controls/mcp-portals/) now support push delivery through the [MCP Events extension](https://modelcontextprotocol.io/seps/3415-events-extension). Clients can discover event types with `events/list` and subscribe with `events/stream`. For example, a client can receive incident updates from an authorized upstream server without polling or connecting to the server directly.
+
+If Events is enabled for your account, connect to your existing portal URL with a stateless MCP `2026-07-28` client that supports push delivery. Polling and webhooks are not supported through the portal.
+
+For compatibility, permissions, and Gateway inspection details, refer to [Events over MCP](/cloudflare-one/access-controls/ai-controls/mcp-portals/#events-over-mcp).
