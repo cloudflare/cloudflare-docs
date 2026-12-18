@@ -66,12 +66,10 @@ When a request is blocked due to the presence of malware, Gateway will log the m
 
 Gateway records AV scan results in [HTTP logs](/cloudflare-one/insights/logs/dashboard-logs/gateway-logs/#http-logs):
 
-- **Dashboard**: In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Zero Trust** > **Insights** > **Logs** > **HTTP request logs**. Use the **AV verdict** and **AV scan status** filters to find scanned files. For the fields, refer to [AV scan details](/cloudflare-one/insights/logs/dashboard-logs/gateway-logs/#av-scan-details).
-- **Logpush**: Add `AVScans` to `output_options.field_names` in a [Gateway HTTP](/logs/logpush/logpush-job/datasets/account/gateway_http/) Logpush job. `AVScans` is not a default field, so Logpush only sends it when listed. Refer to [log output options](/logs/logpush/logpush-job/log-output-options/). Each `AVScans` entry contains `direction`, `scan_status`, `verdict`, `findings` (with `category` and `malware_type`), `scan_conditions`, and `sha256`. `AVScans` is an empty list when no scan ran.
+- **Dashboard**: In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Zero Trust** > **Insights** > **Logs** > **HTTP request logs**. Filter by **AV verdict** or **AV scan status** to find scanned files. For the fields, refer to [AV scan details](/cloudflare-one/insights/logs/dashboard-logs/gateway-logs/#av-scan-details).
+- **Logpush**: Add [`AVScans`](/logs/logpush/logpush-job/datasets/account/gateway_http/#avscans) to `output_options.field_names` in a Gateway HTTP Logpush job. Logpush does not send the field unless you list it. Each `AVScans` entry includes `direction`, `scan_status`, `verdict`, `findings`, `scan_conditions`, and `sha256`.
 
-For very large archives, HTTP logs may list only the first scans, and the scan of the blocked file is kept first.
-
-A clean verdict does not mean the request was allowed. Other rules, such as [DLP profiles](/cloudflare-one/data-loss-prevention/dlp-profiles/), can still block a request whose file scan was clean.
+A Clean verdict does not mean Gateway allowed the request. Other policies, such as [DLP profiles](/cloudflare-one/data-loss-prevention/dlp-profiles/), can still block the request.
 
 ## File scan criteria
 
