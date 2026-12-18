@@ -8,12 +8,7 @@ sidebar:
   order: 5
 ---
 
-import {
-	FileTree,
-	PackageManagers,
-	TabItem,
-	Tabs,
-} from "~/components";
+import { CliVariant, CliVariants, FileTree, PackageManagers } from "~/components";
 
 Deleting data from Basin Catalog or any Apache Iceberg catalog requires that operations are done in a transaction through the catalog itself. Manually deleting metadata or data files directly can lead to data catalog corruption.
 
@@ -32,23 +27,53 @@ Learn more in the [table maintenance](/basin-catalog/table-maintenance/) documen
 
 ## Examples of enabling automatic table maintenance in Basin Catalog
 
-Enable automatic snapshot expiration for the catalog:
+Before you use the [Cloudflare CLI (`cf`)](/cf/get-started/) or Wrangler, [set up a service credential](/basin-catalog/manage-catalogs/#prepare-for-table-maintenance). Replace `my-bucket` with your R2 bucket name.
+
+This example applies to the entire catalog. It expires snapshots older than 30 days while retaining at least five snapshots per table. It also enables compaction with a target file size of 256 MB. Review the retention policy before you run the commands. You cannot restore expired snapshots.
+
+<CliVariants>
+<CliVariant cli="wrangler">
+
+Enable snapshot expiration:
 
 <PackageManagers
 	type="exec"
 	pkg="wrangler"
-	args="basin catalog snapshot-expiration enable my-bucket --older-than-days 30 --retain-last 5"
+	args='basin catalog snapshot-expiration enable my-bucket --token "$R2_CATALOG_TOKEN" --older-than-days 30 --retain-last 5'
 />
 
-Enable automatic compaction for the catalog:
+Enable compaction:
 
 <PackageManagers
 	type="exec"
 	pkg="wrangler"
-	args="basin catalog compaction enable my-bucket --target-size 256"
+	args='basin catalog compaction enable my-bucket --target-size 256 --token "$R2_CATALOG_TOKEN"'
 />
 
-Refer to additional examples in the [manage catalogs](/basin-catalog/manage-catalogs/) documentation.
+</CliVariant>
+<CliVariant cli="cf">
+
+Check the current settings before you change both operations:
+
+```sh
+cf basin-catalog maintenance-configs get my-bucket
+```
+
+Enable snapshot expiration and compaction together:
+
+```sh
+cf basin-catalog maintenance-configs update my-bucket \
+  --snapshot-expiration-state enabled \
+  --snapshot-expiration-max-snapshot-age 30d \
+  --snapshot-expiration-min-snapshots-to-keep 5 \
+  --compaction-state enabled \
+  --compaction-target-size-mb 256
+```
+
+</CliVariant>
+</CliVariants>
+
+To configure one operation or a specific table, refer to [Manage catalogs](/basin-catalog/manage-catalogs/).
 
 ## Manually deleting and removing data
 

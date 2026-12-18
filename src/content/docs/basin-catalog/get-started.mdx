@@ -9,18 +9,7 @@ products:
   - basin-catalog
 ---
 
-import {
-	Render,
-	PackageManagers,
-	Steps,
-	FileTree,
-	Tabs,
-	TabItem,
-	TypeScriptExample,
-	WranglerConfig,
-	LinkCard,
-	DashButton,
-} from "~/components";
+import { DashButton, LinkCard, PackageManagers, Steps, TabItem, Tabs } from "~/components";
 
 This guide will instruct you through:
 
@@ -31,27 +20,39 @@ This guide will instruct you through:
 
 ## Prerequisites
 
-<Render file="prereqs" product="workers" />
+You need a [Cloudflare account](https://dash.cloudflare.com/sign-up/) with [R2 enabled](/r2/get-started/). To use the command line, install the [Cloudflare CLI (`cf`)](/cf/get-started/) or [Wrangler](/workers/wrangler/install-and-update/).
 
 ## 1. Create an R2 bucket and enable the data catalog
 
 <Tabs syncKey='CLIvDash'>
-<TabItem label='Wrangler CLI'>
+<TabItem label='CLI'>
+
+These commands create resources in your Cloudflare account.
 
 <Steps>
-1. If not already logged in, run:
+1. Log in to Cloudflare if you have not already done so:
 
-    <PackageManagers type="exec" pkg="wrangler" args={"login"} />
+   <PackageManagers type="exec" pkg="wrangler" args="login" cfCommand="cf auth login" />
 
-2.  Create an R2 bucket:
+2. Create an R2 bucket:
 
-        <PackageManagers type="exec" pkg="wrangler" args={"r2 bucket create r2-data-catalog-tutorial"} />
+   <PackageManagers
+       type="exec"
+       pkg="wrangler"
+       args="r2 bucket create r2-data-catalog-tutorial"
+       cfCommand="cf r2 buckets create --name r2-data-catalog-tutorial"
+   />
 
-3.  Enable the catalog on your bucket:
+3. Enable the catalog on your bucket:
 
-        <PackageManagers type="exec" pkg="wrangler" args={"basin catalog enable r2-data-catalog-tutorial"} />
+   <PackageManagers
+       type="exec"
+       pkg="wrangler"
+       args="basin catalog enable r2-data-catalog-tutorial"
+       cfCommand="cf basin-catalog enable r2-data-catalog-tutorial"
+   />
 
-    When you run this command, take note of the **Warehouse** and **Catalog URI**. You will need these later.
+4. Save the warehouse name and catalog URI for your notebook. In the `cf` output, use `name` and `catalog_uri`. If the URI is missing, open your catalog in the Cloudflare dashboard and copy **Catalog URI**.
 
 </Steps>
 
