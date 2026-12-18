@@ -212,13 +212,16 @@ export type WorkflowStepConfig = {
 		backoff?: WorkflowBackoff;
 	};
 	timeout?: string | number;
-	concurrency?: string | string[];
+	concurrency?:
+		| string
+		| { key: string; group: string }
+		| (string | { key: string; group: string })[];
 };
 ```
 
 - A `WorkflowStepConfig` is an optional argument to the `do` method of a `WorkflowStep` and defines properties that allow you to configure the retry behaviour of that step.
 - Set `retries.delay` to a fixed duration, or pass a `WorkflowDelayFunction` to calculate the next retry delay from the current step context and thrown error.
-- Set `concurrency` to the name of a [concurrency key](/workflows/build/concurrency-limits/#step-concurrency), or to an array of key names, to limit how many steps that reference the key run at the same time across your account.
+- Set `concurrency` to the name of a [concurrency key](/workflows/build/concurrency-limits/#step-concurrency), to a `{ key, group }` object for a [grouped key](/workflows/build/concurrency-limits/#give-each-group-its-own-limit), or to an array of these, to limit how many steps that reference the key run at the same time across your account.
 
 {/* TODO: when `@cloudflare/workers-types` and `wrangler types` include `concurrency` in `WorkflowStepConfig`, state those versions here and remove the TypeScript note from the step concurrency section of the Concurrency limits page. */}
 

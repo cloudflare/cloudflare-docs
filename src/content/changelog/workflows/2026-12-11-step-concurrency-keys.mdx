@@ -48,6 +48,24 @@ const charge = await step.do(
 
 With this configuration, no more than 10 `charge card` steps run at the same time across your account. Workflows checks keys when a step runs, so you can create a key, change its limit, or delete it without redeploying.
 
+To give each of your customers its own limit, for example when each customer brings their own API key for an LLM provider, create a [grouped key](/workflows/build/concurrency-limits/#give-each-group-its-own-limit) instead of a key for each customer. Set `grouped` to `true` when you create the key, then pass a `group` when a step references it:
+
+<TypeScriptExample>
+
+```ts
+await step.do(
+	"summarize document",
+	{ concurrency: { key: "tenant-llm", group: tenantId } },
+	async () => {
+		return await summarize(tenantId, documentId);
+	},
+);
+```
+
+</TypeScriptExample>
+
+The limit of `tenant-llm` then applies to each tenant separately, so a busy tenant cannot take slots from other tenants.
+
 Concurrency keys limit steps, not instances. To cap how many instances of a single Workflow run at once, set a [per-Workflow concurrency limit](/workflows/build/concurrency-limits/#per-workflow-concurrency-limits) instead.
 
 For more information, refer to [Step concurrency](/workflows/build/concurrency-limits/#step-concurrency).

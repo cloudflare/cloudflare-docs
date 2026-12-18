@@ -169,7 +169,7 @@ Concurrency keys limit how many steps run at once. They do not limit the rate of
 
 ### Create a concurrency key
 
-Create a key with the Cloudflare API before you reference it from a step. Each key has a `name` and a `limit`. Steps reference the key by its `name`, which is unique in your account, is case-sensitive, and is 1 to 255 characters long. The `limit` is the maximum number of steps that can hold the key at the same time, and must be a positive integer.
+Create a key with the Cloudflare API before you reference it from a step. Each key has a `name` and a `limit`. Steps reference the key by its `name`, which is unique in your account, is case-sensitive, and is 1 to 255 characters long. The `limit` is the maximum number of steps that can hold the key at the same time, and must be a positive integer. To give each of your customers its own limit, create a [grouped key](#give-each-group-its-own-limit).
 
 The following request creates a key named `payments-api` that allows 10 steps to run at the same time:
 
@@ -188,6 +188,7 @@ The following request creates a key named `payments-api` that allows 10 steps to
 		"id": "2b2c3a1e-8f4d-4c39-9a57-0b6f1d2e3c4a",
 		"name": "payments-api",
 		"limit": 10,
+		"grouped": false,
 		"created_on": "2026-01-01T00:00:00.000Z"
 	}
 }
@@ -300,6 +301,88 @@ A step that references more than one key runs only after it gets a slot on every
 - If one of the keys does not exist, the other keys still limit the step.
 - A step cannot reference the same key more than once.
 
+### Give each group its own limit
+
+A grouped key applies its limit to each group separately. Use a grouped key when each of your customers, or each credential you use to call a provider, has its own limit. For example, if each of your customers brings their own API key for an LLM provider, one grouped key can allow five concurrent requests for each customer, without a key for each customer.
+
+To create a grouped key, set `grouped` to `true`:
+
+<APIRequest
+	path="/accounts/{account_id}/workflows/concurrency"
+	method="POST"
+	json={{ name: "tenant-llm", limit: 5, grouped: true }}
+/>
+
+To create the same key with the Cloudflare CLI, add `--grouped`:
+
+```sh
+cf workflows concurrency create --name tenant-llm --limit 5 --grouped
+```
+
+To reference a grouped key, set `concurrency` to an object with the name of the key and the group of the step:
+
+<TypeScriptExample>
+
+```ts
+import {
+	WorkflowEntrypoint,
+	type WorkflowEvent,
+	type WorkflowStep,
+} from "cloudflare:workers";
+
+type Params = {
+	tenantId: string;
+	documentId: string;
+};
+
+export class SummaryWorkflow extends WorkflowEntrypoint<Env, Params> {
+	async run(event: WorkflowEvent<Params>, step: WorkflowStep) {
+		const { tenantId, documentId } = event.payload;
+
+		await step.do(
+			"summarize document",
+			{ concurrency: { key: "tenant-llm", group: tenantId } },
+			async () => {
+				return await summarize(tenantId, documentId);
+			},
+		);
+	}
+}
+```
+
+</TypeScriptExample>
+
+With this configuration, each tenant can run up to five `summarize document` steps at the same time. When one tenant is at its limit, steps of other tenants can still get slots.
+
+The following rules apply to grouped keys:
+
+- The `limit` applies to each group. Steps that pass the same `group` share its limit, in every Workflow in your account. A grouped key has no limit across all of its groups, and no limit on the number of groups.
+- `group` is a string of 1 to 255 characters. Groups are compared exactly, so `acme` and `Acme` are different groups.
+- A step must pass a `group` for a grouped key, and must not pass one for a key that is not grouped. Otherwise, `step.do()` throws an error before the step runs.
+- A step cannot reference the same key more than once, even with different groups.
+- When you update the `limit` of a grouped key, the new limit applies to every group.
+- You cannot change `grouped` after you create a key. To switch a key between grouped and not grouped, create a key with a different name, reference it from your steps, and then delete the old key. You can reuse the name of a deleted key with the other `grouped` value only after the steps that held the deleted key finish.
+
+To also cap the total across all groups, reference a key that is not grouped in the same step:
+
+<TypeScriptExample>
+
+```ts
+await step.do(
+	"summarize document",
+	{
+		concurrency: [{ key: "tenant-llm", group: tenantId }, "llm-provider"],
+	},
+	async () => {
+		return await summarize(tenantId, documentId);
+	},
+);
+```
+
+</TypeScriptExample>
+
+This step runs only when its tenant has a free slot on `tenant-llm` and `llm-provider` also has a free slot.
+
 ### Wait for a slot
 
 When a step needs a key that is at its limit, the step waits until a slot frees up:
@@ -370,20 +453,23 @@ Workflows does not track which steps reference a key in your code, so you can de
 
 `step.do()` throws the following errors before the step runs. Each error message includes the text in the table:
 
-| Error message                                                                     | Cause                                                                                                                            |
-| --------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `Step config for "<STEP_NAME>" is in a invalid format`                            | `concurrency` is not a string or a non-empty array of strings. An invalid value for any other step option causes the same error. |
-| `Step config for "<STEP_NAME>" references concurrency key "<KEY>" more than once` | The `concurrency` array contains the same key twice.                                                                             |
+| Error message                                                                                               | Cause                                                                                                                                                                                                                     |
+| ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Step config for "<STEP_NAME>" is in a invalid format`                                                      | `concurrency` is not a string, a `{ key, group }` object, or a non-empty array of these. For example, a `group` is empty or longer than 255 characters. An invalid value for any other step option causes the same error. |
+| `Step config for "<STEP_NAME>" references concurrency key "<KEY>" more than once`                           | The `concurrency` array contains the same key twice, even with different groups.                                                                                                                                          |
+| `Step config for "<STEP_NAME>" references grouped concurrency key "<KEY>" without a group`                  | The key is grouped, and the step does not pass a `group`.                                                                                                                                                                 |
+| `Step config for "<STEP_NAME>" references concurrency key "<KEY>" with a group, but the key is not grouped` | The step passes a `group` for a key that is not grouped.                                                                                                                                                                  |
 
 Retrying the step does not resolve these errors. If you do not catch them, the instance fails.
 
 The concurrency key API returns the following errors:
 
-| HTTP status | Code    | Cause                                                                     |
-| ----------- | ------- | ------------------------------------------------------------------------- |
-| `400`       | `10002` | The request is not valid. For example, `limit` is not a positive integer. |
-| `404`       | `10700` | No key with this `id` exists in your account.                             |
-| `409`       | `10701` | A key with this `name` already exists in your account.                    |
+| HTTP status | Code    | Cause                                                                                                                                                   |
+| ----------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `400`       | `10002` | The request is not valid. For example, `limit` is not a positive integer.                                                                               |
+| `404`       | `10700` | No key with this `id` exists in your account.                                                                                                           |
+| `409`       | `10701` | A key with this `name` already exists in your account.                                                                                                  |
+| `409`       | `10703` | A deleted key with this `name` had a different `grouped` value, and steps that held it have not all finished. Use a different name, or try again later. |
 
 ### Local development
 
@@ -394,6 +480,7 @@ Step concurrency is not supported in local development. This includes `wrangler 
 ### Best practices
 
 - **Use one key per resource.** Reference the same key from every Workflow that calls the resource, so that one limit covers all of them.
+- **Use a grouped key for per-tenant limits.** Create one grouped key and pass the tenant as the `group`, instead of creating a key for each tenant.
 - **Keep keyed steps small.** Put only the work that needs the limit in the keyed step. Do preparation and follow-up work in separate steps.
 - **Prefer short retry delays.** A step keeps its slot between retries, so a long retry delay keeps other steps waiting.
 - **Set the limit below the capacity of the resource.** Leave headroom for traffic to the resource that does not come from Workflows.
