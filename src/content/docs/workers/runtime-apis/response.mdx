@@ -164,6 +164,8 @@ Workers adds a `webSocket` property to the `Response` object to support WebSocke
 
 Workers adds an `encodeBody` option in `ResponseInit` that controls how the response body is compressed. Set this to `"manual"` when serving pre-compressed data to prevent automatic compression.
 
+You cannot read `encodeBody` back from a `Response`. A new `Response` inherits it only from a `Response` passed as init: `new Response(response.body, response)`. A plain init object with `status` and `headers` does not carry it. `encodeBody` resets to `"automatic"`, but the `content-encoding` header carries over. Workers then compresses the already-compressed body a second time. To avoid this, set `encodeBody: "manual"` in the new init object.
+
 ### The `headers` property
 
 The `headers` property returns a Workers-specific [`Headers`](/workers/runtime-apis/headers/) object that includes additional methods like `getAll()` for `Set-Cookie` headers. Refer to the [Headers documentation](/workers/runtime-apis/headers/#differences) for details on how the Workers `Headers` implementation differs from the web standard.
