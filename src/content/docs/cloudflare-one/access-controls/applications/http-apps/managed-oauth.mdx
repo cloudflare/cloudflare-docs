@@ -13,7 +13,7 @@ tags:
   - REST API
 ---
 
-import { APIRequest, Tabs, TabItem } from "~/components";
+import { APIRequest, Steps, Tabs, TabItem } from "~/components";
 
 When you protect an application with Cloudflare Access, by default non-browser clients — such as CLIs, AI agents, SDKs, and scripts — cannot complete the browser-based login redirect. They receive a `302` redirect with no usable token or authorization endpoint.
 
@@ -262,12 +262,18 @@ Use the [OAuth 2.0 Device Authorization Grant (RFC 8628)](https://www.rfc-editor
 
 The device flow is off by default. You can turn it on for a self-hosted or MCP server application that uses Managed OAuth. MCP server portals and Access for SaaS applications do not support this flow.
 
+<Steps>
+
 1. Get the existing application configuration with `GET /accounts/{account_id}/access/apps/{app_id}`.
 2. Send a `PUT` request to the same endpoint. Keep the existing application and OAuth settings, and set `oauth_configuration.device_authorization.enabled` to `true`. `oauth_configuration.enabled` must also be `true`.
+
+</Steps>
 
 ### Use the device flow in a client
 
 Use a registered OAuth client that supports RFC 8628 and [RFC 8707 resource indicators](https://datatracker.ietf.org/doc/html/rfc8707). The examples use a public client with no client secret.
+
+<Steps>
 
 1. Read `device_authorization_endpoint` and `token_endpoint` from the OAuth authorization server metadata. The metadata advertises the grant for the organization, not each application. If the device authorization endpoint returns `unauthorized_client`, check that the device flow is enabled for the requested application.
 2. Send a form-encoded request to `device_authorization_endpoint`. Set `resource` to the protected application URL.
@@ -290,6 +296,8 @@ Use a registered OAuth client that supports RFC 8628 and [RFC 8707 resource indi
    ```
 
 6. After approval, use the returned `access_token` in the `Authorization: Bearer` header when calling the protected application.
+
+</Steps>
 
 :::caution
 Only approve sign-ins you started. Before approving, check that the code matches the one your client shows and that you recognize the client and application. Do not enter or approve a code someone else sends you.
