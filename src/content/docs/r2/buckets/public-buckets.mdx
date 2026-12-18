@@ -56,6 +56,8 @@ To restrict access to your custom domain's bucket, use Cloudflare's existing sec
 
 Disable public access to your [`r2.dev` subdomain](#disable-public-development-url) when using products like WAF or Cloudflare Access. If you do not disable public access, your bucket will remain publicly available through your `r2.dev` subdomain.
 
+Access policies and WAF rules are checked before the cache, but they are not part of the cache key. When an authorized request gets a cacheable response, for example an object with `Cache-Control: public`, Cloudflare caches it like any other response. If you later remove or loosen the policy, anyone can read the cached response until it expires. For objects behind Access, set `Cache-Control: private` or `no-store` on the objects and make sure no [Cache Rule](/cache/how-to/cache-rules/) overrides it, or [purge the cache](/cache/how-to/purge-cache/) after you change the policy.
+
 :::
 
 ### Minimum TLS Version & Cipher Suites
@@ -101,8 +103,14 @@ A zone hold would prevent the custom subdomain from activating.
 
 ## Disable domain access
 
-Disabling a domain will turn off public access to your bucket through that domain. Access through other domains or the managed `r2.dev` subdomain are unaffected.
+Disabling a domain stops requests through that domain from reaching your bucket. Access through other domains or the managed `r2.dev` subdomain is unaffected.
 The specified domain will also remain connected to R2 until you remove it or delete the bucket.
+
+:::caution
+
+Disabling a domain does not purge [Cloudflare Cache](/cache/). Responses already cached for the domain continue to be served until they expire. To stop serving them immediately, [purge the cache by hostname](/cache/how-to/purge-cache/purge-by-hostname/) after you disable the domain.
+
+:::
 
 To disable a domain:
 
@@ -114,6 +122,12 @@ To disable a domain:
 ## Remove domain
 
 Removing a custom domain will disconnect it from your bucket and delete its configuration from the dashboard. Your bucket will remain publicly accessible through any other enabled access method, but the domain will no longer appear in the connected domains list.
+
+:::note
+
+Removing a domain does not purge [Cloudflare Cache](/cache/). Responses cached for the domain stay in the cache until they expire. If you connect the domain again, to this bucket or another one, [purge the cache by hostname](/cache/how-to/purge-cache/purge-by-hostname/) first.
+
+:::
 
 To remove a domain:
 
