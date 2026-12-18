@@ -51,10 +51,11 @@ export const getStaticPaths = (async ({ paginate }) => {
 type Props = { page: Page<CollectionEntry<"changelog">>; groupName: string };
 
 const { page, groupName } = Astro.props as Props;
+const rssHref = `/changelog/rss/${Astro.params.group}.xml`;
 ---
 
-<ChangelogLayout title={`${groupName} Changelog`}>
-	<Header rssHref="/changelog/rss/index.xml" />
+<ChangelogLayout title={`${groupName} Changelog`} meta={{ rssHref }}>
+	<Header rssHref={rssHref} />
 	<ChangelogFeed entries={page.data} />
 	<Pagination
 		currentPage={page.currentPage}
