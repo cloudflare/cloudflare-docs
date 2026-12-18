@@ -1,128 +1,1069 @@
----
-title: Cloudflare R2
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    const path = url.pathname;
 
-pcx_content_type: overview
-sidebar:
-  order: 1
-description: Cloudflare R2 is a cost-effective, scalable object storage solution for cloud-native apps, web content, and data lakes without egress fees.
-products:
-  - r2
-head:
-  - tag: title
-    content: Overview
----
+    // 1. Вход
+    if (path === "/api/login" && request.method === "POST") {
+      if (!env.ADMIN_PASSWORD) {
+        return jsonResponse({ error: "Не задан ADMIN_PASSWORD в настройках Cloudflare" }, 500);
+      }
+      const body = await request.json().catch(() => ({}));
+      if (body.password !== env.ADMIN_PASSWORD) {
+        return jsonResponse({ error: "Неверный пароль" }, 401);
+      }
+      const token = await hashPassword(env.ADMIN_PASSWORD);
+      return new Response(JSON.stringify({ ok: true }), {
+        headers: {
+          "Content-Type": "application/json",
+          "Set-Cookie": `cloud_session=${token}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=604800`,
+        },
+      });
+    }
 
-import {
-	CardGrid,
-	Description,
-	Feature,
-	LinkButton,
-	LinkTitleCard,
-	Plan,
-	RelatedProduct,
-} from "~/components";
+    // 2. Выход
+    if (path === "/api/logout" && request.method === "POST") {
+      return new Response(JSON.stringify({ ok: true }), {
+        headers: {
+          "Content-Type": "application/json",
+          "Set-Cookie": "cloud_session=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0",
+        },
+      });
+    }
 
-<Description>
+    // 3. API (защищено паролем)
+    if (path.startsWith("/api/")) {
+      if (!env.MY_BUCKET) {
 
-Object storage for all your data.
+        return jsonResponse({ error: "Не подключен R2 Bucket с именем MY_BUCKET" }, 500);
+      }
+      const authed = await isAuthenticated(request, env);
+      if (!authed) {
+        return jsonResponse({ error: "Требуется авторизация" }, 401);
+      }
 
-</Description>
+      if (path === "/api/files" && request.method === "GET") {
+        const objects = [];
+        let cursor;
+        let totalSize = 0;
 
-Cloudflare R2 Storage allows developers to store large amounts of unstructured data without the costly egress bandwidth fees associated with typical cloud storage services.
+        do {
+          const listed = await env.MY_BUCKET.list({ limit: 1000, cursor });
+          for (const obj of listed.objects) {
+            totalSize += obj.size;
+            objects.push({
+              key: obj.key,
+              size: obj.size,
+              uploaded: obj.uploaded,
+              type: obj.httpMetadata?.contentType || "application/octet-stream",
+            });
+          }
+          cursor = listed.truncated ? listed.cursor : undefined;
+        } while (cursor);
 
-You can use R2 for multiple scenarios, including but not limited to:
+        objects.sort((a, b) => new Date(b.uploaded) - new Date(a.uploaded));
+        return jsonResponse({ files: objects, totalSize });
+      }
 
-- Storage for cloud-native applications
-- Cloud storage for web content
-- Storage for podcast episodes
-- Data lakes (analytics and big data)
-- Cloud storage output for large batch processes, such as machine learning model artifacts or datasets
+      if (path === "/api/upload" && request.method === "PUT") {
+        const encodedName = request.headers.get("X-File-Name");
+        if (!encodedName) {
+          return jsonResponse({ error: "Отсутствует имя файла" }, 400);
+        }
+        const key = decodeURIComponent(encodedName).replace(/^\/+/, "");
+        const contentType = request.headers.get("Content-Type") || "application/octet-stream";
 
-<LinkButton variant="primary" href="/r2/get-started/">
-	Get started
-</LinkButton>
-<LinkButton variant="secondary" href="/r2/examples/">
-	Browse the examples
-</LinkButton>
+        await env.MY_BUCKET.put(key, request.body || new ArrayBuffer(0), {
+          httpMetadata: { contentType },
+        });
+        return jsonResponse({ ok: true, key });
+      }
 
----
+      if (path.startsWith("/api/file/")) {
+        const key = decodeURIComponent(path.slice("/api/file/".length));
+        if (!key) return jsonResponse({ error: "Файл не указан" }, 400);
 
-## Features
+        if (request.method === "GET") {
+          const object = await env.MY_BUCKET.get(key);
+          if (!object) return new Response("Файл не найден", { status: 404 });
 
-<Feature header="Location Hints" href="/r2/reference/data-location/#location-hints">
+          const headers = new Headers();
+          object.writeHttpMetadata(headers);
+          headers.set("ETag", object.httpEtag);
+          const disposition = url.searchParams.get("download") === "1" ? "attachment" : "inline";
+          headers.set("Content-Disposition", `${disposition}; filename*=UTF-8''${encodeURIComponent(key)}`);
 
-Location Hints are optional parameters you can provide during bucket creation to indicate the primary geographical location you expect data will be accessed from.
+          return new Response(object.body, { headers });
+        }
 
-</Feature>
+        if (request.method === "DELETE") {
+          await env.MY_BUCKET.delete(key);
+          return jsonResponse({ ok: true });
+        }
+      }
 
-<Feature header="CORS" href="/r2/buckets/cors/">
+      return jsonResponse({ error: "Неизвестный запрос" }, 404);
+    }
 
-Configure CORS to interact with objects in your bucket and configure policies on your bucket.
+    // 4. Отдаём интерфейс
+    return new Response(HTML_PAGE, {
+      headers: { "Content-Type": "text/html; charset=utf-8" },
+    });
+  },
+};
 
-</Feature>
+function jsonResponse(data, status = 200) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { "Content-Type": "application/json; charset=utf-8" },
+  });
+}
 
-<Feature header="Public buckets" href="/r2/buckets/public-buckets/">
+async function hashPassword(password) {
+  const data = new TextEncoder().encode("tarraf-cloud-salt:" + password);
+  const hashBuffer = await crypto.subtle.digest("SHA-256", data);
+  return Array.from(new Uint8Array(hashBuffer))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+}
 
-Public buckets expose the contents of your R2 bucket directly to the Internet.
+async function isAuthenticated(request, env) {
+  if (!env.ADMIN_PASSWORD) return false;
+  const cookieHeader = request.headers.get("Cookie") || "";
+  const match = cookieHeader.match(/(?:^|;\s*)cloud_session=([^;]+)/);
+  if (!match) return false;
+  const expected = await hashPassword(env.ADMIN_PASSWORD);
+  return match[1] === expected;
+}
 
-</Feature>
+const HTML_PAGE = `<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MARINA // GOLD NEON CLOUD</title>
+  <style>
+    :root {
+      --bg: #050508;
+      --panel: rgba(14, 14, 22, 0.78);
+      --gold: #f5c542;
+      --gold-bright: #ffe885;
+      --gold-deep: #b8860b;
+      --neon-cyan: #00f5d4;
+      --neon-pink: #ff2e93;
+      --text: #f8f6f0;
+      --muted: #9a95a8;
+      --border-gold: rgba(245, 197, 66, 0.28);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+      padding: 20px 14px 50px;
+    }
 
-<Feature header="Bucket scoped tokens" href="/r2/api/tokens/">
+    /* Кибер-фон с сеткой и интерактивным светом */
+    .bg-grid {
+      position: fixed; inset: 0; z-index: -3;
+      background-image:
+        linear-gradient(rgba(245, 197, 66, 0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 245, 212, 0.04) 1px, transparent 1px);
+      background-size: 44px 44px;
+      mask-image: radial-gradient(circle at center, black 35%, transparent 90%);
+    }
+    .orb {
+      position: fixed; border-radius: 50%; filter: blur(95px); z-index: -2;
+      opacity: 0.38; pointer-events: none;
+      animation: floatOrb 12s ease-in-out infinite alternate;
+    }
+    .orb-1 { width: 380px; height: 380px; background: #f5c542; top: -110px; left: -90px; }
+    .orb-2 { width: 420px; height: 420px; background: #00f5d4; bottom: -140px; right: -100px; animation-delay: -4s; }
+    .orb-3 { width: 280px; height: 280px; background: #ff2e93; top: 45%; left: 55%; opacity: 0.22; animation-delay: -8s; }
+    @keyframes floatOrb {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(35px, 25px) scale(1.12); }
+    }
+    .cursor-glow {
+      position: fixed; width: 420px; height: 420px; border-radius: 50%;
+      background: radial-gradient(circle, rgba(245, 197, 66, 0.12) 0%, rgba(0, 245, 212, 0.05) 40%, transparent 70%);
+      pointer-events: none; z-index: -1;
+      transform: translate(-50%, -50%);
+      transition: left 0.08s linear, top 0.08s linear;
+    }
 
-Create bucket scoped tokens for granular control over who can access your data.
+    .container { max-width: 1120px; margin: 0 auto; }
 
-</Feature>
+    .glass-panel {
+      background: var(--panel);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--border-gold);
+      border-radius: 22px;
+      box-shadow: 0 0 40px rgba(0, 0, 0, 0.65), inset 0 0 24px rgba(245, 197, 66, 0.05);
+    }
 
----
+    .gold-text {
+      background: linear-gradient(120deg, #fff6c9 0%, #f5c542 40%, #ff9d00 70%, #ffe885 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 0 12px rgba(245, 197, 66, 0.35));
+    }
 
-## Related products
+    /* Кнопки */
+    .btn {
+      border: 1px solid rgba(245, 197, 66, 0.45);
+      border-radius: 12px;
+      padding: 10px 18px;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      cursor: pointer;
+      transition: all 0.22s ease;
+      color: #09090d;
+      background: linear-gradient(135deg, #ffe680, #f5c542, #e09f1f);
+      box-shadow: 0 0 18px rgba(245, 197, 66, 0.28);
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 0 26px rgba(245, 197, 66, 0.6), 0 0 10px rgba(0, 245, 212, 0.35);
+    }
+    .btn-neon {
+      background: rgba(0, 245, 212, 0.08);
+      color: var(--neon-cyan);
+      border: 1px solid rgba(0, 245, 212, 0.45);
+      box-shadow: 0 0 14px rgba(0, 245, 212, 0.15);
+    }
+    .btn-neon:hover {
+      background: rgba(0, 245, 212, 0.2);
+      box-shadow: 0 0 22px rgba(0, 245, 212, 0.5);
+    }
+    .btn-ghost {
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: none;
+    }
+    .btn-ghost:hover {
+      border-color: var(--gold);
+      color: var(--gold-bright);
+      box-shadow: 0 0 14px rgba(245, 197, 66, 0.25);
+    }
+    .btn-danger {
+      background: rgba(255, 46, 147, 0.12);
+      color: #ff7ab8;
+      border: 1px solid rgba(255, 46, 147, 0.4);
+      box-shadow: none;
+    }
+    .btn-danger:hover {
+      background: var(--neon-pink);
+      color: #fff;
+      box-shadow: 0 0 20px rgba(255, 46, 147, 0.65);
+    }
+    .btn-sm { padding: 7px 11px; font-size: 12px; border-radius: 10px; }
 
-<RelatedProduct header="Basin Catalog" href="/basin-catalog/" product="r2-data-catalog">
+    /* Логин */
+    .login-wrap {
+      max-width: 420px;
+      margin: 75px auto;
+      padding: 36px 28px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+    .login-wrap::before {
+      content: "";
+      position: absolute; top: 0; left: 0; right: 0; height: 2px;
+      background: linear-gradient(90deg, transparent, var(--gold), var(--neon-cyan), transparent);
+    }
+    .cyber-emblem {
+      width: 68px; height: 68px; margin: 0 auto 16px;
+      border-radius: 20px;
+      background: linear-gradient(135deg, rgba(245,197,66,0.22), rgba(0,245,212,0.16));
+      border: 1px solid var(--gold);
+      display: grid; place-items: center;
+      font-size: 32px;
+      box-shadow: 0 0 28px rgba(245, 197, 66, 0.35), inset 0 0 16px rgba(0, 245, 212, 0.25);
+      animation: pulseGlow 3s infinite ease-in-out;
+    }
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 22px rgba(245,197,66,0.35), inset 0 0 12px rgba(0,245,212,0.2); }
+      50% { box-shadow: 0 0 38px rgba(245,197,66,0.65), inset 0 0 22px rgba(0,245,212,0.45); }
+    }
+    input[type="password"], input[type="search"] {
+      width: 100%;
+      padding: 13px 16px;
+      border-radius: 13px;
+      border: 1px solid rgba(245, 197, 66, 0.28);
+      background: rgba(5, 5, 10, 0.72);
+      color: var(--text);
+      font-size: 14px;
+      outline: none;
+      transition: 0.2s;
+    }
+    input:focus {
+      border-color: var(--neon-cyan);
+      box-shadow: 0 0 16px rgba(0, 245, 212, 0.3);
+    }
+    .error-msg { color: #ff7ab8; font-size: 13px; margin-top: 10px; min-height: 18px; }
 
-A managed [Apache Iceberg](https://iceberg.apache.org/) data catalog built directly into your R2 bucket, so you can turn a bucket into a data warehouse or lakehouse queryable by engines like Spark, Snowflake, and Basin SQL.
+    /* Шапка */
+    .main-shell { padding: 24px; }
+    header {
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 14px; margin-bottom: 22px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid rgba(245, 197, 66, 0.14);
+    }
+    .brand { display: flex; align-items: center; gap: 14px; }
+    .brand-icon {
+      width: 46px; height: 46px; border-radius: 14px;
+      border: 1px solid var(--gold);
+      background: linear-gradient(135deg, rgba(245,197,66,0.2), rgba(0,245,212,0.12));
+      display: grid; place-items: center; font-size: 22px;
+      box-shadow: 0 0 18px rgba(245, 197, 66, 0.3);
+    }
+    .brand-title { font-size: 22px; font-weight: 800; letter-spacing: 0.8px; }
+    .status-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 11px; color: var(--neon-cyan); letter-spacing: 1px;
+      text-transform: uppercase; margin-top: 2px;
+    }
+    .dot-live {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: var(--neon-cyan);
+      box-shadow: 0 0 10px var(--neon-cyan);
+      animation: blink 1.6s infinite;
+    }
+    @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
 
-</RelatedProduct>
+    /* 3 Интерактивных мини-экранчика */
+    .screens-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+    .mini-screen {
+      background: linear-gradient(160deg, rgba(25, 22, 34, 0.85), rgba(8, 8, 14, 0.92));
+      border: 1px solid rgba(245, 197, 66, 0.22);
+      border-radius: 16px;
+      padding: 16px 18px;
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.22s, border-color 0.22s, box-shadow 0.22s;
+    }
+    .mini-screen:hover {
+      transform: translateY(-3px);
+      border-color: var(--gold);
+      box-shadow: 0 0 24px rgba(245, 197, 66, 0.22);
+    }
+    .mini-screen::after {
+      content: ""; position: absolute; top: 0; left: 16px; right: 16px; height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(0, 245, 212, 0.65), transparent);
+    }
+    .screen-label {
+      font-size: 11px; text-transform: uppercase; letter-spacing: 1.2px;
+      color: var(--muted); margin-bottom: 10px;
+      display: flex; justify-content: space-between;
+    }
+    .screen-label span:last-child { color: var(--neon-cyan); }
+    .ring-wrap { display: flex; align-items: center; gap: 14px; }
+    .ring-svg { width: 58px; height: 58px; transform: rotate(-90deg); flex-shrink: 0; }
+    .ring-bg { fill: none; stroke: rgba(255,255,255,0.08); stroke-width: 6; }
+    .ring-fg {
+      fill: none; stroke: url(#goldNeonGrad); stroke-width: 6;
+      stroke-linecap: round;
+      stroke-dasharray: 150.8; stroke-dashoffset: 150.8;
+      transition: stroke-dashoffset 0.7s ease;
+    }
+    .screen-big { font-size: 20px; font-weight: 800; }
+    .screen-sub { font-size: 12px; color: var(--muted); margin-top: 3px; }
+    .cat-pills { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+    .cat-chip {
+      font-size: 11px; padding: 3px 8px; border-radius: 99px;
+      background: rgba(245, 197, 66, 0.1);
+      border: 1px solid rgba(245, 197, 66, 0.25);
+      color: var(--gold-bright);
+    }
 
-<RelatedProduct header="Workers" href="/workers/" product="workers">
+    /* Зона загрузки */
+    .dropzone {
+      border: 2px dashed rgba(245, 197, 66, 0.45);
+      border-radius: 18px;
+      padding: 26px 16px;
+      text-align: center;
+      background: radial-gradient(circle at center, rgba(245, 197, 66, 0.08), rgba(0, 245, 212, 0.03));
+      cursor: pointer;
+      transition: all 0.25s;
+      margin-bottom: 22px;
+      position: relative;
+    }
+    .dropzone:hover, .dropzone.dragover {
+      border-color: var(--neon-cyan);
+      background: radial-gradient(circle at center, rgba(0, 245, 212, 0.14), rgba(245, 197, 66, 0.08));
+      box-shadow: 0 0 28px rgba(0, 245, 212, 0.22), inset 0 0 20px rgba(245, 197, 66, 0.12);
+    }
+    .dropzone-title { font-size: 16px; font-weight: 700; }
+    .dropzone p { color: var(--muted); font-size: 13px; margin-top: 6px; }
+    .upload-bar-wrap {
+      max-width: 440px; margin: 14px auto 0; display: none;
+    }
+    .upload-track {
+      height: 7px; border-radius: 99px; background: rgba(255,255,255,0.1); overflow: hidden; margin-top: 6px;
+    }
+    .upload-fill {
+      height: 100%; width: 0%;
+      background: linear-gradient(90deg, var(--gold), var(--neon-cyan), var(--neon-pink));
+      box-shadow: 0 0 12px var(--neon-cyan);
+      transition: width 0.15s;
+    }
 
-A [serverless](https://www.cloudflare.com/learning/serverless/what-is-serverless/) execution environment that allows you to create entirely new applications or augment existing ones without configuring or maintaining infrastructure.
+    /* Панель фильтров и поиска */
+    .controls-bar {
+      display: flex; justify-content: space-between; align-items: center;
+      gap: 12px; flex-wrap: wrap; margin-bottom: 18px;
+    }
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+    .tab-btn {
+      padding: 8px 13px; border-radius: 11px; font-size: 13px; font-weight: 600;
+      background: rgba(255,255,255,0.04); color: var(--muted);
+      border: 1px solid rgba(255,255,255,0.1);
+      cursor: pointer; transition: 0.2s;
+    }
+    .tab-btn:hover { color: var(--gold-bright); border-color: rgba(245, 197, 66, 0.4); }
+    .tab-btn.active {
+      background: linear-gradient(135deg, rgba(245,197,66,0.22), rgba(0,245,212,0.14));
+      color: var(--gold-bright);
+      border-color: var(--gold);
+      box-shadow: 0 0 15px rgba(245, 197, 66, 0.25);
+    }
+    .search-view { display: flex; gap: 8px; align-items: center; flex: 1; justify-content: flex-end; min-width: 240px; }
+    .search-view input { max-width: 260px; padding: 9px 14px; }
 
-</RelatedProduct>
+    /* Сетка «экранчиков» файлов */
+    .files-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 16px;
+    }
+    .file-card {
+      background: rgba(16, 16, 26, 0.85);
+      border: 1px solid rgba(245, 197, 66, 0.2);
+      border-radius: 16px;
+      overflow: hidden;
+      display: flex; flex-direction: column;
+      transition: all 0.25s ease;
+    }
+    .file-card:hover {
+      transform: translateY(-4px);
+      border-color: var(--neon-cyan);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5), 0 0 20px rgba(0, 245, 212, 0.22);
+    }
+    .card-screen {
+      height: 145px;
+      background: radial-gradient(circle at center, rgba(245, 197, 66, 0.1), rgba(5, 5, 10, 0.95));
+      display: grid; place-items: center;
+      position: relative;
+      overflow: hidden;
+      cursor: pointer;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+    }
+    .card-screen img {
+      width: 100%; height: 100%; object-fit: cover;
+      transition: transform 0.35s ease;
+    }
+    .file-card:hover .card-screen img { transform: scale(1.07); }
+    .card-big-icon {
+      font-size: 46px;
+      filter: drop-shadow(0 0 14px rgba(245, 197, 66, 0.45));
+      transition: transform 0.25s;
+    }
+    .file-card:hover .card-big-icon { transform: scale(1.12); }
+    .ext-badge {
+      position: absolute; top: 10px; right: 10px;
+      font-size: 10px; font-weight: 800; letter-spacing: 0.8px;
+      padding: 3px 8px; border-radius: 7px;
+      background: rgba(5, 5, 10, 0.82);
+      border: 1px solid var(--gold);
+      color: var(--gold-bright);
+    }
+    .card-body { padding: 12px 14px; flex: 1; display: flex; flex-direction: column; justify-content: space-between; gap: 10px; }
+    .card-title {
+      font-size: 14px; font-weight: 600;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .card-meta { font-size: 11px; color: var(--muted); margin-top: 3px; }
+    .card-actions { display: flex; gap: 6px; }
+    .card-actions .btn { flex: 1; }
+    .card-actions .btn-danger { flex: 0 0 auto; }
 
-<RelatedProduct header="Stream" href="/stream/" product="stream">
+    /* Режим списка */
+    .files-list { display: flex; flex-direction: column; gap: 10px; }
+    .file-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 12px 16px; border-radius: 14px;
+      background: rgba(16, 16, 26, 0.82);
+      border: 1px solid rgba(245, 197, 66, 0.18);
+      transition: 0.2s;
+    }
+    .file-row:hover { border-color: var(--neon-cyan); box-shadow: 0 0 16px rgba(0, 245, 212, 0.16); }
+    .row-left { display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1; cursor: pointer; }
+    .row-actions { display: flex; gap: 8px; flex-shrink: 0; }
 
-Upload, store, encode, and deliver live and on-demand video with one API, without configuring or maintaining infrastructure.
+    /* Модальный экран просмотра */
+    .modal-overlay {
+      position: fixed; inset: 0; z-index: 100;
+      background: rgba(3, 3, 7, 0.86);
+      backdrop-filter: blur(14px);
+      display: grid; place-items: center;
+      padding: 18px;
+      animation: fadeIn 0.2s ease;
+    }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    .modal-screen {
+      width: 100%; max-width: 880px;
+      background: #0c0c14;
+      border: 1px solid var(--gold);
+      border-radius: 22px;
+      box-shadow: 0 0 55px rgba(245, 197, 66, 0.25), 0 0 30px rgba(0, 245, 212, 0.18);
+      overflow: hidden;
+      display: flex; flex-direction: column;
+      max-height: 90vh;
+    }
+    .modal-head {
+      display: flex; justify-content: space-between; align-items: center; gap: 12px;
+      padding: 14px 20px;
+      border-bottom: 1px solid rgba(245, 197, 66, 0.2);
+      background: rgba(245, 197, 66, 0.05);
+    }
+    .modal-title { font-weight: 700; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .modal-stage {
+      flex: 1; padding: 20px; display: grid; place-items: center;
+      overflow: auto; min-height: 280px;
+      background: radial-gradient(circle at center, rgba(0, 245, 212, 0.05), transparent 70%);
+    }
+    .modal-stage img, .modal-stage video {
+      max-width: 100%; max-height: 62vh; border-radius: 14px;
+      border: 1px solid rgba(245, 197, 66, 0.35);
+      box-shadow: 0 0 30px rgba(0, 0, 0, 0.7);
+    }
+    .modal-stage iframe {
+      width: 100%; height: 62vh; border: 1px solid rgba(245, 197, 66, 0.3); border-radius: 12px; background: #fff;
+    }
+    .modal-foot {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      padding: 12px 20px; border-top: 1px solid rgba(255,255,255,0.08);
+      flex-wrap: wrap;
+    }
 
-</RelatedProduct>
+    /* Тосты */
+    .toast-box {
+      position: fixed; bottom: 20px; right: 20px; z-index: 200;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .toast {
+      padding: 12px 18px; border-radius: 12px;
+      background: rgba(14, 14, 24, 0.94);
+      border: 1px solid var(--gold);
+      color: var(--gold-bright);
+      font-size: 13px; font-weight: 600;
+      box-shadow: 0 0 22px rgba(245, 197, 66, 0.3);
+      animation: slideUp 0.25s ease;
+    }
+    @keyframes slideUp { from { transform: translateY(15px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
 
-<RelatedProduct header="Images" href="/images/" product="images">
+    .empty { text-align: center; padding: 48px 16px; color: var(--muted); grid-column: 1 / -1; }
+    .hidden { display: none !important; }
+    @media (max-width: 640px) {
+      .main-shell { padding: 16px; }
+      .search-view { width: 100%; justify-content: space-between; }
+      .search-view input { max-width: none; }
+      .file-row { flex-direction: column; align-items: flex-start; }
+      .row-actions { width: 100%; justify-content: flex-end; }
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-grid"></div>
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
+  <div class="orb orb-3"></div>
+  <div id="cursorGlow" class="cursor-glow"></div>
 
-A suite of products tailored to your image-processing needs.
+  <div class="container">
+    <!-- Вход -->
+    <div id="loginView" class="glass-panel login-wrap hidden">
+      <div class="cyber-emblem">👑</div>
+      <h2 class="gold-text" style="font-size:26px; margin-bottom:6px;">MARINA CLOUD</h2>
+      <p style="color:var(--muted); font-size:13px; margin-bottom:22px;">Личное неоново-золотое хранилище</p>
+      <form id="loginForm">
+        <input type="password" id="passwordInput" placeholder="Введите пароль доступа" required />
+        <button type="submit" class="btn" style="width:100%; margin-top:14px; padding:13px;">⚡ ВОЙТИ В ОБЛАКО</button>
+        <div id="loginError" class="error-msg"></div>
+      </form>
+    </div>
 
-</RelatedProduct>
+    <!-- Основной экран -->
+    <div id="appView" class="glass-panel main-shell hidden">
+      <header>
+        <div class="brand">
+          <div class="brand-icon">✨</div>
+          <div>
+            <div class="brand-title gold-text">MARINA // CLOUD</div>
+            <div class="status-pill"><span class="dot-live"></span> R2 NEON CORE • ONLINE</div>
+          </div>
+        </div>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <button id="quickUploadBtn" class="btn btn-sm">+ Загрузить</button>
+          <button id="refreshBtn" class="btn btn-neon btn-sm">↻ Обновить</button>
+          <button id="logoutBtn" class="btn btn-ghost btn-sm">Выйти</button>
+        </div>
+      </header>
 
----
+      <!-- 3 Интерактивных мини-экранчика -->
+      <div class="screens-grid">
+        <div class="mini-screen">
+          <div class="screen-label"><span>Память R2</span><span>10 ГБ FREE</span></div>
+          <div class="ring-wrap">
+            <svg class="ring-svg" viewBox="0 0 60 60">
+              <defs>
+                <linearGradient id="goldNeonGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#f5c542" />
+                  <stop offset="100%" stop-color="#00f5d4" />
+                </linearGradient>
+              </defs>
+              <circle class="ring-bg" cx="30" cy="30" r="24"></circle>
+              <circle id="ringFill" class="ring-fg" cx="30" cy="30" r="24"></circle>
+            </svg>
+            <div>
+              <div id="storageMain" class="screen-big gold-text">0 МБ</div>
+              <div id="storageSub" class="screen-sub">из 10 ГБ (0%)</div>
+            </div>
+          </div>
+        </div>
 
-## More resources
+        <div class="mini-screen">
+          <div class="screen-label"><span>Файловый радар</span><span>LIVE</span></div>
+          <div id="totalFilesNum" class="screen-big" style="color:var(--neon-cyan);">0 объектов</div>
+          <div id="catSummary" class="cat-pills">
+            <span class="cat-chip">🖼️ 0</span>
+            <span class="cat-chip">🎬 0</span>
+            <span class="cat-chip">📄 0</span>
+          </div>
+        </div>
 
-<CardGrid>
+        <div class="mini-screen">
+          <div class="screen-label"><span>Терминал</span><span>HTTPS SECURE</span></div>
+          <div id="liveClock" class="screen-big gold-text">--:--:--</div>
+          <div class="screen-sub">Кликните по карточке для предпросмотра</div>
+        </div>
+      </div>
 
-<LinkTitleCard title="Pricing" href="/r2/pricing" icon="seti:shell">
-	&#x20;Understand pricing for free and paid tier rates.
-</LinkTitleCard>
+      <!-- Зона загрузки -->
+      <div id="dropzone" class="dropzone">
+        <div class="dropzone-title gold-text">⚡ Перетащите файлы сюда или нажмите для загрузки</div>
+        <p>Мгновенное сохранение в золотое облако Cloudflare R2 (до 100 МБ за файл)</p>
+        <input type="file" id="fileInput" multiple class="hidden" />
+        <div id="uploadBarWrap" class="upload-bar-wrap">
+          <div id="uploadStatusText" style="font-size:12px; color:var(--neon-cyan);">Подготовка...</div>
+          <div class="upload-track"><div id="uploadFill" class="upload-fill"></div></div>
+        </div>
+      </div>
 
-<LinkTitleCard
-	title="Discord"
-	href="https://discord.cloudflare.com"
-	icon="discord"
->
-	&#x20;Ask questions, show off what you are building, and discuss the platform
-	with other developers.
-</LinkTitleCard>
+      <!-- Фильтры, поиск и переключатель вида -->
+      <div class="controls-bar">
+        <div class="tabs" id="filterTabs">
+          <button class="tab-btn active" data-cat="all">Все</button>
+          <button class="tab-btn" data-cat="image">🖼️ Фото</button>
+          <button class="tab-btn" data-cat="video">🎬 Видео</button>
+          <button class="tab-btn" data-cat="audio">🎵 Аудио</button>
+          <button class="tab-btn" data-cat="doc">📄 Доки</button>
+        </div>
+        <div class="search-view">
+          <input type="search" id="searchInput" placeholder="🔍 Поиск файла..." />
+          <button id="viewToggleBtn" class="btn btn-neon btn-sm" title="Сменить вид">☰ Список</button>
+        </div>
+      </div>
 
-<LinkTitleCard title="Twitter" href="https://x.com/cloudflaredev" icon="x.com">
-	&#x20;Learn about product announcements, new tutorials, and what is new in
-	Cloudflare Workers.
-</LinkTitleCard>
+      <!-- Контейнер файлов -->
+      <div id="fileContainer" class="files-grid"></div>
+    </div>
+  </div>
 
-</CardGrid>
+  <!-- Модальный экран предпросмотра -->
+  <div id="previewModal" class="modal-overlay hidden">
+    <div class="modal-screen">
+      <div class="modal-head">
+        <div id="modalTitle" class="modal-title gold-text">Файл</div>
+        <button id="modalCloseBtn" class="btn btn-danger btn-sm">✕ Закрыть</button>
+      </div>
+      <div id="modalStage" class="modal-stage"></div>
+      <div class="modal-foot">
+        <div style="display:flex; gap:8px;">
+          <button id="prevFileBtn" class="btn btn-ghost btn-sm">← Пред.</button>
+          <button id="nextFileBtn" class="btn btn-ghost btn-sm">След. →</button>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <a id="modalOpenTab" href="#" target="_blank" class="btn btn-neon btn-sm">↗ В новой вкладке</a>
+          <a id="modalDownload" href="#" class="btn btn-sm">⬇ Скачать</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toastBox" class="toast-box"></div>
+
+  <script>
+    var allFiles = [];
+    var filteredFiles = [];
+    var currentCategory = "all";
+    var viewMode = "grid";
+    var currentPreviewIndex = -1;
+    var FREE_LIMIT = 10 * 1024 * 1024 * 1024;
+
+    var loginView = document.getElementById("loginView");
+    var appView = document.getElementById("appView");
+    var fileContainer = document.getElementById("fileContainer");
+    var searchInput = document.getElementById("searchInput");
+    var dropzone = document.getElementById("dropzone");
+    var fileInput = document.getElementById("fileInput");
+    var previewModal = document.getElementById("previewModal");
+    var modalStage = document.getElementById("modalStage");
+    var cursorGlow = document.getElementById("cursorGlow");
+
+    document.addEventListener("mousemove", function (e) {
+      cursorGlow.style.left = e.clientX + "px";
+      cursorGlow.style.top = e.clientY + "px";
+    });
+
+    setInterval(function () {
+      var el = document.getElementById("liveClock");
+      if (el) el.textContent = new Date().toLocaleTimeString("ru-RU");
+    }, 1000);
+
+    function showToast(msg) {
+      var box = document.getElementById("toastBox");
+      var t = document.createElement("div");
+      t.className = "toast";
+      t.textContent = msg;
+      box.appendChild(t);
+      setTimeout(function () { t.remove(); }, 3200);
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, function (c) {
+        return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+      });
+    }
+
+    function formatSize(bytes) {
+      if (bytes === 0) return "0 Б";
+      var units = ["Б", "КБ", "МБ", "ГБ", "ТБ"];
+      var i = Math.floor(Math.log(bytes) / Math.log(1024));
+      return (bytes / Math.pow(1024, i)).toFixed(i === 0 ? 0 : 1) + " " + units[i];
+    }
+
+    function getCategory(f) {
+      var t = f.type || "";
+      var n = f.key.toLowerCase();
+      if (t.indexOf("image/") === 0 || /\.(jpg|jpeg|png|gif|webp|svg)$/i.test(n)) return "image";
+      if (t.indexOf("video/") === 0 || /\.(mp4|webm|mov|mkv)$/i.test(n)) return "video";
+      if (t.indexOf("audio/") === 0 || /\.(mp3|wav|ogg|m4a|flac)$/i.test(n)) return "audio";
+      return "doc";
+    }
+
+    function getExt(name) {
+      var parts = name.split(".");
+      return parts.length > 1 ? parts.pop().toUpperCase().slice(0, 5) : "FILE";
+    }
+
+    function getIcon(cat, name) {
+      if (cat === "image") return "🖼️";
+      if (cat === "video") return "🎬";
+      if (cat === "audio") return "🎵";
+      if (/\.pdf$/i.test(name)) return "📕";
+      if (/\.(zip|rar|7z|tar|gz)$/i.test(name)) return "📦";
+      return "📄";
+    }
+
+    function loadFiles() {
+      fetch("/api/files")
+        .then(function (res) {
+          if (res.status === 401) {
+            loginView.classList.remove("hidden");
+            appView.classList.add("hidden");
+            return null;
+          }
+          return res.json();
+        })
+        .then(function (data) {
+          if (!data) return;
+          if (data.error) { showToast("⚠️ " + data.error); return; }
+
+          loginView.classList.add("hidden");
+          appView.classList.remove("hidden");
+          allFiles = data.files || [];
+
+          var pct = Math.min(100, (data.totalSize / FREE_LIMIT) * 100);
+          var offset = 150.8 - (150.8 * pct) / 100;
+          document.getElementById("ringFill").style.strokeDashoffset = offset.toFixed(1);
+          document.getElementById("storageMain").textContent = formatSize(data.totalSize);
+          document.getElementById("storageSub").textContent = "из 10 ГБ (" + pct.toFixed(1) + "%)";
+
+          var counts = { image: 0, video: 0, audio: 0, doc: 0 };
+          allFiles.forEach(function (f) { counts[getCategory(f)]++; });
+          document.getElementById("totalFilesNum").textContent = allFiles.length + " файлов";
+          document.getElementById("catSummary").innerHTML =
+            '<span class="cat-chip">🖼️ ' + counts.image + '</span>' +
+            '<span class="cat-chip">🎬 ' + counts.video + '</span>' +
+            '<span class="cat-chip">🎵 ' + counts.audio + '</span>' +
+            '<span class="cat-chip">📄 ' + counts.doc + '</span>';
+
+          renderFiles();
+        });
+    }
+
+    function renderFiles() {
+      var q = searchInput.value.trim().toLowerCase();
+      filteredFiles = allFiles.filter(function (f) {
+        var matchCat = currentCategory === "all" || getCategory(f) === currentCategory;
+        var matchQuery = f.key.toLowerCase().indexOf(q) !== -1;
+        return matchCat && matchQuery;
+      });
+
+      fileContainer.className = viewMode === "grid" ? "files-grid" : "files-list";
+
+      if (filteredFiles.length === 0) {
+        fileContainer.innerHTML = '<div class="empty">✨ Здесь пока пусто. Загрузите файлы или измените фильтр!</div>';
+        return;
+      }
+
+      if (viewMode === "grid") {
+        fileContainer.innerHTML = filteredFiles.map(function (f, idx) {
+          var safeName = escapeHtml(f.key);
+          var encoded = encodeURIComponent(f.key);
+          var cat = getCategory(f);
+          var screenInner = cat === "image"
+            ? '<img src="/api/file/' + encoded + '" loading="lazy" alt="' + safeName + '" />'
+            : '<div class="card-big-icon">' + getIcon(cat, f.key) + '</div>';
+
+          return (
+            '<div class="file-card">' +
+              '<div class="card-screen" data-action="preview" data-idx="' + idx + '">' +
+                screenInner +
+                '<span class="ext-badge">' + escapeHtml(getExt(f.key)) + '</span>' +
+              '</div>' +
+              '<div class="card-body">' +
+                '<div>' +
+                  '<div class="card-title" title="' + safeName + '">' + safeName + '</div>' +
+                  '<div class="card-meta">' + formatSize(f.size) + '</div>' +
+                '</div>' +
+                '<div class="card-actions">' +
+                  '<button class="btn btn-neon btn-sm" data-action="preview" data-idx="' + idx + '">👁️ Экран</button>' +
+                  '<a class="btn btn-sm" href="/api/file/' + encoded + '?download=1">⬇</a>' +
+                  '<button class="btn btn-danger btn-sm" data-action="delete" data-key="' + encoded + '">🗑️</button>' +
+                '</div>' +
+              '</div>' +
+            '</div>'
+          );
+        }).join("");
+      } else {
+        fileContainer.innerHTML = filteredFiles.map(function (f, idx) {
+          var safeName = escapeHtml(f.key);
+          var encoded = encodeURIComponent(f.key);
+          var cat = getCategory(f);
+          var dateStr = new Date(f.uploaded).toLocaleDateString("ru-RU");
+          return (
+            '<div class="file-row">' +
+              '<div class="row-left" data-action="preview" data-idx="' + idx + '">' +
+                '<span style="font-size:24px;">' + getIcon(cat, f.key) + '</span>' +
+                '<div style="min-width:0;">' +
+                  '<div class="card-title" title="' + safeName + '">' + safeName + '</div>' +
+                  '<div class="card-meta">' + formatSize(f.size) + ' • ' + dateStr + '</div>' +
+                '</div>' +
+              '</div>' +
+              '<div class="row-actions">' +
+                '<button class="btn btn-neon btn-sm" data-action="preview" data-idx="' + idx + '">👁️ Открыть</button>' +
+                '<a class="btn btn-sm" href="/api/file/' + encoded + '?download=1">⬇ Скачать</a>' +
+                '<button class="btn btn-danger btn-sm" data-action="delete" data-key="' + encoded + '">🗑️</button>' +
+              '</div>' +
+            '</div>'
+          );
+        }).join("");
+      }
+    }
+
+    function openPreview(idx) {
+      if (idx < 0 || idx >= filteredFiles.length) return;
+      currentPreviewIndex = idx;
+      var f = filteredFiles[idx];
+      var encoded = encodeURIComponent(f.key);
+      var url = "/api/file/" + encoded;
+      var cat = getCategory(f);
+
+      document.getElementById("modalTitle").textContent = f.key + " (" + formatSize(f.size) + ")";
+      document.getElementById("modalOpenTab").href = url;
+      document.getElementById("modalDownload").href = url + "?download=1";
+
+      if (cat === "image") {
+        modalStage.innerHTML = '<img src="' + url + '" alt="" />';
+      } else if (cat === "video") {
+        modalStage.innerHTML = '<video src="' + url + '" controls autoplay></video>';
+      } else if (cat === "audio") {
+        modalStage.innerHTML = '<div style="text-align:center;"><div style="font-size:64px; margin-bottom:18px;">🎵</div><audio src="' + url + '" controls autoplay style="width:300px; max-width:100%;"></audio></div>';
+      } else if (/\.pdf$/i.test(f.key)) {
+        modalStage.innerHTML = '<iframe src="' + url + '"></iframe>';
+      } else {
+        modalStage.innerHTML = '<div style="text-align:center;"><div style="font-size:64px; margin-bottom:12px;">' + getIcon(cat, f.key) + '</div><div style="color:var(--muted);">Предпросмотр для этого формата недоступен — нажмите «Скачать»</div></div>';
+      }
+
+      previewModal.classList.remove("hidden");
+    }
+
+    function closePreview() {
+      previewModal.classList.add("hidden");
+      modalStage.innerHTML = "";
+    }
+
+    fileContainer.addEventListener("click", function (e) {
+      var target = e.target.closest("[data-action]");
+      if (!target) return;
+      var action = target.getAttribute("data-action");
+      if (action === "preview") {
+        openPreview(parseInt(target.getAttribute("data-idx"), 10));
+      } else if (action === "delete") {
+        var encodedKey = target.getAttribute("data-key");
+        var name = decodeURIComponent(encodedKey);
+        if (!confirm("Удалить файл «" + name + "»?")) return;
+        fetch("/api/file/" + encodedKey, { method: "DELETE" }).then(function () {
+          showToast("🗑️ Удалено: " + name);
+          loadFiles();
+        });
+      }
+    });
+
+    document.getElementById("modalCloseBtn").addEventListener("click", closePreview);
+    previewModal.addEventListener("click", function (e) { if (e.target === previewModal) closePreview(); });
+    document.getElementById("prevFileBtn").addEventListener("click", function () {
+      if (filteredFiles.length === 0) return;
+      openPreview((currentPreviewIndex - 1 + filteredFiles.length) % filteredFiles.length);
+    });
+    document.getElementById("nextFileBtn").addEventListener("click", function () {
+      if (filteredFiles.length === 0) return;
+      openPreview((currentPreviewIndex + 1) % filteredFiles.length);
+    });
+    document.addEventListener("keydown", function (e) {
+      if (previewModal.classList.contains("hidden")) return;
+      if (e.key === "Escape") closePreview();
+      if (e.key === "ArrowLeft") document.getElementById("prevFileBtn").click();
+      if (e.key === "ArrowRight") document.getElementById("nextFileBtn").click();
+    });
+
+    function uploadFiles(files) {
+      if (!files || files.length === 0) return;
+      var wrap = document.getElementById("uploadBarWrap");
+      var text = document.getElementById("uploadStatusText");
+      var fill = document.getElementById("uploadFill");
+      var index = 0;
+
+      function next() {
+        if (index >= files.length) {
+          wrap.style.display = "none";
+          fill.style.width = "0%";
+          fileInput.value = "";
+          showToast("✨ Загрузка завершена!");
+          loadFiles();
+          return;
+        }
+        var file = files[index];
+        wrap.style.display = "block";
+        text.textContent = "Загрузка (" + (index + 1) + "/" + files.length + "): " + file.name + " — 0%";
+        fill.style.width = "0%";
+
+        var xhr = new XMLHttpRequest();
+        xhr.open("PUT", "/api/upload", true);
+        xhr.setRequestHeader("X-File-Name", encodeURIComponent(file.name));
+        xhr.setRequestHeader("Content-Type", file.type || "application/octet-stream");
+        xhr.upload.onprogress = function (e) {
+          if (e.lengthComputable) {
+            var p = Math.round((e.loaded / e.total) * 100);
+            fill.style.width = p + "%";
+            text.textContent = "Загрузка (" + (index + 1) + "/" + files.length + "): " + file.name + " — " + p + "%";
+          }
+        };
+        xhr.onload = function () {
+          if (xhr.status >= 400) showToast("⚠️ Ошибка: " + file.name);
+          index++;
+          next();
+        };
+        xhr.onerror = function () { showToast("⚠️ Сбой сети"); index++; next(); };
+        xhr.send(file);
+      }
+      next();
+    }
+
+    document.getElementById("loginForm").addEventListener("submit", function (e) {
+      e.preventDefault();
+      var errEl = document.getElementById("loginError");
+      var pwdEl = document.getElementById("passwordInput");
+      errEl.textContent = "";
+      fetch("/api/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password: pwdEl.value }),
+      })
+      .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+      .then(function (res) {
+        if (!res.ok) { errEl.textContent = res.d.error || "Ошибка входа"; return; }
+        pwdEl.value = "";
+        showToast("⚡ Добро пожаловать в MARINA CLOUD!");
+        loadFiles();
+      });
+    });
+
+    document.getElementById("logoutBtn").addEventListener("click", function () {
+      fetch("/api/logout", { method: "POST" }).then(function () { loadFiles(); });
+    });
+    document.getElementById("refreshBtn").addEventListener("click", function () {
+      loadFiles(); showToast("↻ Данные обновлены");
+    });
+    document.getElementById("quickUploadBtn").addEventListener("click", function () { fileInput.click(); });
+
+    document.getElementById("filterTabs").addEventListener("click", function (e) {
+      var btn = e.target.closest(".tab-btn");
+      if (!btn) return;
+      document.querySelectorAll(".tab-btn").forEach(function (b) { b.classList.remove("active"); });
+      btn.classList.add("active");
+      currentCategory = btn.getAttribute("data-cat");
+      renderFiles();
+    });
+
+    document.getElementById("viewToggleBtn").addEventListener("click", function () {
+      viewMode = viewMode === "grid" ? "list" : "grid";
+      this.textContent = viewMode === "grid" ? "☰ Список" : "⊞ Экранчики";
+      renderFiles();
+    });
+
+    searchInput.addEventListener("input", renderFiles);
+    dropzone.addEventListener("click", function () { fileInput.click(); });
+    fileInput.addEventListener("change", function () { uploadFiles(fileInput.files); });
+    dropzone.addEventListener("dragover", function (e) { e.preventDefault(); dropzone.classList.add("dragover"); });
+    dropzone.addEventListener("dragleave", function () { dropzone.classList.remove("dragover"); });
+    dropzone.addEventListener("drop", function (e) {
+      e.preventDefault(); dropzone.classList.remove("dragover"); uploadFiles(e.dataTransfer.files);
+    });
+
+    loadFiles();
+  </script>
+</body>
+</html>`;
+
+
