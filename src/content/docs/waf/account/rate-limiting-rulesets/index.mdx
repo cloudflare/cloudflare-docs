@@ -14,6 +14,10 @@ import { GlossaryTooltip } from "~/components";
 
 Account-level rate limiting rulesets allow you to define rate limiting rules once and deploy them to multiple Enterprise zones. Instead of configuring the same rules in each zone, you create a ruleset at the account level and control which zones it applies to.
 
+:::note
+Rate limiting counters are tracked per zone. When you deploy the same rate limiting ruleset to multiple zones, each zone maintains its own counters and request rates are not combined across zones.
+:::
+
 To apply a rate limiting ruleset at the account level:
 
 1. Create a rate limiting ruleset with one or more rate limiting rules.
