@@ -1,0 +1,142 @@
+---
+/* The code bodies scroll, so they take focus (tabindex=0) for keyboard users. */
+/* eslint-disable astro/jsx-a11y/no-noninteractive-tabindex */
+/**
+ * ApiExample — one operation's request, in every sample language, and its
+ * response, from the API reference. The page's Markdown spells it out whole.
+ *
+ *   <ApiExample coordinate="api:getDailyForecast" response={["location.name", "days.date"]} />
+ *   <ApiExample coordinate="api:createSubscription" samples={["curl"]} response={false} />
+ *
+ * `samples` shows only the named languages, in that order; without it every
+ * language shows, under the picker every example on the site shares.
+ * `response` keeps only the named paths; `response={false}` shows the request alone.
+ */
+import {
+	choiceStateScript,
+	exampleResponse,
+	exampleSamples,
+	getApiCoordinate,
+	highlightedResponse,
+	operationHref,
+	operationOf,
+} from "@cloudflare/nimbus-docs/runtime";
+import { LayerCard, LayerCardHeader } from "@/components/ui/layer-card";
+import ApiMethodChip from "@/components/ui/api-sidebar/ApiMethodChip.astro";
+import "@/components/ui/api-code-rail/code-rail.css";
+
+interface Props {
+	coordinate: string;
+	samples?: string[];
+	response?: string[] | false;
+}
+
+const operation = operationOf(
+	await getApiCoordinate(Astro, Astro.props.coordinate),
+);
+const samples = exampleSamples(operation, Astro.props.samples);
+const response = exampleResponse(operation, Astro.props.response);
+const responseHtml = response && (await highlightedResponse(response));
+---
+
+<div data-nb-api-coderail class="nb-api-example">
+	<LayerCard
+		class="relative nb-cr-layer"
+		data-nb-lang-picker
+		data-nb-choice="nb-api-code-rail__lang"
+		data-nb-choice-param="lang"
+	>
+		<LayerCardHeader class="nb-cr-head">
+			<span class="nb-cr-titlewrap">
+				<ApiMethodChip method={operation.method} size="md" />
+				<a
+					href={operationHref(operation, import.meta.env.BASE_URL)}
+					target="_blank"
+					rel="noopener"
+					class="nb-cr-title group inline-flex items-center gap-1 no-underline"
+				>
+					<span
+						class:list={[
+							"truncate",
+							operation.deprecated && "text-muted-foreground line-through",
+						]}
+					>
+						{operation.title}
+					</span>
+					<svg
+						viewBox="0 0 256 256"
+						aria-hidden="true"
+						class="size-3 shrink-0 text-muted-foreground"
+					>
+						<path
+							fill="currentColor"
+							d="M200 64v104a8 8 0 0 1-16 0V83.31L69.66 197.66a8 8 0 0 1-11.32-11.32L172.69 72H88a8 8 0 0 1 0-16h104a8 8 0 0 1 8 8"
+						/>
+					</svg>
+				</a>
+			</span>
+			{samples.length > 1 && (
+				<select
+					class="nb-cr-langselect"
+					data-nb-choice-select
+					autocomplete="off"
+					aria-label="Code sample"
+				>
+					{samples.map((sample, i) => (
+						<option value={sample.id} selected={i === 0}>
+							{sample.label}
+						</option>
+					))}
+				</select>
+			)}
+		</LayerCardHeader>
+		<div class="nb-cr-content overflow-hidden rounded-lg bg-card ring ring-border">
+			{samples.map((sample, i) => (
+				<div
+					data-nb-choice-panel={sample.id}
+					data-nb-choice-kind={sample.lang}
+					hidden={i !== 0}
+				>
+					<div
+						class="nb-cr-body"
+						tabindex="0"
+						role="group"
+						aria-label={`${sample.label} request`}
+					>
+						<Fragment set:html={sample.highlightedHtml} />
+					</div>
+				</div>
+			))}
+		</div>
+		{response && (
+			<div class="nb-cr-respsection">
+				<div class="nb-cr-resphead">
+					<span class="nb-cr-resptext">Response</span>
+					<span class="px-2 font-medium text-success">{response.status}</span>
+				</div>
+				<div
+					class="nb-cr-body nb-cr-respbody"
+					tabindex="0"
+					role="group"
+					aria-label={`${response.status} response`}
+				>
+					<Fragment set:html={responseHtml} />
+				</div>
+			</div>
+		)}
+	</LayerCard>
+</div>
+{samples.length > 1 && <script is:inline set:html={choiceStateScript} />}
+
+<style>
+	.nb-api-example :global(.nb-cr-content) {
+		min-height: 0;
+	}
+	.nb-api-example :global(.nb-cr-respbody) {
+		max-height: 28rem;
+	}
+</style>
+
+<script>
+	import "@/components/ui/api-code-rail/code-rail.client";
+</script>

@@ -1,0 +1,224 @@
+---
+/* The code bodies scroll, so they take focus (tabindex=0) for keyboard users. */
+/* eslint-disable astro/jsx-a11y/no-noninteractive-tabindex */
+/**
+ * ApiCodeRail — the operation's request/response sample rail:
+ * a faint outer LayerCard wrapping a RAISED request
+ * surface (a header carrying the method chip + title on the left and a language
+ * <select> on the right) over the engine-derived request sample for the selected
+ * language, then a RECESSED response section (a "Response example" label + a
+ * per-status toggle over the example body, sunken on the card's muted layer).
+ * Both the request samples and the response example are the frozen view-model's
+ * engine-derived values (`samples` — curl/TypeScript/Python, `x-codeSamples`
+ * honored upstream; `response.example` — authored example wins, else sampler
+ * synthesis with write-only fields hidden). The method chip is the same
+ * self-scoped `ApiMethodChip` atom the sidebar row uses. Highlighting, line
+ * numbers, and the copy button come from the shared `<Code>` primitive.
+ *
+ * The language picker is a progressive-enhanced native <select>: every sample
+ * ships in the HTML (crawlable — the first is visible, the rest reachable once
+ * `code-rail.client` wires the select's change handler). Options and panels are
+ * keyed by `sample.id`, not `sample.lang`, so two samples in one language (an
+ * SDK call and a raw request) each get their own option; each panel carries its
+ * `lang` as its choice kind, so the reader's language follows them across
+ * pages; `choiceStateScript` shows it before paint.
+ */
+import { cn } from "@/lib/cn";
+import ApiMethodChip from "@/components/ui/api-sidebar/ApiMethodChip.astro";
+import { LayerCard, LayerCardHeader } from "@/components/ui/layer-card";
+import { choiceStateScript } from "@cloudflare/nimbus-docs/runtime";
+import "./code-rail.css";
+import type {
+	ApiExampleView,
+	ApiOperationPage,
+	ApiResponseView,
+} from "@cloudflare/nimbus-docs/api";
+
+interface Props extends Pick<
+	ApiOperationPage,
+	"responses" | "samples" | "method" | "coordinate"
+> {
+	/** Operation title, shown in the request card header. */
+	title: string;
+	class?: string;
+}
+
+const {
+	responses,
+	samples,
+	title,
+	method,
+	coordinate,
+	class: className,
+} = Astro.props;
+// Try it, when the page's route passes one in: it sits between the request and its response.
+const tryIt = Astro.slots.has("try-it");
+
+// A sample's picker key. Packages before 0.16.0 give samples no `id`; their
+// language is unique per operation there, so it serves as the key.
+function sampleKey(sample: { lang: string; id?: string }): string {
+	return sample.id ?? sample.lang;
+}
+
+function preparedCode(value: { highlightedHtml?: string }): string {
+	if (!value.highlightedHtml) {
+		throw new Error("Nimbus API code was not prepared during content sync.");
+	}
+	return value.highlightedHtml;
+}
+// The response box below is the one Tab stop for an example; the highlighted
+// code inside it isn't a second one.
+function unfocusable(html: string): string {
+	return html.replace(/(<pre\b[^>]*?)\s+tabindex="0"/, "$1");
+}
+// Colour the status by class: 2xx success, 3xx info, 4xx/5xx danger, else neutral.
+function statusTone(status: string): string {
+	switch (status.trim()[0]) {
+		case "2":
+			return "nb-cr-2xx";
+		case "3":
+			return "nb-cr-3xx";
+		case "4":
+		case "5":
+			return "nb-cr-err";
+		default:
+			return "";
+	}
+}
+const bodied = responses
+	.filter(
+		(r): r is ApiResponseView & { example: ApiExampleView } =>
+			r.example !== undefined,
+	)
+	.map((r) => ({ response: r, example: r.example }));
+
+// The region label reflects what the rail actually holds — a webhook (no
+// request sample) announces its response examples, not a "Request sample".
+const railLabel =
+	samples.length > 0 && bodied.length > 0
+		? "Request sample and response examples"
+		: samples.length > 0
+			? "Request sample"
+			: "Response examples";
+
+const respUid = `nb-cr-resp-${encodeURIComponent(coordinate)}`;
+const respTabId = (i: number) => `${respUid}-tab-${i}`;
+const respPanelId = (i: number) => `${respUid}-panel-${i}`;
+---
+
+<aside
+	data-nb-api-coderail
+	aria-label={railLabel}
+	class={cn("flex flex-col gap-4", className)}
+>
+	{(samples.length > 0 || bodied.length > 0 || tryIt) && (
+		/* The rail shows whenever there is EITHER a request sample OR a response
+       example — a webhook (delivered, not called) has no synthesised request
+       sample yet still carries response examples, and would otherwise render an
+       empty rail. `relative` is load-bearing: it anchors the escaped copy button
+       into the recessed header (see the .nb-code-copy / figure-reset rules). */
+		<LayerCard
+			class="relative nb-cr-layer"
+			data-nb-lang-picker
+			data-nb-choice="nb-api-code-rail__lang"
+			data-nb-choice-param="lang"
+		>
+			<LayerCardHeader class="nb-cr-head">
+				<span class="nb-cr-titlewrap">
+					<ApiMethodChip method={method} size="md" />
+					<span class="nb-cr-title">{title}</span>
+				</span>
+				{samples.length > 0 && (
+					<select
+						class="nb-cr-langselect"
+						data-nb-choice-select
+						autocomplete="off"
+						aria-label="Code sample"
+					>
+						{samples.map((sample, i) => (
+							<option value={sampleKey(sample)} selected={i === 0}>
+								{sample.label}
+							</option>
+						))}
+					</select>
+				)}
+			</LayerCardHeader>
+			{samples.length > 0 && (
+				<div class="nb-cr-content overflow-hidden rounded-lg bg-card ring ring-border">
+					{samples.map((sample, i) => (
+						<div
+							data-nb-choice-panel={sampleKey(sample)}
+							data-nb-choice-kind={sample.lang}
+							hidden={i !== 0}
+						>
+							<div class="nb-cr-body">
+								<Fragment set:html={preparedCode(sample)} />
+							</div>
+						</div>
+					))}
+				</div>
+			)}
+
+			{tryIt && <slot name="try-it" />}
+
+			{bodied.length > 0 && (
+				<div class="nb-cr-respsection" data-nb-resp-toggle>
+					<div class="nb-cr-resphead">
+						<span class="nb-cr-resptext">Response example</span>
+						<div
+							class="nb-cr-respswitch"
+							role="tablist"
+							aria-label="Response status"
+						>
+							{bodied.map(({ response }, i) => (
+								<button
+									type="button"
+									role="tab"
+									id={respTabId(i)}
+									class={cn("nb-cr-respbtn", statusTone(response.status))}
+									data-nb-resp-trigger
+									aria-controls={respPanelId(i)}
+									aria-selected={i === 0 ? "true" : "false"}
+									tabindex={i === 0 ? 0 : -1}
+								>
+									{response.status}
+								</button>
+							))}
+						</div>
+					</div>
+					<div class="nb-cr-respcontent">
+						{bodied.map(({ response, example }, i) => (
+							<div
+								id={respPanelId(i)}
+								role="tabpanel"
+								aria-labelledby={respTabId(i)}
+								data-nb-resp-panel
+								hidden={i !== 0}
+							>
+								{/* The body scrolls at max-height; make it a focusable named
+                    region so keyboard users can reach and scroll it (the tab
+                    primitive's auto-tabindex targets the panel, not this inner
+                    scroll container, and the hidden copy button would trip its
+                    focusable check regardless). It is the only stop: the code
+                    inside isn't focusable. */}
+								<div
+									class="nb-cr-body nb-cr-respbody"
+									tabindex="0"
+									role="group"
+									aria-label={`${response.status} response example`}
+								>
+									<Fragment set:html={unfocusable(preparedCode(example))} />
+								</div>
+							</div>
+						))}
+					</div>
+				</div>
+			)}
+		</LayerCard>
+	)}
+</aside>
+{samples.length > 0 && <script is:inline set:html={choiceStateScript} />}
+
+<script>
+	import "./code-rail.client";
+</script>
