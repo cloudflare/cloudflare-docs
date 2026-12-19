@@ -14,7 +14,7 @@ import { PackageManagers, Steps, WranglerConfig } from "~/components";
 
 This guide moves a [Nuxt](https://nuxt.com/) application from Vercel to Cloudflare Workers. Nuxt selects its Vercel preset automatically on Vercel. On Workers, you set the Nitro `cloudflare_module` preset instead.
 
-Nuxt 3 and Nuxt 4 run on Nitro v2 (`nitropack`). Use the [Nitro v2 Cloudflare documentation](https://github.com/nitrojs/nitro/blob/v2/docs/2.deploy/20.providers/cloudflare.md), not the Nitro v3 documentation.
+Nuxt 3 and Nuxt 4 run on Nitro v2 (`nitropack`). Use the [Nitro v2 Cloudflare documentation](https://v2.nitro.build/deploy/providers/cloudflare), not the Nitro v3 documentation.
 
 ## Before you begin
 
@@ -27,7 +27,7 @@ Nuxt 3 and Nuxt 4 run on Nitro v2 (`nitropack`). Use the [Nitro v2 Cloudflare do
 Copy this prompt into your coding agent. The agent stops before it deploys.
 
 ```txt
-Migrate this Nuxt app from Vercel to Cloudflare Workers with the Nitro preset cloudflare_module (not cloudflare_pages). Nuxt 3 and 4 run on nitropack v2. Check with `<pm> why nitropack`, and use https://github.com/nitrojs/nitro/blob/v2/docs/2.deploy/20.providers/cloudflare.md, not the Nitro v3 documentation.
+Migrate this Nuxt app from Vercel to Cloudflare Workers with the Nitro preset cloudflare_module (not cloudflare_pages). Nuxt 3 and 4 run on nitropack v2. Check with `<pm> why nitropack`, and use https://v2.nitro.build/deploy/providers/cloudflare, not the Nitro v3 documentation.
 
 0. Install dependencies with the repository's package manager. With pnpm 10 or later, if install fails with ERR_PNPM_IGNORED_BUILDS, run `pnpm approve-builds --all` and commit pnpm-workspace.yaml.
 1. Remove Vercel:
