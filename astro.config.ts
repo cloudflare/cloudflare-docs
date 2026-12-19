@@ -82,7 +82,7 @@ const nimbusConfig = defineNimbusConfig({
 		{
 			collection: "api",
 			manifest:
-				"https://developers.cloudflare.com/api/nimbus-api/coordinates.json",
+				"https://df9fddfd-docs.cf-api-docs.workers.dev/api/nimbus-api/coordinates.json",
 			origin: "https://developers.cloudflare.com/api",
 		},
 	],
