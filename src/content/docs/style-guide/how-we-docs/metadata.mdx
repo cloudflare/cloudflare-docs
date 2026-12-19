@@ -50,7 +50,7 @@ We set these values at two different levels, the folder level and the page level
 
 We set two values at a folder level, `Product` and `Product Group`. We take this approach because we can assume that these values apply every page within that folder.
 
-For example, here's the content from our [DNS folder](https://github.com/cloudflare/cloudflare-docs/blob/production/src/content/products/dns.yaml).
+For example, here's the content from our [DNS folder](https://github.com/cloudflare/cloudflare-docs/blob/production/src/content/directory/dns.yaml).
 
 ```yaml title="dns.yaml" {4,6}
 name: DNS
@@ -110,7 +110,7 @@ For example, these are the `meta` properties and values on the [AI Crawl Control
 <meta name="pcx_content_type" content="get-started" >
 ```
 
-We render these values using a custom override for our [`Head.astro`](https://github.com/cloudflare/cloudflare-docs/blob/production/src/components/overrides/Head.astro) file. If specific values are set, we then add them as meta tags onto the page.
+We render these values in our [`PageHead.astro`](https://github.com/cloudflare/cloudflare-docs/blob/production/src/components/PageHead.astro) component. If specific values are set, we then add them as meta tags onto the page.
 
 ```ts title="Head.astro"
 		if (product.data.product.title) {
