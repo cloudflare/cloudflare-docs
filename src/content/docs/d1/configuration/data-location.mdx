@@ -73,6 +73,19 @@ curl -X POST "https://api.cloudflare.com/client/v4/accounts/<account_id>/d1/data
      --data '{"name": "db-with-jurisdiction", "jurisdiction": "eu" }'
 ```
 
+## Jurisdiction scope
+
+A jurisdiction controls only where D1 runs the database and stores its data. It does not control where Cloudflare receives or authenticates API requests.
+
+D1 handles REST API requests differently by endpoint:
+
+- **Data plane**: Requests to the `/query` and `/raw` endpoints are authenticated at the Cloudflare data center that receives the request. D1 then runs the query in the database's jurisdiction. These requests do not pass through Cloudflare's core data centers.
+- **Control plane**: Requests that create, delete, or change a database are processed by Cloudflare's core data centers, which host the API control plane and can be located outside the jurisdiction.
+
+Regional Services does not apply to the Cloudflare API (`api.cloudflare.com`). It regionalizes the hostnames that you proxy through Cloudflare. To restrict where Cloudflare processes requests to your own hostnames, refer to [Regional Services](/data-localization/regional-services/). A common way to access D1 is from a Worker. To restrict where that Worker runs, refer to [Regional Services with Workers](/data-localization/how-to/workers/).
+
+D1 records the query string, but not bound parameters, for query insights and analytics. To keep logs and analytics within a region, refer to [Customer Metadata Boundary](/data-localization/metadata-boundary/).
+
 ## Provide a location hint
 
 Location hint is an optional parameter you can provide to indicate your desired geographical location for your primary database instance.
