@@ -57,6 +57,43 @@ Your WordPress site will now be live on Pages.
 
 Every time you make a change to your WordPress site, you will need to download a new ZIP file from the WordPress dashboard and redeploy to Cloudflare Pages. Automatic updates are not available with the free version of Simply Static.
 
+## Other WordPress static export options
+
+The Simply Static workflow uses a manual ZIP upload. If you publish often, you can automate
+the upload so that each export is deployed to Pages for you.
+
+[Aouwal Static Site Export](https://wordpress.org/plugins/aouwal-static-site-export/) exports your
+posts, pages, archives, and assets, along with `sitemap.xml`, `robots.txt`, a `_redirects` file, and a
+`_headers` file. It can upload the result to a Pages project with an API token, after each export or
+on a schedule.
+
+To install the plugin, go to **Plugins** > **Add New** in your WordPress dashboard and search for
+`Aouwal Static Site Export`.
+
+![Aouwal Static Site Export plugin](~/assets/images/pages/how-to/aouwal-static-site-export.png)
+
+Select **Install** and **Activate**, then configure the deployment:
+
+1. Go to **Settings** > **Permalinks** and select **Post name**. Path-based URLs are required for
+   `_redirects`.
+2. Set your WordPress site address to the production domain before the first export. The generated
+   `sitemap.xml` and `robots.txt` use this value.
+3. Go to **Static Export** > **Deploy** and turn on **Cloudflare Pages**.
+4. Enter your account ID, the name of the Pages project you created in
+   [Deploy your WordPress site with Pages](#deploy-your-wordpress-site-with-pages), and an API token
+   with the **Cloudflare Pages** permission set to **Edit**. Leave **Branch** blank to deploy to
+   production.
+5. Save the settings, select **Test saved settings**, then run an export from the **Export** tab.
+
+That project already uses Direct Upload, so it can accept the upload.
+
+:::note
+
+A project connected to Git is built from its repository and cannot accept direct uploads. Refer to
+[Direct upload](/pages/get-started/direct-upload/) to create a separate project for this workflow.
+
+:::
+
 ## Limitations
 
 There are some features available in WordPress sites that will not be supported in a static site environment:
