@@ -23,7 +23,7 @@ Cron Triggers allow users to map a cron expression to a Worker using a [`schedul
 
 Cron Triggers are ideal for running periodic jobs, such as for maintenance or calling third-party APIs to collect up-to-date data. Workers scheduled by Cron Triggers will run on underutilized machines to make the best use of Cloudflare's capacity and route traffic efficiently.
 
-[Worker Placement](/workers/configuration/placement/) does not apply directly to `scheduled()` handlers. To run scheduled work close to a specific database or API, bind your Worker to itself (or to a separate placed Worker), call `fetch()` on that Service Binding from `scheduled()`, and configure an explicit Placement Hint. For an example, refer to [Scheduled handlers (Cron Triggers)](/workers/configuration/placement/#scheduled-handlers-cron-triggers).
+[Worker Placement](/workers/configuration/placement/) does not apply directly to `scheduled()` handlers. To run scheduled work near a database or API, configure an explicit Placement Hint on a Worker with a `fetch()` handler. Then call that handler from `scheduled()` through a Service Binding. For an example, refer to [Scheduled handlers (Cron Triggers)](/workers/configuration/placement/#scheduled-handlers-cron-triggers).
 
 :::note
 
@@ -305,7 +305,7 @@ The response uses the Local Explorer API envelope. Its `result` includes the han
 
 ## View past events
 
-To view Cron history (the execution history of your Cron Triggers), inspect **Cron Events**:
+To view the execution history of your Cron Triggers, go to **Cron Events**:
 
 1. In the Cloudflare dashboard, go to the **Workers & Pages** page.
 
@@ -315,7 +315,7 @@ To view Cron history (the execution history of your Cron Triggers), inspect **Cr
 3. Select **Settings**.
 4. Under **Trigger Events**, select **View events**.
 
-**Cron Events** stores Cron history for the 100 most recent invocations of the Cron scheduled event. [Workers Logs](/workers/observability/logs/workers-logs/) also records invocation logs for the Cron Trigger with a longer retention period and a filter and query interface. To access Cron history programmatically, use Cloudflare's [GraphQL Analytics API](/analytics/graphql-api/).
+**Cron Events** stores the 100 most recent invocations of your Cron Triggers. [Workers Logs](/workers/observability/logs/workers-logs/) also records invocation logs with longer retention and filtering. To query past Cron events programmatically, use Cloudflare's [GraphQL Analytics API](/analytics/graphql-api/).
 
 :::note
 
