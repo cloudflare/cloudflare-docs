@@ -1,0 +1,24 @@
+---
+title: New Observability and Dashboards roles
+description: Grant access to observability data and custom dashboards without assigning broader Administrator, Analytics, Workers, or Logs roles.
+products:
+  - observability
+  - analytics
+date: 2026-12-17
+---
+
+You can now give account members and API tokens access to observability data and [custom dashboards](/analytics/custom-dashboards/) without assigning broader roles such as Administrator, Analytics, Workers. Use the three new account-scoped roles to grant only the access that teams need to monitor, investigate, or build dashboards.
+
+| Role                | Available as                         | Grants                                                                                                                                                                          |
+| ------------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Observability Read  | Member role and API token permission | Read access to account and zone analytics, custom dashboards, Workers analytics, Workers Observability, Zone Observability, and Logpush jobs, and notifications.                |
+| Observability Write | Member role and API token permission | Everything in Observability Read, plus create, edit, and delete access for custom dashboards, Workers Observability, Zone Observability, logs, Logpush jobs, and notifications. |
+| Dashboards          | Member role                          | Create, edit, and delete custom dashboards, and view account and zone analytics.                                                                                                |
+
+To get started, assign a role from the **Analytics & Logs** category when you [add or edit an account member](/fundamentals/manage-members/manage/), or select the Observability Read or Observability Write account permission when you [create an API token](/fundamentals/api/get-started/create-token/).
+
+:::note
+Observability Read and Observability Write are account-scoped, so their zone permissions apply to every zone in the account. To limit an API token to specific zones, use the zone-level **Zone Observability** and **Logs** permissions instead.
+:::
+
+For more information, refer to [Roles](/fundamentals/manage-members/roles/) and [API token permissions](/fundamentals/api/reference/permissions/).
