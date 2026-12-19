@@ -2,25 +2,46 @@
 {}
 ---
 
-import { TabItem, Tabs, DashButton } from "~/components";
+import { DashButton, Steps, TabItem, Tabs } from "~/components";
 
-<Tabs syncKey="dashPlusAPI"> 
+<Tabs syncKey="dashPlusAPI">
 <TabItem label="Dashboard">
 
-<DashButton url="/?to=/:account/ai/ai-gateway" />
+<Steps>
 
-1. Log into the [Cloudflare dashboard](https://dash.cloudflare.com/) and select your account.
-2. Go to **AI** > **AI Gateway**.
-3. Select **Create Gateway**.
-4. Enter your **Gateway name**. Note: Gateway name has a 64 character limit.
-5. In **Workers AI Billing**, choose how Workers AI requests through this gateway are billed:
+1. In the Cloudflare dashboard, go to **AI** > **AI Gateway**.
+
+   <DashButton url="/?to=/:account/ai/ai-gateway" />
+
+2. Select **Create Gateway**.
+3. Enter a **Gateway name** of up to 64 characters.
+4. In **Workers AI Billing**, choose how Workers AI requests through this gateway are billed:
    - **Standard billing** charges your Cloudflare account at the end of each billing cycle.
    - **Unified billing** deducts from your prepaid AI Gateway credit balance in real time.
-6. Select **Create**.
+5. Select **Create**.
 
-</TabItem> <TabItem label="API">
+</Steps>
+
+</TabItem>
+<TabItem label="CLI">
+
+[Install the Cloudflare CLI (`cf`) and sign in](/cf/get-started/). To create a gateway in your Cloudflare account, replace `my-gateway` with a unique gateway ID and run:
+
+```sh
+cf ai-gateway gateways create --id my-gateway \
+  --authentication --collect-logs \
+  --cache-ttl 0 --cache-invalidate-on-update false \
+  --rate-limiting-interval 0 --rate-limiting-limit 0
+```
+
+This example requires authentication, enables log collection, and leaves caching and rate limiting off. Workers AI uses **Standard billing** by default. To use prepaid AI Gateway credits instead, add `--workers-ai-billing-mode unified`.
+
+</TabItem>
+<TabItem label="API">
 
 To set up an AI Gateway using the API:
+
+<Steps>
 
 1. [Create an API token](/fundamentals/api/get-started/create-token/) with the following permissions:
    - `AI Gateway - Read`
@@ -30,4 +51,7 @@ To set up an AI Gateway using the API:
 
 3. Using that API token and Account ID, send a [`POST` request](/api/resources/ai_gateway/methods/create/) to the Cloudflare API.
 
-</TabItem> </Tabs>
+</Steps>
+
+</TabItem>
+</Tabs>

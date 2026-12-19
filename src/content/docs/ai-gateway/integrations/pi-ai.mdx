@@ -8,11 +8,7 @@ products:
   - ai-gateway
 ---
 
-import {
-	PackageManagers,
-	TypeScriptExample,
-	WranglerConfig,
-} from "~/components";
+import { PackageManagers, Render, TypeScriptExample } from "~/components";
 
 To call AI Gateway from [Pi AI](https://github.com/earendil-works/pi/tree/main/packages/ai), use `createAI` from `agents/models/pi-ai`. It calls models from the [model catalog](/ai/models/), [dynamic routes](/ai-gateway/features/routing/dynamic-routing/), and Pi AI's own model objects through your gateway. This page covers the AI Gateway features. For the full reference, refer to [Pi AI](/agents/models/pi-ai/).
 
@@ -22,19 +18,7 @@ Install the Agents SDK and Pi AI. `createAI` needs `@earendil-works/pi-ai@~1.8.0
 
 <PackageManagers pkg="agents @earendil-works/pi-ai" />
 
-In a Worker, add the `AI` binding to your Wrangler configuration:
-
-<WranglerConfig>
-
-```jsonc
-{
-	"ai": {
-		"binding": "AI",
-	},
-}
-```
-
-</WranglerConfig>
+<Render file="worker-binding" product="ai-gateway" />
 
 ## Call a catalog model
 
