@@ -31,3 +31,7 @@ or an error-tracking integration, update any patterns that match `wasm://wasm/`.
 
 WebAssembly that your code compiles from bytes, for example with `new WebAssembly.Module(bytes)`,
 keeps the hash name, as do WebAssembly bindings in Workers that use the service worker syntax.
+
+Cloudflare finds a module's source map by its module name, so
+[WebAssembly source maps](/workers/observability/source-maps/#rust-and-webassembly-workers) need
+this flag.
