@@ -175,7 +175,13 @@ Spectrum offers three modes of TLS termination: 'Flexible', 'Full', and 'Full (S
 
 'Full' specifies that traffic from Cloudflare to the origin will also be encrypted but without certificate validation. When set to 'Full (Strict)', traffic from Cloudflare to the origin will also be encrypted with strict validation of the origin certificate.
 
-TLS versions supported by Spectrum include TLS 1.1, TLS 1.2, and TLS 1.3.
+For TCP applications, clients that do not send Server Name Indication (SNI) receive the certificate for the application hostname. This applies to Universal SSL and custom certificates. HTTP/HTTPS applications follow the [non-SNI support](/ssl/reference/browser-compatibility/#non-sni-support) rules for other proxied hostnames.
+
+With **Full** and **Full (Strict)**, Cloudflare sends your origin the same server name (SNI) that the client sent to Cloudflare. This is usually the application hostname. If the client sends no SNI, Cloudflare sends none to your origin.
+
+With **Full (Strict)**, Cloudflare validates the origin certificate against that server name. Your origin certificate must be valid for the hostname that clients use to connect to the application, not the origin hostname. Clients that do not send SNI cannot connect to an application that uses **Full (Strict)**.
+
+Spectrum accepts TLS 1.1, TLS 1.2, and TLS 1.3 from clients. TLS 1.1 requires an ECDSA edge certificate. Spectrum connects to your origin with TLS 1.2 or TLS 1.3.
 
 You can manage this through the Spectrum app at the Cloudflare dashboard, or using the [Spectrum API endpoint](/api/resources/spectrum/subresources/apps/methods/update/).
 
@@ -193,35 +199,56 @@ Do not configure a TCP-type Spectrum application's origin to point to another Cl
 
 :::caution
 
-If you need to control TLS settings, like the minimum TLS version or cipher suites, you need to use an HTTPS application.
-For TCP applications, default settings will apply. The minimum TLS version will be 1.1 and the cipher suites are:
+If you need to control TLS settings, like the minimum TLS version or cipher suites, you need to use an HTTP/HTTPS application.
 
-| OpenSSL Name                  |
-| ----------------------------- |
-| AEAD-CHACHA20-POLY1305-SHA256 |
-| AEAD-AES128-GCM-SHA256        |
-| AEAD-AES256-GCM-SHA384        |
-| ECDHE-RSA-CHACHA20-POLY1305   |
-| ECDHE-ECDSA-CHACHA20-POLY1305 |
-| ECDHE-RSA-AES128-GCM-SHA256   |
-| ECDHE-ECDSA-AES128-GCM-SHA256 |
-| ECDHE-RSA-AES256-GCM-SHA384   |
-| ECDHE-ECDSA-AES256-GCM-SHA384 |
-| ECDHE-RSA-AES128-SHA256       |
-| ECDHE-RSA-AES128-SHA          |
-| CDHE-ECDSA-AES128-SHA256      |
-| ECDHE-ECDSA-AES128-SHA        |
-| ECDHE-RSA-AES256-SHA          |
-| ECDHE-ECDSA-AES256-SHA        |
-| AES128-GCM-SHA256             |
-| AES256-GCM-SHA384             |
-| AES128-SHA256                 |
-| AES128-SHA                    |
-| AES256-SHA                    |
-| ECDHE-RSA-DES-CBC3-SHA        |
-| DES-CBC3-SHA                  |
+TCP applications use fixed defaults. Zone settings such as [Minimum TLS Version](/ssl/edge-certificates/additional-options/minimum-tls/) and [cipher suite](/ssl/edge-certificates/additional-options/cipher-suites/) customization do not apply. The minimum TLS version is 1.1, and TLS 1.1 requires an ECDSA edge certificate.
 
 :::
+
+Spectrum TCP applications accept these cipher suites from clients. The table is grouped by TLS version and does not show preference order. ECDSA suites require an ECDSA edge certificate. RSA suites require an RSA edge certificate.
+
+| OpenSSL name                  | TLS 1.1 | TLS 1.2 | TLS 1.3 |
+| ----------------------------- | ------- | ------- | ------- |
+| AEAD-AES128-GCM-SHA256        | ❌      | ❌      | ✅      |
+| AEAD-AES256-GCM-SHA384        | ❌      | ❌      | ✅      |
+| AEAD-CHACHA20-POLY1305-SHA256 | ❌      | ❌      | ✅      |
+| ECDHE-ECDSA-AES128-GCM-SHA256 | ❌      | ✅      | ❌      |
+| ECDHE-RSA-AES128-GCM-SHA256   | ❌      | ✅      | ❌      |
+| ECDHE-ECDSA-AES256-GCM-SHA384 | ❌      | ✅      | ❌      |
+| ECDHE-RSA-AES256-GCM-SHA384   | ❌      | ✅      | ❌      |
+| ECDHE-ECDSA-CHACHA20-POLY1305 | ❌      | ✅      | ❌      |
+| ECDHE-RSA-CHACHA20-POLY1305   | ❌      | ✅      | ❌      |
+| ECDHE-ECDSA-AES128-SHA        | ✅      | ✅      | ❌      |
+| ECDHE-RSA-AES128-SHA          | ❌      | ✅      | ❌      |
+| ECDHE-ECDSA-AES256-SHA        | ✅      | ✅      | ❌      |
+| ECDHE-RSA-AES256-SHA          | ❌      | ✅      | ❌      |
+
+Spectrum TCP applications do not accept RSA key exchange suites (for example, `AES128-GCM-SHA256` or `AES128-SHA`), 3DES suites, or CBC suites with SHA-256 (for example, `ECDHE-RSA-AES128-SHA256`).
+
+### Post-quantum key agreement
+
+TCP applications with Edge TLS Termination support [hybrid post-quantum key agreement](/ssl/post-quantum-cryptography/#hybrid-key-agreement). Post-quantum key agreement requires TLS 1.3. Certificates and signatures use classical algorithms.
+
+- **Client to Cloudflare**: Cloudflare negotiates `X25519MLKEM768` when the client offers it. Cloudflare also accepts `SecP256r1MLKEM768` and `SecP384r1MLKEM1024`. Clients that use TLS 1.2 or earlier, or that offer only classical groups, use classical key agreement.
+- **Cloudflare to origin** (**Full** and **Full (Strict)**): Cloudflare offers `X25519MLKEM768` first and sends key shares for `X25519MLKEM768` and `X25519` in its first message. An origin that supports `X25519MLKEM768` negotiates it without an extra round trip. Other origins use classical key agreement.
+
+Cloudflare negotiates each connection separately. A client that uses classical key agreement can still have a post-quantum connection from Cloudflare to your origin.
+
+TCP applications do not use the zone's [automatic key exchange](/ssl/origin-configuration/automatic-key-exchange/) setting or its **Post-quantum hybrid** option. For HTTP/HTTPS applications, refer to [Post-quantum cryptography between Cloudflare and origin servers](/ssl/post-quantum-cryptography/pqc-to-origin/).
+
+The `X25519MLKEM768` key share makes the ClientHello to your origin larger than one packet. Your origin, and any middlebox in front of it, must accept a ClientHello split across packets.
+
+To check which group a connection uses, connect with a client that supports post-quantum groups. For example, curl built with OpenSSL 3.5 or later shows the group in its verbose output:
+
+```sh
+curl -v https://app.example.com:8443/
+```
+
+```txt
+* SSL connection using TLSv1.3 / TLS_AES_128_GCM_SHA256 / X25519MLKEM768 / id-ecPublicKey
+```
+
+[Spectrum event logs](/spectrum/reference/logs/) record the TLS version and cipher for each connection (`ClientTlsProtocol`, `ClientTlsCipher`, `OriginTlsProtocol`, `OriginTlsCipher`), but not the key agreement group.
 
 ### ALPN
 
@@ -336,22 +363,24 @@ An update replaces the whole application configuration, and fields you leave out
 
 ## Origin TLS Termination
 
-Below are the cipher suites Cloudflare presents to origins during an SSL/TLS handshake. For cipher suites supported at our edge or presented to browsers and other user agents, refer to [Cipher suites](/ssl/edge-certificates/additional-options/cipher-suites/).
+Below are the cipher suites Cloudflare presents to origins during an SSL/TLS handshake. For the cipher suites that TCP applications accept from clients, refer to [Edge TLS Termination](#edge-tls-termination). For HTTP/HTTPS applications, refer to [Cipher suites](/ssl/edge-certificates/additional-options/cipher-suites/).
+
+Cloudflare connects to your origin with TLS 1.2 or TLS 1.3. Origins that support only TLS 1.1 or earlier cannot connect.
 
 The cipher suites below are ordered based on how they appear in the ClientHello, communicating our preference to the origin. Customers do not have the ability to modify the ciphers used by Spectrum.
 
-## Supported cipher suites by protocol
+### Supported cipher suites by protocol
 
-| OpenSSL Name                      | TLS 1.1 | TLS 1.2 | TLS 1.3 |
-| --------------------------------- | ------- | ------- | ------- |
-| AEAD-AES128-GCM-SHA256[^1]        | ❌      | ❌      | ✅      |
-| AEAD-AES256-GCM-SHA384[^1]        | ❌      | ❌      | ✅      |
-| AEAD-CHACHA20-POLY1305-SHA256[^1] | ❌      | ❌      | ✅      |
-| ECDHE-ECDSA-AES128-GCM-SHA256     | ❌      | ✅      | ❌      |
-| ECDHE-RSA-AES128-GCM-SHA256       | ❌      | ✅      | ❌      |
-| ECDHE-RSA-AES128-SHA              | ✅      | ✅      | ❌      |
-| AES128-GCM-SHA256                 | ❌      | ✅      | ❌      |
-| AES128-SHA                        | ✅      | ✅      | ❌      |
-| AES256-SHA                        | ✅      | ✅      | ❌      |
+| OpenSSL name                      | TLS 1.2 | TLS 1.3 |
+| --------------------------------- | ------- | ------- |
+| ECDHE-ECDSA-AES128-GCM-SHA256     | ✅      | ❌      |
+| ECDHE-RSA-AES128-GCM-SHA256       | ✅      | ❌      |
+| ECDHE-RSA-AES128-SHA              | ✅      | ❌      |
+| AES128-GCM-SHA256                 | ✅      | ❌      |
+| AES128-SHA                        | ✅      | ❌      |
+| AES256-SHA                        | ✅      | ❌      |
+| AEAD-AES128-GCM-SHA256[^1]        | ❌      | ✅      |
+| AEAD-AES256-GCM-SHA384[^1]        | ❌      | ✅      |
+| AEAD-CHACHA20-POLY1305-SHA256[^1] | ❌      | ✅      |
 
-[^1]: Although TLS 1.3 uses the same cipher suite space as previous versions of TLS, TLS 1.3 cipher suites are defined differently, only specifying the symmetric ciphers, and cannot be used with TLS 1.2. Similarly, TLS 1.2 and lower cipher suites cannot be used with TLS 1.3 ([RFC 8446](https://www.rfc-editor.org/rfc/rfc8446.html)). BoringSSL also hard-codes cipher preferences in this order for TLS 1.3. Refer to [TLS 1.3 cipher suites](/ssl/origin-configuration/cipher-suites/#tls-13-cipher-suites) for details.
+[^1]: Although TLS 1.3 uses the same cipher suite space as previous versions of TLS, TLS 1.3 cipher suites are defined differently, only specifying the symmetric ciphers, and cannot be used with TLS 1.2. Similarly, TLS 1.2 and lower cipher suites cannot be used with TLS 1.3 ([RFC 8446](https://www.rfc-editor.org/rfc/rfc8446.html)). Refer to [TLS 1.3 cipher suites](/ssl/origin-configuration/cipher-suites/#tls-13-cipher-suites) for details.

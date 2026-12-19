@@ -40,7 +40,9 @@ Minecraft Java Edition is supported but Minecraft Bedrock Edition is not support
 
 ## Universal SSL
 
-[Universal SSL](/ssl/edge-certificates/universal-ssl/) is not compatible with Cloudflare Spectrum. Use either an [advanced certificate](/ssl/edge-certificates/advanced-certificate-manager/) or a [custom certificate](/ssl/edge-certificates/custom-certificates/) instead.
+Spectrum applications that terminate TLS at Cloudflare can use [Universal SSL](/ssl/edge-certificates/universal-ssl/) certificates. Universal SSL covers the zone apex and first-level subdomains only (for example, `app.example.com`, but not `dev.app.example.com`).
+
+For deeper hostnames, use an [advanced certificate](/ssl/edge-certificates/advanced-certificate-manager/) or a [custom certificate](/ssl/edge-certificates/custom-certificates/). If no edge certificate covers the application hostname, the TLS handshake fails. When a custom certificate covers the application hostname, Spectrum serves the custom certificate.
 
 ## Private Network Load Balancing
 

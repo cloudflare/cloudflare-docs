@@ -136,9 +136,9 @@ The TLS handshake between Cloudflare and your origin server failed. Common cause
 ### Solution
 
 1. Verify that your origin server has a valid TLS certificate and is configured to accept TLS connections on the origin port.
-2. If using **Full (Strict)**, ensure the origin certificate is issued by a publicly trusted CA or a [Cloudflare Origin CA certificate](/ssl/origin-configuration/origin-ca/).
+2. If using **Full (Strict)**, ensure the origin certificate is issued by a publicly trusted CA or a [Cloudflare Origin CA certificate](/ssl/origin-configuration/origin-ca/). The certificate must be valid for the hostname that clients use to connect to the Spectrum application. Clients must send that hostname as SNI.
 3. Confirm that the Spectrum application origin is not pointing to another Cloudflare-proxied hostname. Use a direct origin IP address or a DNS name that resolves directly to your origin server (not through Cloudflare's proxy).
-4. If the origin only supports specific TLS versions, note that Spectrum supports TLS 1.1, 1.2, and 1.3 when Edge TLS Termination is turned on.
+4. Confirm that your origin accepts TLS 1.2 or TLS 1.3. Spectrum does not connect to origins with TLS 1.1 or earlier.
 
 ## Clients disconnect when edge ALPN protocols are set
 

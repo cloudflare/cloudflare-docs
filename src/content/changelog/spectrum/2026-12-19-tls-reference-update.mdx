@@ -1,0 +1,15 @@
+---
+title: Spectrum TLS documentation updated to match current behavior
+description: The Spectrum TLS reference now documents post-quantum key agreement, cipher suites by TLS version, and Universal SSL support for applications that terminate TLS at Cloudflare.
+date: 2026-12-19T00:00:00Z
+---
+
+The Spectrum TLS documentation has been updated to describe how applications with Edge TLS Termination behave today. Your applications and their settings do not change.
+
+The updated pages cover:
+
+- **Post-quantum key agreement**: On TLS 1.3 connections, Cloudflare negotiates `X25519MLKEM768` with clients that offer it. With **Full** or **Full (Strict)**, Cloudflare also offers it first to your origin. Refer to [Post-quantum key agreement](/spectrum/reference/configuration-options/#post-quantum-key-agreement).
+- **TLS versions and cipher suites**: [Edge TLS Termination](/spectrum/reference/configuration-options/#edge-tls-termination) lists the cipher suites that TCP applications accept for each TLS version. Spectrum connects to your origin with TLS 1.2 or TLS 1.3.
+- **Certificates**: Spectrum applications that terminate TLS at Cloudflare can use [Universal SSL](/spectrum/reference/limitations/#universal-ssl) certificates for hostnames the certificate covers. TCP applications serve the application hostname's certificate to clients that do not send SNI. With **Full (Strict)**, Cloudflare validates the origin certificate against the server name the client sent.
+
+Spectrum is also listed in [PQC in Cloudflare products](/ssl/post-quantum-cryptography/pqc-cloudflare-products/#spectrum).
