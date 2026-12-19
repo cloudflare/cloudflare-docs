@@ -11,15 +11,17 @@ interface Props {
 	header: string;
 	open?: boolean;
 	id?: string;
+	/** Use a plain disclosure inside an existing content container. */
+	plain?: boolean;
 }
 
-const { header, open, id } = Astro.props;
+const { header, open, id, plain = false } = Astro.props;
 ---
 
 <details
 	open={open}
 	id={id}
-	class="border-border my-4 rounded-lg border px-4 py-2"
+	class:list={["my-4", !plain && "border-border rounded-lg border px-4 py-2"]}
 >
 	<summary
 		class="cursor-pointer font-medium"

@@ -7,9 +7,21 @@ products:
   - support
 ---
 
+import { Render } from "~/components";
+
 ## Error 523: origin is unreachable
 
 This error occurs when Cloudflare cannot contact your origin web server.
+
+<Render
+	file="http-error-observability"
+	product="support"
+	params={{
+		errorCode: "523",
+		agentDiagnosis:
+			"First check that the DNS A/AAAA records point to the correct origin IP, then investigate routing between Cloudflare and the origin. If needed, ask my hosting provider for an MTR or traceroute from the origin to a Cloudflare IP that previously connected to it. Origin HTTP logs may have no entry when the request never arrived.",
+	}}
+/>
 
 ### Common causes
 
