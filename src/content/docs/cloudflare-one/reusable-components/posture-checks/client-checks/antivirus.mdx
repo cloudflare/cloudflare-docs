@@ -13,9 +13,32 @@ tags:
   - Posture
 ---
 
-import { Render, Steps, TabItem, Tabs } from "~/components";
+import {
+	APIRequest,
+	Details,
+	Render,
+	Steps,
+	TabItem,
+	Tabs,
+} from "~/components";
 
-The Antivirus device posture attribute checks if any antivirus software is installed and active on a device. The Cloudflare One Client queries the [Windows Security Center API](https://learn.microsoft.com/en-us/windows/win32/api/iwscapi/ne-iwscapi-wsc_security_product_state) to determine the state of registered security products. For the posture check to pass, Windows Security Center must report that a security product is turned on and up to date.
+The Antivirus device posture attribute checks if any antivirus software is installed and active on a device.
+
+- **Windows**: The Cloudflare One Client queries the [Windows Security Center API](https://learn.microsoft.com/en-us/windows/win32/api/iwscapi/ne-iwscapi-wsc_security_product_state) to determine the state of registered security products. For the posture check to pass, Windows Security Center must report that a security product is turned on and up to date.
+- **macOS**: macOS does not report installed antivirus products, so you list the [system extensions](#find-system-extensions-on-macos) of the antivirus or Endpoint Detection and Response (EDR) products you accept. For the posture check to pass, at least one of the listed system extensions must be activated and enabled on the device.
+
+<Details header="Feature availability">
+
+| System   | Availability | Minimum client version |
+| -------- | ------------ | ---------------------- |
+| Windows  | ✅           | 2025.10.186.0          |
+| macOS    | ✅           | 2026.10.0              |
+| Linux    | ❌           |                        |
+| iOS      | ❌           |                        |
+| Android  | ❌           |                        |
+| ChromeOS | ❌           |                        |
+
+</Details>
 
 ## Prerequisites
 
@@ -28,6 +51,26 @@ The Antivirus device posture attribute checks if any antivirus software is insta
   	}}
   />
 
+## Find system extensions on macOS
+
+To check macOS devices, you need the team ID and bundle ID of each system extension that should count as antivirus software.
+
+1. On a Mac with the antivirus or EDR product installed, open Terminal.
+2. List the system extensions on the device:
+
+   ```sh
+   systemextensionsctl list
+   ```
+
+   ```txt output
+   enabled	active	teamID	bundleID (version)	name	[state]
+   *	*	4AYE5J54KN	com.sentinelone.network-monitoring (<VERSION>)	SentinelOne Network Monitoring	[activated enabled]
+   ```
+
+3. Copy the `teamID` and `bundleID` columns of each extension you want to accept. Do not include the version in parentheses.
+
+Some EDR products register only some of their components as system extensions. For example, the SentinelOne network extension appears in `systemextensionsctl list`, but its Endpoint Security component does not. List the extensions that `systemextensionsctl list` shows.
+
 ## Enable the antivirus check
 
 <Tabs syncKey="dashPlusAPI">
@@ -39,7 +82,9 @@ The Antivirus device posture attribute checks if any antivirus software is insta
 3. Select **Antivirus**.
 4. Enter a descriptive name for the check.
 5. Select your operating system.
-6. (Optional) Set the maximum number of days allowed since the last antivirus signature update. If the device exceeds this limit (for example, you set 30 days but it has been 31 days since the last update), the device will fail the posture check.
+6. Configure the check for the operating system:
+	- **Windows**: (Optional) Set the maximum number of days allowed since the last antivirus signature update. If the device exceeds this limit (for example, you set 30 days but it has been 31 days since the last update), the device will fail the posture check.
+	- **macOS**: Under **System extensions**, enter the **Team ID** and **Bundle ID** of a [system extension](#find-system-extensions-on-macos). To accept more than one product, select **Add system extension**.
 7. Select **Save**.
 </Steps>
 
@@ -61,7 +106,51 @@ cf zero-trust devices posture rules create \
 - `--match`: The operating system to run the check on. Do not pass `--input-operating-system` for this check type.
 - `--input-update-window-days`: (Optional) The maximum number of days allowed since the last antivirus signature update.
 
+The Cloudflare CLI does not support macOS antivirus checks yet. To create a macOS check, use the dashboard or the API.
+
 Note the `id` in the output to use the check in a [device posture policy](/cloudflare-one/reusable-components/posture-checks/#3-build-a-device-posture-policy).
+
+</TabItem>
+<TabItem label="API">
+
+Send a `POST` request to the [Create a device posture rule](/api/resources/zero_trust/subresources/devices/subresources/posture/methods/create/) endpoint.
+
+For Windows, `update_window_days` is optional:
+
+<APIRequest
+	path="/accounts/{account_id}/devices/posture"
+	method="POST"
+	json={{
+		name: "Antivirus on Windows",
+		type: "antivirus",
+		match: [{ platform: "windows" }],
+		input: {
+			update_window_days: 30,
+		},
+	}}
+/>
+
+For macOS, `system_extensions` is required and lists up to 25 system extensions:
+
+<APIRequest
+	path="/accounts/{account_id}/devices/posture"
+	method="POST"
+	json={{
+		name: "Antivirus on macOS",
+		type: "antivirus",
+		match: [{ platform: "mac" }],
+		input: {
+			system_extensions: [
+				{
+					team_id: "4AYE5J54KN",
+					bundle_id: "com.sentinelone.network-monitoring",
+				},
+			],
+		},
+	}}
+/>
+
+Note the `id` in the response to use the check in a [device posture policy](/cloudflare-one/reusable-components/posture-checks/#3-build-a-device-posture-policy).
 
 </TabItem>
 </Tabs>
@@ -77,24 +166,34 @@ You can use the following commands to validate if the posture check is working a
 1. Open a PowerShell window.
 2. List all installed antivirus products registered with Windows Security Center:
 
-	```powershell
-	Get-WmiObject -Namespace "root\SecurityCenter2" -ClassName "AntiVirusProduct"
-	```
+   ```powershell
+   Get-WmiObject -Namespace "root\SecurityCenter2" -ClassName "AntiVirusProduct"
+   ```
 
-	```powershell output
-	<redacted>
-	displayName              : Windows Defender
-	instanceGuid             : {00000000-0000-0000-0000-000000000000}
-	pathToSignedProductExe   : windowsdefender://
-	pathToSignedReportingExe : %ProgramFiles%\Windows Defender\MsMpeng.exe
-	productState             : 397568
-	timestamp                : Fri, 09 Jan 2026 12:00:00 GMT
-	PSComputerName           : ENDPOINT-01
-	```
+   ```powershell output
+   <redacted>
+   displayName              : Windows Defender
+   instanceGuid             : {00000000-0000-0000-0000-000000000000}
+   pathToSignedProductExe   : windowsdefender://
+   pathToSignedReportingExe : %ProgramFiles%\Windows Defender\MsMpeng.exe
+   productState             : 397568
+   timestamp                : Fri, 09 Jan 2026 12:00:00 GMT
+   PSComputerName           : ENDPOINT-01
+   ```
 
 3. Microsoft does not support decoding the `productState` from the `SecurityCenter2` namespace. To verify that an antivirus product is active, open the [Windows Security app](https://support.microsoft.com/en-us/windows/stay-protected-with-the-windows-security-app-2ae0363d-0ada-c064-8b56-6a39afb6a963). The **Virus & threat protection** panel should say `No action needed` with a green checkmark.
 
-	To determine which antivirus product is running, select **Virus & threat protection** > **Manage providers**. You will see the name of the antivirus product (for example, `Windows Defender Antivirus`) and its current state.
+   To determine which antivirus product is running, select **Virus & threat protection** > **Manage providers**. You will see the name of the antivirus product (for example, `Windows Defender Antivirus`) and its current state.
 
 4. If you configured a maximum antivirus signature age in your posture check, compare the `timestamp` in the PowerShell output against the current system time. If the difference exceeds the configured number of days, the posture check will fail.
 
+### macOS
+
+1. Open Terminal.
+2. List the system extensions on the device:
+
+   ```sh
+   systemextensionsctl list
+   ```
+
+3. Find a system extension whose `teamID` and `bundleID` match an entry in your posture check. The posture check passes only if its state is `[activated enabled]`. Extensions that are waiting for user approval, turned off, or waiting to uninstall do not count.
