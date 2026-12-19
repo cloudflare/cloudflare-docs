@@ -78,6 +78,14 @@ const nimbusConfig = defineNimbusConfig({
 	github: "https://github.com/cloudflare/cloudflare-docs",
 	editPattern:
 		"https://github.com/cloudflare/cloudflare-docs/edit/production/{path}",
+	apiReferences: [
+		{
+			collection: "api",
+			manifest:
+				"https://developers.cloudflare.com/api/nimbus-api/coordinates.json",
+			origin: "https://developers.cloudflare.com/api",
+		},
+	],
 	socialImage: "/og-docs.png",
 	socialImageAlt: "Cloudflare Docs",
 	// "custom" renders the search UI slot but skips the built-in Pagefind index;
