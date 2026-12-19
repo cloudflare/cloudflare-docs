@@ -8,13 +8,13 @@ sidebar:
   order: 2
 ---
 
-import { DashButton, Details, LinkCard, Steps } from "~/components";
+import { APIRequest, DashButton, LinkCard, Steps, TabItem, Tabs } from "~/components";
 
 This guide walks you through the process of creating a K2 stream, writing records to it, and consuming through a subscription.
 
 By the end of this guide, you will have:
 
-- Created a stream with the Cloudflare API.
+- Created a stream with the [Cloudflare CLI (`cf`)](/cf/get-started/) or the REST API.
 - Produced a batch of records to the stream over HTTP.
 - Created a subscription that tracks your read position.
 - Consumed a batch of records and acknowledged it.
@@ -24,6 +24,7 @@ By the end of this guide, you will have:
 1. Sign up for a [Cloudflare account](https://dash.cloudflare.com/sign-up/workers-and-pages) and subscribe to the [Workers Paid plan](/workers/platform/pricing/). K2 is not available on the Workers Free plan.
 2. Find your [account ID](/fundamentals/account/find-account-and-zone-ids/).
 3. Install [`curl`](https://curl.se/) and [`jq`](https://jqlang.org/).
+4. If you plan to manage the stream from the CLI, [install `cf`](/cf/get-started/#install-cf).
 
 ## How K2 works
 
@@ -66,27 +67,32 @@ You need an API token to create streams and to read from them.
 Export your account ID and API token as shell variables. The commands in this guide use these variables.
 
 ```sh
-export ACCOUNT_ID=<YOUR_ACCOUNT_ID>
+export CLOUDFLARE_ACCOUNT_ID=<YOUR_ACCOUNT_ID>
 export CLOUDFLARE_API_TOKEN=<YOUR_API_TOKEN>
 ```
 
 ## 2. Create a stream
 
-Create a stream named `orders`. This request enables the HTTP endpoint and requires an API token to produce records to it.
+Create a stream named `orders` in your account. Enable the HTTP input and require an API token to produce records.
+
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Cloudflare CLI (cf)">
 
 ```sh
-curl "https://api.cloudflare.com/client/v4/accounts/$ACCOUNT_ID/k2/streams" \
-  --request POST \
-  --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
-  --header "Content-Type: application/json" \
-  --data '{
-    "name": "orders",
-    "http": {
-      "enabled": true,
-      "authentication": true
-    }
-  }'
+cf k2 streams create --name orders --http-enabled --http-authentication
 ```
+
+`cf` returns the stream object directly. Copy its `id` and `endpoint` values.
+
+</TabItem>
+<TabItem label="REST API">
+
+<APIRequest
+	path="/accounts/{account_id}/k2/streams"
+	method="POST"
+	parameters={{ account_id: "$CLOUDFLARE_ACCOUNT_ID" }}
+	json={{ name: "orders", http: { enabled: true, authentication: true } }}
+/>
 
 ```json output
 {
@@ -111,33 +117,21 @@ curl "https://api.cloudflare.com/client/v4/accounts/$ACCOUNT_ID/k2/streams" \
 }
 ```
 
-The response includes:
+Copy `id` and `endpoint` from the `result` object.
 
-- `id`: The stream ID. You use it to build the stream endpoint.
-- `endpoint`: The base URL for producing and consuming records.
-- `retention_seconds`: How long K2 keeps records. The default is seven days (`604800` seconds).
+</TabItem>
+</Tabs>
 
-Export the stream ID and endpoint as shell variables:
+Export the stream ID and the full endpoint URL as shell variables:
 
 ```sh
 export STREAM_ID=<STREAM_ID>
-export K2_ENDPOINT=https://$STREAM_ID.k2.cloudflarestorage.com
+export K2_ENDPOINT=<STREAM_ENDPOINT>
 ```
 
-<Details header="Stream configuration options">
+K2 retains records for seven days by default. For other options, refer to [Stream settings](/k2/configuration/#stream-settings).
 
-| Field                    | Required | Description                                                                                                   |
-| ------------------------ | -------- | ------------------------------------------------------------------------------------------------------------- |
-| `name`                   | Yes      | 1 to 128 letters, numbers, or underscores. Must be unique in your account. Names are not case-sensitive.      |
-| `http.enabled`           | Yes      | Enables the HTTP `/produce` endpoint.                                                                         |
-| `http.authentication`    | No       | Requires an API token to produce over HTTP. If you omit this field, anyone with the endpoint URL can produce. |
-| `http.cors.origins`      | No       | Up to five origins allowed to produce from a browser, or `["*"]` to allow any origin.                         |
-| `worker_binding.enabled` | No       | Allows a Worker to produce through a binding. Defaults to `true`.                                             |
-| `retention_seconds`      | No       | Record retention, from `3600` (one hour) to `2592000` (30 days). Defaults to `604800` (seven days).           |
-
-At least one of `http` or `worker_binding` must be enabled.
-
-</Details>
+Use the stream endpoint, not the account management API, to produce records, manage subscriptions, and consume batches over HTTP.
 
 ## 3. Produce records
 
@@ -327,17 +321,30 @@ curl "$K2_ENDPOINT/subscriptions/$SUBSCRIPTION_ID" \
 }
 ```
 
-Delete the stream and all of its records:
+Verify that `STREAM_ID` identifies the `orders` stream you created in this guide. Deleting the stream deletes all its records.
+
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Cloudflare CLI (cf)">
 
 ```sh
-curl "https://api.cloudflare.com/client/v4/accounts/$ACCOUNT_ID/k2/streams/$STREAM_ID" \
-  --request DELETE \
-  --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN"
+cf k2 streams delete "$STREAM_ID"
 ```
+
+</TabItem>
+<TabItem label="REST API">
+
+<APIRequest
+	path="/accounts/{account_id}/k2/streams/{stream_id}"
+	method="DELETE"
+	parameters={{ account_id: "$CLOUDFLARE_ACCOUNT_ID" }}
+/>
 
 ```json output
 { "success": true, "errors": [], "messages": [], "result": {} }
 ```
+
+</TabItem>
+</Tabs>
 
 ## Next steps
 

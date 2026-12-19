@@ -8,7 +8,7 @@ sidebar:
   order: 1
 ---
 
-import { Details, TypeScriptExample, WranglerConfig } from "~/components";
+import { Details, PackageManagers, TypeScriptExample, WranglerConfig } from "~/components";
 
 You can write records to a K2 stream in two ways:
 
@@ -109,9 +109,27 @@ authentication for you.
 
 ### Configure the binding
 
-Add a `k2` binding to your [Wrangler configuration file](/workers/wrangler/configuration/). Set `stream` to the ID of the stream to produce to:
+Add a K2 binding to your Worker configuration. Replace `<STREAM_ID>` with the [stream ID](/k2/configuration/#inspect-a-stream), not the stream name. The ID must contain 32 lowercase hexadecimal characters. The stream must belong to the same account as the Worker and allow the [Workers binding input](/k2/configuration/#workers-binding-input).
 
-<WranglerConfig>
+:::caution
+K2 bindings write to the remote stream even during local development. Use a separate stream for testing.
+:::
+
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "orders-producer",
+		entrypoint,
+		compatibilityDate: "$today",
+		env: {
+			ORDERS: bindings.k2({ id: "<STREAM_ID>" }),
+		},
+	},
+});`}
+>
 
 ```toml
 name = "orders-producer"
@@ -126,12 +144,7 @@ stream = "<STREAM_ID>"
 
 </WranglerConfig>
 
-| Field     | Description                                                                                                      |
-| --------- | ---------------------------------------------------------------------------------------------------------------- |
-| `binding` | The name of the binding in your Worker code. In this example, the binding is `env.ORDERS`.                       |
-| `stream`  | The ID of the stream, 32 lowercase hexadecimal characters. The stream must be in the same account as the Worker. |
-
-To bind to more than one stream, add a `[[k2]]` entry for each stream.
+The Worker accesses this binding as `env.ORDERS`. To produce to multiple streams, add a binding with a different name for each stream.
 
 When you deploy, Cloudflare checks that the stream exists in your account and
 that you have permission to use it. If the check fails, the deployment fails
@@ -139,7 +152,7 @@ with one of the following errors:
 
 | Code    | Description                                                                                            |
 | ------- | ------------------------------------------------------------------------------------------------------ |
-| `10399` | The binding has no `stream` field, or the value is not a 32-character lowercase hexadecimal stream ID. |
+| `10399` | The stream ID is missing or is not a 32-character lowercase hexadecimal string.                         |
 | `10400` | The stream does not exist in the account you are deploying to.                                         |
 | `10401` | You do not have permission to bind this stream.                                                        |
 | `10402` | Cloudflare could not validate the binding. Try the deployment again.                                   |
@@ -150,7 +163,14 @@ Call `send()` on the binding with an array of records. Record `content` must be
 an `ArrayBuffer` or a `Uint8Array`. Every record in a batch must use the same
 type.
 
-This example uses the `Env` type that [`wrangler types`](/workers/languages/typescript/#generate-types) generates from your Wrangler configuration. Run `npx wrangler types` after you add the binding.
+If you use TypeScript, regenerate the `Env` type after you add the binding:
+
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="types"
+	cfCommand="cf workers types"
+/>
 
 <TypeScriptExample filename="src/index.ts">
 
