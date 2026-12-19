@@ -1,7 +1,7 @@
 ---
 name: "`FormData` follows the spec for its constructor and `Blob` entries"
-sort_date: "2027-01-12"
-enable_date: "2027-01-12"
+sort_date: "2027-02-09"
+enable_date: "2027-02-09"
 enable_flag: "formdata_standard"
 disable_flag: "formdata_legacy"
 ---
