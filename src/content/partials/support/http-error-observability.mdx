@@ -1,0 +1,83 @@
+---
+params:
+  - errorCode
+  - agentDiagnosis?
+  - originAnalytics?
+---
+
+import { Aside, CopyPromptButton, DashButton, Details } from "~/components";
+
+<Aside type="note" title="How to catch this error before your visitors do">
+
+Use HTTP request logs to see which requests are failing, and set up a monitor to get notified when {props.errorCode} errors spike.
+
+<div class="not-prose my-4">
+<CopyPromptButton
+  tooltip="Copy instructions to investigate errors and set up monitoring"
+  prompt={`I'm investigating ${props.errorCode} errors on my website. Use Cloudflare CLI (cf) to help me with two things:
+
+(1) ${props.agentDiagnosis ? `${props.agentDiagnosis} ` : "Check origin availability, firewall rules, and connection timeouts. "}Use Cloudflare Logs (https://developers.cloudflare.com/observability/logs/) to find affected requests, starting with available sampled HTTP request data filtered by edge response status ${props.errorCode}. Logs help scope the incident; use origin evidence to establish the cause. If sampling leaves gaps, explain options for more complete logging of future requests.
+
+(2) Prepare a threshold monitor for the number of HTTP requests returning ${props.errorCode}. Use HTTP Requests → Count rows. Filter clientRequestHttpHost to my website's hostname and edgeResponseStatus to ${props.errorCode}. Help me choose an error-count threshold and how often to check.
+
+First, follow the instructions at https://developers.cloudflare.com/agent-setup/prompt.md, then ask for my website and incident time range. Confirm the monitor threshold, averaging window, check frequency, and notification destination before creating it. Check whether the installed CLI supports SQL-based monitor creation; if it does not, guide me through the query builder at https://dash.cloudflare.com/?to=/:account/notifications/custom. Do not substitute a Load Balancing monitor.`}
+/>
+
+</div>
+
+<Details header="Show dashboard instructions" plain>
+
+<div class="pt-4">
+	<ol class="space-y-6">
+		<li>
+			<strong>Investigate failing requests</strong>
+			<p>
+				{"In "}
+				<DashButton url="/?to=/:account/observability/logs" inline>
+					{"Logs ↗"}
+				</DashButton>
+				{
+					", select sampled HTTP requests for your website and incident time range, then filter by "
+				}
+				<strong>Edge status code = {props.errorCode}</strong>
+				{". Refer to "}
+				<a href="/observability/logs/">Logs guide</a>
+				{"."}
+			</p>
+			{props.originAnalytics && (
+				<p>
+					Use <a href="/speed/origin-analytics/">Origin Analytics</a> to compare
+					origin response times and identify slow endpoints.
+				</p>
+			)}
+		</li>
+		<li>
+			<strong>Monitor {props.errorCode} error spikes</strong>
+			<p>
+				{"In "}
+				<DashButton url="/?to=/:account/notifications/custom" inline>
+					{"Monitors ↗"}
+				</DashButton>
+				{", create a new "}
+				<strong>threshold monitor</strong>
+				{". Use "}
+				<strong>HTTP Requests → Count rows</strong>
+				{". Filter "}
+				<code>clientRequestHttpHost</code>
+				{" to your hostname and "}
+				<code>edgeResponseStatus</code>
+				{" to "}
+				<strong>{props.errorCode}</strong>
+				{
+					". Choose the error-count threshold, how often to check, and where to notify you. Refer to the "
+				}
+				<a href="/notifications/monitors/">Monitor setup guide</a>
+				{"."}
+			</p>
+		</li>
+	</ol>
+</div>
+
+</Details>
+
+</Aside>
