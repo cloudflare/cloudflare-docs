@@ -114,13 +114,12 @@ def speed_date(models, questions):
                     ]}
                 )
                 elapsed = timer() - start
+                response.raise_for_status()
                 inference = response.json()
                 display(Markdown(inference["result"]["response"]))
                 display(Markdown(f"_Generated in *{elapsed:.2f}* seconds_"))
-            except Exception as ex:
-                print("uh oh")
-                print(ex)
-                print(inference)
+            except (requests.RequestException, ValueError, KeyError, TypeError) as ex:
+                print(f"Request to {model} failed: {ex}")
 
         display(Markdown("\n\n---"))
 ```
