@@ -1,0 +1,53 @@
+{
+	"model_id": "@cf/cloudflare/clairic",
+	"name": "@cf/cloudflare/clairic",
+	"description": "Clairic is a System One-style model that can extract, compute, estimate, and forecast values from inputs. It is strongly typed and outputs confidence scores and probabilities against its outputs. This model is in early research preview from the Cloudflare Workers AI team.",
+	"task": "Text Generation",
+	"author": "cloudflare",
+	"modality": "text-generation",
+	"tags": [],
+	"context_length": null,
+	"max_output_tokens": null,
+	"schema_version": null,
+	"pricing": {
+		"input_tokens": 0.1
+	},
+	"examples": [],
+	"default_example": null,
+	"code_snippets": [],
+	"supports_async": false,
+	"zdr": false,
+	"zdr_comment": null,
+	"external_info": null,
+	"terms": null,
+	"cover_image_url": null,
+	"metadata": {},
+	"request_formats": null,
+	"provider_id": "cloudflare",
+	"providers": [
+		"workers-ai"
+	],
+	"provider_details": [
+		{
+			"id": "workers-ai",
+			"pricing": {
+				"input_tokens": 0.1
+			}
+		}
+	],
+	"model_providers": [
+		{
+			"provider": "workers-ai",
+			"pricing": {
+				"input_tokens": 0.1
+			},
+			"rates": null,
+			"byok_only": false
+		}
+	],
+	"banner": null,
+	"pinned": false,
+	"created_at": "2026-12-16 15:09:41",
+	"catalog_only": true,
+	"schema": null
+}
