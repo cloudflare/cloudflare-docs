@@ -20,6 +20,8 @@ export interface ModelPage {
 	title: string;
 	/** URL segment(s) after the models base path, e.g. `openai/tts-1`. */
 	slug: string;
+	/** Page URL path, when the page is not under the models base path. */
+	path?: string;
 	description: string;
 }
 
@@ -78,6 +80,7 @@ export function formatModel(
 	model: ModelPage,
 ): string {
 	const description = model.description.replace(/\s+/g, " ").trim();
-	const line = `- [${model.title}](${base}${modelsPath}/${model.slug}/index.md)`;
+	const path = model.path ?? `${modelsPath}/${model.slug}/`;
+	const line = `- [${model.title}](${base}${path}index.md)`;
 	return description ? line.concat(`: ${description}`) : line;
 }

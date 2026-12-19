@@ -3,23 +3,30 @@
  *
  * `detectApiModes` splits the schema into per-mode `{mode.id}-input/-output.json`
  * when it has modes, else a single `schema-input/-output.json`. Bound to
- * `getLegacyModels` with the short slug.
+ * `getWorkersAiModels` with the short slug. A legacy model keeps a short slug
+ * that a catalog model shares, as on the page route.
  */
 import type { APIRoute, GetStaticPaths, InferGetStaticPropsType } from "astro";
-import { getLegacyModels, detectApiModes } from "~/util/models";
+import { getWorkersAiModels, detectApiModes } from "~/util/models";
 
 export const prerender = true;
 
 export const getStaticPaths = (async () => {
-	const models = await getLegacyModels();
+	const models = (await getWorkersAiModels()).toSorted(
+		(a, b) =>
+			Number(a.dataSource === "catalog") - Number(b.dataSource === "catalog"),
+	);
 	const paths: {
 		params: { schema: string };
 		props: { schema: unknown };
 		cacheKey?: string;
 	}[] = [];
+	const taken = new Set<string>();
 
 	for (const model of models) {
 		const slug = model.name.split("/").at(-1)!;
+		if (taken.has(slug)) continue;
+		taken.add(slug);
 		const modes = detectApiModes(model.schema);
 		const dk = String(model.digest ?? model.id);
 

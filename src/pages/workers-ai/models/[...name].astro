@@ -5,26 +5,59 @@
  * Rest param for route-shape consistency, though legacy short slugs are
  * single-segment. Bound to `getLegacyModels` with the short slug
  * `model.name.split('/').at(-1)`.
+ *
+ * A catalog `@cf/` model has its page under /ai/models/. Its short slug here
+ * redirects there, so existing links reach the live page and do not fall
+ * through to the "model not available" redirect for missing models.
  */
 import type { GetStaticPaths } from "astro";
 import ModelDetailPage from "~/components/models/ModelDetailPage.astro";
-import { getLegacyModels } from "~/util/models";
+import { getLegacyModels, getResolvedModels } from "~/util/models";
 
 export const prerender = true;
 
+type Props =
+	| {
+			model: Awaited<ReturnType<typeof getLegacyModels>>[number];
+			slug: string;
+	  }
+	| { redirectTo: string };
+
 export const getStaticPaths = (async () => {
-	const models = await getLegacyModels();
-	return models.map((model) => ({
-		params: { name: model.name.split("/").at(-1)! },
-		props: { model, slug: model.name.split("/").at(-1)! },
-		cacheKey: String(model.digest ?? model.id),
-	}));
+	const [legacy, resolved] = await Promise.all([
+		getLegacyModels(),
+		getResolvedModels(),
+	]);
+	const paths: { params: { name: string }; props: Props; cacheKey: string }[] =
+		legacy.map((model) => ({
+			params: { name: model.name.split("/").at(-1)! },
+			props: { model, slug: model.name.split("/").at(-1)! },
+			cacheKey: String(model.digest ?? model.id),
+		}));
+	const taken = new Set(paths.map((path) => path.params.name));
+	for (const model of resolved) {
+		if (model.dataSource !== "catalog" || !model.slug.startsWith("@cf/")) {
+			continue;
+		}
+		const name = model.slug.split("/").at(-1)!;
+		if (taken.has(name)) continue;
+		taken.add(name);
+		paths.push({
+			params: { name },
+			props: { redirectTo: `/ai/models/${model.slug}/` },
+			cacheKey: `redirect:${model.slug}`,
+		});
+	}
+	return paths;
 }) satisfies GetStaticPaths;
 
-const { model, slug } = Astro.props as {
-	model: Awaited<ReturnType<typeof getLegacyModels>>[number];
-	slug: string;
-};
+const props = Astro.props as Props;
+
+if ("redirectTo" in props) {
+	return Astro.redirect(props.redirectTo, 301);
+}
+
+const { model, slug } = props;
 ---
 
 <ModelDetailPage model={model} basePath="/workers-ai/models" slug={slug} />

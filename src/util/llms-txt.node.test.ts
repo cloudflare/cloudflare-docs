@@ -145,6 +145,19 @@ describe("formatModel", () => {
 		);
 	});
 
+	test("links a page outside the models path when the model has a path", () => {
+		expect(
+			formatModel("https://example.com", "/workers-ai/models", {
+				title: "@cf/cloudflare/clairic",
+				slug: "clairic",
+				path: "/ai/models/@cf/cloudflare/clairic/",
+				description: "Images.",
+			}),
+		).toBe(
+			"- [@cf/cloudflare/clairic](https://example.com/ai/models/@cf/cloudflare/clairic/index.md): Images.",
+		);
+	});
+
 	test("omits the description separator when the description is empty", () => {
 		expect(
 			formatModel("https://example.com", "/workers-ai/models", {
