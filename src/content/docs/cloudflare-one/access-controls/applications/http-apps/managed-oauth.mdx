@@ -218,6 +218,21 @@ Configure these settings via the `oauth_configuration` object on the [Access app
 </TabItem>
 </Tabs>
 
+## Dynamic client registration errors
+
+The dynamic client registration endpoint returns a JSON `error` code. Use `error` for programmatic handling. Do not depend on the text of `error_description`, which is optional and can change.
+
+The following table lists common registration errors:
+
+| HTTP status | `error` | Cause |
+| --- | --- | --- |
+| `400` | `invalid_redirect_uri` | A submitted redirect URI is not permitted by your [Managed OAuth settings](#managed-oauth-settings) or uses a disallowed scheme. |
+| `400` | `invalid_client_metadata` | Client metadata is missing or invalid, such as a missing or empty `redirect_uris` array. |
+| `400` | `invalid_request` | The request body is not valid JSON. |
+| `413` | `invalid_request` | The request declares a `Content-Length` greater than 1 MiB. |
+
+For the registration error response format, refer to [RFC 7591, section 3.2.2](https://www.rfc-editor.org/rfc/rfc7591.html#section-3.2.2).
+
 ## Authorization flow
 
 When managed OAuth is enabled, Access returns a `401` response instead of a `302` redirect to non-browser clients. The `401` includes a `WWW-Authenticate` header that points the client to Access's OAuth discovery metadata.
