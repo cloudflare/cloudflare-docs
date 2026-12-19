@@ -117,9 +117,11 @@ export function PlayPauseButton({
 
 export function ResetButton({
 	onClick,
+	disabled,
 	label = "Reset",
 }: {
 	onClick: () => void;
+	disabled?: boolean;
 	label?: string;
 }) {
 	return (
@@ -127,6 +129,7 @@ export function ResetButton({
 			label={iconLabel(<ResetIcon />, label)}
 			title={`${label} the animation`}
 			onClick={onClick}
+			disabled={disabled}
 			className="px-2 py-1"
 		/>
 	);

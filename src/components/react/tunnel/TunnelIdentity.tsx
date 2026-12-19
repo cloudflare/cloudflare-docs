@@ -127,14 +127,26 @@ function IdentityBody() {
 			))}
 
 			{/* The request: a pour down the live branch. Remounting on a new key
-			    each turn restarts the CSS draw animation. */}
-			{!reduced && ctx.playing && (
+			    each turn restarts the CSS draw animation. Under reduced motion,
+			    render a static traffic path to the active connector. */}
+			{!reduced && ctx.playing ? (
 				<Pour
 					key={`${tick}-${lane}`}
 					d={wavePath(lane)}
 					dur={POUR_DUR}
 					fade={POUR_FADE}
 				/>
+			) : (
+				reduced && (
+					<path
+						d={wavePath(lane)}
+						fill="none"
+						strokeWidth={1.5}
+						strokeLinecap="round"
+						strokeLinejoin="round"
+						className="stroke-brand"
+					/>
+				)
 			)}
 
 			{/* Junction node. */}
@@ -164,7 +176,7 @@ function IdentityBody() {
 						rect={c}
 						label={i === 0 ? "Connector A" : "Connector B"}
 						fontSize={11}
-						active={receiving && !reduced}
+						active={receiving}
 						ghost={bStopped && i === 1}
 						notches={{ top: true }}
 					/>

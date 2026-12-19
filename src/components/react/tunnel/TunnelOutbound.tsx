@@ -10,7 +10,7 @@ import { useEffect, useState } from "react";
 import { Diagram, useDiagramOrDefault } from "@cloudflare/nimbus-docs/react";
 import { LabelCard, makeRect } from "../diagram-weld";
 import { WeldCanvas } from "../container/WeldCanvas";
-import { LabeledButton, Toolbar } from "../container/Transport";
+import { LabeledButton, ResetButton, Toolbar } from "../container/Transport";
 import type { DiagramFallbackProps } from "../container/DiagramFallback";
 import { NetBoundary, Port, Pour, Squash } from "./TunnelKit";
 
@@ -96,23 +96,37 @@ function OutboundBody() {
 			}
 			controls={
 				<Toolbar className="justify-end">
-					<div className="flex flex-col items-stretch gap-1">
-						<LabeledButton
-							ariaLabel="Enable the tunnel"
-							ariaDisabled={phase !== "idle"}
-							onClick={() => phase === "idle" && setPhase("connecting")}
-						>
-							{phase === "connecting" ? "Connecting…" : "Enable tunnel"}
-						</LabeledButton>
-						<LabeledButton
-							ariaLabel="Send a request"
-							onClick={() =>
-								flow === "none" && setFlow(connected ? "in" : "refused")
+					<LabeledButton
+						ariaLabel={
+							connected ? "Disable the tunnel" : "Enable the tunnel"
+						}
+						ariaDisabled={phase === "connecting"}
+						onClick={() => {
+							if (phase === "idle") setPhase("connecting");
+							else if (phase === "connected") {
+								setPhase("idle");
+								setFlow("none");
 							}
-						>
-							Send request
-						</LabeledButton>
-					</div>
+						}}
+					>
+						{phase === "connecting"
+							? "Connecting…"
+							: connected
+								? "Disable tunnel"
+								: "Enable tunnel"}
+					</LabeledButton>
+					<LabeledButton
+						ariaLabel="Send a request"
+						onClick={() =>
+							flow === "none" && setFlow(connected ? "in" : "refused")
+						}
+					>
+						Send request
+					</LabeledButton>
+					<ResetButton
+						onClick={ctx.reset}
+						disabled={phase === "idle" && flow === "none"}
+					/>
 				</Toolbar>
 			}
 		>
@@ -190,14 +204,25 @@ function OutboundBody() {
 			)}
 			{/* Reduced motion: the same outcomes, held statically. */}
 			{reduced && flow === "refused" && (
-				<rect
-					x={CX - 5}
-					y={FIELD.t - 8}
-					width={10}
-					height={3}
-					rx={1}
-					className="fill-brand"
-				/>
+				<g>
+					<line
+						x1={CX}
+						y1={CF.b}
+						x2={CX}
+						y2={FIELD.t - 6}
+						strokeWidth={1.5}
+						strokeLinecap="round"
+						className="stroke-brand"
+					/>
+					<rect
+						x={CX - 5}
+						y={FIELD.t - 8}
+						width={10}
+						height={3}
+						rx={1}
+						className="fill-brand"
+					/>
+				</g>
 			)}
 			{reduced && (flow === "in" || flow === "back") && (
 				<line
