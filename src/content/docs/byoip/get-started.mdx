@@ -213,7 +213,7 @@ After publishing the required ownership tokens and updating any ASPA, use the [V
 
 Checks run asynchronously. Use the [Prefix Details endpoint](/api/resources/addressing/subresources/prefixes/methods/get/) to monitor the results. You do not need to submit repeated validation requests while checks are pending.
 
-The Validate Prefix endpoint is a write request, not a status check. It resets `irr_validation_state` and `rpki_validation_state` to `pending` and restarts the checks. A read taken while the checks run shows `pending`.
+The Validate Prefix endpoint is a write request, not a status check. It resets `irr_validation_state` and `rpki_validation_state` to `pending` and restarts the checks. Until the checks finish, Prefix Details returns `pending`.
 
 When all applicable checks pass, the `approved` field returns `"V"`. Checks include IRR, RPKI, prefix ownership, and, when applicable, ASN ownership and ASPA authorization. IRR validation also passes when `irr_validation_state` is `mismatch_less_specific`.
 

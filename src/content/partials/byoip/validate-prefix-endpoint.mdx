@@ -7,7 +7,7 @@ import { APIRequest } from "~/components";
 
 After applying the necessary changes, use the Validate Prefix endpoint to queue validation. Checks run asynchronously. Use the [Prefix Details endpoint](/api/resources/addressing/subresources/prefixes/methods/get/) to monitor the results. You do not need to submit repeated validation requests while checks are pending.
 
-This endpoint is a write request, not a status check. It resets `irr_validation_state` and `rpki_validation_state` to `pending` and restarts the checks. A read taken while the checks run shows `pending`.
+This endpoint is a write request, not a status check. It resets `irr_validation_state` and `rpki_validation_state` to `pending` and restarts the checks. Until the checks finish, Prefix Details returns `pending`.
 
 <APIRequest
 	path="/accounts/{account_id}/addressing/prefixes/{prefix_id}/validate"
