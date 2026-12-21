@@ -36,6 +36,14 @@ The `onRequest` method is called unless a more specific `onRequestVerb` method i
 - `onRequestOptions(context)` <Type text="Response | Promise<Response>" />
   - Invoked on all `OPTIONS` requests.
 
+:::note[HEAD requests]
+
+A method-specific handler runs only for its own method. A `HEAD` request does not invoke `onRequestGet`. If you export neither `onRequestHead` nor `onRequest`, the request falls back to [static assets](/pages/configuration/serving-pages/). Pages returns the asset at that path if one exists. Otherwise, it returns your `404.html` with a `404` status, or your root `index.html` if your project has no top-level `404.html`.
+
+To answer `HEAD` requests, export `onRequestHead` or `onRequest`. `onRequest` is invoked for every method that has no method-specific handler.
+
+:::
+
 ### `env.ASSETS.fetch()`
 
 The `env.ASSETS.fetch()` function allows you to fetch a static asset from your Pages project.
