@@ -751,7 +751,9 @@ entries:
     plan_info_label: Enterprise add-on
     summary: Provides the tags associated with bot traffic.
     description: |-
-      Use this field to match requests associated with a specific bot tag.
+      Use this field to match requests associated with a specific [bot tag](/bots/concepts/bot-tags/). Use uppercase values, such as `API`, `GOOGLE`, or `BING`.
+
+      [Detection tags](/bots/additional-configurations/detection-ids/#detection-tags) shown in Security Analytics are not values of this field. To match an individual bot detection in a custom rule, use [`cf.bot_management.detection_ids`](/ruleset-engine/rules-language/fields/reference/cf.bot_management.detection_ids/).
 
       Requires a Cloudflare Enterprise plan with [Bot Management](/bots/plans/bm-subscription/) enabled.
     example_block: |-
