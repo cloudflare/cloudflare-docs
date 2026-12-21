@@ -1646,7 +1646,7 @@ import { createOpenAI } from "@ai-sdk/openai";
 
 const openai = createOpenAI({ apiKey: this.env.OPENAI_API_KEY });
 const result = streamText({
-	model: openai.chat("gpt-4o"),
+	model: openai.chat("gpt-6.2-sol"),
 	messages: await convertToModelMessages(this.messages),
 });
 ```

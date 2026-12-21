@@ -9,7 +9,7 @@ When `stream` is set to `false` (default), the response is returned as a single 
 	"id": "chatcmpl-abc123",
 	"object": "chat.completion",
 	"created": 1771886959,
-	"model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+	"model": "@cf/deepseek-ai/deepseek-v4-flash-0731",
 	"choices": [
 		{
 			"index": 0,
@@ -51,9 +51,9 @@ When `stream` is set to `true`, the response is returned as server-sent events (
 event: chunks
 data: [{"id":"chunk001","type":"text","score":0.85,"text":"...","item":{...},"scoring_details":{...}}]
 
-data: {"id":"id-123","created":1771887723,"model":"@cf/meta/llama-3.3-70b-instruct-fp8-fast","object":"chat.completion.chunk","choices":[{"index":0,"delta":{"content":"To"}}]}
+data: {"id":"id-123","created":1771887723,"model":"@cf/deepseek-ai/deepseek-v4-flash-0731","object":"chat.completion.chunk","choices":[{"index":0,"delta":{"content":"To"}}]}
 
-data: {"id":"id-123","created":1771887723,"model":"@cf/meta/llama-3.3-70b-instruct-fp8-fast","object":"chat.completion.chunk","choices":[{"index":0,"delta":{"content":" train a llama"}}]}
+data: {"id":"id-123","created":1771887723,"model":"@cf/deepseek-ai/deepseek-v4-flash-0731","object":"chat.completion.chunk","choices":[{"index":0,"delta":{"content":" train a llama"}}]}
 
 data: [DONE]
 ```

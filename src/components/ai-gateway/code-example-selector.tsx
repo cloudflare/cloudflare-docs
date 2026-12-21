@@ -427,9 +427,9 @@ export const modelOptions = [
 		aiSDK: { id: "dynamic/customer-support" },
 	},
 	{
-		model: "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+		model: "@cf/deepseek-ai/deepseek-v4.1-flash-1214",
 		provider: "workers-ai",
-		aiSDK: { id: "@cf/meta/llama-3.3-70b-instruct-fp8-fast" },
+		aiSDK: { id: "@cf/deepseek-ai/deepseek-v4.1-flash-1214" },
 	},
 ];
 export const code = `import OpenAI from "openai";

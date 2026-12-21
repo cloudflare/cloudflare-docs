@@ -52,7 +52,7 @@ Ensure your Cloudflare account has [sufficient credits loaded](/ai-gateway/featu
 
 Third-party models use the `author/model` format:
 
-- `openai/gpt-4.1` — OpenAI
+- `openai/gpt-6.2-sol` — OpenAI
 - `anthropic/claude-sonnet-4` — Anthropic
 - `google/gemini-3-flash` — Google
 - `xai/grok-3` — xAI
@@ -72,7 +72,7 @@ curl -X POST "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_
   --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
   --header "Content-Type: application/json" \
   --data '{
-    "model": "openai/gpt-4.1",
+    "model": "openai/gpt-6.2-sol",
     "input": {
       "messages": [
         {
@@ -197,7 +197,7 @@ curl -X POST "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_
   --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
   --header "Content-Type: application/json" \
   --data '{
-    "model": "openai/gpt-4.1",
+    "model": "openai/gpt-6.2-sol",
     "messages": [
       {
         "role": "system",
@@ -227,7 +227,7 @@ const openai = new OpenAI({
 });
 
 const response = await openai.chat.completions.create({
-	model: "openai/gpt-4.1",
+	model: "openai/gpt-6.2-sol",
 	messages: [{ role: "user", content: "What is Cloudflare?" }],
 });
 ```
@@ -245,7 +245,7 @@ const openai = new OpenAI({
 });
 
 const response = await openai.responses.create({
-	model: "openai/gpt-4.1",
+	model: "openai/gpt-6.2-sol",
 	input: "What is Cloudflare?",
 });
 ```

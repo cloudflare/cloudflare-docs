@@ -59,7 +59,7 @@ curl -X POST "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_
   --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
   --header "Content-Type: application/json" \
   --header 'cf-aig-metadata: {"team": "AI", "user": 12345, "test":true}' \
-  --data '{"model": "openai/gpt-4.1", "messages": [{"role": "user", "content": "What should I eat for lunch?"}]}'
+  --data '{"model": "openai/gpt-6.2-sol", "messages": [{"role": "user", "content": "What should I eat for lunch?"}]}'
 ```
 
 ### Using SDK
@@ -81,7 +81,7 @@ export default {
 		try {
 			const chatCompletion = await openai.chat.completions.create(
 				{
-					model: "openai/gpt-4.1",
+					model: "openai/gpt-6.2-sol",
 					messages: [{ role: "user", content: "What should I eat for lunch?" }],
 					max_tokens: 50,
 				},
@@ -116,7 +116,7 @@ To include custom metadata in your request using [Bindings](/workers/runtime-api
 export default {
 	async fetch(request, env, ctx) {
 		const aiResp = await env.AI.run(
-			"@cf/mistral/mistral-7b-instruct-v0.1",
+			"@cf/deepseek-ai/deepseek-v4.1-flash-1214",
 			{ prompt: "What should I eat for lunch?" },
 			{
 				gateway: {
