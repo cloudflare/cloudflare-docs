@@ -9,6 +9,8 @@ products:
 ---
 
 import {
+	CliVariant,
+	CliVariants,
 	Tabs,
 	TabItem,
 	GlossaryTooltip,
@@ -342,7 +344,20 @@ Key behaviors:
 For larger values or data that must persist beyond WebSocket lifetime, use the [Storage API](/durable-objects/api/sqlite-storage-api/) and store the corresponding key as an attachment.
 
 :::note[Local development]
-For the 16,384-byte limit in local development, use [Wrangler 4.72.0](https://github.com/cloudflare/workers-sdk/releases/tag/wrangler%404.72.0) or later. Older local runtimes enforce a 2,048-byte limit.
+Older local runtimes enforce a 2,048-byte limit instead of 16,384 bytes.
+
+<CliVariants>
+<CliVariant cli="cf">
+
+With the [Cloudflare CLI (`cf`)](/cf/get-started/), update the [development tool your project uses](/cf/projects/#how-cf-runs-your-project) (the Cloudflare Vite plugin or Wrangler). Restart `cf dev` from the directory containing [`cloudflare.config.ts`](/cf/projects/cloudflare-config/).
+
+</CliVariant>
+<CliVariant cli="wrangler">
+
+Use [Wrangler 4.72.0](https://github.com/cloudflare/workers-sdk/releases/tag/wrangler%404.72.0) or later and restart `wrangler dev`.
+
+</CliVariant>
+</CliVariants>
 :::
 
 #### `WebSocket.deserializeAttachment`
