@@ -291,6 +291,10 @@ Configures the protocol used to route IP traffic from the device to Cloudflare G
 
 For more details on WireGuard versus MASQUE, refer to our [blog post](https://blog.cloudflare.com/zero-trust-warp-with-a-masque).
 
+:::note
+Accounts with [client regionalization](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/configure/regionalization/) (beta) require MASQUE over HTTP/3. Devices that use WireGuard do not connect and show [`CF_REGIONAL_TRANSPORT_UNSUPPORTED`](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/troubleshooting/client-errors/#cf_regional_transport_unsupported).
+:::
+
 ### Lock device client switch
 
 <Details header="Feature availability">
