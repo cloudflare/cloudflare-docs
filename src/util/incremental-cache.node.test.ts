@@ -3,18 +3,38 @@ import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
 
 import {
+	digestAllComponentUsages,
+	digestComponentUsage,
 	digestData,
 	digestFrontmatter,
 	docsCacheKey,
-	isReusable,
+	linkedReleaseNotesDocs,
+	usesSpecialKeyedComponent,
+	type DocsCacheExtras,
 } from "./incremental-cache";
 
-const page = (body = "Text", data = {}) => ({ body, data });
+const page = (
+	body = "Text",
+	data: { styleGuide?: { component: string } } = {},
+) => ({
+	body,
+	data,
+});
 const entry = (id: string, data: unknown = {}, body?: string) => ({
 	collection: "glossary",
 	id,
 	data,
 	body,
+});
+const extras = (overrides: Partial<DocsCacheExtras> = {}): DocsCacheExtras => ({
+	changelogDigest: "cl-1",
+	releaseNotesDocsDigest: "rn-1",
+	componentUsages: {
+		Tabs: { count: 2, pages: new Set(["a.mdx", "b.mdx"]) },
+		Badge: { count: 1, pages: new Set(["a.mdx"]) },
+	},
+	allComponentUsagesDigest: "all-1",
+	...overrides,
 });
 
 const sourceFiles = (dir: string): string[] =>
@@ -24,30 +44,154 @@ const sourceFiles = (dir: string): string[] =>
 
 describe("docsCacheKey", () => {
 	test("appends every part", () => {
-		expect(docsCacheKey("a", page(), ["b", "c"])).toBe("a:b:c");
+		expect(docsCacheKey("a", page(), ["b", "c"], extras())).toBe("a:b:c");
 	});
 
 	test("keeps a path that opted out of reuse opted out", () => {
-		expect(docsCacheKey(undefined, page(), ["b"])).toBeUndefined();
+		expect(docsCacheKey(undefined, page(), ["b"], extras())).toBeUndefined();
 	});
 
 	test.each([
 		"ProductChangelog",
 		"ChangelogSection",
 		"AvailableChangelogFeeds",
-		"ComponentsUsage",
-		"ProductReleaseNotes",
-	])("never reuses a page that names %s", (name) => {
-		expect(docsCacheKey("a", page(`<${name} />`), ["b"])).toBeUndefined();
+	])("folds changelog digest into pages that name %s", (name) => {
+		const p = page(`<${name} />`);
+		expect(
+			docsCacheKey("a", p, ["b"], extras({ changelogDigest: "cl-1" })),
+		).not.toBe(
+			docsCacheKey("a", p, ["b"], extras({ changelogDigest: "cl-2" })),
+		);
+		expect(
+			docsCacheKey("a", page(), ["b"], extras({ changelogDigest: "cl-1" })),
+		).toBe(
+			docsCacheKey("a", page(), ["b"], extras({ changelogDigest: "cl-2" })),
+		);
 	});
 
-	test("never reuses a style guide component page", () => {
-		const data = { styleGuide: { component: "Tabs" } };
-		expect(isReusable(page("Text", data))).toBe(false);
+	test("folds release-notes linked docs digest into ProductReleaseNotes pages", () => {
+		const p = page("<ProductReleaseNotes />");
+		expect(
+			docsCacheKey("a", p, ["b"], extras({ releaseNotesDocsDigest: "rn-1" })),
+		).not.toBe(
+			docsCacheKey("a", p, ["b"], extras({ releaseNotesDocsDigest: "rn-2" })),
+		);
+		expect(
+			docsCacheKey(
+				"a",
+				page(),
+				["b"],
+				extras({ releaseNotesDocsDigest: "rn-1" }),
+			),
+		).toBe(
+			docsCacheKey(
+				"a",
+				page(),
+				["b"],
+				extras({ releaseNotesDocsDigest: "rn-2" }),
+			),
+		);
 	});
 
-	test("reuses a page that names a similar component", () => {
-		expect(isReusable(page("<ProductChangelogLink />"))).toBe(true);
+	test("folds all-components usage digest into ComponentsUsage pages", () => {
+		const p = page("<ComponentsUsage />");
+		expect(
+			docsCacheKey(
+				"a",
+				p,
+				["b"],
+				extras({ allComponentUsagesDigest: "all-1" }),
+			),
+		).not.toBe(
+			docsCacheKey(
+				"a",
+				p,
+				["b"],
+				extras({ allComponentUsagesDigest: "all-2" }),
+			),
+		);
+	});
+
+	test("folds only its own component usage digest into a style guide page", () => {
+		const p = page("Text", { styleGuide: { component: "Tabs" } });
+		const base = docsCacheKey("a", p, ["b"], extras());
+		const otherChanged = docsCacheKey(
+			"a",
+			p,
+			["b"],
+			extras({
+				componentUsages: {
+					Tabs: { count: 2, pages: new Set(["b.mdx", "a.mdx"]) },
+					Badge: { count: 99, pages: new Set(["a.mdx", "c.mdx"]) },
+				},
+			}),
+		);
+		const ownChanged = docsCacheKey(
+			"a",
+			p,
+			["b"],
+			extras({
+				componentUsages: {
+					Tabs: { count: 3, pages: new Set(["a.mdx", "b.mdx", "c.mdx"]) },
+					Badge: { count: 1, pages: new Set(["a.mdx"]) },
+				},
+			}),
+		);
+		expect(otherChanged).toBe(base);
+		expect(ownChanged).not.toBe(base);
+	});
+
+	test("ignores similar component names", () => {
+		expect(usesSpecialKeyedComponent("<ProductChangelogLink />")).toBe(false);
+		expect(
+			docsCacheKey("a", page("<ProductChangelogLink />"), ["b"], extras()),
+		).toBe("a:b");
+	});
+});
+
+describe("component usage digests", () => {
+	test("ignore page insertion order and key order", () => {
+		expect(
+			digestComponentUsage({ count: 2, pages: new Set(["b.mdx", "a.mdx"]) }),
+		).toBe(
+			digestComponentUsage({ count: 2, pages: new Set(["a.mdx", "b.mdx"]) }),
+		);
+		expect(
+			digestAllComponentUsages({
+				B: { count: 1, pages: new Set(["b.mdx"]) },
+				A: { count: 2, pages: new Set(["a.mdx"]) },
+			}),
+		).toBe(
+			digestAllComponentUsages({
+				A: { count: 2, pages: new Set(["a.mdx"]) },
+				B: { count: 1, pages: new Set(["b.mdx"]) },
+			}),
+		);
+	});
+});
+
+describe("linkedReleaseNotesDocs", () => {
+	test("collects docs entries referenced by individual_page items", () => {
+		const docA = entry("ddos/a", { title: "A" }, "body A");
+		const docB = entry("ddos/b", { title: "B" }, "body B");
+		const docsById = new Map([
+			[docA.id, docA],
+			[docB.id, docB],
+		]);
+		const linked = linkedReleaseNotesDocs(
+			[
+				{
+					data: {
+						entries: [
+							{ individual_page: true, link: "/ddos/a/" },
+							{ individual_page: false, link: "/ddos/b/" },
+						],
+					},
+				},
+			],
+			docsById,
+		);
+		expect(linked).toEqual([docA]);
 	});
 });
 
@@ -82,7 +226,7 @@ describe("digestFrontmatter", () => {
 	});
 });
 
-describe("pages that are never reused", () => {
+describe("special-keyed components", () => {
 	const partials = sourceFiles("src/content/partials");
 	const wrappers = [
 		...sourceFiles("src/components"),
@@ -95,11 +239,11 @@ describe("pages that are never reused", () => {
 			),
 	);
 
-	test("no partial or other component wraps their components", () => {
+	test("no partial or other component wraps them", () => {
 		const offenders = [
 			...partials.filter((file) => file.endsWith(".mdx")),
 			...wrappers,
-		].filter((file) => !isReusable(page(readFileSync(file, "utf8"))));
+		].filter((file) => usesSpecialKeyedComponent(readFileSync(file, "utf8")));
 		expect(offenders).toEqual([]);
 	});
 });

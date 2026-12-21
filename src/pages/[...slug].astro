@@ -19,10 +19,14 @@ import { DEFAULT_OG_IMAGE } from "~/util/page-head";
 import { getEffectiveSchemaId } from "~/util/openapi-schema";
 import {
 	DATA_COLLECTIONS,
+	digestAllComponentUsages,
 	digestData,
 	digestFrontmatter,
 	docsCacheKey,
+	linkedReleaseNotesDocs,
 } from "~/util/incremental-cache";
+import { getChangelogs } from "~/util/changelog";
+import { getComponentsUsage } from "~/util/components";
 import { getDirectoryEntryBySection } from "~/util/directory";
 import {
 	pageHasRuntimeHeadings,
@@ -39,17 +43,33 @@ export const getStaticPaths = (async (...args: Parameters<GetStaticPaths>) => {
 	// Astro reuses a page when its own MDX is unchanged. These parts cover what
 	// a page shows that is not in its MDX: the OpenAPI schema, the date, data
 	// collections, and other pages' frontmatter.
-	const [schemaId, docs, ...data] = await Promise.all([
-		getEffectiveSchemaId(),
-		getCollection("docs"),
-		...DATA_COLLECTIONS.map((name) => getCollection(name)),
-	]);
+	const [schemaId, docs, visibleChangelogs, componentUsages, ...data] =
+		await Promise.all([
+			getEffectiveSchemaId(),
+			getCollection("docs"),
+			getChangelogs({}),
+			getComponentsUsage(),
+			...DATA_COLLECTIONS.map((name) => getCollection(name)),
+		]);
+	const releaseNotesIndex = DATA_COLLECTIONS.indexOf("release-notes");
+	const releaseNotes = data[
+		releaseNotesIndex
+	] as CollectionEntry<"release-notes">[];
+	const docsById = new Map(docs.map((entry) => [entry.id, entry]));
 	const parts = [
 		`openapi-${schemaId}`,
 		new Date().toISOString().slice(0, 10),
 		digestData(data.flat()),
 		digestFrontmatter(docs),
 	];
+	const extras = {
+		changelogDigest: digestData(visibleChangelogs),
+		releaseNotesDocsDigest: digestData(
+			linkedReleaseNotesDocs(releaseNotes, docsById),
+		),
+		componentUsages,
+		allComponentUsagesDigest: digestAllComponentUsages(componentUsages),
+	};
 	// Docs pages whose URLs are owned by a custom route (not the catch-all).
 	// These remain in the docs collection for sidebar metadata but should not
 	// be rendered by [...slug].astro to avoid route conflicts.
@@ -65,6 +85,7 @@ export const getStaticPaths = (async (...args: Parameters<GetStaticPaths>) => {
 				p.cacheKey,
 				p.props?.entry as CollectionEntry<"docs"> | undefined,
 				parts,
+				extras,
 			),
 		}));
 }) satisfies GetStaticPaths;
