@@ -30,6 +30,8 @@ wrangler deploy --dry-run --outdir build
 
 When using Wrangler for building and a different method for uploading, make sure to copy all of your config from `wrangler.json` into your Terraform config or API request. This is especially important with `compatibility_date` or flags your script relies on.
 
+If you use a custom bundler or upload modules directly through an SDK, Terraform, or the REST API, refer to [Optimize Worker bundles](/workers/reference/optimize-worker-bundles/) for recommended build settings (minification, ASCII-only output, comment stripping, and module splitting).
+
 ## Terraform
 
 In this example, you need a local file named `my-script.mjs` with script content similar to the below examples. Learn more about the [Cloudflare Terraform Provider](/terraform/), and refer to the [Workers script resource example](https://github.com/cloudflare/terraform-provider-cloudflare/blob/main/examples/resources/cloudflare_workers_script/resource.tf) for all available resource settings.

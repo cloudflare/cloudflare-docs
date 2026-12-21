@@ -22,7 +22,7 @@ Wrangler uses `esbuild`. We periodically update the `esbuild` version included w
 
 Wrangler's inbuilt bundling usually provides the best experience, but we understand there are cases where you will need more flexibility.
 You can provide `rules` and set `find_additional_modules` in your configuration to control which files are included in the deployed Worker but not bundled into the entry-point file.
-Furthermore, we have an escape hatch in the form of [Custom Builds](/workers/wrangler/custom-builds/), which lets you run your own build before Wrangler's built-in one.
+Furthermore, we have an escape hatch in the form of [Custom Builds](/workers/wrangler/custom-builds/), which lets you run your own build before Wrangler's built-in one. If you use a custom bundler or deploy without Wrangler, refer to [Optimize Worker bundles](/workers/reference/optimize-worker-bundles/).
 :::
 
 ## Runtime module loading

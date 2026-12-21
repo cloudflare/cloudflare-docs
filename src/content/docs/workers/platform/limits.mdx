@@ -146,6 +146,7 @@ To resolve a memory limit error:
 2. **Avoid large in-memory objects** — Store large data in [KV](/kv/), [R2](/r2/), or [D1](/d1/) instead of holding it in Worker memory.
 3. **Update Zod** — If your Worker uses Zod, use [version 4.5.0 or later](https://github.com/colinhacks/zod/releases/tag/v4.5.0). Earlier versions use substantially more memory per schema.
 4. **Profile memory usage** — Use [memory profiling with DevTools](/workers/observability/dev-tools/memory-usage/) locally to identify leaks and high-memory allocations.
+5. **Optimize your Worker bundle** — Ensure your bundle is minified, stripped of comments, and ASCII/Latin-1-only so V8 does not store module source text as UTF-16 (which doubles source memory usage). Refer to [Optimize Worker bundles](/workers/reference/optimize-worker-bundles/).
 
 To view memory errors in the dashboard:
 
@@ -295,6 +296,7 @@ To reduce Worker size:
 - Remove unnecessary dependencies and packages.
 - Store configuration files, static assets, and binary data in [KV](/kv/), [R2](/r2/), [D1](/d1/), or [Workers Static Assets](/workers/static-assets/) instead of bundling them.
 - Split functionality across multiple Workers using [Service bindings](/workers/runtime-apis/bindings/service-bindings/).
+- Minify, tree-shake, and split lazily loaded modules. Refer to [Optimize Worker bundles](/workers/reference/optimize-worker-bundles/).
 
 ---
 
