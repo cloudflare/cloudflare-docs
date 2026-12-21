@@ -74,12 +74,12 @@ Both requests return the meeting ID in `data.id` and the dial-in settings in `da
 ## Connect your voice provider
 
 :::caution[Meeting access]
-Phone callers join with the reserved `sip_preset` and skip the waiting room. To require a PIN or screen callers, configure your provider to check access before forwarding calls.
+Phone callers skip the waiting room. To require a PIN or screen callers, configure your provider to check access before forwarding calls.
 :::
 
 Route your phone number to the full `data.sip.sip_uri` address. For SIP digest authentication, use `data.sip.username` and `data.sip.password`. Share only the phone number with callers.
 
-If you use Twilio, follow the [Twilio setup guide](/realtime/sfu/features/sip/twilio/).
+For provider-specific instructions, follow [Telnyx setup](/realtime/sfu/features/sip/telnyx/) or [Twilio setup](/realtime/sfu/features/sip/twilio/).
 
 ## Test a call
 
@@ -95,9 +95,9 @@ If you use Twilio, follow the [Twilio setup guide](/realtime/sfu/features/sip/tw
 
 ## What the caller hears
 
-Each caller hears up to [32 audio tracks](/realtime/realtimekit/platform/limits/#sip-dial-in) from other participants, including other phone callers. The mix excludes the caller's own voice, screen-share audio, and video. RealtimeKit updates the mix about 300 ms after someone joins or leaves.
+Each caller hears up to [32 audio tracks](/realtime/realtimekit/platform/limits/#sip-dial-in) from other participants, including other phone callers. The mix excludes the caller's own voice, screen-share audio, and video. When someone joins or leaves, the mix can take a moment to update.
 
-A muted microphone can stay in the mix, but it stays silent until the speaker unmutes. If a host mutes a phone participant, RealtimeKit removes that caller's audio from the other callers' mixes.
+A muted microphone can stay in the mix, but callers cannot hear it. If a host mutes a phone participant, other callers cannot hear that participant.
 
 If audio is missing or a call ends unexpectedly, [troubleshoot meeting audio](/realtime/sfu/observability/sip/#realtimekit-meeting-audio).
 

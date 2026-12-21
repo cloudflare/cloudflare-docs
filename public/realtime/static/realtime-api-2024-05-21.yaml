@@ -1374,7 +1374,7 @@ paths:
       summary: Get SIP call state
       description: >
         Check call state before retrying accept, reject, or terminate after a
-        timeout or HTTP 503. The desired mix is not proof of installation.
+        timeout or HTTP 503. The requested mix can differ from the active mix.
       security:
         - secret: []
       responses:
@@ -1478,8 +1478,9 @@ paths:
         Include every track the caller should hear. This does not change callsIngress.
         Send one change at a time. After a timeout or HTTP 503, retry with the same
         requestId and input set. Different inputs for the current requestId return
-        400. Replaying a superseded request returns 409. Only a 200 response confirms
-        installation. The desired mix can change even if installation fails.
+        400. Replaying a superseded request returns 409. Only a 200 response to
+        the mix update confirms that the change took effect. The requested mix
+        can differ from the active mix.
       security:
         - secret: []
       requestBody:
@@ -1516,7 +1517,7 @@ paths:
         "503":
           description: >
             outcome_unknown or backend_error. Retry the same requestId and input
-            set to confirm installation without creating another revision.
+            set to confirm the change without creating another revision.
           content:
             application/json:
               schema:
@@ -2591,7 +2592,7 @@ components:
         desiredMixRevision:
           type: string
           pattern: "^[0-9]+$"
-          description: Revision of the last requested mix, even if installation failed or is unconfirmed.
+          description: Revision of the last requested mix, which may differ from the active mix.
         answeredAtMs:
           $ref: "#/components/schemas/SipCallTimestamp"
         connectedAtMs:

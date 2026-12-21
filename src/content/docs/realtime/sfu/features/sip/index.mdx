@@ -41,11 +41,18 @@ Your backend exchanges [signed webhooks](/realtime/sfu/features/sip/webhooks/) a
 
 ## Before you connect a number
 
-Choose a [compatible provider](/realtime/sfu/features/sip/providers/) that supports SIP digest authentication and TLS signaling. Audio between the provider and Cloudflare uses **unencrypted RTP**. The SFU receives calls only. It does not provide phone numbers or dial out.
+Choose a [compatible provider](/realtime/sfu/features/sip/providers/) that supports SIP digest authentication and Transport Layer Security (TLS) for signaling. The SFU receives calls only. It does not provide phone numbers or dial out.
 
-Check [provider issues](/realtime/sfu/features/sip/providers/#known-issues) and [dial-in limits](/realtime/sfu/platform/limits/#sip-dial-in) before routing calls. For a failed call or one-way audio, [troubleshoot SIP dial-in](/realtime/sfu/observability/sip/).
+Check [provider routes](/realtime/sfu/features/sip/providers/#choose-a-route), [known provider issues](/realtime/sfu/features/sip/providers/#known-issues), and [dial-in limits](/realtime/sfu/platform/limits/#sip-dial-in). For a failed call or one-way audio, [troubleshoot SIP dial-in](/realtime/sfu/observability/sip/).
+
+## Known issues in beta
+
+- **SIP dial-in does not support Secure RTP (SRTP).** TLS encrypts signaling only. Audio between your provider and Cloudflare uses [plain RTP](/realtime/sfu/features/sip/providers/#audio-requirements) without encryption.
+- **The phone can stay connected after your backend ends a call.** A successful [termination request](/realtime/sfu/features/sip/api/#end-a-call) and `sip.call_ended` confirm that the SFU ended the call. Check the provider's call status separately. If the phone is still connected, end the call through your provider or ask the caller to hang up.
+- **The WebSocket adapter cannot convert a SIP caller's audio to PCM.** [PCM output requires an Opus track](/realtime/sfu/features/media-transport-adapters/websocket-adapter/#send-audio-or-video-to-your-service), but SIP callers publish G.711 audio. [Subscribe over WebRTC](/realtime/sfu/features/sip/receive-a-call/#play-the-caller-in-the-browser) and decode PCMA or PCMU in your application.
+- **Service updates can interrupt active calls.** Affected callers must dial again to reconnect.
 
 ## Learn with an example
 
 - [Share a phone line in a browser](/realtime/sfu/examples/phone-dial-in/). Publish a microphone, talk to a caller, and answer a second call.
-- [Connect an audio service](/realtime/sfu/features/media-transport-adapters/). Send the caller's track to a transcription service and mix a separate generated speech track back to the phone.
+- [Send generated speech into the SFU](/realtime/sfu/features/media-transport-adapters/websocket-adapter/#send-audio-into-the-sfu). Add the resulting audio track to the caller's mix.
