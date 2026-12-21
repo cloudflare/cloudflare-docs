@@ -7,7 +7,10 @@ products:
 ---
 
 import {
+	CliVariant,
+	CliVariants,
 	DashButton,
+	PackageManagers,
 	Render,
 	Steps,
 	Tabs,
@@ -207,18 +210,55 @@ To prevent visitors from bypassing Access through alternate Worker URLs, disable
 
 #### Disable URLs you do not use
 
-When your Worker should only be reachable through a protected Custom Domain, explicitly set `workers_dev = false` and `preview_urls = false` in your [Wrangler configuration file](/workers/wrangler/configuration/) and redeploy:
+If your Worker should only be reachable through a protected Custom Domain, disable both the `workers.dev` subdomain and `workers.dev` preview URLs. The following example keeps `app.example.com` for production traffic only. Replace it with your protected hostname and keep your other Worker settings.
 
-<WranglerConfig removeSchema>
+<CliVariants>
+<CliVariant cli="cf">
+
+With the [Cloudflare CLI (`cf`)](/cf/get-started/), set `worker.workersDev` and `worker.previewUrls` to `false` in [`cloudflare.config.ts`](/cf/projects/cloudflare-config/).
+
+</CliVariant>
+<CliVariant cli="wrangler">
+
+Set both `workers_dev` and `preview_urls` to `false` in your [Wrangler configuration file](/workers/wrangler/configuration/). Setting `workers_dev` alone leaves the existing `preview_urls` setting unchanged.
+
+</CliVariant>
+</CliVariants>
+
+<WranglerConfig removeSchema cfConfig={`import { defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "my-worker",
+		entrypoint,
+		compatibilityDate: "$today",
+		domains: [
+			{ hostname: "app.example.com", production: true, previews: false },
+		],
+		workersDev: false,
+		previewUrls: false,
+	},
+});`}>
 
 ```toml
 workers_dev = false
 preview_urls = false
+
+[[routes]]
+pattern = "app.example.com"
+custom_domain = true
+enabled = true
+previews_enabled = false
 ```
 
 </WranglerConfig>
 
-Setting `workers_dev = false` alone does not disable existing `workers.dev` Preview URLs or Version URLs. Omitting `preview_urls` leaves the existing setting unchanged. These settings do not turn off custom-domain previews. Use the [custom-domain preview settings](/workers/previews/custom-domains/#enable-custom-domain-preview-urls) to turn off previews on each custom domain or remove the preview-only domain.
+Redeploy your Worker to apply the changes:
+
+<PackageManagers type="exec" pkg="wrangler" args="deploy" cfCommand="cf deploy" />
+
+Disabling `workers.dev` Preview URLs and Version URLs does not turn off previews on custom domains. Check the [preview settings](/workers/previews/custom-domains/#enable-custom-domain-preview-urls) for **each** custom domain. Turn off previews on production domains as shown here and remove any preview-only domains you no longer use.
 
 #### Protect all enabled URLs with Cloudflare Access
 
