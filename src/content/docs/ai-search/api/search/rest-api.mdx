@@ -51,6 +51,12 @@ curl -X POST "https://api.cloudflare.com/client/v4/accounts/<ACCOUNT_ID>/ai-sear
   }'
 ```
 
+You can also search an instance from your terminal with the [Cloudflare CLI (`cf`)](/cf/get-started/). After you sign in with `cf auth login`, pass the instance name and a query string. `cf` uses the `default` namespace unless you pass `--namespace`:
+
+```sh
+cf ai-search search <INSTANCE_NAME> "What is Cloudflare?"
+```
+
 ### Chat completions
 
 Generate a response from a specific instance. For the full specification, refer to the [Chat completions API reference](/api/resources/ai_search/subresources/namespaces/subresources/instances/methods/chat_completions/).
@@ -67,6 +73,13 @@ curl -X POST "https://api.cloudflare.com/client/v4/accounts/<ACCOUNT_ID>/ai-sear
       }
     ]
   }'
+```
+
+To generate a response with `cf`, pass the messages as a JSON array:
+
+```sh
+cf ai-search chat-completions <INSTANCE_NAME> \
+  --messages '[{ "role": "user", "content": "What is Cloudflare?" }]'
 ```
 
 ### Image queries
@@ -86,6 +99,13 @@ curl -X POST "https://api.cloudflare.com/client/v4/accounts/<ACCOUNT_ID>/ai-sear
       }]
     }]
   }'
+```
+
+With `cf`, pass the same content parts in `--messages`:
+
+```sh
+cf ai-search search <INSTANCE_NAME> \
+  --messages '[{ "role": "user", "content": [{ "type": "image_url", "image_url": { "url": "https://example.com/product.png" } }] }]'
 ```
 
 The response includes `query_kind` as `image`. Image-only responses omit `search_query`. Add a `text` part to create a multimodal query. Native image embedding requires `@cf/qwen/qwen3-vl-embedding-2b` or `google-ai-studio/gemini-embedding-2`. Text-only embedding models caption the image before embedding it.
@@ -128,4 +148,12 @@ curl -X POST "https://api.cloudflare.com/client/v4/accounts/<ACCOUNT_ID>/ai-sear
       "instance_ids": ["product-docs", "customer-abc123"]
     }
   }'
+```
+
+To search several instances with `cf`, use `cf ai-search multi-search` and list the instance IDs. Use `cf ai-search multi-chat-completions` to generate a response across instances:
+
+```sh
+cf ai-search multi-search "What is Cloudflare?" \
+  --namespace <NAMESPACE> \
+  --ai-search-options-instance-ids product-docs customer-abc123
 ```
