@@ -1080,6 +1080,7 @@ package.json @cloudflare/content-engineering
 /src/content/directory/warp-client.yaml @cf-rhett @cfzhixon @csujedihy @jiulingz @samin-cf @lpraneis @tojens-ietf @cloudflare/product-owners
 /src/content/warp-releases/ @cf-rhett @cfzhixon @csujedihy @jiulingz @samin-cf @lpraneis @tojens-ietf @cloudflare/product-owners
 /src/icons/warp-client.svg @cf-rhett @cfzhixon @csujedihy @jiulingz @samin-cf @lpraneis @tojens-ietf @cloudflare/product-owners
+/src/util/warp-platforms.json @cf-rhett @cfzhixon @csujedihy @jiulingz @samin-cf @lpraneis @tojens-ietf @cloudflare/product-owners
 
 # web-analytics
 
