@@ -278,8 +278,13 @@ export class MyDurableObject extends DurableObject<Env> {
 	async webSocketClose(ws: WebSocket, code: number, reason: string, wasClean: boolean) {
 		// With web_socket_auto_reply_to_close (compat date >= 2026-04-07),
 		// the runtime has already completed the close handshake.
-		// On older compat dates, call ws.close(code, reason) here.
-		ws.close(code, reason);
+		// On older compat dates, reply here. Codes 1004, 1005, 1006, and 1015
+		// cannot be sent, so reply without a code for those.
+		if (code >= 1000 && code < 5000 && ![1004, 1005, 1006, 1015].includes(code)) {
+			ws.close(code, reason);
+		} else {
+			ws.close();
+		}
 		console.log(`WebSocket closed: code=${code}, reason=${reason}`);
 	}
 }
@@ -293,7 +298,14 @@ from workers import DurableObject
 
 class MyDurableObject(DurableObject):
     async def webSocketClose(self, ws, code, reason, was_clean):
-        ws.close(code, reason)
+        # With web_socket_auto_reply_to_close (compat date >= 2026-04-07),
+        # the runtime has already completed the close handshake.
+        # On older compat dates, reply here. Codes 1004, 1005, 1006, and 1015
+        # cannot be sent, so reply without a code for those.
+        if 1000 <= code < 5000 and code not in (1004, 1005, 1006, 1015):
+            ws.close(code, reason)
+        else:
+            ws.close()
         print(f"WebSocket closed: code={code}, reason={reason}")
 ```
 

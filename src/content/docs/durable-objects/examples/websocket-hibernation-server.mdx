@@ -152,9 +152,12 @@ export class WebSocketHibernationServer extends DurableObject {
   }
 
   async webSocketClose(ws: WebSocket, code: number, reason: string, wasClean: boolean) {
-    // With web_socket_auto_reply_to_close (compat date >= 2026-04-07), the runtime
-    // auto-replies to Close frames. Calling close() is safe but no longer required.
-    ws.close(code, reason);
+    // Reply to complete the closing handshake.
+    if (code >= 1000 && code < 5000 && ![1004, 1005, 1006, 1015].includes(code)) {
+      ws.close(code, reason);
+    } else {
+      ws.close();
+    }
     this.sessions.delete(ws);
   }
 }
@@ -268,9 +271,11 @@ class WebSocketHibernationServer(DurableObject):
 				session.ws.send(f"[Durable Object] message: {message}, from: {session_id}, to: all clients except the initiating client. Total connections: {len(self.sessions)}")
 
 	async def webSocketClose(self, ws, code, reason, wasClean):
-		# With web_socket_auto_reply_to_close (compat date >= 2026-04-07), the runtime
-		# auto-replies to Close frames. Calling close() is safe but no longer required.
-		ws.close(code, reason)
+		# Reply to complete the closing handshake.
+		if 1000 <= code < 5000 and code not in (1004, 1005, 1006, 1015):
+			ws.close(code, reason)
+		else:
+			ws.close()
 		# Get the session ID from the WebSocket attachment to remove it from sessions
 		session_id = ws.deserializeAttachment()
 		if session_id:
