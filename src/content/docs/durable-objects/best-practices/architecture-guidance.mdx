@@ -145,7 +145,7 @@ A direct call to a control-plane object can be a reasonable trade-off for a smal
 | Request authentication, authorization, and routing        | Worker; resource-specific checks in a Durable Object         | Enforcing a policy is data-plane work. Changing that policy is control-plane work.                                   |
 | Resource state, ordering, and live connections            | Durable Objects                                              | Keep each object's responsibility and load bounded.                                                                  |
 | Searchable resource index                                 | A scoped Durable Object                                      | Listing a tenant's resources can query an index without waking every child.                                          |
-| Large payloads and archived state                         | R2                                                           | Keep references or coordination state in the object rather than all payloads.                                        |
+| Large payloads and archived state                         | R2                                                           | Keep references or coordination state in the object rather than all payloads. Refer to [Use Durable Objects with R2](/durable-objects/best-practices/durable-objects-and-r2/). |
 | Analytical event ingestion and queries                    | Basin Pipelines, R2, Basin SQL, or Analytics Engine          | Use an analytics service for cross-resource observations. Add a coordinating object only when the workload needs it. |
 | Background delivery or multi-step execution               | Queues or Workflows                                          | Choose delivery and retry semantics separately from the coordination boundary.                                       |
 
@@ -917,6 +917,7 @@ script_name = "engine"
 
 - [Architecture examples](/durable-objects/best-practices/architecture-examples/)
 - [Rules of Durable Objects](/durable-objects/best-practices/rules-of-durable-objects/)
+- [Use Durable Objects with R2](/durable-objects/best-practices/durable-objects-and-r2/)
 - [Control and data plane architectural pattern](/reference-architecture/diagrams/storage/durable-object-control-data-plane-pattern/)
 - [Durable Objects limits](/durable-objects/platform/limits/)
 - [Data location](/durable-objects/reference/data-location/)
