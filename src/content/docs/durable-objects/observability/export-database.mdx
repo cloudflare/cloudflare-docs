@@ -8,7 +8,7 @@ products:
   - durable-objects
 ---
 
-Exporting a Durable Object database downloads one [SQLite-backed Durable Object's](/durable-objects/best-practices/access-durable-objects-storage/#create-sqlite-backed-durable-object-class) stored SQLite database for offline inspection or archival without waking the object or executing its application code.
+Exporting a Durable Object database downloads one [SQLite-backed Durable Object's](/durable-objects/best-practices/access-durable-objects-storage/#create-sqlite-backed-durable-object-class) stored SQLite database for offline inspection and debugging without waking the object or executing its application code.
 
 The export reads persisted snapshots and uploaded write-ahead log (WAL) history from cold storage rather than sending a request to the live Durable Object.
 
@@ -21,6 +21,8 @@ SQLite-backed Durable Objects that also use the [key-value Storage API](/durable
 :::
 
 ## When to use database export
+
+Each export targets a single Durable Object by name or ID. Database export is designed for targeted inspection and debugging, not bulk exports, fleet-wide backups, or cross-object analytics.
 
 | Task | Recommended approach |
 | --- | --- |
@@ -254,7 +256,6 @@ Because the exported file contains the object's full stored database (including 
 
 ## Related resources
 
-- [Archive Durable Object databases to R2](/durable-objects/examples/export-to-r2/)
 - [Data Studio](/durable-objects/observability/data-studio/)
 - [SQLite Storage API and PITR](/durable-objects/api/sqlite-storage-api/)
 - [Durable Objects roles and permissions](/workers/authorization/durable-objects/)
