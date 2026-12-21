@@ -48,10 +48,10 @@ If you choose to [create an API token](/fundamentals/api/get-started/create-toke
 
 After creating your API token, authenticate and make requests to the API using your API token in the request.
 
-You will use the [Execute AI model](/api/resources/ai/methods/run/) endpoint to run the [`@cf/deepseek-ai/deepseek-v4.1-flash-1214`](/workers-ai/models/deepseek-v4.1-flash-1214/) model:
+You will use the [Execute AI model](/api/resources/ai/methods/run/) endpoint to run the [`@cf/google/gemma-4-26b-a4b-it`](/workers-ai/models/gemma-4-26b-a4b-it/) model:
 
 ```bash
-curl https://api.cloudflare.com/client/v4/accounts/{ACCOUNT_ID}/ai/run/@cf/deepseek-ai/deepseek-v4.1-flash-1214 \
+curl https://api.cloudflare.com/client/v4/accounts/{ACCOUNT_ID}/ai/run/@cf/google/gemma-4-26b-a4b-it \
   -H 'Authorization: Bearer {API_TOKEN}' \
   -d '{ "prompt": "Where did the phrase Hello World come from" }'
 ```
@@ -71,16 +71,16 @@ The API response will look like the following:
 }
 ```
 
-This example execution uses the `@cf/deepseek-ai/deepseek-v4.1-flash-1214` model, but you can use any of the models in the [Workers AI models catalog](/workers-ai/models/). If using another model, you will need to replace `{model}` with your desired model name.
+This example execution uses the `@cf/google/gemma-4-26b-a4b-it` model, but you can use any of the models in the [Workers AI models catalog](/workers-ai/models/). If using another model, you will need to replace `{model}` with your desired model name.
 
-By completing this guide, you have created a Cloudflare account (if you did not have one already) and an API token with `Workers AI - Read` and `Workers AI - Edit` permissions for your account. You executed the [`@cf/deepseek-ai/deepseek-v4.1-flash-1214`](/workers-ai/models/deepseek-v4.1-flash-1214/) model using a cURL command from the terminal and received an answer to your prompt in a JSON response.
+By completing this guide, you have created a Cloudflare account (if you did not have one already) and an API token with `Workers AI - Read` and `Workers AI - Edit` permissions for your account. You executed the [`@cf/google/gemma-4-26b-a4b-it`](/workers-ai/models/gemma-4-26b-a4b-it/) model using a cURL command from the terminal and received an answer to your prompt in a JSON response.
 
 ### Run a model with the Cloudflare CLI (`cf`)
 
 You can also run a model directly from your terminal with the [Cloudflare CLI (`cf`)](/cf/get-started/) after signing in with `cf auth login`:
 
 ```sh
-cf ai run @cf/deepseek-ai/deepseek-v4.1-flash-1214 --body '{ "prompt": "Where did the phrase Hello World come from" }'
+cf ai run @cf/google/gemma-4-26b-a4b-it --body '{ "prompt": "Where did the phrase Hello World come from" }'
 ```
 
 Run `cf ai models list` to browse available models, or `cf ai run <MODEL> --help` to inspect a model's input flags.
