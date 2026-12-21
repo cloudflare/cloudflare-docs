@@ -89,9 +89,9 @@ Use the `Cache-Control` method to store the response without the `Set-Cookie` he
 cache.put(request, response);
 ```
 
-* <code>put(request, response)</code> : Promise
+* `put(request, response)` : `Promise<void>`
 
-  * Attempts to add a response to the cache, using the given request as the key. Returns a promise that resolves to `undefined` regardless of whether the cache successfully stored the response.
+  * Attempts to add a response to the cache, using the given request as the key. Returns a promise that fulfills with `undefined` when the operation completes, even if the cache backend declines to store the response. Rejects if input validation fails (refer to [Invalid parameters](#invalid-parameters)).
 
 :::note
 
@@ -120,15 +120,15 @@ To keep tags on every write, copy them into a custom header when you first store
 
 #### Invalid parameters
 
-`cache.put` will throw an error if:
+`cache.put()` rejects with an error during input validation if:
 
-* The `request` passed is a method other than `GET`.
-* The `response` passed has a `status` of [`206 Partial Content`](https://www.webfx.com/web-development/glossary/http-status-codes/what-is-a-206-status-code/).
-* The `response` passed contains the header `Vary: *`. The value of the `Vary` header is an asterisk (`*`). Refer to the [Cache API specification](https://w3c.github.io/ServiceWorker/#cache-put) for more information.
+* The `request` uses a method other than `GET`.
+* The `response` has a `status` of [`206 Partial Content`](https://www.webfx.com/web-development/glossary/http-status-codes/what-is-a-206-status-code/).
+* The `response` contains the header `Vary: *`. The value of the `Vary` header is an asterisk (`*`). Refer to the [Cache API specification](https://w3c.github.io/ServiceWorker/#cache-put) for more information.
 
 #### Errors
 
-`cache.put` returns a `413` error if `Cache-Control` instructs not to cache or if the response is too large.
+Unlike input validation failures under [Invalid parameters](#invalid-parameters), backend non-storage does not cause `cache.put()` to return a `413` value or reject its promise. A cache backend can decline to store a response — for example, because of size limits or `Cache-Control` directives — and may return HTTP `413` internally. The Workers runtime does not expose that `413` response as a return value or rejected promise. Instead, `cache.put()` fulfills with `undefined`.
 
 :::note
 
