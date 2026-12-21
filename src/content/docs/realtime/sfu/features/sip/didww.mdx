@@ -1,0 +1,65 @@
+---
+title: Route a DIDWW number to Cloudflare
+description: Connect a DIDWW phone number to a Realtime SFU app or RealtimeKit meeting with an inbound trunk, then test two-way audio.
+pcx_content_type: integration-guide
+sidebar:
+  label: DIDWW setup
+  order: 2.6
+products:
+  - realtime
+---
+
+import { Steps } from "~/components";
+
+If you use [DIDWW](https://www.didww.com/) as your voice provider, an inbound trunk tells DIDWW which Cloudflare SIP address to dial when someone calls your number.
+
+## Prerequisites
+
+You need:
+
+- A DIDWW account with a phone number (DID).
+- The [SIP address, username, and password](/realtime/sfu/features/sip/providers/) for your Realtime SFU app or RealtimeKit meeting.
+
+## Create an inbound trunk
+
+<Steps>
+
+1. In the DIDWW dashboard, go to **Voice** > **Inbound Trunks** and select **Create New** > **SIP Trunk**. For **Name**, enter `Cloudflare dial-in`.
+2. Enter the destination from your Cloudflare SIP address. The `sipUri` (Realtime SFU) or `data.sip.sip_uri` (RealtimeKit) has the form `sips:SIP_USERNAME@sip.rtc.live.cloudflare.com`.
+
+   | Field                  | Value                                                     |
+   | ---------------------- | --------------------------------------------------------- |
+   | **Type**               | Static Endpoint                                           |
+   | **User Part of R-URI** | `SIP_USERNAME`, the part before `@`, not the phone number |
+   | **Host**               | `sip.rtc.live.cloudflare.com`                             |
+   | **Port**               | `5061`                                                    |
+   | **Transport**          | TLS                                                       |
+   | **Resolve R-URI**      | Off                                                       |
+
+3. In the **Authorization** section, turn on **Enable Authorization**. For **Auth User** and **Auth Password**, enter the SIP username and password from Cloudflare.
+4. In the **Media & DTMF** section, under **Codecs**, keep only **PCMA**, **PCMU**, and **telephone-event**. Set **SRTP Mode** to **Disabled**. Cloudflare accepts plain RTP audio only.
+5. Save the trunk.
+
+</Steps>
+
+## Connect the number
+
+<Steps>
+
+1. In the DIDWW dashboard, go to **Phone Numbers** > **My Numbers** and select your number.
+2. Set **Voice Trunk** to **Cloudflare dial-in**. If you route the number through a trunk group, add the trunk to that group instead.
+3. Save the number configuration.
+
+</Steps>
+
+## Test the route
+
+<Steps>
+
+1. For Realtime SFU, prepare your backend to [answer the call](/realtime/sfu/features/sip/receive-a-call/) or run the [shared phone line example](/realtime/sfu/examples/phone-dial-in/). For RealtimeKit, [join the meeting](/realtime/realtimekit/sip-dial-in/#test-a-call) before dialing.
+2. Call your DIDWW number. Confirm your SFU backend receives `sip.incoming_call` or the phone appears as a RealtimeKit participant.
+3. Speak into the phone, then into the unmuted browser microphone. Confirm each side hears the other.
+
+</Steps>
+
+If the call reaches another destination, check which trunk the number uses. If DIDWW dials Cloudflare but the call fails, check the SIP response code for the call in the DIDWW dashboard under **Logs & Analytics** > **Call Logs**, on the **Inbound** tab, and [troubleshoot SIP dial-in](/realtime/sfu/observability/sip/).
