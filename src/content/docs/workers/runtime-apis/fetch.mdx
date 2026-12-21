@@ -8,7 +8,7 @@ products:
   - workers
 ---
 
-import { TabItem, Tabs } from "~/components";
+import { CliVariant, CliVariants, TabItem, Tabs } from "~/components";
 
 The [Fetch API](https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API) provides an interface for asynchronously fetching resources via HTTP requests inside of a Worker.
 
@@ -105,6 +105,19 @@ When making a subrequest with the `fetch()` API, you can specify which forms of 
 Workers supports both the gzip and brotli compression algorithms. Usually it is not necessary to specify `Accept-Encoding` or `Content-Encoding` headers in the Workers Runtime production environment – brotli or gzip compression is automatically requested when fetching from an origin and applied to the response when returning data to the client, depending on the capabilities of the client and origin server.
 
 Brotli (`br`) content encoding support in `fetch()` is enabled by default for compatibility dates on or after `2024-04-29`. For earlier compatibility dates, add the [`brotli_content_encoding`](/workers/configuration/compatibility-flags/#brotli-content-encoding-support) compatibility flag to opt in. To opt out on compatibility dates on or after `2024-04-29`, add the `no_brotli_content_encoding` compatibility flag.
+
+<CliVariants>
+<CliVariant cli="cf">
+
+With the [Cloudflare CLI (`cf`)](/cf/get-started/), add the flag to `worker.compatibilityFlags` in [`cloudflare.config.ts`](/cf/projects/cloudflare-config/) and run `cf deploy`. For example, to opt in on an earlier date, use `compatibilityFlags: ["brotli_content_encoding"]`.
+
+</CliVariant>
+<CliVariant cli="wrangler">
+
+With Wrangler, add the flag to `compatibility_flags` in your [Wrangler configuration file](/workers/wrangler/configuration/) and run `wrangler deploy`. For example, to opt in on an earlier date, use `"compatibility_flags": ["brotli_content_encoding"]` in `wrangler.jsonc`.
+
+</CliVariant>
+</CliVariants>
 
 This compatibility flag controls only whether the Workers runtime supports Brotli content encoding on `fetch()`. Compression negotiation with origins and clients (`Accept-Encoding` and `Content-Encoding`) and [Compression Rules](/rules/compression-rules/) are configured separately.
 
