@@ -18,7 +18,7 @@ This page shows how you can do traditional function calling, as defined by indus
 With traditional function calling, you define an array of tools with the name, description, and tool arguments. The example below shows how you would pass a tool called `getWeather` in an inference request to a model.
 
 ```js title="Traditional function calling example"
-const response = await env.AI.run("@cf/deepseek-ai/deepseek-v4.1-flash-1214", {
+const response = await env.AI.run("@cf/google/gemma-4-26b-a4b-it", {
 	messages: [
 		{
 			role: "user",

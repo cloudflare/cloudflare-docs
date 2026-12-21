@@ -88,7 +88,7 @@ export default {
 		// Run AI inference with function calling
 		const response = await runWithTools(
 			env.AI,
-			"@cf/deepseek-ai/deepseek-v4.1-flash-1214",
+			"@cf/google/gemma-4-26b-a4b-it",
 			{
 				messages: [
 					{ role: "system", content: "Put user given values in KV" },

@@ -50,7 +50,7 @@ export interface Env {
 export default {
 	async fetch(request: Request, env: Env): Promise<Response> {
 		const response = await env.AI.run(
-			"@cf/deepseek-ai/deepseek-v4.1-flash-1214",
+			"@cf/google/gemma-4-26b-a4b-it",
 			{
 				prompt: "Why should you use Cloudflare for your AI inference?",
 			},

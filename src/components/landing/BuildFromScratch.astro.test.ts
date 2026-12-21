@@ -21,7 +21,7 @@ test("renders copyable cf onboarding commands directly without a Wrangler/CF swi
 		},
 		ai: {
 			command:
-				'npx cf ai run @cf/deepseek-ai/deepseek-v4.1-flash-1214 --prompt "Write a haiku about lava lamps"',
+				'npx cf ai run @cf/google/gemma-4-26b-a4b-it --prompt "Write a haiku about lava lamps"',
 			ctaHref: "/workers-ai/models/",
 		},
 		storage: {

@@ -446,7 +446,7 @@ import { Ai } from "@cloudflare/ai";
 export class MyAgent extends SlackAgent {
 	async generateAIReply(conversation: SlackMsg[]) {
 		const ai = new Ai(this.ctx.env.AI);
-		const response = await ai.run("@cf/deepseek-ai/deepseek-v4.1-flash-1214", {
+		const response = await ai.run("@cf/google/gemma-4-26b-a4b-it", {
 			messages: normalizeForLLM(conversation, await this.ensureAppUserId()),
 		});
 		return response.response;

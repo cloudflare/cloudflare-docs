@@ -46,7 +46,7 @@ export default {
 	async fetch(request, env, ctx) {
 		const response = await runWithTools(
 			env.AI,
-			"@cf/deepseek-ai/deepseek-v4.1-flash-1214",
+			"@cf/google/gemma-4-26b-a4b-it",
 			{
 				messages: [{ role: "user", content: "Who is Cloudflare on GitHub?" }],
 				tools: [
@@ -87,7 +87,7 @@ export default {
 export default {
 	async fetch(request, env, ctx) {
 		const response = await env.AI.run(
-			"@cf/deepseek-ai/deepseek-v4.1-flash-1214",
+			"@cf/google/gemma-4-26b-a4b-it",
 			{
 				messages: [{ role: "user", content: "Who is Cloudflare on GitHub?" }],
 				tools: [
@@ -130,7 +130,7 @@ export default {
 		}
 
 		const finalResponse = await env.AI.run(
-			"@cf/deepseek-ai/deepseek-v4.1-flash-1214",
+			"@cf/google/gemma-4-26b-a4b-it",
 			{
 				messages: [
 					{
@@ -174,4 +174,4 @@ export default {
 
 ## What models support function calling?
 
-There are open-source models which have been fine-tuned to do function calling. When browsing our [model catalog](/workers-ai/models/), look for models with the function calling property beside it. For example, [@cf/deepseek-ai/deepseek-v4.1-flash-1214](/workers-ai/models/deepseek-v4.1-flash-1214/) supports function calling.
+There are open-source models which have been fine-tuned to do function calling. When browsing our [model catalog](/workers-ai/models/), look for models with the function calling property beside it. For example, [@cf/google/gemma-4-26b-a4b-it](/workers-ai/models/gemma-4-26b-a4b-it/) supports function calling.

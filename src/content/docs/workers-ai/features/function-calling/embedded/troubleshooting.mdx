@@ -42,7 +42,7 @@ The `runWithTools` function has a `verbose` mode that emits helpful logs for deb
 ```ts title="Enabled verbose mode" {13}
 const response = await runWithTools(
   env.AI,
-  '@cf/deepseek-ai/deepseek-v4.1-flash-1214',
+  '@cf/google/gemma-4-26b-a4b-it',
   {
     messages: [
       ...
@@ -70,7 +70,7 @@ Consider the following to improve performance:
 async fetch(request, env, ctx) {
   const response = (await runWithTools(
     env.AI,
-    '@cf/deepseek-ai/deepseek-v4.1-flash-1214',
+    '@cf/google/gemma-4-26b-a4b-it',
     {
       messages: [
         ...

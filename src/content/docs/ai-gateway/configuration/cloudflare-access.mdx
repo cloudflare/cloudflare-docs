@@ -62,7 +62,7 @@ The following request runs a Workers AI model through the OpenAI-compatible endp
 ```bash
 cloudflared access curl https://ai.example.com/compat/chat/completions -s \\
   --json '{
-    "model": "workers-ai/@cf/deepseek-ai/deepseek-v4.1-flash-1214",
+    "model": "workers-ai/@cf/google/gemma-4-26b-a4b-it",
     "messages": [
       {"role": "user", "content": "What should I buy for a summer flash sale?"}
     ]

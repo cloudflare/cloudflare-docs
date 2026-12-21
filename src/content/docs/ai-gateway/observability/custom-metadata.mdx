@@ -116,7 +116,7 @@ To include custom metadata in your request using [Bindings](/workers/runtime-api
 export default {
 	async fetch(request, env, ctx) {
 		const aiResp = await env.AI.run(
-			"@cf/deepseek-ai/deepseek-v4.1-flash-1214",
+			"@cf/google/gemma-4-26b-a4b-it",
 			{ prompt: "What should I eat for lunch?" },
 			{
 				gateway: {
