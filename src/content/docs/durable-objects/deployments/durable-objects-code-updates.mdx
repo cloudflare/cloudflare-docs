@@ -64,7 +64,7 @@ This means an `immediate` deploy always forces the update right away, even while
 
 ## Configure a code update strategy
 
-Set `code_update_strategy` for a deployment through your Wrangler configuration, the CLI flag, or the REST API. Wrangler supplies the configured strategy each time you deploy. The strategy does not carry over between deployments: a later deployment that omits it uses the default strategy.
+Set the strategy with the [Cloudflare CLI (`cf`)](/cf/get-started/), Wrangler, or the REST API. The strategy does not carry over between deployments: a later deployment that omits it uses the default strategy.
 
 `code_update_strategy` applies to every Durable Object class this Worker exports — you cannot set a different strategy for one class than another in the same Worker. This includes classes exported through [`ctx.exports`](/workers/runtime-apis/context/#exports) without an explicit `bindings` entry.
 
@@ -80,6 +80,20 @@ If a Durable Objects binding uses `script_name` to reference a class defined in 
 | `{ "mode": "deferred", "max_delay": 120 }` | The code update is deferred for up to 120 seconds to give the object time to hibernate.                         |
 | `{ "mode": "immediate" }`                  | The object adopts the new code immediately, without waiting to hibernate.                                       |
 | `{ "mode": "immediate", "max_delay": 60 }` | The REST API returns an error. Wrangler silently drops `max_delay`; the object adopts the new code immediately. |
+
+### Cloudflare CLI
+
+With `cf`, set the strategy on the deployment, not in [`cloudflare.config.ts`](/cf/projects/cloudflare-config/). For example, to defer updates for up to 30 seconds, pass the delay in seconds as a separate flag:
+
+```sh
+cf deploy --durable-objects-code-update-mode deferred --durable-objects-code-update-max-delay 30
+```
+
+To apply the update immediately, omit the delay:
+
+```sh
+cf deploy --durable-objects-code-update-mode immediate
+```
 
 ### Wrangler
 
@@ -151,7 +165,7 @@ curl "https://api.cloudflare.com/client/v4/accounts/$ACCOUNT_ID/workers/scripts/
 
 `code_update_strategy` is write-only. Create, get, and list deployment responses do not include it.
 
-### Set strategy for a single deployment
+### Set strategy for a single deployment with Wrangler {/* set-strategy-for-a-single-deployment */}
 
 Pass `--durable-objects-code-update-mode` to `wrangler deploy`, `wrangler versions deploy`, or `wrangler rollback` to replace the entire configured strategy for a single deployment. The flag accepts `immediate` or `deferred <duration>`. A duration is required with `deferred`:
 
