@@ -8,7 +8,7 @@ products:
   - durable-objects
 ---
 
-import { Render, GlossaryTooltip, WranglerConfig, TypeScriptExample } from "~/components";
+import { Render, GlossaryTooltip, PackageManagers, WranglerConfig, TypeScriptExample } from "~/components";
 
 <GlossaryTooltip term="Durable Object">Durable Objects</GlossaryTooltip> are a
 powerful compute API that provides a compute with storage building block. Each
@@ -35,28 +35,44 @@ Just like other compute environments where compute instances do not live forever
 
 Only Durable Object classes with a SQLite storage backend can access SQL API.
 
-### Create SQLite-backed Durable Object class
+### Create a SQLite-backed Durable Object class {/* create-sqlite-backed-durable-object-class */}
 
-Use `new_sqlite_classes` on the migration in your Worker's Wrangler file:
+For a new class, declare SQLite storage in your Worker configuration. With the [Cloudflare CLI (`cf`)](/cf/get-started/), use `worker.exports` in [`cloudflare.config.ts`](/cf/projects/cloudflare-config/#manage-durable-object-lifecycle). With Wrangler, use the top-level `exports` field. The class name must match the class exported by your Worker, such as `Counter` in the examples that follow.
 
-<WranglerConfig>
+<WranglerConfig cfConfig={`import { defineConfig, exports } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "counter-worker",
+		entrypoint,
+		compatibilityDate: "$today",
+		exports: {
+			Counter: exports.durableObject({ storage: "sqlite" }),
+		},
+	},
+});`}>
 
 ```jsonc
 {
-	"migrations": [
-		{
-			"tag": "v1", // Should be unique for each entry
-			"new_sqlite_classes": [ // Array of new classes
-				"MyDurableObject"
-			]
+	"exports": {
+		"Counter": {
+			"type": "durable-object",
+			"storage": "sqlite"
 		}
-	]
+	}
 }
 ```
 
 </WranglerConfig>
 
-[SQL API](/durable-objects/api/sqlite-storage-api/#exec) is available on `ctx.storage.sql` parameter passed to the Durable Object constructor.
+After you export the class from your Worker, deploy it to provision the namespace:
+
+<PackageManagers type="exec" pkg="wrangler" args="deploy" cfCommand="cf deploy" />
+
+If your Wrangler configuration already uses `migrations`, follow the [legacy migration instructions](/durable-objects/reference/durable-object-class-migrations-legacy/) instead of combining `migrations` and `exports`.
+
+Access the [SQL API](/durable-objects/api/sqlite-storage-api/#exec) through `ctx.storage.sql`.
 
 SQLite-backed Durable Objects also offer [point-in-time recovery API](/durable-objects/api/sqlite-storage-api/#pitr-point-in-time-recovery-api), which uses <GlossaryTooltip term="bookmark">bookmarks</GlossaryTooltip> to allow you to restore a Durable Object's embedded SQLite database to any point in time in the past 30 days.
 
