@@ -31,7 +31,7 @@ Prefix caching only works when a request routes to the same model instance that 
 
 ```bash
 curl -X POST \
-  "https://api.cloudflare.com/client/v4/accounts/{account_id}/ai/run/@cf/moonshotai/kimi-k2.5" \
+  "https://api.cloudflare.com/client/v4/accounts/{account_id}/ai/run/@cf/deepseek-ai/deepseek-v4.1-flash-1214" \
   -H "Authorization: Bearer {api_token}" \
   -H "Content-Type: application/json" \
   -H "x-session-affinity: ses_12345678" \
@@ -55,7 +55,7 @@ curl -X POST \
 
 ```js
 const response = await env.AI.run(
-	"@cf/moonshotai/kimi-k2.5",
+	"@cf/deepseek-ai/deepseek-v4.1-flash-1214",
 	{
 		messages: [
 			{ role: "system", content: "You are a helpful assistant." },
