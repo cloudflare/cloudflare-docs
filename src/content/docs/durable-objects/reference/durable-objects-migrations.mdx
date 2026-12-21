@@ -1,7 +1,7 @@
 ---
 pcx_content_type: concept
 title: Durable Object class exports
-description: Use the declarative `exports` field in `wrangler.json` to manage Durable Object class lifecycle — create, delete, rename, and transfer Durable Object classes.
+description: Create, delete, rename, and transfer Durable Object classes using declarative exports with the Cloudflare CLI or Wrangler.
 sidebar:
   order: 2
 products:
@@ -11,6 +11,7 @@ products:
 import {
 	Render,
 	GlossaryTooltip,
+	PackageManagers,
 	WranglerConfig,
 	Steps,
 	Details,
@@ -18,7 +19,9 @@ import {
 	MetaInfo,
 } from "~/components";
 
-The `exports` field in your [Wrangler configuration file](/workers/wrangler/configuration/) is the declarative way to manage [Durable Object class](/durable-objects/) lifecycle. You declare each Durable Object class your Worker exports — along with whether it is live, deleted, renamed, or transferred — and Cloudflare reconciles your declaration against the namespaces that have already been provisioned for your Worker.
+Use `exports` to manage the lifecycle of [Durable Object classes](/durable-objects/). Declare each class as live, deleted, renamed, or transferred. When you deploy, Cloudflare compares your declarations with the namespaces already provisioned for your Worker.
+
+With the [Cloudflare CLI (`cf`)](/cf/get-started/), declare classes in `worker.exports` in [`cloudflare.config.ts`](/cf/projects/cloudflare-config/#manage-durable-object-lifecycle). With [Wrangler](/workers/wrangler/configuration/), use the top-level `exports` field.
 
 This page covers how to:
 
@@ -43,9 +46,27 @@ When you deploy a Worker that declares `exports`, Cloudflare compares three sour
 
 A class that appears only in your code is ignored until you declare it in `exports`; Cloudflare does not provision a namespace implicitly. Other disagreements, such as a live entry whose class is missing from code or a provisioned namespace with no matching entry, are surfaced as structured errors or, where the intent is unambiguous, actions that Cloudflare applies for you.
 
-A minimal `exports` block declares each Durable Object class as a live entry:
+For example, this configuration declares `MyDurableObject` as a live class with SQLite storage and binds its namespace to `env.MY_DURABLE_OBJECT`:
 
-<WranglerConfig>
+<WranglerConfig cfConfig={`import { bindings, defineConfig, exports } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "my-worker",
+		entrypoint,
+		compatibilityDate: "$today",
+		exports: {
+			MyDurableObject: exports.durableObject({ storage: "sqlite" }),
+		},
+		env: {
+			MY_DURABLE_OBJECT: bindings.durableObject({
+				worker: "my-worker",
+				exportName: "MyDurableObject",
+			}),
+		},
+	},
+});`}>
 
 ```jsonc
 {
@@ -68,15 +89,19 @@ A minimal `exports` block declares each Durable Object class as a live entry:
 
 </WranglerConfig>
 
-To declare a destructive operation — deleting, renaming, or transferring a class — you change the entry's `state` to a tombstone variant. The class name remains the same; the value tells Cloudflare what to do with the existing namespace.
+After you export the class in your Worker code, deploy the Worker to create the namespace and binding:
 
-| Operation                              | `state`                  | Required fields            |
-| -------------------------------------- | ------------------------ | -------------------------- |
-| Define a new class (default)           | `"created"` (or omitted) | `storage`                  |
-| Delete a class                         | `"deleted"`              | _(none)_                   |
-| Rename a class                         | `"renamed"`              | `renamed_to`               |
-| Transfer a class to another Worker     | `"transferred"`          | `transferred_to`           |
-| Receive a transfer from another Worker | `"expecting-transfer"`   | `storage`, `transfer_from` |
+<PackageManagers type="exec" pkg="wrangler" args="deploy" cfCommand="cf deploy" />
+
+To delete, rename, or transfer a class, change its `state`. Keep the original class name as the key. The following table shows the field names for each configuration format.
+
+| Operation                              | `state`                  | `cloudflare.config.ts`     | Wrangler                   |
+| -------------------------------------- | ------------------------ | -------------------------- | -------------------------- |
+| Define a new class (default)           | `"created"` (or omitted) | `storage`                  | `storage`                  |
+| Delete a class                         | `"deleted"`              | _(none)_                   | _(none)_                   |
+| Rename a class                         | `"renamed"`              | `renamedTo`                | `renamed_to`               |
+| Transfer a class to another Worker     | `"transferred"`          | `transferredTo`            | `transferred_to`           |
+| Receive a transfer from another Worker | `"expecting-transfer"`   | `storage`, `transferFrom`  | `storage`, `transfer_from` |
 
 The rest of this page describes each operation in detail and links to the [`exports` configuration reference](#exports-configuration-reference) for the full schema.
 
@@ -469,7 +494,11 @@ If `exports` is only declared at the top level, named environments inherit the s
 
 ## `exports` configuration reference
 
-The `exports` field is a map keyed by Durable Object class name. Each value is an object whose fields depend on `state`:
+The `exports` field is a map keyed by Durable Object class name. Each entry's fields depend on its `state`.
+
+In [`cloudflare.config.ts`](/cf/projects/cloudflare-config/#manage-durable-object-lifecycle), `exports.durableObject()` sets the entry type for you. Refer to [How `exports` works](#how-exports-works) for the field names in each format.
+
+In a Wrangler configuration file, each entry accepts the following fields:
 
 - `type` <Type text="string" /> <MetaInfo text="required" />
   - For Durable Object class entries, set this to `"durable-object"`.

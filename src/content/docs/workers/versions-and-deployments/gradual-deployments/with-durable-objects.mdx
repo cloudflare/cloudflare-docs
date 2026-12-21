@@ -49,7 +49,7 @@ For version upload requirements, including new class bindings and legacy `migrat
 
 To split traffic across versions, each version must declare the same Durable Object classes and lifecycle settings in [`exports`](/durable-objects/reference/durable-objects-migrations/). Cloudflare rejects conflicting settings with error code `100405`. This check only compares Durable Object entries. Other entries, such as Workflow entries, can differ.
 
-The versions must also agree on which classes use [Containers](/containers/). Container names and images can differ.
+With the [Cloudflare CLI (`cf`)](/cf/get-started/), compare `worker.exports` in each version's [`cloudflare.config.ts`](/cf/projects/cloudflare-config/#manage-durable-object-lifecycle). With Wrangler, compare the top-level `exports` entries. The versions must also agree on which classes use [Containers](/containers/). Container names and images can differ.
 
 Cloudflare can create a new namespace even when you split traffic, as long as these Durable Object settings match across versions.
 

@@ -93,14 +93,17 @@ Refer to [Migrate from Service Workers to ES modules](/workers/reference/migrate
 
 #### Declarative `exports`
 
-If you use [`exports`](/durable-objects/reference/durable-objects-migrations/), `wrangler versions upload` saves your Durable Object settings with the version. It does not create, delete, rename, or transfer namespaces. Cloudflare applies those changes when you deploy with [`wrangler versions deploy`](/workers/wrangler/commands/workers/#versions-deploy) or [`wrangler deploy`](/workers/wrangler/commands/workers/#deploy).
+Uploading a version saves its [Durable Object class declarations](/durable-objects/reference/durable-objects-migrations/) without creating, deleting, renaming, or transferring namespaces. Cloudflare applies those changes when you deploy.
 
-When you add a new class, its namespace must exist before you can upload a `durable_objects.bindings` entry for it. Otherwise, the upload fails with error code `100406`. Use `wrangler deploy` to create the namespace and add the binding in one deployment. Or upload without the binding, then add it in a later version after the namespace has been created.
+- With the [Cloudflare CLI (`cf`)](/cf/get-started/), declare classes in `worker.exports` in [`cloudflare.config.ts`](/cf/projects/cloudflare-config/#manage-durable-object-lifecycle). [Upload the version](/cf/projects/#upload-a-version) with `cf workers versions create`, then deploy it with `cf workers deployments create`.
+- With Wrangler, declare classes in `exports`. Upload the version with `wrangler versions upload`, then deploy it with [`wrangler versions deploy`](/workers/wrangler/commands/workers/#versions-deploy).
+
+When you upload a version without deploying it, a new class's namespace must already exist before you can bind to it with `bindings.durableObject()` or Wrangler's `durable_objects.bindings`. Otherwise, the upload fails with error code `100406`. To create the namespace and add the binding in one deployment, run `cf deploy` or `wrangler deploy`. Alternatively, upload and deploy the class without the binding, then add the binding in a later version.
 
 `exports` also supports [gradual deployments with Durable Objects](/workers/versions-and-deployments/gradual-deployments/with-durable-objects/#durable-object-class-lifecycle-changes).
 
 #### Legacy `migrations`
 
-With the legacy [`migrations`](/durable-objects/reference/durable-object-class-migrations-legacy/) array, `wrangler versions upload` rejects pending migrations. Apply those changes with `wrangler deploy` before uploading a version. Migrations you have already applied can remain in the configuration.
+Wrangler's legacy [`migrations`](/durable-objects/reference/durable-object-class-migrations-legacy/) array has no equivalent in `cloudflare.config.ts`. If you use this array, `wrangler versions upload` rejects pending migrations. Apply those changes with `wrangler deploy` before uploading a version. Migrations you have already applied can remain in the configuration.
 
 Wrangler versions before `4.131.0` may return error code `10211` when `wrangler versions upload` encounters a pending legacy migration.
