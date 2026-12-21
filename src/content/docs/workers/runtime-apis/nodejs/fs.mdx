@@ -107,6 +107,10 @@ All operations on the VFS are synchronous. You can use the synchronous,
 asynchronous callback, or promise-based APIs provided by the `node:fs` module
 but all operations will be performed synchronously.
 
+You can match paths over the VFS using `glob()`, `globSync()`, and
+`fs.promises.glob()`. `fs.promises.glob()` returns an async iterator that you
+can consume with `for await...of`.
+
 Timestamps for files in the VFS are currently always set to the Unix epoch
 (`1970-01-01T00:00:00Z`). This means that operations that rely on timestamps,
 like `fs.stat`, will always return the same timestamp for all files in the VFS.
@@ -133,7 +137,6 @@ The following `node:fs` APIs are not supported in Workers, or are only partially
 supported:
 
 - `fs.watch` and `fs.watchFile` operations for watching for file changes.
-- The `fs.globSync()` and other glob APIs have not yet been implemented.
 - The `force` option in the `fs.rm` API has not yet been implemented.
 - Timestamps for files are always set to the Unix epoch (`1970-01-01T00:00:00Z`).
 - File permissions and ownership are not supported.
