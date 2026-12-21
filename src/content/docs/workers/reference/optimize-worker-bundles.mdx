@@ -122,7 +122,7 @@ Always minify and tree-shake your production bundle before uploading:
 
 Many npm packages include development-only validation, warnings, and debugging helpers gated behind `process.env.NODE_ENV !== "production"`. Statically replacing `process.env.NODE_ENV` with `"production"` during bundling lets your bundler eliminate those branches during dead-code elimination.
 
-Wrangler performs this replacement automatically during `wrangler deploy` and `wrangler build`. Custom build pipelines should configure `define` (as shown in the bundler examples in [Emit ASCII-only output and strip comments](#emit-ascii-only-output-and-strip-comments)).
+The [Cloudflare CLI (`cf`)](/cf/) (via the [Cloudflare Vite plugin](/workers/vite-plugin/)) and Wrangler perform this replacement automatically for production builds. Custom build pipelines should configure `define` (as shown in the bundler examples in [Emit ASCII-only output and strip comments](#emit-ascii-only-output-and-strip-comments)).
 
 ## Split modules for lazy loading
 
@@ -133,7 +133,7 @@ Instead of inlining rarely used or heavy dependencies into your main entry modul
 - Upload them as separate ES modules in your Worker deployment.
 - Load them on demand with dynamic `import()` inside your request handler rather than at the top level.
 
-With Wrangler, you can preserve separate modules using [`find_additional_modules` and `rules`](/workers/wrangler/bundling/#find-additional-modules). When uploading directly through the [Workers API](/workers/platform/infrastructure-as-code/#cloudflare-rest-api), include each chunk as a separate `application/javascript+module` part and reference them with relative import specifiers.
+When building with `cf` and the [Cloudflare Vite plugin](/workers/vite-plugin/), dynamic `import()` chunks are emitted as separate modules in the build output. If you use Wrangler, you can preserve separate modules using [`find_additional_modules` and `rules`](/workers/wrangler/bundling/#find-additional-modules). When uploading directly through the [Workers API](/workers/platform/infrastructure-as-code/#cloudflare-rest-api), include each chunk as a separate `application/javascript+module` part and reference them with relative import specifiers.
 
 ## Keep large data and binaries out of JavaScript
 
@@ -149,10 +149,10 @@ Instead:
 
 Check your built output before deploying to verify uncompressed size and confirm no non-Latin-1 characters slipped into the final JavaScript:
 
-1. If you use Wrangler to build before deploying via Terraform or the API, write the bundled output to disk:
+1. Build your Worker to disk before uploading. With `cf`, run `cf build` to write the deployable build output to `.cloudflare/output/v1/` (or `wrangler deploy --dry-run --outdir dist` if you use Wrangler):
 
    ```sh
-   wrangler deploy --dry-run --outdir dist
+   cf build
    ```
 
 2. Check your built JavaScript files for characters above `U+00FF` (which trigger UTF-16 storage in V8):
@@ -160,7 +160,7 @@ Check your built output before deploying to verify uncompressed size and confirm
    ```sh
    node -e '
    const fs = require("node:fs");
-   const code = fs.readFileSync("dist/index.js", "utf8");
+   const code = fs.readFileSync("dist/index.js", "utf8"); // replace with your built entry file
    const match = code.match(/[^\x00-\xff]/);
    if (match) {
      console.log(`Found non-Latin-1 character U+${match[0].codePointAt(0).toString(16).toUpperCase().padStart(4, "0")} at index ${match.index}`);
