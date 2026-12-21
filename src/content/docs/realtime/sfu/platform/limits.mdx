@@ -77,7 +77,7 @@ The SIP connection requires TLS signaling and unencrypted G.711 audio over RTP. 
 
 The SFU does not place outbound calls, register phones, or expose keypad events to your backend. SIP `INFO` requests for dual-tone multi-frequency (DTMF) digits and `REFER` requests for call transfers return `405 Method Not Allowed`.
 
-During the beta, an SFU upgrade can interrupt an active SIP call. The caller must dial again.
+During the beta, service updates can interrupt active calls. Affected callers must dial again to reconnect.
 
 ## Usage allowance
 

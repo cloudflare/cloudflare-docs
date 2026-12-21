@@ -137,6 +137,8 @@ After the call connects, [replace the entire mix](/realtime/sfu/features/sip/api
 
 Use a new `requestId` for each change. After a timeout or `503`, retry the same request with the same ID. An empty list sends silence. Changing the mix does not change the caller's publication.
 
-Have the caller hang up or [end the call from your backend](/realtime/sfu/features/sip/api/#end-a-call). On `sip.call_ended`, stop playback, [close the receiving track](/realtime/sfu/get-started/connection-patterns/#close-media-tracks), and clear the active call. If the end event does not arrive, reconcile the stored call against `GET /sip/calls/{callId}` before treating the line as busy.
+Have the caller hang up or [end the call from your backend](/realtime/sfu/features/sip/api/#end-a-call). On `sip.call_ended`, stop playback, [close the receiving track](/realtime/sfu/get-started/connection-patterns/#close-media-tracks), and clear the state for that `callId`.
+
+If the end event does not arrive, check `GET /sip/calls/{callId}` before treating the line as busy. If the status is `SIP_CALL_STATUS_TERMINATED`, clean up that call.
 
 Dial again to verify the line accepts another call. To stop future calls, remove the provider route and [delete the SIP configuration](/realtime/sfu/features/sip/api/#delete-a-configuration). Deleting the address does not end active calls.
