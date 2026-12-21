@@ -62,7 +62,7 @@ export default {
 
 </TypeScriptExample>
 
-Use the catalog's spelling of the id, such as `anthropic/claude-opus-5.5` or `openai/gpt-5.5`. From Agents SDK v0.35.1, Gemini ids such as `google/gemini-4-neon` work too. The request goes in the model's own format, Anthropic Messages, OpenAI Responses, or Google's Generate Content, so Pi AI's own parsers read the answer and thinking works as it does with the vendor. `id` sets the gateway and defaults to `default`. A dynamic route on that gateway is `dynamic/<route>`, for example `ai("dynamic/support")`.
+Use the catalog's spelling of the id, such as `anthropic/claude-opus-5.5` or `openai/gpt-6.3-astra`. From Agents SDK v0.35.1, Gemini ids such as `google/gemini-4-neon` work too. The request goes in the model's own format, Anthropic Messages, OpenAI Responses, or Google's Generate Content, so Pi AI's own parsers read the answer and thinking works as it does with the vendor. `id` sets the gateway and defaults to `default`. A dynamic route on that gateway is `dynamic/<route>`, for example `ai("dynamic/support")`.
 
 ## Call a Pi AI model object
 
@@ -85,7 +85,7 @@ A model object keeps the vendor's own id, such as `claude-opus-5-5`, and all of 
 
 ```ts
 const model = ai("anthropic/claude-opus-5.5", {
-	fallback: ["openai/gpt-5.5", "@cf/zai-org/glm-4.7-flash"],
+	fallback: ["openai/gpt-6.3-astra", "@cf/zai-org/glm-4.7-flash"],
 });
 ```
 
@@ -101,7 +101,7 @@ const ai = createAI({
 	metadata: { app: "support-bot" },
 });
 
-const model = ai("openai/gpt-5.5", { byokAlias: "production" });
+const model = ai("openai/gpt-6.3-astra", { byokAlias: "production" });
 ```
 
 For every option, refer to [Cache, tag, and time out requests](/agents/models/pi-ai/#cache-tag-and-time-out-requests).

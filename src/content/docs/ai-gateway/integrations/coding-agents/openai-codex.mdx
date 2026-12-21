@@ -13,7 +13,7 @@ import { Tabs, TabItem, Steps } from "~/components";
 [OpenAI Codex](https://developers.openai.com/codex/) is a coding agent you run in your terminal. It supports [custom model providers](https://developers.openai.com/codex/config-advanced#custom-model-providers) defined in `config.toml`. This configuration adds a provider that points at AI Gateway's [OpenAI endpoint](/ai-gateway/usage/providers/openai/), so Codex sends its requests through AI Gateway. AI Gateway authenticates the model provider for you through [Unified Billing](/ai-gateway/features/unified-billing/), so you pass a Cloudflare API token instead of an OpenAI API key. If your gateway is protected by Cloudflare Access, refer to [Use with Cloudflare Access](#use-with-cloudflare-access).
 
 :::note
-Codex custom providers only support the OpenAI Responses API (`wire_api = "responses"`). This means you can only use OpenAI models that support the Responses API, such as `gpt-5.5`. Models from other providers (for example, Anthropic or Google) do not use the OpenAI Responses request format, so they do not work with Codex through this configuration.
+Codex custom providers only support the OpenAI Responses API (`wire_api = "responses"`). This means you can only use OpenAI models that support the Responses API, such as `gpt-6.3-astra`. Models from other providers (for example, Anthropic or Google) do not use the OpenAI Responses request format, so they do not work with Codex through this configuration.
 :::
 
 ## Prerequisites
@@ -34,7 +34,7 @@ Before you start, you need:
 
    ```toml title="~/.codex/cloudflare-aig.config.toml"
    model_provider = "cloudflare-ai-gateway"
-   model = "gpt-5.5"
+   model = "gpt-6.3-astra"
    model_reasoning_effort = "medium"
 
    [model_providers.cloudflare-ai-gateway]
@@ -89,7 +89,7 @@ Update the same `~/.codex/cloudflare-aig.config.toml` profile from the Unified B
 
 ```toml title="~/.codex/cloudflare-aig.config.toml"
 model_provider = "cloudflare-ai-gateway"
-model = "gpt-5.5"
+model = "gpt-6.3-astra"
 model_reasoning_effort = "medium"
 
 [model_providers.cloudflare-ai-gateway]

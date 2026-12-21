@@ -126,7 +126,7 @@ export default {
 
 </TypeScriptExample>
 
-Use the catalog's spelling of the id, not the vendor's. AI Gateway looks the model up by its exact catalog name, so `anthropic/claude-opus-5.5` works and `anthropic/claude-opus-5-5` does not. Other examples are `openai/gpt-5.5` and `cloudflare/auto`.
+Use the catalog's spelling of the id, not the vendor's. AI Gateway looks the model up by its exact catalog name, so `anthropic/claude-opus-5.5` works and `anthropic/claude-opus-5-5` does not. Other examples are `openai/gpt-6.3-astra` and `cloudflare/auto`.
 
 The request goes through `env.AI.run()` to AI Gateway. The provider sends it in the OpenAI chat completions format, and AI Gateway converts it to and from the format of the provider that serves the model. The gateway also handles:
 
@@ -174,7 +174,7 @@ export default {
 		});
 
 		const gpt = await generateText({
-			model: ai(openai.responses("gpt-5-mini")),
+			model: ai(openai.responses("gpt-6-luna")),
 			prompt: "Say hello in three words",
 		});
 
@@ -311,7 +311,7 @@ import { createAI } from "agents/models/ai-sdk";
 export class Assistant extends Think<Env> {
 	getModel() {
 		return createAI({ binding: this.env.AI })(
-			"@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+			"@cf/deepseek-ai/deepseek-v4.1-flash-1214",
 		);
 	}
 }
@@ -364,7 +364,7 @@ await generateText({
 
 ```ts
 const model = ai(anthropic("claude-opus-5-5"), {
-	fallback: ["openai/gpt-5.5", "dynamic/support", "@cf/zai-org/glm-4.7-flash"],
+	fallback: ["openai/gpt-6.3-astra", "dynamic/support", "@cf/zai-org/glm-4.7-flash"],
 });
 ```
 

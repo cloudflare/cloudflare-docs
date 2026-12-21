@@ -52,14 +52,14 @@ If a dimension is not configured on a rule, all values share one budget bucket. 
 
 ### Dimension examples
 
-Given a request with model `openai/gpt-5.5` and an `agent_id` metadata value of `agent_42`:
+Given a request with model `openai/gpt-6.3-astra` and an `agent_id` metadata value of `agent_42`:
 
 | Scenario                   | Dimensions                                                      | Budget bucket                                  |
 | -------------------------- | --------------------------------------------------------------- | ---------------------------------------------- |
 | Global budget for everyone | None                                                            | One shared bucket                              |
 | Per-agent budget           | `agent_id` metadata: split by value                             | Separate bucket per agent                      |
 | Per-provider, per-agent    | `agent_id` metadata: split by value, `provider`: split by value | Separate bucket per agent+provider combination |
-| Specific model only        | `model`: filter by value `openai/gpt-5.5`                       | Only applies to `openai/gpt-5.5` requests      |
+| Specific model only        | `model`: filter by value `openai/gpt-6.3-astra`                       | Only applies to `openai/gpt-6.3-astra` requests      |
 | Per-agent, per-model       | `agent_id` metadata: split by value, `model`: split by value    | Separate bucket per agent+model combination    |
 
 ## Configure spend limits
@@ -107,7 +107,7 @@ If your gateway is not behind Access, pass your own user identifier as [custom m
 When a spend limit is exceeded, AI Gateway returns a `429 Too Many Requests` response. You have two options:
 
 - **Block requests** (default) - The request is rejected until the budget window resets.
-- **Fall back to a cheaper model** - Create a [dynamic route](/ai-gateway/features/routing/dynamic-routing/) with a primary model and a fallback (for example, `anthropic/claude-opus-4.7` with a fallback to `@cf/moonshotai/kimi-k2.6`). Then set a spend limit on the primary model using this feature. When the primary model's budget is exceeded, AI Gateway automatically routes requests to the fallback model instead of blocking them.
+- **Fall back to a cheaper model** - Create a [dynamic route](/ai-gateway/features/routing/dynamic-routing/) with a primary model and a fallback (for example, `anthropic/claude-opus-5.5` with a fallback to `@cf/moonshotai/kimi-k2.6`). Then set a spend limit on the primary model using this feature. When the primary model's budget is exceeded, AI Gateway automatically routes requests to the fallback model instead of blocking them.
 
 ## Monitoring spend
 

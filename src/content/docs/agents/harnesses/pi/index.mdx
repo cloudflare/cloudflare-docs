@@ -101,7 +101,7 @@ export class Assistant extends DurableObject<Env> {
 				context,
 			);
 		},
-		defaults: { model: this.ai("@cf/deepseek-ai/deepseek-v4.1-flash-1017") },
+		defaults: { model: this.ai("@cf/deepseek-ai/deepseek-v4.1-flash-1214") },
 	});
 
 	lifecycle = Lifecycle.install(this).use(this.harness);
@@ -269,7 +269,7 @@ const all = await this.harness.sessions.list();
 | `abort(operationId)`        | Withdraw a queued operation, or abort the run it joined. With no id, abort everything in the session and withdraw its queued inputs, apart from those submitted with `onAbort: "keep"`. |
 | `pending()`                 | Operations Pi has not settled yet: `queued` or `running`.                                                                                                                               |
 | `reset(handoff)`            | Start a new context, optionally from a handoff note. Inputs kept behind a failed run or an abort start a run in it.                                                                     |
-| `setModel(model)`           | Change this session's model to a Pi AI `Model`, such as `ai("@cf/deepseek-ai/deepseek-v4.1-flash-1017")`.                                                                               |
+| `setModel(model)`           | Change this session's model to a Pi AI `Model`, such as `ai("@cf/deepseek-ai/deepseek-v4.1-flash-1214")`.                                                                               |
 | `messages()`                | The active transcript, as Pi's `EntryRecord` entries since the newest reset.                                                                                                            |
 | `watch(window)`             | Pi's view of the session: the newest transcript entries and the session's live state.                                                                                                   |
 | `entries(query, limit)`     | A page of the session's transcript, including entries before its resets.                                                                                                                |
@@ -378,7 +378,7 @@ function history(model: Model<Api>): ConversationInit {
 // In the Durable Object:
 const { session, created } = await this.harness.root({
 	agent: { instructions: "You are an editor." },
-	init: history(this.ai("@cf/deepseek-ai/deepseek-v4.1-flash-1017")),
+	init: history(this.ai("@cf/deepseek-ai/deepseek-v4.1-flash-1214")),
 });
 if (!created) {
 	// The root already existed, so the history was not written.
