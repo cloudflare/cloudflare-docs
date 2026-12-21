@@ -16,16 +16,17 @@ To query Flagship analytics, create an [API token](/analytics/graphql-api/gettin
 
 ## Datasets
 
-Flagship exports two GraphQL datasets:
+Flagship exports three GraphQL datasets:
 
 | Dataset                                 | Description                                                                                        |
 | --------------------------------------- | -------------------------------------------------------------------------------------------------- |
 | `flagshipFlagEvaluationsAdaptiveGroups` | Aggregated evaluations. Use it to count evaluations and measure latency over time.                 |
 | `flagshipFlagEvaluationsAdaptive`       | Individual evaluations, including the evaluation context. Use it to debug a flag's recent results. |
+| `flagshipApiRequestsAdaptiveGroups`     | Aggregated flag changes. Use it to count how often your flags are created, updated, or deleted.    |
 
 You can query data from the past 32 days. Queries require an `accountTag` filter with your Cloudflare [account ID](/fundamentals/account/find-account-and-zone-ids/).
 
-Both datasets use [adaptive sampling](/analytics/graphql-api/sampling/). Use `count` to get the number of evaluations, because it accounts for sampling.
+All three datasets use [adaptive sampling](/analytics/graphql-api/sampling/). Use `count` to get the number of evaluations, because it accounts for sampling.
 
 ## Metrics
 
@@ -42,6 +43,18 @@ The `flagshipFlagEvaluationsAdaptiveGroups` dataset exposes these metrics:
 | Unique flags     | `uniq.flagKey`            | Number of distinct flag keys that match the query filter. |
 
 Evaluations through the Workers binding usually take a few milliseconds. Evaluations over HTTP take longer, because the duration includes the API request.
+
+## Usage
+
+Use these metrics to track Workers binding evaluations, HTTP evaluations, and flag changes:
+
+| Usage                       | Dataset                                 | GraphQL field            | What it counts                                                                                                                                              |
+| --------------------------- | --------------------------------------- | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Workers binding evaluations | `flagshipFlagEvaluationsAdaptiveGroups` | `sum.bindingEvaluations` | Evaluations made through the [Workers binding](/flagship/binding/).                                                                                         |
+| HTTP evaluations            | `flagshipFlagEvaluationsAdaptiveGroups` | `sum.restEvaluations`    | Requests to the [evaluation API](/flagship/reference/evaluation-api/) and [OFREP providers](/flagship/sdk/ofrep/). A bulk request counts as one evaluation. |
+| Flag changes                | `flagshipApiRequestsAdaptiveGroups`     | `sum.flagPublications`   | Flag creates, updates, patches, and deletes that committed a change. Unchanged saves, reads, and failed writes do not count.                                |
+
+These metrics do not include rejected requests, such as requests with an invalid token, or requests that fail because of a Flagship error. They do include requests for flags that do not exist.
 
 ## Dimensions
 
@@ -76,7 +89,7 @@ The `evaluationContext` field stores every attribute you send when you evaluate 
 
 ## Example GraphQL queries
 
-The following examples use the `flagshipFlagEvaluationsAdaptiveGroups` and `flagshipFlagEvaluationsAdaptive` datasets. For more information about how to send a query, refer to [Querying basics](/analytics/graphql-api/getting-started/querying-basics/).
+The following examples use the `flagshipFlagEvaluationsAdaptiveGroups`, `flagshipFlagEvaluationsAdaptive`, and `flagshipApiRequestsAdaptiveGroups` datasets. For more information about how to send a query, refer to [Querying basics](/analytics/graphql-api/getting-started/querying-basics/).
 
 ### Evaluations by flag and variant
 
@@ -218,6 +231,40 @@ query FlagshipRecentEvaluations(
 				matchedRulePriority
 				durationMs
 				evaluationContext
+			}
+		}
+	}
+}
+```
+
+### Usage by category
+
+Use this query to get totals for all three usage metrics over the same period.
+
+```graphql
+query FlagshipUsage(
+	$accountTag: String!
+	$datetimeStart: Time
+	$datetimeEnd: Time
+) {
+	viewer {
+		accounts(filter: { accountTag: $accountTag }) {
+			evaluations: flagshipFlagEvaluationsAdaptiveGroups(
+				limit: 1
+				filter: { datetime_geq: $datetimeStart, datetime_leq: $datetimeEnd }
+			) {
+				sum {
+					bindingEvaluations
+					restEvaluations
+				}
+			}
+			management: flagshipApiRequestsAdaptiveGroups(
+				limit: 1
+				filter: { datetime_geq: $datetimeStart, datetime_leq: $datetimeEnd }
+			) {
+				sum {
+					flagPublications
+				}
 			}
 		}
 	}
