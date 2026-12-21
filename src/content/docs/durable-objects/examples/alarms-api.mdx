@@ -12,6 +12,7 @@ products:
 
 import {
 	GlossaryTooltip,
+	PackageManagers,
 	TabItem,
 	Tabs,
 	TypeScriptExample,
@@ -174,19 +175,37 @@ Make the upstream endpoint idempotent: the same entries may be sent again if the
 
 ## Configure the Worker
 
-Use the configuration for your language to set up the Durable Object [binding](/durable-objects/get-started/#4-configure-durable-object-bindings) and [migration](/durable-objects/reference/durable-objects-migrations/).
+Use the configuration for your language to bind `BATCHER` to the `Batcher` class and [create its SQLite-backed namespace](/durable-objects/reference/durable-objects-migrations/).
 
-<Tabs>
+### JavaScript and TypeScript
 
-<TabItem label="JavaScript / TypeScript">
+Save the TypeScript example as `src/index.ts`. For JavaScript, save it as `src/index.js` and change the entrypoint path to match.
 
-Save the JavaScript example as `src/index.js`. If you use the TypeScript example, save it as `src/index.ts` and update `main` to match.
+With the [Cloudflare CLI (`cf`)](/cf/get-started/), configure the class and binding in [`cloudflare.config.ts`](/cf/projects/cloudflare-config/). With Wrangler, use your [Wrangler configuration file](/workers/wrangler/configuration/).
 
-<WranglerConfig>
+<WranglerConfig cfConfig={`import { bindings, defineConfig, exports } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "durable-object-alarm",
+		entrypoint,
+		compatibilityDate: "$today",
+		exports: {
+			Batcher: exports.durableObject({ storage: "sqlite" }),
+		},
+		env: {
+			BATCHER: bindings.durableObject({
+				worker: "durable-object-alarm",
+				exportName: "Batcher",
+			}),
+		},
+	},
+});`}>
 
 ```toml
 name = "durable-object-alarm"
-main = "src/index.js"
+main = "src/index.ts"
 compatibility_date = "$today"
 upload_source_maps = true
 
@@ -194,16 +213,18 @@ upload_source_maps = true
 name = "BATCHER"
 class_name = "Batcher"
 
-[[migrations]]
-tag = "v1"
-new_sqlite_classes = ["Batcher"]
+[exports.Batcher]
+type = "durable-object"
+storage = "sqlite"
 ```
 
 </WranglerConfig>
 
-</TabItem>
+Deploy the Worker:
 
-<TabItem label="Python" icon="seti:python">
+<PackageManagers type="exec" pkg="wrangler" args="deploy" cfCommand="cf deploy" />
+
+### Python
 
 Save the Python example as `src/entry.py`. Follow the [Python Workers package setup](/workers/languages/python/packages/) to add `workers-py` and `workers-runtime-sdk` as development dependencies and run the Worker locally.
 
@@ -226,6 +247,8 @@ new_sqlite_classes = ["Batcher"]
 
 </WranglerConfig>
 
-</TabItem>
+Deploy the Python Worker:
 
-</Tabs>
+```sh
+uv run pywrangler deploy
+```
