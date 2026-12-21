@@ -85,6 +85,17 @@ curl -X POST "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_
   }'
 ```
 
+You can also call `/ai/run` from your terminal with the [Cloudflare CLI (`cf`)](/cf/get-started/). After you sign in with `cf auth login`, pass the model as an argument and the model's `input` object as the request body:
+
+```sh
+cf ai run openai/gpt-6.2-sol --body '{
+  "messages": [{ "role": "user", "content": "What is Cloudflare?" }],
+  "max_tokens": 512
+}'
+```
+
+`cf ai run` sends only `model` and `input`. To select a gateway with the `cf-aig-gateway-id` header, or to set `options` such as background requests, use cURL.
+
 ### Call a Workers AI model
 
 To call a Workers AI model, use the `@cf/` prefix in the model name and include the `cf-aig-gateway-id` header to specify which gateway to route through.

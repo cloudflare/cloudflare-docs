@@ -119,6 +119,35 @@ curl -X POST 'https://api.cloudflare.com/client/v4/accounts/<accountId>/browser-
 }
 ```
 
+</TabItem> <TabItem label="Cloudflare CLI (cf)">
+
+Run the same extraction from your terminal with [`cf browser-run quick-action json`](/browser-run/reference/cli-commands/#browser-run-quick-action). Sign in with `cf auth login` first.
+
+```sh
+cf browser-run quick-action json \
+  --url https://developers.cloudflare.com/ \
+  --prompt "Get me the list of AI products" \
+  --response-format-type json_schema \
+  --response-format-json-schema '{
+    "type": "object",
+    "properties": {
+      "products": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "name": { "type": "string" },
+            "link": { "type": "string" }
+          },
+          "required": ["name"]
+        }
+      }
+    }
+  }'
+```
+
+`cf` prints the extracted object without the `success` and `result` wrapper.
+
 </TabItem> <TabItem label="TypeScript SDK">
 
 Below is an example using the TypeScript SDK:
@@ -214,6 +243,14 @@ curl -X POST 'https://api.cloudflare.com/client/v4/accounts/<accountId>/browser-
   }'
 ```
 
+With the Cloudflare CLI (`cf`):
+
+```sh
+cf browser-run quick-action json \
+  --url https://developers.cloudflare.com/ \
+  --prompt "get me the list of AI products"
+```
+
 ```json output
 {
 	"success": true,
@@ -265,6 +302,15 @@ curl -X POST 'https://api.cloudflare.com/client/v4/accounts/<accountId>/browser-
 		}
     }
   }'
+```
+
+With `cf`, omit `--prompt` and pass only the schema:
+
+```sh
+cf browser-run quick-action json \
+  --url https://developers.cloudflare.com/ \
+  --response-format-type json_schema \
+  --response-format-json-schema '{"type": "object", "properties": {"products": {"type": "array", "items": {"type": "object", "properties": {"name": {"type": "string"}, "link": {"type": "string"}}, "required": ["name"]}}}}'
 ```
 
 ```json output collapse={13-68}

@@ -89,6 +89,12 @@ curl -X POST "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_
   }'
 ```
 
+To run the same model from your terminal with the [Cloudflare CLI (`cf`)](/cf/get-started/), sign in with `cf auth login` and run:
+
+```sh
+cf ai run openai/gpt-6-luna --body '{ "messages": [{ "role": "user", "content": "What is Cloudflare?" }] }'
+```
+
 Refer to [REST API](/ai-gateway/usage/rest-api/) for details and examples.
 
 ### Provider-specific endpoints
