@@ -17,12 +17,14 @@ These improvements apply automatically across the dashboard, CLI, and SQL API �
 
 Searching recent logs, loading trace lists, and computing grouped charts or latency percentiles (`p50`, `p90`, `p99`) now complete faster and hold up much better on multi-day time windows:
 
-- **p99 latency** dropped from `2.56 s` to `1.23 s` (**2.1× faster**).
-- **p95 latency** dropped from `769 ms` to `492 ms` (**1.6× faster**).
-- **Average latency** dropped from `184 ms` to `124 ms` (**1.5× faster**).
-- **Query timeouts** dropped by **80%**.
+| Metric | Previous | Now | Improvement |
+| --- | --- | --- | --- |
+| p99 latency | `2.56 s` | `1.23 s` | **2.1× faster** |
+| p95 latency | `769 ms` | `492 ms` | **1.6× faster** |
+| Average latency | `184 ms` | `124 ms` | **1.5× faster** |
+| p50 latency | `55 ms` | `47 ms` | **1.2× faster** |
 
-[Workers for Platforms](/cloudflare-for-platforms/workers-for-platforms/) accounts with many deployed user Workers will also see noticeably faster, more reliable searches when filtering down to a single user Worker.
+Query timeouts also dropped by **80%**, and [Workers for Platforms](/cloudflare-for-platforms/workers-for-platforms/) accounts with many deployed user Workers will see noticeably faster, more reliable searches when filtering down to a single user Worker.
 
 ![Grafana time series showing query latency percentiles dropping across two rollout steps in December, with p99 flattening out and timeouts dropping by 80%](~/assets/images/workers-observability/2026-12-21-query-latency-grafana.png)
 
