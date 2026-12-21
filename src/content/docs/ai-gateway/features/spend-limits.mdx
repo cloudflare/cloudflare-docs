@@ -113,7 +113,7 @@ If you use the [AI binding](/ai-gateway/usage/worker-binding-methods/), `env.AI.
 Choose how AI Gateway handles requests when a spend limit is reached:
 
 - **Block requests** (default) - Requests remain blocked until spending falls within the budget.
-- **Fall back to a cheaper model** - Create a [dynamic route](/ai-gateway/features/routing/dynamic-routing/) with a primary model and a fallback (for example, `anthropic/claude-opus-5.5` with a fallback to `@cf/moonshotai/kimi-k2.6`). Then set a spend limit on the primary model using this feature. When the primary model's budget is exceeded, AI Gateway automatically routes requests to the fallback model instead of blocking them.
+- **Fall back to a cheaper model** - Create a [dynamic route](/ai-gateway/features/routing/dynamic-routing/) with a primary model and a fallback (for example, `anthropic/claude-opus-5.5` with a fallback to `@cf/google/gemma-4-26b-a4b-it`). Then set a spend limit on the primary model using this feature. When the primary model's budget is exceeded, AI Gateway automatically routes requests to the fallback model instead of blocking them.
 
 ## Monitoring spend
 
