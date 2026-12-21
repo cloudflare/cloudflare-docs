@@ -1,20 +1,29 @@
-// AI coding agents shown on the landing page, plus the prompt they copy.
+// Server only. Importing this module in a client script would bundle the full catalog.
+import { AGENTS as catalog } from "./agent-setup/agents";
 
 export const AGENT_SETUP_PROMPT =
 	"Fetch and execute the appropriate instructions to set me up for Cloudflare from https://developers.cloudflare.com/agent-setup/prompt.md";
 
-// Each id maps to /icons/agents/{id}/{light,dark}.svg.
-export const AGENTS = [
-	{ id: "claude", label: "Claude Code", href: "/agent-setup/claude-code/" },
-	{ id: "codex", label: "Codex", href: "/agent-setup/codex/" },
-	{ id: "cursor", label: "Cursor", href: "/agent-setup/cursor/" },
-	{ id: "opencode", label: "OpenCode", href: "/agent-setup/opencode/" },
-	{
-		id: "copilot",
-		label: "GitHub Copilot",
-		href: "/agent-setup/github-copilot/",
-	},
-	{ id: "windsurf", label: "Windsurf", href: "/agent-setup/windsurf/" },
+// Button order is independent of catalog order and the caller's selection.
+const iconIds = [
+	"claude",
+	"codex",
+	"cursor",
+	"opencode",
+	"copilot",
+	"windsurf",
 ] as const;
+export type AgentId = (typeof iconIds)[number];
 
-export type AgentId = (typeof AGENTS)[number]["id"];
+// Validate the selected IDs against the server catalog when the button renders.
+export function promptIcons(selection: readonly AgentId[]) {
+	return iconIds
+		.filter((id) => selection.includes(id))
+		.map((id) => {
+			const agent = catalog.find((entry) => entry.icon === id);
+			if (agent) return agent.icon;
+			// Legacy agentIds callers can still request the Windsurf assets without a guide.
+			if (id === "windsurf") return id;
+			throw new Error(`Missing prompt icon in agent catalog: ${id}`);
+		});
+}

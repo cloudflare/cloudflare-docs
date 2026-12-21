@@ -1,35 +1,61 @@
 ---
+import Icon from "@cloudflare/nimbus-docs/components/Icon.astro";
 import type { AgentData } from "./types";
-import AgentIcon from "./AgentIcon.astro";
-import CapabilityBadge from "./CapabilityBadge.astro";
 
 interface Props {
 	agent: AgentData;
+	/** Only catalog cards participate in filtering, including an empty match list. */
+	matchKeys?: string;
 }
 
-const { agent } = Astro.props;
+const { agent, matchKeys } = Astro.props;
 ---
 
-<a href={`/agent-setup/${agent.slug}/`} class="agent-setup-card">
-	<div class="agent-setup-card-header">
-		<AgentIcon icon={agent.icon} name={agent.name} size={36} />
-		<div>
-			<div class="agent-setup-card-title">{agent.name}</div>
-			<div class="agent-setup-card-vendor">{agent.vendor}</div>
+<a
+	href={`/agent-setup/${agent.slug}/`}
+	class:list={[
+		"group/agent-card border-border bg-background text-foreground hover:bg-muted/40 focus-visible:outline-primary relative flex flex-col border-r border-b p-6 no-underline transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2",
+		matchKeys !== undefined && "[&[hidden]]:hidden",
+	]}
+	data-agent-card={matchKeys !== undefined ? "" : undefined}
+	data-match={matchKeys}
+>
+	<div class="mb-5 flex items-center gap-3">
+		<span class="border-border bg-muted flex size-10 shrink-0 items-center justify-center rounded-md border">
+			<img
+				src={`/icons/agents/${agent.icon}/light.svg`}
+				alt=""
+				width="24"
+				height="24"
+				class="block size-6 dark:hidden"
+			/>
+			<img
+				src={`/icons/agents/${agent.icon}/dark.svg`}
+				alt=""
+				width="24"
+				height="24"
+				class="hidden size-6 dark:block"
+			/>
+		</span>
+		<div class="min-w-0 leading-tight">
+			<div class="text-primary mb-0.5 font-mono text-xs tracking-widest uppercase">
+				{agent.vendor}
+			</div>
+			<h3 class="text-foreground m-0 text-base leading-snug font-medium md:text-lg">
+				{agent.name}
+			</h3>
 		</div>
 	</div>
 
-	<div class="agent-setup-card-body">
-		<p class="agent-setup-card-description">{agent.description}</p>
+	<p class="text-muted-foreground mb-6 flex-1 text-sm leading-relaxed">
+		{agent.description}
+	</p>
 
-		<CapabilityBadge capabilities={agent.capabilities} />
-
-		<ul class="agent-setup-card-features">
-			{agent.features.slice(0, 4).map((feature) => (
-				<li>{feature}</li>
-			))}
-		</ul>
-
-		<span class="agent-setup-card-cta"> View guide &rarr; </span>
-	</div>
+	<span class="text-muted-foreground mt-auto inline-flex w-fit items-center gap-2 text-sm font-medium underline-offset-4 group-hover/agent-card:underline">
+		View guide
+		<Icon
+			name="ph:arrow-right"
+			class="h-3.5 w-3.5 transition-transform group-hover/agent-card:translate-x-0.5"
+		/>
+	</span>
 </a>
