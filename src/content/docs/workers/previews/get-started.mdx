@@ -1,30 +1,60 @@
 ---
 pcx_content_type: get-started
 title: Get started
-description: Create a Worker Preview and configure preview-safe settings with Wrangler.
+description: Create a Worker Preview and configure preview-safe settings.
 sidebar:
   order: 1
 products:
   - workers
 ---
 
-import { PackageManagers, WranglerConfig } from "~/components";
+import {
+	CliVariant,
+	CliVariants,
+	PackageManagers,
+	WranglerConfig,
+} from "~/components";
 
 You can create a Preview for a new or existing Worker. You do not need to deploy a Worker to production before creating its first Preview.
 
 ## Before you begin
 
+<CliVariants>
+<CliVariant cli="wrangler">
+
 Worker Previews requires `Wrangler 4.135.0` or later. Update the project dependency because project commands do not use a newer global installation.
 
 <PackageManagers pkg="wrangler@latest" dev />
 
+</CliVariant>
+<CliVariant cli="cf">
+
+[Install `cf` and sign in](/cf/get-started/), and ensure your project has a [`cloudflare.config.ts`](/cf/projects/cloudflare-config/) file.
+
+</CliVariant>
+</CliVariants>
+
 ## Step 1: Configure Preview settings
 
-Add a `previews` block to your Wrangler configuration file. Top-level settings define production, and the `previews` block defines Preview settings. The `previews` block can be empty if your Preview does not need separate settings.
+In `cloudflare.config.ts`, use the `isPreview` context flag in `defineConfig(({ isPreview }) => ...)` to return Preview-safe settings. In Wrangler configuration, add a `previews` block — top-level settings define production, and the `previews` block defines Preview settings (and can be empty if your Preview does not need separate settings).
 
 Use [test resources](/workers/previews/resources/) for bindings that can affect production. Previews bound to the same D1 `database_id` share data and schema changes. To isolate a Preview, [configure a separate database](/workers/previews/resources/#d1-migrations).
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig(({ isPreview }) => ({
+	worker: {
+		name: "my-worker",
+		entrypoint,
+		compatibilityDate: "$today",
+		env: {
+			ENVIRONMENT: bindings.text(isPreview ? "preview" : "production"),
+		},
+	},
+}));`}
+>
 
 ```jsonc
 {
@@ -47,7 +77,7 @@ Use [test resources](/workers/previews/resources/) for bindings that can affect 
 
 To determine which settings belong at the top level or in `previews`, refer to [What goes in the `previews` block](/workers/previews/configuration/#what-goes-in-the-previews-block).
 
-Settings that you add or import in the dashboard must also be copied to your [Wrangler configuration file](/workers/previews/configuration/#dashboard-configuration).
+Settings that you add or import in the dashboard must also be copied to your [configuration file](/workers/previews/configuration/#dashboard-configuration).
 
 ## Step 2: Deploy a Preview
 
@@ -57,9 +87,24 @@ Preview URLs are public by default. [Configure Cloudflare Access](/workers/previ
 
 Run the same Preview command locally or in your existing CI workflow:
 
+<CliVariants>
+<CliVariant cli="wrangler">
+
 <PackageManagers type="exec" pkg="wrangler" args="preview" />
 
 The Preview name defaults to your current Git branch. To choose a name, add `--name <PREVIEW_NAME>`.
+
+</CliVariant>
+<CliVariant cli="cf">
+
+```sh
+cf previews deploy
+```
+
+The Preview name defaults to your current CI or Git branch. To choose a name (required on a detached `HEAD` with no CI branch), add `--preview-name <PREVIEW_NAME>`.
+
+</CliVariant>
+</CliVariants>
 
 To post Preview URLs automatically to pull requests or merge requests, [connect your Git repository](/workers/ci-cd/builds/#get-started) and use [Workers Builds](/workers/ci-cd/builds/build-branches/#configure-preview-builds). New Workers use Worker Previews by default. If an existing Worker already uses Workers Builds, complete the [one-time setup](/workers/ci-cd/builds/build-branches/#existing-workers-connected-to-builds).
 
