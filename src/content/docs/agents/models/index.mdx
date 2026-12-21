@@ -34,15 +34,15 @@ Name a model with a string, or pass a model object built by the vendor's own pac
 
 ```ts
 ai("@cf/deepseek-ai/deepseek-v4.1-flash-1214"); // Workers AI
-ai("anthropic/claude-opus-5.5"); // AI Gateway catalog
+ai("anthropic/claude-opus-5.6"); // AI Gateway catalog
 ai("dynamic/support"); // AI Gateway dynamic route
-ai(anthropic("claude-opus-5-5")); // the vendor's own model object
+ai(anthropic("claude-opus-5-6")); // the vendor's own model object
 ```
 
 - **A Workers AI model** is a `@cf/` id. It runs through `env.AI.run()`. A compatibility layer turns each model's response into the standard OpenAI chat completions shape.
-- **An AI Gateway catalog model** is an `<author>/<model>` id from the [model catalog](/ai/models/), such as `anthropic/claude-opus-5.5` or `openai/gpt-6.3-astra`. It also runs through `env.AI.run()`, which sends it to AI Gateway. The gateway picks a provider and bills the call. Use the catalog's spelling, not the vendor's: `anthropic/claude-opus-5.5`, not `claude-opus-5-5`.
+- **An AI Gateway catalog model** is an `<author>/<model>` id from the [model catalog](/ai/models/), such as `anthropic/claude-opus-5.6` or `openai/gpt-6.3-astra`. It also runs through `env.AI.run()`, which sends it to AI Gateway. The gateway picks a provider and bills the call. Use the catalog's spelling, not the vendor's: `anthropic/claude-opus-5.6`, not `claude-opus-5-6`.
 - **A [dynamic route](/ai-gateway/features/routing/dynamic-routing/)** is `dynamic/<route>`. The route you configured on the gateway picks the model.
-- **A model object** comes from the vendor's provider package, such as `anthropic("claude-opus-5-5")`. The vendor's code builds the request and parses the response. The provider sends that request unchanged through the binding to AI Gateway's [provider-native endpoint](/ai-gateway/usage/providers/) for that vendor.
+- **A model object** comes from the vendor's provider package, such as `anthropic("claude-opus-5-6")`. The vendor's code builds the request and parses the response. The provider sends that request unchanged through the binding to AI Gateway's [provider-native endpoint](/ai-gateway/usage/providers/) for that vendor.
 
 The providers do not use the deprecated [Universal Endpoint](/ai-gateway/usage/universal/).
 
@@ -131,7 +131,7 @@ export class MyAgent extends DurableObject<Env> {
 	async onRequest(request: Request): Promise<Response> {
 		const ai = createAI({ binding: this.env.AI });
 		const { text } = await generateText({
-			model: ai("anthropic/claude-opus-5.5"),
+			model: ai("anthropic/claude-opus-5.6"),
 			prompt: "Build me an AI agent on Cloudflare Workers",
 		});
 
@@ -209,7 +209,7 @@ export class MyAgent extends DurableObject<Env> {
 		try {
 			const ai = createAI({ binding: this.env.AI });
 			const result = streamText({
-				model: ai("anthropic/claude-opus-5.5"),
+				model: ai("anthropic/claude-opus-5.6"),
 				prompt,
 			});
 

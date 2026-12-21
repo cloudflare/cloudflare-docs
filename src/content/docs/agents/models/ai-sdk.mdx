@@ -23,11 +23,11 @@ The provider takes two kinds of model. Both go through the `AI` binding, or over
 ```ts
 // A string runs on env.AI.run.
 ai("@cf/zai-org/glm-4.7-flash"); // Workers AI
-ai("anthropic/claude-opus-5.5"); // AI Gateway catalog
+ai("anthropic/claude-opus-5.6"); // AI Gateway catalog
 ai("dynamic/support"); // AI Gateway dynamic route
 
 // A vendor's own model object goes to AI Gateway's provider-native endpoint.
-ai(anthropic("claude-opus-5-5"));
+ai(anthropic("claude-opus-5-6"));
 ```
 
 A string needs no vendor package and no vendor key. A model object keeps the vendor's own request builder and parser.
@@ -115,7 +115,7 @@ export default {
 		const ai = createAI({ binding: env.AI, id: "my-gateway" });
 
 		const { text } = await generateText({
-			model: ai("anthropic/claude-opus-5.5"),
+			model: ai("anthropic/claude-opus-5.6"),
 			prompt: "Say hello in three words",
 		});
 
@@ -126,7 +126,7 @@ export default {
 
 </TypeScriptExample>
 
-Use the catalog's spelling of the id, not the vendor's. AI Gateway looks the model up by its exact catalog name, so `anthropic/claude-opus-5.5` works and `anthropic/claude-opus-5-5` does not. Other examples are `openai/gpt-6.3-astra` and `cloudflare/auto`.
+Use the catalog's spelling of the id, not the vendor's. AI Gateway looks the model up by its exact catalog name, so `anthropic/claude-opus-5.6` works and `anthropic/claude-opus-5-6` does not. Other examples are `openai/gpt-6.3-astra` and `cloudflare/auto`.
 
 The request goes through `env.AI.run()` to AI Gateway. The provider sends it in the OpenAI chat completions format, and AI Gateway converts it to and from the format of the provider that serves the model. The gateway also handles:
 
@@ -169,7 +169,7 @@ export default {
 		const openai = createOpenAI({ apiKey: "cloudflare" });
 
 		const claude = await generateText({
-			model: ai(anthropic("claude-opus-5-5")),
+			model: ai(anthropic("claude-opus-5-6")),
 			prompt: "Say hello in three words",
 		});
 
@@ -193,14 +193,14 @@ https://workers-binding.ai/ai-gateway/gateways/{gateway}/{provider}/{endpoint}
 
 The provider takes the gateway provider from the request host. For example, `api.anthropic.com` is `anthropic` and `api.openai.com` is `openai`. A host that AI Gateway has no provider for throws a `TypeError`. Gateway options travel as `cf-aig-*` headers. Multipart bodies, such as file uploads for transcription, work.
 
-Use the vendor's own model id, such as `claude-opus-5-5`. The vendor's package reads model capabilities from it.
+Use the vendor's own model id, such as `claude-opus-5-6`. The vendor's package reads model capabilities from it.
 
 Providers on [Unified Billing](/ai-gateway/features/unified-billing/) answer with no key of yours. For any other provider, [store a key on the gateway](/ai-gateway/configuration/bring-your-own-keys/). Until you do, the vendor's own error comes back unchanged.
 
 `ai()` clones the model for each call and never changes the object you passed. If you add middleware, wrap the model with `ai()` first:
 
 ```ts
-wrapLanguageModel({ model: ai(anthropic("claude-opus-5-5")), middleware });
+wrapLanguageModel({ model: ai(anthropic("claude-opus-5-6")), middleware });
 ```
 
 A model that is already wrapped in middleware hides the settings the provider needs, so `ai()` rejects it.
@@ -211,7 +211,7 @@ By default, the provider removes the vendor's credential header (`authorization`
 
 ```ts
 const anthropic = createAnthropic({ apiKey: env.ANTHROPIC_API_KEY });
-const model = ai(anthropic("claude-opus-5-5"), { vendorKey: "request" });
+const model = ai(anthropic("claude-opus-5-6"), { vendorKey: "request" });
 ```
 
 `vendorKey` belongs to the model you set it on. A fallback model does not inherit it, so one chain can mix a model on your key with a model on Unified Billing.
@@ -221,7 +221,7 @@ const model = ai(anthropic("claude-opus-5-5"), { vendorKey: "request" });
 `zdr` turns [Zero Data Retention](/ai-gateway/features/unified-billing/#zero-data-retention-zdr) on (`true`) or off (`false`) for one Unified Billing request, whatever the gateway's own setting. The provider sends it as `cf-aig-zdr`. It applies to model objects only, because catalog models and dynamic routes do not read it.
 
 ```ts
-const model = ai(anthropic("claude-opus-5-5"), {
+const model = ai(anthropic("claude-opus-5-6"), {
 	byokAlias: "production",
 	zdr: true,
 });
@@ -286,7 +286,7 @@ Through the binding, a stream from a catalog model or a dynamic route resumes af
 
 ```ts
 const result = streamText({
-	model: ai("anthropic/claude-opus-5.5"),
+	model: ai("anthropic/claude-opus-5.6"),
 	prompt: "Write a haiku about Durable Objects",
 });
 // If the connection drops, result.textStream keeps going.
@@ -348,7 +348,7 @@ Attach `metadata` to the gateway log entry. Set it once on the provider and add 
 const ai = createAI({ binding: env.AI, metadata: { app: "support-bot" } });
 
 await generateText({
-	model: ai(anthropic("claude-opus-5-5")),
+	model: ai(anthropic("claude-opus-5-6")),
 	prompt: "Summarize this ticket",
 	providerOptions: {
 		cloudflare: { metadata: { userId: "u_123" }, eventId: "ticket-42" },
@@ -363,7 +363,7 @@ await generateText({
 `fallback` lists models to try in order if the primary model fails before it produces any output. A fallback model can be a Workers AI id, a catalog id, a dynamic route, or a model object:
 
 ```ts
-const model = ai(anthropic("claude-opus-5-5"), {
+const model = ai(anthropic("claude-opus-5-6"), {
 	fallback: ["openai/gpt-6.3-astra", "dynamic/support", "@cf/zai-org/glm-4.7-flash"],
 });
 ```
@@ -385,7 +385,7 @@ Set gateway options on the provider, on a model, or per call under `providerOpti
 const ai = createAI({ binding: env.AI, id: "prod", metadata: { app: "demo" } });
 
 // Model
-const model = ai("anthropic/claude-opus-5.5", { cacheTtl: 3600 });
+const model = ai("anthropic/claude-opus-5.6", { cacheTtl: 3600 });
 
 // Call
 await generateText({
@@ -433,13 +433,13 @@ Every result, and every stream's `finish` part, carries `providerMetadata.cloudf
 
 ```ts
 const { providerMetadata } = await generateText({
-	model: ai(anthropic("claude-opus-5-5")),
+	model: ai(anthropic("claude-opus-5-6")),
 	prompt: "hi",
 });
 
 providerMetadata?.cloudflare;
 // {
-//   model: "claude-opus-5-5",
+//   model: "claude-opus-5-6",
 //   provider: "anthropic",
 //   gateway: "default",
 //   logId: "019a7b3e-5f2c-7c41-9d3e-2b8f6a1c4e07",
@@ -596,7 +596,7 @@ import { createProviderRegistry, generateText } from "ai";
 
 const registry = createProviderRegistry({ cloudflare: ai });
 await generateText({
-	model: registry.languageModel("cloudflare:anthropic/claude-opus-5.5"),
+	model: registry.languageModel("cloudflare:anthropic/claude-opus-5.6"),
 	prompt: "Hi",
 });
 

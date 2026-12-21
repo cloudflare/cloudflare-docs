@@ -53,7 +53,7 @@ export default {
 		const ai = createAI({ binding: env.AI, id: "my-gateway" });
 
 		const result = streamText({
-			model: ai("anthropic/claude-opus-5.5"),
+			model: ai("anthropic/claude-opus-5.6"),
 			messages: [{ role: "user", content: "Write a short story" }],
 		});
 
@@ -64,7 +64,7 @@ export default {
 
 </TypeScriptExample>
 
-Use the catalog's spelling of the id, such as `anthropic/claude-opus-5.5` or `openai/gpt-6.3-astra`. `id` sets the gateway and defaults to `default`. A [dynamic route](/ai-gateway/features/routing/dynamic-routing/) on that gateway is `dynamic/<route>`, for example `ai("dynamic/support")`.
+Use the catalog's spelling of the id, such as `anthropic/claude-opus-5.6` or `openai/gpt-6.3-astra`. `id` sets the gateway and defaults to `default`. A [dynamic route](/ai-gateway/features/routing/dynamic-routing/) on that gateway is `dynamic/<route>`, for example `ai("dynamic/support")`.
 
 ## Call a vendor's model object
 
@@ -77,17 +77,17 @@ import { createAI } from "agents/models/ai-sdk";
 const ai = createAI({ binding: env.AI, id: "my-gateway" });
 const anthropic = createAnthropic({ apiKey: "cloudflare" });
 
-const model = ai(anthropic("claude-opus-5-5"));
+const model = ai(anthropic("claude-opus-5-6"));
 ```
 
-Use the vendor's own model id here, such as `claude-opus-5-5`. To send a key you hold instead, refer to [Unified billing and BYOK](/agents/models/ai-sdk/#unified-billing-and-byok).
+Use the vendor's own model id here, such as `claude-opus-5-6`. To send a key you hold instead, refer to [Unified billing and BYOK](/agents/models/ai-sdk/#unified-billing-and-byok).
 
 ## Fall back to another model
 
 `fallback` lists models to try in order if the primary model fails before it produces any output. Mix catalog ids, dynamic routes, Workers AI ids, and model objects:
 
 ```ts
-const model = ai(anthropic("claude-opus-5-5"), {
+const model = ai(anthropic("claude-opus-5-6"), {
 	fallback: ["openai/gpt-6.3-astra", "@cf/zai-org/glm-4.7-flash"],
 });
 ```

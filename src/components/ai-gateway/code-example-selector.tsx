@@ -392,10 +392,10 @@ export const modelOptions = [
 		},
 	},
 	{
-		model: "claude-opus-5-5",
+		model: "claude-opus-5-6",
 		provider: "anthropic",
 		aiSDK: {
-			id: "anthropic/claude-opus-5.5",
+			id: "anthropic/claude-opus-5.6",
 			pkg: "@ai-sdk/anthropic",
 			providerFactory: "createAnthropic",
 			provider: "anthropic",
