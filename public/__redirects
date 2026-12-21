@@ -495,6 +495,7 @@
 /analytics/dashboards/ /analytics/custom-dashboards/ 301
 /analytics/analytics-integrations/looker/ /analytics/analytics-integrations/ 301
 /analytics/network-analytics/reference/network-analytics-v1/ /analytics/graphql-api/migration-guides/network-analytics-v2/ 301
+/changelog/post/2026-12-17-jwt-discovery/ /changelog/post/2026-12-18-jwt-discovery/ 301
 
 # web analytics permalink for beacon endpoint error message
 /web-analytics/faq/405-error/ /web-analytics/faq/#why-am-i-getting-a-405-method-not-allowed-error-from-cdn-cgirum 301
