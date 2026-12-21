@@ -50,8 +50,8 @@ importers:
         specifier: 1.1.1
         version: 1.1.1
       '@cloudflare/nimbus-docs':
-        specifier: https://pkg.pr.new/@cloudflare/nimbus-docs@cf4ea1a
-        version: https://pkg.pr.new/@cloudflare/nimbus-docs@cf4ea1a(@astrojs/markdown-remark@7.3.2(supports-color@10.2.2))(@types/node@26.6.12)(astro@7.5.1(@astrojs/markdown-remark@7.3.2(supports-color@10.2.2))(@types/node@26.6.12)(@typescript-eslint/types@8.75.0)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1))(esbuild@0.28.2)(jiti@2.7.0)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)(supports-color@10.2.2)(tsx@4.23.16)
+        specifier: 0.21.1
+        version: 0.21.1(@astrojs/markdown-remark@7.3.2(supports-color@10.2.2))(@types/node@26.6.12)(astro@7.5.1(@astrojs/markdown-remark@7.3.2(supports-color@10.2.2))(@types/node@26.6.12)(@typescript-eslint/types@8.75.0)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1))(esbuild@0.28.2)(jiti@2.7.0)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)(supports-color@10.2.2)(tsx@4.23.16)
       '@cloudflare/vitest-plugin':
         specifier: 1.11.3
         version: 1.11.3(@types/node@26.6.12)(vitest@5.1.2(@types/node@26.6.12)(happy-dom@21.0.4)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1)))
@@ -815,9 +815,8 @@ packages:
     resolution: {integrity: sha512-48OysfSW3MkQY1XjkhkpPkgrEkOvgfoyHzA2eyX5wpzFpijC02uWigv3hkNdJdT3C7ybW/U17yYHXeR68pLeww==}
     engines: {node: '>=22.0.0'}
 
-  '@cloudflare/nimbus-docs@https://pkg.pr.new/@cloudflare/nimbus-docs@cf4ea1a':
-    resolution: {integrity: sha512-iH5XlLGMV/odgYpsvtj795NW8BFj2hQujVno4IYmkf7fJRpLU+hTcMEAlooKcfFBj92wCh9LkfM4XAT6Uthgng==, tarball: https://pkg.pr.new/@cloudflare/nimbus-docs@cf4ea1a}
-    version: 0.21.1-pr.477.shacf4ea1a387b4c157494d3bb76d2dde3652982789
+  '@cloudflare/nimbus-docs@0.21.1':
+    resolution: {integrity: sha512-pn97hYXm8vxtvzLabdsULtWXyOuyUHzhFXMQJbR1y4u5lyFBc1xIhyYSSodBBYYV8zPxIHywVh8Vfpu2OslzCQ==}
     engines: {node: '>=22.23.4'}
     hasBin: true
     peerDependencies:
@@ -6581,7 +6580,7 @@ snapshots:
 
   '@cloudflare/kv-asset-handler@0.5.1': {}
 
-  '@cloudflare/nimbus-docs@https://pkg.pr.new/@cloudflare/nimbus-docs@cf4ea1a(@astrojs/markdown-remark@7.3.2(supports-color@10.2.2))(@types/node@26.6.12)(astro@7.5.1(@astrojs/markdown-remark@7.3.2(supports-color@10.2.2))(@types/node@26.6.12)(@typescript-eslint/types@8.75.0)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1))(esbuild@0.28.2)(jiti@2.7.0)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)(supports-color@10.2.2)(tsx@4.23.16)':
+  '@cloudflare/nimbus-docs@0.21.1(@astrojs/markdown-remark@7.3.2(supports-color@10.2.2))(@types/node@26.6.12)(astro@7.5.1(@astrojs/markdown-remark@7.3.2(supports-color@10.2.2))(@types/node@26.6.12)(@typescript-eslint/types@8.75.0)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1))(esbuild@0.28.2)(jiti@2.7.0)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)(supports-color@10.2.2)(tsx@4.23.16)':
     dependencies:
       '@astrojs/markdown-satteri': 0.4.7
       '@astrojs/mdx': 8.1.6(@astrojs/markdown-remark@7.3.2(supports-color@10.2.2))(@astrojs/markdown-satteri@0.4.7)(astro@7.5.1(@astrojs/markdown-remark@7.3.2(supports-color@10.2.2))(@types/node@26.6.12)(@typescript-eslint/types@8.75.0)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1))
