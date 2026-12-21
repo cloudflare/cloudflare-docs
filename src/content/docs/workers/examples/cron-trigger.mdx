@@ -133,12 +133,16 @@ You also can set a different Cron Trigger for each [environment](/workers/wrangl
 
 ## Test Cron Triggers using Wrangler
 
-The recommended way of testing Cron Triggers is using Wrangler.
-
-Cron Triggers can be tested using Wrangler by passing in the `--test-scheduled` flag to [`wrangler dev`](/workers/wrangler/commands/general/#dev). This will expose a `/cdn-cgi/local/scheduled` route which can be used to test using a HTTP request. To simulate different cron patterns, a `cron` query parameter can be passed in.
+Run [`wrangler dev`](/workers/wrangler/commands/workers/#dev) to test Cron Triggers locally. In local development, Wrangler exposes the `/cdn-cgi/local/scheduled` route automatically without the `--test-scheduled` flag. Send an HTTP request to this route and pass a `cron` query parameter to simulate a cron schedule:
 
 ```sh
-npx wrangler dev --test-scheduled
-
-curl "http://localhost:8787/cdn-cgi/local/scheduled?cron=*+*+*+*+*" # Python Workers
+npx wrangler dev
 ```
+
+In a separate terminal, trigger the `scheduled()` handler:
+
+```sh
+curl "http://localhost:8787/cdn-cgi/local/scheduled?cron=*+*+*+*+*"
+```
+
+For additional query parameters (such as `format=json` and `time`), refer to [Use the scheduled route](/workers/configuration/cron-triggers/#use-the-scheduled-route).
