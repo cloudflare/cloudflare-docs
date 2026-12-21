@@ -8,7 +8,7 @@ products:
   - durable-objects
 ---
 
-import { Render, Tabs, TabItem, GlossaryTooltip } from "~/components";
+import { CliVariant, CliVariants, Render, Tabs, TabItem, GlossaryTooltip } from "~/components";
 
 ## Description
 
@@ -87,7 +87,20 @@ The `name` property is also available on `ctx.id` inside the Durable Object when
 - The Durable Object was created with `newUniqueId()`.
 
 :::note[Local development]
-If `ctx.id.name` works after deployment but is `undefined` locally, upgrade to [Wrangler 4.79.0](https://github.com/cloudflare/workers-sdk/releases/tag/wrangler%404.79.0) or later.
+If `ctx.id.name` works after deployment but is `undefined` locally, update your local runtime.
+
+<CliVariants>
+<CliVariant cli="cf">
+
+With the [Cloudflare CLI (`cf`)](/cf/get-started/), update the [development tool your project uses](/cf/projects/#how-cf-runs-your-project) (the Cloudflare Vite plugin or Wrangler). Restart `cf dev` from the directory containing [`cloudflare.config.ts`](/cf/projects/cloudflare-config/).
+
+</CliVariant>
+<CliVariant cli="wrangler">
+
+Upgrade to [Wrangler 4.79.0](https://github.com/cloudflare/workers-sdk/releases/tag/wrangler%404.79.0) or later and restart `wrangler dev`.
+
+</CliVariant>
+</CliVariants>
 :::
 
 :::note[Alarms]
