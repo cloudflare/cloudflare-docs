@@ -279,7 +279,7 @@ export class ResearchWorkflow extends AgentWorkflow<ResearchAgent, Params> {
 				{ retries: { limit: 3, delay: "10 seconds", backoff: "exponential" } },
 				async () => {
 					const msg = await client.messages.create({
-						model: "claude-sonnet-4-5-20250929",
+						model: "claude-sonnet-5-5",
 						max_tokens: 4096,
 						tools: toolDefinitions,
 						messages,
