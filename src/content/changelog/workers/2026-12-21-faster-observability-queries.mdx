@@ -1,6 +1,6 @@
 ---
-title: Faster queries, fewer timeouts, and quicker telemetry arrival in Cloudflare Observability
-description: Logs and Traces queries are up to 2.1× faster at p99 with 80% fewer timeouts, zone-filtered traces are up to 13.5× faster, and 99% of new events now arrive in 30 seconds or less.
+title: Faster queries, fewer timeouts, and quicker telemetry ingestion in Cloudflare Observability
+description: Logs and Traces queries are up to 2.1× faster at p99 with 80% fewer timeouts, zone-filtered traces are up to 13.5× faster, and 99% of new events are now ingested in 30 seconds or less.
 products:
   - observability
   - workers
@@ -9,7 +9,7 @@ date: 2026-12-21
 
 import { DashButton } from "~/components";
 
-[Cloudflare Observability](/observability/) is significantly faster end to end. Across [Logs](/observability/logs/) and [Traces](/observability/traces/), queries return up to **2.1× faster at p99** with **80% fewer timeouts**, zone-filtered trace queries on high-volume accounts are up to **13.5× faster**, and **99% of new logs and traces now show up within 30 seconds** of your Worker emitting them.
+[Cloudflare Observability](/observability/) is significantly faster end to end. Across [Logs](/observability/logs/) and [Traces](/observability/traces/), queries return up to **2.1× faster at p99** with **80% fewer timeouts**, zone-filtered trace queries on high-volume accounts are up to **13.5× faster**, and **99% of new logs and traces are now ingested and searchable within 30 seconds** of your Worker emitting them.
 
 These improvements apply automatically across the dashboard, CLI, and SQL API — no configuration changes are required.
 
@@ -36,7 +36,9 @@ Filtering [Cloudflare Traces](/observability/traces/) by zone is now dramaticall
 | 6-hour p99 latency (zone filter) | `741 ms` | `122 ms` | **6.1× faster** |
 | 24-hour trace summary (high-traffic zone) | `1.46 s` | `317 ms` | **4.6× faster** |
 
-## Logs and traces arrive in seconds, not minutes
+On high-volume accounts, switching between zones and loading full-day summaries or latency percentiles now returns in a few hundred milliseconds instead of seconds.
+
+## Logs and traces ingested in seconds, not minutes
 
 Faster queries help most when fresh telemetry is already there to inspect. Since June, we have cut ingestion latency across the pipeline — shrinking the time between a Worker emitting an event and that event becoming searchable:
 
@@ -46,7 +48,7 @@ Faster queries help most when fresh telemetry is already there to inspect. Since
 | p90 | `1m 24s` | `18 s` | **4.7× faster** |
 | p99 | `3m 38s` | `30 s` | **7.3× faster** |
 
-Today's slowest 1% of events (`30 s`) arrive faster than June's median (`36 s`), so when you deploy a change or reproduce an issue, the logs and traces are ready almost immediately instead of minutes later.
+Today's slowest 1% of events (`30 s`) are ingested faster than June's median (`36 s`), so when you deploy a change or reproduce an issue, the logs and traces are ready almost immediately instead of minutes later.
 
 ![Grafana time series showing p50 end-to-end ingestion latency for Workers Observability dropping from ~36 seconds in June to ~15.5 seconds after pipeline and encoding upgrades, and down to ~12 seconds in November and December](~/assets/images/workers-observability/2026-12-21-ingestion-latency-grafana.png)
 
