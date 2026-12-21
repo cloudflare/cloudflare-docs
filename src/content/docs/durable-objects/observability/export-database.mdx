@@ -22,14 +22,17 @@ SQLite-backed Durable Objects that also use the [key-value Storage API](/durable
 
 ## When to use database export
 
-Each export targets a single Durable Object by name or ID. Database export is designed for targeted inspection and debugging, not bulk exports, fleet-wide backups, or cross-object analytics.
+Each export targets a single Durable Object by name or ID. Database export is designed for targeted inspection and debugging, not bulk exports or fleet-wide backups.
+
+For analytics across many Durable Objects, send application events to [Basin Pipelines](/basin-pipelines/) and query the resulting data with [Basin SQL](/basin-sql/) rather than exporting individual databases across your fleet.
 
 | Task | Recommended approach |
 | --- | --- |
 | Offline inspection of one object's persisted tables | Export the database and query the local SQLite file. |
 | Live administrative SQL queries or edits | Use [Data Studio](/durable-objects/observability/data-studio/) (sends requests to the deployed object and incurs usage). |
 | Current application decisions and mutations | Call the owning Durable Object through your Worker application interface. |
-| Search or analytics across many objects | Maintain a separate index or analytical read model instead of exporting across a fleet. Refer to [Architecture guidance](/durable-objects/best-practices/architecture-guidance/). |
+| Search across many objects | Maintain a separate index. Refer to [Architecture guidance](/durable-objects/best-practices/architecture-guidance/). |
+| Analytics across many objects | Use [Basin](/basin/) to aggregate application events and query trends across objects. |
 | Restoring an object to an earlier state | Use [Point-in-time recovery (PITR)](/durable-objects/api/sqlite-storage-api/#pitr-point-in-time-recovery-api). Database export does not add file import or restore. |
 
 ## Prerequisites and permissions
