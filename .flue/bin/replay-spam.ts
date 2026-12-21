@@ -40,6 +40,7 @@ type Output = {
 	category?: string | null;
 	probability?: number | null;
 	error?: string;
+	thirdParty?: { probability: number } | null;
 	verdict?: { is_spam: boolean; confidence: string; reason: string } | null;
 };
 
@@ -82,6 +83,7 @@ for (const { number, type } of items) {
 			category: output?.category,
 			probability: output?.probability?.toFixed(2),
 			confidence: output?.verdict?.confidence,
+			thirdParty: output?.thirdParty?.probability?.toFixed(2),
 			wouldClose: output?.wouldClose,
 			closed: output?.closed,
 			reason: output?.verdict?.reason ?? output?.error,
