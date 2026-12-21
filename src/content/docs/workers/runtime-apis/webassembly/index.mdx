@@ -42,6 +42,12 @@ Threading is not possible in Workers. Each Worker runs in a single thread, and t
 
 Compiling to WebAssembly often requires including additional runtime dependencies. As a result, Workers that use WebAssembly are typically larger than an equivalent Worker written in JavaScript. The larger your Worker is, the longer it may take your Worker to start. Refer to [Worker startup time](https://developers.cloudflare.com/workers/platform/limits/#worker-startup-time) for more information. We recommend using tools like [`wasm-opt`](https://github.com/brson/wasm-opt-rs) to optimize the size of your Wasm binary.
 
+## Run Linux binaries with unkernel
+
+You can run ARM64 Linux binaries in a Worker without recompiling them to Wasm. [unkernel](https://github.com/pithings/unkernel) is a third-party project that combines a Linux kernel and an ARM64 CPU emulator in a Wasm module.
+
+The [unkernel example](/workers/examples/unkernel/) shows how to start Linux, run `uname`, and shut down the guest in a single request.
+
 ## WebAssembly System Interface (WASI)
 
 The [WebAssembly System Interface](https://wasi.dev/) (abbreviated WASI) is a modular system interface for WebAssembly that standardizes a set of underlying system calls for networking, file system access, and more. Applications can depend on the WebAssembly System Interface to behave identically across host environments and operating systems.
