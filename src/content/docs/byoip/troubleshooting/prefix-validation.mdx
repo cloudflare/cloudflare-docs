@@ -64,6 +64,10 @@ For IRR errors from the Add Prefix endpoint, refer to [IRR validation](#irr-vali
 | --- | --- | --- |
 | `prefix_entitlement_limit_exceeded` | Your account has reached the maximum number of prefixes. Existing prefixes count toward this limit. | To add the same prefix again, delete the existing prefix first. To add more prefixes, contact your account team. |
 
+## Pending states
+
+`pending` means the check is queued. Calling the Validate Prefix endpoint again returns `irr_validation_state` and `rpki_validation_state` to `pending` and restarts the check, including a check that is still in progress. To read the current state, use the [Prefix Details endpoint](/api/resources/addressing/subresources/prefixes/methods/get/) and do not send another validation request.
+
 ## IRR validation
 
 Use the following guidance for `irr_validation_state`:
