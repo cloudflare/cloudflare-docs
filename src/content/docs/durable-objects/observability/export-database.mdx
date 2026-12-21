@@ -1,6 +1,6 @@
 ---
-title: Export SQLite database
-description: Download a SQLite-backed Durable Object's stored database as a standalone SQLite file without waking the object.
+title: Export a SQLite database for debugging
+description: Debug a single Durable Object by inspecting its SQLite schema locally and comparing it with an earlier export.
 pcx_content_type: how-to
 sidebar:
   order: 8
@@ -8,7 +8,7 @@ products:
   - durable-objects
 ---
 
-Exporting a Durable Object database downloads one [SQLite-backed Durable Object's](/durable-objects/best-practices/access-durable-objects-storage/#create-sqlite-backed-durable-object-class) stored SQLite database for offline inspection and debugging without waking the object or executing its application code.
+To debug a [SQLite-backed Durable Object](/durable-objects/best-practices/access-durable-objects-storage/#create-sqlite-backed-durable-object-class), export its database and run queries on the local copy. You can inspect table definitions and stored rows without waking the object or executing its application code.
 
 The export reads persisted snapshots and uploaded write-ahead log (WAL) history from cold storage rather than sending a request to the live Durable Object.
 
@@ -28,7 +28,7 @@ For analytics across many Durable Objects, send application events to [Basin Pip
 
 | Task | Recommended approach |
 | --- | --- |
-| Offline inspection of one object's persisted tables | Export the database and query the local SQLite file. |
+| A query fails for one object | [Export the object's database](#export-by-worker-class-and-name) and check its schema locally. |
 | Live administrative SQL queries or edits | Use [Data Studio](/durable-objects/observability/data-studio/) (sends requests to the deployed object and incurs usage). |
 | Current application decisions and mutations | Call the owning Durable Object through your Worker application interface. |
 | Search across many objects | Maintain a separate index. Refer to [Architecture guidance](/durable-objects/best-practices/architecture-guidance/). |
@@ -52,13 +52,14 @@ For objects addressed with [`getByName()`](/durable-objects/api/namespace/#getby
 cf durable-objects export --worker my-worker --class ChatRoom --name lobby
 ```
 
-By default, this writes `lobby.sqlite` to the current directory. Open it with any SQLite client:
+The command writes `lobby.sqlite` to the current directory. Suppose a query in the `lobby` chat room fails with `no such column: edited_at` after a deployment. Use the SQLite CLI to list the tables and inspect the definition of the `messages` table:
 
 ```sh
-sqlite3 lobby.sqlite ".tables"
+sqlite3 -readonly lobby.sqlite ".tables"
+sqlite3 -readonly lobby.sqlite ".schema messages"
 ```
 
-Modifying the local `.sqlite` file does not change the live Durable Object.
+Check whether `messages` includes the `edited_at` column that the deployed code expects. If the column is missing, check the [export's freshness and completeness](#freshness-completeness-and-limitations) before concluding that the migration failed. Changes to the local file do not affect the live object.
 
 ### Export by unique ID
 
@@ -92,11 +93,12 @@ cf durable-objects export --namespace-id 0123456789abcdef0123456789abcdef \
 
 By default, exports use the latest state available in [cold storage](#cold-storage-freshness). To export an earlier state from the past 30 days, pass either `--bookmark` or `--timestamp`, not both. Neither option changes the live object.
 
-For example, set `BOOKMARK` to a value from `ctx.storage.getCurrentBookmark()` or `ctx.storage.getBookmarkForTime()` for the same object:
+To compare the two schemas, export the same chat room as it was before the deployment. Set `BOOKMARK` to a bookmark for that point in time from `ctx.storage.getCurrentBookmark()` or `ctx.storage.getBookmarkForTime()`. Save the earlier export under a different name:
 
 ```sh
 cf durable-objects export --worker my-worker --class ChatRoom --name lobby \
   --bookmark "$BOOKMARK" --output lobby-earlier.sqlite
+sqlite3 -readonly lobby-earlier.sqlite ".schema messages"
 ```
 
 A timestamp selects the latest state in cold storage at or before that time. Recent writes may still be missing. If a requested bookmark has not reached cold storage, the API returns HTTP `409`. Retry later.

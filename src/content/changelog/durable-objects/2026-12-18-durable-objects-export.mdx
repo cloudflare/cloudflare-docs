@@ -1,14 +1,14 @@
 ---
-title: Export a Durable Object's SQLite database
-description: Download a SQLite-backed Durable Object's stored database as a standalone SQLite file without waking the object.
+title: Export a Durable Objects SQLite database for debugging
+description: Debug a single Durable Object by inspecting its SQLite database locally without waking the object or running its application code.
 products:
   - durable-objects
 date: 2026-12-18
 ---
 
-You can now export the [SQLite database of an individual Durable Object](/durable-objects/best-practices/access-durable-objects-storage/#create-sqlite-backed-durable-object-class) without waking the object or running its application code. Use this to investigate unexpected behavior, inspect application tables locally, or examine an object's state at an earlier point in time without deploying a debugging endpoint.
+You can now debug a single [SQLite-backed Durable Object](/durable-objects/best-practices/access-durable-objects-storage/#create-sqlite-backed-durable-object-class) by exporting its database and inspecting it locally. The export does not wake the object or run its application code. You do not need to deploy a debugging endpoint.
 
-With [Cloudflare CLI](/cf/) (`cf`) version `1.0.0` or later, specify the Worker, Durable Object class, and the object name passed to [`getByName()`](/durable-objects/api/namespace/#getbyname):
+For example, if a query fails in one chat room after a deployment, export that room's database to check for a missing column. With [Cloudflare CLI](/cf/) (`cf`) version `1.0.0` or later, specify the Worker, Durable Object class, and the object name passed to [`getByName()`](/durable-objects/api/namespace/#getbyname):
 
 ```sh
 cf durable-objects export --worker my-worker --class ChatRoom --name lobby
@@ -28,4 +28,4 @@ The new REST API endpoint, `GET /accounts/{account_id}/workers/durable_objects/n
 
 Your account can run up to two exports at once and start up to 10 exports in any rolling 60-second window. If you exceed either [account limit](/durable-objects/platform/limits/#database-export-limits), the API returns HTTP `429` with a `Retry-After` header.
 
-For full usage, REST API parameters, and freshness semantics, refer to [Export SQLite database](/durable-objects/observability/export-database/).
+To inspect the exported schema and compare it with an earlier version, refer to [Export a SQLite database for debugging](/durable-objects/observability/export-database/).
