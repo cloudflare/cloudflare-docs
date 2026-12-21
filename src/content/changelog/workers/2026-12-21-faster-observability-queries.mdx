@@ -9,7 +9,7 @@ date: 2026-12-21
 
 import { DashButton } from "~/components";
 
-[Cloudflare Observability](/observability/) is now significantly faster at ingesting and querying your telemetry. Across [Logs](/observability/logs/) and [Traces](/observability/traces/), queries return up to **2.1× faster at p99** with **80% fewer timeouts**, zone-filtered trace queries on high-volume accounts are up to **13.5× faster**, and **median ingestion latency is down to 12 seconds (3× faster)**.
+[Cloudflare Observability](/observability/) is now significantly faster at ingesting and querying your telemetry — meaning new logs and traces are available to query faster in the dashboard and via the API. Across [Logs](/observability/logs/) and [Traces](/observability/traces/), queries return up to **2.1× faster at p99** with **80% fewer timeouts**, zone-filtered trace queries on high-volume accounts are up to **13.5× faster**, and **median ingestion latency is down to 12 seconds (3× faster)**.
 
 These improvements apply automatically across the dashboard, CLI, and SQL API — no configuration changes are required.
 
@@ -42,7 +42,7 @@ On high-volume accounts, switching between zones and loading full-day summaries 
 
 ## Logs and traces ingested in seconds, not minutes
 
-Faster queries help most when fresh telemetry is already there to inspect. Since June, we have cut ingestion latency across the pipeline — shrinking the time between a Worker emitting an event and that event becoming searchable:
+Faster queries help most when fresh telemetry is already there to inspect. Since June, we have cut ingestion latency across the pipeline — shrinking the time between a Worker emitting an event and that data becoming available to query in the dashboard and via the API:
 
 | Percentile | June | Now | Improvement |
 | --- | --- | --- | --- |
