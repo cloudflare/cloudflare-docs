@@ -1,0 +1,22 @@
+---
+title: Request assisted Enterprise setup through the Accounts API
+description: Eligible Enterprise Organizations can create a usable Standard account and track Enterprise setup on the same account ID.
+products:
+  - fundamentals
+  - organizations
+date: 2026-12-10
+---
+
+If Cloudflare has enabled assisted setup for your Enterprise Organization, you can use the Accounts API to create a Standard account and request Enterprise setup in one call. You can use the account immediately. Its ID stays the same through Enterprise setup.
+
+Include `provisioning_mode` and your root Organization's public ID in the `POST /accounts` request body:
+
+```json
+{
+  "name": "Example account",
+  "unit": { "id": "<ROOT_ORGANIZATION_ID>" },
+  "provisioning_mode": "assisted"
+}
+```
+
+To check progress, read `enterprise_provisioning_status` on the returned account ID. For the required credentials, idempotency key, and a complete example, refer to [Request assisted Enterprise setup](/fundamentals/organizations/for-enterprise/#request-assisted-enterprise-setup).
