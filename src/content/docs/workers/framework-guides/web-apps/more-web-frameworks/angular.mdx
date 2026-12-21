@@ -1,7 +1,7 @@
 ---
 pcx_content_type: how-to
 title: Angular
-tags: ["full-stack", "Angular"]
+tags: ["spa", "Angular"]
 description: Create an Angular application and deploy it to Cloudflare Workers with Workers Assets.
 products:
   - workers
@@ -21,31 +21,38 @@ This guide shows you how to build an [Angular](https://angular.dev/) single-page
 	args="new my-angular-app --no-ssr"
 />
 
-Change to the project directory:
+Change to the project directory and configure it for Workers:
 
 ```sh
 cd my-angular-app
+cf init .
 ```
+
+Review and confirm the detected settings. `cf` reads the browser output directory from `angular.json` and creates `cloudflare.config.ts` with [single-page application routing](/workers/static-assets/routing/single-page-application/) enabled. It leaves `angular.json` unchanged.
+
+For an existing project, run `cf init .` from the workspace root. Automatic setup supports a single client-rendered Angular application with a root `index.html` and no localized builds. For server-rendered applications, use [Wrangler](/workers/wrangler/) instead.
 
 ## 2. Develop locally
 
-Start the Angular development server:
+Start the Angular development server (`ng serve`) through `cf`:
 
-<PackageManagers type="run" args="start" />
+```sh
+cf dev
+```
 
 Open the local URL printed in your terminal. Stop the server with **Ctrl+C** before building the application.
 
 ## 3. Build and deploy your project
 
-Build the application with Angular, then pass the browser output directory to `cf deploy`:
-
-<PackageManagers type="run" args="build" />
+Run the following command to build and deploy your application:
 
 ```sh
-cf deploy ./dist/my-angular-app/browser
+cf deploy
 ```
 
-If you chose a different project name, replace `my-angular-app` with that name. When you [deploy a static assets directory](/cf/projects/#deploy-a-static-assets-directory), `cf` skips the build and uploads only the files in that directory. This method does not deploy server-side code.
+`cf deploy` runs `ng build` and uploads only the browser assets (`dist/my-angular-app/browser` in this example). To build without deploying, run `cf build`.
+
+Follow the prompts to sign in if needed, then open the `workers.dev` URL that `cf` prints.
 
 ---
 
