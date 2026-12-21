@@ -79,7 +79,7 @@ You can route binding calls through [AI Gateway](/ai-gateway/usage/providers/wor
 `async env.AI.run()` runs a model. Takes a model as the first parameter, and an object as the second parameter.
 
 ```javascript
-const answer = await env.AI.run('@cf/meta/llama-3.1-8b-instruct', {
+const answer = await env.AI.run('@cf/deepseek-ai/deepseek-v4.1-flash-1214', {
     prompt: "What is the origin of the phrase 'Hello, World'"
 });
 ```
@@ -100,7 +100,7 @@ const answer = await env.AI.run('@cf/meta/llama-3.1-8b-instruct', {
 
 
 ```javascript
-const answer = await env.AI.run('@cf/meta/llama-3.1-8b-instruct', {
+const answer = await env.AI.run('@cf/deepseek-ai/deepseek-v4.1-flash-1214', {
     prompt: "What is the origin of the phrase 'Hello, World'",
     stream: true
 });

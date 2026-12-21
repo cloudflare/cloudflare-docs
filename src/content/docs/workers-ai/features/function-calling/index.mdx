@@ -46,7 +46,7 @@ export default {
 	async fetch(request, env, ctx) {
 		const response = await runWithTools(
 			env.AI,
-			"@hf/nousresearch/hermes-2-pro-mistral-7b",
+			"@cf/deepseek-ai/deepseek-v4.1-flash-1214",
 			{
 				messages: [{ role: "user", content: "Who is Cloudflare on GitHub?" }],
 				tools: [
@@ -87,7 +87,7 @@ export default {
 export default {
 	async fetch(request, env, ctx) {
 		const response = await env.AI.run(
-			"@hf/nousresearch/hermes-2-pro-mistral-7b",
+			"@cf/deepseek-ai/deepseek-v4.1-flash-1214",
 			{
 				messages: [{ role: "user", content: "Who is Cloudflare on GitHub?" }],
 				tools: [
@@ -130,7 +130,7 @@ export default {
 		}
 
 		const finalResponse = await env.AI.run(
-			"@hf/nousresearch/hermes-2-pro-mistral-7b",
+			"@cf/deepseek-ai/deepseek-v4.1-flash-1214",
 			{
 				messages: [
 					{
@@ -174,4 +174,4 @@ export default {
 
 ## What models support function calling?
 
-There are open-source models which have been fine-tuned to do function calling. When browsing our [model catalog](/workers-ai/models/), look for models with the function calling property beside it. For example, [@hf/nousresearch/hermes-2-pro-mistral-7b](/workers-ai/models/hermes-2-pro-mistral-7b/) is a fine-tuned variant of Mistral 7B that you can use for function calling.
+There are open-source models which have been fine-tuned to do function calling. When browsing our [model catalog](/workers-ai/models/), look for models with the function calling property beside it. For example, [@cf/deepseek-ai/deepseek-v4.1-flash-1214](/workers-ai/models/deepseek-v4.1-flash-1214/) supports function calling.

@@ -72,7 +72,7 @@ You can use `"default"` as the gateway ID in the next step. AI Gateway automatic
 
 ## 3. Run an inference task containing AI Gateway in your Worker
 
-You are now ready to run an inference task in your Worker. In this case, you will use an LLM, [`llama-3.1-8b-instruct-fast`](/workers-ai/models/llama-3.1-8b-instruct-fast/), to answer a question.
+You are now ready to run an inference task in your Worker. In this case, you will use an LLM, [`deepseek-v4.1-flash-1214`](/workers-ai/models/deepseek-v4.1-flash-1214/), to answer a question.
 
 Update the `index.ts` file in your `hello-ai` application directory with the following code:
 
@@ -87,7 +87,7 @@ export default {
 	async fetch(request, env): Promise<Response> {
 		// Specify the gateway label and other options here
 		const response = await env.AI.run(
-			"@cf/meta/llama-3.1-8b-instruct-fast",
+			"@cf/deepseek-ai/deepseek-v4.1-flash-1214",
 			{
 				prompt: "What is the origin of the phrase Hello, World",
 			},

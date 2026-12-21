@@ -179,7 +179,7 @@ export default {
 		// Send the query and retrieved content to OpenAI for the answer.
 		const openai = createOpenAI({ apiKey: env.OPENAI_API_KEY });
 		const generateResult = await generateText({
-			model: openai("gpt-4o-mini"),
+			model: openai("gpt-6-luna"),
 			messages: [
 				{
 					role: "system",

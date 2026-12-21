@@ -43,7 +43,7 @@ After the user authenticates to Access, send requests to the custom domain witho
 ```bash
 cloudflared access curl https://ai.example.com/openai/v1/chat/completions -s \
   --json '{
-    "model": "gpt-4.1-mini",
+    "model": "gpt-6-luna",
     "messages": [
       {
         "role": "user",
@@ -62,7 +62,7 @@ The following request runs a Workers AI model through the OpenAI-compatible endp
 ```bash
 cloudflared access curl https://ai.example.com/compat/chat/completions -s \\
   --json '{
-    "model": "workers-ai/@cf/meta/llama-3.1-8b-instruct-fast",
+    "model": "workers-ai/@cf/deepseek-ai/deepseek-v4.1-flash-1214",
     "messages": [
       {"role": "user", "content": "What should I buy for a summer flash sale?"}
     ]
