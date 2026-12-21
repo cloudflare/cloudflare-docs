@@ -350,7 +350,7 @@ Browser Run can use a custom model for which you supply credentials. List the mo
 - `model` should be formed as `<provider>/<model_name>` and the provider must be one of these [supported providers](/ai-gateway/usage/chat-completion/#supported-providers).
 - `authorization` is the bearer token or API key that allows Browser Run to call the provider on your behalf.
 
-This example uses the `custom_ai` parameter to instruct Browser Run to use a Anthropic's Claude Sonnet 4 model. The prompt asks the model to extract the main `<h1>` and `<h2>` headings from the target URL and return them in a structured JSON object.
+This example uses the `custom_ai` parameter to instruct Browser Run to use a Anthropic's Claude Sonnet 5.5 model. The prompt asks the model to extract the main `<h1>` and `<h2>` headings from the target URL and return them in a structured JSON object.
 
 ```bash
 curl -X POST 'https://api.cloudflare.com/client/v4/accounts/<accountId>/browser-run/json' \
@@ -378,7 +378,7 @@ curl -X POST 'https://api.cloudflare.com/client/v4/accounts/<accountId>/browser-
   },
   "custom_ai": [
     {
-      "model": "anthropic/claude-sonnet-4-20250514",
+      "model": "anthropic/claude-sonnet-5-5",
       "authorization": "Bearer <ANTHROPIC_API_KEY>"
     }
   ]
@@ -399,20 +399,20 @@ curl -X POST 'https://api.cloudflare.com/client/v4/accounts/<accountId>/browser-
 
 You may specify multiple models to provide automatic failover. Browser Run will attempt the models in order until one succeeds. To add failover, list additional models in the `custom_ai` array.
 
-In this example, Browser Run first calls Anthropic's Claude Sonnet 4 model. If that request returns an error, it automatically retries with Meta Llama 3.3 70B from [Workers AI](/workers-ai/), then OpenAI's GPT-4o.
+In this example, Browser Run first calls Anthropic's Claude Sonnet 5.5 model. If that request returns an error, it automatically retries with Gemma 4 26B from [Workers AI](/workers-ai/), then OpenAI's GPT-6.2 Sol.
 
 ```
 "custom_ai": [
   {
-    "model": "anthropic/claude-sonnet-4-20250514",
+    "model": "anthropic/claude-sonnet-5-5",
     "authorization": "Bearer <ANTHROPIC_API_KEY>"
   },
   {
-    "model": "workers-ai/@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+    "model": "workers-ai/@cf/google/gemma-4-26b-a4b-it",
     "authorization": "Bearer <CLOUDFLARE_AUTH_TOKEN>"
   },
 {
-    "model": "openai/gpt-4o",
+    "model": "openai/gpt-6.2-sol",
     "authorization": "Bearer <OPENAI_API_KEY>"
   }
 ]

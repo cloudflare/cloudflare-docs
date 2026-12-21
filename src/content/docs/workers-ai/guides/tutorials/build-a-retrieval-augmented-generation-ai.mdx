@@ -160,7 +160,7 @@ Because Workers AI runs inference on Cloudflare's network even during local deve
 </CliVariant>
 </CliVariants>
 
-This example features the [`@cf/meta/llama-3-8b-instruct` model](/workers-ai/models/llama-3-8b-instruct/), which generates text.
+This example features the [`@cf/google/gemma-4-26b-a4b-it` model](/workers-ai/models/gemma-4-26b-a4b-it/), which generates text.
 
 <WranglerConfig
 	cfConfig={`import { bindings, defineConfig } from "cf/config";
@@ -194,7 +194,7 @@ Now, find the `src/index.js` file. Inside the `fetch` handler, you can query the
 ```js
 export default {
 	async fetch(request, env, ctx) {
-		const answer = await env.AI.run("@cf/meta/llama-3-8b-instruct", {
+		const answer = await env.AI.run("@cf/google/gemma-4-26b-a4b-it", {
 			messages: [{ role: "user", content: `What is the square root of 9?` }],
 		});
 
@@ -203,7 +203,7 @@ export default {
 };
 ```
 
-By querying the LLM through the `AI` binding, we can interact directly with Cloudflare AI's large language models directly in our code. In this example, we are using the [`@cf/meta/llama-3-8b-instruct` model](/workers-ai/models/llama-3-8b-instruct/), which generates text.
+By querying the LLM through the `AI` binding, we can interact directly with Cloudflare AI's large language models directly in our code. In this example, we are using the [`@cf/google/gemma-4-26b-a4b-it` model](/workers-ai/models/gemma-4-26b-a4b-it/), which generates text.
 
 Deploy your Worker:
 
@@ -433,7 +433,7 @@ import { Hono } from "hono";
 const app = new Hono();
 
 app.get("/", async (c) => {
-	const answer = await c.env.AI.run("@cf/meta/llama-3-8b-instruct", {
+	const answer = await c.env.AI.run("@cf/google/gemma-4-26b-a4b-it", {
 		messages: [{ role: "user", content: `What is the square root of 9?` }],
 	});
 
@@ -561,7 +561,7 @@ app.get("/", async (c) => {
 	const systemPrompt = `When answering the question or responding, use the context provided, if it is provided and relevant.`;
 
 	const { response: answer } = await c.env.AI.run(
-		"@cf/meta/llama-3-8b-instruct",
+		"@cf/google/gemma-4-26b-a4b-it",
 		{
 			messages: [
 				...(notes.length ? [{ role: "system", content: contextMessage }] : []),
@@ -606,7 +606,7 @@ app.get('/', async (c) => {
 			apiKey: c.env.ANTHROPIC_API_KEY
 		})
 
-		const model = "claude-3-5-sonnet-latest"
+		const model = "claude-sonnet-5-5"
 		modelUsed = model
 
 		const message = await anthropic.messages.create({
@@ -622,7 +622,7 @@ app.get('/', async (c) => {
 			response: message.content.map(content => content.text).join("\n")
 		}
 	} else {
-		const model = "@cf/meta/llama-3.1-8b-instruct"
+		const model = "@cf/google/gemma-4-26b-a4b-it"
 		modelUsed = model
 
 		response = await c.env.AI.run(

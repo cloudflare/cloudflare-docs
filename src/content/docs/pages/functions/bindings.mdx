@@ -465,7 +465,7 @@ export async function onRequest(context) {
 	const input = { prompt: "What is the origin of the phrase Hello, World" };
 
 	const answer = await context.env.AI.run(
-		"@cf/meta/llama-3.1-8b-instruct",
+		"@cf/google/gemma-4-26b-a4b-it",
 		input,
 	);
 
@@ -484,7 +484,7 @@ export const onRequest: PagesFunction<Env> = async (context) => {
 	const input = { prompt: "What is the origin of the phrase Hello, World" };
 
 	const answer = await context.env.AI.run(
-		"@cf/meta/llama-3.1-8b-instruct",
+		"@cf/google/gemma-4-26b-a4b-it",
 		input,
 	);
 
