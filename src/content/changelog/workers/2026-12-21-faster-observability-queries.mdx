@@ -1,0 +1,57 @@
+---
+title: Faster queries, fewer timeouts, and quicker telemetry arrival in Cloudflare Observability
+description: Logs and Traces queries are up to 2.1× faster at p99 with 80% fewer timeouts, zone-filtered traces are up to 13.5× faster, and 99% of new events now arrive in 30 seconds or less.
+products:
+  - observability
+  - workers
+date: 2026-12-21
+---
+
+import { DashButton } from "~/components";
+
+[Cloudflare Observability](/observability/) is significantly faster end to end. Across [Logs](/observability/logs/) and [Traces](/observability/traces/), queries return up to **2.1× faster at p99** with **80% fewer timeouts**, zone-filtered trace queries on high-volume accounts are up to **13.5× faster**, and **99% of new logs and traces now show up within 30 seconds** of your Worker emitting them.
+
+These improvements apply automatically across the dashboard, CLI, and SQL API — no configuration changes are required.
+
+## Faster, more reliable queries
+
+Searching recent logs, loading trace lists, and computing grouped charts or latency percentiles (`p50`, `p90`, `p99`) now complete faster and hold up much better on multi-day time windows:
+
+- **p99 latency** dropped from `2.56 s` to `1.23 s` (**2.1× faster**).
+- **p95 latency** dropped from `769 ms` to `492 ms` (**1.6× faster**).
+- **Average latency** dropped from `184 ms` to `124 ms` (**1.5× faster**).
+- **Query timeouts** dropped by **80%**.
+
+[Workers for Platforms](/cloudflare-for-platforms/workers-for-platforms/) accounts with many deployed user Workers will also see noticeably faster, more reliable searches when filtering down to a single user Worker.
+
+![Grafana time series showing query latency percentiles dropping across two rollout steps in December, with p99 flattening out and timeouts dropping by 80%](~/assets/images/workers-observability/2026-12-21-query-latency-grafana.png)
+
+## Up to 13.5× faster zone filtering for Cloudflare Traces
+
+Filtering [Cloudflare Traces](/observability/traces/) by zone is now dramatically faster on high-volume accounts, keeping trace summaries, latency percentiles, and 24-hour queries responsive even on your busiest zones:
+
+| Query (high-volume accounts) | Previous | Now | Improvement |
+| --- | --- | --- | --- |
+| 24-hour trace summary (standard zone) | `1.46 s` | `108 ms` | **13.5× faster** |
+| 6-hour p99 latency (zone filter) | `741 ms` | `122 ms` | **6.1× faster** |
+| 24-hour trace summary (high-traffic zone) | `1.46 s` | `317 ms` | **4.6× faster** |
+
+## Logs and traces arrive in seconds, not minutes
+
+Faster queries help most when fresh telemetry is already there to inspect. Since June, we have cut ingestion latency across the pipeline — shrinking the time between a Worker emitting an event and that event becoming searchable:
+
+| Percentile | June | Now | Improvement |
+| --- | --- | --- | --- |
+| p50 (median) | `36 s` | `12 s` | **3.0× faster** |
+| p90 | `1m 24s` | `18 s` | **4.7× faster** |
+| p99 | `3m 38s` | `30 s` | **7.3× faster** |
+
+Today's slowest 1% of events (`30 s`) arrive faster than June's median (`36 s`), so when you deploy a change or reproduce an issue, the logs and traces are ready almost immediately instead of minutes later.
+
+![Grafana time series showing p50 end-to-end ingestion latency for Workers Observability dropping from ~36 seconds in June to ~15.5 seconds after pipeline and encoding upgrades, and down to ~12 seconds in November and December](~/assets/images/workers-observability/2026-12-21-ingestion-latency-grafana.png)
+
+## Try it in the dashboard
+
+Open [Cloudflare Observability](/observability/) in the dashboard to explore your logs and traces, or query them directly with the [SQL API](/analytics/sql-api/).
+
+<DashButton url="/?to=/:account/workers-and-pages/observability" />
