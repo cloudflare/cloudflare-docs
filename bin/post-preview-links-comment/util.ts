@@ -1,5 +1,5 @@
 import { slug } from "github-slugger";
-import { CONTENT_BASE_PATH } from "./constants";
+import { CONTENT_BASE_PATH, PREVIEW_HOST_SUFFIX } from "./constants";
 
 export const filenameToPath = (filename: string) => {
 	const segments = filename
@@ -34,3 +34,21 @@ export const filenameToPath = (filename: string) => {
 		.replace(/\/index$/, "")
 		.concat("/");
 };
+
+export function previewUrlFromWorkersBuildsComment(body: string) {
+	const encoded = body.match(/^\[cloudflare-bot-data\]: #(\S+)/m)?.[1];
+	if (!encoded) return undefined;
+
+	try {
+		const data = JSON.parse(Buffer.from(encoded, "base64").toString("utf8"));
+		const deployed = data.rows?.find(
+			(row: { status?: string }) => row.status === "Deployed",
+		);
+		const url = new URL(deployed?.deployment_urls?.[0]);
+		const trusted =
+			url.protocol === "https:" && url.hostname.endsWith(PREVIEW_HOST_SUFFIX);
+		return trusted ? `https://${url.hostname}` : undefined;
+	} catch {
+		return undefined;
+	}
+}

@@ -1,8 +1,8 @@
 // Preview Worker — a self-contained copy of `worker/index.ts` used for
 // PR preview deployments (wrangler.preview.json -> dist).
 //
-// It is deployed via CI with:
-//   pnpm exec wrangler preview --config wrangler.preview.json ...
+// Workers Builds deploys it for every pull request commit with:
+//   npx wrangler preview --config wrangler.preview.json
 //
 // Anti-indexing measures (preview-only, not in production worker):
 //   - /robots.txt returns Disallow: / with no AI content signals
