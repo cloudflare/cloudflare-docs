@@ -32,34 +32,12 @@ Escaping non-ASCII characters (for example, `"\u2014"`) keeps the source file AS
 Bundler charset options escape characters in code and string literals, but they do not escape characters inside comments. Strip comments (including legal comments) from your production Worker bundle to prevent a non-ASCII character in a license header or comment from triggering UTF-16 storage.
 :::
 
+The [Cloudflare CLI (`cf`)](/cf/) and [Cloudflare Vite plugin](/workers/vite-plugin/) use [Rolldown](https://rolldown.rs/) to bundle Workers. If you run Rolldown or Vite directly in a custom build pipeline, configure the output options as shown in the following examples:
+
 <Tabs>
-<TabItem label="esbuild">
-
-`esbuild` outputs ASCII-only code by default (`charset: "ascii"`), but preserves legal comments (`legalComments: "eof"`) when bundling. Set `legalComments: "none"` to strip all comments:
-
-```js
-import * as esbuild from "esbuild";
-
-await esbuild.build({
-	entryPoints: ["src/index.ts"],
-	bundle: true,
-	format: "esm",
-	target: "esnext",
-	minify: true,
-	charset: "ascii",
-	legalComments: "none",
-	sourcemap: "external",
-	define: {
-		"process.env.NODE_ENV": '"production"',
-	},
-	outfile: "dist/index.js",
-});
-```
-
-</TabItem>
 <TabItem label="Rolldown">
 
-In Rolldown, set `output.charset` to `"ascii"` and `output.comments` to `false` to escape non-ASCII characters and strip all comments:
+In [Rolldown](https://rolldown.rs/), set `output.charset` to `"ascii"` and `output.comments` to `false` to escape non-ASCII characters and strip all comments:
 
 ```js
 import { defineConfig } from "rolldown";
@@ -102,6 +80,30 @@ export default defineConfig({
 			},
 		},
 	},
+});
+```
+
+</TabItem>
+<TabItem label="esbuild">
+
+If your pipeline uses `esbuild`, it outputs ASCII-only code by default (`charset: "ascii"`), but preserves legal comments (`legalComments: "eof"`) when bundling. Set `legalComments: "none"` to strip all comments:
+
+```js
+import * as esbuild from "esbuild";
+
+await esbuild.build({
+	entryPoints: ["src/index.ts"],
+	bundle: true,
+	format: "esm",
+	target: "esnext",
+	minify: true,
+	charset: "ascii",
+	legalComments: "none",
+	sourcemap: "external",
+	define: {
+		"process.env.NODE_ENV": '"production"',
+	},
+	outfile: "dist/index.js",
 });
 ```
 
