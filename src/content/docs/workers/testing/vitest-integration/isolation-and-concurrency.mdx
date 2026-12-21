@@ -41,6 +41,10 @@ The Workers Vitest integration reuses Workers and their module caches between te
 
 By default, test files run concurrently. To make test files share the same local storage (for example, for integration tests that depend on shared state), use the Vitest flags `--max-workers=1 --no-isolate`.
 
+Turning isolation off also makes test files share the same module cache. A module replaced with `vi.mock()` in one file can stay mocked in the files that run after it, and a file that calls `vi.mock()` can receive the real module if an earlier file already loaded it. Results can then depend on the order in which files run.
+
+If some test files call `vi.mock()`, move them to a separate [Vitest project](https://vitest.dev/guide/projects) that keeps `isolate: true`, and set `isolate: false` only in the configuration of the other project. Files in the project that keeps `isolate: true` still get their own local storage, so keep tests that rely on shared storage in the other project.
+
 ### Clean up state between tests in the same file
 
 Tests in the same file share local storage. Choose a cleanup strategy based on what your tests need to preserve:
