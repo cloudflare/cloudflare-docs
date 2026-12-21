@@ -29,7 +29,7 @@ To add a Custom Domain, you must have:
 1. An [active Cloudflare zone](/dns/zone-setups/).
 2. A Worker to invoke.
 
-Custom Domains can be attached to your Worker via the Cloudflare dashboard, [Wrangler](/workers/configuration/routing/custom-domains/#set-up-a-custom-domain-in-your-wrangler-configuration-file) or the [API](/api/resources/workers/subresources/domains/methods/list/).
+You can attach a Custom Domain to your Worker through the Cloudflare dashboard, the [Cloudflare CLI (`cf`)](/cf/get-started/), [Wrangler](#set-up-a-custom-domain-in-your-wrangler-configuration-file), or the [API](/api/resources/workers/subresources/domains/methods/list/).
 
 :::caution
 
@@ -62,11 +62,23 @@ To require visitors to sign in before they can access a Custom Domain, use [Clou
 
 You can protect a Custom Domain with hostname-based Access, or protect the Worker itself across its routes, Custom Domains, `workers.dev` hostname, and previews. For more information, refer to [Cloudflare Access](/workers/configuration/cloudflare-access/).
 
-### Set up a Custom Domain in your Wrangler configuration file
+### Set up a Custom Domain in your Worker configuration {/* set-up-a-custom-domain-in-your-wrangler-configuration-file */}
 
-To configure a Custom Domain in your [Wrangler configuration file](/workers/wrangler/configuration/), add the `custom_domain=true` option on each pattern under `routes`. For example, to configure a Custom Domain:
+With `cf`, add each hostname to `worker.domains` in [`cloudflare.config.ts`](/cf/projects/cloudflare-config/). With [Wrangler](/workers/wrangler/configuration/), set `custom_domain` to `true` for each hostname in `routes`.
 
-<WranglerConfig>
+For example, to attach `shop.example.com`:
+
+<WranglerConfig cfConfig={`import { defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "shop",
+		entrypoint,
+		compatibilityDate: "$today",
+		domains: ["shop.example.com"],
+	},
+});`}>
 
 ```jsonc
 {
@@ -83,7 +95,17 @@ To configure a Custom Domain in your [Wrangler configuration file](/workers/wran
 
 To configure multiple Custom Domains:
 
-<WranglerConfig>
+<WranglerConfig cfConfig={`import { defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "shop",
+		entrypoint,
+		compatibilityDate: "$today",
+		domains: ["shop.example.com", "shop-two.example.com"],
+	},
+});`}>
 
 ```jsonc
 {
@@ -101,6 +123,8 @@ To configure multiple Custom Domains:
 ```
 
 </WranglerConfig>
+
+Run `cf deploy` or `wrangler deploy` to apply the configuration.
 
 ## Worker to Worker communication
 
