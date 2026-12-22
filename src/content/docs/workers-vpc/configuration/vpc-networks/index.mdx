@@ -176,7 +176,7 @@ When you route Worker egress through Gateway, note these behaviors:
 - Only calls made on the binding go through Gateway. A global `fetch()` does not.
 - The binding works in request handlers, Durable Object alarms, Queue consumers, and Cron Triggers, because it is part of the Worker version.
 - [Service bindings](/workers/runtime-apis/bindings/service-bindings/) between Workers stay inside Cloudflare. They never reach the public Internet and do not use an egress IP.
-- `connect()` supports plaintext TCP only. Refer to [TCP via `connect()`](#tcp-via-connect).
+- `connect()` supports plaintext TCP and TLS. Refer to [TCP via `connect()`](#tcp-via-connect).
 
 ### Use dedicated egress IPs
 
@@ -285,7 +285,7 @@ Open raw TCP connections to any private destination using [`connect()`](/workers
 export default {
 	async fetch(_request: Request, env: Env): Promise<Response> {
 		// Open a TCP connection to a private Redis instance
-		const socket = await env.MY_VPC.connect("10.0.1.50:6379");
+		const socket = env.MY_VPC.connect("10.0.1.50:6379");
 
 		// Write a Redis PING command
 		const writer = socket.writable.getWriter();
@@ -298,13 +298,38 @@ export default {
 ```
 </TypeScriptExample>
 
-When a VPC Network cannot establish a TCP connection, `connect()` throws an exception.
+When a VPC Network cannot establish a TCP connection, `socket.opened` rejects.
 
-:::note
+#### TLS
 
-`connect()` over VPC Networks currently supports plaintext TCP only. Workers VPC does not establish TLS for `connect()`, so destinations that require implicit TLS, such as SMTP on port 465, are not supported. To reach an HTTPS destination, use `fetch()` with an `https://` URL.
+To connect to a destination that requires TLS from the start, such as Redis, Valkey, or MQTT over TLS, or SMTP on port 465, pass `secureTransport: "on"`:
 
-:::
+<TypeScriptExample filename="src/index.ts">
+```ts
+export default {
+	async fetch(_request: Request, env: Env): Promise<Response> {
+		const socket = env.MY_VPC.connect("redis.internal.example:6380", {
+			secureTransport: "on",
+		});
+
+		// Resolves after the TLS handshake with the destination succeeds
+		await socket.opened;
+
+		const writer = socket.writable.getWriter();
+		await writer.write(new TextEncoder().encode("PING\r\n"));
+		await writer.close();
+
+		return new Response(socket.readable);
+	},
+} satisfies ExportedHandler<Env>;
+```
+</TypeScriptExample>
+
+Workers VPC establishes TLS with the destination before `socket.opened` resolves. Data you write before then is held and sent only after the handshake succeeds. If the handshake fails, `socket.opened` rejects, and Workers VPC does not fall back to plaintext.
+
+VPC Networks verify the destination's certificate against publicly trusted CAs, using the hostname you pass to `connect()` for Server Name Indication (SNI) and hostname verification. You cannot configure a custom CA or client certificate on a VPC Network binding. For a destination with a certificate issued by a private CA, or one that requires a client certificate (mTLS), create a [VPC Service](/workers-vpc/configuration/vpc-services/#connect-to-tcp-services-with-connect) with [custom CA and client certificates](/workers-vpc/configuration/vpc-services/#custom-ca-and-client-certificates).
+
+Opportunistic TLS (`secureTransport: "starttls"` with `socket.startTls()`) is not supported. For HTTPS destinations, use `fetch()` with an `https://` URL.
 
 ## Logs
 
@@ -329,7 +354,8 @@ The following table summarizes the differences:
 | -------------------- | ------------------------------------------------------------------ | ------------------------- |
 | Scope                | Cloudflare Tunnel or routes in a virtual network                  | Specific host + port      |
 | Configuration        | `tunnelId` / `tunnel_id`, `cf1:network`, or `cf1:vnet:<UUID>`     | `id` / `service_id`       |
-| Protocols            | HTTP (`fetch()`) and TCP (`connect()`)                             | HTTP (`fetch()`) or TCP (via [Hyperdrive](/hyperdrive/)) |
+| Protocols            | HTTP (`fetch()`) and TCP (`connect()`)                             | HTTP (`fetch()`) or TCP (`connect()` or [Hyperdrive](/hyperdrive/)) |
+| TLS for `connect()`  | Publicly trusted certificates                                      | Publicly trusted, Origin CA, or your own CA, with optional mTLS |
 | Service registration | Not required                                                       | Required for each target  |
 | Use when             | Dynamic discovery or access to routes in a virtual network         | Fixed, cataloged services |
 

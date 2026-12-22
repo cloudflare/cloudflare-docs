@@ -15,12 +15,13 @@ import {
 	Steps,
 	TabItem,
 	Tabs,
+	TypeScriptExample,
 	WranglerConfig,
 } from "~/components";
 
 VPC Services are the core building block of Workers VPC. They represent specific resources in your private network that Workers can access through Cloudflare Tunnel.
 
-You can use bindings to connect to VPC Services from Workers. Every request made to a VPC Service using its `fetch` function will be securely routed to the configured service in the private network.
+You can use bindings to connect to VPC Services from Workers. Every request made to a VPC Service using its `fetch()` method, and every socket opened with its `connect()` method, will be securely routed to the configured service in the private network.
 
 VPC Services enforce that requests are routed to their intended service without exposing the entire network, securing your workloads and preventing server-side request forgery (SSRF).
 
@@ -58,11 +59,53 @@ When Workers VPC is unable to establish a connection to your service, `fetch()` 
 
 ### TCP services
 
-TCP VPC Services allow connections to TCP-based services such as PostgreSQL and MySQL databases. Use the `tcp` service type with a `--tcp-port` to expose a TCP service.
+TCP VPC Services allow connections to TCP-based services such as PostgreSQL and MySQL databases, Redis, Valkey, MQTT brokers, or custom protocols. Use the `tcp` service type with a `--tcp-port` to expose a TCP service.
 
 You can optionally specify an `--app-protocol` of `postgresql` or `mysql` to indicate the application-layer protocol. This metadata is used by other Cloudflare products, such as [Hyperdrive](/hyperdrive/), to locate TCP services using a supported wire protocol.
 
-TCP VPC Services are used with [Hyperdrive](/hyperdrive/) to connect Workers to private databases. Refer to [Connect to a private database using Workers VPC](/hyperdrive/configuration/connect-to-private-database-vpc/) for a complete guide.
+For PostgreSQL and MySQL databases, use TCP VPC Services with [Hyperdrive](/hyperdrive/), which adds connection pooling and query caching. Refer to [Connect to a private database using Workers VPC](/hyperdrive/configuration/connect-to-private-database-vpc/) for a complete guide. For other TCP services, open a socket from your Worker with [`connect()`](#connect-to-tcp-services-with-connect).
+
+#### Connect to TCP services with `connect()`
+
+Call `connect()` on a TCP VPC Service binding to open a [TCP socket](/workers/runtime-apis/tcp-sockets/) to the service. Pass `secureTransport: "on"` to connect over TLS:
+
+<TypeScriptExample filename="src/index.ts">
+
+```ts
+export default {
+	async fetch(_request: Request, env: Env): Promise<Response> {
+		// The VPC Service configuration determines the destination host and port
+		const socket = env.PRIVATE_REDIS.connect("redis.internal.example:6380", {
+			secureTransport: "on",
+		});
+
+		// Resolves after the TLS handshake with the service succeeds
+		await socket.opened;
+
+		const writer = socket.writable.getWriter();
+		await writer.write(new TextEncoder().encode("PING\r\n"));
+		await writer.close();
+
+		return new Response(socket.readable);
+	},
+} satisfies ExportedHandler<Env>;
+```
+
+</TypeScriptExample>
+
+When you connect to a TCP VPC Service:
+
+- The socket always connects to the host and TCP port in the VPC Service configuration. The address you pass to `connect()` is not used for routing.
+- With `secureTransport: "on"`, Workers VPC establishes TLS using the [TLS settings](#tls-certificate-verification-mode) of the VPC Service, including any [custom CA and client certificate](#custom-ca-and-client-certificates). With `verify_full`, the certificate must match the hostname in the VPC Service configuration.
+- Workers VPC completes the TLS handshake before `socket.opened` resolves. Data you write before then is held and sent only after the handshake succeeds. If the handshake fails, `socket.opened` rejects, and Workers VPC does not fall back to plaintext.
+- Without `secureTransport: "on"`, the socket is plaintext TCP, even if the VPC Service has TLS settings.
+- Opportunistic TLS (`secureTransport: "starttls"` with `socket.startTls()`) is not supported.
+
+:::note
+
+With TLS 1.3, the service checks the client certificate after the TLS handshake completes from the client's side. If your service requires a client certificate and the VPC Service does not have one, `socket.opened` resolves, and the service then closes the connection.
+
+:::
 
 :::note
 
@@ -82,7 +125,7 @@ When using the `https` scheme, the tunnel verifies the TLS certificate presented
 - **[Cloudflare Origin CA certificates](/ssl/origin-configuration/origin-ca/)** — Free certificates issued by Cloudflare that encrypt traffic between Cloudflare and your origin. Origin CA certificates are not trusted by browsers, but are trusted by Workers VPC when connecting to your private services.
 - **Certificates issued by your own CA** — Certificates signed by a private CA, such as an internal public key infrastructure (PKI) or the Amazon RDS CA. Upload the CA certificate and reference it from the VPC Service. Refer to [Custom CA and client certificates](#custom-ca-and-client-certificates).
 
-If your origin service presents a certificate that is not issued by one of these CAs, the TLS handshake will fail and `fetch()` will throw an exception.
+If your origin service presents a certificate that is not issued by one of these CAs, the TLS handshake will fail. `fetch()` will throw an exception, and for `connect()` with `secureTransport: "on"`, `socket.opened` rejects.
 
 ### TLS certificate verification mode
 
