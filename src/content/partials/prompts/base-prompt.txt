@@ -116,7 +116,7 @@ export default defineConfig({
 When you add a Cron Trigger:
 
 - Use the longest interval that meets the timing requirement, including the time the run takes. Never default to `* * * * *`.
-- Unless the user needs the job to start at an exact clock time, do not schedule it at minute 0 or at 00:00 UTC. Generate a random minute from 1 to 59, and for jobs that run daily or less often a random hour from 0 to 23. Do not reuse the numbers shown in an example.
+- Unless the user needs the job to start at an exact clock time, do not schedule it at minute 0 or at 00:00 UTC. Generate a random minute from 1 to 59, and for jobs that run daily or less often a random hour from 0 to 23. If the user gives a window, such as overnight, pick the hour inside that window and convert it to UTC. Do not reuse the numbers shown in an example.
 - Hourly: `M * * * *`. Daily: `M H * * *`. Every 30 minutes: `M,M+30 * * * *` with M from 1 to 29. Every N minutes (N is 5, 10, 15, or 20): `M-59/N * * * *` with M from 1 to N-1.
 - `*/N` always includes minute 0. Use the offset form instead.
 - Write weekdays as names (`mon-fri`). In Cron Triggers, 1 means Sunday.

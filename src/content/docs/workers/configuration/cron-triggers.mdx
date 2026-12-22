@@ -85,7 +85,7 @@ An alarm, a delayed message, or a sleeping Workflow instance runs at or after it
 Each product has its own limits on the Workers Free plan. Check them before you move work off a Cron Trigger:
 
 - **Cron Triggers:** 5 Cron Triggers per account. Each run has 10 ms of CPU time and 50 subrequests. Refer to [Workers limits](/workers/platform/limits/#account-plan-limits).
-- **Durable Objects:** daily limits on requests, duration, and rows written. Each alarm run counts as a request. Refer to [Durable Objects pricing](/durable-objects/platform/pricing/).
+- **Durable Objects:** daily limits on requests, duration, rows read, and rows written. Each alarm run counts as a request. Refer to [Durable Objects pricing](/durable-objects/platform/pricing/).
 - **Queues:** a daily limit on operations. A message normally uses three operations, and each retry adds one. Refer to [Queues pricing](/queues/platform/pricing/) and [Queues limits](/queues/platform/limits/).
 - **Workflows:** a daily limit on steps and a limit on concurrent instances. Refer to [Workflows pricing](/workflows/reference/pricing/) and [Workflows limits](/workflows/reference/limits/).
 
@@ -96,7 +96,7 @@ An alarm, a delayed message, or a sleeping Workflow instance waits until an item
 - Treat your database as the source of truth. Write the row first, then schedule the wait. These are two separate operations, so the second one can fail after the first one succeeds. Make scheduling safe to repeat.
 - A Durable Object has one alarm, and a new call to `setAlarm()` replaces it. To manage several reminders, store them in the Durable Object and set its alarm for the earliest due time. After processing the reminders that are due, schedule the next alarm from storage. Refer to [Alarms](/durable-objects/api/alarms/).
 - Plan how to recover an item that was not scheduled, or whose alarm, message, or instance was lost. One way is a Cron Trigger that finds overdue items and resumes unfinished work. If the deadline has passed, skip the wait and do the work. Choose its interval from how long recovery can take.
-- Read the row again when the wait ends, and act only if the item is still scheduled and its time has come. An item can be canceled or moved to a later time after it is scheduled, and the work can start more than once. Alarms and Queues deliver at least once, and Workflows can retry a step. If the item can be edited, store a revision number with it, carry the number in the alarm, message, or instance, and check it too.
+- Read the row again when the wait ends, and act only if the item is still scheduled and its time has come. If the item is still scheduled but not due yet, schedule the wait again. An item can be canceled or moved to a later time after it is scheduled, and the work can start more than once. Alarms and Queues deliver at least once, and Workflows can retry a step. If the item can be edited, store a revision number with it, carry the number in the alarm, message, or instance, and check it too.
 - Make the work safe to repeat. If the work is a database change, make it with one conditional statement, such as `UPDATE jobs SET status = 'done' WHERE id = ?1 AND status = 'scheduled' AND due_at <= ?2`, and do nothing more if no row changed. If the work calls another service, send an idempotency key when the service supports one, and record success after the call. A status check alone does not make that call safe to repeat.
 - Expect work that runs closer to its due time and fewer runs that find nothing to do. Waiting for each item separately does not guarantee an exact start time or a lower cost.
 
@@ -340,6 +340,8 @@ export default {
 </TypeScriptExample>
 
 This example works with `mon-fri` because 09:00 in New York falls on the same weekday in UTC. If the local time falls on a different UTC weekday, write the UTC weekdays in the cron expression. For example, 09:00 in Sydney on weekdays is 22:00 or 23:00 UTC on the previous day, so the cron expression is `0 22,23 * * sun-thu`.
+
+If your time zone's UTC offset includes 30 or 45 minutes, change the minute too. For example, 09:00 on weekdays in Adelaide is `30 22,23 * * sun-thu`. If your time zone does not observe daylight saving time, list only one UTC hour.
 
 To cover hours that cross midnight (UTC), write two ranges. For example, `0 0-6,22-23 * * *` runs every hour from 22:00 to 06:00 (UTC).
 
