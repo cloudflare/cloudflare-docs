@@ -9,7 +9,7 @@ sidebar:
   order: 1
 ---
 
-import { CliVariant, CliVariants, DashButton, PackageManagers } from "~/components";
+import { CliVariant, CliVariants, DashButton, PackageManagers, Steps } from "~/components";
 
 By default, these operations create a version and deploy it to 100% of traffic:
 
@@ -23,19 +23,13 @@ Deployment changes take up to a few seconds to reach every location on the netwo
 
 ## Upload a version without deploying
 
-### Via Wrangler
+### Via the command line
 
-Use the [`wrangler versions upload`](/workers/wrangler/commands/workers/#versions-upload) command:
+For an existing Worker, upload a version with the [Cloudflare CLI (`cf`)](/cf/get-started/) or [Wrangler](/workers/wrangler/commands/workers/#versions-upload). Save the version ID from the successful upload.
 
-<PackageManagers type="exec" pkg="wrangler" args="versions upload" />
+<PackageManagers type="exec" pkg="wrangler" args="versions upload" cfCommand="cf workers versions create" />
 
-:::note
-Wrangler versions before 3.73.0 require you to specify a `--x-versions` flag.
-:::
-
-:::note
-To apply changes to a Worker's triggers ([routes, domains](/workers/configuration/routing/), or [cron triggers](/workers/configuration/cron-triggers/)), use the [`wrangler triggers deploy`](/workers/wrangler/commands/workers/#triggers-deploy) command.
-:::
+Uploading a version does not update [routes, custom domains](/workers/configuration/routing/), or [Cron Triggers](/workers/configuration/cron-triggers/). Only run `cf workers triggers deploy` or [`wrangler triggers deploy`](/workers/wrangler/commands/workers/#triggers-deploy) if you also want to change those triggers.
 
 ### Via the Cloudflare dashboard
 
@@ -50,11 +44,44 @@ To apply changes to a Worker's triggers ([routes, domains](/workers/configuratio
 New versions are not created when you make changes to [resources connected to your Worker](/workers/runtime-apis/bindings/). For example, if two Workers (Worker A and Worker B) are connected via a [service binding](/workers/runtime-apis/bindings/service-bindings/), changing the code of Worker B will not create a new version of Worker A. Changes to the service binding configuration (such as deleting the binding or updating the [environment](/workers/wrangler/environments/) it points to) on Worker A will also not create a new version of Worker B.
 :::
 
+## Verify an uploaded version before deployment
+
+You can compare an uploaded version with the versions serving traffic without changing the deployment. These [Cloudflare CLI (`cf`)](/cf/get-started/) commands read remote configuration even if you uploaded with Wrangler.
+
+<Steps>
+
+1. List deployments. Record the version IDs and traffic percentages in the first (active) deployment.
+
+   ```sh
+   cf workers deployments list --worker <WORKER_NAME>
+   ```
+
+2. Use the [Get Worker Version API](/api/workers/versions/methods/get/) to inspect each version. For the new version, use the ID returned by the upload, not `latest`.
+
+   ```sh
+   cf workers versions get <VERSION_ID> --worker <WORKER_NAME>
+   ```
+
+3. Compare each version's configuration with the settings you expect:
+
+   - Check binding names, types, and target resources, the compatibility date and flags, and runtime limits such as `limits.cpu_ms`.
+   - For static assets, compare `assets.config`, including `base_path`, `run_worker_first`, `html_handling`, and `not_found_handling`. Add `--include modules` to the second command to inspect any `_headers` and `_redirects` files. If a field is missing, do not assume its value matches the deployed version.
+
+4. Compare the files in your build output with the build you intended to reuse. The version response does not list every asset path, hash, and size, even with `--include modules`. Keep the build output or [upload manifest](/workers/static-assets/direct-upload/#upload-manifest) with each version ID. Without that record, matching routing settings alone cannot confirm that the files match.
+
+</Steps>
+
+These checks do not test how a request is served. To send requests without changing the deployment, use a [Version URL](/workers/versions-and-deployments/version-urls/) if available. It runs the uploaded version against production resources.
+
+Workers that implement a Durable Object do not get Version URLs. For isolated testing, use [Previews](/workers/previews/compare-workflows/) instead. A Preview is a separate environment, not a test of the uploaded production version.
+
 ## Deploy an uploaded version
 
 Once you have uploaded a version, you can create a deployment that routes traffic to it.
 
-Uploading a version does not add it to a deployment. To test it on your production hostname with a [version override](/workers/versions-and-deployments/version-overrides/), add it to the deployment. You can set it to 0% of traffic. You can also turn on a [Version URL](/workers/versions-and-deployments/version-urls/) to access the uploaded version separately.
+To test version B on your production hostname while version A receives all normal traffic, create a deployment with A at 100% and B at 0%. **This changes the active deployment.** Until the deployment at the location handling the request includes B, Cloudflare ignores a [version override](/workers/versions-and-deployments/version-overrides/) for B. [Verify which version handled the request](/workers/versions-and-deployments/version-overrides/#verify-that-version-overrides-were-applied) instead of relying on a successful status code.
+
+An override selects the Worker version for that request. [Durable Objects have their own version assignments](/workers/versions-and-deployments/gradual-deployments/with-durable-objects/).
 
 ### Via Wrangler
 

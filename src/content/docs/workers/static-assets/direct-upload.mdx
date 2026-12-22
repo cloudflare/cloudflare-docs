@@ -65,6 +65,8 @@ The asset manifest is a ledger which keeps track of files we want to use in our 
 
 Include every file path the new version needs, including unchanged files. Cloudflare reuses files you have already uploaded, but does not add their paths to the new manifest automatically. Uploading new files does not change earlier versions' assets. Refer to [Version skew and static assets](/workers/versions-and-deployments/version-skew/).
 
+Save the manifest with the version ID returned when you create the version. An upload session with `buckets: []` means Cloudflare already has all the files in the manifest you submitted. It does not tell you whether you included every path from the deployed version. You can [check a version's routing configuration](/workers/versions-and-deployments/deployment-management/#verify-an-uploaded-version-before-deployment), but the version response does not return the file manifest.
+
 The [manifest upload request](/api/resources/workers/subresources/scripts/subresources/assets/subresources/upload/methods/create/) (`POST /accounts/{account_id}/workers/scripts/{script_name}/assets-upload-session`) describes each file to upload. Each key in `manifest` is a file path, and its value is an object with `hash` and `size` (in bytes):
 
 - Every path key must start with `/`.
@@ -175,9 +177,9 @@ The completion token confirms that asset upload is complete. You must still atta
 }
 ```
 
-To reuse an existing asset bundle without a completion token, set `keep_assets: true`:
+To reuse an existing asset bundle without a completion token, set `keep_assets: true` in the metadata for the script or version upload under `/accounts/{account_id}/workers/scripts/{script_name}`:
 
-- `keep_assets: true` copies both the asset bundle and `assets.config` from the **most recently uploaded** version. If you have an unpublished version, that version may differ from the deployed version.
+- `keep_assets: true` copies both the asset bundle and `assets.config` from the **most recently uploaded** version. For example, if A serves all traffic and you upload B without deploying it, a new version C with `keep_assets: true` copies B's assets and routing, not A's. To use A's files instead, submit A's complete manifest and specify the intended routing in `assets.config` without `keep_assets`.
 - `keep_assets: true` ignores any `assets.config` in the same request without returning an error.
 - To combine existing and new files, submit a manifest with every required path and attach the new completion token.
 
