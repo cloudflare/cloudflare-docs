@@ -14,35 +14,62 @@ products:
   - workers
 ---
 
-If you want to get started quickly, click on the button below.
+import { PackageManagers, TabItem, Tabs, WranglerConfig } from "~/components";
+
+Use one Worker to sync data every 30 minutes, refresh a cache every hour, and clean up daily. At midnight UTC, all three schedules coincide. Each trigger invokes `scheduled()` separately.
 
 [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/cloudflare/docs-examples/tree/main/workers/multiple-cron-triggers)
 
 This creates a repository in your GitHub account and deploys the application to Cloudflare Workers.
 
-import { TabItem, Tabs } from "~/components";
+To use the example in an existing Worker, add these schedules to your [Cloudflare CLI (`cf`)](/cf/get-started/) or Wrangler configuration:
+
+<WranglerConfig cfConfig={`import { defineConfig, triggers } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "multiple-cron-triggers",
+		entrypoint,
+		compatibilityDate: "$today",
+		triggers: [
+			triggers.scheduled({ schedule: "*/30 * * * *" }),
+			triggers.scheduled({ schedule: "0 * * * *" }),
+			triggers.scheduled({ schedule: "0 0 * * *" }),
+		],
+	},
+});`}>
+
+```jsonc
+{
+	"triggers": {
+		"crons": ["*/30 * * * *", "0 * * * *", "0 0 * * *"]
+	}
+}
+```
+
+</WranglerConfig>
+
+In your Worker entrypoint, match `controller.cron` to each expression exactly, including spaces. The handler logs the job for each schedule. Replace the logs with your own code after testing.
 
 <Tabs syncKey="workersExamples"> <TabItem label="JavaScript" icon="seti:javascript">
 
 ```js
 export default {
-	async scheduled(event, env, ctx) {
-		// Write code for updating your API
-		switch (event.cron) {
-			case "*/3 * * * *":
-				// Every three minutes
-				await updateAPI();
+	async scheduled(controller) {
+		switch (controller.cron) {
+			case "*/30 * * * *":
+				console.log("Sync data every 30 minutes");
 				break;
-			case "*/10 * * * *":
-				// Every ten minutes
-				await updateAPI2();
+			case "0 * * * *":
+				console.log("Refresh the cache hourly");
 				break;
-			case "*/45 * * * *":
-				// At minutes 0 and 45 of every hour
-				await updateAPI3();
+			case "0 0 * * *":
+				console.log("Run daily cleanup");
 				break;
+			default:
+				console.log(`Unexpected cron expression: ${controller.cron}`);
 		}
-		console.log("cron processed");
 	},
 };
 ```
@@ -50,42 +77,33 @@ export default {
 </TabItem> <TabItem label="TypeScript" icon="seti:typescript">
 
 ```ts
-interface Env {}
 export default {
-	async scheduled(
-		controller: ScheduledController,
-		env: Env,
-		ctx: ExecutionContext,
-	) {
-		// Write code for updating your API
+	async scheduled(controller: ScheduledController) {
 		switch (controller.cron) {
-			case "*/3 * * * *":
-				// Every three minutes
-				await updateAPI();
+			case "*/30 * * * *":
+				console.log("Sync data every 30 minutes");
 				break;
-			case "*/10 * * * *":
-				// Every ten minutes
-				await updateAPI2();
+			case "0 * * * *":
+				console.log("Refresh the cache hourly");
 				break;
-			case "*/45 * * * *":
-				// At minutes 0 and 45 of every hour
-				await updateAPI3();
+			case "0 0 * * *":
+				console.log("Run daily cleanup");
 				break;
+			default:
+				console.log(`Unexpected cron expression: ${controller.cron}`);
 		}
-		console.log("cron processed");
 	},
 };
 ```
 
 </TabItem> <TabItem label="Hono" icon="seti:typescript">
 
+<PackageManagers pkg="hono" />
+
 ```ts
 import { Hono } from "hono";
 
-interface Env {}
-
-// Create Hono app
-const app = new Hono<{ Bindings: Env }>();
+const app = new Hono();
 
 // Regular routes for normal HTTP requests
 app.get("/", (c) => c.text("Multiple Cron Trigger Example"));
@@ -95,42 +113,36 @@ export default {
 	// The Hono app handles regular HTTP requests
 	fetch: app.fetch,
 
-	// The scheduled function handles Cron triggers
-	async scheduled(
-		controller: ScheduledController,
-		env: Env,
-		ctx: ExecutionContext,
-	) {
-		// Check which cron schedule triggered this execution
+	async scheduled(controller: ScheduledController) {
 		switch (controller.cron) {
-			case "*/3 * * * *":
-				// Every three minutes
-				await updateAPI();
+			case "*/30 * * * *":
+				console.log("Sync data every 30 minutes");
 				break;
-			case "*/10 * * * *":
-				// Every ten minutes
-				await updateAPI2();
+			case "0 * * * *":
+				console.log("Refresh the cache hourly");
 				break;
-			case "*/45 * * * *":
-				// At minutes 0 and 45 of every hour
-				await updateAPI3();
+			case "0 0 * * *":
+				console.log("Run daily cleanup");
 				break;
+			default:
+				console.log(`Unexpected cron expression: ${controller.cron}`);
 		}
-		console.log("cron processed");
 	},
 };
 ```
 
 </TabItem> </Tabs>
 
-## Test Cron Triggers using Wrangler
+## Test Cron Triggers locally
 
-The recommended way of testing Cron Triggers is using Wrangler.
+Start the local development server in your Worker project:
 
-Cron Triggers can be tested using Wrangler by passing in the `--test-scheduled` flag to [`wrangler dev`](/workers/wrangler/commands/general/#dev). This will expose a `/cdn-cgi/local/scheduled` route which can be used to test using a HTTP request. To simulate different cron patterns, a `cron` query parameter can be passed in.
+<PackageManagers type="exec" pkg="wrangler" args="dev --test-scheduled" cfCommand="cf dev" />
+
+In another terminal, test the hourly trigger. Use the port your server prints (`5173` for Vite or `8787` for Wrangler by default).
 
 ```sh
-npx wrangler dev --test-scheduled
-
-curl "http://localhost:8787/cdn-cgi/local/scheduled?cron=*+*+*+*+*" # Python Workers
+curl "http://localhost:8787/cdn-cgi/local/scheduled?cron=0+*+*+*+*"
 ```
+
+The development server logs `Refresh the cache hourly`. To test another schedule, change the `cron` query parameter. Use `+` for spaces. An unmatched expression such as `0+15+1+*+*` logs `Unexpected cron expression: 0 15 1 * *` instead of a job.

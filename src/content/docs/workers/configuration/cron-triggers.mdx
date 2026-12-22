@@ -15,6 +15,7 @@ import {
 	DashButton,
 	Steps,
 	AnnotatedConfigExplorer,
+	TypeScriptExample,
 } from "~/components";
 
 ## Background
@@ -27,11 +28,77 @@ Cron Triggers are ideal for running periodic jobs, such as for maintenance or ca
 
 :::note
 
-Cron Triggers are also available directly in [Workflows](/workflows/) via `schedules` on the Workflow binding instead. Refer to [Trigger Workflows](/workflows/build/trigger-workflows/) for details, and use a Wrangler release that supports Workflow schedules.
+Cron Triggers are also available directly in [Workflows](/workflows/) via `schedules` on the Workflow binding instead. Refer to [Trigger Workflows](/workflows/build/trigger-workflows/) for details, and use a Wrangler release that supports Workflow schedules. Workflow `schedules` require the [Workers Paid plan](/workers/platform/pricing/#workers).
 
 :::
 
 Cron Triggers execute on UTC time.
+
+## Choose a schedule
+
+Use a Cron Trigger for recurring work, such as a nightly report. Choose the longest interval that meets your application's timing requirements, and include the time your Worker needs to do the work.
+
+For example, suppose you need to process updates within 15 minutes. A check every 10 minutes leaves about five minutes for dispatch and the run itself. If the service can notify your Worker when data changes, for example with a webhook, use that notification instead of polling.
+
+### Check whether you need a scheduled job
+
+Some work that is often written as a frequent job does not need a schedule:
+
+- To expire data, compare the expiry time when you read the data, for example with `WHERE expires_at > ?1` in the query. Delete old rows with one daily Cron Trigger. Workers KV can delete keys for you with [expiring keys](/kv/api/write-key-value-pairs/#expiring-keys), and R2 can delete objects with [object lifecycle rules](/r2/buckets/object-lifecycles/).
+- To reset a daily counter, include the date in the counter key. A new day then starts a new counter, and no job has to run at midnight.
+- To keep cached or derived data fresh, refresh the value when a request finds it stale. Use [`ctx.waitUntil()`](/workers/runtime-apis/context/#waituntil) to refresh the value after the response is sent.
+
+### Pick the minute and hour
+
+If the start time is flexible, choose an offset instead of minute 0. For a daily job, also choose an hour other than midnight (UTC). Different offsets help spread requests to a shared service.
+
+The following table shows examples. Choose your own values instead of copying these:
+
+| Instead of     | Use               | Runs at                                 |
+| -------------- | ----------------- | --------------------------------------- |
+| `0 * * * *`    | `37 * * * *`      | Minute 37 of every hour                 |
+| `0 0 * * *`    | `23 4 * * *`      | 04:23 (UTC) every day                   |
+| `*/15 * * * *` | `7-59/15 * * * *` | Minutes 7, 22, 37, and 52 of every hour |
+
+A step such as `*/15` always includes minute 0. To start at another minute, write the step with a range, as in `7-59/15`.
+
+### Alternatives to a frequent schedule
+
+Some work has a due time that belongs to one item, such as a reminder or a hold that expires. A frequent Cron Trigger that checks for due items runs every time, even when there is nothing to do. If a periodic check meets your timing requirements, keep it. Otherwise, check whether another product fits the use case better:
+
+| Use case                                                                             | Better fit                                                                                                                                                                                                  | Reference                                                                                                                                                                                                     |
+| ------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Run something at a set time for each item, such as a reminder or a scheduled post    | A Durable Object alarm set to the earliest due time, with one Durable Object per user or tenant. If the work after the wait has several steps, one Workflow instance per item that calls `step.sleepUntil`. | [Alarms](/durable-objects/api/alarms/), [Sleep until a fixed date](/workflows/build/sleeping-and-retrying/#sleep-until-a-fixed-date)                                                                          |
+| Schedule work from an Agent                                                          | `this.schedule()` with a delay or a `Date`.                                                                                                                                                                 | [Schedule tasks](/agents/agent-class/schedule-tasks/)                                                                                                                                                         |
+| Act when something expires, such as releasing a checkout hold                        | A Queue message with `delaySeconds`, sent when you create the item. The delay can be up to 24 hours. The message becomes eligible for delivery after the delay.                                             | [Delay messages](/queues/configuration/batching-retries/#delay-messages)                                                                                                                                      |
+| Retry failed work, such as a webhook delivery                                        | A Queue consumer that calls `retry()` with `delaySeconds`, and a dead letter queue. If the work has several steps, a Workflow.                                                                              | [Delay on retry](/queues/configuration/batching-retries/#delay-on-retry), [Dead Letter Queues](/queues/configuration/dead-letter-queues/), [Retry steps](/workflows/build/sleeping-and-retrying/#retry-steps) |
+| Process new rows, such as rows in an outbox table, soon after you write them         | A Queue message with the row ID, sent when you write the row.                                                                                                                                               | [Queues](/queues/)                                                                                                                                                                                            |
+| Spread a large batch over time                                                       | One Queue message per part, each with a longer `delaySeconds`, up to 24 hours. Consumer concurrency limits how many consumer invocations run at once. It does not set a sending rate.                       | [Delay messages](/queues/configuration/batching-retries/#delay-messages), [Limit concurrency](/queues/configuration/consumer-concurrency/#limit-concurrency)                                                  |
+| Check something more often than once a minute, or only while a session is active     | A Durable Object that sets its next alarm only while the session is active. Store an end time so that the alarms stop.                                                                                      | [Alarms](/durable-objects/api/alarms/)                                                                                                                                                                        |
+| React to a change in a Cloudflare product, such as a new R2 object                   | An event subscription or an R2 event notification that sends a message to a Queue.                                                                                                                          | [Event subscriptions](/queues/event-subscriptions/), [R2 event notifications](/r2/buckets/event-notifications/)                                                                                               |
+| Run several jobs from one frequent Cron Trigger                                      | One Cron Trigger for each schedule. Use `controller.cron` to tell them apart.                                                                                                                               | [Handle multiple cron triggers](/workers/runtime-apis/handlers/scheduled/#handle-multiple-cron-triggers)                                                                                                      |
+| Run at a local time or during business hours                                         | One Cron Trigger that lists the UTC hours, with a check of the local hour in the handler.                                                                                                                   | [Run at a fixed local time](#run-at-a-fixed-local-time)                                                                                                                                                       |
+| Check uptime, poll an API that cannot call you, or run reports, backups, and cleanup | A Cron Trigger. Choose the schedule from how soon you need the result.                                                                                                                                      | [Setting Cron Triggers](/workers/examples/cron-trigger/)                                                                                                                                                      |
+
+An alarm, a delayed message, or a sleeping Workflow instance runs at or after its time. None of them guarantees an exact start time.
+
+Each product has its own limits on the Workers Free plan. Check them before you move work off a Cron Trigger:
+
+- **Cron Triggers:** 5 Cron Triggers per account. Each run has 10 ms of CPU time and 50 subrequests. Refer to [Workers limits](/workers/platform/limits/#account-plan-limits).
+- **Durable Objects:** daily limits on requests, duration, and rows written. Each alarm run counts as a request. Refer to [Durable Objects pricing](/durable-objects/platform/pricing/).
+- **Queues:** a daily limit on operations. A message normally uses three operations, and each retry adds one. Refer to [Queues pricing](/queues/platform/pricing/) and [Queues limits](/queues/platform/limits/).
+- **Workflows:** a daily limit on steps and a limit on concurrent instances. Refer to [Workflows pricing](/workflows/reference/pricing/) and [Workflows limits](/workflows/reference/limits/).
+
+### Recover unfinished work
+
+An alarm, a delayed message, or a sleeping Workflow instance waits until an item is due. When you move work to one of them:
+
+- Treat your database as the source of truth. Write the row first, then schedule the wait. These are two separate operations, so the second one can fail after the first one succeeds. Make scheduling safe to repeat.
+- A Durable Object has one alarm, and a new call to `setAlarm()` replaces it. To manage several reminders, store them in the Durable Object and set its alarm for the earliest due time. After processing the reminders that are due, schedule the next alarm from storage. Refer to [Alarms](/durable-objects/api/alarms/).
+- Plan how to recover an item that was not scheduled, or whose alarm, message, or instance was lost. One way is a Cron Trigger that finds overdue items and resumes unfinished work. If the deadline has passed, skip the wait and do the work. Choose its interval from how long recovery can take.
+- Read the row again when the wait ends, and act only if the item is still scheduled and its time has come. An item can be canceled or moved to a later time after it is scheduled, and the work can start more than once. Alarms and Queues deliver at least once, and Workflows can retry a step. If the item can be edited, store a revision number with it, carry the number in the alarm, message, or instance, and check it too.
+- Make the work safe to repeat. If the work is a database change, make it with one conditional statement, such as `UPDATE jobs SET status = 'done' WHERE id = ?1 AND status = 'scheduled' AND due_at <= ?2`, and do nothing more if no row changed. If the work calls another service, send an idempotency key when the service supports one, and record success after the call. A status check alone does not make that call safe to repeat.
+- Expect work that runs closer to its due time and fewer runs that find nothing to do. Waiting for each item separately does not guarantee an exact start time or a lower cost.
 
 ## Add a Cron Trigger
 
@@ -127,11 +194,11 @@ Refer to the example below for a Cron Triggers configuration:
 {
 	"triggers": {
 		// Schedule cron triggers:
-		// - At every 3rd minute
+		// - At every 30th minute
 		// - At 15:00 (UTC) on first day of the month
 		// - At 23:59 (UTC) on the last weekday of the month
 		"crons": [
-			"*/3 * * * *",
+			"*/30 * * * *",
 			"0 15 1 * *",
 			"59 23 LW * *"
 		]
@@ -194,8 +261,11 @@ To avoid ambiguity you may prefer to use the three-letter abbreviations (e.g. `S
 
 Some common time intervals that may be useful for setting up your Cron Trigger:
 
-- `* * * * *`
-  - At every minute
+- `0 * * * *`
+  - At minute 0 of every hour
+
+- `30 2 * * *`
+  - 02:30 (UTC) every day
 
 - `*/30 * * * *`
   - At every 30th minute
@@ -206,11 +276,23 @@ Some common time intervals that may be useful for setting up your Cron Trigger:
 - `45 * * * *`
   - On the 45th minute of every hour
 
+- `7-59/15 * * * *`
+  - At minutes 7, 22, 37, and 52 of every hour (every 15 minutes, starting at minute 7)
+
+- `* * * * *`
+  - At every minute. If the job runs this often only to check for due work, refer to [Choose a schedule](#choose-a-schedule).
+
 - `0 17 * * sun` or `0 17 * * 1`
   - 17:00 (UTC) on Sunday
 
 - `10 7 * * mon-fri` or `10 7 * * 2-6`
   - 07:10 (UTC) on weekdays
+
+- `0 13,14 * * mon-fri`
+  - 13:00 and 14:00 (UTC) on weekdays
+
+- `0 0-6,22-23 * * *`
+  - Every hour from 22:00 to 06:00 (UTC), written as two ranges because the hours cross midnight
 
 - `0 15 1 * *`
   - 15:00 (UTC) on first day of the month
@@ -220,6 +302,52 @@ Some common time intervals that may be useful for setting up your Cron Trigger:
 
 - `59 23 LW * *`
   - 23:59 (UTC) on the last weekday of the month
+
+### Run at a fixed local time
+
+Cron Triggers run on UTC time and do not follow daylight saving time. To run a job at a fixed local time, list both UTC hours that the local time can fall on in one cron expression. Then check the local hour in your handler.
+
+For example, 09:00 in New York is 13:00 UTC during daylight saving time and 14:00 UTC during standard time. To run a weekday report, configure `0 13,14 * * mon-fri` to trigger your Worker at both hours.
+
+If your Worker has multiple Cron Triggers, check `controller.cron` before you check the local hour. Otherwise, another trigger that runs at 09:00 or 09:30 in New York could also run the report.
+
+<TypeScriptExample filename="src/index.ts">
+
+```ts
+const TIME_ZONE = "America/New_York";
+
+function localHour(timestamp: number, timeZone: string): number {
+	return Number(
+		new Intl.DateTimeFormat("en-US", {
+			timeZone,
+			hour: "numeric",
+			hourCycle: "h23",
+		}).format(timestamp),
+	);
+}
+
+export default {
+	async scheduled(controller, env, ctx): Promise<void> {
+		if (controller.cron === "0 13,14 * * mon-fri") {
+			if (localHour(controller.scheduledTime, TIME_ZONE) === 9) {
+				console.log("Run the weekday report at 09:00 in New York");
+			}
+		}
+	},
+} satisfies ExportedHandler<Env>;
+```
+
+</TypeScriptExample>
+
+This example works with `mon-fri` because 09:00 in New York falls on the same weekday in UTC. If the local time falls on a different UTC weekday, write the UTC weekdays in the cron expression. For example, 09:00 in Sydney on weekdays is 22:00 or 23:00 UTC on the previous day, so the cron expression is `0 22,23 * * sun-thu`.
+
+To cover hours that cross midnight (UTC), write two ranges. For example, `0 0-6,22-23 * * *` runs every hour from 22:00 to 06:00 (UTC).
+
+## What to expect from a scheduled run
+
+Do not rely on Cloudflare retrying a scheduled run that fails, for example because the `scheduled()` handler throws an exception. Plan for the next attempt to be the next scheduled time.
+
+Write your handler so that running it again is safe, and so that a later run picks up work that an earlier run did not finish. To do this, work from stored state, such as a status column or a cursor in a database, instead of assuming that every earlier run completed.
 
 ## Test Cron Triggers locally
 

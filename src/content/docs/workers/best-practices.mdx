@@ -431,6 +431,8 @@ export default {
 
 </TypeScriptExample>
 
+**Use a timer when each item has its own due time.** A frequent [Cron Trigger](/workers/configuration/cron-triggers/) that checks for due work, such as reminders, expiring holds, or retries, runs every time, even when there is nothing to do. If a periodic check meets your timing requirements, keep it. If the work must run close to its due time, send a Queue message with a delay, set a [Durable Object alarm](/durable-objects/api/alarms/), or sleep in a Workflow until the due time, and plan how to recover an item that was not scheduled. For more information, refer to [Choose a schedule](/workers/configuration/cron-triggers/#choose-a-schedule).
+
 For more information, refer to [Queues](/queues/) and [Workflows](/workflows/).
 
 ### Use service bindings for Worker-to-Worker communication

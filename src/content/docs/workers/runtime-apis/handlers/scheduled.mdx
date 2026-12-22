@@ -95,7 +95,7 @@ When you configure multiple [Cron Triggers](/workers/configuration/cron-triggers
 ```jsonc
 {
 	"triggers": {
-		"crons": ["*/5 * * * *", "0 0 * * *"],
+		"crons": ["*/30 * * * *", "0 0 * * *"],
 	},
 }
 ```
@@ -108,12 +108,14 @@ When you configure multiple [Cron Triggers](/workers/configuration/cron-triggers
 export default {
 	async scheduled(controller, env, ctx) {
 		switch (controller.cron) {
-			case "*/5 * * * *":
-				await fetch("https://example.com/api/sync");
+			case "*/30 * * * *":
+				console.log("Sync data every 30 minutes");
 				break;
 			case "0 0 * * *":
-				await env.MY_KV.put("last-cleanup", new Date().toISOString());
+				console.log("Run daily cleanup");
 				break;
+			default:
+				console.log(`Unexpected cron expression: ${controller.cron}`);
 		}
 	},
 };
@@ -129,12 +131,14 @@ export default {
 		ctx: ExecutionContext,
 	) {
 		switch (controller.cron) {
-			case "*/5 * * * *":
-				await fetch("https://example.com/api/sync");
+			case "*/30 * * * *":
+				console.log("Sync data every 30 minutes");
 				break;
 			case "0 0 * * *":
-				await env.MY_KV.put("last-cleanup", new Date().toISOString());
+				console.log("Run daily cleanup");
 				break;
+			default:
+				console.log(`Unexpected cron expression: ${controller.cron}`);
 		}
 	},
 } satisfies ExportedHandler<Env>;
@@ -143,15 +147,16 @@ export default {
 </TabItem> <TabItem label="Python" icon="seti:python">
 
 ```python
-from workers import WorkerEntrypoint, fetch
-from datetime import datetime, timezone
+from workers import WorkerEntrypoint
 
 class Default(WorkerEntrypoint):
     async def scheduled(self, controller, env, ctx):
-        if controller.cron == "*/5 * * * *":
-            await fetch("https://example.com/api/sync")
+        if controller.cron == "*/30 * * * *":
+            print("Sync data every 30 minutes")
         elif controller.cron == "0 0 * * *":
-            await env.MY_KV.put("last-cleanup", datetime.now(timezone.utc).isoformat())
+            print("Run daily cleanup")
+        else:
+            print(f"Unexpected cron expression: {controller.cron}")
 ```
 
 </TabItem> </Tabs>
