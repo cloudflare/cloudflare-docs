@@ -221,9 +221,9 @@ Email Sending and Email Routing have separate DNS records and separate settings 
 
 ### Locked DNS records
 
-When Email Service onboarding succeeds, the DNS records it manages are locked to prevent accidental changes that would break mail flow. Locked records show a **Locked** status in the dashboard and cannot be edited or deleted from **DNS** > **Records** until they are unlocked.
+When Email Service onboarding succeeds, most DNS records it manages are locked to prevent accidental changes that would break mail flow. Locked records show a **Locked** status in the dashboard and cannot be edited or deleted from **DNS** > **Records** until they are unlocked.
 
-Email Routing locks its `MX` records (on the root domain and routing subdomains) and the root domain's `cf2024-1._domainkey` DKIM record; both support unlocking. The Email Routing SPF `TXT` record is not locked and shows an **Unlocked** status in the dashboard, so you can edit or merge it in **DNS** > **Records** at any time.
+Email Routing locks its `MX` records (on the root domain and routing subdomains) and the root domain's `cf2024-1._domainkey` DKIM record. Both support unlocking. The Email Routing SPF `TXT` record is not locked and shows an **Unlocked** status in the dashboard, so you can edit or merge it in **DNS** > **Records** at any time.
 
 Email Sending records on the `cf-bounce` subdomain (`MX`, SPF, and `cf-bounce._domainkey` DKIM) do not support unlocking and stay managed by Email Service for the lifetime of the domain configuration. The DMARC record on `_dmarc` is never locked.
 
@@ -236,7 +236,7 @@ To unlock Email Routing records:
 2. Select the domain, then open **Settings**.
 3. In the **DNS records** section, select **Unlock**. For a routing subdomain, open the subdomain's DNS records view from **Settings** and select **Unlock**.
 
-If you want to migrate to a different email provider without interrupting mail delivery, unlock the routing records first, add the new provider's records alongside them, and verify the new setup. Then remove Cloudflare's unlocked `MX` records and wait at least their TTL (5 minutes when left at `Auto`, or longer if customized) while Email Routing stays enabled so senders with cached records can still deliver mail. Once that TTL expires, disable Email Routing to stop inbound processing and remove any remaining locked records.
+If you want to migrate to a different email provider without interrupting mail delivery, unlock the routing records first, add the new provider's records alongside them, and verify the new setup. Then remove Cloudflare's unlocked `MX` records and wait at least their TTL (5 minutes when left at `Auto`, or longer if customized) while Email Routing stays enabled so senders with cached records can still deliver mail. Once that TTL expires, disable Email Routing to stop inbound processing and remove any remaining locked records and the unmodified default SPF record.
 
 ### `_dc-mx` DNS responses
 

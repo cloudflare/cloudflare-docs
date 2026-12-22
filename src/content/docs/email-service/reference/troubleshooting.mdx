@@ -328,9 +328,9 @@ Email Routing suppressions are separate from the [Email Sending suppression list
 
 To resolve a `452 4.2.1` suppression rejection:
 
-1. Go to **Compute** > **Email Service** > **Email Routing** > **Activity log** to identify the affected message, sender, and destination address.
-2. Confirm whether the rejection is due to a suppressed destination mailbox or a suppressed sender address. If the destination mailbox caused repeated bounces or capacity rejections, fix the destination mailbox issue first.
-3. After the underlying issue is resolved, [contact Cloudflare Support](/support/contacting-cloudflare-support/) with the affected address, UTC timestamp, and SMTP response to request suppression removal.
+1. Go to **Compute** > **Email Service** > **Email Routing** > **Activity log** and record the sender address, destination address, UTC timestamp, and SMTP response for the rejected message.
+2. Verify that the destination mailbox can accept mail and resolve any mailbox rejection or capacity issue first.
+3. [Contact Cloudflare Support](/support/contacting-cloudflare-support/) with both the sender and destination addresses, the UTC timestamp, and the SMTP response. Because both suppression types return the same SMTP message, Support can confirm which address is suppressed and remove the suppression after the underlying issue is resolved.
 
 ## Conflicts with external mail providers
 

@@ -69,8 +69,14 @@ If external tools such as [DNSChecker.org](https://dnschecker.org) do not show y
 
 MX records direct incoming email for your domain to Google's mail servers. Google Workspace uses a single MX record.
 
+:::caution[Cloudflare Email Routing conflict]
+Cloudflare Email Routing and Google Workspace `MX` records cannot coexist permanently on the same domain — overlap them only briefly while migrating.
+
+To switch from Email Routing to Google Workspace without interrupting mail delivery, follow [Remove a domain from Email Routing](/email-service/configuration/domains/#remove-a-domain-from-email-routing) instead of deleting `MX` records first: unlock Email Routing's `MX` records under **Compute** > **Email Service** > **Email Routing** > **Settings**, add and verify Google Workspace's records alongside them, remove Cloudflare's unlocked `MX` records, wait for their TTL to expire, and then disable Email Routing. If your domain enforces MTA-STS, update the MTA-STS policy and wait for cached policies (`max_age`) to refresh before changing `MX` records.
+:::
+
 1. In the Cloudflare dashboard, go to **DNS** > **Records**.
-2. If your domain already has MX records pointing to a different mail provider, delete them.
+2. If your domain already has `MX` records pointing to a different mail provider, delete them (unless you are migrating from Cloudflare Email Routing, in which case follow the **Cloudflare Email Routing conflict** caution).
 3. Add the record in this table:
 
 | Type | Name | Mail server | Priority |
@@ -81,12 +87,6 @@ Set **Proxy status** to **DNS only** for the record.
 
 :::note
 Older Google Workspace accounts may use the legacy MX records that begin with `aspmx` (such as `aspmx.l.google.com`). Google still supports these values, so you do not need to change them if email is working. Refer to [Google's MX record instructions](https://knowledge.workspace.google.com/admin/domains/set-up-mx-records-for-google-workspace) for details.
-:::
-
-:::caution[Cloudflare Email Routing conflict]
-Cloudflare Email Routing and Google Workspace `MX` records cannot coexist on the same domain — both require exclusive control of your `MX` records.
-
-To switch from Email Routing to Google Workspace without interrupting mail delivery, follow [Remove a domain from Email Routing](/email-service/configuration/domains/#remove-a-domain-from-email-routing): unlock Email Routing's `MX` records under **Compute** > **Email Service** > **Email Routing** > **Settings**, add and verify Google Workspace's records, remove Cloudflare's unlocked `MX` records, wait for their TTL to expire, and then disable Email Routing. If your domain enforces MTA-STS, update the MTA-STS policy before changing `MX` records.
 :::
 
 ---
