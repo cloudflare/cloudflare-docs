@@ -143,12 +143,19 @@ function isMermaidSupportedColor(value: string): boolean {
 }
 
 function wrapDiagram(diagram: HTMLPreElement, title: string | null) {
-	if (diagram.parentElement?.classList.contains("mermaid-container")) {
+	if (
+		diagram.parentElement?.classList.contains("mermaid-container") ||
+		diagram.closest('[contenteditable="true"]')
+	) {
 		return;
 	}
 
 	const container = document.createElement("div");
 	container.className = "mermaid-container";
+	container.toggleAttribute(
+		"data-nbr-decoration",
+		diagram.hasAttribute("data-nbr-decoration"),
+	);
 
 	diagram.parentNode?.insertBefore(container, diagram);
 	container.appendChild(diagram);
@@ -344,3 +351,4 @@ function setup() {
 }
 
 setup();
+document.addEventListener("nimbus:remount", setup);

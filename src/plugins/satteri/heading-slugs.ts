@@ -5,6 +5,7 @@
 // form: Sätteri invokes the factory per compile) for deterministic -1/-2
 // dedupe. Sets `properties.id`; the built-in heading-ids honours it.
 //
+import { reviewing } from "@cloudflare/nimbus-docs/markdown";
 import GithubSlugger from "github-slugger";
 import type {
 	Element,
@@ -40,6 +41,7 @@ export default function headingSlugs(): HastPluginDefinition {
 					if (value.startsWith("/*") && value.endsWith("*/")) {
 						const id = value.slice(2, -2).trim();
 						setSlug(ctx, node, slugger.slug(id));
+						if (reviewing(ctx)) return;
 
 						const prev = children.at(-2);
 						if (prev && (prev as { type: string }).type === "text") {
@@ -56,6 +58,7 @@ export default function headingSlugs(): HastPluginDefinition {
 					if (m) {
 						const id = m[1].trim();
 						setSlug(ctx, node, slugger.slug(id));
+						if (reviewing(ctx)) return;
 						ctx.setProperty(
 							text,
 							"value",

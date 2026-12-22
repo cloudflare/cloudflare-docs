@@ -4,6 +4,7 @@
 // — component (.astro) tables aren't in this pipeline. Emptiness is by text
 // content, so a header whose cells hold only an image/<br> counts as empty.
 
+import { reviewing } from "@cloudflare/nimbus-docs/markdown";
 import type { HastPluginDefinition } from "./types";
 
 export default function emptyTableHeaders(): HastPluginDefinition {
@@ -12,7 +13,7 @@ export default function emptyTableHeaders(): HastPluginDefinition {
 		element: {
 			filter: ["thead"],
 			visit(node, ctx) {
-				if (ctx.textContent(node).trim() === "") {
+				if (ctx.textContent(node).trim() === "" && !reviewing(ctx)) {
 					ctx.removeNode(node);
 				}
 			},

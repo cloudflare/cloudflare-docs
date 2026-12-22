@@ -3,6 +3,7 @@
 // `markdown.syntaxHighlight.excludeLangs`, or shiki tokenises it first) and is
 // replaced with `<pre class="mermaid">…</pre>` for the client to render.
 
+import { reviewDecoration } from "@cloudflare/nimbus-docs/markdown";
 import type { Element, HastPluginDefinition } from "./types";
 import { classNames, isElement } from "./types";
 
@@ -40,7 +41,7 @@ export default function mermaid(): HastPluginDefinition {
 				return {
 					type: "element",
 					tagName: "pre",
-					properties: { className: ["mermaid"] },
+					properties: reviewDecoration(ctx, { className: ["mermaid"] }),
 					children: [{ type: "text", value: ctx.textContent(code) }],
 				};
 			},

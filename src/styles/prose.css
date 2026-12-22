@@ -256,6 +256,23 @@
 	}
 
 	.docs-content
+		:where([data-nbr-table] > table > tbody:has(> tr:first-child > th))
+		:where(tr td:not([class])) {
+		background: none;
+	}
+
+	.docs-content
+		:where(
+			[data-nbr-table]
+				> table
+				> tbody:has(> tr:first-child > th):has(tr:nth-child(6))
+				tr:nth-child(odd)
+				td:not([class])
+		) {
+		background: var(--nb-accent);
+	}
+
+	.docs-content
 		:where(tbody:not([class]) tr:not([class]):last-child td:not([class])) {
 		border-bottom: none;
 	}
