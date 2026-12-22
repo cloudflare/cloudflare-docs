@@ -449,7 +449,7 @@ export class MyAgent extends SlackAgent {
 		const response = await ai.run("@cf/google/gemma-4-26b-a4b-it", {
 			messages: normalizeForLLM(conversation, await this.ensureAppUserId()),
 		});
-		return response.response;
+		return response.choices[0].message.content ?? "";
 	}
 }
 ```

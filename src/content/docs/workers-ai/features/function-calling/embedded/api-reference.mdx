@@ -22,7 +22,7 @@ This wrapper method enables you to do embedded function calling. You pass it the
 - `ai` <Type text="Ai" /> <MetaInfo text="required" />
   - The AI binding, such as `env.AI`.
 - `model` <Type text="BaseAiTextGenerationModels" /> <MetaInfo text="required" />
-  - The ID of the model that supports function calling. For example, `@cf/google/gemma-4-26b-a4b-it`.
+  - The ID of the model that supports function calling and returns the top-level `tool_calls` output shape (required by `@cloudflare/ai-utils`). For example, `@cf/ibm-granite/granite-4.0-h-micro`.
 - `input` <Type text="object" /> <MetaInfo text="required" />
   - `messages` <Type text="RoleScopedChatInput[]" /> <MetaInfo text="required" />
   - `tools` <Type text="AiTextGenerationToolInputWithFunction[]" /> <MetaInfo text="required" />

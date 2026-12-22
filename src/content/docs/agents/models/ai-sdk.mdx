@@ -221,7 +221,7 @@ const model = ai(anthropic("claude-opus-5-6"), { vendorKey: "request" });
 `zdr` turns [Zero Data Retention](/ai-gateway/features/unified-billing/#zero-data-retention-zdr) on (`true`) or off (`false`) for one Unified Billing request, whatever the gateway's own setting. The provider sends it as `cf-aig-zdr`. It applies to model objects only, because catalog models and dynamic routes do not read it.
 
 ```ts
-const model = ai(anthropic("claude-opus-5-6"), {
+const model = ai(anthropic("claude-opus-5-5"), {
 	byokAlias: "production",
 	zdr: true,
 });

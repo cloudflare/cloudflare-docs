@@ -427,9 +427,9 @@ export const modelOptions = [
 		aiSDK: { id: "dynamic/customer-support" },
 	},
 	{
-		model: "@cf/deepseek-ai/deepseek-v4.1-flash-1214",
+		model: "@cf/google/gemma-4-26b-a4b-it",
 		provider: "workers-ai",
-		aiSDK: { id: "@cf/deepseek-ai/deepseek-v4.1-flash-1214" },
+		aiSDK: { id: "@cf/google/gemma-4-26b-a4b-it" },
 	},
 ];
 export const code = `import OpenAI from "openai";

@@ -220,8 +220,25 @@ Making a request to your Worker will now generate a text response from the LLM, 
 curl https://example.username.workers.dev
 ```
 
-```sh output
-{"response":"Answer: The square root of 9 is 3."}
+```json output
+{
+	"id": "<generated id>",
+	"object": "chat.completion",
+	"created": 0,
+	"model": "@cf/google/gemma-4-26b-a4b-it",
+	"choices": [
+		{
+			"index": 0,
+			"message": {
+				"role": "assistant",
+				"content": "The square root of 9 is 3.",
+				"refusal": null
+			},
+			"finish_reason": "stop",
+			"logprobs": null
+		}
+	]
+}
 ```
 
 ## 4. Adding embeddings using Cloudflare D1 and Vectorize
@@ -560,7 +577,7 @@ app.get("/", async (c) => {
 
 	const systemPrompt = `When answering the question or responding, use the context provided, if it is provided and relevant.`;
 
-	const { response: answer } = await c.env.AI.run(
+	const result = await c.env.AI.run(
 		"@cf/google/gemma-4-26b-a4b-it",
 		{
 			messages: [
@@ -571,7 +588,7 @@ app.get("/", async (c) => {
 		},
 	);
 
-	return c.text(answer);
+	return c.text(result.choices[0].message.content ?? "");
 });
 
 app.onError((err, c) => {
@@ -625,7 +642,7 @@ app.get('/', async (c) => {
 		const model = "@cf/google/gemma-4-26b-a4b-it"
 		modelUsed = model
 
-		response = await c.env.AI.run(
+		const result = await c.env.AI.run(
 			model,
 			{
 				messages: [
@@ -635,6 +652,10 @@ app.get('/', async (c) => {
 				]
 			}
 		)
+
+		response = {
+			response: result.choices[0].message.content ?? ""
+		}
 	}
 
 	if (response) {

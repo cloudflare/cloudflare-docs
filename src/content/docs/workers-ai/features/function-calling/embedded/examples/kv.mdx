@@ -88,7 +88,7 @@ export default {
 		// Run AI inference with function calling
 		const response = await runWithTools(
 			env.AI,
-			"@cf/google/gemma-4-26b-a4b-it",
+			"@cf/ibm-granite/granite-4.0-h-micro",
 			{
 				messages: [
 					{ role: "system", content: "Put user given values in KV" },
