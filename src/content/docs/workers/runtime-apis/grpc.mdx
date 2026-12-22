@@ -19,9 +19,11 @@ Native gRPC uses HTTP/2 trailers to report the final status of a call. The Fetch
 | Direction | What your Worker does | What Cloudflare does |
 | --- | --- | --- |
 | Inbound | Handle gRPC-Web in your [`fetch()` handler](/workers/runtime-apis/handlers/fetch/). | Convert the client's gRPC request to gRPC-Web and the Worker's response back to gRPC, including the status and trailers. |
-| Outbound | Send a gRPC-Web request with [`cf.grpcWeb`](/workers/runtime-apis/request/#the-cfgrpcweb-property) set to `"convert"`. | Send native gRPC to the upstream server and return a gRPC-Web response to the Worker. |
+| Outbound | Send a gRPC-Web request with `fetch()`. | When conversion is enabled, send native gRPC to the upstream server and return a gRPC-Web response to the Worker. |
 
-Inbound conversion requires no compatibility flag. To enable outbound conversion by default, set the [`auto_grpc_convert` compatibility flag](/workers/configuration/compatibility-flags/#convert-outbound-grpc-web-requests-to-grpc). If the upstream server already accepts gRPC-Web, set `cf.grpcWeb` to `"passthrough"` for that request.
+Inbound conversion requires no compatibility flag. When a Worker handles an incoming native gRPC request, Cloudflare also automatically converts its outgoing gRPC-Web subrequests to native gRPC.
+
+For other incoming requests, set [`cf.grpcWeb`](/workers/runtime-apis/request/#the-cfgrpcweb-property) to `"convert"` on individual subrequests or enable the [`auto_grpc_convert` compatibility flag](/workers/configuration/compatibility-flags/#convert-outbound-grpc-web-requests-to-grpc) to convert outbound gRPC-Web requests by default.
 
 ## Supported features
 
@@ -34,9 +36,11 @@ Workers support all four [gRPC method types](https://grpc.io/docs/what-is-grpc/c
 | Client streaming | A stream of messages | One message |
 | Bidirectional streaming | A stream of messages | An independent stream of messages |
 
-For full-duplex streaming, use native gRPC over HTTP/2 between the client and Cloudflare. A client that connects directly over gRPC-Web cannot send and receive messages simultaneously. When the Worker acts as a client, its [transport must support the method type](#call-a-grpc-service).
+For full-duplex streaming, use native gRPC over HTTP/2 between the client and Cloudflare. Workers do not support full-duplex streaming from clients that connect directly over gRPC-Web. When the Worker acts as a client, its [transport must support the method type](#call-a-grpc-service).
 
-To accept native gRPC requests, [enable gRPC on your zone](/network/grpc-connections/#enable-grpc) and use TLS on port `443`. If gRPC is off, Cloudflare returns `403 Forbidden` before the request reaches the Worker. Leave gRPC message compression off on the client. Inbound conversion does not support compressed messages.
+To accept native gRPC requests, [enable gRPC on your zone](/network/grpc-connections/#enable-grpc) and use TLS on port `443`. If gRPC is off, Cloudflare returns `403 Forbidden` before the request reaches the Worker.
+
+Disable gRPC message compression on clients that call your Worker. Compressed messages may not be handled correctly.
 
 :::caution
 [Cloudflare Access does not protect proxied gRPC traffic](/network/grpc-connections/#limitations). If your service handles sensitive data, authenticate gRPC requests in your service before exposing it.
@@ -150,6 +154,8 @@ You can [test the service locally](#test-locally-with-grpc-web) without deployin
 ## Call a gRPC service
 
 To call a native gRPC server, use a gRPC-Web client and set [`cf.grpcWeb`](/workers/runtime-apis/request/#the-cfgrpcweb-property) to `"convert"` on the outgoing `fetch()` request.
+
+If Cloudflare proxies the upstream service, the destination zone must have [gRPC enabled](/network/grpc-connections/#enable-grpc). Otherwise, Cloudflare returns `403 Forbidden`. This requirement does not apply to services that Cloudflare does not proxy.
 
 The `@connectrpc/connect-web` transport in this example supports unary and server-streaming calls. For client-streaming or bidirectional calls such as `Chat`, use a transport that streams request bodies. The [Connect-ES conformance tests for Workers](https://github.com/connectrpc/connect-es/blob/v2.4.2/packages/connect-cloudflare/conformance/transport.ts) show how to use `createFetchClient` with `@connectrpc/connect/protocol-grpc-web`.
 

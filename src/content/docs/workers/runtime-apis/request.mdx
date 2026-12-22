@@ -166,14 +166,18 @@ Invalid or incorrectly-named keys in the `cf` object will be silently ignored. C
 
 #### The `cf.grpcWeb` property
 
-Set `cf.grpcWeb` on a `fetch()` subrequest to match the protocol the upstream service accepts.
+Use `cf.grpcWeb` to control whether Cloudflare converts an outbound gRPC-Web request to native gRPC:
 
 | Value | Behavior |
 | --- | --- |
-| `"passthrough"` | Send the gRPC-Web request unchanged to a gRPC-Web service. |
+| `"passthrough"` | Send the request as gRPC-Web, unless the Worker is handling an incoming native gRPC request. |
 | `"convert"` | Convert the gRPC-Web request to native gRPC over HTTP/2 and convert the response back to gRPC-Web for the Worker. |
 
 For a Worker handling an ordinary HTTP request, the default is `"passthrough"`. The [`auto_grpc_convert` compatibility flag](/workers/configuration/compatibility-flags/#convert-outbound-grpc-web-requests-to-grpc) changes the default to `"convert"`. An explicit `cf.grpcWeb` value takes precedence over the flag.
+
+:::note
+When a Worker handles an incoming native gRPC request, Cloudflare automatically converts its outgoing gRPC-Web subrequests to native gRPC, even if you set `cf.grpcWeb` to `"passthrough"`. This does not affect subrequests with other content types, such as `application/json`.
+:::
 
 This option does not encode JSON or Protocol Buffers messages. Use a gRPC-Web client to construct the request, as shown in [Call a gRPC service](/workers/runtime-apis/grpc/#call-a-grpc-service).
 
