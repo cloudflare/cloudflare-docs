@@ -128,13 +128,12 @@ If a command exceeds 512 characters, put the steps in a `package.json` script or
 
 ### "Not found" (12000) from `config_autofill`
 
-The [`GET /accounts/{account_id}/builds/repos/{provider_type}/{provider_account_id}/{repo_id}/config_autofill?branch={branch}`](/api/resources/workers_builds/subresources/repos/subresources/config_autofill/methods/get/) endpoint returns the same HTTP `404` error with code `12000` (`Not found`) in any of these cases:
+The [`GET /accounts/{account_id}/builds/repos/{provider_type}/{provider_account_id}/{repo_id}/config_autofill?branch={branch}`](/api/resources/workers_builds/subresources/repos/subresources/config_autofill/methods/get/) endpoint returns HTTP `404` with code `12000` (`Not found`) when:
 
-- The Cloudflare GitHub App or Git provider integration does not have access to the repository.
 - The requested `branch` or `root_directory` does not exist in the repository.
 - `root_directory` exists, but has no supported project configuration: a Wrangler config (`wrangler.jsonc`, `wrangler.json`, or `wrangler.toml`), a `package.json` with `scripts.build`, a `cloudflare.config.ts` with `cf` in `package.json`, or a `pyproject.toml` with `workers-py`.
 
-Because all of these cases return the same `12000` error, verify both access and repository files when debugging. Confirm that your Git integration can access the repository and that you passed numeric `provider_account_id` and `repo_id` values. Then confirm that the `branch` and `root_directory` exist and include a supported configuration file.
+If your Git integration cannot reach the repository, the endpoint returns HTTP `404` with a different code: `8000008` when the Git account is disconnected, or `8000012` when the repository is not found. Confirm that your Git integration can access the repository and that you passed numeric `provider_account_id` and `repo_id` values.
 
 ## For additional support
 
