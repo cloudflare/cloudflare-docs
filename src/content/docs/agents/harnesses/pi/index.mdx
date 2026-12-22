@@ -50,14 +50,14 @@ Install `agents` with Pi Durable, Pi AI, Pi Schema, and Chord:
 
 Agents SDK 0.38 uses Pi 1.11. It does not support Pi 1.10 or earlier.
 
-An earlier Pi cannot always read what a later Pi stored. Before you roll back a deploy from Agents SDK 0.38, check what happens to your Durable Objects:
+An earlier Pi cannot always read what a later Pi stored. Before you roll back a deploy from Agents SDK 0.38, check what happens to your Durable Objects. Agents SDK 0.36.1 to 0.37 accept Pi 1.9 or 1.10, and the installed version decides the result, so check the Pi version in the lockfile of the deploy you go back to:
 
-| Roll back to                                | Result                                                                                                                   |
-| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| Agents SDK 0.36.1 to 0.37, built on Pi 1.10 | Works, with one exception for Pi's code mode.                                                                            |
-| Agents SDK 0.36 or 0.37, built on Pi 1.9    | Tool calls that are running or parked, such as one waiting for a signal or approval, stay blocked. Idle sessions work.   |
-| Agents SDK 0.35                             | Conversations that ran on Pi 1.9 or later cannot be opened, even idle ones.                                              |
-| Agents SDK 0.34 or earlier                  | Objects that started on Pi 1.8 or later fail to start. Pi 1.8 changed the storage format, and earlier Pi cannot open it. |
+| Roll back to                                      | Result                                                                                                                   |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| Agents SDK 0.36.1 to 0.37, with Pi 1.10 installed | Works, with one exception for Pi's code mode.                                                                            |
+| Agents SDK 0.36 or 0.37, with Pi 1.9 installed    | Tool calls that are running or parked, such as one waiting for a signal or approval, stay blocked. Idle sessions work.   |
+| Agents SDK 0.35                                   | Conversations that ran on Pi 1.9 or later cannot be opened, even idle ones.                                              |
+| Agents SDK 0.34 or earlier                        | Objects that started on Pi 1.8 or later fail to start. Pi 1.8 changed the storage format, and earlier Pi cannot open it. |
 
 The code mode exception applies only if your app installs Pi's code mode. On Pi 1.10, a script with a time limit (`timeout_ms`) that is waiting on a parked tool call stays blocked, even after that call is answered.
 
