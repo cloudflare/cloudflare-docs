@@ -6,7 +6,13 @@ products:
   - r2
 ---
 
-import { DashButton } from "~/components";
+import {
+	CliVariant,
+	CliVariants,
+	DashButton,
+	PackageManagers,
+	Steps,
+} from "~/components";
 
 Bucket locks prevent the deletion and overwriting of objects in an R2 bucket for a specified period — or indefinitely. When enabled, bucket locks enforce retention policies on your objects, helping protect them from accidental or premature deletions.
 
@@ -27,22 +33,50 @@ Before getting started, you will need:
 4. Select **Add rule** and enter the rule name, prefix, and retention period.
 5. Select **Save changes**.
 
-### Enable bucket lock via Wrangler
+### Enable bucket lock via CLI
 
+<CliVariants>
+<CliVariant cli="wrangler">
+
+<Steps>
 1. Install [`npm`](https://docs.npmjs.com/getting-started).
 2. Install [Wrangler, the Developer Platform CLI](/workers/wrangler/install-and-update/).
 3. Log in to Wrangler with the [`wrangler login` command](/workers/wrangler/commands/general/#login).
-4. Add a bucket lock rule to your bucket by running the [`r2 bucket lock add` command](/workers/wrangler/commands/r2/#r2-bucket-lock-add).
+4. Add a bucket lock rule to your bucket by running the [`r2 bucket lock add` command](/workers/wrangler/commands/r2/#r2-bucket-lock-add):
 
-```sh
-npx wrangler r2 bucket lock add <BUCKET_NAME> [OPTIONS]
-```
+   ```sh
+   npx wrangler r2 bucket lock add <BUCKET_NAME> [OPTIONS]
+   ```
+</Steps>
 
-Alternatively, you can set the entire bucket lock configuration for a bucket from a JSON file using the [`r2 bucket lock set` command](/workers/wrangler/commands/r2/#r2-bucket-lock-set).
+Alternatively, you can set the entire bucket lock configuration for a bucket from a JSON file using the [`r2 bucket lock set` command](/workers/wrangler/commands/r2/#r2-bucket-lock-set):
 
 ```sh
 npx wrangler r2 bucket lock set <BUCKET_NAME> --file <FILE_PATH>
 ```
+
+</CliVariant>
+<CliVariant cli="cf">
+
+<Steps>
+1. [Install the Cloudflare CLI (`cf`)](/cf/get-started/).
+2. Log in to your Cloudflare account:
+
+   ```sh
+   cf auth login
+   ```
+
+3. Apply a bucket lock configuration from a JSON file using [`cf r2 buckets locks replace`](/r2/reference/cli-commands/#cf-r2-buckets-locks-replace):
+
+   ```sh
+   cf r2 buckets locks replace <BUCKET_NAME> --body "$(cat '<FILE_PATH>')"
+   ```
+</Steps>
+
+</CliVariant>
+</CliVariants>
+
+If your bucket uses [jurisdictional restrictions](/r2/reference/data-location/#jurisdictional-restrictions), pass `--cf-r2-jurisdiction <JURISDICTION>` (with `cf`) or `--jurisdiction <JURISDICTION>` (with Wrangler), for example `eu`.
 
 The JSON file should be in the format of the request body of the [put bucket lock configuration API](/api/resources/r2/subresources/buckets/subresources/locks/methods/update/).
 
@@ -100,13 +134,16 @@ If your bucket is setup with [jurisdictional restrictions](/r2/reference/data-lo
 2. Select the bucket you would like to add bucket lock rule to.
 3. Switch to the **Settings** tab, then scroll down to the **Bucket lock rules** card.
 
-### Wrangler
+### CLI
 
-To list bucket lock rules, run the [`r2 bucket lock list` command](/workers/wrangler/commands/r2/#r2-bucket-lock-list):
+To list bucket lock rules:
 
-```sh
-npx wrangler r2 bucket lock list <BUCKET_NAME>
-```
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="r2 bucket lock list <BUCKET_NAME>"
+	cfCommand="cf r2 buckets locks get <BUCKET_NAME>"
+/>
 
 ### API
 
@@ -123,13 +160,30 @@ For more information on required parameters and examples of how to get bucket lo
 3. Switch to the **Settings** tab, then scroll down to the **Bucket lock rules** card.
 4. Locate the rule you want to remove, select the `...` icon next to it, and then select **Delete**.
 
-### Wrangler
+### CLI
+
+<CliVariants>
+<CliVariant cli="wrangler">
 
 To remove a bucket lock rule, run the [`r2 bucket lock remove` command](/workers/wrangler/commands/r2/#r2-bucket-lock-remove):
 
 ```sh
 npx wrangler r2 bucket lock remove <BUCKET_NAME> --id <RULE_ID>
 ```
+
+</CliVariant>
+<CliVariant cli="cf">
+
+To remove all bucket lock rules from a bucket, run [`cf r2 buckets locks delete`](/r2/reference/cli-commands/#cf-r2-buckets-locks-delete):
+
+```sh
+cf r2 buckets locks delete <BUCKET_NAME>
+```
+
+To remove a specific rule while keeping others, omit it from your configuration file and apply the updated configuration with `cf r2 buckets locks replace <BUCKET_NAME> --body "$(cat '<FILE_PATH>')"`.
+
+</CliVariant>
+</CliVariants>
 
 ### API
 

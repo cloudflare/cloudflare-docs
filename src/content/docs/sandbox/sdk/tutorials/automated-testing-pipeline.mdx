@@ -13,7 +13,7 @@ head:
     content: "Automated testing pipeline (Sandbox SDK 0.x)"
 ---
 
-import { Render, PackageManagers } from "~/components";
+import { CliVariant, CliVariants, Render, PackageManagers } from "~/components";
 
 <Render file="sdk-0x-note" product="sandbox" params={{ href: "/sandbox/commands/run-tests-from-a-git-repository/", title: "Run tests from a Git repository" }} />
 
@@ -217,15 +217,28 @@ You will see progress logs in the wrangler console, and receive a JSON response:
 
 ## 4. Deploy
 
-```sh
-npx wrangler deploy
-```
+<PackageManagers type="exec" pkg="wrangler" args="deploy" />
 
 For private repositories, set your GitHub token:
 
+<CliVariants>
+<CliVariant cli="wrangler">
+
+<PackageManagers type="exec" pkg="wrangler" args="secret put GITHUB_TOKEN" />
+
+</CliVariant>
+<CliVariant cli="cf">
+
+Put `{"type": "secret_text", "text": "<GITHUB_TOKEN>"}` in an uncommitted JSON file and pass its contents to `--body`:
+
 ```sh
-npx wrangler secret put GITHUB_TOKEN
+cf workers secrets update GITHUB_TOKEN \
+	--worker test-pipeline \
+	--body "$(cat '<SECRET_FILE>.json')"
 ```
+
+</CliVariant>
+</CliVariants>
 
 ## What you built
 

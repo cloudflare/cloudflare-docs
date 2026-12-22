@@ -18,6 +18,7 @@ import {
 	resolveFavicon,
 	resolvePageHeadline,
 	resolvePageTitle,
+	resolveRssHref,
 	resolveSocialImagePath,
 } from "~/util/page-head";
 import { stripMarkdownDescription } from "~/util/description";
@@ -135,11 +136,11 @@ const markdownHref =
 	(site
 		? new URL(`${pathname.slice(1)}index.md`, site).href
 		: `${pathname.slice(1)}index.md`);
-const rssHref =
-	meta?.rssHref ??
-	(currentSection === "changelog" && site
-		? new URL(`${pathname.replace(/\/?$/, "/")}index.xml`, site).href
-		: undefined);
+const rssHref = resolveRssHref({
+	rssHref: meta?.rssHref,
+	currentSection,
+	site,
+});
 
 const publicDir = join(process.cwd(), "public");
 const inPublic = (file: string) => existsSync(join(publicDir, file));
@@ -257,6 +258,12 @@ const hasRssAlternate = headExtras.some(
 {site && pageUrl && <meta property="og:url" content={pageUrl} />}
 {ogImage && <meta property="image" content={ogImage} />}
 {ogImage && <meta property="og:image" content={ogImage} />}
+{datePublished && (
+	<meta property="article:published_time" content={datePublished} />
+)}
+{dateModified && (
+	<meta property="article:modified_time" content={dateModified} />
+)}
 
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:site" content="@cloudflare" />

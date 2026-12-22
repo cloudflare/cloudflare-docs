@@ -8,7 +8,7 @@ tags:
   - GitHub
 ---
 
-import { Render } from "~/components";
+import { Render, Steps, TabItem, Tabs } from "~/components";
 
 Cloudflare One allows your team to connect to your applications using their GitHub login. You do not need to have a GitHub organization to use the integration.
 
@@ -44,6 +44,11 @@ To configure GitHub access in both GitHub and Cloudflare One:
 
 9. Select **Generate a new client secret** and copy the client secret to a safe place.
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
+<Steps start={10}>
+
 10. In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Zero Trust** > **Integrations** > **Identity providers**.
 
 11. Select **Add new identity provider** and select **GitHub**.
@@ -53,6 +58,43 @@ To configure GitHub access in both GitHub and Cloudflare One:
 13. In **Client secret**, enter the **Client secret** obtained from GitHub (refer to step 9).
 
 14. Select **Save**.
+
+</Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Access: Organizations, Identity Providers, and Groups Write** permission.
+
+<Steps>
+1. Create a JSON file with the values that you obtained from GitHub:
+
+   ```json title="github-idp.json"
+   {
+   	"name": "GitHub",
+   	"type": "github",
+   	"config": {
+   		"client_id": "<CLIENT_ID>",
+   		"client_secret": "<CLIENT_SECRET>"
+   	}
+   }
+   ```
+
+   - `client_id`: The **Client ID** obtained from GitHub (refer to step 8).
+   - `client_secret`: The **Client secret** obtained from GitHub (refer to step 9).
+
+2. Add the identity provider with [`cf zero-trust identity-providers create`](/cloudflare-one/integrations/identity-providers/cli-commands/#cf-zero-trust-identity-providers-create):
+
+   ```sh
+   cf zero-trust identity-providers create --body "$(cat github-idp.json)"
+   rm github-idp.json
+   ```
+
+3. Note the `id` in the output. To authorize the GitHub permissions, open the identity provider in the [Cloudflare dashboard](https://dash.cloudflare.com/) and continue with the next step.
+</Steps>
+
+</TabItem>
+</Tabs>
 
 15. Select **Finish setup** to launch a GitHub authorization page. You will be asked to grant the following permissions to Cloudflare Access:
 	- Organizations and teams (read-only)

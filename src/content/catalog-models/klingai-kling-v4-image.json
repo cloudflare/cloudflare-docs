@@ -3,6 +3,8 @@
 	"name": "Kling Image 4.0",
 	"description": "Kling Image 4.0 is Kling AI's latest image model, generating 2K images from a text prompt and up to 10 reference images, in nine aspect ratios including auto.",
 	"task": "Text-to-Image",
+	"author": "klingai",
+	"modality": "text-to-image",
 	"tags": [
 		"Image Generation",
 		"Photorealistic"
@@ -100,7 +102,8 @@
 						}
 					]
 				}
-			]
+			],
+			"byok_only": false
 		}
 	],
 	"banner": null,

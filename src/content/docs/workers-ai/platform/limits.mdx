@@ -12,7 +12,7 @@ import { Render } from "~/components";
 
 Workers AI is now Generally Available. We've updated our rate limits to reflect this.
 
-Note that model inferences in local mode using Wrangler will also count towards these limits. Beta models may have lower rate limits while we work on performance and scale.
+Model inferences during local development (`cf dev` or `wrangler dev`) also count toward these limits. Beta models may have lower rate limits while we work on performance and scale.
 
 <Render file="custom_requirements" product="workers-ai" />
 
@@ -39,6 +39,10 @@ Rate limits are default per task type, with some per-model limits defined as fol
 ### [Summarization](/workers-ai/models/)
 
 - 1500 requests per minute
+
+### System One
+
+- 500 requests per minute for the System One models: [@cf/cloudflare/clef](/workers-ai/models/clef/), [@cf/cloudflare/clef-2](/workers-ai/models/clef-2/), [@cf/cloudflare/clef-flash](/workers-ai/models/clef-flash/), [@cf/cloudflare/clef-omni](/workers-ai/models/clef-omni/), [@cf/cloudflare/clairic](/workers-ai/models/clairic/), and [@cf/cloudflare/clairic-flash](/workers-ai/models/clairic-flash/)
 
 ### [Text Classification](/workers-ai/models/)
 

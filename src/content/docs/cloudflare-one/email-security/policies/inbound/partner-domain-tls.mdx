@@ -10,21 +10,55 @@ sidebar:
   order: 5
 ---
 
+import { Steps, TabItem, Tabs } from "~/components";
+
 To add additional TLS (Transport Layer Security) requirements for emails coming from certain domains, you can enforce higher levels of SSL/TLS inspection. If TLS is required, mail without TLS from the specified domain will be dropped.
 
 :::note
 To enforce TLS across all emails, you will need to enforce TLS requirements when you are onboarding your domain. To only enforce TLS for specific emails, go to **Policies & rules** > **Inbound** > **Partner domain TLS**, then select **Add a domain**.
 :::
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
 To set up a partner domain:
 
+<Steps>
 1. Log in to [Cloudflare One](https://one.dash.cloudflare.com/) and select **Email security**.
 2. Select **Policies & rules**, then go to **Inbound** > **Partner domain TLS**.
 3. Select **Add a domain**.
 4. Enter a valid domain name. You can also exclude subdomains by selecting **Add exclude**.
 5. (Optional) Add an optional note to describe your rule(s).
 6. Select **Save**.
+</Steps>
 
 To edit a partner domain, select the three dots > **Edit**.
 
 To delete a partner domain, select the three dots > **Delete**.
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Cloud Email Security: Write** permission.
+
+<Steps>
+1. Add the partner domain with [`cf email-security sending-domain-restrictions create`](/cloudflare-one/email-security/cli-commands/#cf-email-security-sending-domain-restrictions-create):
+
+   ```sh
+   cf email-security sending-domain-restrictions create \
+     --domain "partner.example.com" \
+     --exclude "legacy.partner.example.com" \
+     --comments "Require TLS from partner"
+   ```
+
+   - `--domain`: The domain that must send mail over TLS.
+   - `--exclude`: Subdomains to exclude from the TLS requirement. Required. To exclude no subdomains, pass `--exclude` without a value.
+   - `--comments`: (Optional) A note that describes the rule.
+
+2. Note the `id` in the output. You need it to edit or delete the partner domain.
+</Steps>
+
+To edit a partner domain, run [`cf email-security sending-domain-restrictions edit`](/cloudflare-one/email-security/cli-commands/#cf-email-security-sending-domain-restrictions-edit) with the options you want to change. To delete a partner domain, run [`cf email-security sending-domain-restrictions delete`](/cloudflare-one/email-security/cli-commands/#cf-email-security-sending-domain-restrictions-delete). To find the ID, run `cf email-security sending-domain-restrictions list`.
+
+</TabItem>
+</Tabs>

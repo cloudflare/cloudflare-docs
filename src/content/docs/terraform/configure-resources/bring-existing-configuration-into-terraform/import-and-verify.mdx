@@ -1,0 +1,76 @@
+---
+title: Import and verify
+description: Import your existing Cloudflare resources into the Terraform state, and confirm that nothing changes in Cloudflare.
+pcx_content_type: how-to
+sidebar:
+  order: 5
+products:
+  - terraform
+---
+
+import { Steps } from "~/components";
+
+When you apply a configuration that contains import blocks, Terraform adds the existing resources to its state. Before you apply, check that the plan only imports. A plan that adds, changes, or destroys a resource would change your configuration in Cloudflare.
+
+## Import your resources
+
+<Steps>
+
+1. Review the plan:
+
+   ```sh
+   terraform plan
+   ```
+
+   The last line of the output summarizes the plan. It must show `0 to add, 0 to change, 0 to destroy`, except for [resources that cannot be imported](/terraform/configure-resources/bring-existing-configuration-into-terraform/handle-special-cases/#resources-that-cannot-be-imported):
+
+   ```txt output
+   Plan: 45 to import, 0 to add, 0 to change, 0 to destroy.
+   ```
+
+   If it shows any other number, do not continue. Refer to [Fix a plan that shows changes](#fix-a-plan-that-shows-changes).
+
+2. Apply the configuration in each product folder:
+
+   ```sh
+   terraform apply
+   ```
+
+   Terraform shows the plan again. Check the summary line, then type `yes`.
+
+   ```txt output
+   Apply complete! Resources: 45 imported, 0 added, 0 changed, 0 destroyed.
+   ```
+
+3. Confirm that Terraform and Cloudflare match:
+
+   ```sh
+   terraform plan
+   ```
+
+   ```txt output
+   No changes. Your infrastructure matches the configuration.
+   ```
+
+4. Delete `imports.tf`. Terraform does not need the import blocks after the resources are in the state.
+
+</Steps>
+
+## Fix a plan that shows changes
+
+In the plan output, find the resources that are not marked `will be imported`. Fix the configuration, and run `terraform plan` again.
+
+| The plan shows                                                               | Cause                                                                         | Fix                                                                                                                                                               |
+| ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A resource `will be created`                                                 | The resource has no import block.                                             | Add an import block for the resource.                                                                                                                             |
+| A ruleset `will be updated in-place`, and its rules are removed              | Your API token could not read the rules when you generated the configuration. | Add the Read permission for that product to your token, and generate the ruleset again.                                                                           |
+| A list `will be updated in-place`, and its `items` change to `null`          | The resource block does not contain the items of the list.                    | Generate the list from an import block. Refer to [Lists](/terraform/configure-resources/bring-existing-configuration-into-terraform/handle-special-cases/#lists). |
+| `cloudflare_managed_transforms` `will be updated in-place`, and adds headers | The resource block lists headers that are turned off.                         | Remove the headers with `enabled = false`.                                                                                                                        |
+| `cloudflare_zone_dns_settings` `will be created`                             | This resource cannot be imported.                                             | Check that every value matches the current value in Cloudflare. If so, this is the one resource you can apply as `1 to add`.                                      |
+
+## After you import
+
+Terraform now manages your configuration. Make every change in your Terraform files, and apply it with Terraform.
+
+- To track and review changes, refer to [Versioning with Git](/terraform/versioning-with-git/).
+- To add configuration, refer to [Examples by product](/terraform/examples-by-product/).

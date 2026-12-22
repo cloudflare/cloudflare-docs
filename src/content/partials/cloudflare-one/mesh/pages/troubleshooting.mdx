@@ -14,6 +14,8 @@ Use this guide when a Mesh node or client device is offline, a Mesh IP does not 
 
    <DashButton url="/?to=/:account/mesh" />
 
+   To check a Mesh node's status with the [Cloudflare CLI](/cf/), run `cf mesh nodes list --is-deleted false` or `cf mesh nodes get <NODE_ID>`. A node that can serve traffic reports a `status` of `healthy`.
+
 2. From the source device, test a service that you know is listening on the destination. For example, test SSH on TCP port `22`. On macOS or Linux, install `nc` if it is not already available:
 
    <Tabs syncKey="os">

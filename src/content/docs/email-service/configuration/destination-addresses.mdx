@@ -12,7 +12,7 @@ import { DashButton } from "~/components";
 
 A destination address is a verified email address in your account. Email Routing forwards messages to destination addresses, and Email Sending can send to them.
 
-Destination addresses are shared at the account level and can be reused with any other domain in your account. Before you can create a [routing rule](/email-service/configuration/email-routing-addresses/), you must add and verify at least one destination address.
+Destination addresses are shared at the account level and can be reused with any other domain in your account. Before you can create a [routing rule](/email-service/configuration/email-routing-addresses/) that forwards to an email address, you must add and verify at least one destination address. Rules that send to a Worker or drop messages do not require a destination address.
 
 ## Send to destination addresses
 
@@ -30,7 +30,7 @@ On the Workers Free plan, Email Sending sends only to verified destination addre
 3. Under **Destination addresses**, enter the email address you want to use as a destination in the inline form and submit it.
 4. Cloudflare sends a verification email to that address. Open the email and select **Verify email address** to activate it.
 
-Until a destination address is verified, any routing rule that points to it stays disabled.
+You must verify a destination address before you can create or update a forwarding routing rule that points to it. Requests that target an unverified destination address are rejected.
 
 ## Manage destination addresses
 

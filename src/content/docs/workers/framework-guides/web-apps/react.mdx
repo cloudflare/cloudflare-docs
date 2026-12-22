@@ -9,88 +9,55 @@ products:
   - workers
 ---
 
-import {
-	Render,
-	PackageManagers,
-	Details,
-	FileTree,
-	Steps,
-	Tabs,
-	TabItem,
-} from "~/components";
+import { Render, PackageManagers, Steps, Tabs, TabItem } from "~/components";
 
 [React](https://react.dev/) is a framework for building user interfaces. It allows you to create reusable UI components and manage the state of your application efficiently. You can use React to build a single-page application (SPA), and combine it with a backend API running on Cloudflare Workers to create a full-stack application.
 
-This guide shows you how to deploy a React + Vite application to Cloudflare Workers. You can either create a new project using the `create-cloudflare` CLI (C3) or adapt an existing React + Vite project.
+This guide shows you how to create a React + Vite project with the [Cloudflare CLI (`cf`)](/cf/get-started/) or adapt an existing project to deploy to Cloudflare Workers.
 
 <Tabs>
 	<TabItem label="Create new project">
 
-**Start from CLI** - scaffold a full-stack app with a React SPA, Cloudflare Workers API, and the [Cloudflare Vite plugin](/workers/vite-plugin/) for lightning-fast development.
-
-<PackageManagers
-	type="create"
-	pkg="cloudflare@latest"
-	args="my-react-app --framework=react"
-/>
-
----
-
-**Or just deploy** - create a full-stack app using React, a Workers API, and Vite, with CI/CD and previews all set up for you.
+To create a React SPA from the command line, [install `cf`](/cf/get-started/) and follow these steps. If you prefer to start with a full-stack template that includes a Workers API, CI/CD, and previews, select **Deploy to Workers**.
 
 [![Deploy to Workers](https://deploy.workers.cloudflare.com/button)](https://dash.cloudflare.com/?to=/:account/workers-and-pages/create/deploy-to-workers&repository=https://github.com/cloudflare/templates/tree/main/react-starter-template)
 
 <Steps>
-1. **Create a new project with the create-cloudflare CLI (C3)**
+1. **Create a React project with Vite**
 
-     <PackageManagers
-     	type="create"
-     	pkg="cloudflare@latest"
-     	args="my-react-app --framework=react"
-    />
-    		 <Details header="How is this project set up?">
-        		The following is a simplified file tree of the project.
-        		<FileTree>
-    					- my-react-app
-    						- src/
-    								- App.tsx
-    						- worker/
-    							- index.ts
-    						- index.html
-    						- vite.config.ts
-    						- wrangler.jsonc
-        		</FileTree>
+   <PackageManagers type="create" pkg="vite@latest" args="my-react-app --template react-ts --no-interactive" />
 
-        		`wrangler.jsonc` is your [Wrangler configuration file](/workers/wrangler/configuration/).
-        		In this file:
-        				- `main` points to `worker/index.ts`. This is your Worker, which is going to act as your backend API.
-        				- `assets.not_found_handling` is set to `single-page-application`, which means that routes that are handled by your React SPA do not go to the Worker, and are thus free.
-        				- If you want to add bindings to resources on Cloudflare's developer platform, you configure them here. Read more about [bindings](/workers/runtime-apis/bindings/).
+   Change to the project directory and install dependencies:
 
-    				`vite.config.ts` is set up to use the [Cloudflare Vite plugin](/workers/vite-plugin/). This runs your Worker in the Cloudflare Workers runtime, ensuring your local development environment is as close to production as possible.
+   ```sh
+   cd my-react-app
+   ```
 
-    				`worker/index.ts` is your backend API, which contains a single endpoint, `/api/`, that returns a text response.
-    				At `src/App.tsx`, your React app calls this endpoint to get a message back and displays this.
-        	</Details>
+   <PackageManagers type="install" managers={["npm", "yarn", "pnpm"]} />
 
-2.  **Develop locally with the [Cloudflare Vite plugin](/workers/vite-plugin/)**
+2. **Configure the project for Workers**
 
-        After creating your project, run the following command in your project directory to start a local development server.
-        <PackageManagers type="run" args="dev" />
-        		<Details header="What's happening in local development?">
-        		This project uses Vite for local development and build, and thus comes with all of Vite's features, including hot module replacement (HMR).
+   ```sh
+   cf init .
+   ```
 
-        		In addition, `vite.config.ts` is set up to use the Cloudflare Vite plugin. This runs your application in the Cloudflare Workers runtime, just like in production, and enables access to local emulations of bindings.
-        	</Details>
+   Review and confirm the detected settings. `cf` adds the [Cloudflare Vite plugin](/workers/vite-plugin/) to `vite.config.ts` and creates `cloudflare.config.ts` for your Worker.
 
-3.  **Deploy your project**
+3. **Develop locally**
 
-        Your project can be deployed to a `*.workers.dev` subdomain or a [Custom Domain](/workers/configuration/routing/custom-domains/), from your own machine or from any CI/CD system, including Cloudflare's own [Workers Builds](/workers/ci-cd/builds/).
+   ```sh
+   cf dev
+   ```
 
-        The following command will build and deploy your project. If you are using CI, ensure you update your ["deploy command"](/workers/ci-cd/builds/configuration/#build-settings) configuration appropriately.
+   Open the local URL printed in your terminal. Vite updates the page as you edit `src/App.tsx`. Stop the server with **Ctrl+C**.
 
-        <PackageManagers type="run" args={"deploy"} />
+4. **Build and deploy your project**
 
+   ```sh
+   cf deploy
+   ```
+
+   Follow the prompts to sign in if needed, then open the `workers.dev` URL that `cf` prints.
 </Steps>
 
 	</TabItem>
@@ -195,7 +162,7 @@ If you want to add an API Worker to your existing React + Vite project, follow t
 
 ## Asset Routing
 
-If you're using React as a SPA, you will want to set `not_found_handling = "single-page-application"` in your Wrangler configuration file.
+For a React SPA, `cf init .` sets `worker.assets.notFoundHandling` to `"single-page-application"` in `cloudflare.config.ts`. If you use Wrangler instead, set `assets.not_found_handling` to `"single-page-application"` in your Wrangler configuration file.
 
 <Render file="workers-assets-routing-summary" product="workers" />
 

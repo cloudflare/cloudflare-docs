@@ -10,7 +10,7 @@ tags:
   - REST API
 ---
 
-import { Tabs, TabItem, Render, APIRequest } from "~/components";
+import { APIRequest, Render, Steps, TabItem, Tabs } from "~/components";
 
 Cloudflare Access can send a one-time PIN (OTP) to approved email addresses as an alternative to integrating an identity provider. You can simultaneously configure OTP login and the identity provider of your choice to allow users to select their own authentication method.
 
@@ -24,9 +24,24 @@ For example, if your team uses Okta but you are collaborating with someone outsi
 
 <Tabs syncKey="dashPlusAPI"> <TabItem label="Dashboard">
 
+<Steps>
 1. In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Zero Trust** > **Integrations** > **Identity providers**.
 2. Under **Your identity providers**, select **Add new identity provider**.
 3. Select **One-time PIN**.
+</Steps>
+
+</TabItem> <TabItem label="Cloudflare CLI (cf)">
+
+Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Access: Organizations, Identity Providers, and Groups Write** permission.
+
+Add the one-time PIN login method with [`cf zero-trust identity-providers create`](/cloudflare-one/integrations/identity-providers/cli-commands/#cf-zero-trust-identity-providers-create):
+
+```sh
+cf zero-trust identity-providers create \
+  --body '{"name": "One-time PIN login", "type": "onetimepin", "config": {}}'
+```
+
+To check whether OTP is already configured, run `cf zero-trust identity-providers list` and look for an entry with `"type": "onetimepin"`.
 
 </TabItem> <TabItem label="API">
 

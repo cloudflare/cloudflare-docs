@@ -162,6 +162,8 @@ Packet loss is normal in UDP and can happen occasionally even on reliable connec
 
 There is no defined limit for credential issuance. Start at 500 credentials/sec and scale up linearly. Ensure you use more than 50% of the issued credentials.
 
+At high rates, use a TURN key whose secret starts with `k1` and [reuse the cookie](/realtime/turn/generate-credentials/#reuse-the-cookie-at-high-request-rates) that the credentials endpoint returns. Keys with a 64-character hexadecimal secret need to be [replaced](/realtime/turn/generate-credentials/#replace-a-hexadecimal-turn-key) first.
+
 ### What is the maximum value I can use for TURN credential expiry time?
 
 You can set a expiration time for a credential up to 48 hours in the future. If you need your TURN allocation to last longer than this, you will need to [update](https://developer.mozilla.org/en-US/docs/Web/API/RTCPeerConnection/setConfiguration) the TURN credentials.
@@ -195,3 +197,9 @@ Even though this is not common, in certain scenarios TURN allocations may be dis
 ### What will happen if TURN credentials expire while the TURN allocation is in use?
 
 Cloudflare Realtime will immediately stop billing and recording usage for analytics. After a short delay, the connection will be disconnected.
+
+### My allocation continues relaying data after my TURN credential expires. Why is this?
+
+Cloudflare Realtime TURN validates credential expiration asynchronously to keep connection setup fast and maintain high availability. As a result, an active allocation can relay data briefly after the credential expires. A new Allocate request with an expired credential can also succeed briefly before Cloudflare closes the allocation.
+
+Cloudflare does not bill for traffic relayed after credential expiration. Refresh requests with an expired credential fail. To keep an allocation active, send a Refresh request with a new valid credential.

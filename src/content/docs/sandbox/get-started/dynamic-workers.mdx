@@ -12,6 +12,8 @@ reviewed: 2026-09-21
 ---
 
 import {
+	CliVariant,
+	CliVariants,
 	PackageManagers,
 	Render,
 	Steps,
@@ -31,11 +33,24 @@ You will POST JavaScript to a Worker and read `{"result":["Ada"]}`.
 
 1. Create a Worker project:
 
+   <CliVariants>
+   <CliVariant cli="wrangler">
+
    <PackageManagers
    	type="create"
    	pkg="cloudflare@latest"
    	args={"sandbox-dynamic-worker --category=hello-world --type=hello-world --lang=ts --no-deploy"}
    />
+
+   </CliVariant>
+   <CliVariant cli="cf">
+
+   ```sh
+   cf init sandbox-dynamic-worker
+   ```
+
+   </CliVariant>
+   </CliVariants>
 
 2. Change into the project directory:
 
@@ -43,9 +58,28 @@ You will POST JavaScript to a Worker and read `{"result":["Ada"]}`.
    cd sandbox-dynamic-worker
    ```
 
-3. Replace `wrangler.jsonc` to add a Worker Loader binding:
+3. Replace your Worker configuration to add a Worker Loader binding:
 
-   <WranglerConfig>
+   <WranglerConfig
+   	cfConfig={[
+   		'import { bindings, defineConfig } from "cf/config";',
+   		'import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };',
+   		"",
+   		"export default defineConfig({",
+   		"\tworker: {",
+   		'\t\tname: "sandbox-dynamic-worker",',
+   		"\t\tentrypoint,",
+   		'\t\tcompatibilityDate: "$today",',
+   		"\t\tobservability: {",
+   		"\t\t\tenabled: true,",
+   		"\t\t},",
+   		"\t\tenv: {",
+   		"\t\t\tLOADER: bindings.workerLoader(),",
+   		"\t\t},",
+   		"\t},",
+   		"});",
+   	].join("\n")}
+   >
 
    ```jsonc
    {
@@ -69,7 +103,12 @@ You will POST JavaScript to a Worker and read `{"result":["Ada"]}`.
 
 4. Generate types for the binding:
 
-   <PackageManagers type="exec" pkg="wrangler" args="types" />
+   <PackageManagers
+   	type="exec"
+   	pkg="wrangler"
+   	args="types"
+   	cfCommand="cf workers types"
+   />
 
 5. Replace `src/index.ts`. Your Worker reads `code` from the JSON body and runs it in the sandbox:
 
@@ -118,17 +157,34 @@ You will POST JavaScript to a Worker and read `{"result":["Ada"]}`.
 
    `code` is the body of `evaluate()`, so it needs a `return` statement. Code that waits without using CPU can still hold the request open, so add a timeout before you run code from other people. For an example, refer to [Build an AI code interpreter](/sandbox/get-started/build-an-ai-code-interpreter/).
 
-6. Run `wrangler dev`:
+6. Start a local development server:
 
-   <PackageManagers type="exec" pkg="wrangler" args="dev" />
+   <PackageManagers type="exec" pkg="wrangler" args="dev" cfCommand="cf dev" />
 
-7. POST JavaScript to the URL Wrangler prints. The default is `http://localhost:8787`:
+7. <CliVariants>
+   <CliVariant cli="wrangler">
+
+   POST JavaScript to the URL Wrangler prints. The default is `http://localhost:8787`:
 
    ```sh
    curl http://localhost:8787 --request POST --json '{
      "code": "const users = [{ name: \"Ada\", role: \"admin\" }, { name: \"Grace\", role: \"user\" }]; return users.filter((u) => u.role === \"admin\").map((u) => u.name);"
    }'
    ```
+
+   </CliVariant>
+   <CliVariant cli="cf">
+
+   POST JavaScript to the URL `cf dev` prints. The default is `http://localhost:5173`:
+
+   ```sh
+   curl http://localhost:5173 --request POST --json '{
+     "code": "const users = [{ name: \"Ada\", role: \"admin\" }, { name: \"Grace\", role: \"user\" }]; return users.filter((u) => u.role === \"admin\").map((u) => u.name);"
+   }'
+   ```
+
+   </CliVariant>
+   </CliVariants>
 
 </Steps>
 

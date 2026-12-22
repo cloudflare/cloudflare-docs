@@ -10,15 +10,21 @@ products:
   - durable-objects
 ---
 
-import { PackageManagers, Steps, WranglerConfig } from "~/components";
+import {
+	CliVariant,
+	CliVariants,
+	PackageManagers,
+	Steps,
+	WranglerConfig,
+} from "~/components";
 
 Run a Sandbox SDK 1.0 class next to your 0.12 class in the same Worker, and move each sandbox the first time a request reaches it. Commands and connections in sandboxes that have not moved keep running. When no sandbox needs the 0.12 class, delete it.
 
 ## Before you start
 
-- Your application runs `@cloudflare/sandbox` 0.12.10, with a class and binding named `Sandbox`.
+- Your application runs `@cloudflare/sandbox` 0.12.14, with a class and binding named `Sandbox`.
 - Your 1.0 class is written under a new name, such as `SandboxV1`. Choose a name you want to keep, because renaming a class later is another class migration. For the class, refer to [Replace the Sandbox class](/sandbox/sdk/migrate/replace-the-sandbox-class/).
-- You have a staging copy of the Worker with its own Wrangler configuration file, a different Worker `name`, and a different `name` for each container.
+- You have a staging copy of the Worker with its own configuration file, a different Worker `name`, and a different `name` for each container.
 
 The code on this page copies `/workspace` from the 0.12 container into the 1.0 container as one archive. A stopped 0.12 container has no files to copy. The archive travels base64-encoded in one RPC message, which is limited to 32 MiB. For larger workspaces, save a 0.12 backup and convert it as [Move backups](/sandbox/sdk/migrate/backups/#convert-backups-that-012-created) describes.
 
@@ -30,9 +36,9 @@ Keep the 0.12 exports, variables, and secrets that other migration pages tell yo
 
 1. Install version 1 of the package, and keep 0.12 under the alias `sandbox-0x`:
 
-   <PackageManagers pkg="@cloudflare/sandbox sandbox-0x@npm:@cloudflare/sandbox@0.12.10" />
+   <PackageManagers pkg="@cloudflare/sandbox sandbox-0x@npm:@cloudflare/sandbox@0.12.14" />
 
-   Your package manager can save a version range. In `package.json`, set `sandbox-0x` to `npm:@cloudflare/sandbox@0.12.10`, so the 0.12 code stays on that version. In your 0.12 code, change each import from `@cloudflare/sandbox` to `sandbox-0x`.
+   Your package manager can save a version range. In `package.json`, set `sandbox-0x` to `npm:@cloudflare/sandbox@0.12.14`, so the 0.12 code stays on that version. In your 0.12 code, change each import from `@cloudflare/sandbox` to `sandbox-0x`.
 
 2. Give the 0.12 class a method that reports whether its container runs, and one that returns the storage that your 1.0 code reads. If your code exports the class from the package, replace that export with a subclass:
 
@@ -74,9 +80,52 @@ Keep the 0.12 exports, variables, and secrets that other migration pages tell yo
 
    The copy step needs `tar`, `gzip`, and `base64`, which this image includes. Add the tools your commands use. When another migration page adds a line to your `Dockerfile`, such as the `cloudflared` copy on Move tunnels, add it to `Dockerfile.v1`.
 
-4. Add the 1.0 class to the Wrangler configuration, with its own container, binding, and migration. Leave the `Sandbox` entries as they are. Replace `my-worker-sandbox-v1` with a name that your account does not use yet:
+4. Add the 1.0 class to your Worker configuration, with its own container and Durable Object declaration. Leave the `Sandbox` entries as they are. Replace `my-worker-sandbox-v1` with a name that your account does not use yet:
 
-   <WranglerConfig>
+   <WranglerConfig
+   	cfConfig={[
+   		'import { defineConfig, defineContainer, exports } from "cf/config";',
+   		'import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };',
+   		"",
+   		"const sandbox = defineContainer({",
+   		'\tname: "my-worker-sandbox",',
+   		"\timage: {",
+   		'\t\tdockerfile: "./Dockerfile",',
+   		"\t},",
+   		"\t// Your other 0.12 settings, unchanged.",
+   		"});",
+   		"",
+   		"const sandboxV1 = defineContainer({",
+   		'\tname: "my-worker-sandbox-v1",',
+   		'\tschedulingPolicy: "durable-object",',
+   		"\timages: {",
+   		"\t\tsandbox: {",
+   		'\t\t\tdockerfile: "./Dockerfile.v1",',
+   		"\t\t},",
+   		"\t},",
+   		"});",
+   		"",
+   		"export default defineConfig({",
+   		"\tworker: {",
+   		'\t\tname: "my-worker",',
+   		"\t\tentrypoint,",
+   		'\t\tcompatibilityDate: "$today",',
+   		'\t\tcompatibilityFlags: ["nodejs_compat"],',
+   		"\t\texports: {",
+   		"\t\t\tSandbox: exports.durableObject({",
+   		'\t\t\t\tstorage: "sqlite",',
+   		"\t\t\t\tcontainer: sandbox,",
+   		"\t\t\t}),",
+   		"\t\t\tSandboxV1: exports.durableObject({",
+   		'\t\t\t\tstorage: "sqlite",',
+   		"\t\t\t\tcontainer: sandboxV1,",
+   		"\t\t\t}),",
+   		"\t\t},",
+   		"\t},",
+   		"\tcontainers: [sandbox, sandboxV1],",
+   		"});",
+   	].join("\n")}
+   >
 
    ```jsonc
    {
@@ -112,11 +161,12 @@ Keep the 0.12 exports, variables, and secrets that other migration pages tell yo
 
    </WranglerConfig>
 
+   <CliVariants>
+   <CliVariant cli="wrangler">
+
    If your Worker declares its classes with `exports` in the Wrangler configuration, add an entry there instead of a migration:
 
-   <WranglerConfig>
-
-   ```jsonc
+   ```jsonc title="wrangler.jsonc"
    {
    	"exports": {
    		"Sandbox": { "type": "durable-object", "storage": "sqlite" },
@@ -125,9 +175,17 @@ Keep the 0.12 exports, variables, and secrets that other migration pages tell yo
    }
    ```
 
-   </WranglerConfig>
+   </CliVariant>
+   <CliVariant cli="cf">
+
+   With `cloudflare.config.ts`, keep both classes in `worker.exports`. The following steps access these namespaces through `ctx.exports` without adding `worker.env` bindings.
+
+   </CliVariant>
+   </CliVariants>
 
 5. Add methods to the 1.0 class that move one sandbox. The copy runs once for each name, and stores `moved` so that later requests skip it:
+
+   The example uses `this.env.Sandbox` for Wrangler. With `cf`, change the `namespace` assignment to `const namespace = this.ctx.exports.Sandbox;`.
 
    ```ts title="src/index.ts"
    export class SandboxV1 extends DurableObject<Env> {
@@ -148,12 +206,13 @@ Keep the 0.12 exports, variables, and secrets that other migration pages tell yo
    			return;
    		}
 
-   		const stub0x = this.env.Sandbox.getByName(name);
+   		const namespace = this.env.Sandbox;
+   		const stub0x = namespace.getByName(name);
    		const stored = await stub0x.exportStorage();
    		await this.ctx.storage.put(Object.fromEntries(stored));
 
    		if (await stub0x.isRunning()) {
-   			const legacy = getSandbox(this.env.Sandbox, name);
+   			const legacy = getSandbox(namespace, name);
    			// Stop the background processes, so no file changes during the copy.
    			await legacy.killAllProcesses();
 
@@ -197,15 +256,36 @@ Keep the 0.12 exports, variables, and secrets that other migration pages tell yo
 
    0.12 `stop()` keeps the storage of the 0.12 class, and the tunnels and DNS records in your account. 0.12 `destroy()` deletes the preview tokens, the tunnel entries, and each named tunnel with its DNS record. Processes end with the 0.12 container, so start the ones your application needs in the 1.0 container, as [Move background processes](/sandbox/sdk/migrate/background-processes/#start-processes-again-after-the-switch) describes. To start the same commands, read them from `legacy.listProcesses()` before `killAllProcesses()`.
 
-6. Send every request through the move. Add this function to your Worker, and replace each `getSandbox(env.Sandbox, name)` call with `await sandboxFor(env, name)`:
+6. Send every request through the move. Add this function to your Worker:
 
    ```ts title="src/index.ts"
-   async function sandboxFor(env: Env, name: string) {
-   	const sandbox = env.SandboxV1.getByName(name);
+   async function sandboxFor(namespace: DurableObjectNamespace<SandboxV1>, name: string) {
+   	const sandbox = namespace.getByName(name);
    	await sandbox.moveFrom0x(name);
    	return sandbox;
    }
    ```
+
+   Replace each call to `getSandbox()` for the 0.12 namespace with the call for your configuration:
+
+   <CliVariants>
+   <CliVariant cli="wrangler">
+
+   ```ts
+   const sandbox = await sandboxFor(env.SandboxV1, name);
+   ```
+
+   </CliVariant>
+   <CliVariant cli="cf">
+
+   Use `ctx`, the third argument of your Worker's `fetch()` handler:
+
+   ```ts
+   const sandbox = await sandboxFor(ctx.exports.SandboxV1, name);
+   ```
+
+   </CliVariant>
+   </CliVariants>
 
    New sandboxes start on the 1.0 class, because no 0.12 container runs for their names.
 
@@ -213,9 +293,19 @@ Keep the 0.12 exports, variables, and secrets that other migration pages tell yo
 
 7. Generate types, and deploy:
 
-   <PackageManagers type="exec" pkg="wrangler" args="types" />
+   <PackageManagers
+   	type="exec"
+   	pkg="wrangler"
+   	args="types"
+   	cfCommand="cf workers types"
+   />
 
-   <PackageManagers type="exec" pkg="wrangler" args="deploy" />
+   <PackageManagers
+   	type="exec"
+   	pkg="wrangler"
+   	args="deploy"
+   	cfCommand="cf deploy"
+   />
 
    The deploy reports no changes to the 0.12 container application. Running 0.12 containers keep their files and processes.
 
@@ -231,15 +321,47 @@ Send a request for a sandbox whose 0.12 container runs and has files in `/worksp
 
 1. Move the remaining sandboxes. Your Worker cannot list Durable Objects, so use the records of your application to send one request for each sandbox that has not moved.
 
-2. Remove the 0.12 code. Delete the 0.12 class, `STORAGE_0X`, the `sandbox-0x` import, and the `moving` field, `moveFrom0x()`, and `copyFrom0x()` from the 1.0 class. Call `env.SandboxV1.getByName(name)` where your code called `sandboxFor()`. Also remove the 0.12 exports, variables, and secrets that you kept, such as `ContainerProxy`, `SANDBOX_TRANSPORT`, and `R2_ACCESS_KEY_ID`.
+2. Remove the 0.12 code. Delete the 0.12 class, `STORAGE_0X`, the `sandbox-0x` import, and the `moving` field, `moveFrom0x()`, and `copyFrom0x()` from the 1.0 class. Replace `sandboxFor()` with `env.SandboxV1.getByName(name)` for Wrangler or `ctx.exports.SandboxV1.getByName(name)` for `cf`. Also remove the 0.12 exports, variables, and secrets that you kept, such as `ContainerProxy`, `SANDBOX_TRANSPORT`, and `R2_ACCESS_KEY_ID`.
 
-3. Remove the `Sandbox` container and binding from the Wrangler configuration, and add a migration that deletes the class:
+3. Remove the `Sandbox` container (and its binding, if using Wrangler) from your Worker configuration, and mark the `Sandbox` class as deleted:
 
    :::caution
    Deleting the class deletes its Durable Objects and their storage, including any 0.12 backup handles. You cannot undo it. With `migrations`, Wrangler refuses a rollback past this deploy. With `exports`, a rollback deploys, and every call to the old class fails with `Durable Object Namespace was deleted`.
    :::
 
-   <WranglerConfig>
+   <WranglerConfig
+   	cfConfig={[
+   		'import { defineConfig, defineContainer, exports } from "cf/config";',
+   		'import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };',
+   		"",
+   		"const sandboxV1 = defineContainer({",
+   		'\tname: "my-worker-sandbox-v1",',
+   		'\tschedulingPolicy: "durable-object",',
+   		"\timages: {",
+   		"\t\tsandbox: {",
+   		'\t\t\tdockerfile: "./Dockerfile.v1",',
+   		"\t\t},",
+   		"\t},",
+   		"});",
+   		"",
+   		"export default defineConfig({",
+   		"\tworker: {",
+   		'\t\tname: "my-worker",',
+   		"\t\tentrypoint,",
+   		'\t\tcompatibilityDate: "$today",',
+   		'\t\tcompatibilityFlags: ["nodejs_compat"],',
+   		"\t\texports: {",
+   		'\t\t\tSandbox: exports.durableObject({ state: "deleted" }),',
+   		"\t\t\tSandboxV1: exports.durableObject({",
+   		'\t\t\t\tstorage: "sqlite",',
+   		"\t\t\t\tcontainer: sandboxV1,",
+   		"\t\t\t}),",
+   		"\t\t},",
+   		"\t},",
+   		"\tcontainers: [sandboxV1],",
+   		"});",
+   	].join("\n")}
+   >
 
    ```jsonc
    {
@@ -253,11 +375,12 @@ Send a request for a sandbox whose 0.12 container runs and has files in `/worksp
 
    </WranglerConfig>
 
+   <CliVariants>
+   <CliVariant cli="wrangler">
+
    If your Worker uses `exports` in the Wrangler configuration, mark the class as deleted instead:
 
-   <WranglerConfig>
-
-   ```jsonc
+   ```jsonc title="wrangler.jsonc"
    {
    	"exports": {
    		"Sandbox": { "type": "durable-object", "state": "deleted" },
@@ -266,23 +389,49 @@ Send a request for a sandbox whose 0.12 container runs and has files in `/worksp
    }
    ```
 
-   </WranglerConfig>
+   </CliVariant>
+   <CliVariant cli="cf">
+
+   `exports.durableObject({ state: "deleted" })` records the deletion tombstone in `cloudflare.config.ts`.
+
+   </CliVariant>
+   </CliVariants>
 
 4. Remove the alias, generate types, and deploy:
 
    <PackageManagers type="remove" pkg="sandbox-0x" />
 
-   <PackageManagers type="exec" pkg="wrangler" args="types" />
+   <PackageManagers
+   	type="exec"
+   	pkg="wrangler"
+   	args="types"
+   	cfCommand="cf workers types"
+   />
 
-   <PackageManagers type="exec" pkg="wrangler" args="deploy" />
+   <PackageManagers
+   	type="exec"
+   	pkg="wrangler"
+   	args="deploy"
+   	cfCommand="cf deploy"
+   />
 
-5. Deleting the class does not delete its container application. Wrangler named that application from your Worker and class names, such as `my-worker-sandbox`. List the applications to find it:
+5. Deleting the class does not delete its container application. List the applications to find it (for example, `my-worker-sandbox`):
 
-   <PackageManagers type="exec" pkg="wrangler" args="containers list" />
+   <PackageManagers
+   	type="exec"
+   	pkg="wrangler"
+   	args="containers list"
+   	cfCommand="cf containers applications list"
+   />
 
 6. Delete the old application. Replace `<OLD_APPLICATION_ID>` with its ID from the list:
 
-   <PackageManagers type="exec" pkg="wrangler" args="containers delete <OLD_APPLICATION_ID>" />
+   <PackageManagers
+   	type="exec"
+   	pkg="wrangler"
+   	args="containers delete <OLD_APPLICATION_ID>"
+   	cfCommand="cf containers applications delete <OLD_APPLICATION_ID>"
+   />
 
    The old application runs its containers, and bills for them, until you delete it.
 

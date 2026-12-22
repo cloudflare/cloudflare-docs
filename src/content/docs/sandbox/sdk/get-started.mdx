@@ -11,7 +11,14 @@ head:
     content: "Getting started (Sandbox SDK 0.x)"
 ---
 
-import { Render, PackageManagers, Steps, WranglerConfig } from "~/components";
+import {
+	CliVariant,
+	CliVariants,
+	Render,
+	PackageManagers,
+	Steps,
+	WranglerConfig,
+} from "~/components";
 
 <Render file="sdk-0x-note" product="sandbox" params={{ href: "/sandbox/get-started/", title: "Get started" }} />
 
@@ -50,6 +57,88 @@ This creates a `my-sandbox` directory with everything you need:
 ```sh
 cd my-sandbox
 ```
+
+<CliVariants>
+<CliVariant cli="wrangler">
+
+The template's `wrangler.jsonc` already configures Containers and Durable Objects:
+
+</CliVariant>
+<CliVariant cli="cf">
+
+The template uses Wrangler by default. Install `cf` as a dev dependency so `cloudflare.config.ts` can import `cf/config`:
+
+<PackageManagers pkg="cf" dev managers={["npm", "yarn", "pnpm"]} />
+
+Then replace `wrangler.jsonc` with `cloudflare.config.ts`:
+
+</CliVariant>
+</CliVariants>
+
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig, defineContainer, exports } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+const sandbox = defineContainer({
+	name: "my-sandbox-sandbox",
+	image: {
+		dockerfile: "./Dockerfile",
+	},
+	instanceType: "lite",
+	maxInstances: 1,
+});
+
+export default defineConfig({
+	worker: {
+		name: "my-sandbox",
+		entrypoint,
+		compatibilityDate: "$today",
+		compatibilityFlags: ["nodejs_compat"],
+		env: {
+			Sandbox: bindings.durableObject({
+				worker: "my-sandbox",
+				exportName: "Sandbox",
+			}),
+		},
+		exports: {
+			Sandbox: exports.durableObject({
+				storage: "sqlite",
+				container: sandbox,
+			}),
+		},
+	},
+	containers: [sandbox],
+});`}
+>
+
+```jsonc
+{
+	"containers": [
+		{
+			"class_name": "Sandbox",
+			"image": "./Dockerfile",
+			"instance_type": "lite",
+			"max_instances": 1,
+		},
+	],
+	"durable_objects": {
+		"bindings": [
+			{
+				"class_name": "Sandbox",
+				"name": "Sandbox",
+			},
+		],
+	},
+	"migrations": [
+		{
+			"new_sqlite_classes": ["Sandbox"],
+			"tag": "v1",
+		},
+	],
+}
+```
+
+</WranglerConfig>
 
 ## 2. Explore the template
 
@@ -105,6 +194,9 @@ export default {
 
 ## 3. Test locally
 
+<CliVariants>
+<CliVariant cli="wrangler">
+
 Start the development server:
 
 ```sh
@@ -112,11 +204,26 @@ npm run dev
 # If you expect to have multiple sandbox instances, you can increase `max_instances`.
 ```
 
+</CliVariant>
+<CliVariant cli="cf">
+
+Start the development server:
+
+```sh
+cf dev
+```
+
+</CliVariant>
+</CliVariants>
+
 :::note
 First run builds the Docker container (2-3 minutes). Subsequent runs are much faster due to caching.
 :::
 
-Test the endpoints:
+<CliVariants>
+<CliVariant cli="wrangler">
+
+Test the endpoints at the URL Wrangler prints. The default is `http://localhost:8787`:
 
 ```sh
 # Execute Python code
@@ -126,15 +233,34 @@ curl http://localhost:8787/run
 curl http://localhost:8787/file
 ```
 
+</CliVariant>
+<CliVariant cli="cf">
+
+Test the endpoints at the URL `cf dev` prints. The default is `http://localhost:5173`:
+
+```sh
+# Execute Python code
+curl http://localhost:5173/run
+
+# File operations
+curl http://localhost:5173/file
+```
+
+</CliVariant>
+</CliVariants>
+
 You should see JSON responses with the command output and file contents.
 
 ## 4. Deploy to production
 
 Deploy your Worker and container:
 
-```sh
-npx wrangler deploy
-```
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="deploy"
+	cfCommand="cf deploy"
+/>
 
 This will:
 
@@ -148,9 +274,12 @@ After the first deployment, wait several minutes before you expect sandbox reque
 
 Check deployment status:
 
-```sh
-npx wrangler containers list
-```
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="containers list"
+	cfCommand="cf containers applications list"
+/>
 
 ## 5. Test your deployment
 
@@ -165,44 +294,26 @@ Your sandbox is now deployed and can execute code in isolated containers.
 
 ## Understanding the configuration
 
-Your `wrangler.jsonc` connects three pieces together:
+The configuration from [step 1](#1-create-a-new-project) connects the container image, Durable Object class, and storage together:
 
-<WranglerConfig>
-
-```jsonc
-{
-	"containers": [
-		{
-			"class_name": "Sandbox",
-			"image": "./Dockerfile",
-			"instance_type": "lite",
-			"max_instances": 1,
-		},
-	],
-	"durable_objects": {
-		"bindings": [
-			{
-				"class_name": "Sandbox",
-				"name": "Sandbox",
-			},
-		],
-	},
-	"migrations": [
-		{
-			"new_sqlite_classes": ["Sandbox"],
-			"tag": "v1",
-		},
-	],
-}
-```
-
-</WranglerConfig>
+<CliVariants>
+<CliVariant cli="wrangler">
 
 - **containers** - Defines the [container image, instance type, and resource limits](/workers/wrangler/configuration/#containers) for your sandbox environment. If you expect to have multiple sandbox instances, you can increase `max_instances`.
-- **durable_objects** - You need not be familiar with [Durable Objects](/durable-objects) to use Sandbox SDK, but if you'd like, you can [learn more about Cloudflare Containers and Durable Objects](/containers/get-started/#each-container-is-backed-by-its-own-durable-object). This configuration creates a [binding](/workers/runtime-apis/bindings#what-is-a-binding) that makes the `Sandbox` Durable Object accessible in your Worker code.
-- **migrations** - Registers the `Sandbox` class, implemented by the Sandbox SDK, with [SQLite storage backend](/durable-objects/best-practices/access-durable-objects-storage) (required once)
+- **durable_objects** - You need not be familiar with [Durable Objects](/durable-objects/) to use Sandbox SDK, but if you'd like, you can refer to [Cloudflare Containers and Durable Objects](/containers/get-started/#each-container-is-backed-by-its-own-durable-object). This configuration creates a [binding](/workers/runtime-apis/bindings/#what-is-a-binding) that makes the `Sandbox` Durable Object accessible in your Worker code.
+- **migrations** - Registers the `Sandbox` class, implemented by the Sandbox SDK, with [SQLite storage backend](/durable-objects/best-practices/access-durable-objects-storage/) (required once)
 
-For detailed configuration options including environment variables, secrets, and custom images, see the [Wrangler configuration reference](/sandbox/sdk/configuration/wrangler/).
+</CliVariant>
+<CliVariant cli="cf">
+
+- **`defineContainer()`** - Defines the container image, instance type, and `maxInstances` limit for your sandbox environment. Increase `maxInstances` if you expect to run multiple sandbox instances.
+- **`exports.durableObject()`** - Registers the `Sandbox` Durable Object class with SQLite storage and attaches the container application.
+- **`bindings.durableObject()`** - Binds `env.Sandbox` in your Worker so `getSandbox(env.Sandbox, ...)` and `proxyToSandbox(request, env)` can access the Durable Object namespace.
+
+</CliVariant>
+</CliVariants>
+
+For detailed configuration options including environment variables, secrets, and custom images, refer to the [Worker configuration reference](/sandbox/sdk/configuration/wrangler/).
 
 ## Next steps
 

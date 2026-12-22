@@ -36,13 +36,27 @@ When using the Sandbox SDK from Workers or Durable Objects, you are subject to [
 ### Subrequest limits
 
 - **Workers Free**: 50 subrequests per request
-- **Workers Paid**: 1,000 subrequests per request
+- **Workers Paid**: 10,000 subrequests per request by default, configurable up to 10 million
 
 ### Avoid subrequest limits with RPC transport
 
 Enable RPC transport to multiplex all SDK calls over a single persistent connection:
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "my-sandbox-worker",
+		entrypoint,
+		compatibilityDate: "$today",
+		env: {
+			SANDBOX_TRANSPORT: bindings.text("rpc"),
+		},
+	},
+});`}
+>
 ```jsonc
 {
 	"vars": {

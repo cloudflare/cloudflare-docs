@@ -3,6 +3,8 @@
 	"name": "Recraft Vectorize",
 	"description": "Recraft Vectorize converts a raster image (PNG, JPG or WEBP) into a clean, editable SVG made of shapes. Use it to make logos, icons and illustrations scalable. V1 Pro produces higher-quality vectors.",
 	"task": "Image-to-Image",
+	"author": "recraft",
+	"modality": "image-to-image",
 	"tags": [
 		"Image-to-Image",
 		"Vectorization",
@@ -146,7 +148,8 @@
 						}
 					]
 				}
-			]
+			],
+			"byok_only": false
 		}
 	],
 	"banner": null,

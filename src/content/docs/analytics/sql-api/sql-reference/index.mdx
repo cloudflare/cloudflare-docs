@@ -8,15 +8,14 @@ sidebar:
 
 The SQL API supports a read-only subset of SQL for analytics queries. SQL keywords and function names are case-insensitive. Dataset and field names are case-sensitive.
 
-Every query must read one schema-qualified dataset and must include an account or zone scope and a lower time bound. For HTTP API requests, you can provide scope and time bounds in SQL or through the JSON request fields. Workers binding queries are the exception: the binding supplies account scope automatically, so include only the time bound in SQL. For example:
+Every query must read one schema-qualified dataset and include a lower time bound. On account-scoped HTTP endpoints, the URL path supplies account scope. Add zone scope in SQL or through the JSON request fields when needed. On the deprecated `/analytics/sql` endpoint, provide account or zone scope in SQL or the JSON request body. Workers binding queries are the exception: the binding supplies account scope automatically, so include only the time bound in SQL. For example:
 
 ```sql
 SELECT
   clientRequestHttpHost AS host,
   COUNT(*) AS requests
 FROM events.httpRequests
-WHERE accountTag = '<ACCOUNT_TAG>'
-  AND timestamp >= NOW() - INTERVAL '1' HOUR
+WHERE timestamp >= NOW() - INTERVAL '1' HOUR
 GROUP BY clientRequestHttpHost
 ORDER BY requests DESC
 LIMIT 10

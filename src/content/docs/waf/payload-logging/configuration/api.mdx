@@ -1,0 +1,62 @@
+---
+title: Configure payload logging via API
+pcx_content_type: how-to
+description: Configure an account default or zone override for payload logging using the Cloudflare API.
+products:
+  - waf
+sidebar:
+  order: 2
+  label: API
+tags:
+  - Logging
+---
+
+import { APIRequest } from "~/components";
+
+Configure an account default to capture supported payloads across your account. Add a zone override only when a zone needs a different key.
+
+Before you begin, [generate a key pair](/waf/payload-logging/command-line/generate-key-pair/). The API requires a base64-encoded X25519 public key that decodes to 32 bytes.
+
+## Configure the account default
+
+The account key applies to supported rule matches for every zone without an override.
+
+<APIRequest
+	path="/accounts/{account_id}/firewall/payload_logging/key"
+	method="PUT"
+	json={{
+		public_key: "Ycig/Zr/pZmklmFUN99nr+taURlYItL91g+NcHGYpB8=",
+	}}
+	roles={false}
+/>
+
+## Configure a zone override
+
+The zone key applies to supported rule matches in that zone. It takes precedence over the account default.
+
+<APIRequest
+	path="/zones/{zone_id}/firewall/payload_logging/key"
+	method="PUT"
+	json={{
+		public_key: "Ycig/Zr/pZmklmFUN99nr+taURlYItL91g+NcHGYpB8=",
+	}}
+	roles={false}
+/>
+
+## Delete an account default or zone override
+
+Use the corresponding `DELETE` operation to remove a key. When you delete a zone override, the zone uses the account default, if configured.
+
+<APIRequest
+	path="/zones/{zone_id}/firewall/payload_logging/key"
+	method="DELETE"
+	roles={false}
+/>
+
+<APIRequest
+	path="/accounts/{account_id}/firewall/payload_logging/key"
+	method="DELETE"
+	roles={false}
+/>
+
+Deleting an account or zone key does not delete [legacy managed ruleset keys](/waf/payload-logging/configuration/managed-rules/).

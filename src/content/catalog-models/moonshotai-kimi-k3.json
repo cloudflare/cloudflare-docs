@@ -1,9 +1,10 @@
 {
 	"model_id": "moonshotai/kimi-k3",
-	"provider_id": "moonshotai",
 	"name": "Kimi K3",
 	"description": "Kimi K3 is Moonshot's flagship 2.8 trillion-parameter model, built on Kimi Delta Attention (a hybrid linear attention mechanism) with Attention Residuals. It offers native visual understanding, always-on reasoning, and a 1M-token context window for long-horizon coding, knowledge work, and deep reasoning tasks.",
 	"task": "Text Generation",
+	"author": "moonshotai",
+	"modality": "text-generation",
 	"tags": [
 		"LLM",
 		"Coding",
@@ -21711,12 +21712,12 @@
 		"Function Calling": "Yes",
 		"Parameters": "2.8T",
 		"Reasoning": "Yes (always-on)",
-		"Vision": "Yes",
-		"fedrampAvailable": "true"
+		"Vision": "Yes"
 	},
 	"request_formats": [
 		"chat-completions"
 	],
+	"provider_id": "moonshotai",
 	"providers": null,
 	"provider_details": [
 		{
@@ -21728,7 +21729,52 @@
 			}
 		}
 	],
+	"model_providers": [
+		{
+			"provider": "moonshot",
+			"pricing": {
+				"input_tokens": 3,
+				"input_cached_tokens": 0.3,
+				"output_tokens": 15
+			},
+			"rates": [
+				{
+					"key": null,
+					"label": null,
+					"description": null,
+					"rates": [
+						{
+							"key": "input_tokens",
+							"label": "Input",
+							"unit": "per_1m_tokens",
+							"value": 3
+						},
+						{
+							"key": "input_cached_tokens",
+							"label": "Cached input",
+							"unit": "per_1m_tokens",
+							"value": 0.3
+						},
+						{
+							"key": "output_tokens",
+							"label": "Output",
+							"unit": "per_1m_tokens",
+							"value": 15
+						}
+					]
+				}
+			],
+			"byok_only": false
+		},
+		{
+			"provider": "fireworks",
+			"pricing": null,
+			"rates": null,
+			"byok_only": false
+		}
+	],
 	"banner": null,
+	"pinned": false,
 	"created_at": "2026-07-16 19:53:45",
 	"schema": {
 		"input": {

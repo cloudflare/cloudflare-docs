@@ -1,9 +1,10 @@
 {
 	"model_id": "xai/grok-imagine-image",
-	"provider_id": "xai",
 	"name": "Grok Imagine Image",
 	"description": "xAI's Grok Imagine image model. Generates and edits images from text and reference-image inputs with configurable aspect ratio and resolution.",
 	"task": "Text-to-Image",
+	"author": "xai",
+	"modality": "text-to-image",
 	"tags": [
 		"Image Generation",
 		"Image Editing",
@@ -13,8 +14,8 @@
 	"max_output_tokens": null,
 	"schema_version": "1.0.0",
 	"pricing": {
-		"Per image": 0.02,
-		"Per input image": 0.002
+		"Per input image": 0.002,
+		"Per image": 0.02
 	},
 	"examples": [
 		{
@@ -130,17 +131,50 @@
 		"Text Rendering": "Yes"
 	},
 	"request_formats": null,
+	"provider_id": "xai",
 	"providers": null,
 	"provider_details": [
 		{
 			"id": "xai",
 			"pricing": {
-				"output_image_count": 0.02,
-				"input_image_count": 0.002
+				"input_image_count": 0.002,
+				"output_image_count": 0.02
 			}
 		}
 	],
+	"model_providers": [
+		{
+			"provider": "xai",
+			"pricing": {
+				"input_image_count": 0.002,
+				"output_image_count": 0.02
+			},
+			"rates": [
+				{
+					"key": null,
+					"label": null,
+					"description": null,
+					"rates": [
+						{
+							"key": "output_image_count",
+							"label": "Per image",
+							"unit": null,
+							"value": 0.02
+						},
+						{
+							"key": "input_image_count",
+							"label": "Per input image",
+							"unit": null,
+							"value": 0.002
+						}
+					]
+				}
+			],
+			"byok_only": false
+		}
+	],
 	"banner": null,
+	"pinned": false,
 	"created_at": "2026-05-22 17:54:03",
 	"schema": {
 		"input": {

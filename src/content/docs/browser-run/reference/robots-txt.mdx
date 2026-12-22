@@ -65,6 +65,8 @@ Sitemap: https://example.com/sitemap.xml
 
 The value is in seconds. A `crawl-delay` of 2 means the crawler waits two seconds between requests.
 
+Crawls of your own site with [`ownedZoneCrawl`](/browser-run/quick-actions/crawl-endpoint/#crawl-your-own-site-faster) ignore `crawl-delay`. This applies only to zones in the same Cloudflare account that runs the crawl.
+
 ## Blocking crawlers with robots.txt
 
 If you want to prevent Browser Run (or other crawlers) from accessing your site, you can configure your `robots.txt` to restrict access.

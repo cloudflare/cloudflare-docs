@@ -105,10 +105,22 @@ SECRET_KEY = env.DJANGO_SECRET_KEY
 
 Create the secret with `uv run pywrangler secret put DJANGO_SECRET_KEY`.
 
+## Choose a database setup
+
+- **If you need Django's ORM on Python Workers**, use the [`django-cf` backends](#use-cloudflare-storage-as-django-backends) for D1 or SQLite-backed Durable Objects. These backends do not support transactions and have limitations on [ORM expressions and lookups](#sqlite-user-defined-functions-and-orm-lookups).
+- **If you need Django's ORM with PostgreSQL**, run Django in a standard Python environment, such as [Cloudflare Containers](/containers/). Use [Django's PostgreSQL settings](https://docs.djangoproject.com/en/5.2/ref/databases/#postgresql-notes) to connect without Hyperdrive. This avoids the SQLite function limitations that affect the Django admin's date hierarchy.
+- **If you need PostgreSQL from Python Workers without Django's ORM**, query PostgreSQL with [`asyncpg` through Hyperdrive](/hyperdrive/examples/python-workers/). [PlanetScale Postgres](/hyperdrive/examples/connect-to-postgres/postgres-database-providers/planetscale-postgres/) is one provider option.
+
+Django's built-in PostgreSQL backend does not use `asyncpg`. To use it with `psycopg` on Python Workers, you need a compatible build of `libpq`.
+
+Even with a compatible PostgreSQL driver, Django ORM queries can raise `SynchronousOnlyOperation` under WSGI, and ASGI can fail when Django attempts to start a thread. Do not disable [Django's async-safety checks](https://docs.djangoproject.com/en/5.2/topics/async/#async-safety) to work around these PostgreSQL errors.
+
 ## Use Cloudflare storage as Django backends
 
 You can use Cloudflare [D1](/d1/) and [Durable Objects](/durable-objects/) as Django database backends.
 To use them, you need to install the [`django-cf`](https://github.com/cloudflare/workers-py/tree/main/packages/django-cf) package.
+
+With `django-cf` 0.2.17, set `DJANGO_ALLOW_ASYNC_UNSAFE=1` before initializing Django in the WSGI examples below. The D1 and Durable Objects backends need this setting to run Django's synchronous ORM in the Worker. It disables Django's async-safety checks for the application. Do not use it as a workaround for other database backends.
 
 Add `django-cf` to your dependencies:
 
@@ -184,6 +196,7 @@ from workers import WorkerEntrypoint, wsgi
 
 # your Django settings module
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "app.settings")
+os.environ.setdefault("DJANGO_ALLOW_ASYNC_UNSAFE", "1")
 
 application = get_wsgi_application()
 
@@ -241,6 +254,7 @@ from workers import WorkerEntrypoint, DurableObject, wsgi
 
 # your Django settings module
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "app.settings")
+os.environ.setdefault("DJANGO_ALLOW_ASYNC_UNSAFE", "1")
 
 application = get_wsgi_application()
 
@@ -262,6 +276,67 @@ class Default(WorkerEntrypoint):
         stub = self.env.DO_STORAGE.get(id)
         return await stub.fetch(request)
 ```
+
+### SQLite user-defined functions and ORM lookups
+
+Django's standard SQLite backend registers Python user-defined functions (UDFs) on its `sqlite3` connection. Django uses these functions for expressions such as `TruncDay` and lookups such as `__regex`.
+
+Neither the [D1 binding](/d1/worker-api/) nor the [Durable Objects SQL API](/durable-objects/api/sqlite-storage-api/) exposes `sqlite3.Connection.create_function()`. This applies even when Django runs inside the Durable Object and uses `ctx.storage.sql` directly. A [Durable Object RPC method](/durable-objects/best-practices/create-durable-object-stubs-and-send-requests/) can run a query or process its results, but SQLite cannot call that method as a SQL function.
+
+In `django-cf` 0.2.17, the following ORM features fail on both D1 and Durable Objects because the backends do not register the required functions:
+
+- Date and time lookups and expressions: `__month`, `__day`, `__week_day`, `__hour`, `__date`, `Extract*`, `TruncDate`, and `TruncTime`.
+- Duration arithmetic, such as `F("start") + timedelta(days=1)` and `F("end") - F("start")`.
+- Regular expression lookups: `__regex` and `__iregex`.
+- Hash, string, and math functions: `MD5`, `SHA*`, `LPad`, `RPad`, `Repeat`, `Reverse`, `Cot`, `Power`, and `Ceil`.
+- Statistical aggregates: `StdDev` and `Variance`.
+
+There is a separate limitation for date expressions that `django-cf` rewrites to use built-in SQLite functions. In 0.2.17, `Trunc*` expressions that use this rewrite and `QuerySet.datetimes()` on a `DateTimeField` with `USE_TZ=True` fail on both backends with `Wrong number of parameter bindings for SQL query.` The rewrite removes two placeholders but still passes their values, and it does not convert the timestamp to the requested time zone.
+
+Lookups that still call unavailable functions can fail with `no such function`. For example, `__regex` uses `REGEXP`, which Django normally registers on its SQLite connection.
+
+These errors reach Python as `pyodide.ffi.JsException`, not Django's `OperationalError`.
+
+When using Django with D1 or Durable Objects:
+
+- **Use timestamp ranges to filter by day.** With `USE_TZ=True`, convert the start of the local day and the start of the next local day separately to UTC. Filter with `timestamp__gte=start_utc` and `timestamp__lt=end_utc`. This filters rows by day; it does not group them by day.
+- **Use simpler text lookups when possible.** For a literal prefix or substring match, use `__startswith` or `__contains` if [SQLite's `LIKE` behavior](https://docs.djangoproject.com/en/5.2/ref/databases/#substring-matching-and-case-sensitivity) meets your needs. These lookups are case-insensitive for ASCII letters.
+- **Test queries on each backend you use.** Start with `uv run pywrangler dev`, then verify against your D1 database or SQLite-backed Durable Object in a deployed test environment. Check the returned values, including around local midnight and daylight saving changes.
+
+The built-in Django admin date list filter already uses range comparisons. Test `date_hierarchy` separately: selecting a date applies a range filter, but building the navigation still uses date truncation.
+
+## Static files
+
+Collect Django's static files into the directory you deploy with [Workers Static Assets](/workers/static-assets/). In the Django example project, update the settings as shown below. If you already have entries in `INSTALLED_APPS`, keep them and add `django.contrib.staticfiles`.
+
+```python title="src/hello_django/settings.py"
+from pathlib import Path
+
+INSTALLED_APPS = ["django.contrib.staticfiles"]
+STATIC_URL = "/static/"
+STATICFILES_DIRS = [Path(__file__).resolve().parent / "static"]
+STATIC_ROOT = Path(__file__).resolve().parents[2] / "public" / "static"
+```
+
+Add a sample stylesheet so the example has a file to collect:
+
+```css title="src/hello_django/static/example.css"
+body {
+	font-family: system-ui, sans-serif;
+}
+```
+
+From the project directory, run `collectstatic` before `pywrangler dev` and before deploying. Wrangler fails if the asset directory does not exist. Replace `hello_django.settings` with your settings module if it differs.
+
+```sh
+uv run django-admin collectstatic --settings=hello_django.settings --pythonpath=src --noinput
+```
+
+Set `assets.directory` to `./public` in your Wrangler configuration. `collectstatic` writes the stylesheet to `public/static/example.css`. Open `/static/example.css` on your local Worker and again on your deployed Worker to verify it is served.
+
+By default, requests that match static assets bypass the Python handler. You do not need to forward these requests through `ASSETS.fetch()`. If your Worker needs to authenticate requests or modify responses for a path, configure [Worker-first routing](/workers/static-assets/routing/worker-script/#run-your-worker-script-first) for that path. Use an [assets binding](/workers/static-assets/binding/#binding) to fetch assets from your Worker code.
+
+Keep collected files out of version control. To regenerate the files before deployment, add `collectstatic` to a [custom build command](/workers/wrangler/custom-builds/).
 
 ## More examples
 

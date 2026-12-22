@@ -1,9 +1,10 @@
 {
 	"model_id": "pixverse/v6",
-	"provider_id": "pixverse",
 	"name": "Pixverse v6",
 	"description": "Pixverse v6 is the latest Pixverse video model with support for up to 15-second videos, customizable duration from 1 to 15 seconds, and audio generation.",
 	"task": "Text-to-Video",
+	"author": "pixverse",
+	"modality": "text-to-video",
 	"tags": [
 		"Video Generation",
 		"Image-to-Video",
@@ -14,15 +15,15 @@
 	"max_output_tokens": null,
 	"schema_version": "1.0.0",
 	"pricing": {
-		"Default (per second)": 0.06,
-		"@360p (per second)": 0.025,
-		"@540p (per second)": 0.035,
+		"@720p w/ audio (per second)": 0.06,
+		"@540p w/ audio (per second)": 0.045,
+		"@360p w/ audio (per second)": 0.035,
+		"@1080p w/ audio (per second)": 0.115,
 		"@720p (per second)": 0.045,
 		"@1080p (per second)": 0.09,
-		"@360p w/ audio (per second)": 0.035,
-		"@540p w/ audio (per second)": 0.045,
-		"@720p w/ audio (per second)": 0.06,
-		"@1080p w/ audio (per second)": 0.115
+		"@540p (per second)": 0.035,
+		"@360p (per second)": 0.025,
+		"Default (per second)": 0.06
 	},
 	"examples": [
 		{
@@ -183,24 +184,106 @@
 		"Resolutions": "360p, 540p, 720p, 1080p"
 	},
 	"request_formats": null,
+	"provider_id": "pixverse",
 	"providers": null,
 	"provider_details": [
 		{
 			"id": "pixverse",
 			"pricing": {
-				"default": 0.06,
-				"360p": 0.025,
-				"540p": 0.035,
+				"720p_audio": 0.06,
+				"540p_audio": 0.045,
+				"360p_audio": 0.035,
+				"1080p_audio": 0.115,
 				"720p": 0.045,
 				"1080p": 0.09,
-				"360p_audio": 0.035,
-				"540p_audio": 0.045,
-				"720p_audio": 0.06,
-				"1080p_audio": 0.115
+				"540p": 0.035,
+				"360p": 0.025,
+				"default": 0.06
 			}
 		}
 	],
+	"model_providers": [
+		{
+			"provider": "pixverse",
+			"pricing": {
+				"720p_audio": 0.06,
+				"540p_audio": 0.045,
+				"360p_audio": 0.035,
+				"1080p_audio": 0.115,
+				"720p": 0.045,
+				"1080p": 0.09,
+				"540p": 0.035,
+				"360p": 0.025,
+				"default": 0.06
+			},
+			"rates": [
+				{
+					"key": null,
+					"label": null,
+					"description": null,
+					"rates": [
+						{
+							"key": "default",
+							"label": "Default (per second)",
+							"unit": null,
+							"value": 0.06
+						},
+						{
+							"key": "1080p",
+							"label": "@1080p (per second)",
+							"unit": null,
+							"value": 0.09
+						},
+						{
+							"key": "1080p_audio",
+							"label": "@1080p w/ audio (per second)",
+							"unit": null,
+							"value": 0.115
+						},
+						{
+							"key": "360p",
+							"label": "@360p (per second)",
+							"unit": null,
+							"value": 0.025
+						},
+						{
+							"key": "360p_audio",
+							"label": "@360p w/ audio (per second)",
+							"unit": null,
+							"value": 0.035
+						},
+						{
+							"key": "540p",
+							"label": "@540p (per second)",
+							"unit": null,
+							"value": 0.035
+						},
+						{
+							"key": "540p_audio",
+							"label": "@540p w/ audio (per second)",
+							"unit": null,
+							"value": 0.045
+						},
+						{
+							"key": "720p",
+							"label": "@720p (per second)",
+							"unit": null,
+							"value": 0.045
+						},
+						{
+							"key": "720p_audio",
+							"label": "@720p w/ audio (per second)",
+							"unit": null,
+							"value": 0.06
+						}
+					]
+				}
+			],
+			"byok_only": false
+		}
+	],
 	"banner": null,
+	"pinned": false,
 	"created_at": "2026-05-22 17:53:46",
 	"schema": {
 		"input": {

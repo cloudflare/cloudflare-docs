@@ -227,6 +227,23 @@ The device does not have enough memory to run the Cloudflare One Client.
 1. Ensure that your device meets the [minimum memory requirements](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/download/) for the Cloudflare One Client.
 2. List all running processes to check memory usage.
 
+## CF_INVALID_SERVER_AUTH_CONFIGURATION
+
+### Symptoms
+
+- Unable to connect the Cloudflare One Client
+- The client shows **Invalid server authentication configuration**
+
+### Cause
+
+An MDM file sets the [`server_auth_config` or `regionalization` parameter](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/deployment/mdm-deployment/parameters/#server_auth_config) incorrectly. For example, the file sets `regionalization` without `server_auth_config`, sets `server_auth_config` without `regionalization` on a [regionalized account](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/configure/regionalization/), or contains a malformed value.
+
+### Resolution
+
+1. On the device, run `warp-cli settings`. If the `Server auth config` line starts with `(local policy)` and shows `invalid`, the reason follows in parentheses.
+2. In the MDM file, correct or remove the parameter that the reason refers to.
+3. If the device does not use an MDM file, or the error continues, retrieve [client diagnostic logs](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/troubleshooting/diagnostic-logs/) and [contact Cloudflare Support](/support/contacting-cloudflare-support/).
+
 ## CF_LOCAL_POLICY_FILE_FAILED_TO_PARSE
 
 ### Symptoms
@@ -260,6 +277,97 @@ The device is not connected to a Wi-Fi network or LAN that has connectivity to t
 2. Ensure that you are connected to a valid network.
 3. Check that your device is retrieving a valid IP address.
 4. If this does not resolve the error, try rebooting your device or running your system's network diagnostics tool.
+
+## CF_PACKET_TUNNEL_AWAITING_SYSTEM
+
+### Symptoms
+
+- Unable to connect the Cloudflare One Client on macOS
+- The client shows **Restart required**
+
+### Cause
+
+The device uses the [macOS Network Extension](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/deployment/mdm-deployment/macos-network-extension/) tunnel provider. After a client update, macOS keeps the previous version of the system extension running until it can replace it, typically at the next restart.
+
+### Resolution
+
+Restart the Mac.
+
+## CF_PACKET_TUNNEL_SETUP_REQUIRED
+
+### Symptoms
+
+- Unable to connect the Cloudflare One Client on macOS
+- The client shows **Setup required**
+
+### Cause
+
+The device uses the [macOS Network Extension](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/deployment/mdm-deployment/macos-network-extension/) tunnel provider, and the system extension or VPN configuration is not approved. The error code ends with one of these reasons:
+
+- `(SystemExtensionApproval)`: The system extension is not installed or not approved.
+- `(VpnConfigurationApproval)`: The user has not allowed the VPN configuration.
+- `(BlockedBySystemPolicy)`: An MDM profile prevents the system extension from loading.
+
+### Resolution
+
+1. For `(SystemExtensionApproval)` or `(VpnConfigurationApproval)`, ask the user to open the Cloudflare One Client and approve the macOS prompts, or deploy the [MDM configuration profiles](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/deployment/mdm-deployment/macos-network-extension/#turn-on-the-network-extension-tunnel-provider) that pre-approve them.
+2. For `(BlockedBySystemPolicy)`, allow team identifier `68WVV388M8` and bundle identifier `com.cloudflare.warp.PacketTunnel` in your System Extensions payload.
+
+## CF_PACKET_TUNNEL_UNAVAILABLE
+
+### Symptoms
+
+- Unable to connect the Cloudflare One Client on macOS
+- The client shows **Couldn't connect**
+
+### Cause
+
+The device uses the [macOS Network Extension](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/deployment/mdm-deployment/macos-network-extension/) tunnel provider, and the packet tunnel provider failed to start or did not start connecting in time. The client retries automatically.
+
+### Resolution
+
+1. Wait for the client to retry.
+2. If the error continues, restart the Mac.
+3. If this does not resolve the error, retrieve [client diagnostic logs](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/troubleshooting/diagnostic-logs/) for the device.
+
+## CF_REGIONAL_CONFIGURATION_REJECTED
+
+### Symptoms
+
+- Unable to connect the Cloudflare One Client
+- The client shows **Regional configuration rejected**
+
+### Cause
+
+The Cloudflare server did not accept the device's regional configuration. One of the following occurred:
+
+- The server reported that the device's configuration does not match the account's region. This can happen to any account, for example shortly after the account's [processing region](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/configure/regionalization/#switch-regions) changes.
+- On a [regionalized account](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/configure/regionalization/), the client could not verify the server's certificate, or the server ended the TLS handshake.
+
+The client fetches the latest configuration and retries automatically. The wait between retries starts at a few seconds and increases to a maximum of five minutes.
+
+### Resolution
+
+1. Wait for the client to retry. After a region switch, the client usually connects once it receives the new configuration.
+2. If the error continues, run `warp-cli settings` on the device. If the `Regionalization` or `Server auth config` line starts with `(local policy)`, an MDM file pins the device to a region. Update or remove the [`regionalization` and `server_auth_config` parameters](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/deployment/mdm-deployment/parameters/#regionalization) so that they match the account's active processing region.
+3. Ensure that no third-party security product performs TLS decryption on traffic to the [Cloudflare One Client ingress IPs](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/deployment/firewall/#warp-ingress-ip).
+4. If this does not resolve the error, retrieve [client diagnostic logs](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/troubleshooting/diagnostic-logs/) and [contact Cloudflare Support](/support/contacting-cloudflare-support/).
+
+## CF_REGIONAL_TRANSPORT_UNSUPPORTED
+
+### Symptoms
+
+- Unable to connect the Cloudflare One Client
+- The client shows **Unsupported tunnel protocol for your region**
+
+### Cause
+
+The account is [regionalized](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/configure/regionalization/), which requires the MASQUE [device tunnel protocol](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/configure/settings/#device-tunnel-protocol) over HTTP/3. The device is configured to use WireGuard.
+
+### Resolution
+
+1. In the device profile, set **Device tunnel protocol** to **MASQUE**.
+2. If the device uses an MDM file, set [`warp_tunnel_protocol`](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/deployment/mdm-deployment/parameters/#warp_tunnel_protocol) to `masque`, or remove the parameter.
 
 ## CF_REGISTRATION_MISSING
 

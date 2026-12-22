@@ -23,6 +23,12 @@ Take the following directory structure:
 
 </FileTree>
 
+## Case-sensitive path matching
+
+Workers matches deployed static asset paths case-sensitively. For example, `/images/logo.png` does not match `/Images/Logo.png`. With `auto-trailing-slash`, `/file` can match `file.html`, but `/File` cannot. Requests with no match follow your [routing configuration](/workers/static-assets/#routing-behavior).
+
+Static Assets does not have a setting to ignore case. To support alternate URLs, add explicit redirects in your [`_redirects` file](/workers/static-assets/redirects/) for requests that reach Static Assets. If your Worker handles those requests, return the redirects from your Worker code instead.
+
 ## Automatic trailing slashes (default)
 
 This will usually give you the desired behavior automatically: individual files (e.g. `foo.html`) will be served _without_ a trailing slash and folder index files (e.g. `foo/index.html`) will be served _with_ a trailing slash.

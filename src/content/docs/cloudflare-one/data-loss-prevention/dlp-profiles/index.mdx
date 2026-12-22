@@ -11,7 +11,7 @@ tags:
   - Compliance
 ---
 
-import { Render } from "~/components";
+import { Render, TabItem, Tabs } from "~/components";
 
 A DLP profile defines what sensitive data Cloudflare detects in your traffic. A profile combines one or more of the following building blocks:
 
@@ -29,16 +29,38 @@ To decide which data types to focus on, use [Passive Detection](/cloudflare-one/
 
 ## Configure a predefined profile
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
 <Render
 	file="data-loss-prevention/predefined-profile"
 	product="cloudflare-one"
 />
 
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Use `cf zero-trust dlp profiles list` to inspect profiles. The CLI supports predefined-profile updates; see the [DLP CLI commands reference](/cloudflare-one/data-loss-prevention/cli-commands/#profiles) for available commands and flags.
+
+</TabItem>
+</Tabs>
+
 You can now use this profile in a [DLP policy](/cloudflare-one/data-loss-prevention/dlp-policies/#2-create-a-dlp-policy), [CASB integration](/cloudflare-one/cloud-and-saas-findings/casb-dlp/), [AI Gateway DLP policy](/ai-gateway/features/dlp/set-up-dlp/), or [Email Security outbound DLP policy](/cloudflare-one/email-security/policies/outbound/outbound-dlp/).
 
 ## Build a custom profile
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
 <Render file="data-loss-prevention/custom-profile" product="cloudflare-one" />
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Use `cf zero-trust dlp profiles custom` to create, update, or delete custom profiles. See the [DLP CLI commands reference](/cloudflare-one/data-loss-prevention/cli-commands/#profiles) for available commands and flags.
+
+</TabItem>
+</Tabs>
 
 Before you apply a custom profile to production traffic, use [Test scan](/cloudflare-one/data-loss-prevention/test-scan/) to confirm that it detects the content you expect.
 

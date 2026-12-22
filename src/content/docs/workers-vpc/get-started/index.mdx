@@ -10,15 +10,14 @@ products:
 ---
 
 import {
-	Render,
+	CliVariant,
+	CliVariants,
 	PackageManagers,
-	FileTree,
-	Tabs,
-	TabItem,
-	TypeScriptExample,
-	WranglerConfig,
-	LinkButton,
+	Render,
 	Steps,
+	TabItem,
+	Tabs,
+	WranglerConfig,
 } from "~/components";
 
 This guide will walk you through creating your first Workers VPC Service, allowing your Worker to access resources in your private network.
@@ -45,6 +44,9 @@ Additionally, you will need:
 
 ## 1. Create a new Worker project
 
+<CliVariants>
+<CliVariant cli="wrangler">
+
 Create a new Worker project using Wrangler:
 
 <PackageManagers
@@ -59,6 +61,18 @@ Create a new Worker project using Wrangler:
 	params={{ type: "Worker only", lang: "TypeScript" }}
 />
 
+</CliVariant>
+<CliVariant cli="cf">
+
+Create a new Worker project using [`cf`](/cf/get-started/):
+
+```sh
+cf init workers-vpc-app
+```
+
+</CliVariant>
+</CliVariants>
+
 Navigate to your project directory:
 
 ```sh
@@ -68,6 +82,9 @@ cd workers-vpc-app
 ## 2. Set up Cloudflare Tunnel
 
 A Cloudflare Tunnel creates a secure connection from your private network to Cloudflare. This tunnel will allow Workers to securely access your private resources. You can create the tunnel on a virtual machine or container in your external cloud, or even on your local desktop for the sake of this tutorial.
+
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
 
 <Steps>
 
@@ -85,6 +102,29 @@ A Cloudflare Tunnel creates a secure connection from your private network to Clo
 
 The dashboard will confirm when your tunnel is successfully connected.
 
+</TabItem>
+<TabItem label="Cloudflare CLI">
+
+[Install the Cloudflare CLI (`cf`) and sign in](/cf/get-started/). Then create a remotely-managed tunnel and get its token:
+
+```sh
+TUNNEL_ID=$(cf tunnels create --name workers-vpc-tunnel --config-source cloudflare | jq -r '.id')
+cf tunnels token get "$TUNNEL_ID" | jq -r '.'
+```
+
+On the machine that can reach your private services, run the tunnel with the token:
+
+```sh
+cf tunnels run --token <TUNNEL_TOKEN>
+```
+
+`cf tunnels run` keeps the tunnel running in your terminal and offers to download `cloudflared` if it is not installed. To run the tunnel as a system service instead, [install `cloudflared`](/cloudflare-one/networks/connectors/cloudflare-tunnel/downloads/) and run `sudo cloudflared service install <TUNNEL_TOKEN>`.
+
+To confirm that the tunnel is connected, run `cf tunnels connections list --tunnel-id "$TUNNEL_ID"`. Note the tunnel ID for the next step.
+
+</TabItem>
+</Tabs>
+
 ### Configuring your private network for Cloudflare Tunnel
 
 Once your tunnel is connected, you will need to ensure it can access the services that you want your Workers to have access to. The tunnel should be installed on a machine that can reach the internal resources you want to expose to Workers VPC. In external clouds, this may mean configuring Access-Control-Lists, Security Groups, or VPC Firewall Rules to ensure that the tunnel can access the desired services.
@@ -99,7 +139,7 @@ For comprehensive tunnel configuration, monitoring, and management, refer to the
 
 Now that your tunnel is running, create a VPC Service that Workers can use to access your internal resources:
 
-<Tabs>
+<Tabs syncKey="dashPlusAPI">
 <TabItem label="Dashboard">
 
 <Steps>
@@ -127,6 +167,48 @@ Now that your tunnel is running, create a VPC Service that Workers can use to ac
 </Steps>
 
 The dashboard will display your new VPC Service with a unique Service ID. Save this Service ID for the next step.
+
+</TabItem>
+<TabItem label="Cloudflare CLI">
+
+For an HTTP service:
+
+```sh
+cf workers-vpc services create \
+  --name my-private-api \
+  --type http \
+  --host-hostname <YOUR_HOSTNAME> \
+  --host-resolver-network-tunnel-id <YOUR_TUNNEL_ID>
+```
+
+For a TCP service (for example, a PostgreSQL database):
+
+```sh
+cf workers-vpc services create \
+  --name my-database \
+  --type tcp \
+  --tcp-port 5432 \
+  --app-protocol postgresql \
+  --host-ipv4 <YOUR_IPV4_ADDRESS> \
+  --host-network-tunnel-id <YOUR_TUNNEL_ID>
+```
+
+Replace:
+
+- `<YOUR_TUNNEL_ID>` with your tunnel ID from step 2
+- `<YOUR_HOSTNAME>` with your internal service hostname (for example, `internal-api.company.local`)
+- `<YOUR_IPV4_ADDRESS>` with the private IP address of your service (for example, `10.0.1.50`)
+
+A service that uses a hostname resolves it through the tunnel set with `--host-resolver-network-tunnel-id`. A service that uses an IP address connects through the tunnel set with `--host-network-tunnel-id`.
+
+You can also:
+
+- Create services using IP addresses with `--host-ipv4 <YOUR_IPV4_ADDRESS>`, `--host-ipv6 <YOUR_IPV6_ADDRESS>`, or both for dual-stack configuration
+- Specify custom ports for HTTP services by adding `--http-port <PORT>` and/or `--https-port <PORT>` (for example, `--http-port 8080 --https-port 8443`)
+- Set the TLS certificate verification mode with `--tls-settings-cert-verification-mode` (`verify_full`, `verify_ca`, or `disabled`)
+- Trust a private certificate authority or present a client certificate for mTLS with `--tls-settings-certificate-authority` and `--tls-settings-client-certificate`. Refer to [Custom CA and client certificates](/workers-vpc/configuration/vpc-services/#custom-ca-and-client-certificates).
+
+The command returns the new service as JSON. Save its `id` for the next step.
 
 </TabItem>
 <TabItem label="Wrangler CLI">
@@ -173,9 +255,26 @@ If you encounter permission errors, refer to [Required roles](/workers-vpc/confi
 
 ## 4. Configure your Worker
 
-Add the VPC Service binding to your Wrangler configuration file:
+Add the VPC Service binding to your Worker configuration file:
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "workers-vpc-app",
+		entrypoint,
+		compatibilityDate: "$today",
+		env: {
+			VPC_SERVICE: bindings.vpcService({
+				id: "<YOUR_SERVICE_ID>",
+				dev: { remote: true },
+			}),
+		},
+	},
+});`}
+>
 ```jsonc
 {
 	"$schema": "./node_modules/wrangler/config-schema.json",
@@ -192,7 +291,6 @@ Add the VPC Service binding to your Wrangler configuration file:
 	]
 }
 ```
-
 </WranglerConfig>
 
 Replace `<YOUR_SERVICE_ID>` with the service ID from step 3.
@@ -229,21 +327,39 @@ export default {
 
 ## 6. Test locally
 
+<CliVariants>
+<CliVariant cli="wrangler">
+
 Test your Worker locally with [remote bindings](/workers/local-development/#remote-bindings). The `remote: true` setting in step 4 connects `VPC_SERVICE` to your configured VPC Service during local development:
 
-```sh
-npx wrangler dev
-```
+<PackageManagers type="exec" pkg="wrangler" args="dev" />
 
 Visit `http://localhost:8787` to test your Worker's connection to your private network.
+
+</CliVariant>
+<CliVariant cli="cf">
+
+Test your Worker locally with [remote bindings](/workers/local-development/#remote-bindings). The `dev: { remote: true }` setting in step 4 connects `VPC_SERVICE` to your configured VPC Service during local development:
+
+```sh
+cf dev
+```
+
+Open the local URL that `cf dev` prints (by default `http://localhost:5173`) to test your Worker's connection to your private network.
+
+</CliVariant>
+</CliVariants>
 
 ## 7. Deploy your Worker
 
 Once testing is complete, deploy your Worker:
 
-```sh
-npx wrangler deploy
-```
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="deploy"
+	cfCommand="cf deploy"
+/>
 
 Your Worker is now deployed and can access your private network resources securely through the Cloudflare Tunnel. If you encounter permission errors, refer to [Required roles](/workers-vpc/configuration/vpc-services/#required-roles).
 

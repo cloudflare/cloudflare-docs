@@ -25,6 +25,7 @@ For outbound emails sent through Email Service:
 - **Delivered**: Email successfully delivered to recipient's mail server.
 - **Delivery failed**: Email bounced (hard or soft bounce). This corresponds to the `deliveryFailed` status in the [GraphQL Analytics API](/email-service/observability/metrics-analytics/).
 - **Rejected**: Email was not sent because the recipient is on your account's [suppression list](/email-service/concepts/suppressions/).
+- **Spam rejected**: Email Sending accepted the message through the API, then rejected it during a spam check before delivery. Email Sending did not send the message to the recipient's mail server. This corresponds to the `spamRejection` status in the [GraphQL Analytics API](/email-service/observability/metrics-analytics/). No recipient-side SMTP response is recorded because Email Sending did not attempt delivery. For prevention guidance, refer to [Email deliverability](/email-service/concepts/deliverability/).
 - **Failed**: Email failed to send due to configuration or authentication issues.
 
 ## Email routing statuses

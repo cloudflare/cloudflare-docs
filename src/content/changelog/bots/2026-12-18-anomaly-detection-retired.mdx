@@ -1,0 +1,24 @@
+---
+title: Legacy Anomaly Detection engine retired for Bot Management
+description: Cloudflare has retired the legacy Anomaly Detection engine for Enterprise Bot Management in favor of Adaptive Intelligence and newer behavioral detections.
+date: 2026-12-18
+---
+
+Cloudflare has retired the legacy **Anomaly Detection** engine for Enterprise Bot Management. New Enterprise zones had already stopped onboarding to this engine, and remaining zones no longer receive baseline-based Anomaly Detection scores.
+
+Existing security rules, dashboards, and Logpush jobs continue to work with no breaking changes. The **Anomaly detection** (`Behavioral Analysis`) score source remains active for newer behavioral detections, such as scraping and account takeover detections.
+
+## Who may need to take action
+
+Only Enterprise Bot Management customers who previously had the legacy Anomaly Detection engine enabled on a zone and do not have **Auto-update machine learning** enabled (meaning the zone is still on a fixed machine learning model instead of [Adaptive Intelligence](/bots/concepts/bot-detection-engines/#adaptive-intelligence-business-and-enterprise)) may need to update their configuration.
+
+## How to check
+
+1. **Check for legacy Anomaly Detection traffic**: Open [Security Analytics](/waf/analytics/security-analytics/) and filter by **Bot score source** = **Anomaly detection** and **Bot score** = `1` (or check `BotScoreSrc` and `BotScore` in your HTTP request logs).
+2. **Check your machine learning setting**: Go to **Security** > **Settings**, filter by **Bot traffic**, open **Bot Management**, and check whether **Auto-update machine learning** is turned on under **Configurations**.
+
+## What to do
+
+Turn on **Auto-update machine learning** under **Security** > **Settings** > **Bot Management** > **Configurations** so your zone automatically receives the latest Adaptive Intelligence updates. Traffic that previously received a score of `1` from legacy Anomaly Detection may now receive machine learning scores between `2` and `99` instead (other engines, such as Heuristics, continue to assign a score of `1`). Monitor your traffic in [Security Analytics](/waf/analytics/security-analytics/) and adjust your bot score thresholds if needed.
+
+For more information, refer to [Bot detection engines](/bots/concepts/bot-detection-engines/) and [Bot score](/bots/concepts/bot-score/).

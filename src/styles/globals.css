@@ -672,7 +672,10 @@ pre.astro-code span {
 	transition: opacity 0.15s ease;
 	z-index: 1;
 }
-.nb-code-figure:hover::before {
+.nb-code-figure[data-nb-lang]:not(.nb-code-figure-titled):is(
+		:hover,
+		:has(.nb-code-copy:focus-visible)
+	)::before {
 	opacity: 0;
 }
 /* Hide plaintext/text "language" — it's noise. */

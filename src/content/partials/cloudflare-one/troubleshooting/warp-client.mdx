@@ -68,6 +68,20 @@ After updating the Cloudflare One Client, monitor the issue to see if it recurs.
 3. Find the device's client version under **Client version** in the side menu.
 4. Compare your device's version with the [latest version of the Cloudflare One Client](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/download/).
 
+#### Via the Cloudflare CLI
+
+Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Zero Trust Read** permission.
+
+<Steps>
+1. Find the device and review its `client_version` field with [`cf zero-trust devices list`](/cloudflare-one/team-and-resources/devices/cli-commands/#cf-zero-trust-devices-list):
+
+   ```sh
+   cf zero-trust devices list --search "<DEVICE_NAME>"
+   ```
+
+2. Compare the device's version with the [latest version of the Cloudflare One Client](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/download/). To list the versions available for Windows or macOS, run `cf zero-trust devices client-versions list --target-environment windows --release-track ga`.
+</Steps>
+
 ### Client basics
 
 Understand the Cloudflare One Client's architecture, installation paths, and modes to help you diagnose issues with greater accuracy.
@@ -398,6 +412,8 @@ When troubleshooting the Cloudflare One Client for managed network issues:
    1. Log in to the [Cloudflare dashboard](https://dash.cloudflare.com/) and go to **Zero Trust** &gt; **Team & Resources** &gt; **Devices** &gt; **Device profiles**.
    2. Go to **Managed networks** &gt; **Edit**.
    3. Compare the TLS Cert SHA-256 in the dashboard with the returned fingerprint in your terminal to ensure they match.
+
+   Alternatively, run `cf zero-trust devices networks list` and compare the `config.sha256` value of the managed network with the returned fingerprint.
 
 2. Use a single profile for a single location.
 

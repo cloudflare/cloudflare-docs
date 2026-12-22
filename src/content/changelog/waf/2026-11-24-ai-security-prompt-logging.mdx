@@ -6,7 +6,7 @@ products:
 date: 2026-11-24
 ---
 
-To log prompt content for AI Security for Apps, configure [payload logging](/waf/payload-logging/configure-api/) and use a WAF custom rule that references a field with the `cf.llm.prompt` prefix.
+To log prompt content for AI Security for Apps, configure [payload logging](/waf/payload-logging/configuration/) and use a WAF custom rule that references a field with the `cf.llm.prompt` prefix.
 
 When a custom rule matches, payload logging stores the extracted prompt. If no prompt is extracted and analysis falls back to the full request body, payload logging stores the full request body.
 

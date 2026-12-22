@@ -71,7 +71,22 @@ The examples on this page use KV for asset storage, but you can also use [R2](/r
 
 Grant the loader Worker access to the KV namespace where you stored the assets:
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "my-loader",
+		entrypoint,
+		compatibilityDate: "$today",
+		env: {
+			LOADER: bindings.workerLoader(),
+			KV_ASSETS: bindings.kv(),
+		},
+	},
+});`}
+>
 
 ```jsonc
 {
@@ -79,7 +94,7 @@ Grant the loader Worker access to the KV namespace where you stored the assets:
 	"kv_namespaces": [
 		{
 			"binding": "KV_ASSETS",
-			"id": "<your-kv-namespace-id>",
+			"id": "<KV_NAMESPACE_ID>",
 		},
 	],
 }

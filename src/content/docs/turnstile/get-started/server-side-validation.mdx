@@ -23,7 +23,7 @@ When validating tokens:
 - **Tokens can be forged.** An attacker can submit any string to your form endpoint without completing a challenge.
 - **Tokens expire.** Each token is valid for 300 seconds (5 minutes) after generation.
 - **Tokens are intended for single use.** A replayed token is rejected with the `timeout-or-duplicate` error code after the earlier redemption becomes visible. Refer to [Token reuse and network convergence](#token-reuse-and-network-convergence).
-- For China domain widgets, you must use the China Siteverify domain, `challenges.cloudflare-cn.com`.
+- For China domain widgets, you must use `challenges.cloudflare-cn.com` from a backend with a source IP address in Mainland China.
   :::
 
 ## Process
@@ -41,6 +41,8 @@ POST https://challenges.cloudflare.com/turnstile/v0/siteverify
 ```
 
 For China domain widgets, use the China Siteverify endpoint instead.
+
+Token validation from outside Mainland China is not supported and may fail.
 
 ```shell title="China siteverify endpoint"
 POST https://challenges.cloudflare-cn.com/turnstile/v0/siteverify

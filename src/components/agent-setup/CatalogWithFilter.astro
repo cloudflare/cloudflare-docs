@@ -1,5 +1,5 @@
 ---
-import Icon from "@cloudflare/nimbus-docs/components/Icon.astro";
+import AgentCard from "./AgentCard.astro";
 import CornerMarks from "~/components/CornerMarks.astro";
 import type { AgentData } from "./types";
 
@@ -47,61 +47,12 @@ const FILTERS = [
 		<CornerMarks />
 		<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3" data-agent-grid>
 			{agents.map((agent) => {
-				const matchKeys = [
-					...Object.entries(agent.capabilities)
-						.filter(([, v]) => v)
-						.map(([k]) => k),
-				]
-					.filter(Boolean)
+				const matchKeys = Object.entries(agent.capabilities)
+					.filter(([, enabled]) => enabled)
+					.map(([key]) => key)
 					.join(" ");
 
-				return (
-					<a
-						href={`/agent-setup/${agent.slug}/`}
-						class="group/agent-card border-border bg-background text-foreground hover:bg-muted/40 focus-visible:outline-primary relative flex flex-col border-r border-b p-6 no-underline transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 [&[hidden]]:hidden"
-						data-agent-card
-						data-match={matchKeys}
-					>
-						<div class="mb-5 flex items-center gap-3">
-							<span class="border-border bg-muted flex size-10 shrink-0 items-center justify-center rounded-md border">
-								<img
-									src={`/icons/agents/${agent.icon}/light.svg`}
-									alt=""
-									width="24"
-									height="24"
-									class="block size-6 dark:hidden"
-								/>
-								<img
-									src={`/icons/agents/${agent.icon}/dark.svg`}
-									alt=""
-									width="24"
-									height="24"
-									class="hidden size-6 dark:block"
-								/>
-							</span>
-							<div class="min-w-0 leading-tight">
-								<div class="text-primary mb-0.5 font-mono text-xs tracking-widest uppercase">
-									{agent.vendor}
-								</div>
-								<h3 class="text-foreground m-0 text-base leading-snug font-medium md:text-lg">
-									{agent.name}
-								</h3>
-							</div>
-						</div>
-
-						<p class="text-muted-foreground mb-6 flex-1 text-sm leading-relaxed">
-							{agent.description}
-						</p>
-
-						<span class="text-muted-foreground mt-auto inline-flex w-fit items-center gap-2 text-sm font-medium underline-offset-4 group-hover/agent-card:underline">
-							View guide
-							<Icon
-								name="ph:arrow-right"
-								class="h-3.5 w-3.5 transition-transform group-hover/agent-card:translate-x-0.5"
-							/>
-						</span>
-					</a>
-				);
+				return <AgentCard agent={agent} matchKeys={matchKeys} />;
 			})}
 		</div>
 	</div>
@@ -125,12 +76,7 @@ const FILTERS = [
 
 <script>
 	import { addTooltip } from "~/util/tippy";
-
-	// Scoped to each Catalog component on the page so multiple instances don't
-	// clash. Handles filter chip selection, URL sync, visibility toggling, and
-	// the empty state.
-	const FILTER_PARAM = "workflow";
-	const VALID_FILTERS = ["all", "terminal", "ide", "cloud", "extension"];
+	import { initCatalog } from "./catalog-filter";
 
 	// Initialize tippy tooltips on all capability badges. Appending to body
 	// escapes the table's overflow clip.
@@ -142,60 +88,6 @@ const FILTERS = [
 			el.style.cursor = "help";
 			addTooltip(el, content, { maxWidth: 280, delay: [150, 0] });
 		});
-
-	function initCatalog(root: HTMLElement) {
-		const chips = root.querySelectorAll<HTMLButtonElement>("[data-filter]");
-		const cards = root.querySelectorAll<HTMLElement>("[data-agent-card]");
-		const emptyEl = root.querySelector<HTMLElement>("[data-filter-empty]");
-		const clearBtn = root.querySelector<HTMLButtonElement>(
-			"[data-clear-filter]",
-		);
-
-		const applyFilter = (filter: string) => {
-			let visible = 0;
-
-			cards.forEach((card) => {
-				const matches =
-					filter === "all" ||
-					(card.dataset.match?.split(/\s+/).includes(filter) ?? false);
-				card.hidden = !matches;
-				if (matches) visible++;
-			});
-
-			// Chip active state (drives Tailwind `aria-pressed:` styling)
-			chips.forEach((chip) => {
-				const isActive = chip.dataset.filter === filter;
-				chip.setAttribute("aria-pressed", String(isActive));
-			});
-
-			// Empty state
-			if (emptyEl) emptyEl.hidden = visible > 0;
-
-			// URL sync
-			const url = new URL(window.location.href);
-			if (filter === "all") url.searchParams.delete(FILTER_PARAM);
-			else url.searchParams.set(FILTER_PARAM, filter);
-			window.history.replaceState({}, "", url.toString());
-		};
-
-		// Wire up chips
-		chips.forEach((chip) => {
-			chip.addEventListener("click", () => {
-				const filter = chip.dataset.filter;
-				if (filter) applyFilter(filter);
-			});
-		});
-
-		// "Clear filter" button in empty state
-		clearBtn?.addEventListener("click", () => applyFilter("all"));
-
-		// Read initial filter from URL
-		const params = new URLSearchParams(window.location.search);
-		const initial = params.get(FILTER_PARAM);
-		if (initial && VALID_FILTERS.includes(initial)) {
-			applyFilter(initial);
-		}
-	}
 
 	document
 		.querySelectorAll<HTMLElement>("[data-agent-catalog]")

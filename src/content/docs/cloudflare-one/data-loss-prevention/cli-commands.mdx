@@ -1,0 +1,109 @@
+---
+pcx_content_type: reference
+title: DLP CLI commands
+description: Manage Cloudflare DLP profiles, detection entries, datasets, and Data Classification resources with the Cloudflare CLI (cf).
+products:
+  - cloudflare-one
+sidebar:
+  order: 10
+  label: CLI commands
+tags:
+  - Compliance
+---
+
+import { CfNamespace } from "~/components";
+
+Use the [Cloudflare CLI (`cf`)](/cf/) to manage supported Data Loss Prevention (DLP) resources from the command line. Sign in with `cf auth login` before running account commands.
+
+The command groups below are generated from the Cloudflare CLI version pinned in this repository. For available flags and examples, run a command with `--help`.
+
+:::note[CLI coverage]
+The CLI provides commands for DLP profiles, detection entries, datasets, Data Classification resources, account-level settings, and Zero Trust Gateway rules. The command reference does not include dedicated DLP commands for Passive Detection or Test scan. Live verification of Gateway rule expressions that use the DLP Profile selector is still required before relying on a CLI policy example.
+:::
+
+:::note[Local mode]
+DLP commands manage account resources. The CLI has a global `--local` flag, but the DLP command groups do not document local simulation support. Do not use `--local` as a substitute for a test account or a supported local DLP environment.
+:::
+
+## Profiles
+
+List and manage predefined and custom DLP profiles.
+
+<CfNamespace namespace="zero-trust dlp profiles" headingLevel={3} />
+
+## Detection entries and patterns
+
+Manage custom detection entries and validate regular-expression patterns. For supported regex syntax and length limits, refer to [Pattern entries](/cloudflare-one/data-loss-prevention/detection-entries/configure-detection-entries/#pattern-entries).
+
+<CfNamespace namespace="zero-trust dlp entries" headingLevel={3} />
+
+<CfNamespace namespace="zero-trust dlp patterns" headingLevel={3} />
+
+## Datasets and document fingerprints
+
+Manage datasets and document fingerprints used by DLP detection entries. Check the relevant [dataset preparation instructions](/cloudflare-one/data-loss-prevention/detection-entries/configure-detection-entries/#exact-data-match-datasets) before uploading sensitive data.
+
+<CfNamespace namespace="zero-trust dlp datasets" headingLevel={3} />
+
+<CfNamespace
+	namespace="zero-trust dlp document-fingerprints"
+	headingLevel={3}
+/>
+
+## Data Classification
+
+Manage data classes, data-tag categories and tags, sensitivity groups and levels, and the available templates.
+
+<CfNamespace namespace="zero-trust dlp data-classes" headingLevel={3} />
+
+<CfNamespace namespace="zero-trust dlp data-tag-categories" headingLevel={3} />
+
+<CfNamespace namespace="zero-trust dlp data-tags" headingLevel={3} />
+
+<CfNamespace namespace="zero-trust dlp sensitivity-groups" headingLevel={3} />
+
+<CfNamespace namespace="zero-trust dlp sensitivity-levels" headingLevel={3} />
+
+<CfNamespace
+	namespace="zero-trust dlp sensitivity-group-templates"
+	headingLevel={3}
+/>
+
+<CfNamespace
+	namespace="zero-trust dlp data-tag-category-templates"
+	headingLevel={3}
+/>
+
+## AI prompt topics
+
+Manage custom prompt topics for DLP content detection.
+
+<CfNamespace namespace="zero-trust dlp custom-prompt-topics" headingLevel={3} />
+
+## Account settings, validators, and limits
+
+Review account-level settings, content validators, and DLP resource limits.
+
+<CfNamespace namespace="zero-trust dlp settings" headingLevel={3} />
+
+<CfNamespace namespace="zero-trust dlp validators" headingLevel={3} />
+
+<CfNamespace namespace="zero-trust dlp limits" headingLevel={3} />
+
+## Gateway HTTP policies
+
+The Cloudflare CLI exposes Zero Trust Gateway rule management. Use the Gateway rules command group to create and manage Gateway policies; verify the DLP Profile selector expression and rule behavior in a test account before applying rules to production traffic.
+
+<CfNamespace namespace="zero-trust gateway rules" headingLevel={3} />
+
+## Email DLP
+
+<CfNamespace namespace="zero-trust dlp email" headingLevel={3} />
+
+## Related documentation
+
+- [Configure DLP profiles](/cloudflare-one/data-loss-prevention/dlp-profiles/)
+- [Configure detection entries](/cloudflare-one/data-loss-prevention/detection-entries/configure-detection-entries/)
+- [Build a data class](/cloudflare-one/data-loss-prevention/data-classification/build-a-data-class/)
+- [Configure DLP settings](/cloudflare-one/data-loss-prevention/dlp-settings/)
+- [Configure DLP policies](/cloudflare-one/data-loss-prevention/dlp-policies/)

@@ -1,0 +1,17 @@
+---
+title: Review and revoke OAuth permission grants
+description: Review third-party OAuth applications and revoke selected permission grants in Cloudflare One.
+date: 2026-12-18
+---
+
+Cloudflare One's **Permission grants** page helps you find third-party OAuth applications connected to your Google Workspace and Microsoft 365 integrations. You can see which users authorized an application, review its permissions, and revoke selected grants when access is no longer needed.
+
+To revoke access:
+
+1. In the Cloudflare One dashboard, go to **Team & Resources** > **Permission grants** and select an application.
+2. Under **Users with access**, select the users whose grants you want to revoke. For Microsoft 365, you can also select individual resource grants.
+3. Review the selected grants and their permissions, then select **Revoke access**.
+
+Revocation applies to the entire selected grant, not individual permissions within it. Other grants, including Microsoft tenant-wide consent, may continue to provide access. A submitted request does not mean revocation has completed, and a revoked grant may remain visible until the integration inventory refreshes.
+
+To connect an integration, refer to [Cloud and SaaS integrations](/cloudflare-one/integrations/cloud-and-saas/).

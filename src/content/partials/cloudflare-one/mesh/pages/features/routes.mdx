@@ -191,7 +191,9 @@ Instead of advertising an IP range, you can attract traffic for a specific hostn
 - **Private hostname** (for example, `wiki.internal.local`) — the node delivers the traffic to the application's private IP on the local network. Useful when the application has an unknown or ephemeral IP.
 - **Public hostname** (for example, `www.example.com`) — the node egresses the traffic to the public Internet using its own public IP. This lets you use a Mesh node as a dedicated egress for that hostname.
 
-Hostname routes replace [virtual networks](/cloudflare-one/networks/connectors/cloudflare-tunnel/private-net/cloudflared/tunnel-virtual-networks/) as the way to reach resources: because a hostname is globally unique, **overlapping hostnames are not supported** and a hostname can only be routed to one node or tunnel at a time.
+Hostname routes replace [virtual networks](/cloudflare-one/networks/connectors/cloudflare-tunnel/private-net/cloudflared/tunnel-virtual-networks/) as the way to reach resources: because a hostname is globally unique, **each hostname can have only one route**, to one node or tunnel at a time.
+
+<Render file="tunnel/hostname-route-match-summary" product="cloudflare-one" />
 
 <MeshHostnameRoutingDiagram />
 
@@ -231,8 +233,10 @@ For a deeper look at the packet flow behind hostname routing, refer to the [anno
 
    <Render file="tunnel/hostname-format-restrictions" product="cloudflare-one" />
 
-6. (Optionally) add a description for the route.
-7. Select **Add hostname**.
+6. <Render file="tunnel/hostname-route-match-step" product="cloudflare-one" />
+
+7. (Optional) Add a description for the route.
+8. Select **Add hostname**.
 
 </TabItem> <TabItem label="API">
 
@@ -243,8 +247,11 @@ For a deeper look at the packet flow behind hostname routing, refer to the [anno
     hostname: "wiki.internal.local",
     tunnel_id: "{mesh_node_id}",
     comment: "Internal wiki",
+    match_type: "exact",
   }}
 />
+
+`match_type` is optional and defaults to `suffix`. To update or filter routes by match type, refer to [Create a hostname route](/cloudflare-one/networks/routes/add-routes/#create-a-hostname-route).
 
 </TabItem> </Tabs>
 

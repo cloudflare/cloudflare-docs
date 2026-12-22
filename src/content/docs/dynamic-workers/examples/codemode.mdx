@@ -58,7 +58,7 @@ The flow:
 import { DynamicWorkerExecutor } from "@cloudflare/codemode";
 
 const executor = new DynamicWorkerExecutor({
-	loader: env.LOADER, // WorkerLoader binding from wrangler.jsonc
+	loader: env.LOADER, // WorkerLoader binding from your Worker configuration
 	timeout: 30000, // default: 30s
 	globalOutbound: null, // null = fetch blocked
 });

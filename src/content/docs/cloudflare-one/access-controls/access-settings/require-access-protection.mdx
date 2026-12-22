@@ -10,6 +10,8 @@ tags:
 - Security
 ---
 
+import { Steps, TabItem, Tabs } from "~/components";
+
 Cloudflare Access allows you to require Access protection for all hostnames in your account. When this setting is turned on, traffic to any hostname without a matching [Access application](/cloudflare-one/access-controls/applications/) is automatically blocked.
 
 This deny-by-default approach prevents accidental exposure of internal resources to the public Internet. Without this setting, a developer could deploy a new application or create a DNS record and inadvertently expose the resource before configuring an Access application.
@@ -20,6 +22,10 @@ This deny-by-default approach prevents accidental exposure of internal resources
 Turning on Access protection blocks traffic to any hostname that does not have an Access application. Before turning on this setting, verify that all publicly accessible hostnames have an [Access application with an Allow or Bypass policy](#allow-traffic-to-a-hostname).
 :::
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
+<Steps>
 1. Log in to the [Cloudflare dashboard](https://dash.cloudflare.com) and go to **Zero Trust** > **Access controls** > **Access settings**.
 2. Turn on **Block traffic to all domains in this account**. You will see a dialog confirming you understand the scope of this change. Select **Confirm**.
 
@@ -30,6 +36,28 @@ Turning on Access protection blocks traffic to any hostname that does not have a
 	:::note
 	Cloudflare recommends limiting exemptions to hostnames that host only public-facing content. Internal applications should have an Access application configured.
 	:::
+</Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Access: Organizations, Identity Providers, and Groups Write** permission.
+
+Turn on the setting with [`cf zero-trust organization edit`](/cloudflare-one/access-controls/cli-commands/#cf-zero-trust-organization-edit):
+
+```sh
+cf zero-trust organization edit \
+  --deny-unmatched-requests true \
+  --deny-unmatched-requests-exempted-zone-names example.com
+```
+
+- `--deny-unmatched-requests`: Corresponds to **Block traffic to all domains in this account**. Traffic to all hostnames in the account is blocked unless an Access application exists for the hostname.
+- `--deny-unmatched-requests-exempted-zone-names`: (Optional) The domains to exempt, which corresponds to **Hostnames to Exempt**. Repeat the option to exempt more than one domain, and include every domain that you want to keep exempt.
+
+To turn off the setting, pass `--deny-unmatched-requests false`.
+
+</TabItem>
+</Tabs>
 
 ## Allow traffic to a hostname
 

@@ -1,0 +1,25 @@
+---
+title: "Browser Run: WebGL in lab sessions"
+description: "Lab sessions now render WebGL and WebGL2. From Chrome 159, standard sessions and Quick Actions do not support WebGL."
+products:
+  - browser-run
+date: 2026-12-14
+---
+
+[Browser Run](/browser-run/) now runs Chrome 159. Browser Run does not use a hardware GPU, so WebGL needs Chrome's software renderer, SwiftShader. From Chrome 159, Chrome allows SwiftShader only for trusted content, because Chrome then runs its GPU process without its own sandbox.
+
+**Standard sessions and Quick Actions do not support WebGL**
+
+In standard sessions and [Quick Actions](/browser-run/quick-actions/), `canvas.getContext("webgl")` and `canvas.getContext("webgl2")` return `null`. Pages that need WebGL, such as 3D viewers, maps, or `three.js` scenes, do not render their WebGL content.
+
+**Lab sessions render WebGL and WebGL2**
+
+[Lab sessions](/browser-run/features/lab/) now support WebGL and WebGL2. Browser Run runs the GPU process of lab browsers in an additional sandbox of its own. To start a lab session, add `lab=true` when you acquire a session, or pass `lab: true` to `launch()`:
+
+```ts
+const browser = await puppeteer.launch(env.MYBROWSER, { lab: true });
+```
+
+WebGL in lab sessions uses software rendering, so complex 3D scenes render slowly. Lab sessions are experimental. Do not use them for production workloads. Quick Actions do not run in lab sessions.
+
+For more information, refer to [Lab sessions](/browser-run/features/lab/).

@@ -13,7 +13,14 @@ products:
   - workers-ai
 ---
 
-import { APIRequest, TabItem, Tabs } from "~/components";
+import {
+	APIRequest,
+	CliVariant,
+	CliVariants,
+	Steps,
+	TabItem,
+	Tabs,
+} from "~/components";
 
 Workers AI supports fine-tuned inference with adapters trained with [Low-Rank Adaptation](https://blog.cloudflare.com/fine-tuned-inference-with-loras). This feature is in open beta and free during this period.
 
@@ -61,11 +68,14 @@ Before you upload your LoRA adapter, you'll need to edit your `adapter_config.js
 }
 ```
 
-### Wrangler
+### CLI
 
-You can create a finetune and upload your LoRA adapter via wrangler with the following commands:
+<CliVariants>
+<CliVariant cli="wrangler">
 
-```bash title="wrangler CLI" {1,7}
+You can create a finetune and upload your LoRA adapter with Wrangler using the following commands:
+
+```sh {1,7}
 npx wrangler ai finetune create <model_name> <finetune_name> <folder_path>
 #🌀 Creating new finetune "test-lora" for model "@cf/mistral/mistral-7b-instruct-v0.2-lora"...
 #🌀 Uploading file "/Users/abcd/Downloads/adapter_config.json" to "test-lora"...
@@ -79,6 +89,39 @@ npx wrangler ai finetune list
 │ 00000000-0000-0000-0000-000000000000 │ test-lora       │             │
 └──────────────────────────────────────┴─────────────────┴─────────────┘
 ```
+
+</CliVariant>
+<CliVariant cli="cf">
+
+With the Cloudflare CLI (`cf`), create the fine-tune record first and then upload each adapter file individually:
+
+<Steps>
+
+1. Create a new fine-tune on your account:
+
+   ```sh
+   cf ai finetunes create --body '{"model": "@cf/mistral/mistral-7b-instruct-v0.2-lora", "name": "test-lora", "description": "My LoRA adapter"}'
+   ```
+
+2. Copy the returned `id` and upload `adapter_config.json` and `adapter_model.safetensors`:
+
+   ```sh
+   cf ai finetunes assets create <FINETUNE_ID> --file-name adapter_config.json --file ./adapter_config.json
+   cf ai finetunes assets create <FINETUNE_ID> --file-name adapter_model.safetensors --file ./adapter_model.safetensors
+   ```
+
+3. List the fine-tunes on your account to confirm the fine-tune was created:
+
+   ```sh
+   cf ai finetunes list
+   ```
+
+</Steps>
+
+To remove a fine-tune when you no longer need it, run `cf ai finetunes delete <FINETUNE_ID>`.
+
+</CliVariant>
+</CliVariants>
 
 ### REST API
 
@@ -147,11 +190,12 @@ You can call this method to confirm what fine-tunes you have created in your acc
 
 To make inference requests and apply the LoRA adapter, you will need your model and finetune `name` or `id`. You should use the chat template that your LoRA was trained on, but you can try running it with `raw: true` and the messages template like below.
 
-<Tabs> <TabItem label="workers ai sdk">
+<Tabs>
+<TabItem label="Workers AI binding">
 
-```javascript null {5-6}
+```js {5-6}
 const response = await env.AI.run(
-	"@cf/mistralai/mistral-7b-instruct-v0.2-lora", //the model supporting LoRAs
+	"@cf/mistral/mistral-7b-instruct-v0.2-lora", //the model supporting LoRAs
 	{
 		messages: [{ role: "user", content: "Hello world" }],
 		raw: true, //skip applying the default chat template
@@ -160,9 +204,18 @@ const response = await env.AI.run(
 );
 ```
 
-</TabItem> <TabItem label="rest api">
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
 
-```bash null {5-6}
+```sh
+cf ai run @cf/mistral/mistral-7b-instruct-v0.2-lora \
+  --body '{"messages": [{"role": "user", "content": "Hello world"}], "raw": true, "lora": "00000000-0000-0000-0000-000000000"}'
+```
+
+</TabItem>
+<TabItem label="REST API">
+
+```bash {5-6}
 curl https://api.cloudflare.com/client/v4/accounts/{ACCOUNT_ID}/ai/run/@cf/mistral/mistral-7b-instruct-v0.2-lora \
   -H 'Authorization: Bearer {API_TOKEN}' \
   -d '{
@@ -172,4 +225,5 @@ curl https://api.cloudflare.com/client/v4/accounts/{ACCOUNT_ID}/ai/run/@cf/mistr
   }'
 ```
 
-</TabItem> </Tabs>
+</TabItem>
+</Tabs>

@@ -28,7 +28,15 @@ The `max_size` parameter acts as a soft limit - Hyperdrive may temporarily creat
 
 Hyperdrive manages the connection pool for you, including automatic detection and recovery from most database failovers. In rare cases, you may need to restart the pool manually as a break-glass action — for example, after a database failover where Hyperdrive has not yet cycled its connections to the new primary.
 
-To restart, select your Hyperdrive configuration in the Cloudflare dashboard, go to the **Settings** tab, and select **Restart** under **Danger zone**. Restarting requires the [**Hyperdrive Admin** role](/fundamentals/manage-members/roles/).
+To restart from the Cloudflare dashboard, select your Hyperdrive configuration, go to the **Settings** tab, and select **Restart** under **Danger zone**.
+
+To restart from the [Cloudflare CLI (`cf`)](/cf/), run [`cf hyperdrive restart`](/hyperdrive/reference/cli-commands/#cf-hyperdrive-restart):
+
+```sh
+cf hyperdrive restart <HYPERDRIVE_ID>
+```
+
+Restarting requires the [**Hyperdrive Admin** role](/fundamentals/manage-members/roles/).
 
 Restarting drains the existing connection pool and forces Hyperdrive to establish new connections to your origin database. After a restart, the **Settings** tab shows when the configuration was last manually restarted.
 

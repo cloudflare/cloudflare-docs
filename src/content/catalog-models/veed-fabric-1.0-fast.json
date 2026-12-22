@@ -1,9 +1,10 @@
 {
 	"model_id": "veed/fabric-1.0-fast",
-	"provider_id": "veed",
 	"name": "VEED Fabric 1.0 Fast",
 	"description": "A faster variant of VEED Fabric 1.0 optimized for lower-latency lipsync video generation.",
 	"task": "Image-to-Video",
+	"author": "veed",
+	"modality": "image-to-video",
 	"tags": [
 		"Video Generation",
 		"Lipsync",
@@ -99,6 +100,7 @@
 		"Resolutions": "480p, 720p"
 	},
 	"request_formats": null,
+	"provider_id": "veed",
 	"providers": null,
 	"provider_details": [
 		{
@@ -110,7 +112,46 @@
 			}
 		}
 	],
+	"model_providers": [
+		{
+			"provider": "fal",
+			"pricing": {
+				"480p": 0.1,
+				"720p": 0.2,
+				"default": 0.2
+			},
+			"rates": [
+				{
+					"key": null,
+					"label": null,
+					"description": null,
+					"rates": [
+						{
+							"key": "default",
+							"label": "Default (per second)",
+							"unit": null,
+							"value": 0.2
+						},
+						{
+							"key": "480p",
+							"label": "@480p (per second)",
+							"unit": null,
+							"value": 0.1
+						},
+						{
+							"key": "720p",
+							"label": "@720p (per second)",
+							"unit": null,
+							"value": 0.2
+						}
+					]
+				}
+			],
+			"byok_only": false
+		}
+	],
 	"banner": null,
+	"pinned": false,
 	"created_at": "2026-05-22 17:53:59",
 	"schema": {
 		"input": {
