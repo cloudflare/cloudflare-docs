@@ -53,6 +53,7 @@
 		"prebuild:incremental": "pnpm run fetch:assets && pnpm run generate:config-reference",
 		"prebuild:parallel": "pnpm run fetch:assets && pnpm run generate:config-reference",
 		"prebuild:incremental:parallel": "pnpm run fetch:assets && pnpm run generate:config-reference",
+		"validate:pricing": "tsx bin/validate-model-pricing.ts",
 		"fetch:assets": "tsx bin/fetch-skills.ts && tsx bin/fetch-openapi.ts && tsx bin/fetch-logpush-datasets.ts",
 		"fetch:logpush": "tsx bin/fetch-logpush-datasets.ts --force",
 		"generate:labeler": "tsx bin/generate-labeler.ts"

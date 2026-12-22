@@ -9,6 +9,7 @@ import { duplicateUpdateAnchors } from "~/util/changelog-updates";
 import { warpReleasesSchema } from "~/schemas/warp-releases";
 import { compatibilityFlagsSchema } from "~/schemas/compatibility-flags";
 import { fieldsSchema } from "~/schemas/fields";
+import { modelProviderPricingSchema } from "~/schemas/model-provider-pricing";
 // Remote (middlecache) data collections — no local content files exist, so we
 // reuse the shared collection configs in place (which carry the middlecache
 // loader + schema) rather than duplicating the fetcher on the Nimbus side.
@@ -469,30 +470,7 @@ export const collections = {
 			// Providers that serve the model, in routing order. `provider` is
 			// the ID that `cf-aig-allowed-providers` accepts.
 			model_providers: z
-				.array(
-					z.looseObject({
-						provider: z.string(),
-						pricing: z.record(z.string(), z.unknown()).nullable().optional(),
-						rates: z
-							.array(
-								z.object({
-									key: z.string().nullable(),
-									label: z.string().nullable(),
-									description: z.string().nullable(),
-									rates: z.array(
-										z.object({
-											key: z.string(),
-											label: z.string(),
-											unit: z.string().nullable(),
-											value: z.number(),
-										}),
-									),
-								}),
-							)
-							.nullable()
-							.optional(),
-					}),
-				)
+				.array(modelProviderPricingSchema)
 				.nullable()
 				.optional(),
 
