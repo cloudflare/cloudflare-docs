@@ -26,7 +26,7 @@ Flagship exports three GraphQL datasets:
 
 You can query data from the past 32 days. Queries require an `accountTag` filter with your Cloudflare [account ID](/fundamentals/account/find-account-and-zone-ids/).
 
-All three datasets use [adaptive sampling](/analytics/graphql-api/sampling/). Use `count` to get the number of evaluations, because it accounts for sampling.
+All three datasets use [adaptive sampling](/analytics/graphql-api/sampling/). In `flagshipFlagEvaluationsAdaptiveGroups`, use `count` to get the number of evaluations, because it accounts for sampling.
 
 ## Metrics
 
@@ -122,7 +122,7 @@ query FlagshipEvaluationsByVariant(
 
 ### Failed evaluations
 
-Use this query to find flags that return the `ERROR` reason. Failed evaluations return the default value from your code. Common causes are a flag key that does not exist or a type mismatch.
+Use this query to find flags that return the `ERROR` reason. Failed evaluations return the default value from your code. Common causes are a flag key that does not exist or a type mismatch in a Workers binding call.
 
 ```graphql
 query FlagshipFailedEvaluations(
@@ -153,7 +153,7 @@ query FlagshipFailedEvaluations(
 }
 ```
 
-To calculate an error rate, divide this count by the total evaluation count for the same filter.
+To calculate an error rate, divide this count by the total evaluation count for the same filter without the `evaluationReason` condition.
 
 ### Evaluation latency by hour
 

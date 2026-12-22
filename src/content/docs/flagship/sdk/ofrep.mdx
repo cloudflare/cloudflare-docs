@@ -8,6 +8,8 @@ products:
   - flagship
 ---
 
+import { Steps } from "~/components";
+
 Flagship supports the evaluation endpoints of the [OpenFeature Remote Evaluation Protocol (OFREP)](https://openfeature.dev/specification/appendix-c). Use an OFREP provider when Flagship does not have an official SDK for your language, such as .NET.
 
 OFREP providers evaluate flags remotely over HTTP. They do not support the [Workers binding](/flagship/binding/) or local evaluation. If an [official SDK](/flagship/sdk/) exists for your language, use it instead.
@@ -44,6 +46,8 @@ Use OFREP providers only in server-side applications. Do not expose an API token
 ## Use the .NET provider
 
 To evaluate flags from .NET, use the [`OpenFeature.Providers.Ofrep`](https://www.nuget.org/packages/OpenFeature.Providers.Ofrep) provider. The OpenFeature community maintains this provider.
+
+<Steps>
 
 1. Install the OpenFeature SDK and the OFREP provider:
 
@@ -85,6 +89,8 @@ To evaluate flags from .NET, use the [`OpenFeature.Providers.Ofrep`](https://www
    var details = await client.GetStringDetailsAsync("homepage-hero", "control", context);
    Console.WriteLine($"{details.Value} ({details.Reason}, {details.Variant})");
    ```
+
+</Steps>
 
 The provider supports boolean, string, integer, double, and object flags. Use the `Get*DetailsAsync` methods to read the reason, variant, and error details.
 
