@@ -8,7 +8,7 @@ products:
   - cloudflare-for-platforms
 ---
 
-import { Render, PackageManagers, TypeScriptExample, WranglerConfig } from "~/components";
+import { TypeScriptExample, WranglerConfig } from "~/components";
 
 A [dynamic dispatch Worker](/cloudflare-for-platforms/workers-for-platforms/how-workers-for-platforms-works/#dynamic-dispatch-worker) is a specialized routing Worker that directs incoming requests to the appropriate user Workers in your dispatch namespace. Instead of using [Workers Routes](/workers/configuration/routing/routes/), dispatch Workers let you programmatically control request routing through code.
 
@@ -35,9 +35,25 @@ For apps with public and private routes, refer to [Authentication and authorizat
 
 ### Configure the dispatch namespace binding
 
-To allow your dynamic dispatch Worker to dynamically route requests to Workers in a namespace, you need to configure a dispatch namespace [binding](/workers/runtime-apis/bindings/). This binding enables your dynamic dispatch Worker to call any user Worker within that namespace using `env.dispatcher.get()`.
+To allow your dynamic dispatch Worker to dynamically route requests to Workers in a namespace, you need to configure a dispatch namespace [binding](/workers/runtime-apis/bindings/). This binding enables your dynamic dispatch Worker to call any user Worker within that namespace using `env.DISPATCHER.get()`.
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "dispatch-worker",
+		entrypoint,
+		compatibilityDate: "$today",
+		env: {
+			DISPATCHER: bindings.dispatchNamespace({
+				namespace: "my-dispatch-namespace",
+			}),
+		},
+	},
+});`}
+>
 
 ```jsonc
 {
@@ -202,7 +218,27 @@ An RPC stub passed through dynamic dispatch props is valid only during the reque
 
 To send data from the dispatch Worker to an [Outbound Worker](/cloudflare-for-platforms/workers-for-platforms/configuration/outbound-workers/), first declare the parameter name in the dispatch namespace binding:
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "dispatch-worker",
+		entrypoint,
+		compatibilityDate: "$today",
+		env: {
+			DISPATCHER: bindings.dispatchNamespace({
+				namespace: "my-dispatch-namespace",
+				outbound: {
+					worker: "outbound-worker",
+					parameters: ["requestContext"],
+				},
+			}),
+		},
+	},
+});`}
+>
 
 ```jsonc
 {

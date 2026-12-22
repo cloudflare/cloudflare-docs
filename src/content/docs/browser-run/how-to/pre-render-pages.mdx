@@ -13,6 +13,8 @@ sidebar:
 ---
 
 import {
+	CliVariant,
+	CliVariants,
 	PackageManagers,
 	Steps,
 	TypeScriptExample,
@@ -42,9 +44,23 @@ The page you pre-render can run anywhere. The Worker in this tutorial only acts 
 
 ## 1. Configure Browser Run
 
-Add a Browser Run binding to your Wrangler configuration:
+Add a Browser Run binding to your Worker configuration:
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "my-prerender-worker",
+		entrypoint,
+		compatibilityDate: "$today",
+		env: {
+			BROWSER: bindings.browser(),
+		},
+	},
+});`}
+>
 
 ```toml
 name = "my-prerender-worker"
@@ -60,7 +76,7 @@ binding = "BROWSER"
 
 :::caution
 
-Using the `.quickAction()` method for Browser Run Quick Actions requires a `compatibility_date` of `2026-03-24` or later.
+Using the `.quickAction()` method for Browser Run Quick Actions requires a compatibility date of `2026-03-24` or later (`compatibilityDate` in `cloudflare.config.ts`, or `compatibility_date` in Wrangler configuration).
 
 :::
 
@@ -68,7 +84,7 @@ Using the `.quickAction()` method for Browser Run Quick Actions requires a `comp
 
 Replace the contents of `src/index.ts` with the following Worker. Update `ALLOWED_HOSTNAMES` to include the hostnames that your Worker can pre-render.
 
-<TypeScriptExample>
+<TypeScriptExample filename="src/index.ts">
 
 ```typescript
 interface Env {
@@ -167,15 +183,33 @@ The `waitUntil: "networkidle2"` option waits until the page has no more than two
 
 1. Start your Worker locally:
 
-   <PackageManagers type="exec" pkg="wrangler" args="dev" />
+   <PackageManagers
+   	type="exec"
+   	pkg="wrangler"
+   	args="dev"
+   	cfCommand="cf dev"
+   />
 
-   Wrangler runs the `.quickAction()` call against a Chrome instance on your machine.
+   Local development runs the `.quickAction()` call against a Chrome instance on your machine.
 
 2. In another terminal, request a rendered page:
+
+   <CliVariants>
+   <CliVariant cli="wrangler">
 
    ```bash
    curl "http://localhost:8787/?url=https://example.com/"
    ```
+
+   </CliVariant>
+   <CliVariant cli="cf">
+
+   ```bash
+   curl "http://localhost:5173/?url=https://example.com/"
+   ```
+
+   </CliVariant>
+   </CliVariants>
 
    The response should contain the rendered HTML for the target page.
 
@@ -187,7 +221,12 @@ The `waitUntil: "networkidle2"` option waits until the page has no more than two
 
 1. Deploy the Worker after local validation:
 
-   <PackageManagers type="exec" pkg="wrangler" args="deploy" />
+   <PackageManagers
+   	type="exec"
+   	pkg="wrangler"
+   	args="deploy"
+   	cfCommand="cf deploy"
+   />
 
 2. After deployment, request a rendered page from your Worker URL:
 

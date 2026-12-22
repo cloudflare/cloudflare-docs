@@ -2,7 +2,7 @@ import { createHarness, type JsonValue } from "vitest-evals";
 
 export interface ClefHarnessOptions {
 	baseUrl: string;
-	kind: "item" | "comment";
+	kind: "item" | "comment" | "third-party";
 	token?: string;
 }
 

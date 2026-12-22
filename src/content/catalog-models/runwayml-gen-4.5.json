@@ -1,9 +1,10 @@
 {
 	"model_id": "runwayml/gen-4.5",
-	"provider_id": "runwayml",
 	"name": "RunwayML Gen-4.5",
 	"description": "RunwayML's video generation model supporting both text-to-video and image-to-video with customizable duration, aspect ratio, and content moderation controls.",
 	"task": "Text-to-Video",
+	"author": "runwayml",
+	"modality": "text-to-video",
 	"tags": [
 		"Video Generation",
 		"Image-to-Video",
@@ -267,6 +268,7 @@
 		"Resolutions": "1280:720, 720:1280, 1104:832, 832:1104, 960:960, 1584:672"
 	},
 	"request_formats": null,
+	"provider_id": "runwayml",
 	"providers": null,
 	"provider_details": [
 		{
@@ -276,7 +278,32 @@
 			}
 		}
 	],
+	"model_providers": [
+		{
+			"provider": "runwayml",
+			"pricing": {
+				"default": 0.12
+			},
+			"rates": [
+				{
+					"key": null,
+					"label": null,
+					"description": null,
+					"rates": [
+						{
+							"key": "default",
+							"label": "Default (per second)",
+							"unit": null,
+							"value": 0.12
+						}
+					]
+				}
+			],
+			"byok_only": false
+		}
+	],
 	"banner": null,
+	"pinned": false,
 	"created_at": "2026-05-22 17:53:58",
 	"schema": {
 		"input": {

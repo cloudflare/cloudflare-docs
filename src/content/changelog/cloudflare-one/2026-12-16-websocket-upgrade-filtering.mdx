@@ -1,0 +1,19 @@
+---
+title: Gateway adds WebSocket upgrade filtering and logging
+description: Allow or block WebSocket upgrade requests and identify them in Logpush logs and GraphQL analytics.
+date: 2026-12-16
+products:
+  - gateway
+---
+
+Gateway now supports the [`ws.upgrade` Boolean selector](/cloudflare-one/traffic-controls/http-policies/#websocket-upgrade) in HTTP Allow and Block policies. The selector matches WebSocket upgrade requests, even when the upgrade fails. Use it to control WebSocket connections before they are established. Blocked upgrade requests receive `403 Forbidden` instead of a `302 Found` redirect to the block page.
+
+For example, use this traffic expression in an HTTP Block policy:
+
+```txt
+ws.upgrade
+```
+
+WebSocket upgrade information is also available in the Gateway HTTP Logpush dataset as [`IsWebSocketUpgrade`](/logs/logpush/logpush-job/datasets/account/gateway_http/#iswebsocketupgrade) and through the [GraphQL Analytics API](/cloudflare-one/insights/analytics/gateway/#graphql-queries) as `isWebsocketUpgrade` on `gatewayL7RequestsAdaptiveGroups`. Gateway does not inspect WebSocket message content.
+
+For more information, refer to [Filter WebSocket traffic](/cloudflare-one/traffic-controls/http-policies/common-policies/#filter-websocket-traffic).

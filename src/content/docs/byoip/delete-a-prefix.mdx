@@ -1,0 +1,71 @@
+---
+title: Delete a prefix
+pcx_content_type: how-to
+description: Remove the resources that use a BYOIP prefix, and then delete the prefix from your Cloudflare account.
+products:
+  - byoip
+sidebar:
+  order: 7
+---
+
+import { APIRequest, Steps } from "~/components";
+
+Delete a prefix to remove it from your Cloudflare account. For example, delete a prefix when you stop using it with Cloudflare, or when you must add it again with a different ASN.
+
+## Before you begin
+
+- You can delete a prefix with the API if its service bindings are for CDN or Spectrum. If the prefix has a Magic Transit service binding, contact your account team.
+- Some accounts cannot delete prefixes with the API. For these accounts, the request returns `byoip_account_requires_manual_offboarding`. To delete the prefix, contact your account team.
+- Withdraw the prefix advertisement first. Refer to [Disable or withdraw prefix advertisement](/byoip/concepts/dynamic-advertisement/best-practices/#disable-or-withdraw-prefix-advertisement).
+- Deleting service bindings stops the services that use the IP addresses. Service bindings take four to six hours to propagate after you delete them. Refer to [Service bindings](/byoip/service-bindings/).
+
+## Find the resources that block deletion
+
+You cannot delete a prefix while other resources use it. To get a list of these resources, send a `DELETE` request for the prefix:
+
+<APIRequest
+	path="/accounts/{account_id}/addressing/prefixes/{prefix_id}"
+	method="DELETE"
+/>
+
+If no resources use the prefix, the request deletes the prefix, and you do not need to do more steps. If resources use the prefix, the request fails. The response lists the path of each resource that you must delete first.
+
+## Delete the resources
+
+Delete the resources in the order of the list. The list can include these resource types:
+
+| Resource type      | How to delete it                                                                                                                                                                        |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Prefix delegations | Refer to [Remove a delegation](/byoip/delegate-a-prefix/#remove-a-delegation).                                                                                                          |
+| Address maps       | Turn off the address map, and then delete it. Refer to [Manage address maps](/byoip/address-maps/setup/#manage-address-maps).                                                           |
+| BGP prefixes       | Use the [Delete BGP Prefix](/api/resources/addressing/subresources/prefixes/subresources/bgp_prefixes/methods/delete/) endpoint. You cannot delete a BGP prefix while it is advertised. |
+| Service bindings   | Use the [Delete Service Binding](/api/resources/addressing/subresources/prefixes/subresources/service_bindings/methods/delete/) endpoint.                                               |
+| Geofeed entries    | Contact your account team.                                                                                                                                                              |
+
+The list does not include the BGP prefix that has the same CIDR as the prefix. When you delete the prefix, the request also deletes this BGP prefix.
+
+Delete the service binding for the entire prefix last. You cannot delete it while other service bindings or BGP prefixes exist in the prefix. If you try, the request returns `cannot_delete_default_binding_with_child_bindings` or `cannot_delete_default_binding_with_child_prefixes`.
+
+## Delete the prefix
+
+<Steps>
+
+1. Send the `DELETE` request for the prefix again:
+
+   <APIRequest
+   	path="/accounts/{account_id}/addressing/prefixes/{prefix_id}"
+   	method="DELETE"
+   />
+
+2. If the response lists resources, delete them, and then send the request again.
+
+</Steps>
+
+To add the same prefix again later, refer to [Get started](/byoip/get-started/).
+
+## Related resources
+
+- [Delete Prefix API](/api/resources/addressing/subresources/prefixes/methods/delete/)
+- [Service bindings](/byoip/service-bindings/)
+- [Prefix delegations](/byoip/concepts/prefix-delegations/)
+- [Address maps](/byoip/address-maps/)

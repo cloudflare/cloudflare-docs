@@ -118,9 +118,14 @@ Read the output of a background process while it runs, from a request other than
 
 3. Deploy your Worker:
 
-   <PackageManagers type="exec" pkg="wrangler" args="deploy" />
+   <PackageManagers
+   	type="exec"
+   	pkg="wrangler"
+   	args="deploy"
+   	cfCommand="cf deploy"
+   />
 
-4. Start a process named `ticker`, then follow its output. Replace the example hostname with the `workers.dev` URL that Wrangler prints:
+4. Start a process named `ticker`, then follow its output. Replace the example hostname with the `workers.dev` URL printed by the deploy command:
 
    ```sh
    curl https://<YOUR_WORKER>.<YOUR_SUBDOMAIN>.workers.dev/processes/ticker --request POST

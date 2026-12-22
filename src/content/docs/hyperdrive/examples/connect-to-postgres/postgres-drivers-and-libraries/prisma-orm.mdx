@@ -12,7 +12,12 @@ products:
   - workers
 ---
 
-import { Render, Steps, PackageManagers } from "~/components";
+import {
+	PackageManagers,
+	Render,
+	Steps,
+	TypeScriptExample,
+} from "~/components";
 
 [Prisma ORM](https://www.prisma.io/docs/orm) is a Node.js and TypeScript ORM with a focus on type safety and developer experience. This example demonstrates how to use Prisma ORM with PostgreSQL via Cloudflare Hyperdrive in a Workers application.
 
@@ -35,7 +40,7 @@ Initialize Prisma ORM in your Worker project:
 
 The command installs `@prisma/orm-postgres`, which includes the `pg` driver, and the Prisma CLI. It also creates `src/prisma/contract.prisma` for your data model, `prisma.config.ts`, which reads `DATABASE_URL` from `.env`, and a `.env` file with a placeholder `DATABASE_URL`.
 
-Add the required Node.js compatibility flags and Hyperdrive binding to your Wrangler configuration file:
+Add the required Node.js compatibility flag and Hyperdrive binding to your Worker configuration file:
 
 <Render file="hyperdrive-node-compatibility-requirement" product="hyperdrive" />
 
@@ -79,7 +84,8 @@ npx prisma db init
 
 Use your Hyperdrive configuration when using Prisma ORM. Update your `src/index.ts` file:
 
-```ts title="src/index.ts"
+<TypeScriptExample filename="src/index.ts">
+```ts
 import postgres from "@prisma/orm-postgres/runtime";
 import { contractFromJson } from "@prisma/orm-postgres/static";
 import type { Contract } from "./prisma/contract.d";
@@ -112,8 +118,16 @@ export default {
 	},
 } satisfies ExportedHandler<Env>;
 ```
+</TypeScriptExample>
 
-Run `npx wrangler types` so that the generated `Env` type includes the `HYPERDRIVE` binding.
+Generate types so that `Env` includes the `HYPERDRIVE` binding:
+
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="types"
+	cfCommand="cf workers types"
+/>
 
 :::note
 
@@ -121,14 +135,17 @@ The client is created inside `fetch` with the Hyperdrive connection string and c
 
 :::
 
-To run the Worker locally with `wrangler dev`, set a [`localConnectionString`](/hyperdrive/configuration/local-development/) for the binding so that the Worker connects directly to your database.
+To run the Worker locally, configure a [local connection string](/hyperdrive/configuration/local-development/) (`dev.connectionString` in `cloudflare.config.ts` or `localConnectionString` in your Wrangler configuration file) so that the Worker connects directly to your database.
 
 ## 4. Deploy your Worker
 
 Deploy your Worker:
 
-```bash
-npx wrangler deploy
-```
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="deploy"
+	cfCommand="cf deploy"
+/>
 
 <Render file="create-hyperdrive-config-next-steps" product="hyperdrive" />

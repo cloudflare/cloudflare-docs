@@ -85,12 +85,14 @@ export default {
 ## Advanced usage
 
 :::note[Looking for more parameters?]
-Visit the [Browser Run API reference](/api/resources/browser_rendering/subresources/content/methods/create/) for all available parameters, such as setting HTTP credentials using `authenticate`, setting `cookies`, and customizing load behavior using `gotoOptions`.
+Visit the [Browser Run API reference](/api/browser-run/quick-action/methods/content/) for all available parameters, such as setting HTTP credentials using `authenticate`, setting `cookies`, and customizing load behavior using `gotoOptions`.
 :::
 
 ### Block specific resource types
 
 Navigate to `https://cloudflare.com/` but block images and stylesheets from loading. Undesired requests can be blocked by resource type (`rejectResourceTypes`) or by using a regex pattern (`rejectRequestPattern`). The opposite can also be done, only allow requests that match `allowRequestPattern` or `allowResourceTypes`.
+
+Each `rejectRequestPattern` and `allowRequestPattern` entry is a JavaScript regular expression written as a string, without the surrounding `/` delimiters. It is matched against the full request URL.
 
 ```bash
 curl -X POST 'https://api.cloudflare.com/client/v4/accounts/<accountId>/browser-run/content' \
@@ -99,12 +101,12 @@ curl -X POST 'https://api.cloudflare.com/client/v4/accounts/<accountId>/browser-
   -d '{
       "url": "https://cloudflare.com/",
       "rejectResourceTypes": ["image"],
-      "rejectRequestPattern": ["/^.*\\.(css)"]
+      "rejectRequestPattern": ["\\.css$"]
 		}'
 
 ```
 
-Many more options exist, like setting HTTP headers using `setExtraHTTPHeaders`, setting `cookies`, and using `gotoOptions` to control page load behaviour - check the endpoint [reference](/api/resources/browser_rendering/subresources/content/methods/create/) for all available parameters.
+Many more options exist, like setting HTTP headers using `setExtraHTTPHeaders`, setting `cookies`, and using `gotoOptions` to control page load behaviour - check the endpoint [reference](/api/browser-run/quick-action/methods/content/) for all available parameters.
 
 <Render file="javascript-heavy-pages" product="browser-run" />
 

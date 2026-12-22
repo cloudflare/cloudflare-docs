@@ -3,6 +3,8 @@
 	"name": "MiniMax H3 Image",
 	"description": "MiniMax's open-weight image model built on H3 for text-to-image, multi-reference generation and image editing, producing realistic detail and strong prompt adherence at up to 4K with up to 16 reference images.",
 	"task": "Text-to-Image",
+	"author": "minimax",
+	"modality": "text-to-image",
 	"tags": [
 		"Image Generation",
 		"Image Editing",
@@ -186,7 +188,8 @@
 						}
 					]
 				}
-			]
+			],
+			"byok_only": false
 		}
 	],
 	"banner": null,

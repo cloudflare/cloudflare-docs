@@ -35,6 +35,17 @@ Before you install the client, create a Mesh node and get its token.
 
 </Steps>
 
+</TabItem> <TabItem label="Cloudflare CLI">
+
+[Install the Cloudflare CLI (`cf`) and sign in](/cf/get-started/). If you sign in with an API token, it needs either `Cloudflare One Connectors Write` or `Cloudflare One Connector: WARP Write` permission. Then create a node and retrieve its connector token:
+
+```sh
+NODE_ID=$(cf mesh nodes create --name web-server | jq -r '.id')
+MESH_NODE_TOKEN=$(cf mesh nodes token get "$NODE_ID" | jq -r '.')
+```
+
+Install `jq` before running the commands. Do not continue until both commands succeed and set `NODE_ID` and `MESH_NODE_TOKEN`. If token retrieval fails after node creation, retry only `cf mesh nodes token get` with the existing `NODE_ID`. Do not create the node again.
+
 </TabItem> <TabItem label="API">
 
 With an API token that has either `Cloudflare One Connectors Write` or `Cloudflare One Connector: WARP Write` permission, create a node and retrieve its connector token:
@@ -202,7 +213,7 @@ If you use the same token on more than one host, each host joins as a replica of
    Status update: Connected
    ```
 
-2. In the Cloudflare dashboard, go to **Networking** > **Mesh**. Confirm that the node shows as **Online**, and note its **Mesh IP**.
+2. In the Cloudflare dashboard, go to **Networking** > **Mesh**. Confirm that the node shows as **Online**, and note its **Mesh IP**. With the [Cloudflare CLI](/cf/), run `cf mesh nodes get <NODE_ID>` and confirm that the `status` is `healthy`.
 
 3. From an enrolled client device, test a service on the node. For example, to test SSH:
 
@@ -247,6 +258,16 @@ If the host runs in a cloud VPC, you may also need provider settings, such as tu
 | `warp-cli connect`    | Reconnects the node.                        |
 | `warp-cli disconnect` | Disconnects the node without deregistering. |
 | `warp-cli --version`  | Shows the installed client version.         |
+
+To manage the node from any machine with the [Cloudflare CLI](/cf/):
+
+| Command                                              | Purpose                                                                                 |
+| ---------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| `cf mesh nodes list --is-deleted false`              | Lists the Mesh nodes in your account. Filter with `--name` or `--status`.               |
+| `cf mesh nodes get <NODE_ID>`                        | Shows a node's status and details.                                                      |
+| `cf mesh nodes connections list --node-id <NODE_ID>` | Lists the node's connections, including each replica's connector ID and client version. |
+| `cf mesh nodes edit <NODE_ID> --name <NAME>`         | Renames the node.                                                                       |
+| `cf mesh nodes token get <NODE_ID>`                  | Gets the node's connector token. Treat the token as a secret.                           |
 
 ### Update the client
 
@@ -314,7 +335,10 @@ To collect a full diagnostic bundle for Cloudflare support, run `warp-diag`. For
    sudo rm /etc/sysctl.d/99-zzz-cloudflare-warp-connector.conf && sudo sysctl --system
    ```
 
-4. In the Cloudflare dashboard, go to **Networking** > **Mesh** and delete the node. Skip this step if other replicas still use the node.
+4. Delete the node. Skip this step if other replicas still use the node.
+
+   - **Dashboard**: Go to **Networking** > **Mesh** and delete the node.
+   - **Cloudflare CLI**: Run `cf mesh nodes delete <NODE_ID>`.
 
 </Steps>
 
@@ -322,7 +346,7 @@ To collect a full diagnostic bundle for Cloudflare support, run `warp-diag`. For
 
 ### The node shows as Offline
 
-Run `warp-cli status` on the node. If the status is not `Connected`:
+Run `warp-cli status` on the node. To check the node from another machine, run `cf mesh nodes get <NODE_ID>`. If the status is not `Connected`:
 
 - Run `warp-cli connect`.
 - Confirm that your firewall allows the [Cloudflare One Client ports and IPs](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/deployment/firewall/).

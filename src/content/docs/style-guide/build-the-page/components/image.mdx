@@ -1,0 +1,78 @@
+---
+title: Image
+styleGuide:
+  component: Image
+description: Add an image, with an optional version for dark mode.
+products:
+  - style-guide
+---
+
+import { Image } from "~/components";
+
+This component adds an image from `src/assets/images/`. It can show a different file in dark mode.
+
+For when to use an image, refer to [Images and diagrams](/style-guide/documentation-content-strategy/component-attributes/images-and-diagrams/).
+
+## Import
+
+```mdx
+import { Image } from "~/components";
+```
+
+## Usage
+
+```mdx
+import { Image } from "~/components";
+
+<Image src="~/assets/images/$PRODUCT_NAME/$IMAGE_NAME.png" alt="Alt text" />
+```
+
+### Dark version
+
+Add `dark` to show a different file in dark mode. The site's theme toggle decides which file shows.
+
+```mdx
+import { Image } from "~/components";
+
+<Image
+	src="~/assets/images/$PRODUCT_NAME/$IMAGE_NAME.png"
+	dark="~/assets/images/$PRODUCT_NAME/$IMAGE_NAME-dark.png"
+	alt="Alt text"
+/>
+```
+
+For example, this diagram changes with the theme toggle:
+
+<Image
+	src="~/assets/images/style-guide/images/request-flow.svg"
+	dark="~/assets/images/style-guide/images/request-flow-dark.svg"
+	alt="A request passes from a browser to a Worker."
+/>
+
+Make both files the same size, so the page does not move when a reader changes theme.
+
+Use two files for an SVG too. Do not switch colors inside the SVG with a `prefers-color-scheme` media query. In some browsers that follows the reader's operating system, not the theme toggle.
+
+## `<Image>` Props
+
+### `src`
+
+**required**
+
+**type:** `string`
+
+The path of the image, written as in Markdown: `~/assets/images/$PRODUCT_NAME/$IMAGE_NAME.png`.
+
+### `alt`
+
+**required**
+
+**type:** `string`
+
+Text that describes the image for screen readers.
+
+### `dark`
+
+**type:** `string`
+
+The path of the image to show in dark mode. Without it, `src` shows in both themes.

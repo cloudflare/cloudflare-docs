@@ -2,8 +2,8 @@
 {}
 ---
 
-:::note[Use real headless browser during local development]
+:::note[Connect to remote Browser Run during local development]
 
-To interact with a real headless browser during local development, set `"remote" : true` in the Browser binding configuration. Learn more in our [remote bindings documentation](/workers/local-development/#remote-bindings).
+By default, local development runs Puppeteer, Playwright, CDP, and `.quickAction()` against local Chrome. To connect to Cloudflare's managed Browser Run service instead, set `dev: { remote: true }` on `bindings.browser()` in `cloudflare.config.ts` (or `"remote": true` on the browser binding in Wrangler configuration). For more information, refer to [remote bindings](/workers/local-development/#remote-bindings).
 
 :::

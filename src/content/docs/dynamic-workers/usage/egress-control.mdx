@@ -79,6 +79,10 @@ A common pattern is attaching credentials to outbound requests so the dynamic Wo
 
 The dynamic Worker calls `fetch()` normally. `HttpGateway` intercepts the request, attaches the token from the loader Worker's environment, and forwards it. The dynamic Worker never has access to `API_TOKEN`.
 
+:::tip[Keyless auth for cloud and AI APIs]
+If the upstream API supports OpenID Connect (OIDC) federation — such as AWS, Google Cloud, Anthropic, OpenAI, or another OIDC provider — forward validated requests from `HttpGateway` through a [federated credential binding](/workers/configuration/federated-credentials/) (`this.env.<BINDING>.fetch()`) instead of reading a static secret from `this.env`. Neither the dynamic Worker nor the loader Worker holds credentials.
+:::
+
 ```js
 import { WorkerEntrypoint } from "cloudflare:workers";
 

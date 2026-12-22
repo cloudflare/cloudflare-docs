@@ -10,11 +10,11 @@ sidebar:
 
 import { Details, Render, APIRequest, DashButton } from "~/components";
 
-Spectrum is available on all paid plans. Pro and Business support selected protocols only, whereas Enterprise supports all TCP and UDP based traffic. Refer to [Configuration options](/spectrum/reference/configuration-options/) for more configuration details.
+On Pro and Business plans, you can use Spectrum for selected protocols and for TCP and UDP applications with a Worker origin. Enterprise zones require the Spectrum Enterprise add-on. Refer to [Protocols per plan](/spectrum/protocols-per-plan/) for availability and application limits.
 
 To create a Spectrum application, you can use an IP address, a CNAME record, a load balancer, a virtual network, or a Worker. Independently of the method you use, you can create the application through the dashboard or via [API](/api/resources/spectrum/subresources/apps/methods/list/).
 
-To send inbound TCP connections to a Worker's `connect()` handler, refer to [Route TCP traffic to a Worker](/spectrum/how-to/route-tcp-traffic-to-a-worker/). Worker origins are in public beta.
+To send TCP or UDP traffic to a Worker's `connect()` handler, refer to [Route TCP or UDP traffic to a Worker](/spectrum/how-to/route-traffic-to-a-worker/).
 
 Certain fields in Spectrum request and response bodies require an Enterprise plan. Refer to the [Settings by plan](/spectrum/reference/settings-by-plan/) page for more details.
 

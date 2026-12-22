@@ -13,7 +13,7 @@ tags:
   - AI
 ---
 
-import { PackageManagers, Steps } from "~/components";
+import { CliVariant, CliVariants, PackageManagers, Steps } from "~/components";
 
 Run Gemini API managed agents on Cloudflare with Bring Your Own Sandbox (BYOS). Google hosts the agent loop. File and shell tools run in a Linux sandbox in your Cloudflare account.
 
@@ -199,6 +199,9 @@ The runtime receives `GEMINI_ENVIRONMENT_KEY` inside the container. Treat it as 
 
 ### Add or update secrets
 
+<CliVariants>
+<CliVariant cli="wrangler">
+
 After deployment, use `wrangler secret put` to add a secret or replace its value. Run these commands from the project directory containing your deployed Worker's Wrangler configuration:
 
 <PackageManagers
@@ -218,6 +221,22 @@ After deployment, use `wrangler secret put` to add a secret or replace its value
 Each command prompts for the value, creates a new Worker version, and deploys it immediately. To add another secret, use its binding name instead.
 
 If you also use `.env`, update the matching value there before your next `wrangler deploy --secrets-file .env`, so it does not restore an old value. Secrets omitted from the file are preserved. Keep the dispatch secret in your calling application in sync with the Worker secret. For more information, refer to [Secrets](/workers/configuration/secrets/).
+
+</CliVariant>
+<CliVariant cli="cf">
+
+After deployment, use `cf workers secrets bulk-edit` to add or replace secrets on the deployed Worker in a single version. Put `GEMINI_ENVIRONMENT_KEY` and `CLOUDFLARE_DISPATCH_SECRET` in an uncommitted JSON file under a top-level `secrets` object. Map each secret name to `{"name": "<SECRET_NAME>", "type": "secret_text", "text": "<VALUE>"}` and pass the file to `--file`:
+
+```sh
+cf workers secrets bulk-edit \
+	--worker gemini-api-self-hosted-cloudflare \
+	--file "<SECRETS_FILE>.json"
+```
+
+This creates a new Worker version and deploys it immediately. Replace `gemini-api-self-hosted-cloudflare` if your deployed Worker uses a different name. Keep the dispatch secret in your calling application in sync with the Worker secret. For more information, refer to [Secrets](/workers/configuration/secrets/).
+
+</CliVariant>
+</CliVariants>
 
 ### Network access
 

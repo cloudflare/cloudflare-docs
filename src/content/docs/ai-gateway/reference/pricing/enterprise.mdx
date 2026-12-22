@@ -1,0 +1,55 @@
+---
+pcx_content_type: reference
+title: Enterprise and volume pricing
+description: Custom volume discounts, invoiced billing with no fees, and higher rate limits for AI Gateway on Enterprise plans.
+sidebar:
+  order: 1
+products:
+  - ai-gateway
+---
+
+import { LinkButton } from "~/components";
+
+AI Gateway supports custom commercial agreements for high-volume workloads and Enterprise accounts. Enterprise plans offer volume discounts on token spend, invoiced billing with no fees, and higher [Unified Billing](/ai-gateway/features/unified-billing/) rate limits.
+
+For standard self-serve pricing, refer to [Pricing](/ai-gateway/reference/pricing/).
+
+## Volume discounts
+
+Custom volume discounts are available for committed inference spend through [Unified Billing](/ai-gateway/features/unified-billing/) and [Workers AI](/workers-ai/platform/pricing/).
+
+Discounted token rates apply across supported third-party providers listed in the [model catalog](/ai/models/), as well as Workers AI inference billed alongside third-party model spend. All inference rates and discount terms are defined in your Enterprise agreement.
+
+## Invoiced billing
+
+Self-serve Unified Billing requires purchasing prepaid credits with a non-prepaid credit or debit card, with a 5% fee applied to credit purchases.
+
+Enterprise accounts can pay by invoice instead of purchasing credits with a card, and Cloudflare waives the 5% fee. Billing structure, payment methods, and payment terms are established in your Cloudflare contract.
+
+## Higher rate limits
+
+Standard Unified Billing accounts have a default limit of 200 requests per 60 seconds across all gateways in an account. For full limit details, refer to [Limits](/ai-gateway/reference/limits/).
+
+Enterprise accounts can configure higher custom Unified Billing rate limits tailored to production traffic volume.
+
+## Standard and Enterprise comparison
+
+The following table compares standard self-serve Unified Billing and Enterprise agreements:
+
+| Capability                 | Standard (self-serve)                   | Enterprise                                                   |
+| -------------------------- | --------------------------------------- | ------------------------------------------------------------ |
+| Inference rates            | Provider list price                     | Custom volume discounts on third-party models and Workers AI |
+| Payment method             | Credit or debit card (prepaid credits)  | Invoiced billing (contract terms)                            |
+| Purchase fee               | 5% on credit purchases                  | Waived                                                       |
+| Unified Billing rate limit | 200 requests per 60 seconds per account | Custom higher limits                                         |
+
+## Request Enterprise pricing
+
+To discuss volume discounts, invoiced billing, or higher rate limits, contact your Cloudflare account team or reach out to Cloudflare Sales.
+
+<LinkButton
+	variant="primary"
+	href="https://www.cloudflare.com/plans/enterprise/contact/"
+>
+	Contact Sales
+</LinkButton>

@@ -138,7 +138,7 @@ Cloudflare's SMTP server returns standard [RFC 5321](https://datatracker.ietf.or
 | `552 5.3.4`   | Message exceeds the 25 MiB `SIZE` limit.                                                                          |
 | `554`         | Transaction failed — content rejected by policy, or `DATA` sent after a refused recipient.                        |
 
-Only a `250 2.0.0 Ok` reply after `DATA` confirms that Cloudflare accepted and queued the message. Any `4xx` reply leaves delivery responsibility with the sending client.
+Only a `250 2.0.0 Ok` reply with a Message-ID after `DATA` confirms that Cloudflare accepted and queued the message. When **Drop suppressed recipients** is on and all recipients are suppressed, SMTP may return `250 2.0.0 Ok` without a Message-ID and deliver nothing. Refer to [Suppressed recipients](#suppressed-recipients) for details. Any `4xx` reply leaves delivery responsibility with the sending client.
 
 ## Suppressed recipients
 

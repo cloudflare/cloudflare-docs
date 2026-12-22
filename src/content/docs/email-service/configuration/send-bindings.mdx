@@ -57,6 +57,10 @@ A send to a recipient outside `destination_address` or `allowed_destination_addr
 
 </WranglerConfig>
 
+## API token permissions
+
+Deploying a Worker with a `send_email` binding does not need an Email Sending permission on the [API token](/fundamentals/api/reference/permissions/). The permissions that deploy any Worker, such as **Workers Scripts Edit**, are enough for every binding type on this page. The deploy also does not check that sender addresses belong to an onboarded domain, so check them in your configuration before you deploy.
+
 ## Next steps
 
 - [Email Sending Workers API](/email-service/api/send-emails/workers-api/) — send emails from a Worker using the binding.

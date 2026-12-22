@@ -53,6 +53,30 @@ API configuration property name: `"bic"` (boolean).
 
 </Details>
 
+## Disable Google tag gateway
+
+[Google tag gateway for advertisers](/google-tag-gateway/) serves Google measurement tags from your own domain. It is configured for the whole zone, so it applies to every hostname by default.
+
+Use this setting to turn off Google tag gateway for matching requests, for example on hostnames that use their own tagging setup. On matching requests, Google tag gateway does not inject the tag and does not proxy requests to the measurement path.
+
+:::caution
+If your own page code loads the Google tag from a hostname's measurement path, keep Google tag gateway on for that hostname. Otherwise requests to that path go to your origin instead of Google, and the tags stop reporting.
+:::
+
+<Details header="API information">
+
+API configuration property name: `"disable_google_tag_gateway"` (boolean).
+
+```json title="API configuration example"
+"action_parameters": {
+  "disable_google_tag_gateway": true
+}
+```
+
+<Render file="configuration-rule-link-to-examples" product="rules" />
+
+</Details>
+
 ## Disable Real User Monitoring (RUM)
 
 [Cloudflare Web Analytics](/web-analytics/), also known as Real User Monitoring (RUM), is Cloudflare's free, privacy-first analytics for your website.

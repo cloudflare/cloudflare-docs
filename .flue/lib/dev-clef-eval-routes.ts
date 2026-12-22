@@ -3,6 +3,10 @@ import { evaluateCommentSpam, type CommentSpamContext } from "./comment-spam";
 import type { AiRunner } from "./clef";
 import { hasValidInternalToken } from "./dev-review-routes";
 import { evaluateItemSpam, type ItemSpamInput } from "./spam-filter";
+import {
+	evaluateThirdPartyIntegration,
+	type ThirdPartyIntegrationInput,
+} from "./third-party-integration";
 
 export interface DevClefEvalEnv {
 	AI: AiRunner;
@@ -37,6 +41,18 @@ clefEvalRoutes.post("/item", async (c) => {
 	const input = await c.req.json<ItemSpamInput>();
 	return c.json(
 		await evaluateItemSpam(env.AI, input, env.DOCS_FLUE_AI_GATEWAY_ID),
+	);
+});
+
+clefEvalRoutes.post("/third-party", async (c) => {
+	const env = c.env as unknown as DevClefEvalEnv;
+	const input = await c.req.json<ThirdPartyIntegrationInput>();
+	return c.json(
+		await evaluateThirdPartyIntegration(
+			env.AI,
+			input,
+			env.DOCS_FLUE_AI_GATEWAY_ID,
+		),
 	);
 });
 

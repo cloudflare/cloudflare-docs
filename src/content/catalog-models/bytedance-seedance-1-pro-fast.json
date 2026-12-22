@@ -3,6 +3,8 @@
 	"name": "Seedance 1.0 Pro Fast",
 	"description": "A speed- and cost-optimized variant of Seedance 1.0 Pro, delivering roughly 30-60% faster inference at about 60% lower cost while keeping the same capability surface. Suited to rapid iteration, storyboarding, and platform-scale video workloads.",
 	"task": "Text-to-Video",
+	"author": "bytedance",
+	"modality": "text-to-video",
 	"tags": [
 		"Video Generation",
 		"Image-to-Video",
@@ -182,7 +184,8 @@
 						}
 					]
 				}
-			]
+			],
+			"byok_only": false
 		}
 	],
 	"banner": null,

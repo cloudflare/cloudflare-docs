@@ -209,6 +209,18 @@ We can expand a single invocation to view the relevant logs, and continue to deb
 
 ![Viewing the logs for a single Invocation](~/assets/images/workers-observability/wobs_invocation_logs_122.png)
 
+## Query telemetry via the REST API
+
+You can run Query Builder queries programmatically with `POST /accounts/{account_id}/workers/observability/telemetry/query` and list available dataset fields with `POST /accounts/{account_id}/workers/observability/telemetry/keys`. Refer to the [Workers Observability REST API](/api/resources/workers/subresources/observability/) reference for the full request and response schemas.
+
+Keep these behaviors in mind when calling `POST /accounts/{account_id}/workers/observability/telemetry/query`:
+
+- **Granularity**: The `granularity` parameter specifies the bucket width in **milliseconds** (not a bucket count), with a minimum of `1000` ms. When omitted, it defaults to `roundToNearest((to - from) / 60, 1000)`.
+- **Timestamp formats**: Timestamps in `series[].time` use the format `"YYYY-MM-DD HH:MM:SS"` in **UTC** with no timezone suffix, while `events[].timestamp` is in Unix epoch milliseconds.
+- **Empty buckets**: Time buckets with no matching events return `data: []` (an empty array), not `0`.
+- **List filter operators**: The `in` and `not_in` filter operators require a **comma-separated string** value (for example, `"ok,exception"`). Passing a JSON array fails with HTTP `400`.
+- **Ingestion latency**: Expect approximately 15–60 seconds of ingestion latency before newly generated logs appear in query results.
+
 ## Limits
 
 | Description                         | Limit                 |

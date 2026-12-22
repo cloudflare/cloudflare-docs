@@ -1,0 +1,76 @@
+name: Warm Astro cache
+
+# Builds production as a preview and saves Astro's build cache, so pull request
+# builds in ci.yml can reuse unchanged pages. The daily run builds every page,
+# so a page that went stale is not carried forward.
+on:
+  push:
+    branches:
+      - production
+  schedule:
+    - cron: "5 0 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  warm:
+    name: Warm Astro cache
+    if: github.repository == 'cloudflare/cloudflare-docs'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: write
+    env:
+      CACHE_KEY: astro-cache-v1-${{ github.sha }}-${{ github.run_id }}
+    steps:
+      - name: Check out repo
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
+        with:
+          fetch-depth: 1
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v5
+        with:
+          version: 11.28.2
+
+      - name: Set up node
+        uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6
+        with:
+          node-version: 24.x
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Restore Astro cache
+        if: github.event_name != 'schedule'
+        uses: actions/cache/restore@668228422ae6a00e4ad889ee87cd7109ec5666a7 # v5
+        with:
+          path: node_modules/.astro
+          key: ${{ env.CACHE_KEY }}
+          restore-keys: |
+            astro-cache-v1-
+
+      - name: Build
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NODE_OPTIONS: "--max-old-space-size=8192"
+          DEPLOYMENT_ENV: preview
+        run: pnpm run build:incremental:parallel
+
+      - name: Save Astro cache
+        uses: actions/cache/save@668228422ae6a00e4ad889ee87cd7109ec5666a7 # v5
+        with:
+          path: node_modules/.astro
+          key: ${{ env.CACHE_KEY }}
+
+      - name: Delete older caches
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh cache list --repo "$GITHUB_REPOSITORY" --ref "$GITHUB_REF" --key astro-cache-v1- --limit 100 --json id,key \
+            --jq ".[] | select(.key != \"$CACHE_KEY\") | .id" |
+            xargs -r -n 1 gh cache delete --repo "$GITHUB_REPOSITORY"

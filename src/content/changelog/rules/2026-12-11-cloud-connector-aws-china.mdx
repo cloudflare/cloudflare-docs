@@ -1,0 +1,11 @@
+---
+title: Cloud Connector supports Amazon S3 in the AWS China Regions
+description: Cloud Connector rules can now route requests to Amazon S3 buckets in the AWS China Regions.
+products:
+  - rules
+date: 2026-12-11
+---
+
+[Cloud Connector](/rules/cloud-connector/) rules for Amazon S3 can now use hostnames in the AWS China Regions, which end in `.amazonaws.com.cn`. Supported formats are `*s3.<REGION>.amazonaws.com.cn`, `*s3.dualstack.<REGION>.amazonaws.com.cn`, and `*s3-website.<REGION>.amazonaws.com.cn`.
+
+Create these rules with the [API](/rules/cloud-connector/create-api/) or [Terraform](/rules/cloud-connector/create-terraform/). Refer to [Amazon Web Services - S3](/rules/cloud-connector/providers/#amazon-web-services---s3) for details.

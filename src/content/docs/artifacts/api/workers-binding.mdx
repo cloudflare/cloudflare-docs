@@ -12,6 +12,8 @@ products:
 ---
 
 import {
+	CliVariant,
+	CliVariants,
 	LinkCard,
 	MetaInfo,
 	Type,
@@ -25,9 +27,28 @@ Review [Namespaces](/artifacts/concepts/namespaces/) first, then choose the name
 
 ## Configure the binding
 
-Add the Artifacts binding to your Wrangler config file:
+Add the Artifacts binding to your Worker configuration:
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`
+import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "artifacts-worker",
+		entrypoint,
+		compatibilityDate: "$today",
+		env: {
+			ARTIFACTS: bindings.artifacts({
+				namespace: "default", // replace with your Artifacts namespace
+				// Set dev: { remote: true } to use deployed Artifacts during local development.
+			}),
+		},
+	},
+});
+`}
+>
 
 ```toml title="wrangler.toml"
 [[artifacts]]
@@ -38,6 +59,9 @@ namespace = "default" # replace with your Artifacts namespace
 
 </WranglerConfig>
 
+<CliVariants>
+<CliVariant cli="wrangler">
+
 After you run `npx wrangler types`, your Worker environment looks like this:
 
 ```ts
@@ -46,9 +70,9 @@ export interface Env {
 }
 ```
 
-Wrangler generates the `Artifacts` type for consumers and binds it directly in your environment. In local development, omitting `remote` or setting `remote = false` uses the local simulator. Set `remote = true` to reach the deployed service. For the local Git prerequisite, storage boundaries, and setup instructions, refer to [Local development](/artifacts/guides/local-development/).
+Wrangler generates the `Artifacts` type for consumers and binds it directly in your environment.
 
-:::note
+:::note[When types are missing]
 
 Make sure to update to Wrangler 4.145.0 or later before generating Artifacts binding types or using Blob-returning methods with a remote binding in local development.
 
@@ -58,6 +82,34 @@ npx wrangler types
 ```
 
 :::
+
+</CliVariant>
+<CliVariant cli="cf">
+
+After you run `cf workers types` (or start `cf dev` in a Vite project), `.cloudflare/types/index.d.ts` infers the binding on the global `Env` interface from `cloudflare.config.ts`:
+
+```ts
+interface Env {
+	ARTIFACTS: Artifacts;
+}
+```
+
+`cf` generates the `Artifacts` type and binds it in your Worker environment.
+
+:::note[When types are missing]
+
+Make sure `.cloudflare/types` is listed in the `include` array of your `tsconfig.json`, update `cf` to the latest version, and regenerate types:
+
+```sh
+cf workers types
+```
+
+:::
+
+</CliVariant>
+</CliVariants>
+
+In local development, omitting `remote` or setting it to `false` uses the local simulator, and setting it to `true` reaches the deployed service (`dev: { remote }` in `cloudflare.config.ts`). For the local Git prerequisite, storage boundaries, and setup instructions, refer to [Local development](/artifacts/guides/local-development/).
 
 ## Namespace methods
 
@@ -323,12 +375,44 @@ async function readCommitHistory(artifacts: Artifacts) {
 
 </TypeScriptExample>
 
+### `listRefs(opts?)`
+
+- `opts.prefix` <Type text="string" /> <MetaInfo text="optional" /> — Filter refs by full ref prefix starting with `refs/` (for example, `refs/heads/` or `refs/tags/`), up to 256 UTF-8 bytes.
+- `opts.limit` <Type text="number" /> <MetaInfo text="optional (default: 100, maximum: 100)" />
+- `opts.cursor` <Type text="Cursor" /> <MetaInfo text="optional" /> — Pagination cursor returned by a previous `listRefs()` call. Must be paired with the same `prefix`.
+- Returns <Type text="Promise<ArtifactsListRefsResult>" />
+
+`listRefs()` returns `head` (the symbolic `HEAD` target and its current SHA-1 hash, or `null` for an unborn repository) and `refs` in ascending UTF-8 order. Annotated tags that peel to a commit include `peeledHash`.
+
+<TypeScriptExample>
+
+```ts
+async function listBranches(artifacts: Artifacts) {
+	using repo = await artifacts.get("starter-repo");
+	const result = await repo.listRefs({
+		prefix: "refs/heads/",
+		limit: 50,
+	});
+
+	return {
+		head: result.head,
+		branches: result.refs.map((ref) => ({
+			name: ref.shortName,
+			hash: ref.hash,
+		})),
+		nextCursor: result.cursor ?? null,
+	};
+}
+```
+
+</TypeScriptExample>
+
 ### `readCommit(hash)`
 
 - `hash` <Type text="string" /> <MetaInfo text="required" /> — Commit SHA-1 hash.
 - Returns <Type text="Promise<ArtifactsCommitMetadata | null>" />
 
-`readCommit()` returns `null` if the commit does not exist.
+`readCommit()` returns `null` if the object does not exist or is not a commit (for example, a tree, blob, or tag).
 
 <TypeScriptExample>
 
@@ -341,17 +425,49 @@ async function readCommit(artifacts: Artifacts, hash: string) {
 
 </TypeScriptExample>
 
-### `readTree(hash)`
+### `readTree(opts?)` / `readTree(hash)`
 
-- `hash` <Type text="string" /> <MetaInfo text="required" /> — Tree SHA-1 hash.
-- Returns <Type text="Promise<ArtifactsTreeEntry[] | null>" />
+`readTree()` has two overloads:
 
-`readTree()` returns only the tree's immediate children. It returns `null` if the tree does not exist.
+- **Path and ref lookup (`readTree(opts?)`)**: resolves a directory at a ref and optional path, with optional recursion, depth bounds, blob sizes, and cursor pagination.
+  - `opts.ref` <Type text="string" /> <MetaInfo text='optional (default: "HEAD")' /> — Branch, tag, or commit SHA-1.
+  - `opts.path` <Type text="string" /> <MetaInfo text='optional (default: "")' /> — Repository-relative directory path.
+  - `opts.recursive` <Type text="boolean" /> <MetaInfo text="optional (default: false)" /> — Descend into subdirectories.
+  - `opts.limit` <Type text="number" /> <MetaInfo text="optional (default: 1000, maximum: 1000)" />
+  - `opts.maxDepth` <Type text="number" /> <MetaInfo text="optional (default: 64, maximum: 64)" /> — Maximum directory depth when `recursive` is `true`.
+  - `opts.cursor` <Type text="Cursor" /> <MetaInfo text="optional" /> — Pagination cursor pinned to the resolved `treeHash` from the first page.
+  - Returns <Type text="Promise<ArtifactsTreeListing | null>" /> — Returns `null` if the ref or path does not exist, or if `path` points to a non-directory entry. File entries (`blob`, `exec`, `symlink`) include uncompressed byte `size` when available.
+- **Direct object lookup (`readTree(hash)`)**: lists immediate entries of a Git tree or commit object.
+  - `hash` <Type text="string" /> <MetaInfo text="required" /> — Lowercase, 40-character tree or commit SHA-1 hash. Commit hashes resolve to the commit's root tree.
+  - Returns <Type text="Promise<ArtifactsTreeEntry[] | null>" /> — Returns `null` if the object does not exist. Throws `INVALID_INPUT` if `hash` identifies a blob or tag.
 
 <TypeScriptExample>
 
 ```ts
-async function readTree(artifacts: Artifacts, hash: string) {
+async function listDirectory(artifacts: Artifacts) {
+	using repo = await artifacts.get("starter-repo");
+
+	// List files under src/ at main recursively
+	const listing = await repo.readTree({
+		ref: "main",
+		path: "src",
+		recursive: true,
+		limit: 100,
+	});
+
+	if (listing === null) {
+		return null;
+	}
+
+	return {
+		treeHash: listing.treeHash,
+		truncated: listing.truncated,
+		entries: listing.entries,
+		nextCursor: listing.cursor ?? null,
+	};
+}
+
+async function readTreeByHash(artifacts: Artifacts, hash: string) {
 	using repo = await artifacts.get("starter-repo");
 	return await repo.readTree(hash);
 }
@@ -477,7 +593,18 @@ This example omits authentication so it can focus on the binding surface. In pro
 
 ## Generated types
 
+<CliVariants>
+<CliVariant cli="wrangler">
+
 Run `npx wrangler types` in your own project and treat the generated `worker-configuration.d.ts` file as the source of truth for the Artifacts binding types in that environment.
+
+</CliVariant>
+<CliVariant cli="cf">
+
+Run `cf workers types` in your project and treat the generated `.cloudflare/types/index.d.ts` file as the source of truth for the Artifacts binding types in that environment. Projects using the Cloudflare Vite plugin also update this file during `cf dev` and `cf build`.
+
+</CliVariant>
+</CliVariants>
 
 ## Next steps
 

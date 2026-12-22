@@ -1,0 +1,26 @@
+---
+title: "DeepSeek V4.1 Flash 1214 now available on Workers AI"
+description: DeepSeek V4.1 Flash 1214 is now available on Workers AI, an updated multimodal MoE model with vision, reasoning, parallel tool calling, and a one million token context window.
+products:
+  - workers-ai
+date: 2026-12-14
+---
+
+[`@cf/deepseek-ai/deepseek-v4.1-flash-1214`](/workers-ai/models/deepseek-v4.1-flash-1214/) is now available on Workers AI. DeepSeek V4.1 Flash is a multimodal Mixture-of-Experts model with 552B backbone parameters. It activates 8B parameters per token during prefill and 16B during decode, which keeps input-heavy agentic workloads fast and low-cost.
+
+The 1214 release updates [DeepSeek V4.1 Flash 1017](/workers-ai/models/deepseek-v4.1-flash-1017/) with higher scores on coding-agent, computer-use, and math benchmarks, including Terminal-Bench 4.1 (61.1 vs. 39.2), Terminal-Bench Science 0.1 (46.5 vs. 11.3), SWE-sweep (13.1 vs. 4.9), OSWorld V2.1 (83.3 vs. 74.9), and THU-ResearchMath (65.7 vs. 42.7). It keeps total output length comparable to 1017 while using parallel tool calling to reduce tool-call round trips and end-to-end task completion time.
+
+On December 28, 2026 (two weeks from launch), Workers AI will automatically alias `@cf/deepseek-ai/deepseek-v4.1-flash-1017` to `@cf/deepseek-ai/deepseek-v4.1-flash-1214`. Requests to `@cf/deepseek-ai/deepseek-v4.1-flash-1017` will continue to work and will be served by 1214.
+
+**Key capabilities:**
+
+- **Vision**: Send images alongside text in the same request.
+- **Reasoning**: Reasoning is on by default at `high` effort. Set `reasoning_effort` to `low` or `max` to change the effort, or to `none` to turn reasoning off.
+- **Function calling**: Build agents that invoke tools and APIs across multiple conversation turns, including parallel tool calls.
+- **Long context**: A full 1,048,576 token context window.
+
+DeepSeek V4.1 Flash 1214 keeps the same pricing as 1017 ($0.300 per million input tokens, $0.006 per million cached input tokens, and $1.200 per million output tokens) and requires the [Workers Paid plan](/workers/platform/pricing/#workers) or prepaid [AI Gateway credits](/ai-gateway/features/unified-billing/). The default rate limit is 20 requests per minute with standard Workers AI billing and 50 requests per minute with prepaid AI Gateway credits. For details, refer to [limits](/workers-ai/platform/limits/#paid-models).
+
+Use DeepSeek V4.1 Flash 1214 through the [Workers AI binding](/workers-ai/configuration/bindings/) (`env.AI.run()`), the REST API, the [OpenAI-compatible endpoint](/workers-ai/configuration/open-ai-compatibility/), or [AI Gateway](/ai-gateway/).
+
+For more information, refer to the [DeepSeek V4.1 Flash 1214 model page](/workers-ai/models/deepseek-v4.1-flash-1214/) and [pricing](/workers-ai/platform/pricing/).

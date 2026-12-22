@@ -93,12 +93,12 @@ These examples demonstrate all the available actions in Cache Response Rules usi
   json={{
     rules: [
       {
-        expression: 'any(http.response.headers.names[*] == "Surrogate-Keys")',
+        expression: 'any(http.response.headers.names[*] == "surrogate-keys")',
         description: "Extract cache tags from alternative CDN response header",
         action: "set_cache_tags",
         action_parameters: {
           operation: "add",
-          expression: 'split(http.response.headers["Surrogate-Keys"][0], ",", 1)'
+          expression: 'split(http.response.headers["surrogate-keys"][0], ",", 128)'
         }
       }
     ]

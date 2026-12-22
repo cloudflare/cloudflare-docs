@@ -9,16 +9,18 @@ products:
 ---
 
 import {
+	CliVariant,
+	CliVariants,
 	Details,
 	PackageManagers,
 	Steps,
-	WranglerConfig,
-	Tabs,
 	TabItem,
+	Tabs,
 	TypeScriptExample,
+	WranglerConfig,
 } from "~/components";
 
-Develop and test applications against R2 with [Wrangler](/workers/wrangler/) or the [Cloudflare Vite plugin](/workers/vite-plugin/). Both run your Worker locally and support local R2 simulations and remote bindings.
+Develop and test applications against R2 with the [Cloudflare CLI (`cf`)](/cf/), [Wrangler](/workers/wrangler/), or the [Cloudflare Vite plugin](/workers/vite-plugin/). All three run your Worker locally and support local R2 simulations and remote bindings.
 
 Local buckets also provide HTTP endpoints for public objects and S3-compatible clients. You can use these endpoints from applications outside Workers.
 
@@ -28,15 +30,29 @@ By default, R2 bindings use [Miniflare](/workers/testing/miniflare/) to simulate
 
 To use a real R2 bucket while your Worker runs locally, [configure a remote binding](#connect-to-a-remote-bucket). Reads, writes, and deletes then operate on that bucket, with normal R2 charges. Use a dedicated development bucket to keep test data separate from production.
 
+<CliVariants>
+<CliVariant cli="wrangler">
+
 Remote bindings affect individual bindings. They differ from [`wrangler dev --remote`](/workers/local-development/#wrangler-dev---remote-legacy), which runs your Worker on Cloudflare. For most development, use local execution with local or remote bindings.
+
+</CliVariant>
+<CliVariant cli="cf">
+
+Remote bindings affect individual bindings while your Worker continues to run locally.
+
+</CliVariant>
+</CliVariants>
 
 ## Prerequisites
 
-Use an existing Worker project with [Wrangler](/workers/get-started/guide/) or the [Cloudflare Vite plugin](/workers/vite-plugin/get-started/). Use the latest version of your development tool. For help choosing, refer to [Wrangler and Vite](/workers/local-development/wrangler-vs-vite/).
+Use an existing Worker project with the [Cloudflare CLI (`cf`)](/cf/get-started/first-worker/), [Wrangler](/workers/get-started/guide/), or the [Cloudflare Vite plugin](/workers/vite-plugin/get-started/). Use the latest version of your development tool.
 
 Applications that only use S3 still need a Worker development server to host the local bucket. If you do not have a Worker project, create the minimal project described here. You do not need to deploy it or create a remote bucket to use local R2.
 
-<Details header="Create a minimal Wrangler project">
+<Details header="Create a minimal project">
+
+<CliVariants>
+<CliVariant cli="wrangler">
 
 <Steps>
 1. Create a project directory and open it:
@@ -75,16 +91,64 @@ Applications that only use S3 still need a Worker development server to host the
    ```
 
    </WranglerConfig>
+
 </Steps>
+
+</CliVariant>
+<CliVariant cli="cf">
+
+<Steps>
+1. Create a minimal project with `cf init`:
+
+   ```sh
+   cf init r2-local
+   cd r2-local
+   ```
+
+2. Replace `src/index.ts` with a minimal Worker entry point:
+
+   <TypeScriptExample filename="src/index.ts">
+
+   ```ts
+   export default {
+     fetch(): Response {
+       return new Response("R2 local development server");
+     },
+   };
+   ```
+
+   </TypeScriptExample>
+
+</Steps>
+
+</CliVariant>
+</CliVariants>
 
 </Details>
 
 ## Start a local development session
 
 <Steps>
-1. In your Worker project, add an [R2 binding](/workers/wrangler/configuration/#r2-buckets) to the existing Wrangler configuration file:
+1. In your Worker project, add an R2 binding to your Worker configuration:
 
-   <WranglerConfig removeSchema>
+   <WranglerConfig
+   	removeSchema
+   	cfConfig={[
+   		'import { bindings, defineConfig } from "cf/config";',
+   		'import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };',
+   		"",
+   		"export default defineConfig({",
+   		"	worker: {",
+   		'		name: "r2-local",',
+   		"		entrypoint,",
+   		'		compatibilityDate: "$today",',
+   		"		env: {",
+   		'			BUCKET: bindings.r2({ name: "my-bucket" }),',
+   		"		},",
+   		"	},",
+   		"});",
+   	].join("\n")}
+   >
 
    ```toml
    [[r2_buckets]]
@@ -97,6 +161,9 @@ Applications that only use S3 still need a Worker development server to host the
    Keep your existing Worker entry point and other project settings. The local bucket is available on `env.BUCKET` through the [R2 Workers API](/r2/api/workers/workers-api-reference/).
 
 2. Start your project's development server:
+
+   <CliVariants>
+   <CliVariant cli="wrangler">
 
    <Tabs>
    <TabItem label="Wrangler">
@@ -111,23 +178,62 @@ Applications that only use S3 still need a Worker development server to host the
    </TabItem>
    </Tabs>
 
-   If your project uses the [Cloudflare CLI](/cf/projects/) with `cloudflare.config.ts`, `cf dev` starts the development server configured for your project.
+   </CliVariant>
+   <CliVariant cli="cf">
+
+   ```sh
+   cf dev
+   ```
+
+   </CliVariant>
+   </CliVariants>
 
 3. Check that the server lists your R2 binding in local mode. Keep it running while you follow the local examples.
 </Steps>
 
+<CliVariants>
+<CliVariant cli="wrangler">
+
 Use the server address printed in your terminal. The examples use Wrangler's default, `http://localhost:8787`. For Vite, the default is `http://localhost:5173`; substitute your actual address in HTTP requests and S3 client configuration.
+
+</CliVariant>
+<CliVariant cli="cf">
+
+Use the server address printed in your terminal. Vite-based projects created with `cf init` default to `http://localhost:5173`. Substitute your actual address in HTTP requests and S3 client configuration.
+
+</CliVariant>
+</CliVariants>
 
 ## Connect to a remote bucket
 
 To access existing R2 data from a locally running Worker, use a [remote binding](/workers/local-development/#remote-bindings).
 
 <Steps>
-1. [Create a dedicated development bucket](/r2/buckets/create-buckets/), or select an existing bucket for testing. [Authenticate Wrangler](/workers/wrangler/commands/general/#login) with an account that can access it.
+1. [Create a dedicated development bucket](/r2/buckets/create-buckets/), or select an existing bucket for testing. Authenticate your CLI (`cf auth login` or `wrangler login`) with an account that can access it.
 
-2. Add the binding to a development environment in your Wrangler configuration. Replace `my-bucket-development` with the name of your deployed development bucket:
+2. Configure the remote binding for development. Replace `my-bucket-development` with the name of your deployed development bucket:
 
-   <WranglerConfig removeSchema>
+   <WranglerConfig
+   	removeSchema
+   	cfConfig={[
+   		'import { bindings, defineConfig } from "cf/config";',
+   		'import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };',
+   		"",
+   		"export default defineConfig(({ mode }) => ({",
+   		"	worker: {",
+   		'		name: "r2-local",',
+   		"		entrypoint,",
+   		'		compatibilityDate: "$today",',
+   		"		env: {",
+   		'			BUCKET: bindings.r2({',
+   		'				name: mode === "remote" ? "my-bucket-development" : "my-bucket",',
+   		'				dev: { remote: mode === "remote" },',
+   		"			}),",
+   		"		},",
+   		"	},",
+   		"}));",
+   	].join("\n")}
+   >
 
    ```toml
    [[env.development.r2_buckets]]
@@ -138,9 +244,23 @@ To access existing R2 data from a locally running Worker, use a [remote binding]
 
    </WranglerConfig>
 
+   <CliVariants>
+   <CliVariant cli="wrangler">
+
    Bindings are [not inherited by named environments](/workers/wrangler/environments/#non-inheritable-keys-and-environments). Include any other bindings your Worker needs in this environment.
 
-3. Start the development server using that environment:
+   </CliVariant>
+   <CliVariant cli="cf">
+
+   Because `defineConfig` evaluates `mode` at runtime, `BUCKET` uses the remote development bucket when `--mode remote` is passed and falls back to the local bucket otherwise. Avoid naming a custom mode `development` or `production`, as Vite uses those as defaults for `cf dev` and `cf build`.
+
+   </CliVariant>
+   </CliVariants>
+
+3. Start the development server using that configuration:
+
+   <CliVariants>
+   <CliVariant cli="wrangler">
 
    <Tabs>
    <TabItem label="Wrangler">
@@ -155,12 +275,33 @@ To access existing R2 data from a locally running Worker, use a [remote binding]
    </TabItem>
    </Tabs>
 
+   </CliVariant>
+   <CliVariant cli="cf">
+
+   ```sh
+   cf dev --mode remote
+   ```
+
+   </CliVariant>
+   </CliVariants>
+
 4. Check that the server lists the R2 binding in remote mode. Calls to `env.BUCKET` now access the deployed development bucket.
 </Steps>
 
 Writes and deletes change the remote bucket's data, and [normal R2 charges](/r2/pricing/) apply. The local public and S3 endpoints described on this page do not serve remote bindings.
 
+<CliVariants>
+<CliVariant cli="wrangler">
+
 To return to local simulation, stop the server and start it without the development environment. With Wrangler, `wrangler dev --env development --local` also temporarily overrides remote bindings. For Vite, set [`remoteBindings: false`](/workers/vite-plugin/reference/api/#interface-pluginconfig) in the Cloudflare plugin options to turn off remote connections.
+
+</CliVariant>
+<CliVariant cli="cf">
+
+To return to local simulation, stop the server and run `cf dev` without `--mode remote`.
+
+</CliVariant>
+</CliVariants>
 
 ## Populate a local bucket
 
@@ -173,20 +314,50 @@ The following examples use the local `my-bucket` binding. A newly created local 
    echo 'Hello, R2!' > hello.txt
    ```
 
-2. Upload the file with [`wrangler r2 object put`](/workers/wrangler/commands/r2/#r2-object-put) and the `--local` flag:
+2. Upload the file with the `--local` flag:
 
-   <PackageManagers type="exec" pkg="wrangler" args="r2 object put my-bucket/hello.txt --file=./hello.txt --local" />
+   <PackageManagers
+   	type="exec"
+   	pkg="wrangler"
+   	args="r2 object put my-bucket/hello.txt --file=./hello.txt --local"
+   	cfCommand="cf r2 objects put hello.txt --bucket-name my-bucket --file ./hello.txt --local"
+   />
 </Steps>
 
+<CliVariants>
+<CliVariant cli="wrangler">
+
 Use [`wrangler r2 object get`](/workers/wrangler/commands/r2/#r2-object-get) and [`wrangler r2 object delete`](/workers/wrangler/commands/r2/#r2-object-delete) with the same `--local` flag to read and remove local objects. Without `--local`, these commands act on the remote bucket.
+
+</CliVariant>
+<CliVariant cli="cf">
+
+Use [`cf r2 objects get`](/r2/reference/cli-commands/#cf-r2-objects-get), [`cf r2 objects list`](/r2/reference/cli-commands/#cf-r2-objects-list), and [`cf r2 objects delete`](/r2/reference/cli-commands/#cf-r2-objects-delete) with the `--local` flag to inspect and remove local objects. Without `--local`, `cf r2` commands operate on your remote Cloudflare bucket.
+
+</CliVariant>
+</CliVariants>
 
 ### Inspect objects in Local Explorer
 
 Open `/cdn-cgi/local/explorer` on your development server to list local R2 objects, view metadata, upload files, or delete objects. Verify that `hello.txt` appears in `my-bucket` after the upload.
 
+<CliVariants>
+<CliVariant cli="wrangler">
+
 [Local Explorer](/workers/local-development/local-explorer/) requires Wrangler 4.118.0 or later, or Cloudflare Vite plugin 1.50.0 or later.
 
+</CliVariant>
+<CliVariant cli="cf">
+
+For more information, refer to [Local Explorer](/workers/local-development/local-explorer/).
+
+</CliVariant>
+</CliVariants>
+
 ## Persist and reset local data
+
+<CliVariants>
+<CliVariant cli="wrangler">
 
 By default, Wrangler and the Vite plugin persist local objects across sessions in `.wrangler/state`. To change the directory, use Wrangler's [`--persist-to`](/workers/wrangler/commands/general/#dev) flag or the Vite plugin's [`persistState`](/workers/vite-plugin/reference/api/#interface-pluginconfig) option.
 
@@ -200,6 +371,22 @@ Commands that populate local data must use the **same persistence directory** as
 
 This also applies when Vite uses a custom `persistState.path`. For instructions on sharing state between tools and clearing local data, refer to [Where local data gets stored](/workers/local-development/local-data/#where-local-data-gets-stored).
 
+</CliVariant>
+<CliVariant cli="cf">
+
+By default, `cf dev` and `--local` commands persist local objects across sessions in `.cloudflare/state` next to `cloudflare.config.ts`. To change the persistence directory for `cf dev`, set [`persistState`](/workers/vite-plugin/reference/api/#interface-pluginconfig) (for example, `cloudflare({ persistState: { path: "./local-state" } })`) in `vite.config.ts`.
+
+Commands that populate local data must use the **same persistence directory** as the development server. For example, if you configure `persistState: { path: "./local-state" }`, pass `--persist-to` to `cf r2 objects` commands too:
+
+```sh
+cf r2 objects put hello.txt --bucket-name my-bucket --file ./hello.txt --local --persist-to ./local-state
+```
+
+For instructions on sharing state between tools and clearing local data, refer to [Where local data gets stored](/workers/local-development/local-data/#where-local-data-gets-stored).
+
+</CliVariant>
+</CliVariants>
+
 ## Serve objects publicly
 
 Every local bucket is served over HTTP at the following path on the development server:
@@ -208,7 +395,10 @@ Every local bucket is served over HTTP at the following path on the development 
 /cdn-cgi/local/r2/public/<BUCKET_ID>/<KEY>
 ```
 
-`<BUCKET_ID>` is the bucket's `bucket_name`. When `bucket_name` is not set, it is the binding name instead.
+`<BUCKET_ID>` is the configured bucket name (`name` in `bindings.r2()`, or `bucket_name` in Wrangler configuration). When the bucket name is not set, it is the binding name instead.
+
+<CliVariants>
+<CliVariant cli="wrangler">
 
 With Wrangler, this endpoint requires version 4.100.0 or later. It needs no additional bucket configuration. To read the object added in [Populate a local bucket](#populate-a-local-bucket):
 
@@ -216,9 +406,21 @@ With Wrangler, this endpoint requires version 4.100.0 or later. It needs no addi
 curl http://localhost:8787/cdn-cgi/local/r2/public/my-bucket/hello.txt
 ```
 
+</CliVariant>
+<CliVariant cli="cf">
+
+This endpoint needs no additional bucket configuration. To read the object added in [Populate a local bucket](#populate-a-local-bucket):
+
+```sh
+curl http://localhost:5173/cdn-cgi/local/r2/public/my-bucket/hello.txt
+```
+
+</CliVariant>
+</CliVariants>
+
 The endpoint simulates a [public bucket](/r2/buckets/public-buckets/). It accepts `GET` and `HEAD` requests, and honors the `Range` and conditional request headers. Stored HTTP metadata, such as `Content-Type`, is returned with the object.
 
-Requests using any other method return `401`. Requests with a `Host` or `Origin` header other than `localhost`, `127.0.0.1`, or `[::1]` return `403`. Buckets configured with `remote = true` are not served. This endpoint does not enable public access to a deployed bucket.
+Requests using any other method return `401`. Requests with a `Host` or `Origin` header other than `localhost`, `127.0.0.1`, or `[::1]` return `403`. Buckets configured as remote bindings (`dev: { remote: true }` or `remote = true`) are not served. This endpoint does not enable public access to a deployed bucket.
 
 ## Serve buckets over the S3 API
 
@@ -232,9 +434,32 @@ Buckets can be served over an S3-compatible API, which lets you point existing S
 
 ### Configure a bucket
 
-Unlike the public endpoint, the S3 endpoint is opt-in. Add [`local_dev.experimental_s3_credentials`](/workers/wrangler/configuration/#r2-buckets) to the existing local bucket binding to serve it:
+Unlike the public endpoint, the S3 endpoint is opt-in. Add local S3 credentials to the existing local bucket binding to serve it:
 
-<WranglerConfig removeSchema>
+<WranglerConfig
+	removeSchema
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "r2-local",
+		entrypoint,
+		compatibilityDate: "$today",
+		env: {
+			BUCKET: bindings.r2({
+				name: "my-bucket",
+				dev: {
+					experimentalS3Credentials: {
+						accessKeyId: "local-access-key-id",
+						secretAccessKey: "local-secret-access-key",
+					},
+				},
+			}),
+		},
+	},
+});`}
+>
 
 ```toml
 [[r2_buckets]]
@@ -250,7 +475,7 @@ secretAccessKey = "local-secret-access-key"
 
 Both `accessKeyId` and `secretAccessKey` are required. Their values are arbitrary strings that you choose. They are not [R2 API tokens](/r2/api/tokens/), and they grant no access to production buckets.
 
-Requests are authenticated with AWS Signature Version 4, using either the `Authorization` header or [presigned URL](/r2/api/s3/presigned-urls/) query parameters. Buckets configured with `remote = true` are not served, and their local credentials are ignored.
+Requests are authenticated with AWS Signature Version 4, using either the `Authorization` header or [presigned URL](/r2/api/s3/presigned-urls/) query parameters. Buckets configured as remote bindings are not served, and their local credentials are ignored.
 
 Remote bindings apply to Workers API calls such as `env.BUCKET.get()`. They do not forward this local S3 endpoint to a deployed bucket. To use an S3 client with a real R2 bucket, configure the [R2 S3 endpoint and API credentials](/r2/get-started/s3/#2-generate-api-credentials) instead.
 
@@ -262,9 +487,9 @@ The bucket is served at the following path on the development server:
 /cdn-cgi/local/r2/s3
 ```
 
-Use the address printed by your development server for the endpoint origin. The examples use `http://localhost:8787`; Vite defaults to `http://localhost:5173`.
+Use the address printed by your development server for the endpoint origin. The examples in this section use `http://localhost:8787`. Vite and `cf dev` default to `http://localhost:5173`.
 
-Set the client's region to `auto` and turn on path-style addressing, so that the client appends the bucket to the endpoint. As with the public endpoint, the bucket is addressed by its `bucket_name`, or by the binding name when `bucket_name` is not set.
+Set the client's region to `auto` and turn on path-style addressing, so that the client appends the bucket to the endpoint. As with the public endpoint, the bucket is addressed by its configured bucket name (`name` or `bucket_name`), or by the binding name when no bucket name is set.
 
 <Tabs>
 <TabItem label="AWS SDK for JavaScript">

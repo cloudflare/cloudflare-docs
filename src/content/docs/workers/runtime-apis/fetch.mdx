@@ -8,7 +8,7 @@ products:
   - workers
 ---
 
-import { TabItem, Tabs } from "~/components";
+import { CliVariant, CliVariants, TabItem, Tabs } from "~/components";
 
 The [Fetch API](https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API) provides an interface for asynchronously fetching resources via HTTP requests inside of a Worker.
 
@@ -104,7 +104,22 @@ When making a subrequest with the `fetch()` API, you can specify which forms of 
 
 Workers supports both the gzip and brotli compression algorithms. Usually it is not necessary to specify `Accept-Encoding` or `Content-Encoding` headers in the Workers Runtime production environment – brotli or gzip compression is automatically requested when fetching from an origin and applied to the response when returning data to the client, depending on the capabilities of the client and origin server.
 
-To support requesting brotli from the origin, you must enable the [`brotli_content_encoding`](/workers/configuration/compatibility-flags/#brotli-content-encoding-support) compatibility flag in your Worker. Soon, this compatibility flag will be enabled by default for all Workers past an upcoming compatibility date.
+Brotli (`br`) content encoding support in `fetch()` is enabled by default for compatibility dates on or after `2024-04-29`. For earlier compatibility dates, add the [`brotli_content_encoding`](/workers/configuration/compatibility-flags/#brotli-content-encoding-support) compatibility flag to opt in. To opt out on compatibility dates on or after `2024-04-29`, add the `no_brotli_content_encoding` compatibility flag.
+
+<CliVariants>
+<CliVariant cli="cf">
+
+With the [Cloudflare CLI (`cf`)](/cf/get-started/), add the flag to `worker.compatibilityFlags` in [`cloudflare.config.ts`](/cf/projects/cloudflare-config/) and run `cf deploy`. For example, to opt in on an earlier date, use `compatibilityFlags: ["brotli_content_encoding"]`.
+
+</CliVariant>
+<CliVariant cli="wrangler">
+
+With Wrangler, add the flag to `compatibility_flags` in your [Wrangler configuration file](/workers/wrangler/configuration/) and run `wrangler deploy`. For example, to opt in on an earlier date, use `"compatibility_flags": ["brotli_content_encoding"]` in `wrangler.jsonc`.
+
+</CliVariant>
+</CliVariants>
+
+This compatibility flag controls only whether the Workers runtime supports Brotli content encoding on `fetch()`. Compression negotiation with origins and clients (`Accept-Encoding` and `Content-Encoding`) and [Compression Rules](/rules/compression-rules/) are configured separately.
 
 ### Passthrough behavior
 
@@ -150,6 +165,20 @@ If you cannot add the record and the hostname resolves publicly, enable [`global
 This flag applies to all global `fetch()` calls in the Worker, not just requests to the affected hostname. It does not change requests made through bindings. Requests to proxied hostnames in the same zone can be subject to Cloudflare rules or loop back to the same Worker. Test your other same-zone requests on a deployed Worker before enabling the flag in production. The flag has no effect in local `workerd`.
 
 :::
+
+## Outbound `fetch()` IP protections
+
+When a deployed Worker calls global `fetch()`, Cloudflare's edge enforces outbound IP protections regardless of whether [`global_fetch_strictly_public`](/workers/configuration/compatibility-flags/#global-fetch-strictly-public) is enabled:
+
+- **Private, loopback, or link-local IP literals**: Direct IP literals to private, loopback, or link-local addresses (for example, `127.0.0.1`, `10.0.0.1`, `169.254.169.254`, or `[::1]`) are blocked with HTTP `403` (error `1003`).
+- **Hostnames resolving to reserved or private IP ranges**: Hostnames that resolve to `0.0.0.0/8`, `10.0.0.0/8`, `127.0.0.0/8`, `169.254.0.0/16`, `172.16.0.0/12`, `192.168.0.0/16`, `255.255.255.255/32`, `::1/128`, `fc00::/7`, or `fe80::/10` are blocked with HTTP `530` ([error `1016`](/support/troubleshooting/http-status-codes/cloudflare-1xxx-errors/error-1016/#workers)).
+- **Hostnames resolving to internal Cloudflare IPs**: Hostnames that resolve to Cloudflare-owned IP addresses are blocked with HTTP `409` ([error `1024`](/workers/observability/errors/#error-pages-generated-by-workers)).
+
+Public IP literals remain allowed.
+
+The [`global_fetch_strictly_public`](/workers/configuration/compatibility-flags/#global-fetch-strictly-public) flag controls same-zone routing rather than IP blocking: it routes same-zone global `fetch()` requests through Cloudflare's public front door so WAF, Access, and Worker routes apply, instead of bypassing Cloudflare to the origin server. It does not affect requests made through bindings or local `workerd`.
+
+When fetching untrusted URLs, set `redirect: "error"` (which requires the [`fetch_redirect_error`](/workers/configuration/compatibility-flags/#reject-redirects-in-fetch) compatibility flag for compatibility dates before `2026-12-22`) or `redirect: "manual"` so your Worker can inspect redirect targets before following them.
 
 ## Related resources
 

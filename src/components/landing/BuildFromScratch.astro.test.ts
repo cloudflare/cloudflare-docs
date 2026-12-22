@@ -4,38 +4,48 @@ import { expect, test } from "vitest";
 
 import BuildFromScratch from "./BuildFromScratch.astro";
 
-test("renders copyable commands for both CLI preferences", async () => {
+test("renders copyable cf onboarding commands directly without a Wrangler/CF switcher", async () => {
 	const container = await AstroContainer.create();
 	const root = parse(await container.renderToString(BuildFromScratch));
-	const section = root.querySelector("#build[data-nb-cli-preference-scope]");
+	const section = root.querySelector("#build");
 
 	expect(section).not.toBeNull();
-	expect(
-		section?.querySelector('[data-nb-cli-toggle="wrangler"]'),
-	).not.toBeNull();
-	expect(section?.querySelector('[data-nb-cli-toggle="cf"]')).not.toBeNull();
+	expect(section?.hasAttribute("data-nb-cli-preference-scope")).toBe(false);
+	expect(section?.querySelector("[data-nb-cli-toggle]")).toBeNull();
+	expect(section?.querySelector("[data-nb-cli-variant]")).toBeNull();
 
-	for (const [panelId, commands] of Object.entries({
+	for (const [panelId, expected] of Object.entries({
+		compute: {
+			command: "npx cf init my-app",
+			ctaHref: "/cf/get-started/first-worker/",
+		},
 		ai: {
-			wrangler: "npx wrangler ai models",
-			cf: "cf ai run @cf/meta/llama-3.1-8b-instruct --help",
+			command:
+				'npx cf ai run @cf/meta/llama-4-scout-17b-16e-instruct --prompt "Write a haiku about lava lamps"',
+			ctaHref: "/workers-ai/models/",
 		},
 		storage: {
-			wrangler: "npx wrangler d1 create my-database",
-			cf: "cf d1 --help",
+			command: "npx cf d1 create --name my-database",
+			ctaHref: "/d1/get-started/",
+		},
+		media: {
+			command: "npx cf images create --file ./image.png",
+			ctaHref: "/images/get-started/introduction/",
 		},
 	})) {
 		const panel = section?.querySelector(`#build-panel-${panelId}`);
-		for (const [cli, command] of Object.entries(commands)) {
-			const variant = panel?.querySelector(`[data-nb-cli-variant="${cli}"]`);
-			const codeId = `build-cmd-${panelId}-${cli}`;
-			expect(variant?.querySelector("code")?.id).toBe(codeId);
-			expect(variant?.querySelector("code")?.textContent).toBe(command);
-			expect(
-				variant
-					?.querySelector("button[data-copy-target]")
-					?.getAttribute("data-copy-target"),
-			).toBe(codeId);
-		}
+		const codeId = `build-cmd-${panelId}`;
+		expect(panel?.querySelector("code")?.id).toBe(codeId);
+		expect(panel?.querySelector("code")?.textContent?.trim()).toBe(
+			expected.command,
+		);
+		expect(
+			panel
+				?.querySelector("button[data-copy-target]")
+				?.getAttribute("data-copy-target"),
+		).toBe(codeId);
+		expect(
+			panel?.querySelector("a[data-nb-button]")?.getAttribute("href"),
+		).toBe(expected.ctaHref);
 	}
 });

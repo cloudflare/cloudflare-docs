@@ -53,6 +53,8 @@ The token is valid for the session duration configured for the application.
 
 For more information, refer to [Connect through Access using a CLI](/cloudflare-one/tutorials/cli/) and [Client-side cloudflared](/cloudflare-one/access-controls/applications/non-http/cloudflared-authentication/).
 
+If the [Cloudflare CLI (`cf`)](/cf/) is installed, your agent can also run [`cf access curl`](/cloudflare-one/access-controls/cli-commands/#cf-access-curl) and [`cf access token`](/cloudflare-one/access-controls/cli-commands/#cf-access-token), which run the equivalent `cloudflared access` commands. `cloudflared` must still be installed.
+
 ## Use service tokens
 
 Service tokens are static credential pairs that authenticate requests without a browser login. Use them for automated workflows where no user is present.
@@ -64,6 +66,15 @@ Service tokens are static credential pairs that authenticate requests without a 
    | Action       | Rule type | Selector      | Value            |
    | ------------ | --------- | ------------- | ---------------- |
    | Service Auth | Include   | Service Token | Your agent token |
+
+   To create this policy with the [Cloudflare CLI (`cf`)](/cf/), pass the service token `id` (not the Client ID) to [`cf zero-trust access policies create`](/cloudflare-one/access-controls/cli-commands/#cf-zero-trust-access-policies-create), then add the policy to the application:
+
+   ```sh
+   cf zero-trust access policies create \
+     --name "Agent token" \
+     --decision non_identity \
+     --include '[{"service_token":{"token_id":"<SERVICE_TOKEN_ID>"}}]'
+   ```
 
 3. Store the Client ID and Client Secret in a secure location on your machine that your agent can read.
 

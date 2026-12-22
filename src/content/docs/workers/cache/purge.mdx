@@ -139,7 +139,7 @@ export default {
 
 The `Cache-Tag` header value is a comma-separated list of tags. Cloudflare strips this header before returning the response to clients.
 
-Tag values must be **printable ASCII** (no spaces, no Unicode), each tag is at most **1024 characters** long, and a response can carry up to **1000 tags**. Tag matching at purge time is **case-insensitive**, so `Foo` and `foo` purge the same set of responses. Invalid tags are silently dropped at storage time — the response is still cached with the remaining valid tags. Refer to [Cache tag limits](/cache/how-to/purge-cache/purge-by-tags/#a-few-things-to-remember) for the full list.
+Tag values must be **printable ASCII** (no spaces, no Unicode), each tag is at most **1024 characters** long, and a response can carry up to **1000 tags**. Tag matching at purge time is **case-insensitive**, so `Foo` and `foo` purge the same set of responses. Invalid tags are silently dropped at storage time — the response is still cached with the remaining valid tags. Refer to [Cache tag limits](/cache/how-to/purge-cache/purge-by-tags/#cache-tag-limits) for the full list.
 
 ### Trigger the purge
 
@@ -200,7 +200,7 @@ export default {
 
 Purging the tag `_path:/blog/2025/` then deletes every cached response whose URL starts with `/blog/2025/`.
 
-For limits on the number, length, and character set of tags, refer to [Cache tag limits](/cache/how-to/purge-cache/purge-by-tags/#a-few-things-to-remember).
+For limits on the number, length, and character set of tags, refer to [Cache tag limits](/cache/how-to/purge-cache/purge-by-tags/#cache-tag-limits).
 
 ### Version-specific purging
 

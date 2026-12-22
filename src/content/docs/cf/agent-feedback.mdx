@@ -58,7 +58,7 @@ cf feedback send \
   --message "The deploy output did not identify the selected environment. I checked the dashboard to confirm."
 ```
 
-To send a JSON report from a file, run `cf feedback send --body @feedback.json`.
+To send a saved JSON report, run `cf feedback send --body "$(cat feedback.json)"`.
 For example, the following report describes a CLI search issue. Replace the
 sample `submission_id` with a new UUID before sending.
 
@@ -82,10 +82,10 @@ receipt with a `submission_id` when it accepts the report.
 ## Send with the Cloudflare API MCP server
 
 If your agent is connected to the [Cloudflare API MCP server](/agents/model-context-protocol/cloudflare/servers-for-cloudflare/#cloudflare-api-mcp-server),
-it can send the approved report with `submit_feedback`. The tool requires
+it can send feedback with the `submit_feedback` tool. The tool requires
 `message`, `type`, and `impact`. It also accepts optional details such as the
-product, task, and expected and actual results. Keep `message` to 4,000
-characters or fewer.
+product, task, intent, a custom feedback type, and expected and actual
+results. Keep `message` to 32,000 characters or fewer.
 
 The tool returns a `submission_id`. Use either the CLI or the MCP tool for a
 given report, not both.

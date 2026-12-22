@@ -1,9 +1,10 @@
 {
 	"model_id": "minimax/h3-highspeed",
-	"provider_id": "minimax",
 	"name": "MiniMax H3 Highspeed",
-	"description": "A multimodal video generation model that balances quality and speed, supporting text-to-video, first and last frame image-to-video, and reference-to-video generation at 768P.",
+	"description": "A multimodal video generation model that balances quality and speed, supporting text-to-video, first and last frame image-to-video, and reference-to-video generation at 480P and 768P.",
 	"task": "Text-to-Video",
+	"author": "minimax",
+	"modality": "text-to-video",
 	"tags": [
 		"Video Generation",
 		"Text-to-Video",
@@ -16,8 +17,9 @@
 	"max_output_tokens": null,
 	"schema_version": "1.0.0",
 	"pricing": {
-		"@768p (per second)": 0.06,
-		"Default (per second)": 0.06
+		"@768p (per second)": 0.03,
+		"Default (per second)": 0.03,
+		"@480p (per second)": 0.02
 	},
 	"examples": [
 		{
@@ -343,20 +345,61 @@
 		"Billing": "Pay-as-you-go, per output second",
 		"Duration": "4-15 seconds",
 		"Input Types": "Text, image, video, audio",
-		"Resolutions": "768P"
+		"Resolutions": "480P, 768P"
 	},
 	"request_formats": null,
+	"provider_id": "minimax",
 	"providers": null,
 	"provider_details": [
 		{
 			"id": "minimax",
 			"pricing": {
-				"768p": 0.06,
-				"default": 0.06
+				"768p": 0.03,
+				"default": 0.03,
+				"480p": 0.02
 			}
 		}
 	],
+	"model_providers": [
+		{
+			"provider": "minimax",
+			"pricing": {
+				"768p": 0.03,
+				"default": 0.03,
+				"480p": 0.02
+			},
+			"rates": [
+				{
+					"key": null,
+					"label": null,
+					"description": null,
+					"rates": [
+						{
+							"key": "default",
+							"label": "Default (per second)",
+							"unit": null,
+							"value": 0.03
+						},
+						{
+							"key": "480p",
+							"label": "@480p (per second)",
+							"unit": null,
+							"value": 0.02
+						},
+						{
+							"key": "768p",
+							"label": "@768p (per second)",
+							"unit": null,
+							"value": 0.03
+						}
+					]
+				}
+			],
+			"byok_only": false
+		}
+	],
 	"banner": null,
+	"pinned": false,
 	"created_at": "2026-10-30 14:12:54",
 	"schema": {
 		"input": {
@@ -513,6 +556,7 @@
 				"resolution": {
 					"type": "string",
 					"enum": [
+						"480P",
 						"768P"
 					]
 				}

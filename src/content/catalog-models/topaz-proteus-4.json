@@ -3,6 +3,8 @@
 	"name": "Proteus 4",
 	"description": "Topaz Labs Proteus 4 (prob-4) is a general-purpose precision video enhancer that upscales, denoises and sharpens low to medium quality footage to 1080p or 4K without generating new detail. It is Topaz's recommended default model and costs far less than the generative Starlight models.",
 	"task": "video-to-video",
+	"author": "topaz",
+	"modality": "video-to-video",
 	"tags": [
 		"Video Enhancement",
 		"Upscaling",
@@ -134,7 +136,8 @@
 						}
 					]
 				}
-			]
+			],
+			"byok_only": false
 		}
 	],
 	"banner": null,

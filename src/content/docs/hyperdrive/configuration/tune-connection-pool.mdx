@@ -8,7 +8,13 @@ products:
   - hyperdrive
 ---
 
-import { TabItem, Tabs, DashButton } from "~/components";
+import {
+	CliVariant,
+	CliVariants,
+	DashButton,
+	TabItem,
+	Tabs,
+} from "~/components";
 
 Hyperdrive maintains a pool of connections to your database that are shared across Worker invocations. You can configure the maximum number of these connections based on your database capacity and application requirements.
 
@@ -21,7 +27,7 @@ Hyperdrive does have a limit of _origin_ connections that can be made from Hyper
 
 ## Configure connection pool size
 
-You can configure the connection pool size using the Cloudflare dashboard, the Wrangler CLI, or the Cloudflare API.
+You can configure the connection pool size using the Cloudflare dashboard, the CLI, or the Cloudflare API.
 
 <Tabs syncKey="dashPlusAPI">
 <TabItem label="Dashboard">
@@ -40,13 +46,28 @@ To configure connection pool size via the dashboard:
 
 </TabItem>
 
-<TabItem label="Wrangler">
+<TabItem label="CLI">
 
-Use the [`wrangler hyperdrive update`](/hyperdrive/reference/wrangler-commands/#hyperdrive-update) command with the `--origin-connection-limit` flag:
+<CliVariants>
+<CliVariant cli="wrangler">
+
+Use the [`wrangler hyperdrive update`](/hyperdrive/reference/cli-commands/#hyperdrive-update) command with the `--origin-connection-limit` flag:
 
 ```sh
 npx wrangler hyperdrive update <HYPERDRIVE_ID> --origin-connection-limit=<MAX_CONNECTIONS>
 ```
+
+</CliVariant>
+<CliVariant cli="cf">
+
+Use the [`cf hyperdrive edit`](/hyperdrive/reference/cli-commands/#cf-hyperdrive-edit) command with the `--origin-connection-limit` flag. `cf hyperdrive edit` sends a partial `PATCH` update and preserves your existing origin credentials and caching settings:
+
+```sh
+cf hyperdrive edit <HYPERDRIVE_ID> --origin-connection-limit <MAX_CONNECTIONS>
+```
+
+</CliVariant>
+</CliVariants>
 
 </TabItem>
 

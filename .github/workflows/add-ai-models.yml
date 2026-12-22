@@ -47,25 +47,34 @@ jobs:
           node bin/fetch-ai-models.js
           pnpm exec tsx bin/fetch-catalog-models.ts
 
-      - name: Stage new models
+      - name: Stage new models and ZDR updates
         id: models
         run: |
           set -euo pipefail
           destination="$RUNNER_TEMP/new-ai-models"
           manifest="$RUNNER_TEMP/new-ai-models.txt"
-          mkdir -p "$destination"
+          fetched_zdr="$RUNNER_TEMP/fetched-catalog-models"
+          zdr_updates="$RUNNER_TEMP/zdr-updates"
+          zdr_summary="$RUNNER_TEMP/zdr-summary.md"
+          mkdir -p "$destination" "$fetched_zdr" "$zdr_updates"
           git ls-files --others --exclude-standard -- src/content/workers-ai-models src/content/catalog-models > "$manifest"
           while IFS= read -r file; do
             mkdir -p "$destination/$(dirname "$file")"
             cp "$file" "$destination/$file"
           done < "$manifest"
+          while IFS= read -r file; do
+            [ -n "$file" ] || continue
+            cp "$file" "$fetched_zdr/$(basename "$file")"
+          done < <(git diff --name-only -- src/content/catalog-models)
           git restore --source=HEAD --staged --worktree -- src/content/workers-ai-models src/content/catalog-models
           git clean -fd -- src/content/workers-ai-models src/content/catalog-models
           count=$(wc -l < "$manifest" | tr -d ' ')
+          zdr_count=$(pnpm exec tsx bin/sync-catalog-zdr.ts "$fetched_zdr" "$zdr_updates" "$zdr_summary")
           echo "count=$count" >> "$GITHUB_OUTPUT"
+          echo "zdr_count=$zdr_count" >> "$GITHUB_OUTPUT"
 
       - name: Generate App token
-        if: steps.models.outputs.count != '0'
+        if: steps.models.outputs.count != '0' || steps.models.outputs.zdr_count != '0'
         id: app-token
         uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
         with:
@@ -108,3 +117,41 @@ jobs:
             git_auth push --force-with-lease="refs/heads/$branch:$remote_sha" origin "HEAD:refs/heads/$branch"
             gh pr create --base "$base" --head "$branch" --title "docs: add $model model" --body "Adds the newly published \`$model\` model data from the automated catalog sync."
           done < <(while IFS= read -r file; do basename "$file" .json; done < "$manifest" | sort -u)
+
+      - name: Sync ZDR flags for existing models
+        if: steps.models.outputs.zdr_count != '0'
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+        run: |
+          set -euo pipefail
+          base=production
+          branch="bot/sync-catalog-zdr"
+          bot_name="cloudflare-docs-bot[bot]"
+          bot_email="cloudflare-docs-bot[bot]@users.noreply.github.com"
+          zdr_updates="$RUNNER_TEMP/zdr-updates"
+          zdr_summary="$RUNNER_TEMP/zdr-summary.md"
+          basic_auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
+          echo "::add-mask::$basic_auth"
+          git_auth() { git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $basic_auth" "$@"; }
+          git fetch --no-tags --depth=1 origin "+refs/heads/$base:refs/remotes/origin/$base"
+          remote_sha=$(git ls-remote --heads origin "refs/heads/$branch" | cut -f1)
+          open_pr=$(gh pr list --head "$branch" --base "$base" --state open --json number --jq '.[0].number // empty')
+          git checkout --force -B "$branch" "origin/$base"
+          cp "$zdr_updates"/*.json src/content/catalog-models/
+          git add src/content/catalog-models/
+          if [ -n "$open_pr" ] && [ -n "$remote_sha" ]; then
+            git fetch --no-tags --depth=1 origin "+refs/heads/$branch:refs/remotes/origin/$branch"
+            if git diff --cached --quiet "origin/$branch" -- src/content/catalog-models/; then
+              echo "Open ZDR sync PR #$open_pr is already up to date."
+              exit 0
+            fi
+          fi
+          git config user.name "$bot_name"
+          git config user.email "$bot_email"
+          git commit --no-verify -m "docs(ai-gateway): sync model ZDR flags with catalog"
+          git_auth push --force-with-lease="refs/heads/$branch:$remote_sha" origin "HEAD:refs/heads/$branch"
+          if [ -n "$open_pr" ]; then
+            gh pr edit "$open_pr" --body-file "$zdr_summary"
+          else
+            gh pr create --base "$base" --head "$branch" --title "docs(ai-gateway): sync model ZDR flags with catalog" --body-file "$zdr_summary"
+          fi

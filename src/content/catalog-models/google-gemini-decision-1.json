@@ -3,6 +3,8 @@
 	"name": "Gemini Decision 1",
 	"description": "Gemini Decision 1 evaluates typed questions over shared text, images, audio, video, and PDFs. It returns calibrated yes/no probabilities, choices, and rubric scores for classification, routing, and ranking, with zero output tokens.",
 	"task": "Text Generation",
+	"author": "google",
+	"modality": "text-generation",
 	"tags": [
 		"Classification",
 		"Multimodal"
@@ -381,8 +383,32 @@
 	"model_providers": [
 		{
 			"provider": "google-ai-studio",
-			"pricing": null,
-			"rates": null
+			"pricing": {
+				"input_tokens": 0.1,
+				"output_tokens": 0
+			},
+			"rates": [
+				{
+					"key": null,
+					"label": null,
+					"description": null,
+					"rates": [
+						{
+							"key": "input_tokens",
+							"label": "Input",
+							"unit": "per_1m_tokens",
+							"value": 0.1
+						},
+						{
+							"key": "output_tokens",
+							"label": "Output",
+							"unit": "per_1m_tokens",
+							"value": 0
+						}
+					]
+				}
+			],
+			"byok_only": false
 		}
 	],
 	"banner": null,

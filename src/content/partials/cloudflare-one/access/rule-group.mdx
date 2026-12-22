@@ -2,12 +2,13 @@
 {}
 ---
 
-import { TabItem, Tabs, APIRequest } from "~/components";
+import { APIRequest, Steps, TabItem, Tabs } from "~/components";
 
 To create an Access rule group:
 
 <Tabs syncKey="dashPlusAPI"> <TabItem label="Dashboard">
 
+<Steps>
 1. In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Zero Trust** > **Access controls** > **Policies**, and select the **Rule groups** tab.
 2. Select **Add a group**.
 3. Enter a name for the group (for example, `Lisbon-team`).
@@ -19,6 +20,30 @@ To create an Access rule group:
    | Require   | Emails Ending In | `@team.com` |
 
 5. Select **Save**.
+</Steps>
+
+</TabItem>
+
+<TabItem label="Cloudflare CLI (cf)">
+
+Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Access: Organizations, Identity Providers, and Groups Write** permission.
+
+<Steps>
+1. Create the rule group with [`cf zero-trust access rule-groups create`](/cloudflare-one/access-controls/cli-commands/#cf-zero-trust-access-rule-groups-create). For example, the following rules define a team based in Lisbon, Portugal:
+
+   ```sh
+   cf zero-trust access rule-groups create \
+     --name "Lisbon-team" \
+     --include '[{"geo":{"country_code":"PT"}}]' \
+     --require '[{"email_domain":{"domain":"team.com"}}]'
+   ```
+
+   `--include`, `--exclude`, and `--require` each take a JSON array of [selectors](/cloudflare-one/access-controls/policies/#selectors).
+
+2. Note the `id` in the output. To use the rule group in an Access policy, add `{"group":{"id":"<RULE_GROUP_ID>"}}` to the policy's rules, for example `--include '[{"group":{"id":"<RULE_GROUP_ID>"}}]'`.
+</Steps>
+
+To change a rule group, run `cf zero-trust access rule-groups update <RULE_GROUP_ID>` with `--name`, `--include`, and the rules that you want to change. Exclude and Require rules that you omit are kept. To remove them, pass an empty array, for example `--exclude '[]'`.
 
 </TabItem>
 

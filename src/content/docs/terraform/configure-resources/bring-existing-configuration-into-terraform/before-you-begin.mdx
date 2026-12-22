@@ -1,0 +1,62 @@
+---
+title: Before you begin
+description: Install cf-terraforming and prepare a folder before you generate Terraform configuration.
+pcx_content_type: how-to
+sidebar:
+  order: 1
+products:
+  - terraform
+---
+
+Before you generate configuration, complete [Get started](/terraform/get-started/install-terraform/). You need:
+
+- Terraform 1.6 or later. To check your version, run `terraform version`.
+- An API token set in the `CLOUDFLARE_API_TOKEN` environment variable. To create it, refer to [Create API tokens](/terraform/get-started/create-api-tokens/). For the permissions it needs, refer to [API token permissions](#api-token-permissions).
+- The folder you created in [Set up the provider](/terraform/get-started/set-up-the-provider/), with its `provider.tf` file.
+
+## API token permissions
+
+To bring existing configuration into Terraform, your token needs Read access to every resource you want to import. To make sure nothing is missed, create the token from the **Read All Resources** [template](/fundamentals/api/reference/template/), limited to the account and zones you want to import.
+
+## Install cf-terraforming
+
+If you use Homebrew on macOS, open a terminal and run the following commands:
+
+```sh
+brew tap cloudflare/cloudflare
+brew install cloudflare/cloudflare/cf-terraforming
+```
+
+If you are using a different OS, [download the latest release](https://github.com/cloudflare/cf-terraforming/releases) from the `cf-terraforming` GitHub repository.
+
+To confirm that `cf-terraforming` is installed, run the following command. The examples in this guide need version 0.32.0 or later.
+
+```sh
+cf-terraforming version
+```
+
+## Create a folder for your zone
+
+In the folder you created in [Set up the provider](/terraform/get-started/set-up-the-provider/), create a folder for your zone, copy `provider.tf` into it, and initialize Terraform. Name the folders after your own account and zone.
+
+```sh
+mkdir -p demo_account_a/demo_zone_a
+cp provider.tf demo_account_a/demo_zone_a/
+cd demo_account_a/demo_zone_a
+terraform init
+```
+
+`cf-terraforming` only works in an initialized folder. Use a separate folder for each zone.
+
+## Set environment variables
+
+Set the following variables:
+
+```sh
+export ZONE_ID="<ZONE_ID>"
+export ACCOUNT_ID="<ACCOUNT_ID>"
+export CLOUDFLARE_TERRAFORM_BINARY_PATH="$(command -v terraform)"
+```
+
+- `ZONE_ID` and `ACCOUNT_ID` are used in the commands on the following pages. To find them, refer to [Find account and zone IDs](/fundamentals/account/find-account-and-zone-ids/).
+- `CLOUDFLARE_TERRAFORM_BINARY_PATH` makes `cf-terraforming` use your installed Terraform. Without it, `cf-terraforming` downloads its own copy of Terraform into your folder.
