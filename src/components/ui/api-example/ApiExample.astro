@@ -18,7 +18,6 @@ import {
 	exampleSamples,
 	getApiCoordinate,
 	highlightedResponse,
-	operationHref,
 	operationOf,
 } from "@cloudflare/nimbus-docs/runtime";
 
@@ -42,21 +41,9 @@ const peeks = lines > PEEK_OVER;
 ---
 
 <div class="nb-api-example">
-	<p class="nb-ax-operation">
-		<a
-			href={operationHref(operation, import.meta.env.BASE_URL)}
-			target="_blank"
-			rel="noopener"
-		>
-			<span class:list={[operation.deprecated && "nb-ax-deprecated"]}>
-				{operation.title}
-			</span>
-		</a>
-		<code>
-			{operation.method.toUpperCase()} {operation.path}
-		</code>
-		{operation.deprecated && <span class="nb-ax-note">Deprecated</span>}
-	</p>
+	{operation.deprecated && (
+		<p class="nb-ax-note">{operation.title} is deprecated.</p>
+	)}
 	{samples.length > 1 ? (
 		<div data-nb-api-example-langs>
 			<div role="tablist" aria-label="Code sample" class="nb-ax-tabs">
@@ -129,30 +116,10 @@ const peeks = lines > PEEK_OVER;
 	.nb-api-example :global(.nb-code-figure) {
 		margin: 0;
 	}
-	.nb-ax-operation {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: baseline;
-		gap: 0.25rem 0.5rem;
-		margin: 0;
-		font-size: 0.875rem;
-		line-height: 1.5rem;
-	}
-	.nb-ax-operation a {
-		min-width: 0;
-		color: var(--nb-foreground);
-		font-weight: 500;
-	}
-	.nb-ax-deprecated {
-		color: var(--nb-muted-foreground);
-		text-decoration: line-through;
-	}
-	.nb-ax-operation code {
-		overflow-wrap: anywhere;
-		color: var(--nb-muted-foreground);
-	}
 	.nb-ax-note {
+		margin: 0;
 		color: var(--nb-muted-foreground);
+		font-size: 0.875rem;
 	}
 	.nb-api-example > :global(* + *),
 	.nb-api-example [data-nb-ax-panel] {
