@@ -14,7 +14,9 @@ To call JavaScript methods on another Worker or a Durable Object through a bindi
 
 ## How gRPC works on Workers
 
-Native gRPC uses HTTP/2 trailers to report the final status of a call. The Fetch API does not expose those trailers. [gRPC-Web](https://grpc.io/docs/platforms/web/) carries them in the response body instead. Cloudflare translates between the two protocols.
+Native gRPC uses HTTP/2 trailers to report the final status of a call. [gRPC-Web](https://grpc.io/docs/platforms/web/) carries them in the response body instead.
+
+Cloudflare translates between the two protocols so your gRPC-Web library can handle the trailers. The Workers Fetch API does not let you read or write HTTP trailers directly.
 
 | Direction | What your Worker does | What Cloudflare does |
 | --- | --- | --- |
