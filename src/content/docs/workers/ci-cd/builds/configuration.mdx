@@ -62,7 +62,7 @@ The response includes plain build variable values but omits secret values. You c
 
 Manage build settings in the Cloudflare dashboard under **Settings** > **Build**, or programmatically through the [Builds API](/workers/ci-cd/builds/api-reference/).
 
-When you update and save build settings, the updated settings will be applied to your _next_ build. When you _retry_ a build, the build configurations that exist when the build is retried will be applied. For Previews, refer to [Preview command](#preview-command) for how base setting changes apply to existing Previews.
+When you update and save build settings, the new settings apply to your _next_ build. When you _retry_ a build, Workers Builds uses the settings saved at the time of the retry. To learn how Preview base setting changes affect existing Previews, refer to [Preview command](#preview-command).
 
 ### Overview
 
@@ -125,7 +125,7 @@ Examples of other Preview commands you can set include:
 
 To configure what variables, secrets, and bindings your Preview uses, refer to [Preview settings](/workers/previews/configuration/).
 
-Changing Preview base build and deploy settings applies only to newly created Previews by default. To apply changes to existing Previews, pass `?patch_existing_previews=true` via the REST API or `--patch-existing-previews true` with `cf builds workers update`. Refer to [Builds API reference](/workers/ci-cd/builds/api-reference/).
+By default, changes to Preview base settings apply only to new Previews. To update existing Previews at the same time, pass `?patch_existing_previews=true` with the REST API or `--patch-existing-previews true` with `cf builds workers edit`. For more information, refer to [Update build settings](/workers/ci-cd/builds/api-reference/#update-build-settings).
 
 ### Automatic configuration for new projects
 

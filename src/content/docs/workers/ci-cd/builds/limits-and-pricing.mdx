@@ -22,10 +22,10 @@ Workers Builds has the following limits.
 | **Environment variables**  | 64              | 64                                        |
 | **Size per environment variable**  | 5 KB            | 5 KB                                       |
 | **Build and build log retention** | 90 days   | 90 days                                    |
-| **Build command (`build_command`)** | Maximum 512 characters (empty string allowed) | Maximum 512 characters (empty string allowed) |
-| **Deploy command (`deploy_command`)** | 1–512 characters | 1–512 characters |
-| **Root directory (`root_directory`)** | Maximum 256 characters | Maximum 256 characters |
-| **Watch path entries (`path_includes` / `path_excludes`)** | 1–256 characters each | 1–256 characters each |
+| **Build command**         | 512 characters   | 512 characters                             |
+| **Deploy command**        | 1–512 characters | 1–512 characters                           |
+| **Root directory**        | 256 characters   | 256 characters                             |
+| **Watch path entry**      | 1–256 characters | 1–256 characters                           |
 
 ## Definitions
 
@@ -39,7 +39,7 @@ Workers Builds has the following limits.
 - **Environment variables**: The number of custom environment variables you can configure per Worker.
 - **Size per environment variable**: The maximum size for each individual environment variable.
 - **Build and build log retention**: How long a build and its build logs are retained after the build finishes. Versions and deployments created by the build are not removed, and you can still [roll back](/workers/versions-and-deployments/rollbacks/) to them.
-- **Build command (`build_command`)**: Maximum length of the build command (512 characters). An empty string is allowed.
-- **Deploy command (`deploy_command`)**: Required length of the deploy or Preview command (1 to 512 characters). It cannot be empty.
-- **Root directory (`root_directory`)**: Maximum length of the relative project path (256 characters).
-- **Watch path entries (`path_includes` / `path_excludes`)**: Required length of each [build watch path](/workers/ci-cd/builds/build-watch-paths/) pattern entry (1 to 256 characters each).
+- **Build command**: Maximum length of the build command (`build_command`). Can be empty.
+- **Deploy command**: Required length of the deploy or Preview command (`deploy_command`). Cannot be empty.
+- **Root directory**: Maximum length of the relative project path (`root_directory`).
+- **Watch path entry**: Required length of each [build watch path](/workers/ci-cd/builds/build-watch-paths/) pattern in `path_includes` or `path_excludes`.
