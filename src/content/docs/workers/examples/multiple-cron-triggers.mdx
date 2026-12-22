@@ -20,9 +20,9 @@ Use one Worker to sync data every 30 minutes, refresh a cache every hour, and cl
 
 [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/cloudflare/docs-examples/tree/main/workers/multiple-cron-triggers)
 
-This creates a repository in your GitHub account and deploys the application to Cloudflare Workers.
+This creates a repository in your GitHub account and deploys the application to Cloudflare Workers. The deployed Worker has no schedules, so it does not run until you add them.
 
-To use the example in an existing Worker, add these schedules to your [Cloudflare CLI (`cf`)](/cf/get-started/) or Wrangler configuration:
+To run the example on a schedule, in the new repository or in an existing Worker, add these schedules to your [Cloudflare CLI (`cf`)](/cf/get-started/) or Wrangler configuration:
 
 <WranglerConfig cfConfig={`import { defineConfig, triggers } from "cf/config";
 import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
