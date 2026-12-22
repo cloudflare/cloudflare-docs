@@ -31,10 +31,11 @@ If you need a higher daily sending limit before it adjusts automatically, follow
 
 ## Verified destination addresses
 
-The recipients you can send to depend on your plan and on whether you have onboarded a [sending domain](/email-service/configuration/domains/):
+Your sender domain and Workers plan determine which recipients you can reach:
 
 - **Workers Paid plan, with a sending domain**: Any recipient.
 - **Workers Free plan, with a sending domain**: Only [verified destination addresses](/email-service/configuration/destination-addresses/) in your account.
+- **Either plan, from `workers.dev`**: Only verified destination addresses in your account, through the [Workers binding](/email-service/api/send-emails/workers-api/#send-method).
 
 Domains with only Email Routing configured can also send to verified destination addresses from their routing domains. This is a legacy path: we recommend that you onboard a sending domain and send through Email Sending instead.
 

@@ -1,28 +1,145 @@
 ---
 pcx_content_type: concept
 title: workers.dev
-description: Deploy Cloudflare Workers on a workers.dev subdomain for quick testing and personal projects.
+description: Configure a workers.dev URL and email address for your Worker without adding your own domain.
 products:
   - workers
 ---
 
-import { WranglerConfig, DashButton } from "~/components";
+import { DashButton, Details, Steps, WranglerConfig } from "~/components";
 
-Cloudflare Workers accounts come with a `workers.dev` subdomain that is configurable in the Cloudflare dashboard. Your `workers.dev` subdomain allows you getting started quickly by deploying Workers without first onboarding your custom domain to Cloudflare.
+Your account has a `workers.dev` subdomain. You can use it to serve HTTP requests and receive email without adding your own domain.
 
-It's recommended to run production Workers on a [Workers route or custom domain](/workers/configuration/routing/), rather than on your `workers.dev` subdomain. Your `workers.dev` subdomain is treated as a [Free website](https://www.cloudflare.com/plans/) and is intended for personal or hobby projects that aren't business-critical.
+Cloudflare treats your subdomain as a [Free website](https://www.cloudflare.com/plans/). Use it for testing and personal projects. For production HTTP traffic, use a [route or custom domain](/workers/configuration/routing/).
 
-## Configure `workers.dev`
+## Configure the account subdomain {/* configure-workersdev */}
 
-`workers.dev` subdomains take the format: `<YOUR_ACCOUNT_SUBDOMAIN>.workers.dev`. To change your `workers.dev` subdomain:
+Your Worker [name](/workers/wrangler/configuration/#inheritable-keys) and account subdomain determine both addresses:
 
+- **URL:** `https://<YOUR_WORKER_NAME>.<YOUR_ACCOUNT_SUBDOMAIN>.workers.dev`. On by default, unless the Worker has routes or custom domains.
+- **Email address:** `<YOUR_WORKER_NAME>@<YOUR_ACCOUNT_SUBDOMAIN>.workers.dev`. Off by default.
+
+To change the account subdomain:
+
+<Steps>
 1. In the Cloudflare dashboard, go to the **Workers & Pages** page.
 
    <DashButton url="/?to=/:account/workers-and-pages" />
 
 2. Select **Change** next to **Your subdomain**.
+</Steps>
 
-All Workers are assigned a `workers.dev` route when they are created or renamed following the syntax `<YOUR_WORKER_NAME>.<YOUR_SUBDOMAIN>.workers.dev`. The [`name`](/workers/wrangler/configuration/#inheritable-keys) field in your Worker configuration is used as the subdomain for the deployed Worker.
+## Configure the URL and email address {/* disabling-workersdev */}
+
+### `workers.dev` email address
+
+:::note
+The `workers.dev` email address is in beta.
+:::
+
+A Worker can receive email at its `workers.dev` address without an Email Routing rule. The address works when all of these conditions are true:
+
+- The Worker is deployed, and every version that receives traffic exports an [`email()` handler](/email-service/api/route-emails/email-handler/).
+- The URL and the email address are both on.
+
+After you turn on the address, wait about one minute before you send email to it. Email that arrives earlier can bounce.
+
+Turning off the URL stops email delivery to this address. It does not turn off [Version URLs](/workers/versions-and-deployments/version-urls/), [Preview URLs](/workers/previews/), or Deployment URLs.
+
+:::caution
+Your configuration file overrides changes that you make in the dashboard or with the API. If the file does not set the URL or the email address, the next deployment resets it to its default and shows a warning. If you deploy from the CLI, make the same change in your configuration file.
+:::
+
+### Dashboard {/* disabling-workersdev-in-the-dashboard */}
+
+<Steps>
+1. In the Cloudflare dashboard, go to the **Workers & Pages** page.
+
+   <DashButton url="/?to=/:account/workers-and-pages" />
+
+2. In **Overview**, select your Worker.
+3. Go to **Settings** > **Domains & Routes** to turn the `workers.dev` URL on or off. To turn it off, select **Disable** and confirm.
+4. To change email delivery, go to **Settings** > **Trigger events**.
+5. Under **Email triggers**, turn the switch next to the address on or off. Select **Save**.
+</Steps>
+
+You do not need to redeploy your Worker.
+
+### Configuration file {/* disabling-workersdev-in-the-wrangler-configuration-file */}
+
+Set `workersDev` in [`cloudflare.config.ts`](/cf/projects/cloudflare-config/) or [`workers_dev` in Wrangler](/workers/wrangler/configuration/#workersdev), then redeploy your Worker.
+
+A boolean controls only the URL. Use `true` for the URL alone or `false` to turn off both:
+
+<WranglerConfig
+	cfConfig={`import { defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "my-worker",
+		entrypoint,
+		compatibilityDate: "$today",
+		workersDev: false,
+	},
+});`}
+>
+
+```toml
+workers_dev = false
+```
+
+</WranglerConfig>
+
+To receive email, use an object. Set both fields to `true` to keep the URL on even with routes or custom domains:
+
+<WranglerConfig
+	cfConfig={`import { defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "my-worker",
+		entrypoint,
+		compatibilityDate: "$today",
+		workersDev: { http: true, email: true },
+	},
+});`}
+>
+
+```toml
+workers_dev = { http = true, email = true }
+```
+
+</WranglerConfig>
+
+Both fields are optional. Omitted fields use the [defaults](#configure-workersdev). Setting `email` to `true` is an error if `http` is `false` or defaults to `false`.
+
+### API {/* turn-on-the-email-address-with-the-api */}
+
+Use `GET` on the [script subdomain endpoint](/api/resources/workers/subresources/scripts/subresources/subdomain/) to check the current settings:
+
+`/accounts/{account_id}/workers/scripts/{script_name}/subdomain`
+
+To update the settings, send a `POST` request to the same endpoint. Include `enabled` for the URL. To preserve preview settings, copy `previews_enabled` from the response. Otherwise, it defaults to `enabled`.
+
+Set `email_enabled` to `true` or `false` to turn email on or off. Use `null` to clear the setting and restore the default. `GET` returns `null` for an unset value. Unlike a deployment, a `POST` that omits `email_enabled` keeps the stored value.
+
+<Details header="Reasons the address is off" id="reasons-the-address-is-off">
+
+The read-only `email_active` field shows whether the address is set up to receive email. When it is `false`, the read-only `email_inactive_reason` field explains why:
+
+| Reason                  | Action                                                      |
+| ----------------------- | ----------------------------------------------------------- |
+| `workers_dev_disabled`  | Configure an account subdomain and turn on the URL.         |
+| `email_off`             | Turn on the email address.                                  |
+| `email_unset`           | Set `email_enabled` to `true` instead of using the default. |
+| `not_deployed`          | Deploy the Worker.                                          |
+| `version_without_email` | Export `email()` in every version that receives traffic.    |
+
+Cloudflare can add new reasons. Treat an unknown reason as off.
+
+</Details>
 
 ## Manage access to `workers.dev`
 
@@ -34,7 +151,7 @@ To use details about the signed-in user in your Worker, use [`ctx.access`](/work
 
 ## Browser Integrity Check on `workers.dev`
 
-All requests to a `workers.dev` hostname are evaluated by [Browser Integrity Check](/waf/tools/browser-integrity-check/) (BIC) on the Cloudflare-managed `workers.dev` zone. This includes [Preview URLs](/workers/previews/) and [Version URLs](/workers/versions-and-deployments/version-urls/).
+All HTTP requests to a `workers.dev` hostname are evaluated by [Browser Integrity Check](/waf/tools/browser-integrity-check/) (BIC) on the Cloudflare-managed `workers.dev` zone. This includes [Preview URLs](/workers/previews/) and [Version URLs](/workers/versions-and-deployments/version-urls/).
 
 - You cannot turn off this check for a `workers.dev` hostname.
 - Turning off BIC in your own zone, or adding a [custom rule](/waf/custom-rules/skip/) or [configuration rule](/rules/configuration-rules/) that skips or turns off BIC, only affects your zone. It does not affect the check on the `workers.dev` zone.
@@ -56,162 +173,13 @@ To allow automated clients to reach your Worker:
 
 2. Serve your Worker on a [Custom Domain](/workers/configuration/routing/custom-domains/) or [route](/workers/configuration/routing/routes/) in a zone you own. You can then create a [configuration rule](/rules/configuration-rules/) that turns off Browser Integrity Check, or a [custom rule](/waf/custom-rules/skip/) that skips it, for only the paths that need it.
 
-## Disabling `workers.dev`
-
-### Disabling `workers.dev` in the dashboard
-
-To disable the `workers.dev` route for a Worker:
-
-1. In the Cloudflare dashboard, go to the **Workers & Pages** page.
-
-   <DashButton url="/?to=/:account/workers-and-pages" />
-
-2. In **Overview**, select your Worker.
-3. Go to **Settings** > **Domains & Routes**.
-4. On `workers.dev` click "Disable".
-5. Confirm you want to disable.
-
-### Disabling `workers.dev` in the Wrangler configuration file
-
-To disable the `workers.dev` route for a Worker, include the following in your Worker's [Wrangler configuration file](/workers/wrangler/configuration/):
-
-<WranglerConfig>
-
-```jsonc
-{
-	"workers_dev": false
-}
-```
-
-</WranglerConfig>
-
-When you redeploy your Worker with this change, the `workers.dev` route will be disabled. Disabling your `workers.dev` route does not disable [Version URLs](/workers/versions-and-deployments/version-urls/), [Preview URLs](/workers/previews/), or Deployment URLs.
-
-If you do not specify `workers_dev = false` but add a [`routes` component](/workers/wrangler/configuration/#routes) to your [Wrangler configuration file](/workers/wrangler/configuration/), the value of `workers_dev` will be inferred as `false` on the next deploy.
-
-:::caution
-
-If you disable your `workers.dev` route in the Cloudflare dashboard but do not update your Worker's Wrangler file with `workers_dev = false`, the `workers.dev` route will be re-enabled the next time you deploy your Worker with Wrangler.
-:::
-
-## `workers.dev` email address
-
-A Worker that exports an [`email()` handler](/email-service/api/route-emails/email-handler/) can receive email at `<YOUR_WORKER_NAME>@<YOUR_ACCOUNT_SUBDOMAIN>.workers.dev`. To learn how the Worker handles this email, refer to [`workers.dev` email address](/email-service/api/route-emails/email-handler/#workersdev-email-address) in the Email Service documentation.
-
-The address receives email only when all of these conditions are true:
-
-- The Worker is deployed.
-- Every version of the Worker that receives traffic exports an `email()` handler.
-- The `workers.dev` URL of the Worker is on.
-- The email address of the Worker is on.
-
-The address is off by default. After you turn it on, wait about one minute before you send email to it. Email that arrives earlier can bounce.
-
-### Turn on the email address in the dashboard
-
-1. In the Cloudflare dashboard, go to the **Workers & Pages** page.
-
-   <DashButton url="/?to=/:account/workers-and-pages" />
-
-2. In **Overview**, select your Worker.
-3. Go to **Settings** > **Trigger events**.
-4. Under **Email triggers**, turn on the switch next to the `workers.dev` address.
-5. Select **Save**.
-
-You do not need to redeploy the Worker. If you deploy with Wrangler, set `email` in your configuration file too. Otherwise, the next deploy resets the address to its default, and Wrangler shows a warning.
-
-### Turn on the email address in your configuration file
-
-`workers_dev` in the Wrangler configuration file, and `workersDev` in `cloudflare.config.ts`, accept a boolean or an object:
-
-- **Boolean:** turns the `workers.dev` URL on or off. The email address uses its default, which is off.
-- **Object:** sets the URL (`http`) and the email address (`email`) separately. Both fields are optional. A field that you omit uses its default.
-
-| Value                              | `workers.dev` URL                                            | Email address |
-| ---------------------------------- | ------------------------------------------------------------ | ------------- |
-| Not set                            | On, or off if the Worker has routes or custom domains        | Off           |
-| `true`                             | On                                                           | Off           |
-| `false`                            | Off                                                          | Off           |
-| `{ "http": true, "email": true }`  | On                                                           | On            |
-| `{ "email": true }`                | On. Not valid if the Worker has routes or custom domains     | On            |
-| `{ "http": false, "email": true }` | Not valid                                                    | Not valid     |
-
-To turn on both the URL and the email address:
-
-<WranglerConfig
-	cfConfig={`import { defineConfig } from "cf/config";
-import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
-
-export default defineConfig({
-	worker: {
-		name: "my-worker",
-		entrypoint,
-		compatibilityDate: "$today",
-		workersDev: { http: true, email: true },
-	},
-});`}
->
-
-```jsonc
-{
-	"workers_dev": {
-		"http": true,
-		"email": true
-	}
-}
-```
-
-</WranglerConfig>
-
-The email address needs the `workers.dev` URL. You cannot set `email` to `true` when the URL is off. The URL is off by default when your configuration has routes or custom domains, so set `http` to `true` too.
-
-When the address receives email, `wrangler deploy` prints it under the `workers.dev` URL. When `email` is on but the address does not receive email, Wrangler prints the address with `(off)`, and a short reason if it knows one.
-
-### Turn on the email address with the API
-
-The [script subdomain endpoint](/api/resources/workers/subresources/scripts/subresources/subdomain/) (`/accounts/{account_id}/workers/scripts/{script_name}/subdomain`) has these email fields:
-
-| Field                   | Description                                                                                                                                                                          |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `email_enabled`         | `true`, `false`, or `null`. `null` means unset, so the default value applies. A `GET` request returns `null` when the value is unset. If you omit the field, the stored value stays. |
-| `email_active`          | Read-only. Whether the address is set up to receive email.                                                                                                                           |
-| `email_inactive_reason` | Read-only. Present only when `email_active` is `false`. Refer to [Reasons the address is off](#reasons-the-address-is-off).                                                          |
-
-A `POST` request must include `enabled`. If you omit `previews_enabled`, it takes the value of `enabled`. To keep the current values, send a `GET` request first, and then send the same values in your `POST` request.
-
-:::caution
-If you change the email address with the API, update your configuration file too. Otherwise, the next deploy with Wrangler overrides your change.
-:::
-
-### Reasons the address is off
-
-`email_inactive_reason` has one of these values:
-
-| Value                   | Meaning                                                                                     |
-| ----------------------- | ------------------------------------------------------------------------------------------- |
-| `workers_dev_disabled`  | The `workers.dev` URL is off for the Worker, or the account has no `workers.dev` subdomain. |
-| `email_off`             | The email address is turned off.                                                            |
-| `email_unset`           | The email address was never turned on or off, so it uses the default, which is off.         |
-| `not_deployed`          | The Worker has no deployment.                                                               |
-| `version_without_email` | A version of the Worker that receives traffic does not export an `email()` handler.         |
-
-Cloudflare can add new values. Treat a value that you do not know as "off".
-
 ## Limitations
 
-When deploying a Worker with a `workers.dev` subdomain enabled, your Worker name must meet the following requirements:
+The Worker name forms a DNS label in the URL. Use up to 63 letters (`a-z`, `A-Z`), digits (`0-9`), or dashes (`-`). Do not start or end the name with a dash.
 
-- Must be 63 characters or less
-- Must contain only alphanumeric characters (`a-z`, `A-Z`, `0-9`) and dashes (`-`)
-- Cannot start or end with a dash (`-`)
+Cloudflare reserves `postmaster` and `abuse` for email. Workers with these names keep their URLs but cannot receive email at `workers.dev`.
 
-These restrictions apply because the Worker name is used as a DNS label in your `workers.dev` URL. DNS labels have a maximum length of 63 characters and cannot begin or end with a dash.
-
-:::note
-
-Worker names can be up to 255 characters when not using a `workers.dev` subdomain. If you need a longer name, you can disable `workers.dev` and use [routes](/workers/configuration/routing/routes/) or [custom domains](/workers/configuration/routing/custom-domains/) instead.
-
-:::
+For longer names (up to 255 characters), turn off `workers.dev` and use [routes](/workers/configuration/routing/routes/) or [custom domains](/workers/configuration/routing/custom-domains/) instead.
 
 ## Related resources
 

@@ -19,11 +19,7 @@ import {
 	TabItem,
 } from "~/components";
 
-Send emails from your applications using Cloudflare Email Service. You can use the **Workers binding** for applications built on Cloudflare Workers, the **REST API** from any platform, or **SMTP** from any SMTP-capable application or mail client.
-
-:::note
-You must be using Cloudflare DNS to use Email Service.
-:::
+To send from your own domain, use the Workers binding, REST API, or SMTP. To send without your own domain, use the [Workers binding with `workers.dev`](/email-service/api/send-emails/workers-api/#send-method) for verified destination addresses only.
 
 ## Set up your domain
 

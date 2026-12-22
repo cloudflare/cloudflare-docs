@@ -153,8 +153,7 @@ The `main` key is optional for assets-only Workers.
 - `compatibility_flags` <Type text="string[]" /> <MetaInfo text="optional" />
   - A list of flags that enable features from upcoming features of the Workers runtime, usually used together with `compatibility_date`. Refer to [compatibility dates](/workers/configuration/compatibility-dates/).
 - `workers_dev` <Type text="boolean | object" /> <MetaInfo text="optional" />
-  - Enables use of `*.workers.dev` subdomain to deploy your Worker. If you have a Worker that is only for `scheduled` events, you can set this to `false`. Defaults to `true` when the configuration has no `route` or `routes`, and `false` otherwise. Refer to [types of routes](#types-of-routes).
-  - Accepts a boolean, or an object that sets the URL and the email address separately. Refer to [`workers.dev`](#workersdev).
+  - Controls the [`workers.dev` URL and email address](#workersdev) for your Worker.
 - `preview_urls` <Type text="boolean" /> <MetaInfo text="optional" />
   - Enables Version URLs and `workers.dev` Preview URLs. If omitted, Wrangler does not change an existing setting. If no setting exists, its initial value depends on `workers_dev`. Refer to [Version URLs](/workers/versions-and-deployments/version-urls/) and [Previews](/workers/previews/).
 - `route` <Type text="Route" /> <MetaInfo text="optional" />
@@ -359,38 +358,28 @@ Example:
 
 ### `workers.dev`
 
-Cloudflare Workers accounts come with a `workers.dev` subdomain that is configurable in the Cloudflare dashboard.
+Use `workers_dev` to control the URL and email address on your account subdomain. A boolean controls only the URL and leaves email off. For example, set `workers_dev = false` for a Worker that handles only scheduled events.
 
-- `workers_dev` <Type text="boolean | object" /> <MetaInfo text="optional" />
-  - Whether the Worker runs on a custom `workers.dev` account subdomain. Defaults to `true` when the configuration has no `route` or `routes`, and `false` otherwise. To keep the `workers.dev` URL alongside routes, set `workers_dev` to `true`. For more information, refer to [`workers.dev`](/workers/configuration/routing/workers-dev/).
-  - Accepts a boolean or an object. A boolean turns the `workers.dev` URL on or off. An object has these optional fields:
-    - `http` <Type text="boolean" /> <MetaInfo text="optional" />: Whether the `workers.dev` URL is on. The default is the same as for `workers_dev`.
-    - `email` <Type text="boolean" /> <MetaInfo text="optional" />: Whether the `workers.dev` email address is on. Defaults to `false`. It needs the `workers.dev` URL. Refer to [`workers.dev` email address](/workers/configuration/routing/workers-dev/#workersdev-email-address).
+To configure the URL and email address separately, use an object with these optional fields:
+
+| Field | Type | Default |
+| --- | --- | --- |
+| `http` | `boolean` | `true` unless you configure `route` or `routes`, including custom domains |
+| `email` | `boolean` | `false` |
+
+Omitting `workers_dev` applies both defaults. If you omit `email`, Wrangler resets a dashboard or API email setting to the default and shows a warning.
+
+Setting `email` to `true` fails if the URL is off, even by default. To receive email alongside [routes](#types-of-routes), explicitly turn on both:
 
 <WranglerConfig>
 
-```jsonc
-{
-	"workers_dev": false,
-}
+```toml
+workers_dev = { http = true, email = true }
 ```
 
 </WranglerConfig>
 
-To set the URL and the email address separately, use an object:
-
-<WranglerConfig>
-
-```jsonc
-{
-	"workers_dev": {
-		"http": true,
-		"email": true,
-	},
-}
-```
-
-</WranglerConfig>
+`wrangler deploy` prints `Email: <ADDRESS>` under the URL when the address can receive email. If you request email but the address is inactive, Wrangler prints the address with `(off)` and a reason when available. Check the [email requirements](/workers/configuration/routing/workers-dev/#workersdev-email-address).
 
 ## Triggers
 
