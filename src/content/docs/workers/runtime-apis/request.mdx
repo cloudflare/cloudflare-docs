@@ -138,6 +138,10 @@ Invalid or incorrectly-named keys in the `cf` object will be silently ignored. C
 
   * Controls how Cloudflare caches origin responses with a `Vary` header for a single `fetch()` request. If both `cf.vary` and [Cache Rules Vary](/cache/how-to/cache-rules/settings/#vary) apply, `cf.vary` takes precedence for this subrequest.
 
+* `grpcWeb` <Type text="string" /> <MetaInfo text="optional" />
+
+  * Controls whether Cloudflare converts an outbound gRPC-Web request to native gRPC. Refer to [The `cf.grpcWeb` property](#the-cfgrpcweb-property).
+
 * `image` Object | null optional
 
   * Enables [Image Resizing](/images/optimization/transformations/url/) for this request. The possible values are described in [Transform images via Workers](/images/optimization/transformations/transform-via-workers/) documentation.
@@ -159,6 +163,19 @@ Invalid or incorrectly-named keys in the `cf` object will be silently ignored. C
   * Enables or disables [WebP](https://blog.cloudflare.com/a-very-webp-new-year-from-cloudflare/) image format in [Polish](/images/polish/).
 
 
+
+#### The `cf.grpcWeb` property
+
+Set `cf.grpcWeb` on a `fetch()` subrequest to match the protocol the upstream service accepts.
+
+| Value | Behavior |
+| --- | --- |
+| `"passthrough"` | Send the gRPC-Web request unchanged to a gRPC-Web service. |
+| `"convert"` | Convert the gRPC-Web request to native gRPC over HTTP/2 and convert the response back to gRPC-Web for the Worker. |
+
+For a Worker handling an ordinary HTTP request, the default is `"passthrough"`. The [`auto_grpc_convert` compatibility flag](/workers/configuration/compatibility-flags/#convert-outbound-grpc-web-requests-to-grpc) changes the default to `"convert"`. An explicit `cf.grpcWeb` value takes precedence over the flag.
+
+This option does not encode JSON or Protocol Buffers messages. Use a gRPC-Web client to construct the request, as shown in [Call a gRPC service](/workers/runtime-apis/grpc/#call-a-grpc-service).
 
 #### The `cf.vary` property
 

@@ -32,9 +32,9 @@ When developing Workers, it's important to understand two distinct concepts:
 
 You can start a local development server using:
 
-1. The Cloudflare Workers CLI [**Wrangler**](/workers/wrangler/), using the built-in [`wrangler dev`](/workers/wrangler/commands/general/#dev) command.
+1. The [Cloudflare CLI (`cf`)](/cf/get-started/) or [Wrangler](/workers/wrangler/), using [`cf dev`](/cf/get-started/first-worker/) or [`wrangler dev`](/workers/wrangler/commands/general/#dev).
 
-<PackageManagers type="exec" pkg="wrangler" args="dev" />
+<PackageManagers type="exec" pkg="wrangler" args="dev" cfCommand="cf dev" />
 
 2. [**Vite**](https://vite.dev/), using the [**Cloudflare Vite plugin**](/workers/vite-plugin/).
 
@@ -47,9 +47,23 @@ Both Wrangler and the Cloudflare Vite plugin use [Miniflare](/workers/testing/mi
 
 ### Inbound TCP and gRPC
 
-To receive raw TCP connections locally, export a [`connect()` handler](/workers/runtime-apis/handlers/connect/) and configure a TCP listener in `wrangler.jsonc`:
+If your Worker implements a gRPC service in a `fetch()` handler, [test it with gRPC-Web](/workers/runtime-apis/grpc/#test-locally-with-grpc-web) on the development server's HTTP port. You only need a TCP listener if your Worker handles the raw connection.
 
-<WranglerConfig>
+To receive raw TCP connections locally, export a [`connect()` handler](/workers/runtime-apis/handlers/connect/) and configure a TCP listener:
+
+<WranglerConfig
+	cfConfig={`import { defineConfig, triggers } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "my-worker",
+		entrypoint,
+		compatibilityDate: "$today",
+		triggers: [triggers.connect({ protocol: "tcp", port: 8788 })],
+	},
+});`}
+>
 ```jsonc
 {
 	"connect": [{ "protocol": "tcp", "port": 8788 }],

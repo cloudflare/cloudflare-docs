@@ -1,0 +1,11 @@
+---
+name: "Convert outbound gRPC-Web requests to gRPC"
+sort_date: "2026-09-09"
+enable_flag: "auto_grpc_convert"
+---
+
+Enables conversion of outbound gRPC-Web requests to native gRPC by default. Cloudflare converts the responses back to gRPC-Web for the Worker.
+
+If an upstream service already accepts gRPC-Web, set [`cf.grpcWeb`](/workers/runtime-apis/request/#the-cfgrpcweb-property) to `"passthrough"` for that request. To opt in for only specific requests, omit the flag and set `cf.grpcWeb` to `"convert"` on those requests.
+
+This flag is not required to [serve incoming gRPC requests](/workers/runtime-apis/grpc/#serve-grpc-requests).

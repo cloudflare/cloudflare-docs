@@ -1,0 +1,272 @@
+---
+title: gRPC
+description: Serve gRPC requests and call gRPC services with fetch() in Cloudflare Workers. Learn how protocol conversion works and which streaming modes Workers support.
+pcx_content_type: reference
+products:
+  - workers
+---
+
+import { PackageManagers, Steps, TypeScriptExample } from "~/components";
+
+You can [serve gRPC requests](#serve-grpc-requests) or [call a gRPC service](#call-a-grpc-service) from a Worker using `fetch()`. Existing gRPC clients and servers can keep using native gRPC over HTTP/2. You do not need a Container, a TCP listener, or a Spectrum application.
+
+To call JavaScript methods on another Worker or a Durable Object through a binding, use [Workers RPC](/workers/runtime-apis/rpc/) instead.
+
+## How gRPC works on Workers
+
+Native gRPC uses HTTP/2 trailers to report the final status of a call. The Fetch API does not expose those trailers. [gRPC-Web](https://grpc.io/docs/platforms/web/) carries them in the response body instead. Cloudflare translates between the two protocols.
+
+| Direction | What your Worker does | What Cloudflare does |
+| --- | --- | --- |
+| Inbound | Handle gRPC-Web in your [`fetch()` handler](/workers/runtime-apis/handlers/fetch/). | Convert the client's gRPC request to gRPC-Web and the Worker's response back to gRPC, including the status and trailers. |
+| Outbound | Send a gRPC-Web request with [`cf.grpcWeb`](/workers/runtime-apis/request/#the-cfgrpcweb-property) set to `"convert"`. | Send native gRPC to the upstream server and return a gRPC-Web response to the Worker. |
+
+Inbound conversion requires no compatibility flag. To enable outbound conversion by default, set the [`auto_grpc_convert` compatibility flag](/workers/configuration/compatibility-flags/#convert-outbound-grpc-web-requests-to-grpc). If the upstream server already accepts gRPC-Web, set `cf.grpcWeb` to `"passthrough"` for that request.
+
+## Supported features
+
+Workers support all four [gRPC method types](https://grpc.io/docs/what-is-grpc/core-concepts/#service-definition) with native gRPC clients and servers:
+
+| Method type | Client sends | Server returns |
+| --- | --- | --- |
+| Unary | One message | One message |
+| Server streaming | One message | A stream of messages |
+| Client streaming | A stream of messages | One message |
+| Bidirectional streaming | A stream of messages | An independent stream of messages |
+
+For full-duplex streaming, use native gRPC over HTTP/2 between the client and Cloudflare. A client that connects directly over gRPC-Web cannot send and receive messages simultaneously. When the Worker acts as a client, its [transport must support the method type](#call-a-grpc-service).
+
+To accept native gRPC requests, [enable gRPC on your zone](/network/grpc-connections/#enable-grpc) and use TLS on port `443`. If gRPC is off, Cloudflare returns `403 Forbidden` before the request reaches the Worker. Leave gRPC message compression off on the client. Inbound conversion does not support compressed messages.
+
+:::caution
+[Cloudflare Access does not protect proxied gRPC traffic](/network/grpc-connections/#limitations). If your service handles sensitive data, authenticate gRPC requests in your service before exposing it.
+:::
+
+If you want to run an existing gRPC server binary instead of implementing the service in a Worker, refer to [Bidirectional gRPC with Workers and Containers](/containers/examples/bidirectional-grpc/).
+
+## Serve gRPC requests
+
+The following example uses [Connect-ES](https://connectrpc.com/docs/web/getting-started/) to implement a `Greeter` service. `SayHello` returns one greeting per call. `Chat` sends a greeting for each name it receives, without waiting for the client to finish sending names.
+
+### Generate the service code
+
+The server and [client](#call-a-grpc-service) use the same Protocol Buffers schema. [Create a Worker project with the Cloudflare CLI (`cf`)](/cf/get-started/first-worker/) or [use Wrangler](/workers/get-started/guide/). To try both examples, use separate projects and complete these steps in each project root.
+
+<Steps>
+
+1. Install Connect-ES and the Protocol Buffers runtime, then install the Buf CLI and code generator as development dependencies:
+
+   <PackageManagers pkg="@connectrpc/connect @bufbuild/protobuf" />
+
+   <PackageManagers pkg="@bufbuild/buf @bufbuild/protoc-gen-es" dev />
+
+2. Define the service and its messages in `hello.proto`:
+
+   ```protobuf title="hello.proto"
+   syntax = "proto3";
+
+   package hello;
+
+   service Greeter {
+     rpc SayHello(HelloRequest) returns (HelloReply);
+     rpc Chat(stream HelloRequest) returns (stream HelloReply);
+   }
+
+   message HelloRequest {
+     string name = 1;
+   }
+
+   message HelloReply {
+     string message = 1;
+   }
+   ```
+
+3. Create `buf.gen.yaml` to generate JavaScript and TypeScript declarations in `src/gen`:
+
+   ```yaml title="buf.gen.yaml"
+   version: v2
+   plugins:
+     - local: protoc-gen-es
+       out: src/gen
+       opt: target=js+dts
+   ```
+
+4. Generate the service code. Run this command again whenever you change `hello.proto`.
+
+   <PackageManagers type="exec" pkg="buf" args="generate hello.proto" />
+
+</Steps>
+
+### Implement the service
+
+Replace the server Worker's entry point with the following code. The router only needs to handle gRPC-Web because Cloudflare has already converted the request. It maps each RPC path, such as `/hello.Greeter/SayHello`, to a handler.
+
+<TypeScriptExample filename="src/index.ts">
+
+```ts
+import { createConnectRouter } from "@connectrpc/connect";
+import { createFetchHandler } from "@connectrpc/connect/protocol";
+import { Greeter } from "./gen/hello_pb.js";
+
+const router = createConnectRouter({
+  grpcWeb: true,
+  grpc: false,
+  connect: false,
+});
+
+router.service(Greeter, {
+  sayHello({ name }) {
+    return { message: `Hello, ${name}!` };
+  },
+  async *chat(requests) {
+    for await (const { name } of requests) {
+      yield { message: `Hello, ${name}!` };
+    }
+  },
+});
+
+const handlers = new Map(
+  router.handlers.map((handler) => [
+    handler.requestPath,
+    createFetchHandler(handler),
+  ]),
+);
+
+export default {
+  async fetch(request) {
+    const handler = handlers.get(new URL(request.url).pathname);
+    if (!handler) {
+      return new Response("Not found", { status: 404 });
+    }
+    return handler(request);
+  },
+} satisfies ExportedHandler;
+```
+
+</TypeScriptExample>
+
+You can [test the service locally](#test-locally-with-grpc-web) without deploying the Worker.
+
+## Call a gRPC service
+
+To call a native gRPC server, use a gRPC-Web client and set [`cf.grpcWeb`](/workers/runtime-apis/request/#the-cfgrpcweb-property) to `"convert"` on the outgoing `fetch()` request.
+
+The `@connectrpc/connect-web` transport in this example supports unary and server-streaming calls. For client-streaming or bidirectional calls such as `Chat`, use a transport that streams request bodies. The [Connect-ES conformance tests for Workers](https://github.com/connectrpc/connect-es/blob/v2.4.2/packages/connect-cloudflare/conformance/transport.ts) show how to use `createFetchClient` with `@connectrpc/connect/protocol-grpc-web`.
+
+In the client project, [generate the service code](#generate-the-service-code) and install the Connect-ES web transport:
+
+<PackageManagers pkg="@connectrpc/connect-web" />
+
+Replace the client Worker's entry point with the following code. Set `baseUrl` to the URL of a server that implements `hello.Greeter`, such as the [deployed server Worker](#test-with-a-native-grpc-client).
+
+<TypeScriptExample filename="src/index.ts">
+
+```ts
+import { createClient } from "@connectrpc/connect";
+import { createGrpcWebTransport } from "@connectrpc/connect-web";
+import { Greeter } from "./gen/hello_pb.js";
+
+const transport = createGrpcWebTransport({
+  baseUrl: "https://grpc.example.com",
+  fetch: (input, init) =>
+    fetch(input, {
+      ...init,
+      redirect: "manual",
+      cf: { grpcWeb: "convert" },
+    }),
+});
+
+const client = createClient(Greeter, transport);
+
+export default {
+  async fetch() {
+    const reply = await client.sayHello({ name: "Workers" });
+    return Response.json({ message: reply.message });
+  },
+} satisfies ExportedHandler;
+```
+
+</TypeScriptExample>
+
+## Local development and testing
+
+The local development server runs your `fetch()` handler but does not perform Cloudflare's native gRPC conversion. Use gRPC-Web to test your handler locally. Deploy the Worker to test native gRPC.
+
+### Test locally with gRPC-Web
+
+<Steps>
+
+1. In the server project, start the development server:
+
+   <PackageManagers type="exec" pkg="wrangler" args="dev" cfCommand="cf dev" />
+
+2. In another terminal, use [Buf curl](https://buf.build/docs/reference/cli/buf/curl/) to call the Worker directly. Replace `http://localhost:5173` with the URL your development server prints. The `--schema` option lets Buf call the service without server reflection.
+
+   <PackageManagers
+     type="exec"
+     pkg="buf"
+     args={`curl --schema hello.proto --protocol grpcweb \\
+     --data '{"name":"Workers"}' \\
+     http://localhost:5173/hello.Greeter/SayHello`}
+   />
+
+</Steps>
+
+The Worker returns one greeting:
+
+```json output
+{
+  "message": "Hello, Workers!"
+}
+```
+
+### Test with a native gRPC client
+
+<Steps>
+
+1. In the server project, deploy the Worker:
+
+   <PackageManagers type="exec" pkg="wrangler" args="deploy" cfCommand="cf deploy" />
+
+2. Add a [Custom Domain](/workers/configuration/routing/custom-domains/#add-a-custom-domain) to the Worker and [enable gRPC](/network/grpc-connections/#enable-grpc) on its zone.
+
+3. Use `--protocol grpc` to send a native gRPC request over HTTPS. Replace `grpc.example.com` with your Custom Domain. The response should match the local result.
+
+   <PackageManagers
+     type="exec"
+     pkg="buf"
+     args={`curl --schema hello.proto --protocol grpc \\
+     --data '{"name":"Workers"}' \\
+     https://grpc.example.com/hello.Greeter/SayHello`}
+   />
+
+4. To test bidirectional streaming, send two messages to `Chat` in one call. Buf requires HTTP/2 for this method, so use the deployed endpoint rather than the local HTTP development server.
+
+   <PackageManagers
+     type="exec"
+     pkg="buf"
+     args={`curl --schema hello.proto --protocol grpc \\
+     --data '{"name":"Ana"} {"name":"Sam"}' \\
+     https://grpc.example.com/hello.Greeter/Chat`}
+   />
+
+</Steps>
+
+The Worker returns a greeting for each name:
+
+```txt output
+{
+  "message": "Hello, Ana!"
+}
+{
+  "message": "Hello, Sam!"
+}
+```
+
+### Test the client Worker
+
+To test outbound conversion, deploy the [client Worker](#call-a-grpc-service) from its project directory:
+
+<PackageManagers type="exec" pkg="wrangler" args="deploy" cfCommand="cf deploy" />
+
+Open the client Worker's URL in a browser. The Worker calls `SayHello` and returns `{"message":"Hello, Workers!"}` as JSON.
