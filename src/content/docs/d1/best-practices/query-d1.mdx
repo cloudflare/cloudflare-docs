@@ -8,7 +8,12 @@ products:
   - d1
 ---
 
-import { CliVariant, CliVariants, TypeScriptExample } from "~/components";
+import {
+	ApiExample,
+	CliVariant,
+	CliVariants,
+	TypeScriptExample,
+} from "~/components";
 
 D1 is compatible with most SQLite's SQL convention since it leverages SQLite's query engine. You can use SQL commands to query D1.
 
@@ -106,6 +111,8 @@ Refer to [Workers Binding API](/d1/worker-api/) for more information.
 ## Query D1 with REST API
 
 REST API primarily interacts with the control plane, and allows you to create/manage your D1 database.
+
+<ApiExample coordinate="api:d1-query-database" samples={["curl"]} />
 
 Refer to [D1 REST API](api.ref:api:d1-query-database) for D1 REST API documentation.
 

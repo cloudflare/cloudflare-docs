@@ -1,4 +1,23 @@
 {
 	"$schema": "https://nimbus-docs.com/schema/nimbus.json",
-	"lastReviewedNimbusVersion": "0.21.0"
+	"lastReviewedNimbusVersion": "0.21.0",
+	"components": [
+		{
+			"slug": "api-example",
+			"type": "registry:ui",
+			"version": "0.21.0",
+			"source": "https://nimbus-docs.com/registry",
+			"hash": "sha256:1b4378421d0125eba3d03fd0f5c698d28c54ee11571b1ae17a41ac461b5dfd8f",
+			"files": [
+				"src/components/ui/api-example/ApiExample.astro",
+				"src/components/ui/api-example/api-example.client.ts",
+				"src/components/ui/api-example/index.ts"
+			],
+			"fileHashes": {
+				"src/components/ui/api-example/ApiExample.astro": "sha256:5301b712fe79fa89785197a2a151eaaa854ab5d50884816e8057d4173b233bb1",
+				"src/components/ui/api-example/api-example.client.ts": "sha256:3082bdc4f110511b5f9aff32b40ff18d393bb82fed5ce41317d50b679143a7a9",
+				"src/components/ui/api-example/index.ts": "sha256:a016893c766c513eac248e8f7b78d8926bcaa08c0fe71d5d062b69392ade5d0f"
+			}
+		}
+	]
 }
