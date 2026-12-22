@@ -46,6 +46,16 @@ cf hyperdrive mtls bind --mtls-certificate-id <CERTIFICATE_ID> --enabled
 
 Wrangler does not have a command for this step. If you use Wrangler, run the command with `npx cf`. For the full steps, refer to [SSL/TLS certificates](/hyperdrive/configuration/tls-ssl-certificates-for-hyperdrive/).
 
+### Why does deleting a certificate used with Hyperdrive fail?
+
+A certificate that is enabled for Hyperdrive cannot be deleted. The delete request fails with error `1476` (`Certificate cannot be deleted while in use`). Deleting the Hyperdrive configuration that used the certificate does not disable the certificate. Disable the certificate first, then delete it:
+
+```sh
+cf hyperdrive mtls bind --mtls-certificate-id <CERTIFICATE_ID> --enabled=false
+```
+
+For the full steps, refer to [Delete a certificate](/hyperdrive/configuration/tls-ssl-certificates-for-hyperdrive/#delete-a-certificate).
+
 ## Caching
 
 ### Does Hyperdrive invalidate cached reads when I write to my database
