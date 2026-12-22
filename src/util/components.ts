@@ -150,7 +150,10 @@ export function getComponentsUsage(component: string): Promise<Usage>;
 export async function getComponentsUsage(
 	component?: string,
 ): Promise<Usage | Record<string, Usage>> {
-	usagesPromise ??= scanComponentsUsage();
+	usagesPromise ??= scanComponentsUsage().catch((error) => {
+		usagesPromise = undefined;
+		throw error;
+	});
 	const usages = await usagesPromise;
 
 	if (component) {
