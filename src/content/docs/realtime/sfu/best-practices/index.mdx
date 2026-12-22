@@ -36,6 +36,14 @@ Make reconnect visible to the user, bound retries, and provide a recovery action
 
 For WebSocket adapters, implement recreation after terminal closure and respect the different ingest and stream reconnect behavior.
 
+### Maintain ICE consent freshness
+
+For native and server-side WebRTC clients, verify that your library performs [Interactive Connectivity Establishment (ICE) consent checks](https://datatracker.ietf.org/doc/html/rfc7675#section-5.1) even while media flows. These checks help the SFU recognize your session after a routing change.
+
+Inspect a packet capture for the selected ICE candidate pair. Look for periodic Session Traversal Utilities for NAT (STUN) Binding Requests to the SFU and matching responses.
+
+If your library sends these requests only when idle, upgrade to a version that also checks active connections.
+
 <span id="retain-cleanup-state"></span>
 
 ## Close unused resources
