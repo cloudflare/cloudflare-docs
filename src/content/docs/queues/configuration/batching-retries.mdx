@@ -167,6 +167,12 @@ You can also use a delayed message to process an item after a known wait, instea
 
 Messages can be delayed by up to 24 hours. After the delay, a message becomes eligible for delivery. Batching, retries, or a backlog can mean that your consumer receives it later.
 
+:::caution
+
+Leave enough time for delivery and retries before the [message retention period](/queues/platform/limits/) expires. On Workers Free, retention is 24 hours, so a 24-hour delay leaves no time to process the message before it expires.
+
+:::
+
 :::note
 
 Configuring delivery and retry delays via the `wrangler` CLI or when [developing locally](/queues/configuration/local-development/) requires `wrangler` version `3.38.0` or greater. Use `npx wrangler@latest` to always use the latest version of `wrangler`.
@@ -379,7 +385,9 @@ def calculate_exponential_backoff(attempts, base_delay_seconds, max_delay_second
 </TabItem>
 </Tabs>
 
-This consumer sends each text message to an API. Replace the example URL with your endpoint. The consumer acknowledges successful requests. It retries network failures, server errors, and responses that can succeed later, such as an expired token (`401`) or a rate limit (`429`), with exponential backoff. It acknowledges other rejected requests without retrying. It logs every failure.
+This consumer sends each text message to an API and acknowledges successful requests. It logs failures and retries network errors, HTTP `408`, `425`, `429`, and `5xx` responses with exponential backoff. Replace the example URL with your endpoint and adapt the retry policy to your API. For example, retry `401` or `403` only if the credentials or permissions can change before the next attempt.
+
+The example acknowledges all other responses. Calling `ack()` removes the message from the queue, even if the request failed. Queues will not send it to a [dead letter queue (DLQ)](/queues/configuration/dead-letter-queues/). If you need to investigate these failures, store the message and error before acknowledging it.
 
 <Tabs syncKey="workersExamples">
 <TypeScriptExample filename="index.ts" omitTabs={true}>
@@ -387,8 +395,7 @@ This consumer sends each text message to an API. Replace the example URL with yo
 const BASE_DELAY_SECONDS = 30;
 // `delaySeconds` cannot be more than 86,400 seconds (24 hours).
 const MAX_DELAY_SECONDS = 3600;
-// Rejections that can succeed later, for example after you replace an expired token.
-const RETRYABLE_STATUSES = [401, 403, 408, 425, 429];
+const RETRYABLE_STATUSES = [408, 425, 429];
 
 export default {
 	async queue(batch, env, ctx): Promise<void> {
@@ -431,8 +438,7 @@ from workers import WorkerEntrypoint, fetch
 BASE_DELAY_SECONDS = 30
 # `delaySeconds` cannot be more than 86,400 seconds (24 hours).
 MAX_DELAY_SECONDS = 3600
-# Rejections that can succeed later, for example after you replace an expired token.
-RETRYABLE_STATUSES = [401, 403, 408, 425, 429]
+RETRYABLE_STATUSES = [408, 425, 429]
 
 class Default(WorkerEntrypoint):
     async def queue(self, batch):
@@ -461,7 +467,9 @@ class Default(WorkerEntrypoint):
 </TabItem>
 </Tabs>
 
-With these values, the first three retry delays are 30, 60, and 120 seconds. The calculated delay cannot exceed one hour. Batching or a backlog can delay delivery further. A message is retried three times by default, so these delays cover an outage of about three and a half minutes. After the last retry fails, the message is deleted unless you configure a [dead letter queue](/queues/configuration/dead-letter-queues/). To cover a longer outage, increase `max_retries` on the consumer.
+With these values, the first three retry delays are 30, 60, and 120 seconds. The calculated delay cannot exceed one hour. Batching or a backlog can delay delivery further. By default, Queues retries a message three times, so the delays total three and a half minutes. If the last attempt also requests a retry, Queues moves the message to the configured DLQ or deletes it if there is no DLQ. To allow more attempts, increase `max_retries` on the consumer.
+
+If many requests fail at once, add a small random delay (jitter) to spread out retries. If the API returns a `Retry-After` header, for example with `429` or `503`, wait at least that long before retrying. Keep `delaySeconds` within the 24-hour limit and allow time for delivery before the message expires.
 
 ### Delay a job
 
@@ -488,7 +496,7 @@ A delayed message is a reminder, not the record of the item:
 
 `send()` delays the first delivery of a message. To delay another attempt after a failure, call `retry()` with `delaySeconds`. Refer to [Delay on retry](#delay-on-retry).
 
-On the Workers Free plan, each message that you send and consume counts toward the operations included per day. Refer to [Queues pricing](/queues/platform/pricing/).
+Workers Free includes 10,000 operations per day, not 10,000 jobs. A small message like the hold ID typically uses three operations: one write, one read, and one delete. Each retry adds another read. Refer to [Queues pricing](/queues/platform/pricing/) and [error `10253`](/queues/reference/error-codes/) for guidance if you reach the daily limit.
 
 ## Related
 
