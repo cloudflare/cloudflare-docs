@@ -1,0 +1,386 @@
+---
+title: Release a checkout hold with a delayed message
+summary: Hold stock for 15 minutes, release it with a delayed message, and recover holds whose message was missed.
+pcx_content_type: example
+sidebar:
+  order: 25
+description: Hold stock for 15 minutes, release it with a delayed message, and recover holds whose message was missed.
+products:
+  - queues
+  - d1
+---
+
+import {
+	CliVariant,
+	CliVariants,
+	TypeScriptExample,
+	WranglerConfig,
+} from "~/components";
+
+This example holds one unit of stock for 15 minutes while a customer checks out. If the customer does not pay in time, the Worker releases the hold and returns the stock. The Worker does not check a database every minute for holds that have expired. It sends a [delayed message](/queues/configuration/batching-retries/#delay-messages) when it creates the hold.
+
+The message carries only the row ID. A message can be delayed by up to 24 hours. It becomes eligible for delivery after the delay, and the consumer might receive it later. The hold can be paid or canceled in the meantime, so the consumer releases the hold only if it is still pending and has expired.
+
+For when to use this pattern, and for other options, refer to [Cron Trigger polling alternatives](/workers/configuration/cron-trigger-alternatives/).
+
+## Configure the Worker
+
+Start with a TypeScript Worker using the [Cloudflare CLI (`cf`)](/cf/get-started/) or Wrangler. [Create a D1 database](/d1/get-started/), and replace `<DATABASE_ID>` in the configuration and in the commands on this page with its ID. Before deploying, [configure the queue](/queues/configuration/configure-queues/).
+
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig, triggers } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "checkout-holds",
+		entrypoint,
+		compatibilityDate: "$today",
+		triggers: [
+			triggers.queue({
+				name: "hold-expiry",
+				// Applies when the handler throws or is stopped part-way.
+				retryDelay: 60,
+			}),
+			// Recovery scan. Hourly is an example: choose the interval from how
+			// long stock can stay held when a release was missed.
+			triggers.scheduled({ schedule: "17 * * * *" }),
+		],
+		env: {
+			// How long a checkout hold lasts: 15 minutes.
+			HOLD_SECONDS: bindings.json(900),
+			DB: bindings.d1({
+				id: "<DATABASE_ID>",
+				name: "checkout-holds",
+			}),
+			HOLDS_QUEUE: bindings.queue({ name: "hold-expiry" }),
+		},
+	},
+});`}
+>
+
+```jsonc
+{
+	"name": "checkout-holds",
+	"main": "src/index.ts",
+	"compatibility_date": "$today",
+	"vars": {
+		// How long a checkout hold lasts: 15 minutes.
+		"HOLD_SECONDS": 900
+	},
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "checkout-holds",
+			"database_id": "<DATABASE_ID>",
+			"migrations_dir": "migrations"
+		}
+	],
+	"queues": {
+		"producers": [
+			{
+				"binding": "HOLDS_QUEUE",
+				"queue": "hold-expiry"
+			}
+		],
+		"consumers": [
+			{
+				"queue": "hold-expiry",
+				// Applies when the handler throws or is stopped part-way.
+				"retry_delay": 60
+			}
+		]
+	},
+	"triggers": {
+		// Recovery scan. Hourly is an example: choose the interval from how
+		// long stock can stay held when a release was missed.
+		"crons": ["17 * * * *"]
+	}
+}
+```
+
+</WranglerConfig>
+
+Create `migrations/0001_init.sql` with this D1 [migration](/d1/reference/migrations/). `expires_at` uses milliseconds since the Unix epoch. `recover_after` starts at the expiration time:
+
+```sql
+CREATE TABLE products (
+	id TEXT PRIMARY KEY,
+	stock INTEGER NOT NULL
+);
+CREATE TABLE holds (
+	id TEXT PRIMARY KEY,
+	product_id TEXT NOT NULL,
+	status TEXT NOT NULL DEFAULT 'pending', -- pending | paid | canceled | released
+	expires_at INTEGER NOT NULL, -- milliseconds since the Unix epoch
+	recover_after INTEGER NOT NULL, -- when recovery next tries the hold; starts as expires_at
+	recovery_attempts INTEGER NOT NULL DEFAULT 0 -- recovery runs that failed to release the hold
+);
+CREATE INDEX holds_recovery ON holds (status, recover_after, id);
+```
+
+## Create, pay, and release holds
+
+The Worker creates holds, consumes the queue, and recovers missed releases. The `/pay` route simulates a payment for local testing. It does not process payments. Before deploying, replace the test routes with authenticated checkout logic. Call `payHold()` only after you verify payment.
+
+<TypeScriptExample filename="src/index.ts">
+
+```ts
+type HoldMessage = { holdId: string };
+
+// How many overdue holds one recovery run releases. Each release is one
+// database call.
+const RECOVERY_PAGE_SIZE = 40;
+// Failed releases become eligible for recovery after this delay.
+const RECOVERY_RETRY_MS = 30 * 60_000;
+const ATTEMPTS_TO_REPORT = 3;
+
+export default {
+	// Illustrative routes. In your application, call createHold() where a
+	// customer starts checkout and payHold() where payment is accepted.
+	//   POST /holds           with { productId } holds one unit of stock.
+	//   POST /holds/<id>/pay  completes the checkout.
+	async fetch(request, env): Promise<Response> {
+		const { pathname } = new URL(request.url);
+		const pay = pathname.match(/^\/holds\/([^/]+)\/pay$/);
+		if (request.method === "POST" && pay) {
+			return (await payHold(env.DB, pay[1]))
+				? new Response("Paid")
+				: new Response("This hold is no longer valid", { status: 410 });
+		}
+		if (request.method !== "POST" || pathname !== "/holds") {
+			return new Response("Not found", { status: 404 });
+		}
+
+		const { productId } = await request.json<{ productId: string }>();
+		const holdId = crypto.randomUUID();
+		const expiresAt = Date.now() + env.HOLD_SECONDS * 1000;
+
+		// The row first, with its expiry time.
+		if (!(await createHold(env.DB, holdId, productId, expiresAt))) {
+			return new Response("Out of stock", { status: 409 });
+		}
+
+		// Then a message that becomes eligible for delivery when the hold
+		// expires. If send() throws, the hold stays pending and recovery
+		// releases it.
+		try {
+			await env.HOLDS_QUEUE.send(
+				{ holdId },
+				{ delaySeconds: env.HOLD_SECONDS },
+			);
+		} catch (err) {
+			console.error(`Could not queue the release of hold ${holdId}`, err);
+		}
+
+		return Response.json({ holdId, expiresAt }, { status: 201 });
+	},
+
+	async queue(batch, env): Promise<void> {
+		for (const msg of batch.messages) {
+			try {
+				// Changes nothing if the hold was paid, canceled, or already
+				// released, or has not expired. In each case the message is done.
+				await releaseHold(env.DB, msg.body.holdId);
+				msg.ack();
+			} catch (err) {
+				msg.retry({ delaySeconds: 60 });
+			}
+		}
+	},
+
+	// Recover missed work: release overdue holds directly, in the order of
+	// their recover_after time. This does not depend on the queue.
+	async scheduled(controller, env, ctx): Promise<void> {
+		const now = Date.now();
+		const { results } = await env.DB.prepare(
+			`SELECT id, recovery_attempts FROM holds
+			 WHERE status = 'pending' AND recover_after <= ?
+			 ORDER BY recover_after, id LIMIT ?`,
+		)
+			.bind(now, RECOVERY_PAGE_SIZE)
+			.all<{ id: string; recovery_attempts: number }>();
+
+		const failed: string[] = [];
+		for (const row of results) {
+			try {
+				await releaseHold(env.DB, row.id);
+			} catch (err) {
+				failed.push(row.id);
+				// A hold that keeps failing is logged as an error, so that it
+				// can be investigated.
+				const attempts = row.recovery_attempts + 1;
+				const log =
+					attempts >= ATTEMPTS_TO_REPORT ? console.error : console.warn;
+				log(
+					`Could not release hold ${row.id} (recovery attempt ${attempts})`,
+					err,
+				);
+			}
+		}
+		if (failed.length === 0) return;
+
+		// One statement gives the holds that failed a later time and counts
+		// the attempt, so that the next run starts with other holds.
+		await env.DB.prepare(
+			`UPDATE holds SET recover_after = ?, recovery_attempts = recovery_attempts + 1
+			 WHERE status = 'pending' AND id IN (SELECT value FROM json_each(?))`,
+		)
+			.bind(now + RECOVERY_RETRY_MS, JSON.stringify(failed))
+			.run();
+	},
+} satisfies ExportedHandler<Env, HoldMessage>;
+
+// Takes one unit of stock and records the hold, in one transaction.
+// Returns false if there is no stock left.
+async function createHold(
+	db: D1Database,
+	holdId: string,
+	productId: string,
+	expiresAt: number,
+): Promise<boolean> {
+	const [inserted] = await db.batch([
+		db
+			.prepare(
+				`INSERT INTO holds (id, product_id, expires_at, recover_after)
+				 SELECT ?1, id, ?3, ?3 FROM products WHERE id = ?2 AND stock > 0`,
+			)
+			.bind(holdId, productId, expiresAt),
+		db
+			.prepare(
+				`UPDATE products SET stock = stock - 1
+				 WHERE id = ?2 AND EXISTS (SELECT 1 FROM holds WHERE id = ?1)`,
+			)
+			.bind(holdId, productId),
+	]);
+	return inserted.meta.changes === 1;
+}
+
+// Checks the expiry time when payment is accepted. An expired hold cannot be
+// paid, whether or not it has been released yet.
+async function payHold(db: D1Database, holdId: string): Promise<boolean> {
+	const paid = await db
+		.prepare(
+			`UPDATE holds SET status = 'paid'
+			 WHERE id = ? AND status = 'pending' AND expires_at > ?`,
+		)
+		.bind(holdId, Date.now())
+		.run();
+	return paid.meta.changes === 1;
+}
+
+// Puts the stock back and marks the hold as released. D1 commits the two
+// statements together. Both change nothing unless the hold is still pending
+// and has expired, so this is safe to repeat.
+async function releaseHold(db: D1Database, holdId: string): Promise<void> {
+	const now = Date.now();
+	await db.batch([
+		db
+			.prepare(
+				`UPDATE products SET stock = stock + 1
+				 WHERE id = (
+					SELECT product_id FROM holds
+					WHERE id = ?1 AND status = 'pending' AND expires_at <= ?2
+				 )`,
+			)
+			.bind(holdId, now),
+		db
+			.prepare(
+				`UPDATE holds SET status = 'released'
+				 WHERE id = ?1 AND status = 'pending' AND expires_at <= ?2`,
+			)
+			.bind(holdId, now),
+	]);
+}
+```
+
+</TypeScriptExample>
+
+- The routes are illustrative. Call `createHold()` and `payHold()` from your own checkout code.
+- `send()` runs after the row is written, inside `try...catch`. If `send()` throws, for example because the account has used its daily Queues operations, the hold stays `pending` and recovery releases it.
+- `payHold()` checks the expiry time when payment is accepted. An expired hold cannot be paid, even if nothing has released it yet.
+- `releaseHold()` changes the status and the stock in one [`batch()`](/d1/worker-api/d1-database/#batch), which D1 commits as one transaction. Both statements change nothing unless the hold is still pending and has expired. A second delivery of the same message, or a message for a paid or canceled hold, changes nothing and is acknowledged.
+- The configuration sets `retry_delay`, and the consumer passes a delay to `msg.retry()`, so the wait between attempts does not depend on a default. When a message has used up its retries, the hold is still `pending`, and recovery releases it.
+
+If the stock already lives in a Durable Object, use an alarm on that object instead of a queue. For a wait of more than 24 hours, use a Durable Object alarm or a Workflow instance.
+
+## Test locally
+
+Start with an empty local database. Apply the migration and add five units of a test product. Use `--local` because `cf` targets remote databases by default. With `--local`, these commands change only local data. To shorten the test, temporarily set `HOLD_SECONDS` to `30` in your local configuration.
+
+<CliVariants>
+
+<CliVariant cli="cf">
+
+```sh
+npx cf workers types
+npx cf d1 migrations apply <DATABASE_ID> --local
+npx cf d1 raw <DATABASE_ID> --local --sql "INSERT INTO products (id, stock) VALUES ('demo', 5)"
+npx cf dev
+```
+
+</CliVariant>
+
+<CliVariant cli="wrangler">
+
+```sh
+npx wrangler types
+npx wrangler d1 migrations apply checkout-holds --local
+npx wrangler d1 execute checkout-holds --local --command "INSERT INTO products (id, stock) VALUES ('demo', 5)"
+npx wrangler dev
+```
+
+</CliVariant>
+
+</CliVariants>
+
+In another terminal, create a hold. Use the port that your development server prints (`5173` for Vite or `8787` for Wrangler by default):
+
+```sh
+curl -i http://localhost:5173/holds -H 'Content-Type: application/json' -d '{"productId":"demo"}'
+```
+
+Expect `201 Created` with `holdId` and `expiresAt`. Check the local inventory before and after the consumer processes the delayed message:
+
+<CliVariants>
+
+<CliVariant cli="cf">
+
+```sh
+npx cf d1 raw <DATABASE_ID> --local --sql "SELECT stock FROM products WHERE id = 'demo'"
+```
+
+</CliVariant>
+
+<CliVariant cli="wrangler">
+
+```sh
+npx wrangler d1 execute checkout-holds --local --command "SELECT stock FROM products WHERE id = 'demo'"
+```
+
+</CliVariant>
+
+</CliVariants>
+
+Stock drops to `4` and returns to `5` after release. Create another hold and send `POST /holds/<holdId>/pay` with its ID before it expires. Expect `Paid`. Stock stays at `4` after the consumer receives that message. Restore `HOLD_SECONDS` to `900` after testing.
+
+## Recover missed work
+
+If the Worker stores a hold but cannot enqueue its message, `scheduled()` releases the overdue hold directly. Each run selects up to 40 eligible holds in order of `recover_after` and `id`. The same conditional updates protect against duplicate releases if the consumer also processes the message.
+
+A failed release stays `pending` and becomes eligible again after 30 minutes. The next scheduled run after that time can retry it. Investigate holds that log an error after three or more failed attempts.
+
+Choose both the interval and the batch size based on how long stock can remain unavailable. At 40 holds per hourly run, 1,000 missed messages require at least 25 runs to clear. Monitor the age of the oldest overdue hold. If it keeps increasing, shorten the interval or increase the batch size within your plan's limits.
+
+## Workers Free limits
+
+- Queues on the Workers Free plan include 10,000 operations per day for the account. As an example, if every message is smaller than 64 KB and takes one write, one read, and one delete, with no retries and no other Queues usage in the account, that is about 3,300 messages a day. Refer to [Queues pricing](/queues/platform/pricing/).
+- One recovery run makes at most 42 calls to D1: one to read the holds, one `batch()` for each of the 40 releases, and one to move the holds that failed. That is within the 50 queries that D1 allows for one invocation on the Workers Free plan. Refer to [D1 limits](/d1/platform/limits/).
+
+## Related resources
+
+- [Cron Trigger polling alternatives](/workers/configuration/cron-trigger-alternatives/)
+- [Delay messages](/queues/configuration/batching-retries/#delay-messages)
+- [Delivery guarantees](/queues/reference/delivery-guarantees/)
+- [D1 `batch()`](/d1/worker-api/d1-database/#batch)
+- [Cron Triggers](/workers/configuration/cron-triggers/)

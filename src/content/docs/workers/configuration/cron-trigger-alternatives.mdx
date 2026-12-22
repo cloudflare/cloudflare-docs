@@ -1,0 +1,558 @@
+---
+pcx_content_type: concept
+title: Cron Trigger polling alternatives
+description: Replace a Cron Trigger that polls for due work with a Durable Object alarm, a Workflow, or a queue, and plan how to recover missed work.
+products:
+  - workers
+  - durable-objects
+  - queues
+  - workflows
+---
+
+import { TypeScriptExample, WranglerConfig } from "~/components";
+
+[Cron Triggers](/workers/configuration/cron-triggers/) are the right tool for work that repeats on a shared schedule, such as a nightly report or an hourly cleanup. This page is about work where each item has its own due time: a reminder to send, a hold that expires, a failed call to retry, or an event to deliver. A common way to handle this work is a Cron Trigger that runs every minute and asks the database if anything is due. Most of those runs find nothing to do.
+
+If a periodic check meets your timing requirement, keep it, and choose the longest interval that does. An item that becomes due just after a check waits almost a full interval, and then for the run itself. For example, to act within 15 minutes of a due time, a check every 10 minutes leaves time for the run.
+
+If each item has to be handled close to its own due time, choose an option based on what happens at that time:
+
+| What you need to do                                | What to use                                                                                                                                                                        | Example on this page                                                                              |
+| -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| Reject an expired hold when a customer checks out  | Check the expiry time in the database update. Schedule cleanup separately if needed.                                                                                               | [Expire or time out after a delay](#expire-or-time-out-after-a-delay)                             |
+| Release a hold after a delay of up to 24 hours     | Send a [delayed Queues message](/queues/configuration/batching-retries/#delay-messages). Release the hold only if it is pending and has expired.                                   | [Expire or time out after a delay](#expire-or-time-out-after-a-delay)                             |
+| Manage reminders that users can reschedule         | Store the timers in a Durable Object and set its [alarm](/durable-objects/api/alarms/) for the earliest one. In an [Agents SDK](/agents/) application, consider `this.schedule()`. | [Run something at a set time per item](#run-something-at-a-set-time-per-item)                     |
+| Wait until a date, then run several steps          | Create a [Workflow](/workflows/) instance for the item and wait with `step.sleepUntil()`.                                                                                          | [Use a Workflow when the work has several steps](#use-a-workflow-when-the-work-has-several-steps) |
+| Retry an independent request                       | Use a queue consumer with bounded retries and a [dead letter queue](/queues/configuration/dead-letter-queues/).                                                                    | [Retry failed work](#retry-failed-work)                                                           |
+| Notify another service after a database change     | Store the event with the change in one transaction. Use a queue to deliver it, and recover the events that you could not enqueue.                                                  | [Drain an outbox](#drain-an-outbox)                                                               |
+| Send to a long list of recipients, a few at a time | Send one Queues message per chunk of recipients, each with a longer delay than the one before.                                                                                     | [Spread a batch over time](#spread-a-batch-over-time)                                             |
+
+A separate timer for each item reduces the checks that find nothing. It does not guarantee an exact start time or a lower cost.
+
+## Rules for per-item timers
+
+A per-item timer is a [Durable Object alarm](/durable-objects/api/alarms/), a [delayed Queues message](/queues/configuration/batching-retries/#delay-messages), or a [Workflow instance that sleeps](/workflows/build/sleeping-and-retrying/). None of them guarantees an exact start time. An alarm can run late, and a delayed message becomes eligible for delivery after the delay, so the consumer might receive it later. The same five rules apply to all of them:
+
+1. **Plan how missed work is recovered.** The database write and the timer are two separate operations, so one can succeed without the other. A timer can also use up its retries. An independent periodic scan that finds unfinished rows past their due time covers both cases. Choose its interval from how long recovery can take. You do not need a scan when something else already covers these cases, such as a deadline that is checked in the query that uses the row.
+2. **The row in your database is the source of truth.** Write the row first, then set the timer. Make setting the timer safe to repeat, because recovery repeats it.
+3. **Check the row when the timer fires.** A timer can fire more than once, and an item can be canceled or changed after its timer is set. Give the row a revision number that goes up with each change, and carry the revision in the timer. Immediately before the work, check that the row still has that revision, is still waiting, and is due. Put the same conditions on every write, such as `WHERE revision = ? AND status = 'scheduled'`, and do nothing if no row changed.
+4. **Send first, then record success.** If the work calls another service, send a key with the request that is the same for every attempt at the same delivery, such as the row ID and the revision. Mark the row as done only after the service accepts the request. If the service cannot drop repeated requests, you must choose between a possible repeat (record after the send) and a possible miss (record before the send). Neither order delivers exactly once.
+5. **Expect fewer empty runs, not a lower bill.** The runs that find nothing stop. Each timer still uses requests, storage operations, or queue operations, and these count towards the limits of your plan.
+
+The examples on this page keep their rows in a [D1](/d1/) database that is bound as `DB`, and show only the code and settings that each pattern adds. Two complete Workers are on their own pages: [Schedule reminders with one alarm](/durable-objects/examples/schedule-reminders-with-alarms/) and [Release a checkout hold with a delayed message](/queues/examples/release-hold-with-delayed-message/).
+
+## Run something at a set time per item
+
+Reminders, scheduled posts, and scheduled publishing are due at a time that belongs to one item.
+
+**Keep a Cron Trigger when** a periodic check that selects the rows that are due meets your timing requirement. Choose the longest interval that does.
+
+**Before:** a Cron Trigger runs every minute, selects the reminders whose time has passed, and sends them.
+
+**After:** one [Durable Object](/durable-objects/) per user holds the timers of that user and keeps its [alarm](/durable-objects/api/alarms/) set to the earliest one. A Durable Object has one alarm at a time, so the object stores its timers in a table. Use one object per user or per tenant, not one object for the whole application. An alarm usually runs within a few milliseconds of its time, and can be up to a minute late during maintenance or failures.
+
+The object replaces a timer only for a newer revision, and sets its alarm from the earliest timer in storage:
+
+<TypeScriptExample>
+
+```ts
+export class UserReminders extends DurableObject<Env> {
+	// Safe to repeat. A newer revision replaces the timer. The same revision
+	// changes nothing, so a repeated call does not move a timer that is
+	// waiting to retry.
+	async schedule(id: string, revision: number, dueAt: number): Promise<void> {
+		this.ctx.storage.sql.exec(
+			`INSERT INTO timers (id, revision, due_at) VALUES (?1, ?2, ?3)
+			 ON CONFLICT (id) DO UPDATE SET revision = ?2, due_at = ?3, attempts = 0
+			 WHERE timers.revision < ?2`,
+			id,
+			revision,
+			dueAt,
+		);
+		await this.setNextAlarm();
+	}
+
+	private async setNextAlarm(): Promise<void> {
+		const { next } = this.ctx.storage.sql
+			.exec<{ next: number | null }>("SELECT MIN(due_at) AS next FROM timers")
+			.one();
+		if (next === null) {
+			await this.ctx.storage.deleteAlarm();
+		} else {
+			await this.ctx.storage.setAlarm(next);
+		}
+	}
+}
+```
+
+</TypeScriptExample>
+
+When the alarm runs, the handler sets a fallback alarm, takes a limited batch of the timers that are due, and handles each one on its own, so that one reminder that fails does not stop the others. For each timer, it checks that the row still has that revision, is still scheduled, and is due. It sends the reminder with a key that is the same for every attempt, and marks the row as sent only after the provider accepts the request. At the end, it sets the alarm again from storage.
+
+For the complete Worker, with the `alarm()` handler, the `sendIfStillDue()` helper, and the recovery scan, refer to [Schedule reminders with one alarm](/durable-objects/examples/schedule-reminders-with-alarms/).
+
+**Recover missed work:** the row and the timer are written by two separate calls, so a row can exist without a timer. A Cron Trigger finds reminders that are past their check time and still `scheduled`, and sets the timer again for each. Setting a timer again for the same revision changes nothing, so recovery does not reset a reminder that is waiting to retry. Choose the interval from how late a reminder can be when its timer was missed.
+
+**Workers Free limits:**
+
+- The Workers Free plan allows 50 subrequests per invocation. Limit the number of timers that one alarm run handles, and the number of rows that one recovery run reads, to fit. Refer to [Workers limits](/workers/platform/limits/#subrequests).
+- On the Workers Free plan, Durable Objects have daily limits for requests, which include alarm runs, and for rows written. Each `setAlarm()` call counts as one row written. Refer to [Durable Objects pricing](/durable-objects/platform/pricing/).
+- When your account reaches a daily limit, operations on your Durable Objects can fail. Do not assume that an alarm is restored when the limit resets. Recovery sets it again.
+
+### Use a Workflow when the work has several steps
+
+Use a [Workflow](/workflows/) when you need to retry several steps independently. For example, send a reminder and then record an audit event.
+
+Reuse the [D1 table](/durable-objects/examples/schedule-reminders-with-alarms/#configure-the-worker) and [`src/send.ts`](/durable-objects/examples/schedule-reminders-with-alarms/#send-a-reminder) from the reminder example. Keep the `DB` binding. You do not need the Durable Object or its alarm recovery handler. Instead, [configure a Workflow](/workflows/build/trigger-workflows/#workers-api-bindings) with the class `ReminderWorkflow` and the binding `REMINDER_WORKFLOW`.
+
+The instance waits only if the deadline is in the future:
+
+<TypeScriptExample>
+
+```ts
+import {
+	WorkflowEntrypoint,
+	type WorkflowEvent,
+	type WorkflowStep,
+} from "cloudflare:workers";
+import { sendIfStillDue } from "./send";
+
+type Params = { id: string; revision: number; dueAt: number };
+
+// One instance per reminder revision. It sleeps until the reminder is due.
+export class ReminderWorkflow extends WorkflowEntrypoint<Env, Params> {
+	async run(event: WorkflowEvent<Params>, step: WorkflowStep) {
+		const { id, revision, dueAt } = event.payload;
+
+		// Decide in a step whether there is anything to wait for. Workflows
+		// saves the result, so the decision is the same if run() starts again.
+		const deadline = await step.do("check due time", async () => {
+			return dueAt > Date.now() ? dueAt : null;
+		});
+
+		if (deadline !== null) {
+			await step.sleepUntil("wait until due", deadline);
+		}
+
+		const outcome = await step.do("send reminder", async () => {
+			// Checks the row, sends with the delivery key for this revision,
+			// then records success. A retry of this step uses the same key.
+			return sendIfStillDue(this.env, id, revision);
+		});
+
+		// Nothing was sent, for example because the reminder was canceled.
+		// Stop before the steps that depend on the send.
+		if (outcome === "skipped") return;
+
+		// More steps can follow here. Each one is retried on its own.
+	}
+}
+```
+
+</TypeScriptExample>
+
+`sendIfStillDue()` is the helper from [Schedule reminders with one alarm](/durable-objects/examples/schedule-reminders-with-alarms/#send-a-reminder). It checks the row, sends with a key for this revision, records success, and returns what happened.
+
+- `step.sleepUntil` throws if its time has already passed when the sleep starts. The `check due time` step decides whether to sleep, and Workflows saves its result, so the decision is the same if `run()` starts again. For more information, refer to [Sleep until a fixed date](/workflows/build/sleeping-and-retrying/#sleep-until-a-fixed-date).
+- The time can still pass between the check and the start of the sleep. The instance then ends as `errored` and the row stays `scheduled`, so recovery picks it up.
+- A retry of the `send reminder` step sends the same key, because `sendIfStillDue()` builds the key from the reminder ID and the revision.
+- The `send reminder` step returns the outcome. If it is `"skipped"`, nothing was sent, for example because the reminder was canceled or changed, and `run()` returns before any later step. If it is `"already_sent"`, an earlier attempt delivered this revision, so the later steps still run. Make the later steps safe to repeat.
+
+In your Worker, insert the reminder before creating the instance. Set `check_after` to the due time plus a grace period, for example `dueAt + 5 * 60_000`. Use the row's ID, revision, and due time in milliseconds:
+
+```ts
+await env.REMINDER_WORKFLOW.create({
+	id: `reminder-${id}-${revision}`,
+	params: { id, revision, dueAt },
+});
+```
+
+If you use `ctx.exports` instead of a binding, call `ctx.exports.ReminderWorkflow.create()` with the same arguments. `create()` throws if that instance ID already exists. To reschedule a reminder, update both timestamps and increment the revision in one statement. Create an instance for the new revision. The older instance skips the changed reminder.
+
+**Recover missed work:** A Cron Trigger can find `scheduled` reminders past `check_after` if instance creation or delivery fails. Create a replacement instance with a new instance ID, but keep the original payload. The reminder ID and revision determine the delivery key.
+
+The `sent` status tracks delivery only. If a later step must record an audit event, store the reminder ID and revision together as a unique key in your audit table. Also check for overdue `sent` revisions without an audit event. A replacement instance receives `already_sent` and can write the missing event without sending another reminder. Make repeated inserts for the same key a no-op. Refer to [Use one instance per scheduled item](/workflows/build/sleeping-and-retrying/#use-one-instance-per-scheduled-item).
+
+**Workers Free limits:** refer to [Workflows pricing](/workflows/reference/pricing/) and [Workflows limits](/workflows/reference/limits/).
+
+### Use the scheduler in an Agents SDK application
+
+In an application that is built on the [Agents SDK](/agents/), `this.schedule()` runs a method of the agent at a set time. Refer to [Schedule tasks](/agents/agent-class/schedule-tasks/). A one-time schedule is removed after its last retry, so the same rules apply: keep the row in your database and plan how missed work is recovered.
+
+## Expire or time out after a delay
+
+Checkout holds, unanswered requests, and stale jobs stop being valid after a delay.
+
+**Keep a Cron Trigger when** nothing has to happen at the moment of expiry. In that case, you do not need a timer at all. Check the expiry time in the query that reads or uses the row, as `payHold()` does in the following example. A Cron Trigger can mark or delete the old rows at an interval that suits the cleanup. The check in the query does not depend on when a job runs.
+
+**Before:** a Cron Trigger runs every one to five minutes and scans for rows whose deadline has passed.
+
+**After:** when something must happen at expiry, such as returning stock, send a [Queues](/queues/) message with `delaySeconds` when you create the item. The message carries only the row ID. A message can be delayed by up to 24 hours. It becomes eligible for delivery after the delay, and the consumer might receive it later. The hold can be paid or canceled in the meantime, so the consumer releases the hold only if it is still pending and has expired.
+
+Send the message after you write the row, with the same delay as the hold:
+
+<TypeScriptExample>
+
+```ts
+await env.HOLDS_QUEUE.send(
+	{ holdId },
+	{ delaySeconds: env.HOLD_SECONDS },
+);
+```
+
+</TypeScriptExample>
+
+Check the expiry time when payment is accepted, and release the hold with the same conditions on both statements:
+
+<TypeScriptExample>
+
+```ts
+// Checks the expiry time when payment is accepted. An expired hold cannot be
+// paid, whether or not it has been released yet.
+async function payHold(db: D1Database, holdId: string): Promise<boolean> {
+	const paid = await db
+		.prepare(
+			`UPDATE holds SET status = 'paid'
+			 WHERE id = ? AND status = 'pending' AND expires_at > ?`,
+		)
+		.bind(holdId, Date.now())
+		.run();
+	return paid.meta.changes === 1;
+}
+
+// Puts the stock back and marks the hold as released. D1 commits the two
+// statements together. Both change nothing unless the hold is still pending
+// and has expired, so this is safe to repeat.
+async function releaseHold(db: D1Database, holdId: string): Promise<void> {
+	const now = Date.now();
+	await db.batch([
+		db
+			.prepare(
+				`UPDATE products SET stock = stock + 1
+				 WHERE id = (
+					SELECT product_id FROM holds
+					WHERE id = ?1 AND status = 'pending' AND expires_at <= ?2
+				 )`,
+			)
+			.bind(holdId, now),
+		db
+			.prepare(
+				`UPDATE holds SET status = 'released'
+				 WHERE id = ?1 AND status = 'pending' AND expires_at <= ?2`,
+			)
+			.bind(holdId, now),
+	]);
+}
+```
+
+</TypeScriptExample>
+
+- `payHold()` checks the expiry time when payment is accepted. An expired hold cannot be paid, even if nothing has released it yet.
+- `releaseHold()` changes the status and the stock in one [`batch()`](/d1/worker-api/d1-database/#batch), which D1 commits as one transaction. Both statements change nothing unless the hold is still pending and has expired. A second delivery of the same message, or a message for a paid or canceled hold, changes nothing and is acknowledged.
+- If `send()` throws, the hold stays `pending`, and recovery releases it.
+
+For the complete Worker, with its configuration, schema, queue consumer, and recovery handler, refer to [Release a checkout hold with a delayed message](/queues/examples/release-hold-with-delayed-message/).
+
+If the stock already lives in a Durable Object, use an alarm on that object instead of a queue. For a wait of more than 24 hours, use a Durable Object alarm or a Workflow instance.
+
+**Recover missed work:** the hold is written by one call and the message is sent by another, so a hold can exist without a message. A Cron Trigger can release overdue holds directly, with the same conditional statements and without the queue. Give a hold whose release fails a later time for its next attempt, so that it does not hold up the others. Choose the interval from how long stock can stay held when a release was missed.
+
+**Workers Free limits:**
+
+- Queues on the Workers Free plan include 10,000 operations per day for the account. As an example, if every message is smaller than 64 KB and takes one write, one read, and one delete, with no retries and no other Queues usage in the account, that is about 3,300 messages a day. Refer to [Queues pricing](/queues/platform/pricing/).
+- D1 on the Workers Free plan allows 50 queries per invocation. Limit the number of holds that one recovery run releases to fit. Refer to [D1 limits](/d1/platform/limits/).
+
+## Retry failed work
+
+Webhooks, refunds, and calls to other services can fail and need another attempt later.
+
+**Keep a Cron Trigger when** failures are rare and a periodic retry of the rows marked as failed meets your timing requirement. Choose the longest interval that does.
+
+**Before:** a Cron Trigger runs every one to five minutes and retries the rows marked as failed.
+
+**After:** when the work is requested, write the row and send a Queues message with the row ID. Make the first attempt and every retry in the consumer. The consumer acknowledges each message that succeeds, retries each message that fails after a delay that grows up to a maximum, and sends messages that use up their retries to a [dead letter queue](/queues/configuration/dead-letter-queues/).
+
+By default, a message is retried 3 times, and is then deleted unless a dead letter queue is set. Set `max_retries`, `retry_delay`, and `dead_letter_queue` yourself:
+
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig, triggers } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "refunds",
+		entrypoint,
+		compatibilityDate: "$today",
+		triggers: [
+			triggers.queue({
+				name: "refunds",
+				// Up to 9 deliveries. The delays in the consumer add up to
+				// about three hours.
+				maxRetries: 8,
+				// Applies when the handler throws or is stopped part-way.
+				retryDelay: 60,
+				deadLetterQueue: "refunds-dlq",
+			}),
+			triggers.queue({ name: "refunds-dlq" }),
+		],
+		env: {
+			REFUNDS_QUEUE: bindings.queue({ name: "refunds" }),
+		},
+	},
+});`}
+>
+
+```jsonc
+{
+	"queues": {
+		"producers": [
+			{
+				"binding": "REFUNDS_QUEUE",
+				"queue": "refunds"
+			}
+		],
+		"consumers": [
+			{
+				"queue": "refunds",
+				// Up to 9 deliveries. The delays in the consumer add up to
+				// about three hours.
+				"max_retries": 8,
+				// Applies when the handler throws or is stopped part-way.
+				"retry_delay": 60,
+				"dead_letter_queue": "refunds-dlq"
+			},
+			{
+				"queue": "refunds-dlq"
+			}
+		]
+	}
+}
+```
+
+</WranglerConfig>
+
+<TypeScriptExample>
+
+```ts
+type RefundMessage = { refundId: string };
+
+export default {
+	async queue(batch, env): Promise<void> {
+		if (batch.queue === "refunds-dlq") {
+			// These messages ran out of retries. The provider can still have
+			// accepted an attempt, so the outcome is unknown. Record that on
+			// the row: the dead letter queue is not the record.
+			for (const msg of batch.messages) {
+				await env.DB.prepare(
+					"UPDATE refunds SET status = 'needs_review' WHERE id = ? AND status = 'requested'",
+				)
+					.bind(msg.body.refundId)
+					.run();
+				msg.ack();
+			}
+			return;
+		}
+
+		for (const msg of batch.messages) {
+			try {
+				await issueRefund(env, msg.body.refundId);
+				// Done, whatever happens to the rest of the batch.
+				msg.ack();
+			} catch (err) {
+				// Try again later: after 1 minute, then 2, 4, 8 and so on,
+				// up to 1 hour between attempts.
+				const delaySeconds = Math.min(60 * 2 ** (msg.attempts - 1), 3600);
+				msg.retry({ delaySeconds });
+			}
+		}
+	},
+} satisfies ExportedHandler<Env, RefundMessage>;
+
+// Throws when the refund could not be issued. Safe to repeat: a refund that
+// is already refunded or failed is skipped, and the provider receives the row
+// ID as an idempotency key so that it can drop a repeated request.
+async function issueRefund(env: Env, refundId: string): Promise<void> {
+	const refund = await env.DB.prepare(
+		`SELECT order_id, amount_cents FROM refunds
+		 WHERE id = ? AND status IN ('requested', 'needs_review')`,
+	)
+		.bind(refundId)
+		.first<{ order_id: string; amount_cents: number }>();
+	if (refund === null) return;
+
+	const response = await fetch(env.REFUND_URL, {
+		method: "POST",
+		headers: {
+			"Content-Type": "application/json",
+			"Idempotency-Key": refundId,
+		},
+		body: JSON.stringify({
+			orderId: refund.order_id,
+			amountCents: refund.amount_cents,
+		}),
+		signal: AbortSignal.timeout(10_000),
+	});
+	if (!response.ok) {
+		throw new Error(`Payment provider responded with ${response.status}`);
+	}
+
+	// This also settles a refund that was waiting for review.
+	await env.DB.prepare(
+		`UPDATE refunds SET status = 'refunded'
+		 WHERE id = ? AND status IN ('requested', 'needs_review')`,
+	)
+		.bind(refundId)
+		.run();
+}
+```
+
+</TypeScriptExample>
+
+- Call `msg.ack()` for each message that succeeds. A message that is acknowledged is not delivered again if the handler throws later in the batch. Refer to [Explicit acknowledgement and retries](/queues/configuration/batching-retries/#explicit-acknowledgement-and-retries).
+- `msg.attempts` starts at 1, so the delays are 1, 2, 4, 8, 16, and 32 minutes, and then 1 hour. With `max_retries` set to 8, the delays of a message that keeps failing add up to about three hours before it goes to the dead letter queue. The elapsed time can be longer, because a delay sets the earliest time of the next delivery.
+- A message can be delivered more than once. `issueRefund()` skips a refund that is already `refunded` or `failed`, and sends the row ID as an idempotency key so that the payment provider can drop a repeated request. The row is updated after the call, because a refund must not be marked as done before the provider accepts it.
+- A dead letter queue needs its own consumer. Refer to [Dead Letter Queues](/queues/configuration/dead-letter-queues/). The consumer in this example sets the row to `needs_review`, not `failed`. The provider might have accepted an attempt whose response was lost, and a second message for the same refund, such as one that recovery sent, might still succeed.
+- A message in a dead letter queue means processing did not complete successfully. Check the payment provider's records before you mark the refund as failed. The row ID was sent as the idempotency key, so you can use it to look the refund up. You can also send a new message for the row. `issueRefund()` then sends the refund again with the same key and, if the provider accepts it, sets the row to `refunded`. Marking a row as `failed` is a decision that you make after that check.
+
+**Recover missed work:** the row is written by one call and the message is sent by another, so a refund can exist without a message. A Cron Trigger sends a message again for each refund that is still `requested` four hours after it was created. An earlier message for the same refund can still be in the queue at that time. Sending another message is safe, because `issueRefund()` checks the row and uses the same idempotency key. Recovery does not select a refund that is `needs_review`. That refund waits for your check. Choose the interval from how long a refund can wait when its message was missed.
+
+**Workers Free limits:**
+
+- Each retry is one more read operation. Refer to [Queues pricing](/queues/platform/pricing/).
+- The Workers Free plan keeps a message for 24 hours, so keep the total time of the retries well inside that. For retries that go on for longer, or for work with several steps, use a Workflow and [retry each step](/workflows/build/sleeping-and-retrying/#retry-steps).
+- If `send()` throws, for example because the account has used its daily Queues operations, the row stays `requested` and recovery sends the message later.
+
+## Drain an outbox
+
+An outbox table holds events that another system must receive, such as an order that was created.
+
+**Keep a Cron Trigger when** the events can wait for the next run. Choose the longest interval that meets your timing requirement. A Cron Trigger that sends a batch of pending rows on each run uses no Queues operations.
+
+**Before:** a Cron Trigger runs every minute, selects the pending rows of the outbox table, and sends them. Most runs find no rows.
+
+**After:** keep the outbox table. Write the change and its outbox row together with [`batch()`](/d1/worker-api/d1-database/#batch), which D1 runs as one transaction, and then send a Queues message with the ID of the outbox row. The consumer delivers the event and marks the row as `sent`.
+
+<TypeScriptExample>
+
+```ts
+async function createOrder(
+	env: Env,
+	customerId: string,
+	totalCents: number,
+): Promise<string> {
+	const orderId = crypto.randomUUID();
+	const outboxId = crypto.randomUUID();
+
+	// The order and its event are written together: both or neither.
+	await env.DB.batch([
+		env.DB.prepare(
+			"INSERT INTO orders (id, customer_id, total_cents) VALUES (?, ?, ?)",
+		).bind(orderId, customerId, totalCents),
+		env.DB.prepare(
+			"INSERT INTO outbox (id, topic, payload, created_at) VALUES (?, 'order.created', ?, ?)",
+		).bind(
+			outboxId,
+			JSON.stringify({ orderId, customerId, totalCents }),
+			Date.now(),
+		),
+	]);
+
+	// Then the message, with only the row ID. The send is not part of the
+	// database write, so it can fail on its own. If it does, the row is
+	// still pending and recovery sends the message later.
+	try {
+		await env.OUTBOX_QUEUE.send({ outboxId });
+	} catch (err) {
+		console.error(`Could not queue outbox row ${outboxId}`, err);
+	}
+
+	return orderId;
+}
+```
+
+</TypeScriptExample>
+
+The consumer has the same shape as in [Retry failed work](#retry-failed-work). It reads the outbox row, delivers the event with the row ID as an idempotency key, and marks the row as `sent`.
+
+**Recover missed work:** recovery is required for this pattern, because the database write and the Queues message cannot be committed together. A Cron Trigger sends a message again for each row that is still `pending` an hour after it was written. Sending another message is safe, for the same reason as in [Retry failed work](#retry-failed-work). Choose the interval from how late an event can be when its message was missed.
+
+**Workers Free limits:** the same Queues limits apply as in [Expire or time out after a delay](#expire-or-time-out-after-a-delay). If `send()` throws, the row stays `pending`.
+
+## Spread a batch over time
+
+Some jobs send to a long list of recipients, a few at a time.
+
+**Keep a Cron Trigger when** a periodic run that sends one chunk each time finishes the list in time. Choose the longest interval that does.
+
+**Before:** a Cron Trigger runs every minute and sends to the next 20 recipients, because 20 sends fit within the CPU time and subrequests of one invocation. The interval spreads the sends.
+
+**After:** queue the job as one message per chunk of recipients. Each invocation of the consumer has its own CPU time and subrequests. Give each chunk a longer `delaySeconds` than the chunk before it, so that the chunks become eligible for delivery over time. In the consumer configuration, set `max_batch_size` and `max_concurrency` to 1 so that one chunk is sent at a time. If you do not set `max_concurrency`, Queues runs more consumers at the same time when messages are waiting. Refer to [Consumer concurrency](/queues/configuration/consumer-concurrency/#limit-concurrency). Set `max_retries`, `retry_delay`, and a dead letter queue as in [Retry failed work](#retry-failed-work).
+
+This spreads the sends over time. It does not set a rate:
+
+- `max_concurrency` set to 1 makes deliveries run one after another. It does not put time between them.
+- After a backlog, for example when the consumer failed for a while, several chunks are eligible together and are sent back to back.
+- If your provider enforces a strict rate limit, keep the next permitted send time in shared state, such as a row in your database or a Durable Object. Before each send, the consumer reads that time. If the time is in the future, the consumer waits, or retries the message with a delay. Otherwise, it moves the time forward and then sends. Retries go through the same check, so a retried chunk does not exceed the rate.
+
+The Worker marks the job as started in the database, and then queues the chunks. A message can be delayed by up to 24 hours, so `enqueuePending()` queues only the chunks whose delay fits within that, and leaves the other recipients `pending`:
+
+<TypeScriptExample>
+
+```ts
+type ChunkMessage = { campaignId: string; recipientIds: string[] };
+
+// How many recipients one invocation sends to, and how long after the chunk
+// before it each chunk becomes eligible for delivery.
+const CHUNK_SIZE = 20;
+const CHUNK_INTERVAL_SECONDS = 60;
+// A message can be delayed by up to 24 hours, so one call queues at most 24
+// hours of chunks. Recovery queues the rest.
+const MAX_CHUNKS = 86_400 / CHUNK_INTERVAL_SECONDS;
+
+// Queues one message per chunk of pending recipients, up to 24 hours of
+// chunks, and returns the number of chunks. Safe to repeat: the consumer
+// skips recipients already sent.
+async function enqueuePending(env: Env, campaignId: string): Promise<number> {
+	const { results } = await env.DB.prepare(
+		`SELECT id FROM recipients WHERE campaign_id = ? AND status = 'pending'
+		 ORDER BY id LIMIT ?`,
+	)
+		.bind(campaignId, MAX_CHUNKS * CHUNK_SIZE)
+		.all<{ id: string }>();
+
+	const chunks: string[][] = [];
+	for (let i = 0; i < results.length; i += CHUNK_SIZE) {
+		chunks.push(results.slice(i, i + CHUNK_SIZE).map((row) => row.id));
+	}
+
+	// When recovery looks at this campaign again: after the last of these
+	// chunks becomes eligible, plus an hour for retries.
+	const lastDelay = chunks.length * CHUNK_INTERVAL_SECONDS;
+	await env.DB.prepare("UPDATE campaigns SET check_after = ? WHERE id = ?")
+		.bind(Date.now() + (lastDelay + 3600) * 1000, campaignId)
+		.run();
+
+	// sendBatch() accepts up to 100 messages.
+	for (let i = 0; i < chunks.length; i += 100) {
+		await env.CHUNKS_QUEUE.sendBatch(
+			chunks.slice(i, i + 100).map((recipientIds, j) => ({
+				body: { campaignId, recipientIds },
+				// Each chunk becomes eligible one minute after the one before.
+				delaySeconds: (i + j) * CHUNK_INTERVAL_SECONDS,
+			})),
+		);
+	}
+	return chunks.length;
+}
+```
+
+</TypeScriptExample>
+
+The consumer reads the recipients of the chunk that are still `pending`. It sends to each one with the recipient ID as an idempotency key, and marks the recipient as `sent` as soon as the provider accepts the email. If a send fails, the consumer goes on with the rest of the chunk and then retries the message after five minutes. A chunk that is delivered again sends only to the recipients that are still `pending`.
+
+**Recover missed work:** a Cron Trigger looks at jobs whose queued chunks should all have been sent. It calls `enqueuePending()` again, which queues the recipients that are still `pending`: the ones beyond the first 24 hours, and the ones whose message was missed. When no recipient is pending, it marks the job as done. Choose the interval from how long the job can pause.
+
+**Workers Free limits:**
+
+- The Workers Free plan allows 10 ms of CPU time and 50 subrequests per invocation. Choose a chunk size that fits. In this example, each recipient takes two subrequests: the send and the update. Refer to [Workers limits](/workers/platform/limits/#account-plan-limits).
+- A chunk is one message, however many recipients it holds, so larger chunks use fewer Queues operations. Refer to [Queues pricing](/queues/platform/pricing/).

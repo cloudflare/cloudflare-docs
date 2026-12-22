@@ -103,6 +103,8 @@ Because `MyWorkflow` is declared under `worker.exports`, your Worker accesses it
 
 ### Schedule a Workflow directly
 
+Workflow `schedules` require [Workers Paid](/workers/platform/pricing/#workers). On Workers Free, deploying a Workflow with `schedules` returns an error. To run a Workflow on a schedule on Workers Free, create instances from the `scheduled` handler of a [Cron Trigger](/workers/configuration/cron-triggers/).
+
 If you want to create Workflow instances on a recurring interval, add `schedules` (up to 100 cron expressions per account) to your Workflow configuration:
 
 <WranglerConfig

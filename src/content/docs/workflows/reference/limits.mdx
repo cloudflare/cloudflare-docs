@@ -122,7 +122,7 @@ On [Workers Paid](/workers/platform/pricing/#workers), Workflow instances create
 
 After that budget is used, the instance yields and enters the normal concurrency queue. It resumes when a concurrency slot is available. The instance does not fail, time out, or terminate because it used this cron concurrency budget. During the budget, the instance is also not held back by a [Workflow's concurrency limit](/workflows/build/concurrency-limits/#per-workflow-concurrency-limits).
 
-The following limits apply to Workflow `schedules`:
+Workflow `schedules` require Workers Paid. The following limits apply to Workflow `schedules`:
 
 | Limit                                                        | Value          |
 | ------------------------------------------------------------ | -------------- |
