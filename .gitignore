@@ -31,6 +31,7 @@ bun.lockb
 bun.lock
 
 # logs
+/build.log
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
