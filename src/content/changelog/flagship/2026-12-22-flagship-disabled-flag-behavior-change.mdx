@@ -6,28 +6,21 @@ date: 2026-12-22
 
 import { TypeScriptExample } from "~/components";
 
-On January 12, 2027 at 15:00 UTC (10:00 AM EST), we are changing the default behavior for disabled Flagship flags evaluated in Workers.
-
-Before then, review your disabled flags and check that the default values in your Worker code match what you expect.
+On January 12, 2027 at 15:00 UTC (10:00 AM EST), we are changing what disabled Flagship flags return in Workers so disabling a flag safely falls back to the value in your code.
 
 ## What is changing
 
-Today, you configure [flags](/flagship/concepts/#flags) through the Flagship dashboard, API, or CLI and evaluate them in your Worker using the [Workers binding](/flagship/binding/).
+Today, you configure [flags](/flagship/concepts/#flags) through the Flagship dashboard, API, or CLI and evaluate them in your Worker using the [Workers binding](/flagship/binding/). In your Worker, you can specify a `defaultValue` parameter. This is the flag value your Worker uses when it [cannot evaluate the flag](/flagship/reference/evaluation-reasons/).
 
-In your Worker, you can specify a `defaultValue` parameter. This is the value your Worker uses when it [cannot evaluate the flag](/flagship/reference/evaluation-reasons/). For example, in `env.FLAGS.getBooleanValue("new-checkout", false)`, that value is `false`.
+Currently, when a flag is disabled, the binding uses the default value you set through the Flagship dashboard or API, even if you specified a different value in your Worker. Starting January 12, the binding will use the `defaultValue` you pass in your Worker instead. If you call `get()` without a `defaultValue`, the binding will continue to use the default set in Flagship.
 
-- **Currently**, when a flag is disabled, the binding uses the default value you set through the Flagship dashboard or API, even if you specified a different value in your Worker.
-- **Starting January 12, 2027**, the binding will use the `defaultValue` you pass in your Worker instead.
-
-If you call `get()` without a `defaultValue`, the binding will continue to use the default set in Flagship.
-
-Here is what your Worker receives if `new-checkout` is disabled and its default in Flagship is `true`:
+For example, if the `new-checkout` flag is disabled and its default in Flagship is `true`, and your Worker specifies `false`:
 
 <TypeScriptExample>
 
 ```ts
 const enabled = await env.FLAGS.getBooleanValue("new-checkout", false);
-// Before the change: true (from Flagship)
+// Now: true (from Flagship)
 // After the change: false (from your Worker code)
 ```
 
