@@ -74,8 +74,6 @@ You can think of a binding as a permission and an API in one piece. With binding
 
 ## Making changes to bindings
 
-Before deploying a change, you can [check which resources a specific Worker version binds to](/workers/versions-and-deployments/#view-a-versions-configuration).
-
 When you deploy a change to your Worker, and only change its bindings (i.e. you don't change the Worker's code), Cloudflare may reuse existing isolates that are already running your Worker. This improves performance — you can change an environment variable or other binding without unnecessarily reloading your code.
 
 As a result, you must be careful when "polluting" global scope with derivatives of your bindings. Anything you create there might continue to exist despite making changes to any underlying bindings. Consider an external client instance which uses a secret API key accessed from `env`: if you put this client instance in global scope and then make changes to the secret, a client instance using the original value might continue to exist. The correct approach would be to create a new client instance for each request.
@@ -107,6 +105,8 @@ export default {
 ```
 
 If you have more advanced needs, explore the [AsyncLocalStorage API](/workers/runtime-apis/nodejs/asynclocalstorage/), which provides a mechanism for exposing values down to child execution handlers.
+
+Before deploying a change, you can [check which resources a specific Worker version binds to](/workers/versions-and-deployments/#view-a-versions-configuration).
 
 ## How to access `env`
 
