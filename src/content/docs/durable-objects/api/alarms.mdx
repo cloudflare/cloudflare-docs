@@ -199,6 +199,26 @@ export class AgentServer extends DurableObject<Env> {
 			const unchanged = `SELECT 1 FROM events WHERE ${match} AND run_at <= ?`;
 			if (!sql.exec(unchanged, ...version, Date.now()).toArray().length) continue;
 
+			// Earlier runs used every attempt but ended before they could
+			// record the result, so stop trying
+			if (event.attempts >= MAX_ATTEMPTS) {
+				sql.exec(
+					`UPDATE events SET failed_at = ? WHERE ${match}`,
+					Date.now(),
+					...version,
+				);
+				continue;
+			}
+
+			// Save the attempt and the next retry time before starting the work,
+			// so that a run that ends early still counts
+			sql.exec(
+				`UPDATE events SET attempts = attempts + 1, run_at = ? WHERE ${match}`,
+				Date.now() + 1000 * 2 ** (event.attempts + 1),
+				...version,
+			);
+			await this.ctx.storage.sync();
+
 			let nextRunAt: number | null = null;
 			let occurrence = event.occurrence;
 			let attempts = 0;
@@ -268,7 +288,7 @@ Rescheduling an event cannot take back a request that `processEvent()` has alrea
 
 ### Failed events
 
-An event can fail for a reason that another attempt does not fix. The example stops after `MAX_ATTEMPTS` attempts. The delay between attempts starts at two seconds and doubles after each failed attempt. With the values in the example, an event is tried up to 10 times. The delays between the attempts add up to about 17 minutes, not counting the time that each attempt takes. These attempts are part of your code. They do not use the automatic retries of the `alarm()` handler, because the handler catches the error.
+An event can fail for a reason that another attempt does not fix. The example stops after `MAX_ATTEMPTS` attempts. The delay between attempts starts at two seconds and doubles after each failed attempt. With the values in the example, an event is tried up to 10 times. The handler saves each attempt before it calls `processEvent()`, so a run that ends early, for example because it exceeds a limit, also counts. The delays between the attempts add up to about 17 minutes, not counting the time that each attempt takes. These attempts are part of your code. They do not use the automatic retries of the `alarm()` handler, because the handler catches the error.
 
 After the last attempt, the handler sets `failed_at`. Failed events stay in storage for inspection but do not keep an alarm set. Recurring events stop repeating until you retry them.
 
