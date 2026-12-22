@@ -8,7 +8,13 @@ products:
   - r2
 ---
 
-import { CliVariant, CliVariants, DashButton, LinkCard } from "~/components";
+import {
+	ApiExample,
+	CliVariant,
+	CliVariants,
+	DashButton,
+	LinkCard,
+} from "~/components";
 
 To delete an R2 bucket, you must first remove all objects from it. Once the bucket is empty, you can delete it.
 
@@ -117,11 +123,9 @@ Submit the job with [`cf r2 buckets jobs create`](/r2/reference/cli-commands/#cf
 cf r2 buckets jobs create <BUCKET_NAME> --job-type prefixDelete --prefix ""
 ```
 
-Use the returned job ID to check its status with [`cf r2 buckets jobs get`](/r2/reference/cli-commands/#cf-r2-buckets-jobs-get):
+Use the returned job ID to check its status with the [Get Bucket Job](api.ref:api:r2-get-bucket-job) endpoint or [`cf r2 buckets jobs get`](/r2/reference/cli-commands/#cf-r2-buckets-jobs-get):
 
-```sh
-cf r2 buckets jobs get <JOB_ID> --bucket-name <BUCKET_NAME>
-```
+<ApiExample coordinate="api:r2-get-bucket-job" response={false} />
 
 Wait for the job to complete successfully before deleting the bucket.
 
@@ -162,9 +166,11 @@ npx wrangler r2 bucket delete <BUCKET_NAME>
 
 Use the [`cf r2 buckets delete`](/r2/reference/cli-commands/#cf-r2-buckets-delete) command to delete an empty bucket:
 
-```sh
-cf r2 buckets delete <BUCKET_NAME>
-```
+<ApiExample
+	coordinate="api:r2-delete-bucket"
+	samples={["cf"]}
+	response={false}
+/>
 
 </CliVariant>
 </CliVariants>
@@ -173,14 +179,15 @@ The command fails if the bucket still contains objects. Empty the bucket before 
 
 ### API
 
-Use the [delete bucket API endpoint](/api/resources/r2/subresources/buckets/methods/delete/) to delete an empty bucket:
+Use the [Delete Bucket](api.ref:api:r2-delete-bucket) API endpoint to delete an empty bucket:
 
-```sh
-curl -X DELETE "https://api.cloudflare.com/client/v4/accounts/<ACCOUNT_ID>/r2/buckets/<BUCKET_NAME>" \
-  -H "Authorization: Bearer <API_TOKEN>"
-```
+<ApiExample
+	coordinate="api:r2-delete-bucket"
+	samples={["cf", "curl", "typescript", "python", "go"]}
+	response={false}
+/>
 
-If the bucket is in a [jurisdiction](/r2/reference/data-location/#jurisdictional-restrictions), include the `cf-r2-jurisdiction` header:
+If the bucket is in a [jurisdiction](/r2/reference/data-location/#jurisdictional-restrictions), pass `--cf-r2-jurisdiction <JURISDICTION>` with `cf` or include the `cf-r2-jurisdiction` header with `curl` (for example, `eu`):
 
 ```sh
 curl -X DELETE "https://api.cloudflare.com/client/v4/accounts/<ACCOUNT_ID>/r2/buckets/<BUCKET_NAME>" \
