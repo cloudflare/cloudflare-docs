@@ -8,7 +8,13 @@ products:
   - durable-objects
 ---
 
-import { Type, GlossaryTooltip, Tabs, TabItem } from "~/components";
+import {
+	Type,
+	GlossaryTooltip,
+	Tabs,
+	TabItem,
+	TypeScriptExample,
+} from "~/components";
 
 ## Background
 
@@ -20,62 +26,281 @@ Notably:
 - Alarms have guaranteed at-least-once execution and are retried automatically when the `alarm()` handler throws.
 - Retries are performed using exponential backoff starting at a 2 second delay from the first failure with up to 6 retries allowed.
 
-:::note[How are alarms different from Cron Triggers?]
+:::note[Choose between alarms and Cron Triggers]
 
-Alarms are more fine grained than [Cron Triggers](/workers/configuration/cron-triggers/). Cron Triggers have a [per-account limit](/workers/platform/limits/#account-plan-limits), but a Worker can have an unlimited number of Durable Objects, each of which can have an alarm set.
+Use a [Cron Trigger](/workers/configuration/cron-triggers/) for work that follows a shared schedule, such as a nightly report. A Cron Trigger runs a Worker on a schedule that you [configure for that Worker](/workers/configuration/cron-triggers/#2-update-configuration).
 
-Alarms are directly scheduled from within your Durable Object. Cron Triggers, on the other hand, are not programmatic. [Cron Triggers](/workers/configuration/cron-triggers/) execute based on their schedules, which have to be configured through the Cloudflare dashboard or API.
+Use an alarm when a Durable Object determines the next run time from its own state, such as a reminder for each user. The Durable Object sets its alarm at run time by calling `setAlarm()`. You can set an alarm to the millisecond. The smallest unit of a cron expression is one minute.
+
+Cron Triggers have a [per-account limit](/workers/platform/limits/#account-plan-limits). A Worker can have an unlimited number of Durable Objects, and each Durable Object can have an alarm set.
 
 :::
+
+Alarms are billed as Durable Objects usage. Each alarm invocation counts as a request, and the time the handler runs counts as duration. On SQLite-backed Durable Objects, each `setAlarm()` call is billed as one row written. On key-value backed Durable Objects, each `setAlarm()` call is billed as one write request unit. On the Workers Free plan, alarms count toward the daily limits for requests, duration, and rows written. For more information, refer to [Durable Objects pricing](/durable-objects/platform/pricing/).
 
 Alarms can be used to build distributed primitives, like queues or batching of work atop Durable Objects. Alarms also provide a mechanism to guarantee that operations within a Durable Object will complete without relying on incoming requests to keep the Durable Object alive. For a complete example, refer to [Use the Alarms API](/durable-objects/examples/alarms-api/).
 
 ## Scheduling multiple events with a single alarm
 
-Although each Durable Object can only have one alarm set at a time, you can manage many scheduled and recurring events by storing your event schedule in storage and having the `alarm()` handler process due events, then reschedule itself for the next one.
+Each Durable Object can have one alarm set at a time. To manage several scheduled or recurring events, store their due times and set the alarm for the earliest event. When the alarm runs, process the events that are still due. Then read the next due time from storage.
 
-```js
+The `alarm()` handler in the following example:
+
+- Sets a fallback alarm before it does any work. This is a precaution for a run that ends before it sets the next alarm.
+- Processes a limited batch of due events, so that a backlog is spread over several runs.
+- Reads each event again before it starts, and skips an event that changed after the handler read the batch.
+- Catches errors for each event, so that one failing event does not stop the others. A failed event is tried again after a delay that grows with each attempt, up to an attempt limit.
+- Sets the next alarm from storage after the batch, which includes events added while the handler was running.
+
+The example stores events with the [SQL API](/durable-objects/api/sqlite-storage-api/). Configure an [`AGENT_SERVER` binding](/workers/wrangler/configuration/#durable-objects) for `AgentServer` and add the class to a [SQLite migration](/durable-objects/best-practices/access-durable-objects-storage/#create-sqlite-backed-durable-object-class).
+
+To try the example, call `scheduleReminders(env, userId)` once from your Worker's `fetch()` handler. The alarm tracks the earlier deadline. After `processEvent()` logs `reminder`, the handler sets the alarm for `follow-up` if it is still pending. After both events run, no alarm remains.
+
+<TypeScriptExample>
+
+```ts
 import { DurableObject } from "cloudflare:workers";
 
-export class AgentServer extends DurableObject {
-  // Schedule a one-time or recurring event
-  async scheduleEvent(id, runAt, repeatMs = null) {
-    await this.ctx.storage.put(`event:${id}`, { id, runAt, repeatMs });
-    const currentAlarm = await this.ctx.storage.getAlarm();
-    if (!currentAlarm || runAt < currentAlarm) {
-      await this.ctx.storage.setAlarm(runAt);
-    }
-  }
+const BATCH_SIZE = 50;
+const FALLBACK_DELAY_MS = 30 * 1000;
+const MAX_ATTEMPTS = 10;
 
-  async alarm() {
-    const now = Date.now();
-    const events = await this.ctx.storage.list({ prefix: "event:" });
-    let nextAlarm = null;
+type ScheduledEvent = {
+	id: string;
+	schedule_id: string;
+	run_at: number;
+	repeat_ms: number | null;
+	revision: number;
+	occurrence: number;
+	attempts: number;
+	failed_at: number | null;
+};
 
-    for (const [key, event] of events) {
-      if (event.runAt <= now) {
-        await this.processEvent(event);
-        if (event.repeatMs) {
-          event.runAt = now + event.repeatMs;
-          await this.ctx.storage.put(key, event);
-        } else {
-          await this.ctx.storage.delete(key);
-        }
-      }
-      // Track the next event time
-      if (event.runAt > now && (!nextAlarm || event.runAt < nextAlarm)) {
-        nextAlarm = event.runAt;
-      }
-    }
+export async function scheduleReminders(env: Env, userId: string) {
+	const agent = env.AGENT_SERVER.getByName(userId);
+	const now = Date.now();
+	await agent.scheduleEvent("follow-up", now + 30000);
+	await agent.scheduleEvent("reminder", now + 10000);
+}
 
-    if (nextAlarm) await this.ctx.storage.setAlarm(nextAlarm);
-  }
+export class AgentServer extends DurableObject<Env> {
+	constructor(ctx: DurableObjectState, env: Env) {
+		super(ctx, env);
+		// The index leaves out failed events
+		ctx.storage.sql.exec(`
+			CREATE TABLE IF NOT EXISTS events (
+				id TEXT PRIMARY KEY,
+				schedule_id TEXT NOT NULL,
+				run_at INTEGER NOT NULL,
+				repeat_ms INTEGER,
+				revision INTEGER NOT NULL DEFAULT 0,
+				occurrence INTEGER NOT NULL DEFAULT 0,
+				attempts INTEGER NOT NULL DEFAULT 0,
+				failed_at INTEGER
+			);
+			CREATE INDEX IF NOT EXISTS events_run_at
+				ON events (run_at) WHERE failed_at IS NULL;
+		`);
+	}
 
-  async processEvent(event) {
-    // Your event handling logic here
-  }
+	// Schedule a one-time event, or a recurring event that runs again
+	// repeatMs milliseconds after each run completes
+	async scheduleEvent(
+		id: string,
+		runAt: number,
+		repeatMs: number | null = null,
+	) {
+		if (!Number.isSafeInteger(runAt) || runAt < 0) {
+			throw new RangeError("runAt must be a time in milliseconds");
+		}
+		if (
+			repeatMs !== null &&
+			!(Number.isSafeInteger(repeatMs) && repeatMs > 0)
+		) {
+			throw new RangeError("repeatMs must be null or a positive whole number");
+		}
+		// An existing event gets a new revision, so that a handler
+		// that has already read the event can tell that it changed
+		this.ctx.storage.sql.exec(
+			`INSERT INTO events (id, schedule_id, run_at, repeat_ms) VALUES (?, ?, ?, ?)
+			ON CONFLICT (id) DO UPDATE SET
+				schedule_id = excluded.schedule_id,
+				occurrence = 0,
+				run_at = excluded.run_at,
+				repeat_ms = excluded.repeat_ms,
+				revision = revision + 1,
+				attempts = 0,
+				failed_at = NULL`,
+			id,
+			crypto.randomUUID(),
+			runAt,
+			repeatMs,
+		);
+		await this.setNextAlarm();
+	}
+
+	async retryFailedEvent(event: ScheduledEvent) {
+		const result = this.ctx.storage.sql.exec(
+			`UPDATE events SET run_at = ?, attempts = 0, failed_at = NULL,
+				revision = revision + 1
+			WHERE id = ? AND schedule_id = ? AND revision = ?
+				AND occurrence = ? AND failed_at = ?`,
+			Date.now(),
+			event.id,
+			event.schedule_id,
+			event.revision,
+			event.occurrence,
+			event.failed_at,
+		);
+		if (result.rowsWritten === 0) return false;
+		await this.setNextAlarm();
+		return true;
+	}
+
+	// Set the alarm to the earliest event in storage that has not failed
+	async setNextAlarm() {
+		const query =
+			"SELECT MIN(run_at) AS next FROM events WHERE failed_at IS NULL";
+		const { next } = this.ctx.storage.sql
+			.exec<{ next: number | null }>(query)
+			.one();
+		if (next === null) {
+			await this.ctx.storage.deleteAlarm();
+		} else {
+			await this.ctx.storage.setAlarm(next);
+		}
+	}
+
+	async alarm() {
+		const sql = this.ctx.storage.sql;
+
+		// As a precaution, set a fallback alarm before doing any work,
+		// in case this run ends before it sets the next alarm
+		await this.ctx.storage.setAlarm(Date.now() + FALLBACK_DELAY_MS);
+
+		// Read a limited batch of due events
+		const dueEvents = sql
+			.exec<ScheduledEvent>(
+				`SELECT * FROM events WHERE failed_at IS NULL AND run_at <= ?
+				ORDER BY run_at LIMIT ?`,
+				Date.now(),
+				BATCH_SIZE,
+			)
+			.toArray();
+
+		for (const event of dueEvents) {
+			const { id, schedule_id, revision } = event;
+			const match = `id = ? AND schedule_id = ? AND revision = ?
+				AND occurrence = ? AND failed_at IS NULL`;
+			const version = [id, schedule_id, revision, event.occurrence];
+
+			// Read the event again. Skip it if a request changed it
+			// while this handler was waiting on an earlier event.
+			const unchanged = `SELECT 1 FROM events WHERE ${match} AND run_at <= ?`;
+			if (!sql.exec(unchanged, ...version, Date.now()).toArray().length) continue;
+
+			let nextRunAt: number | null = null;
+			let occurrence = event.occurrence;
+			let attempts = 0;
+			let failedAt: number | null = null;
+			try {
+				await this.processEvent(event, `${schedule_id}:${occurrence}`);
+				if (event.repeat_ms !== null) {
+					// The next run is a new occurrence
+					nextRunAt = Date.now() + event.repeat_ms;
+					occurrence += 1;
+				}
+			} catch (err) {
+				console.error(`Event ${id} failed`, err);
+				attempts = event.attempts + 1;
+				if (attempts < MAX_ATTEMPTS) {
+					// Try again later, so that this event does not block the others.
+					// The delay doubles after each failed attempt.
+					nextRunAt = Date.now() + 1000 * 2 ** attempts;
+				} else {
+					// Stop trying. Keep the event in storage for inspection.
+					nextRunAt = event.run_at;
+					failedAt = Date.now();
+				}
+			}
+
+			// Matching on the revision leaves an event that was
+			// rescheduled while it was being processed unchanged
+			if (nextRunAt === null) {
+				sql.exec(`DELETE FROM events WHERE ${match}`, ...version);
+			} else {
+				sql.exec(
+					`UPDATE events
+					SET run_at = ?, occurrence = ?, attempts = ?, failed_at = ?
+					WHERE ${match}`,
+					nextRunAt,
+					occurrence,
+					attempts,
+					failedAt,
+					...version,
+				);
+			}
+		}
+
+		// Replace the fallback alarm. Reading storage again includes
+		// events that were added or changed while this handler was running.
+		await this.setNextAlarm();
+	}
+
+	async processEvent(event: ScheduledEvent, deliveryKey: string) {
+		// Send deliveryKey as the idempotency key when calling a provider.
+		console.log("Processing event", event.id, deliveryKey);
+	}
 }
 ```
+
+</TypeScriptExample>
+
+Choose a batch size that one alarm run can finish within the Durable Objects [limits](/durable-objects/platform/limits/).
+
+### Rescheduled events
+
+Other requests can run while the handler waits on an external service in `processEvent()`. One of those requests can call `scheduleEvent()` for an event that the handler has already read. For more information, refer to [Rules of Durable Objects](/durable-objects/best-practices/rules-of-durable-objects/).
+
+Each call to `scheduleEvent()` for an existing ID gives the event a new revision. The handler checks the revision before it starts an event, and skips an event that changed. A later alarm run handles that event at its new time. The handler also matches the revision when it deletes or updates an event, because a change can reuse the same time.
+
+Rescheduling an event cannot take back a request that `processEvent()` has already sent.
+
+### Failed events
+
+An event can fail for a reason that another attempt does not fix. The example stops after `MAX_ATTEMPTS` attempts. The delay between attempts starts at two seconds and doubles after each failed attempt. With the values in the example, an event is tried up to 10 times. The delays between the attempts add up to about 17 minutes, not counting the time that each attempt takes. These attempts are part of your code. They do not use the automatic retries of the `alarm()` handler, because the handler catches the error.
+
+After the last attempt, the handler sets `failed_at`. Failed events stay in storage for inspection but do not keep an alarm set. Recurring events stop repeating until you retry them.
+
+Inspect the row with `SELECT * FROM events WHERE failed_at IS NOT NULL`, for example in [Data Studio](/durable-objects/observability/data-studio/) or from a method that you add to the class. Before replaying a request with an uncertain outcome, check whether the provider accepted it. Outside the provider's deduplication window, even the same key can cause a second delivery.
+
+To retry the failed occurrence, pass the inspected row to `retryFailedEvent(event)`. It resets the attempt count, clears `failed_at`, and sets the alarm for the earliest pending event. It advances the revision but preserves the delivery key and repeat interval. If the schedule, revision, or occurrence changed, or the event is no longer failed, it returns `false` without changing the event or alarm.
+
+### Retries and occurrences
+
+`processEvent()` can run more than once for the same work. If your provider supports idempotency keys, send `deliveryKey` with each request. It combines a unique schedule ID with the occurrence number.
+
+Automatic and manual retries use the same key. After a successful recurring event, the handler increments `occurrence` for the next run. Use `scheduleEvent()` only to create or replace a schedule. Each call generates a new schedule ID, even when two objects use the same event ID or you reuse an ID after deletion.
+
+### Run time and repeat interval
+
+`scheduleEvent()` accepts a run time in milliseconds since the Unix epoch. A time in the past is valid, and the event runs as soon as possible. For the repeat interval, it accepts `null` for a one-time event, or a positive whole number of milliseconds for a recurring event. It rejects any other value before it changes storage, so an invalid call leaves the events and the alarm as they were.
+
+The interval is counted from when a run completes. For example, a job that takes two minutes and repeats after 10 minutes starts about every 12 minutes. For work that follows a fixed calendar schedule, use a [Cron Trigger](/workers/configuration/cron-triggers/).
+
+## Recurring alarms
+
+Alarms do not repeat automatically. To repeat work, your `alarm()` handler must call `setAlarm()` again on each run.
+
+### Recover from a failed alarm
+
+Cloudflare retries a failed `alarm()` handler up to six times. If you catch an error and return successfully, your code must decide whether to retry the failed work.
+
+A failed run can leave the Durable Object with no alarm set, for example when the handler uses up its retries or does not set the next alarm. When no alarm is set, the `alarm()` handler does not run until your code calls `setAlarm()`.
+
+A call to `setAlarm()` can also fail. For example, on the Workers Free plan, operations on your Durable Objects can fail after your account exceeds a daily limit. For more information, refer to [Durable Objects pricing](/durable-objects/platform/pricing/). Do not assume that an alarm is set again when the limit resets.
+
+Store unfinished work, such as pending events or the next run time, before scheduling the next alarm. If no alarm remains, check for pending work on the next request to the Durable Object, and set the alarm again. In the `AgentServer` example, each call to `scheduleEvent()` sets the alarm again from storage. If the work cannot wait for a request, use a separate recovery process that can identify objects with overdue work.
 
 ## Storage methods
 
@@ -129,9 +354,51 @@ This is due to the fact that, if the Durable Object wakes up after being inactiv
 
 :::note[Catching exceptions in alarm handlers]
 
-Because alarms are only retried up to 6 times on error, it's recommended to catch any exceptions inside your `alarm()` handler and schedule a new alarm before returning if you want to make sure your alarm handler will be retried indefinitely. Otherwise, a sufficiently long outage in a downstream service that you depend on or a bug in your code that goes unfixed for hours can exhaust the limited number of retries, causing the alarm to not be re-run in the future until the next time you call `setAlarm`.
+Cloudflare retries a failed `alarm()` handler up to six times. An outage in a downstream service that you depend on or a bug in your code can use up those retries within a few minutes. The alarm then does not run again until the next time you call `setAlarm()`.
+
+To keep trying for longer, catch the error inside your `alarm()` handler and set a new alarm before returning. If your handler catches an error and returns successfully, Cloudflare does not retry that failure, so your code decides when to try again and when to stop. For transient errors, set a retry limit. If no alarm remains scheduled, schedule another alarm to resume pending work.
 
 :::
+
+The following handler catches the error, counts the attempt, and sets a new alarm, so that the work is tried again without using the automatic retries. It stops after `MAX_ATTEMPTS` failures in a row:
+
+<TypeScriptExample>
+
+```ts
+import { DurableObject } from "cloudflare:workers";
+
+const MAX_ATTEMPTS = 5;
+
+export class MyDurableObject extends DurableObject<Env> {
+	async alarm() {
+		const attempts = (await this.ctx.storage.get<number>("attempts")) ?? 0;
+		try {
+			await this.doWork();
+			await this.ctx.storage.delete("attempts");
+		} catch (err) {
+			if (attempts + 1 >= MAX_ATTEMPTS) {
+				// Stop trying. No alarm is set after this run.
+				console.error("Alarm failed, not trying again", err);
+				await this.ctx.storage.delete("attempts");
+				return;
+			}
+			// The work failed. Count the attempt and set a new alarm, so that
+			// the handler runs again without using up the automatic retries.
+			console.error("Alarm failed, trying again in one minute", err);
+			await this.ctx.storage.put("attempts", attempts + 1);
+			await this.ctx.storage.setAlarm(Date.now() + 60 * 1000);
+		}
+	}
+
+	async doWork() {
+		// Your alarm handling logic here
+	}
+}
+```
+
+</TypeScriptExample>
+
+After the last attempt, no alarm is set, and the handler does not run again until your code calls `setAlarm()`. To track attempts for several events in one Durable Object, refer to the `AgentServer` example in [Scheduling multiple events with a single alarm](/durable-objects/api/alarms/#scheduling-multiple-events-with-a-single-alarm).
 
 ## Example
 
