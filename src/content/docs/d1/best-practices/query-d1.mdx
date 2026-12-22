@@ -10,8 +10,6 @@ products:
 
 import {
 	ApiExample,
-	ApiFields,
-	ApiOperations,
 	CliVariant,
 	CliVariants,
 	TypeScriptExample,
@@ -113,20 +111,6 @@ Refer to [Workers Binding API](/d1/worker-api/) for more information.
 ## Query D1 with REST API
 
 REST API primarily interacts with the control plane, and allows you to create/manage your D1 database.
-
-<ApiOperations
-	coordinates={[
-		"api:d1-create-database",
-		"api:d1-query-database",
-		"api:d1-raw-database-query",
-	]}
-/>
-
-To create a database, send its name:
-
-<ApiFields coordinate="api:d1-create-database" />
-
-To run a query, send the SQL and its parameters:
 
 <ApiExample coordinate="api:d1-query-database" samples={["curl"]} />
 

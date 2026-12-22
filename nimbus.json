@@ -18,36 +18,6 @@
 				"src/components/ui/api-example/api-example.client.ts": "sha256:3082bdc4f110511b5f9aff32b40ff18d393bb82fed5ce41317d50b679143a7a9",
 				"src/components/ui/api-example/index.ts": "sha256:a016893c766c513eac248e8f7b78d8926bcaa08c0fe71d5d062b69392ade5d0f"
 			}
-		},
-		{
-			"slug": "api-fields",
-			"type": "registry:ui",
-			"version": "0.21.0",
-			"source": "https://nimbus-docs.com/registry",
-			"hash": "sha256:dc856e6749f94fa9e0093322abf1cf72b5469119bad74e842bbf065d2bbe15d9",
-			"files": [
-				"src/components/ui/api-fields/ApiFields.astro",
-				"src/components/ui/api-fields/index.ts"
-			],
-			"fileHashes": {
-				"src/components/ui/api-fields/ApiFields.astro": "sha256:2a5f0f8cf33fd39efc0a497242adc45a5d0c5563a77524834d52d458adfcabd0",
-				"src/components/ui/api-fields/index.ts": "sha256:c5f9f885df36e6938f3e7f440abdeda58bbc12eee2c3010273c62260ad15cd0a"
-			}
-		},
-		{
-			"slug": "api-operations",
-			"type": "registry:ui",
-			"version": "0.21.0",
-			"source": "https://nimbus-docs.com/registry",
-			"hash": "sha256:ab7610bcdda169cbc1cf782194f97389a6b8a4625136331aee6fb1e5bc727182",
-			"files": [
-				"src/components/ui/api-operations/ApiOperations.astro",
-				"src/components/ui/api-operations/index.ts"
-			],
-			"fileHashes": {
-				"src/components/ui/api-operations/ApiOperations.astro": "sha256:265544c6b0740f1371fcd4a49461c94ad9755688ef29d43b8a278be85dceeb4f",
-				"src/components/ui/api-operations/index.ts": "sha256:d3f46e8d1fc9fd5dd91be865d116aa538622d46053e275907946ab268354ec17"
-			}
 		}
 	]
 }
