@@ -39,5 +39,5 @@ To enable Tiered Cache for R2, configure [Smart Tiered Cache](/cache/how-to/tier
 ## Additional considerations
 
 - **Access controls**: When you connect a Custom Domain, your R2 bucket becomes publicly accessible. Apply access controls to restrict who can request your files. Refer to [Control cache access with WAF and Snippets](/cache/interaction-cloudflare-products/waf-snippets/) for more information.
-- **Cacheable size limits**: Files that exceed the [cacheable size limits](/cache/concepts/default-cache-behavior/#cacheable-size-limits) are not cached. Free, Pro, and Business plans have a limit of 512 MB per file. Enterprise plans default to 5 GB per file.
+- **Cacheable size limits**: Files that exceed the [cacheable size limits](/cache/concepts/default-cache-behavior/#cacheable-size-limits) are not cached. Free, Pro, and Business plans have a limit of 512 MB per file. Enterprise plans default to 5 GB per file, or 200 GB per file for requests that use [Origin Range Requests](/cache/how-to/cache-rules/settings/#origin-range-requests).
 - **Default cached file types**: Cloudflare does not cache all file types by default. For example, HTML and JSON are not cached unless you create a [Cache Rule](/cache/how-to/cache-rules/) with the appropriate settings.
