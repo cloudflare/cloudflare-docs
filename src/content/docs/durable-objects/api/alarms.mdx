@@ -30,7 +30,7 @@ Notably:
 
 Use a [Cron Trigger](/workers/configuration/cron-triggers/) for work that follows a shared schedule, such as a nightly report. A Cron Trigger runs a Worker on a schedule that you [configure for that Worker](/workers/configuration/cron-triggers/#2-update-configuration).
 
-Use an alarm when a Durable Object determines the next run time from its own state, such as a reminder for each user. The Durable Object sets its alarm at run time by calling `setAlarm()`. You can set an alarm to the millisecond. The smallest unit of a cron expression is one minute.
+Use an alarm when a Durable Object determines the next run time from its own state, such as a reminder for each user. `setAlarm()` accepts a timestamp in milliseconds, whereas the smallest unit of a cron expression is one minute. The alarm handler runs at or after the scheduled time, not necessarily at the exact millisecond.
 
 Cron Triggers have a [per-account limit](/workers/platform/limits/#account-plan-limits). A Worker can have an unlimited number of Durable Objects, and each Durable Object can have an alarm set.
 
@@ -49,7 +49,7 @@ The `alarm()` handler in the following example:
 - Sets a fallback alarm before it does any work. This is a precaution for a run that ends before it sets the next alarm.
 - Processes a limited batch of due events, so that a backlog is spread over several runs.
 - Reads each event again before it starts, and skips an event that changed after the handler read the batch.
-- Catches errors for each event, so that one failing event does not stop the others. A failed event is tried again after a delay that grows with each attempt, up to an attempt limit.
+- Catches errors thrown by `processEvent()` so the handler can continue with the next event. A storage error or a runtime limit can still interrupt the entire batch.
 - Sets the next alarm from storage after the batch, which includes events added while the handler was running.
 
 The example stores events with the [SQL API](/durable-objects/api/sqlite-storage-api/). Configure an [`AGENT_SERVER` binding](/workers/wrangler/configuration/#durable-objects) for `AgentServer` and add the class to a [SQLite migration](/durable-objects/best-practices/access-durable-objects-storage/#create-sqlite-backed-durable-object-class).
@@ -110,8 +110,8 @@ export class AgentServer extends DurableObject<Env> {
 		runAt: number,
 		repeatMs: number | null = null,
 	) {
-		if (!Number.isSafeInteger(runAt) || runAt < 0) {
-			throw new RangeError("runAt must be a time in milliseconds");
+		if (!Number.isSafeInteger(runAt) || runAt <= 0) {
+			throw new RangeError("runAt must be a positive integer in milliseconds");
 		}
 		if (
 			repeatMs !== null &&
@@ -197,7 +197,8 @@ export class AgentServer extends DurableObject<Env> {
 			// Read the event again. Skip it if a request changed it
 			// while this handler was waiting on an earlier event.
 			const unchanged = `SELECT 1 FROM events WHERE ${match} AND run_at <= ?`;
-			if (!sql.exec(unchanged, ...version, Date.now()).toArray().length) continue;
+			if (!sql.exec(unchanged, ...version, Date.now()).toArray().length)
+				continue;
 
 			// Earlier runs used every attempt but ended before they could
 			// record the result, so stop trying
@@ -278,6 +279,8 @@ export class AgentServer extends DurableObject<Env> {
 
 Choose a batch size that one alarm run can finish within the Durable Objects [limits](/durable-objects/platform/limits/).
 
+The fallback uses the object's only alarm. Another call to `setAlarm()` replaces it, and `deleteAlarm()` removes it. If the fallback call fails or no alarm remains, [recover pending work](/durable-objects/api/alarms/#recover-from-a-failed-alarm) separately.
+
 ### Rescheduled events
 
 Other requests can run while the handler waits on an external service in `processEvent()`. One of those requests can call `scheduleEvent()` for an event that the handler has already read. For more information, refer to [Rules of Durable Objects](/durable-objects/best-practices/rules-of-durable-objects/).
@@ -290,7 +293,7 @@ Rescheduling an event cannot take back a request that `processEvent()` has alrea
 
 An event can fail for a reason that another attempt does not fix. The example stops after `MAX_ATTEMPTS` attempts. The delay between attempts starts at two seconds and doubles after each failed attempt. With the values in the example, an event is tried up to 10 times. The handler saves each attempt before it calls `processEvent()`, so a run that ends early, for example because it exceeds a limit, also counts. The delays between the attempts add up to about 17 minutes, not counting the time that each attempt takes. These attempts are part of your code. They do not use the automatic retries of the `alarm()` handler, because the handler catches the error.
 
-After the last attempt, the handler sets `failed_at`. Failed events stay in storage for inspection but do not keep an alarm set. Recurring events stop repeating until you retry them.
+After the last unsuccessful attempt, the handler sets `failed_at`. This means the handler did not record success, not that delivery failed. For example, a provider might accept a request before the handler times out. Failed events stay in storage for inspection but do not keep an alarm set. Recurring events stop repeating until you retry them.
 
 Inspect the row with `SELECT * FROM events WHERE failed_at IS NOT NULL`, for example in [Data Studio](/durable-objects/observability/data-studio/) or from a method that you add to the class. Before replaying a request with an uncertain outcome, check whether the provider accepted it. Outside the provider's deduplication window, even the same key can cause a second delivery.
 
@@ -300,11 +303,13 @@ To retry the failed occurrence, pass the inspected row to `retryFailedEvent(even
 
 `processEvent()` can run more than once for the same work. If your provider supports idempotency keys, send `deliveryKey` with each request. It combines a unique schedule ID with the occurrence number.
 
-Automatic and manual retries use the same key. After a successful recurring event, the handler increments `occurrence` for the next run. Use `scheduleEvent()` only to create or replace a schedule. Each call generates a new schedule ID, even when two objects use the same event ID or you reuse an ID after deletion.
+Automatic and manual retries of the same occurrence use the same key. After a successful recurring event, the handler increments `occurrence` for the next run.
+
+The delivery key does not make scheduling idempotent. Each call to `scheduleEvent()` creates or replaces a schedule and generates a new schedule ID, even for identical arguments. If callers might retry a scheduling request after losing the response, store a caller-provided request ID and check it for duplicates before replacing the schedule.
 
 ### Run time and repeat interval
 
-`scheduleEvent()` accepts a run time in milliseconds since the Unix epoch. A time in the past is valid, and the event runs as soon as possible. For the repeat interval, it accepts `null` for a one-time event, or a positive whole number of milliseconds for a recurring event. It rejects any other value before it changes storage, so an invalid call leaves the events and the alarm as they were.
+`scheduleEvent()` requires `runAt` to be a positive safe integer in milliseconds since the Unix epoch. It rejects zero but accepts positive timestamps in the past, which make the event due immediately. For the repeat interval, it accepts `null` for a one-time event, or a positive safe integer in milliseconds for a recurring event. It validates both values before changing the stored events or the alarm.
 
 The interval is counted from when a run completes. For example, a job that takes two minutes and repeats after 10 minutes starts about every 12 minutes. For work that follows a fixed calendar schedule, use a [Cron Trigger](/workers/configuration/cron-triggers/).
 
@@ -329,7 +334,6 @@ Store unfinished work, such as pending events or the next run time, before sched
 - <code>getAlarm()</code>: <Type text="number | null" />
 
   - If there is an alarm set, then return the currently set alarm time as the number of milliseconds elapsed since the UNIX epoch. Otherwise, return `null`.
-
   - If `getAlarm` is called while an [`alarm`](/durable-objects/api/alarms/#alarm) is already running, it returns `null` unless `setAlarm` has also been called since the alarm handler started running.
 
 ### `setAlarm`
@@ -350,7 +354,6 @@ This is due to the fact that, if the Durable Object wakes up after being inactiv
 - `deleteAlarm()`: <Type text='void' />
 
   - Unset the alarm if there is a currently set alarm.
-
   - Calling `deleteAlarm()` inside the `alarm()` handler may prevent retries on a best-effort basis, but is not guaranteed.
 
 ## Handler methods
@@ -360,7 +363,6 @@ This is due to the fact that, if the Durable Object wakes up after being inactiv
 - <code>alarm(alarmInfo <Type text="Object" />)</code>: <Type text="void" />
 
   - Called by the system at or after the scheduled time.
-
   - The optional parameter `alarmInfo` object has three properties:
 
     - `retryCount` <Type text="number"/>: The number of times this alarm event has been retried.
@@ -369,7 +371,6 @@ This is due to the fact that, if the Durable Object wakes up after being inactiv
 
   - Only one instance of `alarm()` will ever run at a given time per Durable Object instance.
   - The `alarm()` handler has guaranteed at-least-once execution and will be retried upon failure using exponential backoff, starting at 2 second delays for up to 6 retries. This only applies to the most recent `setAlarm()` call. Retries will be performed if the method fails with an uncaught exception.
-
   - This method can be `async`.
 
 :::note[Catching exceptions in alarm handlers]
