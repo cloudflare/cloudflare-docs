@@ -19,14 +19,14 @@ import {
 
 This example schedules reminders without checking a database every minute. One [Durable Object](/durable-objects/) per user stores that user's timers and sets its [alarm](/durable-objects/api/alarms/) for the earliest one. Run the example locally to log a reminder instead of sending a notification.
 
-A Durable Object has one alarm at a time, so the object stores its timers in a table. Use one object per user or per tenant, not one object for the whole application. An alarm usually runs within a few milliseconds of its time, and can be up to a minute late during maintenance or failures.
+A Durable Object has one alarm at a time, so the object stores its timers in a table. Use one object per user or per tenant, not one object for the whole application. Alarms run at or after their scheduled time. Allow for delays during maintenance or failures.
 
 For when to use this pattern, and for other options, refer to [Cron Trigger polling alternatives](/workers/configuration/cron-trigger-alternatives/).
 
 The example follows these rules:
 
 - The row in the [D1](/d1/) database is the source of truth. The Worker writes the row first, and then sets the timer.
-- The timer carries the revision of the row. Nothing is sent for a reminder that was canceled or changed after its timer was set.
+- The Worker checks the stored revision and status before sending. A cancellation or change cannot recall a request already in flight.
 - The reminder is sent with a key that is the same for every attempt, and the row is marked as sent only after the provider accepts the request.
 - A [Cron Trigger](/workers/configuration/cron-triggers/) recovers reminders whose timer was not set.
 
@@ -178,7 +178,17 @@ export class UserReminders extends DurableObject<Env> {
 			try {
 				// 3. Check the row, send, then record success. This does nothing
 				//    if the reminder was canceled, changed, or already sent.
-				await sendIfStillDue(this.env, timer.id, timer.revision);
+				if (timer.attempts < MAX_ATTEMPTS) {
+					await sendIfStillDue(this.env, timer.id, timer.revision);
+				} else {
+					// Retry recording the outcome, not the delivery.
+					await this.env.DB.prepare(
+						`UPDATE reminders SET status = 'failed'
+						 WHERE id = ? AND revision = ? AND status = 'scheduled'`,
+					)
+						.bind(timer.id, timer.revision)
+						.run();
+				}
 				// Matching on the revision keeps a timer that was replaced by
 				// a newer revision while this run was sending.
 				this.ctx.storage.sql.exec(
@@ -189,32 +199,21 @@ export class UserReminders extends DurableObject<Env> {
 			} catch (err) {
 				// One failing item must not stop the others. Try it again later
 				// with a growing delay, and stop after MAX_ATTEMPTS.
-				const attempts = timer.attempts + 1;
-				if (attempts < MAX_ATTEMPTS) {
-					const retryAt =
-						Date.now() + Math.min(30_000 * 2 ** attempts, 3_600_000);
-					this.ctx.storage.sql.exec(
-						"UPDATE timers SET attempts = ?, due_at = ? WHERE id = ? AND revision = ?",
-						attempts,
-						retryAt,
-						timer.id,
-						timer.revision,
-					);
-				} else {
-					console.error(`Reminder ${timer.id} failed ${attempts} times`, err);
-					// A failed reminder leaves the set that recovery scans.
-					await this.env.DB.prepare(
-						`UPDATE reminders SET status = 'failed'
-						 WHERE id = ? AND revision = ? AND status = 'scheduled'`,
-					)
-						.bind(timer.id, timer.revision)
-						.run();
-					this.ctx.storage.sql.exec(
-						"DELETE FROM timers WHERE id = ? AND revision = ?",
-						timer.id,
-						timer.revision,
-					);
+				const attempts = Math.min(timer.attempts + 1, MAX_ATTEMPTS);
+				if (attempts === MAX_ATTEMPTS) {
+					console.error(`Review reminder ${timer.id}`, err);
 				}
+				// Record exhaustion on the next run. Back off if D1 is unavailable.
+				const delay = timer.attempts === MAX_ATTEMPTS - 1
+					? 0
+					: Math.min(30_000 * 2 ** attempts, 3_600_000);
+				this.ctx.storage.sql.exec(
+					"UPDATE timers SET attempts = ?, due_at = ? WHERE id = ? AND revision = ?",
+					attempts,
+					Date.now() + delay,
+					timer.id,
+					timer.revision,
+				);
 			}
 		}
 
@@ -241,9 +240,9 @@ export class UserReminders extends DurableObject<Env> {
 
 The `alarm()` handler does four things, and the order matters:
 
-1. It sets a fallback alarm before any other work. An `alarm()` handler that throws is retried up to 6 times, and then it does not run again until your code sets a new alarm. With the fallback, a run that stops part-way still has an alarm set for one minute later.
+1. It sets a fallback alarm before any other work. If the run stops after storing the fallback, the object has another opportunity to resume. A failed `setAlarm()` call or unavailable storage can still interrupt processing.
 2. It takes a batch of at most 15 timers, so that one run stays within the [limits](#workers-free-limits) of one invocation. Each timer in this example uses up to two D1 queries, to read the row and to record the result, and one external request for the send.
-3. It catches errors for each timer, so that one reminder that fails does not stop the others. A reminder that fails is tried again later with a growing delay. After 8 attempts, the row is marked as `failed` and the timer is removed.
+3. It catches delivery and D1 errors per timer. After eight recorded delivery errors, the next run marks the row as `failed` and removes the timer. If D1 is unavailable, the handler retries only that status update, without sending again. `failed` means automatic delivery stopped, not that the provider rejected the request. Check the provider's records before sending again.
 4. It reads the time of the next alarm from storage at the end, so that a timer added during the run is not missed. If more timers are already due, that time is in the past and the alarm runs again immediately.
 
 Every write to a timer matches on its revision, so a timer that was replaced by a newer revision during the run is kept.
@@ -311,7 +310,7 @@ async function sendReminder(
 For real delivery, replace the log with a request to your provider. Pass `deliveryKey` as the provider's idempotency key. Throw on any non-success response (`if (!response.ok) throw new Error(...)`) and return only after the provider accepts the request. Otherwise, the Worker can mark a failed delivery as `sent`.
 
 - If the Worker stops before the send, the row is still `scheduled`, and the next run sends the reminder.
-- If the Worker stops after the send and before the update, the next run sends the request again with the same key. A provider that supports idempotency keys drops the repeat.
+- If the Worker stops after the send and before the update, the next run uses the same key. Only retry automatically while the provider retains that key. Reconcile uncertain outcomes before retrying outside that window.
 - If your provider cannot drop repeated requests, a reminder can arrive twice. To prefer a missed reminder over a repeated one, mark the row before the send. Neither order delivers exactly once.
 - A cancellation or a new time that arrives while a request is in flight cannot take that request back. It does stop every later attempt, because the writes for the older revision change nothing.
 

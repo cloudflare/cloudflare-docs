@@ -121,7 +121,13 @@ CREATE INDEX holds_recovery ON holds (status, recover_after, id);
 
 ## Create, pay, and release holds
 
-The Worker creates holds, consumes the queue, and recovers missed releases. The `/pay` route simulates a payment for local testing. It does not process payments. Before deploying, replace the test routes with authenticated checkout logic. Authorize the payment first, call `payHold()`, and capture the payment only if it returns `true`. If it returns `false`, the hold is no longer valid, so void the authorization. If your provider charges immediately, refund the payment instead.
+The Worker creates holds, consumes the queue, and recovers missed releases.
+
+:::caution[Payment processing]
+The `/pay` route simulates a completed payment for local testing. It does not authorize, capture, or refund payments. Replace the test routes with authenticated checkout logic before deploying.
+
+Do not mark a hold as paid before confirming payment. The database update and payment provider request cannot commit together. For example, reserve the hold in a separate `capturing` state while you finalize payment. Use the provider's idempotency and reconciliation mechanisms to resolve uncertain outcomes and recover holds left in that state.
+:::
 
 <TypeScriptExample filename="src/index.ts">
 
@@ -130,21 +136,21 @@ type HoldMessage = { holdId: string };
 
 // How many overdue holds one recovery run releases. Each release is one
 // database call.
-const RECOVERY_PAGE_SIZE = 40;
+const RECOVERY_PAGE_SIZE = 20;
 // Failed releases become eligible for recovery after this delay.
 const RECOVERY_RETRY_MS = 30 * 60_000;
 const ATTEMPTS_TO_REPORT = 3;
 
 export default {
 	// Illustrative routes. In your application, call createHold() where a
-	// customer starts checkout and payHold() where payment is accepted.
+	// customer starts checkout. The payment route is a simulation.
 	//   POST /holds           with { productId } holds one unit of stock.
 	//   POST /holds/<id>/pay  completes the checkout.
 	async fetch(request, env): Promise<Response> {
 		const { pathname } = new URL(request.url);
 		const pay = pathname.match(/^\/holds\/([^/]+)\/pay$/);
 		if (request.method === "POST" && pay) {
-			return (await payHold(env.DB, pay[1]))
+			return (await markHoldPaid(env.DB, pay[1]))
 				? new Response("Paid")
 				: new Response("This hold is no longer valid", { status: 410 });
 		}
@@ -258,7 +264,7 @@ async function createHold(
 
 // Checks the expiry time when payment is accepted. An expired hold cannot be
 // paid, whether or not it has been released yet.
-async function payHold(db: D1Database, holdId: string): Promise<boolean> {
+async function markHoldPaid(db: D1Database, holdId: string): Promise<boolean> {
 	const paid = await db
 		.prepare(
 			`UPDATE holds SET status = 'paid'
@@ -296,9 +302,8 @@ async function releaseHold(db: D1Database, holdId: string): Promise<void> {
 
 </TypeScriptExample>
 
-- The routes are illustrative. Call `createHold()` and `payHold()` from your own checkout code.
 - `send()` runs after the row is written, inside `try...catch`. If `send()` throws, for example because the account has used its daily Queues operations, the hold stays `pending` and recovery releases it.
-- `payHold()` checks the expiry time when payment is accepted. An expired hold cannot be paid, even if nothing has released it yet.
+- `markHoldPaid()` checks the expiry time in the update. The simulated checkout rejects expired holds even before the consumer releases them.
 - `releaseHold()` changes the status and the stock in one [`batch()`](/d1/worker-api/d1-database/#batch), which D1 commits as one transaction. Both statements change nothing unless the hold is still pending and has expired. A second delivery of the same message, or a message for a paid or canceled hold, changes nothing and is acknowledged.
 - The configuration sets `retry_delay`, and the consumer passes a delay to `msg.retry()`, so the wait between attempts does not depend on a default. When a message has used up its retries, the hold is still `pending`, and recovery releases it.
 
@@ -366,16 +371,16 @@ Stock drops to `4` and returns to `5` after release. Create another hold and sen
 
 ## Recover missed work
 
-If the Worker stores a hold but cannot enqueue its message, `scheduled()` releases the overdue hold directly. Each run selects up to 40 eligible holds in order of `recover_after` and `id`. The same conditional updates protect against duplicate releases if the consumer also processes the message.
+If the Worker stores a hold but cannot enqueue its message, `scheduled()` releases the overdue hold directly. Each run selects up to 20 eligible holds in order of `recover_after` and `id`. The same conditional updates protect against duplicate releases if the consumer also processes the message.
 
 A failed release stays `pending` and becomes eligible again after 30 minutes. The next scheduled run after that time can retry it. Investigate holds that log an error after three or more failed attempts.
 
-Choose both the interval and the batch size based on how long stock can remain unavailable. At 40 holds per hourly run, 1,000 missed messages require at least 25 runs to clear. Monitor the age of the oldest overdue hold. If it keeps increasing, shorten the interval or increase the batch size within your plan's limits.
+Choose both the interval and the batch size based on how long stock can remain unavailable. At 20 holds per hourly run, 1,000 missed messages require at least 50 runs to clear. Monitor the age of the oldest overdue hold. If it keeps increasing, shorten the interval or increase the batch size within your plan's limits.
 
 ## Workers Free limits
 
 - Queues on the Workers Free plan include 10,000 operations per day for the account. As an example, if every message is smaller than 64 KB and takes one write, one read, and one delete, with no retries and no other Queues usage in the account, that is about 3,300 messages a day. Refer to [Queues pricing](/queues/platform/pricing/).
-- One recovery run makes at most 42 calls to D1: one to read the holds, one `batch()` for each of the 40 releases, and one to move the holds that failed. That is within the 50 queries that D1 allows for one invocation on the Workers Free plan. Refer to [D1 limits](/d1/platform/limits/).
+- Each recovery run makes one query to read the holds, two statements per release in a single `batch()`, and at most one query to defer failed releases. With 20 holds, that is at most 42 statements. Refer to [D1 limits](/d1/platform/limits/).
 
 ## Related resources
 
