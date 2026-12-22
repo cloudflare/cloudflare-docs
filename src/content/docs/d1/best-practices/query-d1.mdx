@@ -8,14 +8,19 @@ products:
   - d1
 ---
 
-import { CliVariant, CliVariants, TypeScriptExample } from "~/components";
+import {
+	ApiExample,
+	CliVariant,
+	CliVariants,
+	TypeScriptExample,
+} from "~/components";
 
 D1 is compatible with most SQLite's SQL convention since it leverages SQLite's query engine. You can use SQL commands to query D1.
 
 There are a number of ways you can interact with a D1 database:
 
 1. Using [D1 Workers Binding API](/d1/worker-api/) in your code.
-2. Using [D1 REST API](/api/resources/d1/subresources/database/methods/create/).
+2. Using [D1 REST API](api.ref:api:d1-create-database).
 3. Using [D1 CLI commands](/d1/cli-commands/) (`cf` or Wrangler).
 
 ## Use SQL to query D1
@@ -107,7 +112,9 @@ Refer to [Workers Binding API](/d1/worker-api/) for more information.
 
 REST API primarily interacts with the control plane, and allows you to create/manage your D1 database.
 
-Refer to [D1 REST API](/api/resources/d1/subresources/database/methods/create/) for D1 REST API documentation.
+<ApiExample coordinate="api:d1-query-database" samples={["curl"]} />
+
+Refer to [D1 REST API](api.ref:api:d1-query-database) for D1 REST API documentation.
 
 ## Query D1 with CLI commands
 
