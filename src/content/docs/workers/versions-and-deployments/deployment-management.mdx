@@ -9,7 +9,12 @@ sidebar:
   order: 1
 ---
 
-import { CliVariant, CliVariants, DashButton, PackageManagers } from "~/components";
+import {
+	CliVariant,
+	CliVariants,
+	DashButton,
+	PackageManagers,
+} from "~/components";
 
 By default, these operations create a version and deploy it to 100% of traffic:
 
@@ -49,6 +54,38 @@ To apply changes to a Worker's triggers ([routes, domains](/workers/configuratio
 :::note
 New versions are not created when you make changes to [resources connected to your Worker](/workers/runtime-apis/bindings/). For example, if two Workers (Worker A and Worker B) are connected via a [service binding](/workers/runtime-apis/bindings/service-bindings/), changing the code of Worker B will not create a new version of Worker A. Changes to the service binding configuration (such as deleting the binding or updating the [environment](/workers/wrangler/environments/) it points to) on Worker A will also not create a new version of Worker B.
 :::
+
+## Check bindings for a specific version
+
+Two versions can use the same [binding](/workers/runtime-apis/bindings/) name, such as `DB`, but connect to different [D1](/d1/) databases. You can check which database a version uses without deploying it or enabling previews.
+
+With the [Cloudflare CLI (`cf`)](/cf/get-started/), run `cf workers versions list --worker <WORKER_NAME>` to find the version ID. Pass that ID to `get` to read the saved configuration:
+
+```sh
+cf workers versions get <VERSION_ID> --worker <WORKER_NAME>
+```
+
+```json output title="Version bindings (excerpt)"
+{
+	"bindings": [
+		{
+			"name": "DB",
+			"type": "d1",
+			"database_id": "7a4b9c21-5e03-4a8f-b65d-31d209e46f80"
+		}
+	]
+}
+```
+
+For `env.DB`, find the entry in `bindings` with `name` set to `DB` and `type` set to `d1`. Compare `database_id` with the UUID of the database you expect. `DB` is the binding name in your code, not the database name.
+
+If you use the [Get Worker Version API](/api/workers/versions/methods/get/), look in `result.bindings` or read `result.env.DB.database_id` directly. An API token with **Individual Workers Content Read-Only** or **Individual Workers Editor** scoped to the Worker is sufficient.
+
+To look up the [database name](/api/d1/methods/get/), use the UUID. This separate request requires D1 access, such as **D1 Metadata Read**:
+
+```sh
+cf d1 get <DATABASE_ID> --fields name
+```
 
 ## Deploy an uploaded version
 
