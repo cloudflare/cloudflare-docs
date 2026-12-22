@@ -134,6 +134,10 @@ Invalid or incorrectly-named keys in the `cf` object will be silently ignored. C
 
   * This option is a version of the `cacheTtl` feature which chooses a TTL based on the response’s status code. If the response to this request has a status code that matches, Cloudflare will cache for the instructed time and override cache instructives sent by the origin. For example: `{ "200-299": 86400, "404": 1, "500-599": 0 }`. The value can be any integer, including zero and negative integers. A value of `0` indicates that the cache asset expires immediately. Any negative value instructs Cloudflare not to cache at all. This option applies to `GET` and `HEAD` request methods only.
 
+* `originRangeRequests` <Type text="string" /> <MetaInfo text="optional" />
+
+  * Turns [Origin Range Requests](/cache/how-to/cache-rules/settings/#origin-range-requests) on or off for a single `fetch()` request. The possible values are `on` and `off`. If both `cf.originRangeRequests` and a Cache Rule set Origin Range Requests, `cf.originRangeRequests` takes precedence for this subrequest. On Enterprise plans, requests that use Origin Range Requests have a default [cacheable size limit](/cache/concepts/default-cache-behavior/#cacheable-size-limits) of 200 GB. Cloudflare ignores `originRangeRequests` when you fetch a hostname on another Cloudflare zone.
+
 * `vary` <Type text="RequestInitCfPropertiesVary" /> <MetaInfo text="optional" />
 
   * Controls how Cloudflare caches origin responses with a `Vary` header for a single `fetch()` request. If both `cf.vary` and [Cache Rules Vary](/cache/how-to/cache-rules/settings/#vary) apply, `cf.vary` takes precedence for this subrequest.

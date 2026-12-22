@@ -103,7 +103,12 @@ If you require a larger upload, you can group requests into smaller chunks, uplo
 Cloudflare cacheable file limits:
 
 * Free, Pro and Business customers have a limit of 512 MB.
-* For Enterprise customers the default maximum cacheable file size is 5 GB. Contact your account team or [Cloudflare Support](/support/contacting-cloudflare-support/) to request a limit increase.
+* For Enterprise customers, the default limit is 5 GB.
+* For Enterprise customers, requests that use [Origin Range Requests](/cache/how-to/cache-rules/settings/#origin-range-requests) have a default limit of 200 GB.
+
+To cache files larger than 5 GB on an Enterprise plan, create a [Cache Rule](/cache/how-to/cache-rules/) for those files. The rule must make the files eligible for cache and turn on Origin Range Requests. Files that do not use Origin Range Requests keep the 5 GB limit.
+
+If Cloudflare set a custom limit for your zone, that limit applies to all requests, including requests that use Origin Range Requests. If the custom limit is lower than 200 GB, you can use the default limits instead. Turn on Origin Range Requests for all files larger than 5 GB, because files without it return to the 5 GB limit. Then contact your account team or [Cloudflare Support](/support/contacting-cloudflare-support/) to remove the custom limit.
 
 ## When does Cloudflare cache successfully?
 
