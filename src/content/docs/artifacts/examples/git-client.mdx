@@ -8,21 +8,47 @@ products:
   - artifacts
 ---
 
+import { TabItem, Tabs } from "~/components";
+
 You can use a standard Git client to interact with Artifacts repos. This example walks through clone, but the same approach works for fetch, pull, push, and any other Git operation.
 
 To do this, you need to:
-- Fetch the repo's remote URL from the REST API
+- Fetch the repo's remote URL from the [CLI](/artifacts/api/cli-commands/) or [REST API](/artifacts/api/rest-api/)
 - Mint a short-lived token scoped to that repo
 
-Once you have the remote URL and token, you can use them to run Git commands against the repo. 
-
-This example assumes the repo already exists and that you have a [Cloudflare API token](/fundamentals/api/get-started/create-token/) with **Artifacts** > **Edit**.
+Once you have the remote URL and token, you can use them to run Git commands against the repo.
 
 ## Fetch the remote and clone the repo
 
-Replace the placeholder values with your account ID, API token, and repo name. The script fetches the repo's remote URL from the API, mints a read-only token that expires in one hour, and clones the repo to a local directory.
+The following example uses `jq` to extract fields from the JSON responses, fetches the repo's remote URL, mints a read-only token that expires in one hour, and clones the repo to a local directory.
 
-The example below uses `jq` to extract fields from the JSON responses.
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Cloudflare CLI (cf)">
+
+Sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` with **Artifacts** > **Edit** permission. This example assumes the repo already exists.
+
+```sh
+export ARTIFACTS_NAMESPACE="default"
+export ARTIFACTS_REPO="starter-repo"
+
+# Fetch the repo's remote URL
+ARTIFACTS_REMOTE=$(cf artifacts namespaces repos get "$ARTIFACTS_REPO" \
+  --namespace "$ARTIFACTS_NAMESPACE" | jq -r '.remote')
+
+# Mint a short-lived read token
+ARTIFACTS_TOKEN=$(cf artifacts namespaces tokens create "$ARTIFACTS_NAMESPACE" \
+  --repo "$ARTIFACTS_REPO" \
+  --scope read \
+  --ttl 3600 | jq -r '.plaintext')
+
+# Clone the repo
+git -c http.extraHeader="Authorization: Bearer $ARTIFACTS_TOKEN" clone "$ARTIFACTS_REMOTE" artifacts-clone
+```
+
+</TabItem>
+<TabItem label="REST API">
+
+This example assumes the repo already exists and that you have a [Cloudflare API token](/fundamentals/api/get-started/create-token/) with **Artifacts** > **Edit**. Replace the placeholder values with your account ID, API token, and repo name.
 
 ```bash
 # Set your account details
@@ -49,6 +75,10 @@ ARTIFACTS_TOKEN=$(printf '%s' "$TOKEN_JSON" | jq -r '.result.plaintext')
 # Clone the repo
 git -c http.extraHeader="Authorization: Bearer $ARTIFACTS_TOKEN" clone "$ARTIFACTS_REMOTE" artifacts-clone
 ```
+
+</TabItem>
+</Tabs>
+
 You now have a standard Git checkout in `./artifacts-clone`.
 
 This flow is useful when another system owns repo discovery or access control, but your local tooling still expects a normal git remote.

@@ -41,7 +41,7 @@ Enabling the catalog on a bucket turns on the REST catalog interface and provide
 
    <DashButton url="/?to=/:account/data-catalog/overview" />
 2. Select **Create catalog**.
-3. Enter an R2 bucket name. You can select an existing bucket or enter a new bucket name to create one. If creating a new bucket, optionally select a location hint.
+3. In **Catalog name**, enter the name of an existing R2 bucket or enter a new name to create a bucket. For new buckets, refer to [Data location](/basin-catalog/platform/data-location/) to configure a location hint or jurisdiction.
 4. Select **Next** to configure table maintenance. Optionally enable [compaction](/basin-catalog/table-maintenance/) and [snapshot expiration](/basin-catalog/table-maintenance/) during setup.
 5. Review your configuration and select **Create catalog**.
 6. Once created, the catalog detail page displays your **Catalog URI** and **Warehouse name**.
@@ -287,6 +287,8 @@ Basin Catalog supports both read-only and read-write tokens:
 
 Use a read-only token for query engines and clients that only read data (such as Basin SQL, DuckDB, or PyIceberg readers), and a read-write token for engines and pipelines that create tables or write data.
 
+To limit a token to specific catalogs, namespaces, tables, or views, refer to [Role-based access control](/basin-catalog/platform/role-based-access-control/).
+
 :::note[Vended credentials inherit your token's R2 storage permissions]
 
 When an engine loads credentials from the catalog, Basin Catalog returns SigV4 credentials that inherit the R2 storage permissions of the API token used to authenticate. A token with read-only Basin Catalog access but read-write R2 storage access can still be used to write objects (including catalog metadata files) to the underlying bucket. To ensure read-only access to your data, scope the R2 storage permission to read-only as well.
@@ -373,10 +375,6 @@ To enable R2 Local Uploads, you can use the following Wrangler command:
 	pkg="wrangler"
 	args="r2 bucket local-uploads enable <BUCKET_NAME>"
 />
-
-## Limitations
-
-- Basin Catalog does not currently support R2 buckets in a non-default jurisdiction.
 
 ## Learn more
 

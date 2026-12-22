@@ -125,41 +125,6 @@ LIMIT 20
 
 ---
 
-## WHERE clause issues
-
-### JSON object filtering
-
-<div className="error-box">
-	**Error**: `unsupported binary operator` or `Error during planning: could not
-	parse compound`
-</div>
-
-**Problem**: JSON functions are not yet implemented. You cannot filter on fields inside JSON objects using JSON path operators.
-
-```sql
--- Invalid - JSON path operators not supported
-SELECT * FROM my_namespace.requests WHERE json_data->>'level' = 'error'
-
--- Valid - Filter on the entire JSON column
-SELECT * FROM my_namespace.logs WHERE json_data IS NOT NULL LIMIT 100
-```
-
-**Solution**:
-
-- Denormalize frequently queried JSON fields into separate columns.
-- Filter on the entire JSON field, and handle parsing in your application.
-
-:::note
-Struct columns are supported and can be filtered using bracket notation. Refer to [Complex types](/basin-sql/sql-reference/complex-types/) for details.
-
-```sql
-SELECT * FROM my_namespace.products WHERE pricing['price'] > 50 LIMIT 100
-```
-
-:::
-
----
-
 ## LIMIT clause issues
 
 ### Invalid limit values

@@ -105,7 +105,7 @@ Unsupported Zod features that cannot be represented as JSON Schema fail while cr
 - **The Agent may use its tools first.** A `step.prompt()` turn is a full agentic turn: the Agent can call its own tools across multiple steps and then call the final-answer tool. Allow at least `maxSteps: 2` if you expect the Agent to use a tool before answering — with `maxSteps: 1` it is forced to answer on the first step and cannot call any other tool.
 - **Tool use is forced during a structured turn.** To guarantee the Agent terminates with a structured answer (rather than replying in plain text), Think sets `toolChoice` for the turn. Do not override `toolChoice` from `beforeTurn` on a `step.prompt()` turn — doing so can prevent the Agent from calling the final-answer tool, which makes the prompt fail.
 - **`think_final_answer` is reserved.** Think injects an internal `think_final_answer` tool to carry the structured result. This name (and any `think_final_answer_*` variant) is reserved; its call and result are stripped from the persisted conversation, so the transcript and later turns do not see Think's internal plumbing.
-- **The model must support streaming tool calls.** Think streams every turn, so `step.prompt()` works only with models that reliably emit a forced tool call while streaming. Strong tool-callers (for example OpenAI `gpt-4o-mini`, Anthropic `claude-haiku-4-5`, and Workers AI `@cf/moonshotai/kimi-k2.6`) are verified to work. Some models honor a forced `toolChoice` only on non-streaming requests and will reply in plain text and stop while streaming — for example Workers AI `@cf/meta/llama-3.3-70b-instruct-fp8-fast`. With those models the turn ends without a `think_final_answer` call and `step.prompt()` fails (`Model ended the turn without calling the think_final_answer tool`); use a model with working streaming tool calls instead.
+- **The model must support streaming tool calls.** Think streams every turn, so `step.prompt()` works only with models that reliably emit a forced tool call while streaming. Strong tool-callers (for example OpenAI `gpt-4o-mini`, Anthropic `claude-haiku-4-5`, and Workers AI `@cf/deepseek-ai/deepseek-v4.1-flash-1017`) are verified to work. Some models honor a forced `toolChoice` only on non-streaming requests and will reply in plain text and stop while streaming — for example Workers AI `@cf/meta/llama-3.3-70b-instruct-fp8-fast`. With those models the turn ends without a `think_final_answer` call and `step.prompt()` fails (`Model ended the turn without calling the think_final_answer tool`); use a model with working streaming tool calls instead.
 
 ## How it runs
 
@@ -114,9 +114,11 @@ The call reads like a blocking step, but it does not hold a long-lived Durable O
 1. `step.do("<name>:submit", ...)` creates or finds an idempotent Think submission.
 2. Think runs the submitted turn through the normal submission queue.
 3. When the submission reaches `completed`, `error`, `aborted`, or `skipped`, Think records a pending workflow notification.
-4. Think drains the notification outbox with `sendWorkflowEvent()` and Durable Object alarms until delivery succeeds.
+4. Think sends the notification with `sendWorkflowEvent()` at once. A failed send is retried from Durable Object alarms with backoff until it succeeds, for up to twelve hours.
 5. `step.waitForEvent("<name>:wait", ...)` resumes the Workflow.
 6. `step.prompt()` validates the structured output or throws a typed error.
+
+If a deploy or eviction interrupts the turn mid-stream, chat recovery retries or continues it with the structured output tool still available. The recovered turn produces the output, and `step.prompt()` resolves as it would have without the interruption.
 
 The machine-readable output is carried in the pending notification and Workflow event payload. Think does not store a separate `output_json` column on the submission ledger, and clears the notification payload after delivery. After delivery, the Workflow owns the durable result.
 
@@ -151,7 +153,8 @@ Set `cancelOnTimeout: false` when you intentionally want the Think submission to
 Use [`getScheduledTasks()`](/agents/harnesses/think/scheduled-tasks/) for recurring prompt submissions or deterministic scheduled handlers:
 
 ```ts
-getScheduledTasks() {
+// import type { ThinkScheduledTasks } from "@cloudflare/think";
+getScheduledTasks(): ThinkScheduledTasks {
 	return {
 		dailySummary: {
 			schedule: "every day at 09:00",

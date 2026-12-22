@@ -1,0 +1,29 @@
+---
+title: Cloudflare OHTTP Gateway Metrics
+description: Monitor Cloudflare OHTTP Gateway metrics in the Cloudflare Dashboard.
+pcx_content_type: reference
+sidebar:
+  order: 2
+products:
+  - ohttp-gateway
+---
+
+Cloudflare OHTTP Gateway metrics can be viewed in the [Cloudflare Dashboard](https://dash.cloudflare.com/).
+
+## High-level metrics
+
+The Cloudflare OHTTP Gateway homepage for your OHTTP-enabled zone in the [Cloudflare Dashboard](https://dash.cloudflare.com/) shows the number of requests, request bytes, and response bytes.
+
+## Billable usage
+
+You can find billable usage in the [Cloudflare Dashboard](https://dash.cloudflare.com/).
+
+## Detailed telemetry
+
+For more detailed telemetry, refer to the Observability page in the [Cloudflare Dashboard](https://dash.cloudflare.com/).
+
+Each successful OHTTP Gateway request emits two unique events in logs, representing the “outer” (encapsulated) request to your Gateway and the “inner” (decapsulated) request to your origin:
+
+1. The “outer” request to your Gateway will be a `POST` to the `/.well-known/ohttp-gateway` path on your zone. The edge status code represents the status code returned by your Gateway to the relay.
+   1. [Per the RFC](https://www.rfc-editor.org/rfc/rfc9458.html), any successfully-decapsulated request will result in a `200` outer response – even if the origin returns an HTTP error code.
+2. The “inner” request to your Gateway will look like a regular HTTP request to your origin, with method, path, and status code logged as normal.

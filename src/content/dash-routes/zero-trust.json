@@ -862,5 +862,13 @@
 	{
 		"deeplink": "/?to=/oauth",
 		"name": "CASB OAuth"
+	},
+	{
+		"deeplink": "/?to=/:account/traffic-controls/traffic-profiles",
+		"name": "Traffic profiles"
+	},
+	{
+		"deeplink": "/?to=/:account/traffic-controls/policies",
+		"name": "Policies"
 	}
 ]

@@ -14,19 +14,43 @@ products:
 
 import { TypeScriptExample, WranglerConfig } from "~/components";
 
-Enable [Workers Cache](/workers/cache/) so repeat requests for the same watermarked image are served from cache without re-running the Worker or re-transforming the image:
+Bind the R2 bucket for your source image, the KV namespace for your watermark, and Images. Enable [Workers Cache](/workers/cache/) so repeat requests for the same watermarked image are served from cache without rerunning the Worker or re-transforming the image:
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "my-worker",
+		compatibilityDate: "$today",
+		entrypoint,
+		env: {
+			BUCKET: bindings.r2({ name: "<R2_BUCKET_NAME>" }),
+			NAMESPACE: bindings.kv({ id: "<KV_NAMESPACE_ID>" }),
+			IMAGES: bindings.images(),
+		},
+		cache: {
+			enabled: true,
+		},
+	},
+});`}
+>
 
 ```jsonc
 {
 	"cache": {
 		"enabled": true,
 	},
+	"r2_buckets": [{ "binding": "BUCKET", "bucket_name": "<R2_BUCKET_NAME>" }],
+	"kv_namespaces": [{ "binding": "NAMESPACE", "id": "<KV_NAMESPACE_ID>" }],
+	"images": { "binding": "IMAGES" },
 }
 ```
 
 </WranglerConfig>
+
+Replace `<R2_BUCKET_NAME>` and `<KV_NAMESPACE_ID>` with your resource values. Store the source image as `my-source-image` in R2 and the watermark as `my-watermark` in KV, or update the key names in the handler.
 
 Then set `Cache-Control` headers on your response to control the cache lifetime:
 
@@ -67,3 +91,5 @@ export default {
 ```
 
 </TypeScriptExample>
+
+To verify that Images draws the watermark, deploy the Worker or [use a remote Images binding during local development](/images/optimization/binding/#interact-with-your-images-binding-locally). The offline simulation does not reproduce the compositing in this example.

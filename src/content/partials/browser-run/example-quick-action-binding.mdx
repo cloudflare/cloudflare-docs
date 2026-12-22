@@ -1,13 +1,18 @@
 import {
-	Render,
+	CliVariant,
+	CliVariants,
 	PackageManagers,
+	Render,
 	TypeScriptExample,
 	WranglerConfig,
 } from "~/components";
 
 #### 1. Create a Worker project
 
-Create a new Worker project named `browser-quick-action` by running:
+Create a new Worker project named `browser-quick-action`:
+
+<CliVariants>
+<CliVariant cli="wrangler">
 
 <PackageManagers
 	type="create"
@@ -24,11 +29,41 @@ Create a new Worker project named `browser-quick-action` by running:
 	}}
 />
 
+</CliVariant>
+<CliVariant cli="cf">
+
+```sh
+cf init browser-quick-action
+```
+
+</CliVariant>
+</CliVariants>
+
+Change into the project directory:
+
+```sh
+cd browser-quick-action
+```
+
 #### 2. Configure the browser binding
 
-Update your [Wrangler configuration file](/workers/wrangler/configuration/) with a browser [binding](/browser-run/reference/wrangler/#bindings):
+Add a [browser binding](/browser-run/reference/configuration/#bindings) to your Worker configuration file:
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "browser-quick-action",
+		entrypoint,
+		compatibilityDate: "$today",
+		env: {
+			BROWSER: bindings.browser(),
+		},
+	},
+});`}
+>
 
 ```toml
 name = "browser-quick-action"
@@ -44,7 +79,7 @@ binding = "BROWSER"
 
 :::caution
 
-Using the `.quickAction()` method requires a `compatibility_date` of `2026-03-24` or later.
+Using the `.quickAction()` method requires a compatibility date of `2026-03-24` or later (`compatibilityDate` in `cloudflare.config.ts`, or `compatibility_date` in Wrangler configuration).
 
 :::
 
@@ -52,7 +87,7 @@ Using the `.quickAction()` method requires a `compatibility_date` of `2026-03-24
 
 Replace the contents of `src/index.ts` with the following:
 
-<TypeScriptExample>
+<TypeScriptExample filename="src/index.ts">
 
 ```ts
 interface Env {
@@ -74,12 +109,26 @@ This Worker uses the browser binding to take a screenshot of `example.com` and r
 
 #### 4. Test
 
-Run `npx wrangler dev` to test your Worker locally.
+Test your Worker locally:
+
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="dev"
+	cfCommand="cf dev"
+/>
 
 <Render file="remote-binding-note" product="workers" />
 
-Visit your local URL to see the screenshot.
+Visit the local URL printed by the dev server to see the screenshot.
 
 #### 5. Deploy
 
-Run `npx wrangler deploy` to deploy your Worker to the Cloudflare global network.
+Deploy your Worker to the Cloudflare global network:
+
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="deploy"
+	cfCommand="cf deploy"
+/>

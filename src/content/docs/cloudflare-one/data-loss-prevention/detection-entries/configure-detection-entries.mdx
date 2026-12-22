@@ -10,6 +10,8 @@ tags:
   - Compliance
 ---
 
+import { Steps, TabItem, Tabs } from "~/components";
+
 Detection entries are the reusable detection logic that Cloudflare DLP uses to identify sensitive content in your web traffic and SaaS applications. You can create and manage detection entries independently of [DLP profiles](/cloudflare-one/data-loss-prevention/dlp-profiles/), then add the same entry to one or more custom profiles. You can also use detection entries in [data classes](/cloudflare-one/data-loss-prevention/data-classification/build-a-data-class/).
 
 Detection entries include:
@@ -53,12 +55,25 @@ DLP does not support regular expressions with `+` or `*` operators because they 
 
 ### Create a pattern entry
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
+<Steps>
 1. In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Zero Trust** > **Data loss prevention** > **Detection entries**.
 2. From the **Pattern** tab, select **Add Pattern**.
 3. Enter a name. Optionally, add a description.
 4. In **Value**, enter the regular expression you want to detect.
 5. Select **Validate Regex**.
 6. After the regex is validated, select **Save**.
+</Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Use `cf zero-trust dlp patterns validate` to check a regex against the CLI validator, then `cf zero-trust dlp entries create` to create a custom detection entry. Validation does not waive the DLP pattern limits described above: keep patterns bounded and avoid `+` and `*`. See the [DLP CLI commands reference](/cloudflare-one/data-loss-prevention/cli-commands/#detection-entries-and-patterns) for supported fields and flags.
+
+</TabItem>
+</Tabs>
 
 To use a pattern entry, add it as an existing entry to one or more [custom DLP profiles](/cloudflare-one/data-loss-prevention/dlp-profiles/#build-a-custom-profile).
 
@@ -88,6 +103,10 @@ To select which Exact Data Match columns to use, you will need to [reupload any 
 
 ### Upload a new Exact Data Match dataset
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
+<Steps>
 1. In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Zero Trust** > **Data loss prevention** > **Detection entries**.
 2. From the **Datasets** tab, select **Add a dataset**.
 3. Select **Exact Data Match (EDM)**.
@@ -95,6 +114,15 @@ To select which Exact Data Match columns to use, you will need to [reupload any 
 5. Review and choose the detected columns you want to include. Select **Next**.
 6. Name your dataset. Optionally, add a description. Select **Next**.
 7. Review the details for your uploaded dataset. Select **Save dataset**.
+</Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+The CLI supports dataset creation and upload workflows with `cf zero-trust dlp datasets`. In the CLI version covered by the command reference, `datasets prepare-upload` is documented for single-column Exact Data Match datasets and Custom Wordlists. This does not document the multi-column EDM column-selection flow described here; use the dashboard for that workflow. Check `--help` for the required file and upload arguments. See [DLP CLI commands](/cloudflare-one/data-loss-prevention/cli-commands/#datasets-and-document-fingerprints).
+
+</TabItem>
+</Tabs>
 
 DLP will encrypt your dataset and save its hash.
 
@@ -104,11 +132,24 @@ The dataset will appear in the list with an **Uploading** status. Once the uploa
 
 Uploaded Exact Data Match datasets are read-only. To update a dataset, you must upload a new file to replace the original.
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
+<Steps>
 1. In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Zero Trust** > **Data loss prevention** > **Detection entries**.
 2. From the **Datasets** tab, select the dataset you want to update.
 3. Select **Upload dataset** and choose your updated dataset. Select **Next**.
 4. Review and choose the new columns. Select **Next**.
 5. Select **Save dataset**.
+</Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Use `cf zero-trust dlp datasets prepare-upload` and `cf zero-trust dlp datasets upload` to upload a new dataset version. The command reference documents this flow for single-column EDM and Custom Wordlists; for multi-column EDM updates, use the dashboard unless the help for your installed CLI version documents an equivalent flow. Confirm the expected file format and arguments with `--help`; see [DLP CLI commands](/cloudflare-one/data-loss-prevention/cli-commands/#datasets-and-document-fingerprints).
+
+</TabItem>
+</Tabs>
 
 Your new dataset will replace the original dataset.
 
@@ -128,6 +169,10 @@ Column title cells may result in false positives in Custom Wordlist datasets and
 
 ### Upload a new Custom Wordlist dataset
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
+<Steps>
 1. In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Zero Trust** > **Data loss prevention** > **Detection entries**.
 2. From the **Datasets** tab, select **Add a dataset**.
 3. Select **Custom Wordlist (CWL)**.
@@ -135,6 +180,15 @@ Column title cells may result in false positives in Custom Wordlist datasets and
 5. In **Upload file**, choose your dataset file.
 6. (Optional) In **Settings**, turn on **Enforce case sensitivity** to require matched values to contain exact capitalization.
 7. Select **Save**.
+</Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Use `cf zero-trust dlp datasets create` to create a dataset and the dataset upload commands to add its content. Confirm whether the current CLI schema exposes the wordlist options you need by checking `--help`; see [DLP CLI commands](/cloudflare-one/data-loss-prevention/cli-commands/#datasets-and-document-fingerprints).
+
+</TabItem>
+</Tabs>
 
 DLP will save your dataset in cleartext.
 
@@ -144,10 +198,23 @@ The dataset will appear in the list with an **Uploading** status. Once the uploa
 
 Uploaded Custom Wordlist datasets are read-only. To update a dataset, you must upload a new file to replace the original.
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
+<Steps>
 1. In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Zero Trust** > **Data loss prevention** > **Detection entries**.
 2. From the **Datasets** tab, select the dataset you want to update.
 3. Select **Upload dataset** and choose your updated dataset. Select **Next**.
 4. Select **Save dataset**.
+</Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Use `cf zero-trust dlp datasets prepare-upload` and `cf zero-trust dlp datasets upload` to upload a new dataset version. Check the subcommand help for the required file arguments and upload flow.
+
+</TabItem>
+</Tabs>
 
 Your new dataset will replace the original dataset.
 
@@ -163,12 +230,25 @@ DLP supports documents in `.docx` and `.txt` format. Documents must be under 10 
 
 ### Upload a new document entry
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
+<Steps>
 1. In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Zero Trust** > **Data loss prevention** > **Detection entries**.
 2. From the **Documents** tab, select **Add a document entry**.
 3. Name your document. Optionally, add a description.
 4. In **Minimum similarity for matches**, enter a value between 0% and 100%.
 5. In **Upload document**, choose and upload your document file.
 6. Select **Save**.
+</Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Use the `cf zero-trust dlp document-fingerprints` commands to manage document fingerprints. Check the command's `--help` output for supported upload options and limits; see [DLP CLI commands](/cloudflare-one/data-loss-prevention/cli-commands/#datasets-and-document-fingerprints).
+
+</TabItem>
+</Tabs>
 
 The document will appear in the list with a **Pending** status. Once the upload is complete, the status will change to **Complete**. If you created a document entry with Terraform, the status will be **No file** until you upload a file.
 
@@ -178,11 +258,24 @@ To use your uploaded document fingerprint, add it as an existing entry to one or
 
 Uploaded document entries are read-only. To update a document entry, you must upload a new file to replace the original.
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
+<Steps>
 1. In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Zero Trust** > **Data loss prevention** > **Detection entries**.
 2. From the **Documents** tab, choose the document you want to update and select **Edit**.
 3. (Optional) Update the name and minimum similarity for matches for your document entry. You can also open the existing uploaded document.
 4. In **Update document entry**, choose and upload your updated document file.
 5. Select **Save**.
+</Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+The CLI includes document-fingerprint management commands. Review `cf zero-trust dlp document-fingerprints --help` for update/upload support before using it to replace a document; see [DLP CLI commands](/cloudflare-one/data-loss-prevention/cli-commands/#datasets-and-document-fingerprints).
+
+</TabItem>
+</Tabs>
 
 Your new document entry will replace the original document entry. If your file upload fails, DLP will still use the original document fingerprint to scan traffic until you delete the entry.
 
@@ -190,16 +283,16 @@ Your new document entry will replace the original document entry. If your file u
 
 DLP uses [Application Granular Controls](/cloudflare-one/traffic-controls/http-policies/#granular-controls) to detect and categorize prompts submitted to generative AI tools. Application Granular Controls analyzes prompts for both content and user intent. Supported AI prompt protection detections include:
 
-| Detection entry | Description |
-| --- | --- |
-| Content: PII | Prompt contains personal information such as names, SSNs, or email addresses. |
-| Content: Credentials and Secrets | Prompt contains API keys, passwords, or other sensitive credentials. |
-| Content: Source Code | Prompt contains actual source code, code snippets, or proprietary algorithms. |
-| Content: Customer Data | Prompt contains customer names, projects, business activities, or confidential customer contexts. |
-| Content: Financial Information | Prompt contains financial numbers or confidential business data. |
-| Intent: PII | Prompt requests specific personal information about individuals. |
-| Intent: Code Abuse and Malicious Code | Prompt requests malicious code for attacks, exploits, or harmful activities. |
-| Intent: Jailbreak | Prompt attempts to circumvent AI security policies. |
+| Detection entry                       | Description                                                                                       |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| Content: PII                          | Prompt contains personal information such as names, SSNs, or email addresses.                     |
+| Content: Credentials and Secrets      | Prompt contains API keys, passwords, or other sensitive credentials.                              |
+| Content: Source Code                  | Prompt contains actual source code, code snippets, or proprietary algorithms.                     |
+| Content: Customer Data                | Prompt contains customer names, projects, business activities, or confidential customer contexts. |
+| Content: Financial Information        | Prompt contains financial numbers or confidential business data.                                  |
+| Intent: PII                           | Prompt requests specific personal information about individuals.                                  |
+| Intent: Code Abuse and Malicious Code | Prompt requests malicious code for attacks, exploits, or harmful activities.                      |
+| Intent: Jailbreak                     | Prompt attempts to circumvent AI security policies.                                               |
 
 Each detection entry is categorized as either **Content** or **Intent**:
 

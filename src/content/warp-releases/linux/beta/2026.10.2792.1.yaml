@@ -1,0 +1,87 @@
+releaseNotes: |-
+  This beta release includes the following highlights:
+
+  - Upgraded post-quantum encryption. The client now uses the standardized hybrid X25519MLKEM768 post-quantum key exchange for MASQUE connections and P-384 key exchange for API and DNS-over-HTTPS connections. The client also supports post-quantum ML-DSA server certificates, which Cloudflare is enabling for accounts gradually. Temporary network errors no longer cause the client to fall back from post-quantum encryption unnecessarily.
+  - Added support for Cloudflare One Client regionalization. Regionalized Zero Trust accounts connect to their configured region over MASQUE HTTP/3, recover automatically if an edge server does not serve the account's region, and report a clear error if the regional configuration is invalid or an unsupported tunnel protocol is configured. The Settings page now shows the active region for regionalized accounts.
+  - Split the Diagnostics page into Overview and Troubleshooting tabs and expanded in-app log collection. Users can now start and extend a 10-minute Detailed logs recording, restart the connection, turn on timed DNS and connection logging, and trace specific areas of the client for 1 hour, 24 hours, or 7 days directly from the app instead of running commands in a terminal.
+  - Added package support for Fedora 45 and dropped end-of-life Fedora 43, following the latest-two-Fedora-releases support policy.
+
+  **Additional changes and improvements**
+
+  - The client now verifies the TLS handshake signature, in addition to the certificate fingerprint, when connecting to managed network endpoints, external emergency disconnect endpoints, and DEX HTTP test targets with untrusted certificates. This prevents these endpoints from being spoofed with only their public certificate. Administrators who need the previous managed network behavior can set the `managed_network_disable_signature_verification` MDM parameter to true. Emergency disconnect and DEX tests have no opt-out.
+  - Added a 30-second timeout to disk encryption device posture checks so stalled checks do not block posture reporting.
+  - The Profile tab and `warp-cli settings` now display the name of the applied device profile alongside its copyable ID when provided by the API, as well as the currently detected managed network (or "None detected") on Zero Trust registrations.
+  - Consumer accounts can now choose their tunnel protocol (Default, MASQUE, MASQUE over HTTPS/TCP, or WireGuard) in Settings.
+  - Consumer accounts can now rename linked devices, and parent devices can remove linked devices directly from the app. Removed the legacy deactivate and reactivate device actions.
+  - Added `warp-cli debug trace-areas set|off|status` to enable timed trace logging for specific parts of the client. Running a detailed-logs session no longer turns off user-enabled DNS or connection logging when the session ends, and each connection log recording is saved to its own file instead of overwriting an earlier one.
+  - Improved the security of the client installer and service.
+  - Updated Wi-Fi network detection on Linux to use the modern `nl80211` interface.
+  - Reduced the client service's memory usage and fixed an issue where memory usage continued to grow over long uptimes.
+  - Stopped rendering the connecting animation while the client window is hidden to the system tray to reduce CPU usage.
+  - Improved connection reliability over HTTP/2 by adding keepalive probes so the client detects and reconnects from stalled HTTP/2 tunnels where the TCP connection stays open but traffic stops flowing.
+  - Improved reconnection resilience across sleep and brief network interruptions by removing the default limit on fast inner reconnects.
+  - Fixed the client UI and `warp-cli` disconnecting repeatedly when a split tunnel list was very large, and improved responsiveness when viewing large split tunnel lists in Settings.
+  - Fixed Path MTU Discovery probes and WireGuard traffic staying capped at a lowered path MTU for up to 10 minutes after a network path recovered.
+  - Fixed `systemd-resolved` version detection on distributions that report bare version numbers without a distribution suffix (such as Gentoo), which previously caused the client to fall back to file-based DNS and break private name resolution.
+  - Fixed the `/etc/resolv.conf` watcher reacting to the client service's own reads, which caused unnecessary every-second network checks while idle.
+  - Fixed a MASQUE UDP socket leak during connection handshakes that could block port reuse on subsequent reconnects.
+  - Fixed the client service restarting unexpectedly during reconnects.
+  - Fixed DNS resolution failing for `SRV` records behind a `CNAME` chain.
+  - Fixed the DNS restore settle timer triggering a full reconnect (which ended temporary LAN access) and potentially reconnecting after a user manually disconnected.
+  - Fixed the client retrying a stale registration indefinitely instead of automatically refreshing its registration when the edge closes the connection as stale.
+  - Fixed the client discarding saved registration credentials and requiring re-registration when the active organization was removed from a multi-configuration MDM file.
+  - Fixed 12–40 second delays before applying a new device profile after switching networks by clearing stale API connections when the primary network changes.
+  - Fixed the client not fetching updated root CA certificates when receiving a configuration update notification.
+  - Fixed connectivity rechecks temporarily opening captive portal firewall rules when captive portal detection was disabled.
+  - Fixed `warp-diag` reporting false timeout messages when flushing connection logs in non-tunnel modes and printing noisy network errors during HTTP/3 connectivity checks.
+
+  **Known issues**
+
+  - When in DNS Only mode, the client may send DNS queries for names that are configured for Local Domain Fallback to the encrypted DNS server instead of falling back to the system configuration. Local Domain Fallback works as expected in other client modes. See [Local Domain Fallback](https://developers.cloudflare.com/cloudflare-one/team-and-resources/devices/cloudflare-one-client/configure/route-traffic/local-domains/).
+
+  For Zero Trust documentation, see: https://developers.cloudflare.com/cloudflare-one/team-and-resources/devices/cloudflare-one-client/  
+  For Consumer documentation, see: https://developers.cloudflare.com/warp-client/
+version: 2026.10.2792.1
+releaseDate: 2026-12-17T05:47:45.000Z
+packageId: full
+packageURL: https://downloads.cloudflareclient.com/v1/download/noble-intel/version/2026.10.2792.1/packages/full
+packageSize: 78506580
+platformName: Linux
+linuxPlatforms:
+  noble-intel: 78506580
+  resolute-intel: 78473056
+  almalinux10-intel: 82886652
+  almalinux9-intel: 81304600
+  fedora44-intel: 82890137
+  resolute-arm: 80723736
+  bookworm-intel: 78672006
+  almalinux10-arm: 85929906
+  almalinux9-arm: 83464308
+  noble-arm: 80976920
+  trixie-arm: 80767718
+  bookworm-arm: 80448524
+  fedora44-arm: 85924523
+  jammy-arm: 80434902
+  jammy-intel: 78665876
+  trixie-intel: 78503744
+  fedora45-intel: 82896756
+  fedora45-arm: 85921890
+linuxHeadlessPlatforms:
+  resolute-intel: 61096612
+  almalinux9-intel: 61082739
+  almalinux10-intel: 62283474
+  fedora44-intel: 62275056
+  almalinux9-arm: 63553862
+  bookworm-intel: 61276994
+  noble-arm: 63782442
+  trixie-arm: 63577470
+  bookworm-arm: 63262264
+  noble-intel: 61123982
+  jammy-arm: 63272596
+  fedora44-arm: 65411503
+  almalinux10-arm: 65422368
+  trixie-intel: 61127882
+  jammy-intel: 61283738
+  resolute-arm: 63531712
+  fedora45-intel: 62284183
+  fedora45-arm: 65418248

@@ -10,7 +10,14 @@ description: >-
   Use event notification to summarize PDF files on upload. Use Workers AI to summarize the PDF and store the summary as a text file.
 ---
 
-import { Render, PackageManagers, Details, WranglerConfig } from "~/components";
+import {
+	CliVariant,
+	CliVariants,
+	Details,
+	PackageManagers,
+	Render,
+	WranglerConfig,
+} from "~/components";
 
 In this tutorial, you will learn how to use [event notifications](/r2/buckets/event-notifications/) to process a PDF file when it is uploaded to an R2 bucket. You will use [Workers AI](/workers-ai/) to summarize the PDF and store the summary as a text file in the same bucket.
 
@@ -26,12 +33,15 @@ To continue, you will need:
 	<Render file="nodejs-version-manager" product="workers" />
 
 	For supported Node.js versions, refer to the
-	[Wrangler system requirements](/workers/wrangler/install-and-update/#install-wrangler).
+	[Cloudflare CLI (`cf`)](/cf/get-started/) or [Wrangler system requirements](/workers/wrangler/install-and-update/#install-wrangler).
 </Details>
 
 ## 1. Create a new project
 
 You will create a new Worker project that will use [Static Assets](/workers/static-assets/) to serve the front-end of your application. A user can upload a PDF file using this front-end, which will then be processed by your Worker.
+
+<CliVariants>
+<CliVariant cli="wrangler">
 
 Create a new Worker project by running the following commands:
 
@@ -41,14 +51,26 @@ Create a new Worker project by running the following commands:
 	args={"pdf-summarizer"}
 />
 
-    <Render
-    	file="c3-post-run-steps-hello-world"
-    	product="workers"
-    	params={{
-    	type: "Worker only",
-    	lang: "TypeScript",
-    	}}
-    />
+<Render
+	file="c3-post-run-steps-hello-world"
+	product="workers"
+	params={{
+		type: "Worker only",
+		lang: "TypeScript",
+	}}
+/>
+
+</CliVariant>
+<CliVariant cli="cf">
+
+Create a new Worker project with `cf init`:
+
+```sh
+cf init pdf-summarizer
+```
+
+</CliVariant>
+</CliVariants>
 
 Navigate to the `pdf-summarizer` directory:
 
@@ -58,7 +80,12 @@ cd pdf-summarizer
 
 ## 2. Create the front-end
 
-Using Static Assets, you can serve the front-end of your application from your Worker. To use Static Assets, you need to add the required bindings to your Wrangler file.
+Using Static Assets, you can serve the front-end of your application from your Worker.
+
+<CliVariants>
+<CliVariant cli="wrangler">
+
+To use Static Assets, you need to add the required bindings to your Wrangler file.
 
 <WranglerConfig>
 
@@ -71,6 +98,14 @@ Using Static Assets, you can serve the front-end of your application from your W
 ```
 
 </WranglerConfig>
+
+</CliVariant>
+<CliVariant cli="cf">
+
+Vite-based projects created with `cf init` automatically serve files from the `public/` directory (Vite's default `publicDir`), so no extra configuration in `cloudflare.config.ts` is required.
+
+</CliVariant>
+</CliVariants>
 
 Next, create a `public` directory and add an `index.html` file. The `index.html` file should contain the following HTML code:
 
@@ -210,7 +245,10 @@ Select to view the HTML code
 
 </details>
 
-To view the front-end of your application, run the following command and navigate to the URL displayed in the terminal:
+To view the front-end of your application, start the local development server and go to the URL displayed in the terminal:
+
+<CliVariants>
+<CliVariant cli="wrangler">
 
 ```sh
 npm run dev
@@ -231,13 +269,40 @@ npm run dev
 ╰───────────────────────────╯
 ```
 
+</CliVariant>
+<CliVariant cli="cf">
+
+```sh
+cf dev
+```
+
+Open the local server URL displayed in your terminal (default `http://localhost:5173`).
+
+</CliVariant>
+</CliVariants>
+
 When you open the URL in your browser, you will see that there is a file upload form. If you try uploading a file, you will notice that the file is not uploaded to the server. This is because the front-end is not connected to the back-end. In the next step, you will update your Worker that will handle the file upload.
 
 ## 3. Handle file upload
 
-To handle the file upload, you will first need to add the R2 binding. In the Wrangler file, add the following code:
+To handle the file upload, first add the R2 binding to your Worker configuration:
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "pdf-summarizer",
+		entrypoint,
+		compatibilityDate: "$today",
+		observability: { enabled: true },
+		env: {
+			MY_BUCKET: bindings.r2({ name: "<R2_BUCKET_NAME>" }),
+		},
+	},
+});`}
+>
 
 ```jsonc
 {
@@ -286,6 +351,9 @@ Since the Worker code is written in TypeScript, you should run the following com
 
 <Render file="request-dot-clone-warning" product="workers" />
 
+<CliVariants>
+<CliVariant cli="wrangler">
+
 ```sh
 npm run cf-typegen
 ```
@@ -296,17 +364,66 @@ You can restart the developer server to test the changes:
 npm run dev
 ```
 
+</CliVariant>
+<CliVariant cli="cf">
+
+```sh
+cf workers types
+```
+
+You can restart the development server to test the changes:
+
+```sh
+cf dev
+```
+
+</CliVariant>
+</CliVariants>
+
 ## 4. Create a queue
 
-Event notifications capture changes to data in your R2 bucket. You will need to create a new queue `pdf-summarize` to receive notifications:
+Event notifications capture changes to data in your R2 bucket. You will need to create a new queue `pdf-summarizer` to receive notifications:
+
+<CliVariants>
+<CliVariant cli="wrangler">
 
 ```sh
 npx wrangler queues create pdf-summarizer
 ```
 
-Add the binding to the Wrangler file:
+</CliVariant>
+<CliVariant cli="cf">
 
-<WranglerConfig>
+```sh
+cf queues create --queue-name pdf-summarizer
+```
+
+Save the `queue_id` returned in the output. You will use it in [step 9](#9-enable-event-notifications).
+
+</CliVariant>
+</CliVariants>
+
+Add the queue consumer to your Worker configuration:
+
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig, triggers } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "pdf-summarizer",
+		entrypoint,
+		compatibilityDate: "$today",
+		observability: { enabled: true },
+		env: {
+			MY_BUCKET: bindings.r2({ name: "<R2_BUCKET_NAME>" }),
+		},
+		triggers: [
+			triggers.queue({ name: "pdf-summarizer" }),
+		],
+	},
+});`}
+>
 
 ```jsonc
 {
@@ -391,9 +508,28 @@ The above code does the following:
 
 ## 7. Use Workers AI to summarize the content
 
-To use Workers AI, you will need to add the Workers AI binding to the Wrangler file. The Wrangler file should contain the following code:
+To use Workers AI, add the Workers AI binding to your Worker configuration:
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig, triggers } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "pdf-summarizer",
+		entrypoint,
+		compatibilityDate: "$today",
+		observability: { enabled: true },
+		env: {
+			MY_BUCKET: bindings.r2({ name: "<R2_BUCKET_NAME>" }),
+			AI: bindings.ai(),
+		},
+		triggers: [
+			triggers.queue({ name: "pdf-summarizer" }),
+		],
+	},
+});`}
+>
 
 ```jsonc
 {
@@ -407,9 +543,22 @@ To use Workers AI, you will need to add the Workers AI binding to the Wrangler f
 
 Execute the following command to add the AI type definition:
 
+<CliVariants>
+<CliVariant cli="wrangler">
+
 ```sh
 npm run cf-typegen
 ```
+
+</CliVariant>
+<CliVariant cli="cf">
+
+```sh
+cf workers types
+```
+
+</CliVariant>
+</CliVariants>
 
 Update the `src/index.ts` file to use Workers AI to summarize the content:
 
@@ -462,6 +611,9 @@ The queue handler now adds the summary to the R2 bucket as a text file.
 
 ## 9. Enable event notifications
 
+<CliVariants>
+<CliVariant cli="wrangler">
+
 Your `queue` handler is ready to handle incoming event notification messages. You need to enable event notifications with the [`wrangler r2 bucket notification create` command](/workers/wrangler/commands/r2/#r2-bucket-notification-create) for your bucket. The following command creates an event notification for the `object-create` event type for the `pdf` suffix:
 
 ```sh
@@ -470,27 +622,61 @@ npx wrangler r2 bucket notification create <R2_BUCKET_NAME> --event-type object-
 
 Replace `<R2_BUCKET_NAME>` with the name of your R2 bucket.
 
+</CliVariant>
+<CliVariant cli="cf">
+
+Your `queue` handler is ready to handle incoming event notification messages. Enable event notifications with [`cf r2 buckets event-notifications create`](/r2/reference/cli-commands/#cf-r2-buckets-event-notifications-create) using the `<QUEUE_ID>` from [step 4](#4-create-a-queue). The following command creates an event notification for object creation events with the `pdf` suffix:
+
+```sh
+cf r2 buckets event-notifications create <QUEUE_ID> \
+  --bucket-name <R2_BUCKET_NAME> \
+  --rules '[{"actions":["PutObject","CopyObject","CompleteMultipartUpload"],"suffix":"pdf"}]'
+```
+
+Replace `<QUEUE_ID>` with your queue ID and `<R2_BUCKET_NAME>` with the name of your R2 bucket.
+
+</CliVariant>
+</CliVariants>
+
 An event notification is created for the `pdf` suffix. When a new file with the `pdf` suffix is uploaded to the R2 bucket, the `pdf-summarizer` queue is triggered.
 
 ## 10. Deploy your Worker
 
-To deploy your Worker, run the [`wrangler deploy`](/workers/wrangler/commands/general/#deploy) command:
+Deploy your Worker:
 
-```sh
-npx wrangler deploy
-```
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="deploy"
+	cfCommand="cf deploy"
+/>
 
-In the output of the `wrangler deploy` command, copy the URL. This is the URL of your deployed application.
+In the output of the deploy command, copy the URL. This is the URL of your deployed application.
 
 ## 11. Test
 
 To test the application, navigate to the URL of your deployed application and upload a PDF file. Alternatively, you can use the [Cloudflare dashboard](https://dash.cloudflare.com/) to upload a PDF file.
+
+<CliVariants>
+<CliVariant cli="wrangler">
 
 To view the logs, you can use the [`wrangler tail`](/workers/wrangler/commands/general/#tail) command.
 
 ```sh
 npx wrangler tail
 ```
+
+</CliVariant>
+<CliVariant cli="cf">
+
+To stream live logs in your terminal, run [`cf observability tail`](/workers/observability/logs/workers-logs/):
+
+```sh
+cf observability tail --worker pdf-summarizer
+```
+
+</CliVariant>
+</CliVariants>
 
 You will see the logs in your terminal. You can also navigate to the Cloudflare dashboard and view the logs in the Workers Logs section.
 

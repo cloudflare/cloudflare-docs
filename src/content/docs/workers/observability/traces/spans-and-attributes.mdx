@@ -492,46 +492,7 @@ Caller-side and callee-side spans use the execution color of the Worker or Durab
 
 ### [Durable Object Storage SQL API](/durable-objects/api/sqlite-storage-api)
 
-The SQL API allow you to modify the SQLite database embedded within a Durable Object.
-
-#### [`durable_object_storage_exec`](/durable-objects/api/sqlite-storage-api/#exec)
-
-- `db.system.name`
-- `db.operation.name`
-- `db.query.text`
-- `cloudflare.durable_object.query.bindings`
-- `cloudflare.durable_object.response.rows_read`
-- `cloudflare.durable_object.response.rows_written`
-
-#### [`durable_object_storage_getDatabaseSize`](/durable-objects/api/sqlite-storage-api/#databasesize)
-
-- `db.operation.name`
-- `cloudflare.durable_object.response.db_size`
-
-#### [`durable_object_storage_kv_get`](/durable-objects/api/sqlite-storage-api/#get)
-
-- `cloudflare.durable_object.kv.query.keys`
-- `cloudflare.durable_object.kv.query.keys.count`
-
-#### [`durable_object_storage_kv_put`](/durable-objects/api/sqlite-storage-api/#put)
-
-- `cloudflare.durable_object.kv.query.keys`
-- `cloudflare.durable_object.kv.query.keys.count`
-
-#### [`durable_object_storage_kv_delete`](/durable-objects/api/sqlite-storage-api/#delete)
-
-- `cloudflare.durable_object.kv.query.keys`
-- `cloudflare.durable_object.kv.query.keys.count`
-- `cloudflare.durable_object.kv.response.deleted_count`
-
-#### [`durable_object_storage_kv_list`](/durable-objects/api/sqlite-storage-api/#list)
-
-- `cloudflare.durable_object.kv.query.start`
-- `cloudflare.durable_object.kv.query.startAfter`
-- `cloudflare.durable_object.kv.query.end`
-- `cloudflare.durable_object.kv.query.prefix`
-- `cloudflare.durable_object.kv.query.reverse`
-- `cloudflare.durable_object.kv.query.limit`
+The SQL API and the synchronous KV methods on `ctx.storage.kv` run against the SQLite database embedded in the Durable Object without waiting on I/O, so they do not emit spans. To trace a query, wrap it in a [custom span](/workers/observability/traces/custom-spans/).
 
 ---
 

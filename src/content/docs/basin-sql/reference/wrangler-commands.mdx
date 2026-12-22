@@ -13,3 +13,9 @@ import { PackageManagers } from "~/components";
 Use the `basin sql` command family to query a warehouse:
 
 <PackageManagers type="exec" pkg="wrangler" args={"basin sql query <WAREHOUSE_NAME> \"SELECT * FROM <NAMESPACE>.<TABLE> LIMIT 10\""} />
+
+## Jurisdiction
+
+In Wrangler 4.174.0 or later, `--jurisdiction` (alias `-J`) specifies the jurisdiction of the R2 bucket associated with the warehouse. The flag accepts `fedramp`, which sends queries to `api.fedramp.sql.cloudflarestorage.com`. If you omit the flag, Wrangler sends queries to `api.sql.cloudflarestorage.com`.
+
+For setup and examples, refer to [Query a FedRAMP Moderate catalog](/basin-sql/query-data/#query-a-fedramp-moderate-catalog).

@@ -18,6 +18,17 @@ SCIM (System for Cross-domain Identity Management) activity logs allow administr
 
 For an overview of SCIM events across all users, log in to the [Cloudflare dashboard](https://dash.cloudflare.com/) and go to **Zero Trust** > **Insights** > **Logs** > **SCIM provisioning logs**. This page lists the inbound SCIM requests that your identity providers have sent to Cloudflare. You can select an individual request to view more details about the SCIM operation.
 
+To list SCIM requests with the [Cloudflare CLI (`cf`)](/cf/), run `cf zero-trust access logs scim updates list` with the ID of the SCIM-enabled identity provider:
+
+```sh
+cf zero-trust access logs scim updates list \
+  --idp-id <IDP_ID> \
+  --since 2026-01-01T00:00:00Z \
+  --limit 25
+```
+
+To filter the requests, add options such as `--status FAILURE`, `--resource-type USER`, `--request-method PATCH`, or `--resource-user-email user@example.com`. To find the identity provider ID, run `cf zero-trust identity-providers list`.
+
 To investigate how SCIM events impacted a specific user, go to their [User Registry identity](/cloudflare-one/team-and-resources/users/users/). View their last seen identity and group memberships, and track how their identity has changed over time.
 
 <Render file="access/scim-requires-login" product="cloudflare-one" />

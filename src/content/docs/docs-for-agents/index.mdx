@@ -34,6 +34,12 @@ These resources cover different aspects of using AI agents with Cloudflare docum
 	description="Minimize token usage while improving the accuracy of your agent's responses."
 />
 
+<LinkCard
+	title="Send feedback to Cloudflare"
+	href="/cf/agent-feedback/#review-an-existing-project"
+	description="Ask your coding agent to review a project and report Cloudflare blockers and workarounds."
+/>
+
 ## Concepts
 
 ### Agent skills
@@ -59,7 +65,7 @@ Each agent's [Agent setup](#set-up-your-agent) guide includes MCP server install
 
 Agents that can run shell commands can also use a Cloudflare CLI:
 
-- **[Cloudflare CLI](/cf/)** (`cf`, beta): Covers the whole Cloudflare API and prints JSON output. Agents can discover commands with `cf cli search` and inspect them with `cf schema`. To set it up, refer to [Use cf with AI agents](/cf/agents/).
+- **[Cloudflare CLI](/cf/)** (`cf`): Covers the whole Cloudflare API and prints JSON output. Agents can discover commands with `cf cli search` and inspect them with `cf schema`. To set it up, refer to [Use cf with AI agents](/cf/agents/).
 - **[Wrangler](/workers/wrangler/)**: Develops and deploys Workers projects configured with `wrangler.jsonc` or `wrangler.toml`.
 
 ### Model flexibility

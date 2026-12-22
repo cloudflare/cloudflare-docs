@@ -12,16 +12,16 @@ import { TypeScriptExample } from "~/components";
 
 Pass options to [`routeAgentRequest()`](/agents/runtime/routing/) as the third argument. Their type is `AgentOptions`, exported from `agents/routing`:
 
-| Option            | Type                                              | Description                                                                                     |
-| ----------------- | ------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `prefix`          | `string`                                          | URL segments before the binding and name. Defaults to `agents`.                                 |
-| `cors`            | `boolean \| HeadersInit`                          | Adds CORS headers to matched responses and answers matched `OPTIONS` preflight requests.        |
-| `jurisdiction`    | `DurableObjectJurisdiction`                       | Creates objects in a [jurisdiction](/durable-objects/reference/data-location/), such as `"eu"`. |
-| `locationHint`    | `DurableObjectLocationHint`                       | Hints where to create objects, such as `"enam"`.                                                |
-| `props`           | `object`                                          | JSON-serializable values passed to `onStart(props)` when the request starts the object.         |
-| `routingRetry`    | `false \| RoutingRetryOptions`                    | Retries transient Durable Object errors. Enabled by default.                                    |
-| `onBeforeConnect` | `(request, route) => Response \| Request \| void` | Runs in the Worker before a WebSocket upgrade is forwarded.                                     |
-| `onBeforeRequest` | `(request, route) => Response \| Request \| void` | Runs in the Worker before an HTTP request is forwarded.                                         |
+| Option            | Type                                              | Description                                                                                               |
+| ----------------- | ------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `prefix`          | `string`                                          | URL segments before the binding and name. Defaults to `agents`.                                           |
+| `cors`            | `boolean \| HeadersInit`                          | Adds CORS headers to matched responses and answers matched `OPTIONS` preflight requests.                  |
+| `jurisdiction`    | `DurableObjectJurisdiction`                       | Creates objects in a [jurisdiction](/durable-objects/reference/data-location/), such as `"eu"`.           |
+| `locationHint`    | `DurableObjectLocationHint`                       | Hints where to create objects, such as `"enam"`.                                                          |
+| `props`           | `object`                                          | JSON-serializable values passed to `onStart(props)` when the request starts the object.                   |
+| `routingRetry`    | `false \| RoutingRetryOptions`                    | Retries transient Durable Object errors. Enabled by default.                                              |
+| `onBeforeConnect` | `(request, route) => Response \| Request \| void` | Runs in the Worker before a WebSocket upgrade is forwarded. `route` is the matched `{ className, name }`. |
+| `onBeforeRequest` | `(request, route) => Response \| Request \| void` | Runs in the Worker before an HTTP request is forwarded. `route` is the matched `{ className, name }`.     |
 
 `onBeforeConnect` and `onBeforeRequest` are covered in [Authentication](/agents/runtime/routing/authentication/).
 
@@ -83,7 +83,7 @@ export default {
 
 </TypeScriptExample>
 
-Matched `OPTIONS` requests get the CORS headers without reaching the object. Responses that `onBeforeRequest` returns also get them. WebSocket upgrade responses never do.
+Matched `OPTIONS` requests get the CORS headers without running the hooks or reaching the object. Responses that `onBeforeRequest` returns also get them. WebSocket upgrade responses never do.
 
 ## Placement
 

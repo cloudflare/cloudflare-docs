@@ -50,7 +50,7 @@ export default {
 
 </TypeScriptExample>
 
-`routeAgentRequest()` sends `/agents/room-agent/{name}` to the `RoomAgent` object called `{name}`. Authenticate the request before you route it. For more information, refer to [Route requests](/agents/runtime/routing/).
+`routeAgentRequest()` sends `/agents/room-agent/{name}` to the `RoomAgent` object called `{name}`. Authenticate the request before it reaches the object. For more information, refer to [Authentication](/agents/runtime/routing/authentication/).
 
 `WebSockets` claims every upgrade, even without handlers. It is the only catch-all capability, so the Lifecycle offers each upgrade to the other capabilities first. Without `WebSockets`, the Lifecycle declines upgrades. Plain HTTP requests still reach your `onRequest()`.
 
@@ -79,6 +79,8 @@ The handlers run inside your object's invocation context, so [`getCurrentAgent()
 | `onError(connection, error)`                  | When the connection fails mid-session                               |
 
 A message wakes a hibernated object. The constructor and Lifecycle startup run again before `onMessage`. Keep anything you need after a wake in storage or on the connection.
+
+Once the host closes a connection with `connection.close()`, no handler or callable runs for another message from it, on either [transport](#transports). This includes frames the client sent before it received the Close frame, so a client that `onConnect` rejects cannot run anything. Messages the client sent before closing the connection itself still run.
 
 ### Connections
 
@@ -258,7 +260,7 @@ export class Assistant extends DurableObject<Env> {
 				context,
 			);
 		},
-		defaults: { model: this.ai("@cf/zai-org/glm-5.3-flash") },
+		defaults: { model: this.ai("@cf/deepseek-ai/deepseek-v4.1-flash-1017") },
 	});
 	readonly webSockets = new WebSockets({
 		callables: new RunCallables(this.harness),

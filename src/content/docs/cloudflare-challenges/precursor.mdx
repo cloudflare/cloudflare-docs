@@ -4,11 +4,13 @@ title: Precursor
 description: Client-side, session-based verification that continuously evaluates visitor behavior to identify automation.
 products:
   - cloudflare-challenges
+tags:
+  - CSP
 sidebar:
   order: 4
 ---
 
-import { DashButton, Steps } from "~/components";
+import { DashButton, GlossaryTooltip, Steps } from "~/components";
 
 Precursor is a client-side, session-based verification system. It continuously evaluates visitor behavior instead of relying on a single Challenge event. This helps detect automation that appears legitimate in individual requests but exhibits non-human patterns across a session.
 
@@ -90,6 +92,15 @@ axios.get("/api/search", {
 
 Turning off the interstitial for an API endpoint does not turn off Precursor on browser pages. Browser sessions continue to be evaluated according to the selected Precursor mode.
 
+## Content Security Policy
+
+If you have a <GlossaryTooltip term="content security policy (CSP)">Content Security Policy (CSP)</GlossaryTooltip>, you need to take additional steps to implement Precursor:
+
+- Allow scripts and connections to `/cdn-cgi/challenge-platform/` on your origin. For example, `script-src 'self'` allows the external script, and `connect-src 'self'` allows Precursor's requests.
+- For `nonce` script tags:
+  - If the `script-src` directive in your CSP response header includes a nonce, Cloudflare adds that nonce to the inline and external Precursor scripts it injects.
+  - If your CSP does not use `nonce` for script tags and Precursor is enabled, you may see a console error. We recommend adding a nonce to the `script-src` response header, which Cloudflare parses and applies to its injected scripts.
+
 ## Relationship to JavaScript Detections
 
 Precursor supersedes JavaScript Detections (JSD). Both collect client-side signals, but Precursor evaluates them throughout a session rather than only once.
@@ -133,6 +144,19 @@ Precursor is tightly integrated with [`cf_clearance`](/cloudflare-challenges/con
 
 ## Visibility in Security Analytics
 
-Once Precursor runs on a zone, its detections appear in the zone's Analytics view. To open it, select your zone in the Cloudflare dashboard, then go to **Security** > **Analytics** > **Traffic** > **Bot analysis**. The bot score distribution and WAF rule-match counts now include Precursor's detections.
+Once Precursor runs on a zone, its detections and interstitial analytics appear in the zone's **Security** > **Analytics** view:
+
+- **Traffic** > **Bot analysis**: The bot score distribution and WAF rule-match counts include Precursor's detections.
+- **Sessions**: View monitored Precursor sessions and Precursor Interstitial outcome charts.
+
+  <DashButton url="/?to=/:account/:zone/security/analytics" />
+
+### Interstitial outcome charts
+
+On the **Sessions** tab, three charts show how Precursor Interstitials behave across your zone. Interstitial outcome data is retained for 7 days across all plans. Select a time range within the last 7 days to view these charts.
+
+- **Interstitials shown over time**: Requests where Cloudflare showed a Precursor Interstitial, grouped by outcome.
+- **Interstitials not shown over time**: Requests where Cloudflare did not show a Precursor Interstitial, grouped by outcome.
+- **Interstitial outcomes by path**: Ranks top request paths by total requests and shows the breakdown across all four outcomes.
 
 For more information, refer to [Security Analytics](/waf/analytics/security-analytics/).

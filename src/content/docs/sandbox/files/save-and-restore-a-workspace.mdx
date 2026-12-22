@@ -142,7 +142,11 @@ Container snapshots are in public beta. Features and behavior may change.
 
    ```ts
    export default {
-   	async fetch(request: Request, env: Env): Promise<Response> {
+   	async fetch(
+   		request: Request,
+   		_env: Env,
+   		ctx: ExecutionContext,
+   	): Promise<Response> {
    		const url = new URL(request.url);
    		const match = /^\/sandboxes\/([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)\/(notes|snapshot)$/.exec(
    			url.pathname,
@@ -153,7 +157,7 @@ Container snapshots are in public beta. Features and behavior may change.
    		}
 
    		const [, name, action] = match;
-   		const sandbox = env.MY_CONTAINER.getByName(name);
+   		const sandbox = ctx.exports.MyContainer.getByName(name);
 
    		if (action === "snapshot" && request.method === "POST") {
    			return Response.json(await sandbox.save());
@@ -178,9 +182,14 @@ Container snapshots are in public beta. Features and behavior may change.
 
 5. Deploy your Worker:
 
-   <PackageManagers type="exec" pkg="wrangler" args="deploy" />
+   <PackageManagers
+   	type="exec"
+   	pkg="wrangler"
+   	args="deploy"
+   	cfCommand="cf deploy"
+   />
 
-6. Write a note in the sandbox named `ada`, save the sandbox, then read the notes. Replace the example hostname with the `workers.dev` URL that Wrangler prints:
+6. Write a note in the sandbox named `ada`, save the sandbox, then read the notes. Replace the example hostname with the `workers.dev` URL printed by the deploy command:
 
    ```sh
    curl https://<YOUR_WORKER>.<YOUR_SUBDOMAIN>.workers.dev/sandboxes/ada/notes --data "Continue from this checkpoint."
@@ -231,7 +240,7 @@ A snapshot ID restores in any Durable Object of the same class. To copy the file
    ```ts title="src/index.ts"
    if (action === "copy" && request.method === "POST") {
    	const from = url.searchParams.get("from") ?? "";
-   	const snapshotId = await env.MY_CONTAINER.getByName(from).snapshotId();
+   	const snapshotId = await ctx.exports.MyContainer.getByName(from).snapshotId();
 
    	if (!snapshotId || !(await sandbox.useSnapshot(snapshotId))) {
    		return new Response("Cannot copy", { status: 409 });

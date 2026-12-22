@@ -1,9 +1,10 @@
 {
 	"model_id": "minimax/m3.1-flash",
-	"provider_id": "minimax",
 	"name": "MiniMax M3.1 Flash",
 	"description": "MiniMax M3.1 Flash is a fast, cost-efficient multimodal model for agentic tasks, coding, and computer use. It accepts text, image, and video input, always reasons before answering with adjustable effort, and has a 1M-token context window.",
 	"task": "Text Generation",
+	"author": "minimax",
+	"modality": "text-generation",
 	"tags": [
 		"LLM",
 		"Coding",
@@ -397,13 +398,13 @@
 	"metadata": {
 		"Function Calling": "Yes",
 		"Reasoning": "Yes (always-on, adjustable effort)",
-		"Vision": "Image and video input",
-		"fedrampAvailable": "true"
+		"Vision": "Image and video input"
 	},
 	"request_formats": [
 		"chat-completions",
 		"anthropic-messages"
 	],
+	"provider_id": "minimax",
 	"providers": null,
 	"provider_details": [
 		{
@@ -416,7 +417,53 @@
 			}
 		}
 	],
+	"model_providers": [
+		{
+			"provider": "minimax",
+			"pricing": {
+				"input_tokens": 0.15,
+				"output_tokens": 0.6,
+				"input_cached_tokens": 0.015,
+				"input_cache_creation_tokens": 0.15
+			},
+			"rates": [
+				{
+					"key": null,
+					"label": null,
+					"description": null,
+					"rates": [
+						{
+							"key": "input_tokens",
+							"label": "Input",
+							"unit": "per_1m_tokens",
+							"value": 0.15
+						},
+						{
+							"key": "input_cache_creation_tokens",
+							"label": "Cache write",
+							"unit": "per_1m_tokens",
+							"value": 0.15
+						},
+						{
+							"key": "input_cached_tokens",
+							"label": "Cached input",
+							"unit": "per_1m_tokens",
+							"value": 0.015
+						},
+						{
+							"key": "output_tokens",
+							"label": "Output",
+							"unit": "per_1m_tokens",
+							"value": 0.6
+						}
+					]
+				}
+			],
+			"byok_only": false
+		}
+	],
 	"banner": null,
+	"pinned": false,
 	"created_at": "2026-10-22 14:09:08",
 	"schema": {
 		"input": {

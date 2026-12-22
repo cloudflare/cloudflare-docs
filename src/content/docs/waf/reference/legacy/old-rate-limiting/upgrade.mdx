@@ -95,7 +95,7 @@ The [`cloudflare_ruleset`](https://registry.terraform.io/providers/cloudflare/cl
 
 Until the sunset date for the `cloudflare_rate_limit` Terraform resource, you can use this resource to create, edit, and delete rate limiting rules created in the previous version (which Cloudflare upgraded to the new version). However, if you start using the `cloudflare_ruleset` Terraform resource to manage a rule created in the previous version, or if you edit such a rule in the Cloudflare dashboard – including changing the rule order – you will no longer be able to manage this rule (upgraded from the previous version and then updated using the new resource) using the old Terraform resource. In this case, you will need to completely switch to the `cloudflare_ruleset` Terraform resource for managing this specific rule.
 
-Refer to the Terraform documentation for [examples of configuring the new rate limiting rules using Terraform](/terraform/additional-configurations/rate-limiting-rules/).
+Refer to the Terraform documentation for [examples of configuring the new rate limiting rules using Terraform](/terraform/examples-by-product/security/rate-limiting-rules/).
 
 ### Replace your configuration with cf-terraforming
 
@@ -211,7 +211,7 @@ The recommended steps for replacing your old rate limiting configuration in Terr
 
 For details on importing Cloudflare resources to Terraform and using the `cf-terraforming` tool, refer to the following resources:
 
-- [Import Cloudflare resources](/terraform/advanced-topics/import-cloudflare-resources/)
+- [Import Cloudflare resources](/terraform/configure-resources/bring-existing-configuration-into-terraform/)
 - [`cf-terraforming` GitHub repository](https://github.com/cloudflare/cf-terraforming)
 
 ## More resources

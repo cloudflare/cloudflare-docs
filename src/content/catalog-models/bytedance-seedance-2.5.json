@@ -1,9 +1,10 @@
 {
 	"model_id": "bytedance/seedance-2.5",
-	"provider_id": "bytedance",
 	"name": "Seedance 2.5",
 	"description": "ByteDance's next-generation video model with a unified multimodal reference-to-video architecture. Generates video from text, up to 30 reference images, 10 reference videos, and 10 reference audio clips \u2014 including audio-only input with no image or video required. Supports first/last-frame image-to-video, video editing, video extension, intelligent duration (including automatic selection), and adaptive aspect ratio.",
 	"task": "Text-to-Video",
+	"author": "bytedance",
+	"modality": "text-to-video",
 	"tags": [
 		"Video Generation",
 		"Image-to-Video",
@@ -181,9 +182,10 @@
 		"Max Reference Images": "30",
 		"Max Reference Videos": "10",
 		"Native Audio": "Yes",
-		"Resolutions": "480p, 720p"
+		"Resolutions": "480p, 720p, 1080p, 4k"
 	},
 	"request_formats": null,
+	"provider_id": "bytedance",
 	"providers": null,
 	"provider_details": [
 		{
@@ -197,7 +199,60 @@
 			}
 		}
 	],
+	"model_providers": [
+		{
+			"provider": "bytedance",
+			"pricing": {
+				"480p_non_video_in": 0.1028,
+				"720p_non_video_in": 0.2312,
+				"480p_video_in": 0.4304,
+				"720p_video_in": 0.9676,
+				"default": 0.2312
+			},
+			"rates": [
+				{
+					"key": null,
+					"label": null,
+					"description": null,
+					"rates": [
+						{
+							"key": "default",
+							"label": "Default (per second)",
+							"unit": null,
+							"value": 0.2312
+						},
+						{
+							"key": "480p_non_video_in",
+							"label": "@480p non-video input (per second)",
+							"unit": null,
+							"value": 0.1028
+						},
+						{
+							"key": "480p_video_in",
+							"label": "@480p video input (per second)",
+							"unit": null,
+							"value": 0.4304
+						},
+						{
+							"key": "720p_non_video_in",
+							"label": "@720p non-video input (per second)",
+							"unit": null,
+							"value": 0.2312
+						},
+						{
+							"key": "720p_video_in",
+							"label": "@720p video input (per second)",
+							"unit": null,
+							"value": 0.9676
+						}
+					]
+				}
+			],
+			"byok_only": false
+		}
+	],
 	"banner": null,
+	"pinned": false,
 	"created_at": "2026-08-07 19:10:41",
 	"schema": {
 		"input": {
@@ -262,7 +317,9 @@
 					"type": "string",
 					"enum": [
 						"480p",
-						"720p"
+						"720p",
+						"1080p",
+						"4k"
 					]
 				},
 				"aspect_ratio": {

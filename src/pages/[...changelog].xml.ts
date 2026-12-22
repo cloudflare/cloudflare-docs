@@ -19,7 +19,7 @@ import { slug } from "github-slugger";
 import { config } from "virtual:nimbus/config";
 import { entryToString } from "~/util/container";
 import { renderMarkdown } from "~/util/markdown";
-import { absolutizeUrls } from "~/util/rss";
+import { absolutizeUrls, atomSelfLink, dropDarkImages } from "~/util/rss";
 
 export const prerender = true;
 
@@ -39,7 +39,6 @@ export async function getStaticPaths() {
 			props: {
 				entry,
 			},
-			cacheKey: String(entry.digest),
 		};
 	});
 }
@@ -76,8 +75,9 @@ export const GET: APIRoute = async (context) => {
 							`Changelog entry points to ${link.slice(1, -1)} but unable to find entry with that slug`,
 						);
 
-					description =
-						(await entryToString(page, context.locals)) ?? page.body;
+					description = dropDarkImages(
+						(await entryToString(page, context.locals)) ?? page.body,
+					);
 				} else {
 					description = entry.description;
 				}
@@ -123,10 +123,14 @@ export const GET: APIRoute = async (context) => {
 		description: `Updates to ${rssName}`,
 		site,
 		trailingSlash: false,
+		...atomSelfLink(`/${entry.id}/index.xml`),
 		items: entries.map((entry) => {
 			return {
 				title: `${entry.product} - ${entry.title ?? entry.date}${entry.deprecated ? " (Deprecated)" : ""}`,
-				description: absolutizeUrls(renderMarkdown(entry.description ?? "")),
+				description: absolutizeUrls(
+					renderMarkdown(entry.description ?? ""),
+					site.href,
+				),
 				pubDate: new Date(entry.date),
 				link: entry.link,
 			};

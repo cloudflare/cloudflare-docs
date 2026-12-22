@@ -1,9 +1,10 @@
 {
 	"model_id": "pruna/p-video-animate",
-	"provider_id": "pruna",
 	"name": "P-Video-Animate",
 	"description": "Pruna's P-Video-Animate takes a source video and a subject reference image, then animates the referenced subject using the motion and audio from the source video.",
 	"task": "Image-to-Video",
+	"author": "pruna",
+	"modality": "image-to-video",
 	"tags": [
 		"Video Generation",
 		"Motion Transfer",
@@ -13,9 +14,9 @@
 	"max_output_tokens": null,
 	"schema_version": "1.0.0",
 	"pricing": {
-		"Default (per second)": 0.03,
 		"@720p (per second)": 0.03,
-		"@1080p (per second)": 0.06
+		"@1080p (per second)": 0.06,
+		"Default (per second)": 0.03
 	},
 	"examples": [
 		{
@@ -62,22 +63,62 @@
 	"terms": null,
 	"cover_image_url": null,
 	"metadata": {
-		"Resolutions": "720p, 1080p",
-		"Input Modalities": "Video + Image"
+		"Input Modalities": "Video + Image",
+		"Resolutions": "720p, 1080p"
 	},
 	"request_formats": null,
+	"provider_id": "pruna",
 	"providers": null,
 	"provider_details": [
 		{
 			"id": "pruna",
 			"pricing": {
-				"default": 0.03,
 				"720p": 0.03,
-				"1080p": 0.06
+				"1080p": 0.06,
+				"default": 0.03
 			}
 		}
 	],
+	"model_providers": [
+		{
+			"provider": "pruna",
+			"pricing": {
+				"720p": 0.03,
+				"1080p": 0.06,
+				"default": 0.03
+			},
+			"rates": [
+				{
+					"key": null,
+					"label": null,
+					"description": null,
+					"rates": [
+						{
+							"key": "default",
+							"label": "Default (per second)",
+							"unit": null,
+							"value": 0.03
+						},
+						{
+							"key": "1080p",
+							"label": "@1080p (per second)",
+							"unit": null,
+							"value": 0.06
+						},
+						{
+							"key": "720p",
+							"label": "@720p (per second)",
+							"unit": null,
+							"value": 0.03
+						}
+					]
+				}
+			],
+			"byok_only": false
+		}
+	],
 	"banner": null,
+	"pinned": false,
 	"created_at": "2026-06-18 15:53:19",
 	"schema": {
 		"input": {

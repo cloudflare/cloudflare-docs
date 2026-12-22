@@ -11,7 +11,7 @@ tags:
   - Post-quantum
 ---
 
-import { GlossaryTooltip, Details, InlineBadge } from "~/components";
+import { Badge, GlossaryTooltip, Details, InlineBadge } from "~/components";
 
 Each Cloudflare One Client (formerly WARP) supports the following set of parameters as part of their deployment, regardless of the deployment mechanism.
 
@@ -196,6 +196,21 @@ The Cloudflare One Client uses [post-quantum cryptography](/ssl/post-quantum-cry
 
 - `false` — Disables post-quantum key agreement.
 - `true` — Enables post-quantum key agreement for all traffic through the WARP tunnel.
+
+### `enforce_routes` <Badge text="Beta" variant="caution" size="small" />
+
+:::note
+Only valid for macOS devices that use the [Network Extension tunnel provider](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/deployment/mdm-deployment/macos-network-extension/).
+:::
+
+Controls whether the Cloudflare One Client VPN configuration enforces its routes. With enforced routes, macOS sends traffic that matches the tunnel routes through the tunnel, even when an application binds its connection to another network interface.
+
+**Value Type:** `boolean`
+
+**Value:**
+
+- `false` — (default) macOS does not enforce the tunnel routes.
+- `true` — macOS enforces the tunnel routes.
 
 ### `environment`
 
@@ -538,6 +553,108 @@ This functionality is intended for use with a Cloudflare China local network par
 
 The string must be a valid IPv4 or IPv6 socket address (containing the IP address and port number), otherwise the Cloudflare One Client will fail to parse the entire MDM file.
 
+### `regionalization` <Badge text="Beta" variant="caution" size="small" />
+
+<Details header="Feature availability">
+
+| [Client modes](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/configure/modes/) | [Zero Trust plans](https://www.cloudflare.com/teams-pricing/) |
+| ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| <ul><li>Traffic and DNS mode</li><li>Traffic only mode</li><li>Local proxy mode</li></ul>         | Enterprise plans with [Regional Services](/data-localization/regional-services/) |
+
+| System   | Availability | Minimum client version |
+| -------- | ------------ | ---------------------- |
+| Windows  | ✅           | 2026.10.2792.1         |
+| macOS    | ✅           | 2026.10.2792.1         |
+| Linux    | ✅           | 2026.10.2792.1         |
+| iOS      | ❌           | —                      |
+| Android  | ❌           | —                      |
+| ChromeOS | ❌           | —                      |
+
+</Details>
+
+Pins the device to a region. Together with [`server_auth_config`](#server_auth_config), it sets the region and certificates that the Cloudflare One Client uses to connect, regardless of the device profile. Client regionalization is in beta and must be enabled for your account. For more information, refer to [Regionalization](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/configure/regionalization/).
+
+By default, the client receives these values from the device profile. Most IT admins should not set this parameter.
+
+:::caution
+A pinned region does not follow region switches. It must match the account's active processing region. Update or remove it before you switch regions, or pinned devices may fail to connect with [`CF_REGIONAL_CONFIGURATION_REJECTED`](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/troubleshooting/client-errors/#cf_regional_configuration_rejected).
+:::
+
+Set `regionalization` together with [`server_auth_config`](#server_auth_config). If either is missing or invalid, the client does not connect and shows [`CF_INVALID_SERVER_AUTH_CONFIGURATION`](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/troubleshooting/client-errors/#cf_invalid_server_auth_configuration).
+
+When `regionalization` is set, the WARP tunnel requires the MASQUE [device tunnel protocol](#warp_tunnel_protocol) over HTTP/3. A device that uses WireGuard does not connect and shows [`CF_REGIONAL_TRANSPORT_UNSUPPORTED`](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/troubleshooting/client-errors/#cf_regional_transport_unsupported).
+
+**Value Type:** `dict`
+
+**Value:**
+
+- `region_key` (`string`) — The region key that the client shows in its GUI and in `warp-cli settings`. Must not be empty.
+- `region_short_id` (`integer`) — The numeric region ID that the client uses to steer its connection to the region. An unsigned 32-bit integer.
+
+`region_key` and `region_short_id` must identify the same region. The client does not check that they match. If they differ, the client may show the wrong region or fail to connect.
+
+Example configuration:
+
+```xml
+<key>regionalization</key>
+<dict>
+	<key>region_key</key>
+	<string>REGION_KEY</string>
+	<key>region_short_id</key>
+	<integer>REGION_SHORT_ID</integer>
+</dict>
+<key>server_auth_config</key>
+<dict>
+	<key>ca_bundle</key>
+	<string>-----BEGIN CERTIFICATE-----
+...
+-----END CERTIFICATE-----</string>
+	<key>sni</key>
+	<dict>
+		<key>tunnel</key>
+		<string>TUNNEL_SNI</string>
+		<key>proxy</key>
+		<string>PROXY_SNI</string>
+	</dict>
+</dict>
+```
+
+### `server_auth_config` <Badge text="Beta" variant="caution" size="small" />
+
+<Details header="Feature availability">
+
+| [Client modes](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/configure/modes/) | [Zero Trust plans](https://www.cloudflare.com/teams-pricing/) |
+| ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| <ul><li>Traffic and DNS mode</li><li>Traffic only mode</li><li>Local proxy mode</li></ul>         | All plans                                                     |
+
+| System   | Availability | Minimum client version |
+| -------- | ------------ | ---------------------- |
+| Windows  | ✅           | 2026.10.2792.1         |
+| macOS    | ✅           | 2026.10.2792.1         |
+| Linux    | ✅           | 2026.10.2792.1         |
+| iOS      | ❌           | —                      |
+| Android  | ❌           | —                      |
+| ChromeOS | ❌           | —                      |
+
+</Details>
+
+Pins the certificates that the Cloudflare One Client uses to authenticate Cloudflare's servers over MASQUE, regardless of the device profile. The client trusts only the CA bundle in this parameter, not the operating system's certificate store, and checks the server name against the configured SNI.
+
+By default, the client receives this value from the device profile when Cloudflare provides one. Most IT admins should not set this parameter. On a regionalized account, set it together with [`regionalization`](#regionalization).
+
+If the value is malformed, or if it is set without `regionalization` on a regionalized account, the client does not connect and shows [`CF_INVALID_SERVER_AUTH_CONFIGURATION`](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/troubleshooting/client-errors/#cf_invalid_server_auth_configuration).
+
+**Value Type:** `dict`
+
+**Value:**
+
+- `ca_bundle` (`string`) — One or more PEM-encoded CA certificates that the client trusts for Cloudflare's servers.
+- `sni` (`dict`) — The server names that the client sends and verifies:
+  - `tunnel` (`string`) — Server name for the WARP tunnel. Must not be empty.
+  - `proxy` (`string`) — Server name for Local proxy mode. Must not be empty.
+
+For an example, refer to [`regionalization`](#regionalization).
+
 ### `service_mode`
 
 Allows you to choose the operational mode of the client.
@@ -585,6 +702,23 @@ On new deployments, you must also include the `auto_connect` parameter with at l
 :::note
 This parameter replaces the old `enabled` property, which can no longer be used in conjunction with the new `switch_locked` and `auto_connect`. If you want to use these parameters, you must remove `enabled`.
 :::
+
+### `tunnel_provider` <Badge text="Beta" variant="caution" size="small" />
+
+:::note
+Only valid for macOS.
+:::
+
+Chooses which process hosts the WARP tunnel on macOS. For more information, refer to [macOS Network Extension](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/deployment/mdm-deployment/macos-network-extension/).
+
+**Value Type:** `string`
+
+**Value:**
+
+- `daemon` — (default) The Cloudflare One Client daemon runs the tunnel on its own virtual interface.
+- `network_extension` — A packet tunnel provider, installed as a macOS system extension, runs the tunnel.
+
+The client ignores unrecognized values and uses `daemon`. In Local proxy mode and Device information only mode, the client uses `daemon` regardless of this value.
 
 ### `unique_client_id`
 

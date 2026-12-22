@@ -1,0 +1,74 @@
+---
+title: "WAF Release - 2026-12-15"
+description: Cloudflare WAF managed rulesets 2026-12-15 release
+date: 2026-12-15
+---
+
+import { RuleID } from "~/components";
+
+This release introduces new detections and updates to existing production rules (metadata update to older production rules).
+
+<table style="width: 100%">
+	<thead>
+		<tr>
+			<th>Ruleset</th>
+			<th>Rule ID</th>
+			<th>Description</th>
+			<th>Previous Action</th>
+			<th>New Action</th>
+			<th>Comments</th>
+		</tr>
+	</thead>
+	<tbody>
+		<tr>
+			<td>Cloudflare Free Ruleset</td>
+			<td>
+				<RuleID id="ed9ff428605646f4a1672ff08a1681fb" />
+			</td>
+			<td>Generic Rules - Authentication Bypass</td>
+			<td>Block</td>
+			<td>Block</td>
+			<td>Rule description and metadata are being updated to "EmDash - Auth Bypass - Dev endpoints"</td>
+		</tr>
+		<tr>
+			<td>Cloudflare Free Ruleset</td>
+			<td>
+				<RuleID id="dbf3eed87710452b8eaccb3263c3ebd4" />
+			</td>
+			<td>Anomaly - Embedded Application Request</td>
+			<td>Block</td>
+			<td>Block</td>
+			<td>Rule description and metadata are being updated to "EmDash - Auth Bypass - OAuth endpoint"</td>
+		</tr>
+		<tr>
+			<td>Cloudflare Managed Ruleset</td>
+			<td>
+				<RuleID id="ab34e00582934bceaa5239af3f53db3c" />
+			</td>
+			<td>Generic Rules - Authentication Bypass</td>
+			<td>Block</td>
+			<td>Block</td>
+			<td>Rule description and metadata are being updated to "EmDash - Auth Bypass - Dev endpoints"</td>
+		</tr>
+		<tr>
+			<td>Cloudflare Managed Ruleset</td>
+			<td>
+				<RuleID id="09e86df4f32e41269f99fbc936ba9f71" />
+			</td>
+			<td>Anomaly - Embedded Application Request</td>
+			<td>Block</td>
+			<td>Block</td>
+			<td>Rule description and metadata are being updated to "EmDash - Auth Bypass - OAuth endpoint"</td>
+		</tr>
+		<tr>
+			<td>Cloudflare Managed Ruleset</td>
+			<td>
+				<RuleID id="d8583797b9f94722b318a4369e1a4be4" />
+			</td>
+			<td>Generic Rules - Auth Bypass</td>
+			<td>N/A</td>
+			<td>Log</td>
+			<td>This is a new detection</td>
+		</tr>
+	</tbody>
+</table>

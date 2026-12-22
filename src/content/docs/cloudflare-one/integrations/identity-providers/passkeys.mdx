@@ -8,7 +8,7 @@ tags:
   - REST API
 ---
 
-import { CURL, DashButton, Steps, Tabs, TabItem } from "~/components";
+import { CURL, DashButton, Steps, TabItem, Tabs } from "~/components";
 
 Cloudflare Access supports passkeys as a login method. Users can sign in with a passkey instead of entering a password or one-time PIN (OTP).
 
@@ -33,6 +33,20 @@ If **Passkeys** is already listed under **Identity providers**, select it to rev
 5. Select **Save**.
 
 </Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Access: Organizations, Identity Providers, and Groups Write** permission.
+
+Add passkeys as a login method with [`cf zero-trust identity-providers create`](/cloudflare-one/integrations/identity-providers/cli-commands/#cf-zero-trust-identity-providers-create):
+
+```sh
+cf zero-trust identity-providers create \
+  --body '{"name": "Passkeys", "type": "passkeys", "config": {"login_page_auto_prompt": false}}'
+```
+
+Set `config.login_page_auto_prompt` to `true` to turn on **Automatically prompt on the login page**. To check whether passkeys are already configured, run `cf zero-trust identity-providers list` and look for an entry with `"type": "passkeys"`.
 
 </TabItem>
 <TabItem label="API">
@@ -123,6 +137,9 @@ Users can add, rename, or delete their own passkeys.
 
 Administrators can remove a passkey if a device is lost or a user needs to enroll again.
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
 <Steps>
 
 1. In the Cloudflare dashboard, go to **Zero Trust** > **Team & Resources** > **Users**.
@@ -134,6 +151,36 @@ Administrators can remove a passkey if a device is lost or a user needs to enrol
 4. Confirm that you want to remove the passkey.
 
 </Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+This requires an API token with **Access: Users Write** permission.
+
+<Steps>
+1. Find the user's ID:
+
+   ```sh
+   cf zero-trust access users list --email user@example.com
+   ```
+
+2. Get the IDs of the user's registered passkeys from the `passkeys` array:
+
+   ```sh
+   cf zero-trust access users last-seen-identity get <USER_ID>
+   ```
+
+3. Delete the passkey with [`cf zero-trust users passkeys delete`](/cloudflare-one/team-and-resources/users/cli-commands/#cf-zero-trust-users-passkeys-delete):
+
+   ```sh
+   cf zero-trust users passkeys delete <PASSKEY_ID> --user-id <USER_ID>
+   ```
+
+   Add `-f` to skip the confirmation prompt.
+</Steps>
+
+</TabItem>
+</Tabs>
 
 You can also [delete a user's passkey through the API](/api/resources/zero_trust/subresources/access/subresources/users/subresources/passkeys/methods/delete/).
 

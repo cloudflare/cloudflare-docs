@@ -1,0 +1,65 @@
+---
+title: Set up the provider
+description: Add the Cloudflare provider to your Terraform configuration and initialize it.
+sidebar:
+  order: 3
+pcx_content_type: how-to
+products:
+  - terraform
+---
+
+import { Steps } from "~/components";
+
+Terraform uses the Cloudflare provider to communicate with the Cloudflare API. To set it up, add the provider to your configuration and initialize Terraform.
+
+:::note
+Terraform code snippets below refer to the v5 provider only.
+
+If you are upgrading from v4, review the [migration guide](https://github.com/cloudflare/terraform-provider-cloudflare/blob/main/docs/guides/version-5-upgrade.md) for breaking changes.
+:::
+
+<Steps>
+
+1. Create a folder for your Terraform configuration and go to it:
+
+   ```sh
+   mkdir cf-config
+   cd cf-config
+   ```
+
+2. Create a file named `provider.tf` with the following content:
+
+   ```hcl
+   terraform {
+     required_providers {
+       cloudflare = {
+         source  = "cloudflare/cloudflare"
+         version = "~> 5"
+       }
+     }
+   }
+
+   provider "cloudflare" {
+     # API token will be read from CLOUDFLARE_API_TOKEN environment variable
+   }
+   ```
+
+   The provider reads the API token from the `CLOUDFLARE_API_TOKEN` environment variable that you set in [Create API tokens](/terraform/get-started/create-api-tokens/).
+
+3. Initialize Terraform to download the Cloudflare provider:
+
+   ```sh
+   terraform init
+   ```
+
+   When the command finishes, it prints `Terraform has been successfully initialized!`.
+
+</Steps>
+
+## Customize the provider
+
+Typically, the only required parameters to the provider are those required to authenticate. However, you may want to customize the provider to your needs.
+
+You can customize the Cloudflare Terraform provider using configuration parameters, specified either in your `.tf` configuration files or via environment variables. Using environment variables may make sense when running Terraform from a CI/CD system or when the change is temporary and does not need to be persisted in your configuration history.
+
+For the list of optional settings, refer to the [Cloudflare provider documentation](https://registry.terraform.io/providers/cloudflare/cloudflare/latest/docs).

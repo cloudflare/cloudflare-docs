@@ -3,6 +3,8 @@
 	"name": "Eleven Sound Effects v3",
 	"description": "Eleven Sound Effects v3 generates sound effects up to 30 seconds long from a text description, with optional seamless looping.",
 	"task": "Music Generation",
+	"author": "elevenlabs",
+	"modality": "music-generation",
 	"tags": [
 		"Sound Effects",
 		"Audio Generation"
@@ -119,7 +121,8 @@
 						}
 					]
 				}
-			]
+			],
+			"byok_only": false
 		}
 	],
 	"banner": null,

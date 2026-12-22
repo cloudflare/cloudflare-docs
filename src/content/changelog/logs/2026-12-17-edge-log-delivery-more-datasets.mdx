@@ -1,0 +1,15 @@
+---
+title: Edge Log Delivery supports 27 datasets, including Zero Trust logs
+description: Send logs for 27 Logpush datasets, including Gateway, Access, and Digital Experience Monitoring (DEX), directly from Cloudflare's edge.
+products:
+  - logpush
+date: 2026-12-17
+---
+
+[Edge Log Delivery](/logs/logpush/logpush-job/edge-log-delivery/) now supports 27 Logpush datasets. Supported Zero Trust datasets include Gateway DNS, HTTP, and Network logs, Access requests, Browser Isolation user actions, and Digital Experience Monitoring (DEX) tests. Other supported datasets include DNS logs, Spectrum events, Page Shield events, and Workers Trace Events.
+
+Edge Log Delivery sends logs directly from Cloudflare's edge to your destination. Compared to Logpush, it delivers smaller batches with lower latency.
+
+In the dashboard, expand **Advanced Options** when you create a Logpush job. If **Log delivery method** appears, select **Edge**. With the API, set `"kind": "edge"` when you create the job.
+
+For the full list, refer to [Supported datasets](/logs/logpush/logpush-job/edge-log-delivery/#supported-datasets).

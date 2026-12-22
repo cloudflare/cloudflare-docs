@@ -2,6 +2,49 @@
 {}
 ---
 
-import { WranglerNamespace } from "~/components";
+import { CfNamespace, TabItem, Tabs, WranglerNamespace } from "~/components";
+
+<Tabs syncKey="cli">
+<TabItem label="Cloudflare CLI (cf)">
+
+:::note
+`cf browser-run` commands call the Cloudflare API directly and do not support `--local`. In `cf`, `--keep-alive` takes milliseconds (for example, `300000` for five minutes), and `devtools browser create` and `devtools browser live-view create` return JSON output with URLs rather than opening a browser tab automatically.
+:::
+
+## `browser-run devtools`
+
+Manage remote browser sessions, targets, and Live View URLs.
+
+<CfNamespace namespace="browser-run devtools" headingLevel={3} />
+
+## `browser-run quick-action`
+
+Run Browser Run [Quick Actions](/browser-run/quick-actions/) directly from the command line.
+
+<CfNamespace namespace="browser-run quick-action" headingLevel={3} />
+
+## `browser-run crawl`
+
+Start, inspect, and cancel asynchronous [crawl jobs](/browser-run/quick-actions/crawl-endpoint/).
+
+<CfNamespace namespace="browser-run crawl" headingLevel={3} />
+
+## `browser-run script`
+
+Run [custom Playwright, Puppeteer, or CDP scripts](/browser-run/script/) in a new or existing browser session.
+
+<CfNamespace namespace="browser-run script" headingLevel={3} />
+
+## `browser-run recording`
+
+Retrieve [session recordings](/browser-run/features/session-recording/) and captured network activity.
+
+<CfNamespace namespace="browser-run recording" headingLevel={3} />
+
+</TabItem>
+<TabItem label="Wrangler">
 
 <WranglerNamespace namespace="browser" />
+
+</TabItem>
+</Tabs>

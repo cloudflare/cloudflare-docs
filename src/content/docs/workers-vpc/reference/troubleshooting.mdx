@@ -88,6 +88,17 @@ Workers VPC may return errors at runtime when connecting to private services thr
 
 ## Permission errors
 
-If you cannot view, create, or bind VPC Services and Tunnels in the dashboard or via Wrangler, ensure your user has the required roles.
+If you cannot manage VPC Services or add a VPC binding, check the permissions of the member or API token you use.
 
 <Render file="required-roles" product="workers-vpc" />
+
+### Error 10196 when deploying a Worker with a VPC binding
+
+Error `10196` means the credentials used to upload or deploy the Worker do not have permission to bind to the requested VPC resource.
+
+Check the binding type before changing permissions:
+
+- For an existing **VPC Service**, use **Connectivity Directory Bind** or **Connectivity Directory Admin**.
+- For a **VPC Network**, use **Connectivity Directory Admin**. This applies to `cf1:network` and `cf1:vnet:<UUID>` even if you do not specify a Cloudflare Tunnel.
+
+Assign the role on the Worker's account, and include the matching account permission if you use an API token. For user API tokens, roles granted only through a single sign-on (SSO) group mapping may not be inherited. If that happens, assign the role directly to the token owner.

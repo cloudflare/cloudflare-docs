@@ -10,7 +10,12 @@ products:
   - kv
 ---
 
-import { Render, PackageManagers, Tabs, TabItem } from "~/components";
+import {
+	PackageManagers,
+	Render,
+	TypeScriptExample,
+	WranglerConfig,
+} from "~/components";
 
 Workers KV can be used as a persistent, single, global cache accessible from Cloudflare Workers to speed up your application.
 Data cached in Workers KV is accessible from all other Cloudflare locations as well, and persists until expiry or deletion.
@@ -33,9 +38,8 @@ With Workers KV, the data is persisted by default to [central stores](/kv/concep
 
 In the following `index.ts` file, the Worker fetches data from an external server and caches the response in Workers KV. If the data is already cached in Workers KV, the Worker reads the cached data from Workers KV instead of calling the external API.
 
-<Tabs>
-<TabItem label="index.ts">
-```js title="index.ts" collapse={42-1000}
+<TypeScriptExample filename="src/index.ts" code={{ collapse: "42-1000" }}>
+```ts
 interface Env {
   CACHE_KV: KVNamespace;
 }
@@ -43,7 +47,7 @@ interface Env {
 export default {
   async fetch(request, env, ctx): Promise<Response> {
 
-     const EXPIRATION_TTL = 30; // Cache expiration in seconds
+     const EXPIRATION_TTL = 60; // Cache expiration in seconds (the minimum KV allows)
     const url = 'https://example.com';
     const cacheKey = "cache-json-example";
 
@@ -91,13 +95,13 @@ const lastUpdated = new Date().toISOString();
 
 // Helper function to extract title from HTML
 function helperExtractTitle(html: string) {
-const titleMatch = html.match(/<title>(.\*?)<\/title>/i);
+const titleMatch = html.match(/<title>(.*?)<\/title>/i);
 return titleMatch ? titleMatch[1] : 'No title found';
 }
 
 // Helper function to extract content from HTML
 function helperExtractContent(html: string) {
-const bodyMatch = html.match(/<body>(.\*?)<\/body>/is);
+const bodyMatch = html.match(/<body>(.*?)<\/body>/is);
 if (!bodyMatch) return 'No content found';
 
     // Strip HTML tags for a simple text representation
@@ -108,17 +112,35 @@ if (!bodyMatch) return 'No content found';
     return textContent;
 
 }
-
 ```
-</TabItem>
-<TabItem label="wrangler.jsonc">
-```json
+</TypeScriptExample>
+
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "<ENTER_WORKER_NAME>",
+		entrypoint,
+		compatibilityDate: "$today",
+		observability: {
+			enabled: true,
+		},
+		env: {
+			CACHE_KV: bindings.kv({ id: "<YOUR_BINDING_ID>" }),
+		},
+	},
+});`}
+>
+
+```jsonc
 {
 	"$schema": "node_modules/wrangler/config-schema.json",
 	"name": "<ENTER_WORKER_NAME>",
 	"main": "src/index.ts",
 	"upload_source_maps": true,
-	"compatibility_date": "2025-03-03",
+	"compatibility_date": "$today",
 	"observability": {
 		"enabled": true
 	},
@@ -131,8 +153,7 @@ if (!bodyMatch) return 'No content found';
 }
 ```
 
-</TabItem>
-</Tabs>
+</WranglerConfig>
 
 This code snippet demonstrates how to read and update cached data in Workers KV from your Worker.
 If the data is not in the Workers KV cache, the Worker fetches the data from an external server and caches it in Workers KV.

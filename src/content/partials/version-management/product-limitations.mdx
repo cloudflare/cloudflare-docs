@@ -73,7 +73,15 @@ Version Management does not currently support or have limited support for the fo
 
 <Details header="Image Transformations">
 
-- Changes made to [Image Transformations](/images/optimization/transformations/overview/) are not cloned when a new zone version is created.
+- Changes made to [Image Transformations](/images/optimization/transformations/url/) are not cloned when a new zone version is created.
+
+</Details>
+
+<Details header="IP Access Rules">
+
+- [IP Access Rules](/waf/tools/ip-access-rules/) do not support Version Management.
+- Only IP Access Rules in **Version Zero** take effect, regardless of the version deployed to an environment.
+- To adjust IP Access Rules for the zone, configure them in **Version Zero**.
 
 </Details>
 

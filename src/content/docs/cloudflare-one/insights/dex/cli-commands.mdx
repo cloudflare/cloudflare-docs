@@ -1,0 +1,77 @@
+---
+pcx_content_type: reference
+title: DEX CLI commands
+description: Manage Digital Experience Monitoring (DEX) tests, rules, remote captures, and fleet data from the command line using the Cloudflare CLI (cf).
+sidebar:
+  order: 10
+products:
+  - cloudflare-one
+---
+
+import { CfNamespace } from "~/components";
+
+Use [Cloudflare CLI (`cf`)](/cf/) `cf zero-trust dex` commands to manage DEX tests and rules, run remote captures and speed tests, and query fleet and test data from the command line. To get started, install `cf` and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Cloudflare DEX Read** permission (or **Cloudflare DEX Write** to make changes).
+
+:::note
+`cf zero-trust dex` commands operate on remote Cloudflare resources only (`--local` is not supported).
+
+- `--interval` on `tests create` and `tests update` must use the full `<hours>h<minutes>m<seconds>s` format, for example `0h30m0s`. `--dry-run` does not validate this value.
+- Several list commands require `--page` and `--per-page`. Pagination metadata is written to standard error as a `result_info:` line. For details, refer to [Paginate results](/cf/get-started/resources/#paginate-results).
+- `--from` and `--to` take ISO 8601 timestamps in UTC, for example `2026-01-01T00:00:00Z`.
+- Pass `-f` (`--force`) to `tests delete` and `rules delete` to skip the confirmation prompt in scripts, CI, or coding agents.
+
+:::
+
+## `zero-trust dex tests`
+
+Create and manage [synthetic tests](/cloudflare-one/insights/dex/tests/) that run from devices in your fleet. `tests update` replaces the whole test, so pass the test's current `name`, `data`, `interval`, and `enabled` values along with your changes. If you omit `--target-policies`, the test keeps its existing rules.
+
+<CfNamespace namespace="zero-trust dex tests" headingLevel={3} />
+
+## `zero-trust dex rules`
+
+Create and manage [DEX rules](/cloudflare-one/insights/dex/rules/) that scope tests to groups of users and devices. `rules get` returns `targeted_tests`, the tests that use the rule.
+
+<CfNamespace namespace="zero-trust dex rules" headingLevel={3} />
+
+## `zero-trust dex commands`
+
+Run [remote captures](/cloudflare-one/insights/dex/diagnostics/client-packet-capture/) and [speed tests](/cloudflare-one/insights/dex/diagnostics/speed-test/) on devices, and check their status and quota.
+
+<CfNamespace namespace="zero-trust dex commands" headingLevel={3} />
+
+## `zero-trust dex test-results`
+
+Get detailed results, percentiles, and network paths for individual [tests](/cloudflare-one/insights/dex/tests/view-results/).
+
+<CfNamespace namespace="zero-trust dex test-results" headingLevel={3} />
+
+## `zero-trust dex overview`
+
+Get availability and response time summaries across all tests.
+
+<CfNamespace namespace="zero-trust dex overview" headingLevel={3} />
+
+## `zero-trust dex devices`
+
+Get [fleet status and device monitoring](/cloudflare-one/insights/dex/monitoring/) data for your fleet or for individual devices.
+
+<CfNamespace namespace="zero-trust dex devices" headingLevel={3} />
+
+## `zero-trust dex isps`
+
+List the ISPs a device has connected through, for [IP visibility](/cloudflare-one/insights/dex/ip-visibility/).
+
+<CfNamespace namespace="zero-trust dex isps" headingLevel={3} />
+
+## `zero-trust dex warp-change-events`
+
+List Cloudflare One Client configuration changes and on/off toggle events by device.
+
+<CfNamespace namespace="zero-trust dex warp-change-events" headingLevel={3} />
+
+## `zero-trust dex colos`
+
+List Cloudflare data centers, sorted by how many of your devices connected to each during a time period. Data centers without traffic are listed after them alphabetically.
+
+<CfNamespace namespace="zero-trust dex colos" headingLevel={3} />

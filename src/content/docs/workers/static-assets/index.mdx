@@ -2,7 +2,7 @@
 pcx_content_type: navigation
 title: Static Assets
 sidebar:
-  order: 12
+  order: 5
 head: []
 description: Create full-stack applications deployed to Cloudflare Workers.
 products:
@@ -116,7 +116,7 @@ class Default(WorkerEntrypoint):
 	async def fetch(self, request):
 		# Example of serving static assets
 		url = urlparse(request.url)
-		if url.path.startswith("/api/):
+		if url.path.startswith("/api/"):
 			return Response.json({"name": "Cloudflare"})
 
 		return await self.env.ASSETS.fetch(request)

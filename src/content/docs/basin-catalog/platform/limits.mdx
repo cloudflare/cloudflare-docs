@@ -1,0 +1,19 @@
+---
+pcx_content_type: reference
+title: Limits
+description: Limitations for Basin Catalog, including supported jurisdictions and catalog naming rules.
+sidebar:
+  order: 4
+products:
+  - basin-catalog
+---
+
+## Supported jurisdictions
+
+Basin Catalog supports R2 buckets in the default jurisdiction and, in beta, the FedRAMP Moderate jurisdiction. For availability and setup, refer to [Jurisdictional restrictions](/basin-catalog/platform/data-location/#jurisdictional-restrictions).
+
+## Catalog names across jurisdictions
+
+Catalog names must be unique across all jurisdictions in your account. This is different from R2, where you can create buckets with the same name in different jurisdictions.
+
+For example, if your account has an R2 bucket named `analytics` in the default jurisdiction and another bucket named `analytics` in the FedRAMP jurisdiction, you can create a catalog for only one of them.

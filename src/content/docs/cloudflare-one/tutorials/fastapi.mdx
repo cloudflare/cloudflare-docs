@@ -98,7 +98,7 @@ from cloudflare import validate_cloudflare
 router = APIRouter(
     prefix="/admin",
     tags=["admin"],
-    dependencies=[Depends(validate_cloudflare)]
+    dependencies=[Depends(validate_cloudflare)],
     responses={404: {"description": "Not found"}},
 )
 

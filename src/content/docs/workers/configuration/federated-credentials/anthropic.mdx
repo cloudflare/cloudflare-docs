@@ -1,0 +1,306 @@
+---
+pcx_content_type: how-to
+title: Anthropic
+description: Call the Anthropic Claude API from Workers using a federated credential binding and the official SDK without storing long-lived API keys.
+sidebar:
+  order: 4
+products:
+  - workers
+---
+
+import {
+	Details,
+	PackageManagers,
+	Steps,
+	TabItem,
+	Tabs,
+	TypeScriptExample,
+	WranglerConfig,
+} from "~/components";
+
+Call the Anthropic Claude API from a Worker without storing static API keys. An Anthropic federated credential binding uses Anthropic [Workload Identity Federation](https://platform.claude.com/docs/en/manage-claude/wif-reference) to exchange a short-lived OpenID Connect (OIDC) token for an OAuth bearer token and attach it to requests outside your Worker.
+
+Use the binding with the official Anthropic TypeScript SDK (by passing a placeholder `apiKey` and delegating `fetch` to `env.<BINDING>.fetch`) or with raw `fetch()`.
+
+## Prerequisites
+
+- An Anthropic organization with the **Admin** role.
+- Your 32-character Cloudflare account ID (`<ACCOUNT_ID>`) and deployed Worker ID (`<WORKER_ID>`).
+- (Optional) To run the CLI steps, install the [Anthropic CLI (`ant`)](https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart).
+
+Cloudflare assigns your Worker a permanent `<WORKER_ID>` the first time you deploy it, and Anthropic uses that ID to recognize your Worker. If you are creating a new Worker, deploy it once first, then refer to [Find your account ID and Worker ID](/workers/configuration/federated-credentials/oidc-identity/#find-your-account-id-and-worker-id).
+
+## 1. Configure Workload Identity Federation in Anthropic
+
+<Tabs>
+<TabItem label="Anthropic CLI (ant)">
+
+<Steps>
+
+1. Unset any API key or bearer token environment variables (they take precedence over named profiles, and Workload Identity Federation endpoints reject API keys), then log in under a dedicated admin profile with the `org:admin` scope:
+
+   ```sh
+   unset ANTHROPIC_API_KEY ANTHROPIC_AUTH_TOKEN
+   ant auth login --profile admin --admin
+   ```
+
+2. Look up your organization ID (`<ORGANIZATION_ID>`) and target workspace ID (`<WORKSPACE_ID>`):
+
+   ```sh
+   ant profile get organization_id --profile admin
+   ant --profile admin organization:workspaces list --include-default
+   ```
+
+3. Create a service account (`<SERVICE_ACCOUNT_ID>`, formatted as `svac_...`). If your Worker uses a workspace other than the Default Workspace, add the service account to that workspace, or token exchanges fail with an opaque `401`:
+
+   ```sh
+   ant --profile admin organization:service-accounts create \
+     --name claude-worker \
+     --organization-role developer
+   ```
+
+   ```sh
+   # Required only for workspaces other than the Default Workspace
+   ant --profile admin organization:service-accounts:workspaces add \
+     --service-account-id "<SERVICE_ACCOUNT_ID>" \
+     --workspace-id "<WORKSPACE_ID>" \
+     --workspace-role workspace_developer
+   ```
+
+4. Register Cloudflare's federated OIDC issuer (`<ISSUER_ID>`, formatted as `fdis_...`):
+
+   ```sh
+   ant --profile admin organization:federation:issuers create \
+     --name cloudflare \
+     --issuer-url "https://oidc.cloudflare.com/accounts/<ACCOUNT_ID>/federated" \
+     --jwks '{type: discovery}'
+   ```
+
+5. Create the federation rule (`<FEDERATION_RULE_ID>`, formatted as `fdrl_...`) pinned to your exact Worker subject and deployed execution claim. Set `--oauth-scope` to `workspace:inference`, or `workspace:developer` if your Worker also uses Files, Skills, or Managed Agents (the binding rejects other scopes, such as `org:admin` and `workspace:manage_tunnels`):
+
+   ```sh
+   ant --profile admin organization:federation:rules create \
+     --name claude-worker-prod \
+     --issuer-id "<ISSUER_ID>" \
+     --target.type service_account \
+     --target.service-account-id "<SERVICE_ACCOUNT_ID>" \
+     --workspace-id "<WORKSPACE_ID>" \
+     --oauth-scope "workspace:inference" \
+     --match.subject-prefix "worker:<WORKER_ID>" \
+     --match.condition 'claims.execution == "deployed"'
+   ```
+
+   Resource `--name` values must use lowercase letters, digits, and hyphens (`^[a-z0-9-]+$`) and be unique within your organization. Omit a trailing `*` on `--match.subject-prefix`, or Preview deployments (`worker:<WORKER_ID>:preview:<PREVIEW_ID>`) will also match. For all CLI flags and Admin API options, refer to [Manage WIF with the Admin API](https://platform.claude.com/docs/en/manage-claude/wif-admin-api).
+
+6. Switch away from the `admin` profile when finished, because `ant auth login --profile admin` sets `admin` as the active profile across shells:
+
+   ```sh
+   ant profile activate default
+   # Or revoke the admin session if you have no other profile:
+   ant auth logout --profile admin
+   ```
+
+</Steps>
+
+</TabItem>
+<TabItem label="Claude Console">
+
+<Steps>
+
+1. In the Claude Console, open [Workload identity](https://platform.claude.com/keys/workload-identity) and select **Connect workload**.
+2. Add the **Issuer** (**New provider** > **Custom OIDC**, or select a **Registered issuer**):
+   - **Name:** `cloudflare` (or another descriptive label).
+   - **Issuer URL (iss claim):** `https://oidc.cloudflare.com/accounts/<ACCOUNT_ID>/federated`
+   - **JWKS source:** **OIDC discovery** (leave **Discovery base URL** blank, and keep single-use JTI replay protection and the one-hour maximum lifetime at their defaults).
+   - For a new issuer, acknowledge that Anthropic must be able to reach the OIDC discovery and JSON Web Key Set (JWKS) endpoints. Select **Apply and continue**.
+3. Configure the **Federation rule**:
+   - **Subject (sub) claim:** `worker:<WORKER_ID>` — use an exact match without a trailing `*`, or Preview deployments (`worker:<WORKER_ID>:preview:<PREVIEW_ID>`) will also match.
+   - **Workspaces:** select the workspace your Worker uses. If you select multiple workspaces or all workspaces, set `workspace_id` (`workspaceId` in `cloudflare.config.ts`) in your binding configuration. For any workspace other than the Default Workspace, make sure the target service account is a member of that workspace or token exchanges fail with an opaque `401`.
+   - **OAuth scope** (under **Advanced rule options**): for inference only, remove the preselected `workspace:developer` scope and select `workspace:inference`. Use `workspace:developer` only if the Worker also needs Files, Skills, or Managed Agents. The binding rejects other scopes such as `org:admin` and `workspace:manage_tunnels`.
+   - (Optional) Leave **Expected audience** blank (or set `https://api.anthropic.com`), and set **Additional claim condition** to `claims.execution == "deployed"` to reject Preview deployments explicitly.
+4. Select the **Target** service account your Worker acts as. After saving the rule, verify that an inference-only rule lists only `workspace:inference`.
+5. On the **Test** step, copy `organization_id` (also on [Organization settings](https://platform.claude.com/settings/organization)), `federation_rule_id`, `workspace_id`, and optionally `service_account_id`. Once deployed, use the **Authentication log** to inspect exchanges and failures.
+
+</Steps>
+
+</TabItem>
+</Tabs>
+
+## 2. Configure the binding
+
+Add the Anthropic binding to [`cloudflare.config.ts`](/cf/projects/cloudflare-config/) or your [Wrangler configuration file](/workers/wrangler/configuration/):
+
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "claude-worker",
+		entrypoint,
+		compatibilityDate: "$today",
+		env: {
+			CLAUDE: bindings.federatedCredential({
+				provider: "anthropic",
+				organizationId: "00000000-0000-0000-0000-000000000000",
+				federationRuleId: "fdrl_01example",
+				workspaceId: "wrkspc_01example",
+			}),
+		},
+	},
+});`}
+>
+
+```toml
+name = "claude-worker"
+main = "src/index.ts"
+compatibility_date = "$today"
+
+[[federated_credentials]]
+binding = "CLAUDE"
+provider = "anthropic"
+organization_id = "00000000-0000-0000-0000-000000000000"
+federation_rule_id = "fdrl_01example"
+workspace_id = "wrkspc_01example"
+```
+
+</WranglerConfig>
+
+The following options configure an Anthropic federated credential binding:
+
+| Wrangler key         | `cloudflare.config.ts`                  | Required                                      | Description                                                                                                                                              |
+| -------------------- | --------------------------------------- | --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `binding`            | Property key under `worker.env`         | Yes                                           | Name of the binding on `env`.                                                                                                                            |
+| `provider`           | `provider`                              | Yes                                           | Must be `"anthropic"`.                                                                                                                                   |
+| `organization_id`    | `organizationId`                        | Yes                                           | Lowercase UUID of your Anthropic organization.                                                                                                           |
+| `federation_rule_id` | `federationRuleId`                      | Yes                                           | Tagged federation rule ID (`fdrl_...`).                                                                                                                  |
+| `workspace_id`       | `workspaceId`                           | Optional (required for multi-workspace rules) | Tagged workspace ID (`wrkspc_...`).                                                                                                                      |
+| `service_account_id` | `serviceAccountId`                      | No                                            | Tagged service account ID (`svac_...`). Adds a check that the federation rule targets this exact service account.                                        |
+| `audience`           | `audience`                              | No                                            | Defaults to `https://api.anthropic.com`, which a rule accepts when its **Expected audience** is blank. Set only to match a custom **Expected audience**. |
+
+Run [`cf workers types`](/cf/projects/#generate-types) or [`wrangler types`](/workers/wrangler/commands/workers/#types) to generate TypeScript `Env` types for the binding.
+
+Deploy your Worker:
+
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="deploy"
+	cfCommand="cf deploy"
+/>
+
+To test changes against a staging federation rule without deploying to production, deploy a [Preview](/workers/configuration/federated-credentials/oidc-identity/#previews).
+
+## 3. Call Claude using the SDK or `fetch()`
+
+To check the binding without running inference, call `GET /v1/models`. A `200` response confirms access to the model list. The `workspace:inference` scope also permits inference. It is not a list-only scope.
+
+<TypeScriptExample filename="src/index.ts">
+
+```ts
+export default {
+	async fetch(_request: Request, env: Env): Promise<Response> {
+		return env.CLAUDE.fetch("https://api.anthropic.com/v1/models", {
+			headers: { "anthropic-version": "2023-06-01" },
+		});
+	},
+} satisfies ExportedHandler<Env>;
+```
+
+</TypeScriptExample>
+
+To send a message instead, install the official Anthropic SDK:
+
+<PackageManagers pkg="@anthropic-ai/sdk" />
+
+Pass a placeholder `apiKey` and delegate `fetch` to `env.CLAUDE.fetch`. The binding strips the placeholder header and attaches the short-lived OAuth bearer token:
+
+<TypeScriptExample filename="src/index.ts">
+
+```ts
+import Anthropic from "@anthropic-ai/sdk";
+
+export default {
+	async fetch(_request: Request, env: Env): Promise<Response> {
+		const claude = new Anthropic({
+			// Placeholder required by the SDK; stripped and replaced by the binding.
+			apiKey: "binding",
+			fetch: (url, init) => env.CLAUDE.fetch(url, init),
+		});
+
+		const message = await claude.messages.create({
+			model: "claude-opus-5-5",
+			max_tokens: 512,
+			messages: [
+				{
+					role: "user",
+					content: "Summarize Cloudflare Workers in one sentence.",
+				},
+			],
+		});
+
+		return Response.json(message);
+	},
+} satisfies ExportedHandler<Env>;
+```
+
+</TypeScriptExample>
+
+<Details header="Call Anthropic with raw fetch()">
+
+You can also call `https://api.anthropic.com` directly without installing the SDK:
+
+<TypeScriptExample filename="src/index.ts">
+
+```ts
+export default {
+	async fetch(_request: Request, env: Env): Promise<Response> {
+		return env.CLAUDE.fetch("https://api.anthropic.com/v1/messages", {
+			method: "POST",
+			headers: {
+				"Content-Type": "application/json",
+				"anthropic-version": "2023-06-01",
+			},
+			body: JSON.stringify({
+				model: "claude-opus-5-5",
+				max_tokens: 512,
+				messages: [
+					{
+						role: "user",
+						content: "Summarize Cloudflare Workers in one sentence.",
+					},
+				],
+			}),
+		});
+	},
+} satisfies ExportedHandler<Env>;
+```
+
+</TypeScriptExample>
+
+</Details>
+
+:::note[Binding errors with the SDK]
+When the binding refuses a request, the Anthropic SDK throws an `APIConnectionError` with the binding error on `error.cause` (read the code from `error.cause.message`, for example `anthropic_exchange_denied: ...`). The SDK retries connection errors twice by default, although only `anthropic_unavailable` can succeed on a retry. Errors returned by the Claude API itself (such as `400` or `429`) surface as standard SDK API errors.
+:::
+
+## Host rules and error codes
+
+- **Allowed host:** `https://api.anthropic.com` only.
+- **Blocked paths:** `/v1/oauth` (token service) and `/v1/organizations` (Admin API) are refused.
+- **Stripped headers:** Caller-supplied `Authorization` and `X-Api-Key` headers are removed.
+
+If you need access to blocked endpoints (such as `/v1/organizations`) or custom token exchange flows, isolate an [`oidc_tokens` binding](/workers/configuration/federated-credentials/oidc-tokens/) inside a [custom provider gateway](/workers/configuration/federated-credentials/custom-provider-gateways/) and register a **separate** Anthropic issuer and federation rule for the base account issuer (`https://oidc.cloudflare.com/accounts/<ACCOUNT_ID>`). Keep any federation rule used by `federated_credentials` trusting only `/federated`.
+
+### Error codes
+
+Binding errors throw an `Error` whose message begins with a stable code:
+
+| Error code                    | Cause and resolution                                                                                                                                                                                                        |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `anthropic_exchange_denied`   | Anthropic rejected the token exchange without a detailed error message. Check the [authentication history](https://platform.claude.com/keys/workload-identity?tab=history) in the Claude Console to see which check failed. |
+| `anthropic_config_invalid`    | Anthropic rejected the request — for example, because the organization or federation rule does not exist.                                                                                                                   |
+| `anthropic_scope_not_allowed` | The federation rule grants a scope other than `workspace:inference` or `workspace:developer`.                                                                                                                               |
+| `anthropic_path_not_allowed`  | The path is under `/v1/oauth` or `/v1/organizations`, or cannot be decoded unambiguously.                                                                                                                                   |
+| `anthropic_host_not_allowed`  | The URL is not HTTPS, includes a port or userinfo, or does not target `api.anthropic.com`.                                                                                                                                  |
+| `anthropic_unavailable`       | The token exchange returned a `5xx` or `429`, returned no usable token, or timed out after five seconds — or `api.anthropic.com` timed out after 60 minutes.                                                                |

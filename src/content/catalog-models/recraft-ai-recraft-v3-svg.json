@@ -1,0 +1,434 @@
+{
+	"model_id": "recraft-ai/recraft-v3-svg",
+	"name": "Recraft V3 SVG",
+	"description": "Recraft V3 SVG generates scalable vector graphics (SVG) from text, with Recraft V3's accurate text rendering and the ability to place words at exact positions. Use it for logos, badges, icons and illustrations that stay sharp at any size.",
+	"task": "Text-to-Image",
+	"author": "recraft-ai",
+	"modality": "text-to-image",
+	"tags": [
+		"Text-to-Image",
+		"Vector",
+		"SVG",
+		"Typography"
+	],
+	"context_length": null,
+	"max_output_tokens": null,
+	"schema_version": "1.0.0",
+	"pricing": {
+		"Per image": 0.08
+	},
+	"examples": [
+		{
+			"name": "Logo with Exact Text Placement",
+			"description": "Place the brand name exactly where you want it, something few image models can do, and get an editable SVG.",
+			"input": {
+				"prompt": "minimal logo for a coffee roastery: a single coffee bean inside a thin circle, flat colors",
+				"style": "Vector art",
+				"text_layout": [
+					{
+						"text": "EMBER",
+						"bbox": [
+							[
+								0.25,
+								0.72
+							],
+							[
+								0.75,
+								0.72
+							],
+							[
+								0.75,
+								0.82
+							],
+							[
+								0.25,
+								0.82
+							]
+						]
+					},
+					{
+						"text": "ROASTERS",
+						"bbox": [
+							[
+								0.3,
+								0.84
+							],
+							[
+								0.7,
+								0.84
+							],
+							[
+								0.7,
+								0.9
+							],
+							[
+								0.3,
+								0.9
+							]
+						]
+					}
+				],
+				"controls": {
+					"colors": [
+						{
+							"rgb": [
+								92,
+								51,
+								23
+							]
+						},
+						{
+							"rgb": [
+								214,
+								124,
+								48
+							]
+						}
+					],
+					"background_color": {
+						"rgb": [
+							250,
+							245,
+							235
+						]
+					}
+				}
+			},
+			"output": {
+				"image": "https://examples.aig.cloudflare.com/recraft-ai/recraft-v3-svg/logo-with-exact-text-placement.svg"
+			},
+			"raw_response": {
+				"state": "Completed",
+				"result": {
+					"image": "https://examples.aig.cloudflare.com/recraft-ai/recraft-v3-svg/logo-with-exact-text-placement.svg"
+				}
+			},
+			"code_snippets": [
+				{
+					"label": "typescript",
+					"language": "typescript",
+					"code": "const response = await env.AI.run(\n  'recraft-ai/recraft-v3-svg',\n  {\n    prompt:\n      'minimal logo for a coffee roastery: a single coffee bean inside a thin circle, flat colors',\n    style: 'Vector art',\n    text_layout: [\n      {\n        text: 'EMBER',\n        bbox: [\n          [0.25, 0.72],\n          [0.75, 0.72],\n          [0.75, 0.82],\n          [0.25, 0.82],\n        ],\n      },\n      {\n        text: 'ROASTERS',\n        bbox: [\n          [0.3, 0.84],\n          [0.7, 0.84],\n          [0.7, 0.9],\n          [0.3, 0.9],\n        ],\n      },\n    ],\n    controls: {\n      colors: [{ rgb: [92, 51, 23] }, { rgb: [214, 124, 48] }],\n      background_color: { rgb: [250, 245, 235] },\n    },\n  },\n)\nconsole.log(response)"
+				},
+				{
+					"label": "curl",
+					"language": "bash",
+					"code": "curl https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/ai/run \\\n  --header \"Authorization: Bearer $CLOUDFLARE_API_TOKEN\" \\\n  --header \"Content-Type: application/json\" \\\n  --data '{\n  \"model\": \"recraft-ai/recraft-v3-svg\",\n  \"input\": {\n    \"prompt\": \"minimal logo for a coffee roastery: a single coffee bean inside a thin circle, flat colors\",\n    \"style\": \"Vector art\",\n    \"text_layout\": [\n      {\n        \"text\": \"EMBER\",\n        \"bbox\": [\n          [\n            0.25,\n            0.72\n          ],\n          [\n            0.75,\n            0.72\n          ],\n          [\n            0.75,\n            0.82\n          ],\n          [\n            0.25,\n            0.82\n          ]\n        ]\n      },\n      {\n        \"text\": \"ROASTERS\",\n        \"bbox\": [\n          [\n            0.3,\n            0.84\n          ],\n          [\n            0.7,\n            0.84\n          ],\n          [\n            0.7,\n            0.9\n          ],\n          [\n            0.3,\n            0.9\n          ]\n        ]\n      }\n    ],\n    \"controls\": {\n      \"colors\": [\n        {\n          \"rgb\": [\n            92,\n            51,\n            23\n          ]\n        },\n        {\n          \"rgb\": [\n            214,\n            124,\n            48\n          ]\n        }\n      ],\n      \"background_color\": {\n        \"rgb\": [\n          250,\n          245,\n          235\n        ]\n      }\n    }\n  }\n}'"
+				}
+			]
+		},
+		{
+			"name": "Badge in Brand Colors",
+			"description": "Lock the palette to your brand colors and keep text out with a negative prompt.",
+			"input": {
+				"prompt": "mountain landscape badge with a winding river and pine trees",
+				"negative_prompt": "text, letters",
+				"style": "Vector art",
+				"controls": {
+					"colors": [
+						{
+							"rgb": [
+								29,
+								53,
+								87
+							]
+						},
+						{
+							"rgb": [
+								69,
+								123,
+								157
+							]
+						},
+						{
+							"rgb": [
+								230,
+								57,
+								70
+							]
+						}
+					]
+				}
+			},
+			"output": {
+				"image": "https://examples.aig.cloudflare.com/recraft-ai/recraft-v3-svg/badge-in-brand-colors.svg"
+			},
+			"raw_response": {
+				"state": "Completed",
+				"result": {
+					"image": "https://examples.aig.cloudflare.com/recraft-ai/recraft-v3-svg/badge-in-brand-colors.svg"
+				}
+			},
+			"code_snippets": [
+				{
+					"label": "typescript",
+					"language": "typescript",
+					"code": "const response = await env.AI.run(\n  'recraft-ai/recraft-v3-svg',\n  {\n    prompt: 'mountain landscape badge with a winding river and pine trees',\n    negative_prompt: 'text, letters',\n    style: 'Vector art',\n    controls: { colors: [{ rgb: [29, 53, 87] }, { rgb: [69, 123, 157] }, { rgb: [230, 57, 70] }] },\n  },\n)\nconsole.log(response)"
+				},
+				{
+					"label": "curl",
+					"language": "bash",
+					"code": "curl https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/ai/run \\\n  --header \"Authorization: Bearer $CLOUDFLARE_API_TOKEN\" \\\n  --header \"Content-Type: application/json\" \\\n  --data '{\n  \"model\": \"recraft-ai/recraft-v3-svg\",\n  \"input\": {\n    \"prompt\": \"mountain landscape badge with a winding river and pine trees\",\n    \"negative_prompt\": \"text, letters\",\n    \"style\": \"Vector art\",\n    \"controls\": {\n      \"colors\": [\n        {\n          \"rgb\": [\n            29,\n            53,\n            87\n          ]\n        },\n        {\n          \"rgb\": [\n            69,\n            123,\n            157\n          ]\n        },\n        {\n          \"rgb\": [\n            230,\n            57,\n            70\n          ]\n        }\n      ]\n    }\n  }\n}'"
+				}
+			]
+		},
+		{
+			"name": "Line Art Illustration",
+			"description": "A curated vector style: clean single-weight line art, ready for print or the web.",
+			"input": {
+				"prompt": "botanical illustration of a monstera leaf with a small hummingbird",
+				"style": "Line art",
+				"size": "1:1"
+			},
+			"output": {
+				"image": "https://examples.aig.cloudflare.com/recraft-ai/recraft-v3-svg/line-art-illustration.svg"
+			},
+			"raw_response": {
+				"state": "Completed",
+				"result": {
+					"image": "https://examples.aig.cloudflare.com/recraft-ai/recraft-v3-svg/line-art-illustration.svg"
+				}
+			},
+			"code_snippets": [
+				{
+					"label": "typescript",
+					"language": "typescript",
+					"code": "const response = await env.AI.run(\n  'recraft-ai/recraft-v3-svg',\n  {\n    prompt: 'botanical illustration of a monstera leaf with a small hummingbird',\n    style: 'Line art',\n    size: '1:1',\n  },\n)\nconsole.log(response)"
+				},
+				{
+					"label": "curl",
+					"language": "bash",
+					"code": "curl https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/ai/run \\\n  --header \"Authorization: Bearer $CLOUDFLARE_API_TOKEN\" \\\n  --header \"Content-Type: application/json\" \\\n  --data '{\n  \"model\": \"recraft-ai/recraft-v3-svg\",\n  \"input\": {\n    \"prompt\": \"botanical illustration of a monstera leaf with a small hummingbird\",\n    \"style\": \"Line art\",\n    \"size\": \"1:1\"\n  }\n}'"
+				}
+			]
+		}
+	],
+	"default_example": null,
+	"code_snippets": [],
+	"supports_async": false,
+	"zdr": false,
+	"zdr_comment": null,
+	"external_info": "https://www.recraft.ai/docs/api-reference/models/recraft-v3",
+	"terms": null,
+	"cover_image_url": null,
+	"metadata": {
+		"Output Format": "SVG",
+		"Prompt Length": "Up to 1,000 characters",
+		"Styles": "23 V3 Vector styles"
+	},
+	"request_formats": null,
+	"provider_id": "recraft",
+	"providers": null,
+	"provider_details": [
+		{
+			"id": "recraft",
+			"pricing": {
+				"output_image_count": 0.08
+			}
+		}
+	],
+	"model_providers": [
+		{
+			"provider": "recraft",
+			"pricing": {
+				"output_image_count": 0.08
+			},
+			"rates": [
+				{
+					"key": null,
+					"label": null,
+					"description": null,
+					"rates": [
+						{
+							"key": "output_image_count",
+							"label": "Per image",
+							"unit": null,
+							"value": 0.08
+						}
+					]
+				}
+			]
+		}
+	],
+	"banner": null,
+	"pinned": false,
+	"created_at": "2026-12-01 22:52:21",
+	"schema": {
+		"input": {
+			"$schema": "https://json-schema.org/draft/2020-12/schema",
+			"type": "object",
+			"properties": {
+				"prompt": {
+					"type": "string",
+					"minLength": 1,
+					"maxLength": 1000,
+					"description": "What to generate. Up to 1,000 characters."
+				},
+				"negative_prompt": {
+					"description": "What the image must not contain.",
+					"type": "string",
+					"maxLength": 1000
+				},
+				"style": {
+					"description": "A Recraft V3 Vector curated style. Defaults to \"Vector art\".",
+					"type": "string",
+					"enum": [
+						"Vector art",
+						"Line art",
+						"Linocut",
+						"Color blobs",
+						"Engraving",
+						"Bold stroke",
+						"Chemistry",
+						"Colored stencil",
+						"Cosmics",
+						"Cutout",
+						"Depressive",
+						"Editorial",
+						"Emotional flat",
+						"Marker outline",
+						"Mosaic",
+						"Naivector",
+						"Roundish flat",
+						"Segmented Colors",
+						"Sharp contrast",
+						"Thin",
+						"Vector Photo",
+						"Vivid shapes",
+						"Seamless Vector"
+					]
+				},
+				"size": {
+					"description": "Aspect ratio (e.g. \"1:1\", \"16:9\") or exact size (e.g. \"1024x1024\"). Picked from the prompt when omitted.",
+					"type": "string",
+					"pattern": "^(\\d+:\\d+|\\d+x\\d+)$"
+				},
+				"random_seed": {
+					"description": "Seed for reproducible results.",
+					"type": "integer",
+					"minimum": 0,
+					"maximum": 9007199254740991
+				},
+				"text_layout": {
+					"description": "Words and where to place them: each bbox is four [x, y] points from (0, 0) top-left to (1, 1) bottom-right.",
+					"maxItems": 10,
+					"type": "array",
+					"items": {
+						"type": "object",
+						"properties": {
+							"text": {
+								"type": "string",
+								"minLength": 1,
+								"maxLength": 100
+							},
+							"bbox": {
+								"minItems": 4,
+								"maxItems": 4,
+								"type": "array",
+								"items": {
+									"type": "array",
+									"prefixItems": [
+										{
+											"type": "number",
+											"minimum": 0,
+											"maximum": 1
+										},
+										{
+											"type": "number",
+											"minimum": 0,
+											"maximum": 1
+										}
+									],
+									"items": false,
+									"minItems": 2,
+									"maxItems": 2
+								}
+							}
+						},
+						"required": [
+							"text",
+							"bbox"
+						],
+						"additionalProperties": false
+					}
+				},
+				"controls": {
+					"type": "object",
+					"properties": {
+						"colors": {
+							"description": "Preferred colors, e.g. [{ \"rgb\": [255, 102, 0] }].",
+							"maxItems": 5,
+							"type": "array",
+							"items": {
+								"type": "object",
+								"properties": {
+									"rgb": {
+										"minItems": 3,
+										"maxItems": 3,
+										"type": "array",
+										"items": {
+											"type": "integer",
+											"minimum": 0,
+											"maximum": 255
+										}
+									}
+								},
+								"required": [
+									"rgb"
+								],
+								"additionalProperties": false
+							}
+						},
+						"background_color": {
+							"description": "Desired background color.",
+							"type": "object",
+							"properties": {
+								"rgb": {
+									"minItems": 3,
+									"maxItems": 3,
+									"type": "array",
+									"items": {
+										"type": "integer",
+										"minimum": 0,
+										"maximum": 255
+									}
+								}
+							},
+							"required": [
+								"rgb"
+							],
+							"additionalProperties": false
+						},
+						"artistic_level": {
+							"description": "0 (static, clean) to 5 (dynamic, eccentric).",
+							"type": "integer",
+							"minimum": 0,
+							"maximum": 5
+						},
+						"no_text": {
+							"description": "Do not add text to the image.",
+							"type": "boolean"
+						}
+					},
+					"additionalProperties": false
+				}
+			},
+			"required": [
+				"prompt"
+			],
+			"additionalProperties": false
+		},
+		"output": {
+			"$schema": "https://json-schema.org/draft/2020-12/schema",
+			"type": "object",
+			"properties": {
+				"image": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"image"
+			],
+			"additionalProperties": false
+		}
+	}
+}

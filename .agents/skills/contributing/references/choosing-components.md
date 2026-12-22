@@ -16,12 +16,15 @@ Two rules first:
 | A Workers JavaScript/TypeScript code sample            | `TypeScriptExample`                      | Yes        |
 | A TypeScript type definition with no runtime code      | Plain `ts` fence                         | Yes        |
 | A Wrangler configuration                               | `WranglerConfig` (TOML input, `$today`)  | Yes        |
+| A Worker configuration for `cf` and Wrangler           | `WranglerConfig` with `cfConfig`         | Yes        |
 | A package install or exec command (npm/yarn/pnpm/bun)  | `PackageManagers`                        | Yes        |
+| Prose or steps that differ between `cf` and Wrangler   | `CliVariants` / `CliVariant`             | —          |
 | A multi-step procedure                                 | `Steps`                                  | Yes        |
 | A step that navigates the dashboard                    | `DashButton`                             | Yes        |
 | A Cloudflare API endpoint to call                      | `APIRequest`                             | —          |
 | A non-Cloudflare curl command                          | `CURL`                                   | —          |
 | A full Wrangler command or namespace reference         | `WranglerCommand` / `WranglerNamespace`  | —          |
+| A full `cf` command or namespace reference             | `CfCommand` / `CfNamespace`              | —          |
 | A parameter/field data type or constraint              | `Type` / `MetaInfo`                      | —          |
 | Mutually exclusive paths (Dashboard vs API, languages) | `Tabs` / `TabItem`                       | —          |
 | Supplementary detail that would clutter the main flow  | `Details`                                | —          |
@@ -59,9 +62,13 @@ Two rules first:
 ### Code and configuration
 
 - **`TypeScriptExample`** — any Workers JS/TS. Auto-generates the JS tab from TS, so there is one source to maintain. Do not use bare `ts`/`js` fences. Type-only snippets (`type`, `interface`, `declare`) are the exception: use a plain `ts` fence, because the generated JavaScript tab would be empty.
-- **`WranglerConfig`** — any Wrangler config. Provide TOML or JSON; the other is generated. Use `$today` for `compatibility_date`. Note minimum compatibility dates in a `:::note`.
-- **`PackageManagers`** — install/exec commands across npm, yarn, pnpm, and bun tabs.
-- **`WranglerCommand` / `WranglerNamespace`** — auto-generated Wrangler CLI reference for a command or a whole namespace.
+- **`WranglerConfig`** — any Wrangler config. Provide TOML or JSON; the other is generated. Use `$today` for `compatibility_date`. Note minimum compatibility dates in a `:::note`. Add `cfConfig` with the `cloudflare.config.ts` equivalent.
+- **`PackageManagers`** — install/exec commands across npm, yarn, pnpm, and bun tabs. For a Wrangler exec command, add `cfCommand` with the `cf` equivalent.
+- **`CliVariants` / `CliVariant`** — prose, steps, or flags that differ between `cf` and Wrangler, behind the shared CLI selector. Do not nest CLI selectors inside a variant.
+- **`WranglerCommand` / `WranglerNamespace`** — auto-generated Wrangler CLI reference for a command or a whole namespace. Add `cfCommand` / `cfNamespace` with the `cf` equivalent.
+- **`CfCommand` / `CfNamespace`** — auto-generated `cf` reference for a command or a whole namespace.
+
+Every CLI instruction must cover `cf`, with `cf` as the most prominent path. Read `cli-coverage.md` for which component to use where and how to verify `cf` commands.
 - **Plain fenced block** — any other language (Python, Rust, Go) or non-Workers config (JSON, YAML). Use a lowercase language; use `txt` for generic output. For command output, add the `output` suffix to a second fence.
 
 ### API and reference data

@@ -13,7 +13,7 @@ tags:
   - Posture
 ---
 
-import { Render } from "~/components";
+import { Render, Steps, TabItem, Tabs } from "~/components";
 
 The Antivirus device posture attribute checks if any antivirus software is installed and active on a device. The Cloudflare One Client queries the [Windows Security Center API](https://learn.microsoft.com/en-us/windows/win32/api/iwscapi/ne-iwscapi-wsc_security_product_state) to determine the state of registered security products. For the posture check to pass, Windows Security Center must report that a security product is turned on and up to date.
 
@@ -30,6 +30,10 @@ The Antivirus device posture attribute checks if any antivirus software is insta
 
 ## Enable the antivirus check
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
+<Steps>
 1. In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Zero Trust** > **Reusable components** > **Posture checks**.
 2. Go to **Cloudflare One Client checks** and select **Add a check**.
 3. Select **Antivirus**.
@@ -37,6 +41,30 @@ The Antivirus device posture attribute checks if any antivirus software is insta
 5. Select your operating system.
 6. (Optional) Set the maximum number of days allowed since the last antivirus signature update. If the device exceeds this limit (for example, you set 30 days but it has been 31 days since the last update), the device will fail the posture check.
 7. Select **Save**.
+</Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Zero Trust Write** permission.
+
+Create the antivirus check with [`cf zero-trust devices posture rules create`](/cloudflare-one/team-and-resources/devices/cli-commands/#cf-zero-trust-devices-posture-rules-create):
+
+```sh
+cf zero-trust devices posture rules create \
+  --name "Antivirus on Windows" \
+  --type antivirus \
+  --match '[{"platform":"windows"}]' \
+  --input-update-window-days 30
+```
+
+- `--match`: The operating system to run the check on. Do not pass `--input-operating-system` for this check type.
+- `--input-update-window-days`: (Optional) The maximum number of days allowed since the last antivirus signature update.
+
+Note the `id` in the output to use the check in a [device posture policy](/cloudflare-one/reusable-components/posture-checks/#3-build-a-device-posture-policy).
+
+</TabItem>
+</Tabs>
 
 Next, go to **Insights** > **Logs** > **Posture logs** and verify that the antivirus check is returning the expected results.
 

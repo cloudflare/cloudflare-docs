@@ -114,9 +114,11 @@ For API tokens, use Pages-specific roles. These roles are available when creatin
 
 ## Bindings
 
-To deploy a Worker that has [bindings](/workers/runtime-apis/bindings/) to resources like [Workers KV](/kv/), [R2](/r2/), or [D1](/d1/), you need `Editor` access to the Worker. You do not need separate permissions on the bound resources to deploy the Worker.
+To deploy a Worker that has [bindings](/workers/runtime-apis/bindings/) to resources like [Workers KV](/kv/), [R2](/r2/), or [D1](/d1/), you need `Editor` access to the Worker. For those resources, you do not need separate permissions on the bound resources to deploy the Worker.
 
-Permissions on bound resources are only required if you need to access those resources directly, for example, reading KV keys, querying a D1 database, or listing R2 objects.
+You need permissions on those resources if you access them directly, for example, to read KV keys, query a D1 database, or list R2 objects.
+
+VPC Service and VPC Network bindings require [Workers VPC permissions](/workers-vpc/api/#required-roles) in addition to `Editor` access.
 
 ## Limitations
 
@@ -130,6 +132,7 @@ Permissions on bound resources are only required if you need to access those res
 
 - [Roles and permissions overview](/workers/authorization/)
 - [Durable Objects roles and permissions](/workers/authorization/durable-objects/)
+- [Workers for Platforms roles and permissions](/workers/authorization/workers-for-platforms/)
 - [R2 roles and permissions](/r2/api/tokens/#permissions)
 - [Roles](/fundamentals/manage-members/roles/)
 - [Role scopes](/fundamentals/manage-members/scope/)
