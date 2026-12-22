@@ -166,6 +166,10 @@ export default {
 - Restrict access to the URL to only the systems that need it.
 - If a URL is compromised or you suspect unauthorized use, delete the Deploy Hook immediately and create a new one. The old URL stops working as soon as it is deleted.
 
+### API token permissions
+
+To list, get, create, update, or delete Deploy Hooks with the [Builds API](/api/resources/workers_builds/subresources/deploy_hooks/), your API token needs **Workers Builds Configuration: Edit**. Read access is not enough, even to list Deploy Hooks, because the response includes the hook IDs that start builds.
+
 ### Using the Builds API for authenticated triggers
 
 If your external system supports custom headers, you can call the [manual build endpoint](/api/resources/workers_builds/subresources/triggers/methods/create_build) with an API token in the `Authorization` header instead. This gives you token-based authentication and the ability to choose the branch per request.
