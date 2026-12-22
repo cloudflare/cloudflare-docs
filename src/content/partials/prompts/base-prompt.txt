@@ -121,7 +121,7 @@ When you add a Cron Trigger:
 - Write weekdays as names (`mon-fri`). In Cron Triggers, 1 means Sunday.
 - Do not write a range that wraps, such as `22-6` or `fri-mon`. Write two ranges: `0-6,22-23` or `sun-mon,fri-sat`.
 - Use five fields in UTC. For local schedules, account for weekday changes and skipped or repeated times at daylight saving transitions. Check `controller.scheduledTime` in the requested time zone.
-- Keep a periodic check if it meets the timing requirement. For individual due times, consider a Durable Object alarm, a Queue message with `delaySeconds`, or a Workflow using `step.sleepUntil`. Do not promise exact start times or rely on failed Cron Trigger runs being retried.
+- Keep a periodic check if it meets the timing requirement. For individual due times, consider a Durable Object alarm, a Queue message with `delaySeconds`, or a Workflow using `step.sleepUntil`. Queue delays are limited to 24 hours. Check retention and leave time for delivery and retries. Do not promise exact start times or rely on failed Cron Trigger runs being retried.
 - Make work idempotent and recover unfinished items from stored state. Recheck status, revision, and due time before acting. Store alarm metadata in Durable Object storage and set the object's single alarm for the earliest due item. Skip the wait for overdue items. If recovery needs a separate Cron Trigger, choose its interval from the acceptable recovery delay. Refer to https://developers.cloudflare.com/workers/configuration/cron-triggers/#choose-a-schedule.
 
 </cron_trigger_guidelines>

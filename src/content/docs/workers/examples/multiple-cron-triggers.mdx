@@ -16,7 +16,7 @@ products:
 
 import { PackageManagers, TabItem, Tabs, WranglerConfig } from "~/components";
 
-Use one Worker to sync data every 30 minutes, refresh a cache every hour, and clean up daily. At midnight UTC, all three schedules coincide. Each trigger invokes `scheduled()` separately.
+Use one Worker to sync data every 30 minutes, refresh a cache every hour, and clean up daily. These schedules intentionally coincide at midnight UTC to show how each trigger invokes `scheduled()` separately. If your jobs do not need to start together, [choose different offsets](/workers/configuration/cron-triggers/#pick-the-minute-and-hour) to spread requests to shared services.
 
 [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/cloudflare/docs-examples/tree/main/workers/multiple-cron-triggers)
 

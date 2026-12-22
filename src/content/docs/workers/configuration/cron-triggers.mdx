@@ -80,7 +80,7 @@ Some work has a due time that belongs to one item, such as a reminder or a hold 
 | Run at a local time or during business hours                                         | One Cron Trigger that lists the UTC hours, with a check of the local hour in the handler.                                                                                                                   | [Run at a fixed local time](#run-at-a-fixed-local-time)                                                                                                                                                       |
 | Check uptime, poll an API that cannot call you, or run reports, backups, and cleanup | A Cron Trigger. Choose the schedule from how soon you need the result.                                                                                                                                      | [Setting Cron Triggers](/workers/examples/cron-trigger/)                                                                                                                                                      |
 
-An alarm, a delayed message, or a sleeping Workflow instance can reduce polling. None guarantees an exact start time or a lower cost.
+An alarm, a delayed message, or a sleeping Workflow instance can reduce polling. None guarantees an exact start time or a lower cost. For delayed messages, check [message retention](/queues/platform/limits/) and allow time for delivery and retries.
 
 Each product has its own limits on the Workers Free plan. Check them before you move work off a Cron Trigger:
 
