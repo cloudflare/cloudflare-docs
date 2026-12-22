@@ -22,7 +22,7 @@ A version captures the complete state of your Worker at a point in time: its [bu
 You can optionally attach a message and tag to a version when you upload it.
 
 :::note
-You can [check which resources a version binds to](/workers/versions-and-deployments/deployment-management/#check-bindings-for-a-specific-version). Versions do not track changes to the data in [storage resources](/workers/platform/storage-options/) such as [KV](/kv/), [R2](/r2/), [Durable Objects](/durable-objects/), and [D1](/d1/).
+You can [check which resources a version binds to](#view-a-versions-configuration). Versions do not track changes to the data in [storage resources](/workers/platform/storage-options/) such as [KV](/kv/), [R2](/r2/), [Durable Objects](/durable-objects/), and [D1](/d1/).
 :::
 
 ### Version retention
@@ -71,6 +71,41 @@ Wrangler allows you to view the 100 most recent versions and deployments. Refer 
    <DashButton url="/?to=/:account/workers-and-pages" />
 
 2. Select your Worker > **Deployments**.
+
+### View a version's configuration
+
+You can inspect a saved version's bindings and compatibility settings without deploying it or enabling previews.
+
+Use the [Cloudflare CLI (`cf`)](/cf/get-started/) to find the version ID, then get that version's configuration:
+
+```sh
+cf workers versions list --worker <WORKER_NAME>
+cf workers versions get <VERSION_ID> --worker <WORKER_NAME>
+```
+
+For example, two versions can use the same binding name, `DB`, but connect to different [D1](/d1/) databases. To check which database `env.DB` points to, find the entry in `bindings` with `name` set to `DB` and `type` set to `d1`:
+
+```json output title="Version bindings (excerpt)"
+{
+	"bindings": [
+		{
+			"name": "DB",
+			"type": "d1",
+			"database_id": "7a4b9c21-5e03-4a8f-b65d-31d209e46f80"
+		}
+	]
+}
+```
+
+Compare `database_id` with the UUID of the database you expect. `DB` is the binding name in your code, not the database name.
+
+If you use the [Get Worker Version API](/api/workers/versions/methods/get/), look in `result.bindings` or read `result.env.DB.database_id` directly. An API token with **Individual Workers Content Read-Only** or **Individual Workers Editor** scoped to the Worker is sufficient.
+
+To look up the [database name](/api/d1/methods/get/), use the UUID. This separate request requires D1 access, such as **D1 Metadata Read**:
+
+```sh
+cf d1 get <DATABASE_ID> --fields name
+```
 
 ## Next steps
 
