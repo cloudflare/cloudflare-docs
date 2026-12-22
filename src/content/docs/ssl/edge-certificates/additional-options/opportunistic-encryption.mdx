@@ -39,3 +39,7 @@ To adjust your Opportunistic Encryption settings with the API, send a [`PATCH`](
 </TabItem> </Tabs>
 
 <Render file="configuration-rule-promotion" product="rules" />
+
+:::note
+If you use a configuration rule to turn on Opportunistic Encryption for only some paths, the rule must also match `/.well-known/http-opportunistic`. Refer to [Configuration Rules settings](/rules/configuration-rules/settings/#opportunistic-encryption) for details.
+:::
