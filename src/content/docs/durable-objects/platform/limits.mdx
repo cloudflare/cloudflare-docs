@@ -53,6 +53,17 @@ For Durable Object classes with [SQLite storage](/durable-objects/api/sqlite-sto
 | Maximum arguments per SQL function                       | 32                                              |
 | Maximum characters (bytes) in a `LIKE` or `GLOB` pattern | 50 bytes                                        |
 
+### Database export limits
+
+[Database exports](/durable-objects/observability/export-database/) share these limits across all namespaces and objects in an account:
+
+| Feature                     | Limit per account                  |
+| --------------------------- | ---------------------------------- |
+| Concurrent database exports | 2                                  |
+| Database export starts      | 10 in any rolling 60-second window |
+
+Requests exceeding either limit return HTTP `429` with a `Retry-After` header. Failed requests can also count toward the start-rate limit. Refer to [export limits and retry guidance](/durable-objects/observability/export-database/#operational-limits-and-timeouts) when scheduling exports.
+
 ## Key-value backed Durable Objects general limits
 
 <Render file="do-plans-note" product="durable-objects" />

@@ -22,8 +22,13 @@ To give a member, User Group, or API token access to a Durable Object, assign th
 
 [Durable Objects Data Studio](/durable-objects/observability/data-studio/) can query and modify data stored in SQLite-backed Durable Objects. Accessing Data Studio requires at least `Editor` access to the Worker that implements the Durable Object.
 
+## Database export access
+
+[Exporting a Durable Object's SQLite database](/durable-objects/observability/export-database/) (via `cf durable-objects export` or the REST API) requires at least `Editor` access to the Worker that implements the Durable Object, matching Data Studio.
+
 ## Related resources
 
 - [Workers roles and permissions](/workers/authorization/workers/)
 - [Durable Objects metrics and analytics](/durable-objects/observability/metrics-and-analytics/)
 - [Durable Objects Data Studio](/durable-objects/observability/data-studio/)
+- [Export SQLite database](/durable-objects/observability/export-database/)
