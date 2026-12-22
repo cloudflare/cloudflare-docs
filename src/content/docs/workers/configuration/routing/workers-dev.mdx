@@ -58,13 +58,26 @@ To allow automated clients to reach your Worker:
 
 ## Receive email on `workers.dev` {/* workersdev-email-address */}
 
-:::note
-The `workers.dev` email address is in beta.
-:::
+A Worker that exports an [`email()` handler](/email-service/api/route-emails/email-handler/) can also receive email at `<YOUR_WORKER_NAME>@<YOUR_SUBDOMAIN>.workers.dev`. The `workers.dev` route of the Worker must be enabled. Workers named `postmaster` or `abuse` cannot receive email on `workers.dev`.
 
-A Worker that exports an [`email()` handler](/email-service/api/route-emails/email-handler/) can also receive email at `<YOUR_WORKER_NAME>@<YOUR_SUBDOMAIN>.workers.dev`. Email to `<YOUR_WORKER_NAME>+<TAG>@<YOUR_SUBDOMAIN>.workers.dev` goes to the same Worker. Workers named `postmaster` or `abuse` cannot receive email on `workers.dev`.
+This feature is in beta. During the beta, the email address is off by default.
 
-The email address is off by default, and it needs the `workers.dev` route. To turn on both, set `workers_dev` to an object in your [Wrangler configuration file](/workers/wrangler/configuration/#workersdev), or `workersDev` in `cloudflare.config.ts`:
+### Turn on email in the dashboard
+
+To turn on the email address of a Worker:
+
+1. In the Cloudflare dashboard, go to the **Workers & Pages** page.
+
+   <DashButton url="/?to=/:account/workers-and-pages" />
+
+2. In **Overview**, select your Worker.
+3. Go to **Settings** > **Trigger events**.
+4. Under **Email triggers**, turn on the `workers.dev` email address.
+5. Select **Save**.
+
+### Turn on email in the Wrangler configuration file
+
+To turn on the email address of a Worker, include the following in your Worker's [Wrangler configuration file](/workers/wrangler/configuration/):
 
 <WranglerConfig>
 
@@ -79,9 +92,12 @@ The email address is off by default, and it needs the `workers.dev` route. To tu
 
 </WranglerConfig>
 
-You can also turn on the address in the dashboard, in your Worker's **Settings** > **Trigger events** > **Email triggers**. If `email` is not in your Wrangler configuration file, the next deploy turns the address off again.
+After you turn on the email address, wait about one minute before you send email to it. Email that arrives earlier can bounce.
 
-After you turn on the address, wait about one minute before you send email to it. Email that arrives earlier can bounce.
+:::caution
+
+If you turn on the email address in the Cloudflare dashboard but do not update your Worker's Wrangler file, the next deploy with Wrangler resets it to the default. During the beta, this turns the email address off.
+:::
 
 ## Disabling `workers.dev`
 
