@@ -92,7 +92,7 @@ Here, we've placed a `docId` property in `ctx.props`. The `DocumentApi` class co
 
 :::note[Compatibility date and flag]
 
-`ctx.exports` is enabled by default for Workers with a `compatibility_date` of `2025-11-17` or later. You only need to set the [`enable_ctx_exports` compatibility flag](/workers/configuration/compatibility-flags/#enable-ctxexports) for earlier compatibility dates. Specifying `enable_ctx_exports` with a compatibility date of `2025-11-17` or later is redundant and triggers a warning in current `workerd` releases (or an error on older releases).
+`ctx.exports` is on by default for Workers with a `compatibility_date` of `2025-11-17` or later. You only need the [`enable_ctx_exports` compatibility flag](/workers/configuration/compatibility-flags/#enable-ctxexports) for earlier dates. Omit `enable_ctx_exports` on `2025-11-17` or later to avoid a redundant-flag warning.
 
 :::
 

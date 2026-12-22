@@ -65,11 +65,11 @@ The asset manifest is a ledger which keeps track of files we want to use in our 
 
 Include every file path the new version needs, including unchanged files. Cloudflare reuses files you have already uploaded, but does not add their paths to the new manifest automatically. Uploading new files does not change earlier versions' assets. Refer to [Version skew and static assets](/workers/versions-and-deployments/version-skew/).
 
-The [manifest upload request](/api/resources/workers/subresources/scripts/subresources/assets/subresources/upload/methods/create/) (`POST /accounts/{account_id}/workers/scripts/{script_name}/assets-upload-session`) describes each file to upload. Each key in `manifest` is a file path, and its value is an object containing `hash` and `size` (in bytes):
+The [manifest upload request](/api/resources/workers/subresources/scripts/subresources/assets/subresources/upload/methods/create/) (`POST /accounts/{account_id}/workers/scripts/{script_name}/assets-upload-session`) describes each file to upload. Each key in `manifest` is a file path, and its value is an object with `hash` and `size` (in bytes):
 
 - Every path key must start with `/`.
-- Every `hash` must be an even-length hexadecimal string of at most 32 characters (for example, a 32-character hex digest). A path without a leading `/` or a longer digest such as a 64-character SHA-256 hash fails with HTTP `400` and error code `10304`.
-- To deduplicate assets with Wrangler uploads, compute each hash with `blake3(base64(bytes) + extension).slice(0, 32)`, where `extension` has no leading dot (for example, `"html"`, or `""` when the file has no extension).
+- Every `hash` must be a non-empty, even-length hexadecimal string of 2 to 32 characters (for example, a 32-character hex digest). Missing a leading `/` or sending a longer digest (such as a 64-character SHA-256 hash) returns HTTP `400` (error code `10304`).
+- To share asset deduplication with Wrangler, hash each file with `blake3(base64(bytes) + extension).slice(0, 32)`. Omit the leading dot from `extension` (use `"html"`, or `""` if the file has no extension).
 
 <Tabs syncKey="workers-vs-platforms">
 <TabItem label="Workers">
@@ -175,11 +175,11 @@ The completion token confirms that asset upload is complete. You must still atta
 }
 ```
 
-If your Worker already has assets and you want to reuse the existing asset bundle without specifying a completion token, pass `keep_assets: true`:
+To reuse an existing asset bundle without a completion token, set `keep_assets: true`:
 
-- `keep_assets: true` clones both the asset bundle and `assets.config` from the **most recently uploaded** version (which may differ from the currently deployed version if an unpublished version exists).
-- `keep_assets: true` silently ignores any `assets.config` supplied in the same request.
-- To include both old and new files, submit a manifest with all required paths and attach the completion token from that upload.
+- `keep_assets: true` copies both the asset bundle and `assets.config` from the **most recently uploaded** version. If you have an unpublished version, that version may differ from the deployed version.
+- `keep_assets: true` ignores any `assets.config` in the same request without returning an error.
+- To combine existing and new files, submit a manifest with every required path and attach the new completion token.
 
 ```json title="Example Worker Metadata Specifying keep_assets"
 {
@@ -210,15 +210,13 @@ Optionally, include an assets binding to fetch and serve assets from within your
 {
   "main_module": "main.js",
   "assets": {
-    ...
+    "jwt": "<completion_token>"
   },
   "bindings": [
-    ...
     {
       "name": "ASSETS",
       "type": "assets"
     }
-    ...
   ],
   "compatibility_date": "2021-09-14"
 }
@@ -226,10 +224,29 @@ Optionally, include an assets binding to fetch and serve assets from within your
 
 ### Update asset configuration without re-uploading files
 
-Because `keep_assets: true` ignores `assets.config` in the same request, use one of two approaches to update `assets.config` without re-uploading asset files:
+Because `keep_assets: true` ignores `assets.config`, choose one of these options to update asset routing without re-uploading files.
 
-- Re-submit the existing asset manifest to `POST /accounts/{account_id}/workers/scripts/{script_name}/assets-upload-session`. When all hashes already exist, the API returns `buckets: []` and an immediate completion `jwt`. Pass that `jwt` alongside the updated `assets.config` to `PUT /accounts/{account_id}/workers/scripts/{script_name}` or `POST /accounts/{account_id}/workers/scripts/{script_name}/versions`.
-- Send a beta `PATCH /accounts/{account_id}/workers/workers/{worker_id}/versions/latest` request with `Content-Type: application/merge-patch+json` and `{"assets": {"config": {...}}}` to merge updates into `assets.config`. Do not include `keep_assets: true` in this request.
+#### Option 1: Re-submit the manifest
+
+Send your existing manifest to `POST /accounts/{account_id}/workers/scripts/{script_name}/assets-upload-session`. Because all file hashes already exist, the API returns `buckets: []` and a completion `jwt` immediately.
+
+Pass that `jwt` and your updated `assets.config` to `PUT /accounts/{account_id}/workers/scripts/{script_name}` (to deploy immediately) or `POST /accounts/{account_id}/workers/scripts/{script_name}/versions` (to create a version). Omit `keep_assets`.
+
+#### Option 2: Patch the latest version
+
+Send a [`PATCH /accounts/{account_id}/workers/workers/{worker_id}/versions/latest`](/api/workers/versions/latest/methods/edit/) request with `Content-Type: application/merge-patch+json` and a body containing only the fields to update:
+
+```json
+{
+  "assets": {
+    "config": {
+      "html_handling": "auto-trailing-slash"
+    }
+  }
+}
+```
+
+Do not include `keep_assets: true` in this request. This endpoint creates a new Worker version without deploying it. Add the `?deploy=true` query parameter to deploy immediately, or deploy the returned version separately.
 
 ### Upload static assets without a Worker script
 
