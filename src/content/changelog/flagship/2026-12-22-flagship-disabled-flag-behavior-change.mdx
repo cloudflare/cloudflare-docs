@@ -1,48 +1,48 @@
 ---
-title: Disabled Flagship flags will return the default value you pass in your Worker
-description: Starting January 12, 2027 at 15:00 UTC, the Workers binding will use the default value in your Worker code for disabled flags instead of the default set in Flagship.
+title: Upcoming change to Flagship disabled flag behavior
+description: Starting January 12, 2027 at 15:00 UTC, disabled Flagship flags evaluated in Workers will return the default value set in your Worker code.
 date: 2026-12-22
 ---
 
 import { TypeScriptExample } from "~/components";
 
-On January 12, 2027 at 15:00 UTC (10:00 AM EST), we are changing what disabled Flagship flags return in Workers so disabling a flag safely falls back to the value in your code.
+Starting January 12, 2027, at 15:00 UTC (10:00 AM EST), we are updating how disabled Flagship flags behave in Workers. Disabling a flag will now fall back to the default value defined in your code.
 
 ## What is changing
 
-Today, you configure [flags](/flagship/concepts/#flags) through the Flagship dashboard, API, or CLI and evaluate them in your Worker using the [Workers binding](/flagship/binding/). In your Worker, you can specify a `defaultValue` parameter. This is the flag value your Worker uses when it [cannot evaluate the flag](/flagship/reference/evaluation-reasons/).
+In Flagship, you can set a default value for a [flag](/flagship/concepts/#flags) through the dashboard, API, or CLI. When you evaluate that flag in a Worker via the [Flagship binding](/flagship/binding/), you can also pass a `defaultValue` parameter in your code.
 
-Currently, when a flag is disabled, the binding uses the default value you set through the Flagship dashboard or API, even if you specified a different value in your Worker. Starting January 12, the binding will use the `defaultValue` you pass in your Worker instead. If you call `get()` without a `defaultValue`, the binding will continue to use the default set in Flagship.
+Currently, when a flag is [disabled](/flagship/reference/evaluation-reasons/), your Worker ignores the `defaultValue` in your code and returns the default configured in Flagship. Starting January 12, 2027, your Worker will return the `defaultValue` from your code whenever one is provided. If you do not pass a `defaultValue`, your Worker will continue to return the Flagship default.
 
-For example, if the `new-checkout` flag is disabled and its default in Flagship is `true`, and your Worker specifies `false`:
+For example, if `new-checkout` is disabled, its default in Flagship is `true`, and your Worker passes `false`:
 
 <TypeScriptExample>
 
 ```ts
 const enabled = await env.FLAGS.getBooleanValue("new-checkout", false);
-// Now: true (from Flagship)
-// After the change: false (from your Worker code)
+// Before: true (from Flagship)
+// After: false (from your Worker code)
 ```
 
 </TypeScriptExample>
 
-This change applies to [Workers binding methods](/flagship/binding/methods/) when you pass `defaultValue`, including `getBooleanValue()`, `getStringValue()`, `getNumberValue()`, `getObjectValue()`, `getValue()`, `getDetails()`, typed detail methods, and the deprecated `get()` method.
+This applies to all [Workers binding methods](/flagship/binding/methods/) that accept a `defaultValue`, including `getBooleanValue()`, `getStringValue()`, `getNumberValue()`, `getObjectValue()`, `getValue()`, `getDetails()`, typed detail methods, and the deprecated `get()` method.
 
-This change does not affect enabled flags. They continue to use your targeting rules and the default value set in Flagship.
+Enabled flags are not affected and will continue to use your targeting rules and the default value set in Flagship.
 
 ## What you need to do
 
-Before January 12, 2027 at 15:00 UTC, compare each disabled flag's default in Flagship with the `defaultValue` in your Worker code.
+Before January 12, 2027 at 15:00 UTC, check your disabled flags and compare their Flagship defaults against the `defaultValue` passed in your Worker code:
 
-- If the values match, the flag value your Worker receives will stay the same.
-- If they differ, your Worker will start using the value in your code. To keep the current value, update `defaultValue` to match the default in Flagship and redeploy your Worker.
-- If you use the deprecated `get()` method, switch to [`getValue()`](/flagship/binding/methods/#getvalue) and pass a `defaultValue` that matches the flag type. To keep a disabled flag's current value, pass the exact default set in Flagship, even if you previously called `get()` without a default.
+- If both values match, nothing will change.
+- If they differ, your Worker will switch to the value in your code. To keep the current behavior, update `defaultValue` to match Flagship and redeploy your Worker.
+- If you still use the deprecated `get()` method, migrate to [`getValue()`](/flagship/binding/methods/#getvalue) and pass a `defaultValue` matching the flag's type. To keep a disabled flag's current value, pass the exact default set in Flagship, even if you previously called `get()` without one.
 
 ## Test the change locally
 
-With Wrangler `4.176.1` or later and a [local Flagship binding](/flagship/configuration/#local-development):
+With Wrangler 4.176.1 or later and a [local Flagship binding](/flagship/configuration/#local-development):
 
-1. Run `wrangler flagship flags pull <APP_ID>` to copy your flags. Replace `<APP_ID>` with the `app_id` for the binding in your Wrangler configuration.
+1. Run `wrangler flagship flags pull <APP_ID>` to copy your flags locally, replacing `<APP_ID>` with the `app_id` from your Wrangler configuration.
 2. Run `wrangler dev` to start your Worker.
-3. Send a request to the local URL that triggers a disabled flag check. Verify that the Worker uses the `defaultValue` from your code.
-4. A missing flag also returns `defaultValue`. To confirm that the flag is present and disabled in the checkout example, call `await env.FLAGS.getBooleanDetails("new-checkout", false)` and check that `reason` is `"DISABLED"` and `value` is `false`.
+3. Send a request to your local URL that evaluates a disabled flag and confirm it returns the `defaultValue` from your code.
+4. Because missing flags also return `defaultValue`, call `await env.FLAGS.getBooleanDetails("new-checkout", false)` (or the equivalent details method for your flag) to confirm that `reason` is `"DISABLED"` and `value` is `false`.
