@@ -122,7 +122,21 @@ You do not need to redeploy the Worker. If you deploy with Wrangler, set `email`
 
 ### Turn on the email address in your configuration file
 
-To set the URL and the email address separately, use an object with an `http` part for the URL and an `email` part for the email address:
+`workers_dev` in the Wrangler configuration file, and `workersDev` in `cloudflare.config.ts`, accept a boolean or an object:
+
+- **Boolean:** turns the `workers.dev` URL on or off. The email address uses its default, which is off.
+- **Object:** sets the URL (`http`) and the email address (`email`) separately. Both fields are optional. A field that you omit uses its default.
+
+| Value                              | `workers.dev` URL                                            | Email address |
+| ---------------------------------- | ------------------------------------------------------------ | ------------- |
+| Not set                            | On, or off if the Worker has routes or custom domains        | Off           |
+| `true`                             | On                                                           | Off           |
+| `false`                            | Off                                                          | Off           |
+| `{ "http": true, "email": true }`  | On                                                           | On            |
+| `{ "email": true }`                | On. Not valid if the Worker has routes or custom domains     | On            |
+| `{ "http": false, "email": true }` | Not valid                                                    | Not valid     |
+
+To turn on both the URL and the email address:
 
 <WranglerConfig
 	cfConfig={`import { defineConfig } from "cf/config";
@@ -177,7 +191,7 @@ If you change the email address with the API, update your configuration file too
 | ----------------------- | ------------------------------------------------------------------------------------------- |
 | `workers_dev_disabled`  | The `workers.dev` URL is off for the Worker, or the account has no `workers.dev` subdomain. |
 | `email_off`             | The email address is turned off.                                                            |
-| `email_unset`           | The email address was never turned on or off, so it uses the default, which is off.          |
+| `email_unset`           | The email address was never turned on or off, so it uses the default, which is off.         |
 | `not_deployed`          | The Worker has no deployment.                                                               |
 | `version_without_email` | A version of the Worker that receives traffic does not export an `email()` handler.         |
 

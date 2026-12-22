@@ -154,7 +154,7 @@ The `main` key is optional for assets-only Workers.
   - A list of flags that enable features from upcoming features of the Workers runtime, usually used together with `compatibility_date`. Refer to [compatibility dates](/workers/configuration/compatibility-dates/).
 - `workers_dev` <Type text="boolean | object" /> <MetaInfo text="optional" />
   - Enables use of `*.workers.dev` subdomain to deploy your Worker. If you have a Worker that is only for `scheduled` events, you can set this to `false`. Defaults to `true` when the configuration has no `route` or `routes`, and `false` otherwise. Refer to [types of routes](#types-of-routes).
-  - As an object, `workers_dev` sets the `http` part for the `workers.dev` URL and the `email` part for the `workers.dev` email address. Refer to [`workers.dev` email address](/workers/configuration/routing/workers-dev/#workersdev-email-address).
+  - Accepts a boolean, or an object that sets the URL and the email address separately. Refer to [`workers.dev`](#workersdev).
 - `preview_urls` <Type text="boolean" /> <MetaInfo text="optional" />
   - Enables Version URLs and `workers.dev` Preview URLs. If omitted, Wrangler does not change an existing setting. If no setting exists, its initial value depends on `workers_dev`. Refer to [Version URLs](/workers/versions-and-deployments/version-urls/) and [Previews](/workers/previews/).
 - `route` <Type text="Route" /> <MetaInfo text="optional" />
@@ -363,13 +363,30 @@ Cloudflare Workers accounts come with a `workers.dev` subdomain that is configur
 
 - `workers_dev` <Type text="boolean | object" /> <MetaInfo text="optional" />
   - Whether the Worker runs on a custom `workers.dev` account subdomain. Defaults to `true` when the configuration has no `route` or `routes`, and `false` otherwise. To keep the `workers.dev` URL alongside routes, set `workers_dev` to `true`. For more information, refer to [`workers.dev`](/workers/configuration/routing/workers-dev/).
-  - As an object, `workers_dev` sets the `http` part for the `workers.dev` URL and the `email` part for the `workers.dev` email address. Refer to [`workers.dev` email address](/workers/configuration/routing/workers-dev/#workersdev-email-address).
+  - Accepts a boolean or an object. A boolean turns the `workers.dev` URL on or off. An object has these optional fields:
+    - `http` <Type text="boolean" /> <MetaInfo text="optional" />: Whether the `workers.dev` URL is on. The default is the same as for `workers_dev`.
+    - `email` <Type text="boolean" /> <MetaInfo text="optional" />: Whether the `workers.dev` email address is on. Defaults to `false`. It needs the `workers.dev` URL. Refer to [`workers.dev` email address](/workers/configuration/routing/workers-dev/#workersdev-email-address).
 
 <WranglerConfig>
 
 ```jsonc
 {
 	"workers_dev": false,
+}
+```
+
+</WranglerConfig>
+
+To set the URL and the email address separately, use an object:
+
+<WranglerConfig>
+
+```jsonc
+{
+	"workers_dev": {
+		"http": true,
+		"email": true,
+	},
 }
 ```
 
