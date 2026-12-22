@@ -18,9 +18,11 @@ import {
 	Render,
 } from "~/components";
 
-To receive email directly in a Worker, [turn on its `workers.dev` email address](/workers/configuration/routing/workers-dev/#workersdev-email-address). You do not need your own domain or a routing rule.
+Route incoming emails sent to your domain to existing mailboxes, Workers for processing, or other destinations.
 
-To forward mail or run a Worker on your own email domain, follow these steps.
+:::note
+You must be using Cloudflare DNS to use Email Service with your domain. To receive email in a Worker without a domain, turn on its [`workers.dev` email address](/workers/configuration/routing/workers-dev/#workersdev-email-address).
+:::
 
 ## Set up your domain
 
@@ -28,7 +30,7 @@ To forward mail or run a Worker on your own email domain, follow these steps.
 
 ## Route your first email
 
-Create a routing rule for your domain. Choose whether to forward messages to a mailbox or process them with a Worker.
+You can route your first email by setting up routing rules in the dashboard, or by processing emails with Workers.
 
 <Tabs>
 <TabItem label="Route to email">
@@ -37,7 +39,7 @@ The simplest way to route emails is forwarding them to existing email addresses.
 
 ### Add a destination address
 
-Before you can create a forwarding rule, add and verify the destination address that will receive the forwarded emails. Destination addresses are managed at the account level and can be reused across domains.
+Before you can create a routing rule, add and verify the destination address that will receive the forwarded emails. Destination addresses are managed at the account level and can be reused across domains.
 
 1. In the Cloudflare dashboard, go to **Compute** > **Email Service** > **Email Routing** > **Destination Addresses**.
 

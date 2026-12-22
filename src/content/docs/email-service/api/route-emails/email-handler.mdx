@@ -3,7 +3,7 @@ title: Workers API
 description: Process incoming emails with the email() handler in Cloudflare Workers to forward, reply, or reject messages.
 pcx_content_type: reference
 summary: |
-  Use the `email()` handler to forward, reply to, or reject incoming email in a Worker.
+  Process incoming emails with the email() handler in Cloudflare Workers. Forward, reply, reject, or process emails programmatically.
 sidebar:
   order: 1
 products:
@@ -13,9 +13,9 @@ products:
 
 import { Tabs, TabItem, TypeScriptExample } from "~/components";
 
-To receive email without your own domain or a routing rule, [turn on the `workers.dev` email address](/workers/configuration/routing/workers-dev/#workersdev-email-address). For an address on your own domain, create a [routing rule](/email-service/configuration/email-routing-addresses/) with the _Send to a Worker_ action.
+Process incoming emails using the `email()` handler in your Cloudflare Workers. This allows you to programmatically handle email routing with custom logic.
 
-Both paths invoke the same `email()` handler and support the same `reply()` and `forward()` actions.
+To send email to your Worker, create a [routing rule](/email-service/configuration/email-routing-addresses/) on your domain, or turn on the [`workers.dev` email address](/workers/configuration/routing/workers-dev/#workersdev-email-address) of the Worker.
 
 ## Email handler syntax
 
@@ -95,8 +95,6 @@ interface EmailReplyMessageBuilder {
 
 ### Properties
 
-On `workers.dev`, a `+` tag does not change which Worker receives the message. For example, `support+orders@<YOUR_ACCOUNT_SUBDOMAIN>.workers.dev` reaches the `support` Worker. `message.to` contains the full envelope recipient, including `+orders`.
-
 <Tabs>
 <TabItem label="Basic properties">
 
@@ -168,7 +166,7 @@ Your Worker does not need to verify Authenticated Received Chain (ARC) to read t
 
 ### Forward emails
 
-Use `message.forward()` only with [verified destination addresses](/email-service/configuration/destination-addresses/).
+Forward incoming emails to verified destination addresses:
 
 <Tabs>
 <TabItem label="Simple forwarding">
@@ -506,6 +504,6 @@ Senders can omit `Message-ID` or reuse it for different messages. If you use it 
 
 - Test locally: [Email routing development](/email-service/observability/local-development/routing/)
 - Manage rules and addresses programmatically with the [Email Routing REST API](/email-service/api/email-routing-rest-api/)
-- Send a new message with [`send()`](/email-service/api/send-emails/workers-api/#send-method)
+- Set up [email routing configuration](/email-service/configuration/email-routing-addresses/)
 - Refer to [email routing examples](/email-service/examples/email-routing/) for advanced email processing
 - Filter spam with Workers using the [spam filtering example](/email-service/examples/email-routing/spam-filtering/)

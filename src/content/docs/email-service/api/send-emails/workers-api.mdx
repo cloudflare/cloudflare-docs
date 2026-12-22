@@ -33,9 +33,7 @@ You can restrict which senders and recipients a binding may use. Refer to [send 
 
 Send a single email using the `send()` method on your email binding.
 
-To send from `workers.dev`, set `from` to an address at `<YOUR_ACCOUNT_SUBDOMAIN>.workers.dev`. You can use any local part. For example, use `alerts@<YOUR_ACCOUNT_SUBDOMAIN>.workers.dev`. You can send only to [verified destination addresses](/email-service/configuration/destination-addresses/) on any plan. Neither the REST API nor SMTP supports sending from this domain.
-
-To send to other recipients, [configure your own sending domain](/email-service/configuration/domains/) on the [Workers Paid plan](/email-service/platform/limits/#verified-destination-addresses).
+You can also send from any address at `<YOUR_SUBDOMAIN>.workers.dev`, but only to [verified destination addresses](/email-service/configuration/destination-addresses/).
 
 ### Interface
 
