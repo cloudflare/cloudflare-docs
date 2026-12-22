@@ -285,7 +285,7 @@ Open raw TCP connections to any private destination using [`connect()`](/workers
 export default {
 	async fetch(_request: Request, env: Env): Promise<Response> {
 		// Open a TCP connection to a private Redis instance
-		const socket = await env.MY_VPC.connect("10.0.1.50:6379");
+		const socket = env.MY_VPC.connect("10.0.1.50:6379");
 
 		// Write a Redis PING command
 		const writer = socket.writable.getWriter();
