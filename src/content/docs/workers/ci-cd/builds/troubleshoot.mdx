@@ -93,20 +93,17 @@ To confirm the Preview was created, find its URLs in the build log or in the **P
 
 ### Git integration issues
 
-If your Git integration fails with symptoms such as an empty branch picker in the dashboard, `Failed: error occurred while fetching repository`, or `404` errors (`8000008` or `12000`) after changing repository permissions or transferring repository ownership, try removing access to your [GitHub](/workers/ci-cd/builds/git-integration/github-integration/#remove-access) or [GitLab](/workers/ci-cd/builds/git-integration/gitlab-integration/#remove-access) integration from Cloudflare, then reinstalling the [GitHub](/workers/ci-cd/builds/git-integration/github-integration/#reinstall-the-cloudflare-github-app) or [GitLab](/workers/ci-cd/builds/git-integration/gitlab-integration/#reinstall-the-cloudflare-gitlab-app) integration.
-
-### SHA-256 Git repositories
-
-`Failed: error occurred while fetching repository`
-
-Workers Builds only supports **SHA-1** Git repositories. Repositories initialized with the SHA-256 Git object format fail during repository cloning even when the GitHub App is installed and repository configuration autofill succeeds. To check your repository's object format locally, run `git rev-parse --show-object-format`.
+If your Git integration fails with symptoms such as an empty branch picker in the dashboard, `Failed: error occurred while fetching repository`, or `404` errors (`8000008` or `8000012`) after changing repository permissions or transferring repository ownership, try removing access to your [GitHub](/workers/ci-cd/builds/git-integration/github-integration/#remove-access) or [GitLab](/workers/ci-cd/builds/git-integration/gitlab-integration/#remove-access) integration from Cloudflare, then reinstalling the [GitHub](/workers/ci-cd/builds/git-integration/github-integration/#reinstall-the-cloudflare-github-app) or [GitLab](/workers/ci-cd/builds/git-integration/gitlab-integration/#reinstall-the-cloudflare-gitlab-app) integration.
 
 ### Build skipped immediately
 
 A build can transition immediately to `skipped` with empty build logs when:
 
-- **Superseded by a newer build:** Workers Builds automatically skips a queued build when a newer build for the same trigger is also queued.
-- **Branch or watch path filters:** The commit does not match the configured [branch controls](/workers/ci-cd/builds/build-branches/) or [build watch paths](/workers/ci-cd/builds/build-watch-paths/).
+- **Superseded by a newer build:** Workers Builds automatically skips a queued build when a newer build for the same trigger and branch is also queued.
+- **Skip tag in the commit message:** The commit message contains a skip tag such as `[skip ci]`, `[ci skip]`, or `[workers-builds-skip]`.
+- **Build minutes used up:** An account on the Workers Free plan has used its monthly [build minutes](/workers/ci-cd/builds/limits-and-pricing/).
+
+A commit that does not match your [branch controls](/workers/ci-cd/builds/build-branches/) or [build watch paths](/workers/ci-cd/builds/build-watch-paths/) does not create a build, so it does not appear as `skipped`.
 
 ## Builds API errors
 
