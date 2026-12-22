@@ -498,6 +498,20 @@ Design your handler so a retry does not repeat work that already succeeded. If a
 
 Senders can omit `Message-ID` or reuse it for different messages. If you use it to detect possible duplicates, scope it to the envelope recipient and do not treat a missing ID as a match. Do not use a hash of `message.raw` as a fallback: transit headers such as `Received` can change between attempts.
 
+## `workers.dev` email address
+
+A Worker that exports an `email()` handler can receive email at `<YOUR_WORKER_NAME>@<YOUR_ACCOUNT_SUBDOMAIN>.workers.dev`. To turn on the address, refer to [`workers.dev` email address](/workers/configuration/routing/workers-dev/#workersdev-email-address).
+
+Email to `<YOUR_WORKER_NAME>+<TAG>@<YOUR_ACCOUNT_SUBDOMAIN>.workers.dev` goes to the same Worker. `message.to` contains the full address, with the tag.
+
+`reply()` and `forward()` work as for any `email()` handler, and `forward()` sends only to [verified destination addresses](/email-service/configuration/destination-addresses/). To send from the `workers.dev` address with [`send()`](/email-service/api/send-emails/workers-api/), set `from` to an address at `<YOUR_ACCOUNT_SUBDOMAIN>.workers.dev`, with any local part. `send()` delivers email from this domain only to verified destination addresses. You cannot send from this domain with the REST API or SMTP. To send to any address, [add your own domain](/email-service/configuration/domains/).
+
+`postmaster@` and `abuse@` are reserved on every `workers.dev` subdomain. A Worker named `postmaster` or `abuse` keeps its `workers.dev` URL, but it does not receive email.
+
+:::caution
+Do not use a `workers.dev` email address for account recovery, or as a login email for other services. The address changes if you rename the Worker or the `workers.dev` subdomain of your account.
+:::
+
 ## Next steps
 
 - Test locally: [Email routing development](/email-service/observability/local-development/routing/)
