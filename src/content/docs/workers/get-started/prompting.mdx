@@ -60,8 +60,10 @@ The prompt above adopts several best practices, including:
 
 - Using `<xml>` tags to structure the prompt
 - API and usage examples for products and use cases
-- Guidance on how to generate configuration (for example, `wrangler.jsonc`) as part of the model's response
+- Configuration examples for the [Cloudflare CLI (`cf`)](/cf/get-started/) and Wrangler
 - Recommendations on Cloudflare products to use for specific storage or state needs
+
+For new Workers with runtime code, check the [generated configuration](/workers/best-practices/#observability) for Workers Logs, Traces sampled at 5%, Issues, and source maps. The trace sampling rate does not limit log volume or cap [Observability charges](/observability/pricing/). Preserve any explicit settings in existing projects.
 
 ### Additional uses
 

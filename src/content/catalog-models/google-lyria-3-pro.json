@@ -3,6 +3,8 @@
 	"name": "Lyria 3 Pro",
 	"description": "Google's Lyria 3 Pro model generates full-length MP3 songs from detailed text prompts and optional image prompts.",
 	"task": "Music Generation",
+	"author": "google",
+	"modality": "music-generation",
 	"tags": [
 		"Music",
 		"Audio Generation",
@@ -90,7 +92,8 @@
 						}
 					]
 				}
-			]
+			],
+			"byok_only": false
 		}
 	],
 	"banner": null,

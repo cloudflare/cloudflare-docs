@@ -10,7 +10,7 @@ products:
 ---
 
 :::caution
-`unstable_startWorker()` is deprecated. Cloudflare recommends using the [`createTestHarness()`](/workers/testing/test-harness/) API, which provides a harness specifically designed for integration testing.
+`unstable_startWorker()` is deprecated. Cloudflare recommends using the [`createTestHarness()`](/workers/testing/test-server/) API, which provides a harness specifically designed for integration testing.
 :::
 
 The [`unstable_startWorker()`](/workers/wrangler/api/#unstable_startworker) API exposes the internals of the Wrangler dev server, and allows you to customize how it runs. Compared to using [Miniflare directly for testing](/workers/testing/miniflare/writing-tests/), you can pass in a Wrangler configuration file, and it will automatically load the configuration for you.

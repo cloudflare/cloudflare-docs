@@ -18,9 +18,9 @@ import {
 	LinkTitleCard,
 	Plan,
 	Render,
-	TabItem,
-	Tabs,
 	RelatedProduct,
+	TypeScriptExample,
+	WranglerConfig,
 } from "~/components";
 import WorkersVPCOverviewDiagram from "~/components/cf/WorkersVPCOverviewDiagram.astro";
 
@@ -52,49 +52,61 @@ A Cloudflare Tunnel, Cloudflare Mesh node, or Cloudflare WAN on-ramp is only req
 
 :::
 
-<Tabs>
-	<TabItem label="index.ts">
+<TypeScriptExample filename="src/index.ts">
 ```ts
 export default {
-	async fetch(request, env, ctx) {
+	async fetch(request, env, ctx): Promise<Response> {
 		// Access your private API through the service binding
 		const response = await env.PRIVATE_API.fetch(
 			"http://internal-api.company.local/data",
 		);
 
-    	// Process the response from your private network
-    	const data = await response.json();
+		// Process the response from your private network
+		const data = await response.json();
 
-    	return new Response(JSON.stringify(data), {
-    		headers: { "content-type": "application/json" },
-    	});
-    },
-
-};
-
+		return new Response(JSON.stringify(data), {
+			headers: { "content-type": "application/json" },
+		});
+	},
+} satisfies ExportedHandler<Env>;
 ```
+</TypeScriptExample>
 
-    </TabItem>
-    <TabItem label="wrangler.jsonc">
-```json
-	{
-		"$schema": "node_modules/wrangler/config-schema.json",
-		"name": "WORKER-NAME",
-		"main": "src/index.ts",
-		"upload_source_maps": true,
-		"compatibility_date": "2025-02-04",
-		"vpc_services": [
-			{
-				"binding": "PRIVATE_API",
-				"service_id": "ENTER_SERVICE_ID",
-				"remote": true
-			}
-		]
-	}
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "my-worker",
+		entrypoint,
+		compatibilityDate: "$today",
+		env: {
+			PRIVATE_API: bindings.vpcService({
+				id: "<YOUR_SERVICE_ID>",
+				dev: { remote: true },
+			}),
+		},
+	},
+});`}
+>
+```jsonc
+{
+	"$schema": "./node_modules/wrangler/config-schema.json",
+	"name": "my-worker",
+	"main": "src/index.ts",
+	"upload_source_maps": true,
+	"compatibility_date": "$today",
+	"vpc_services": [
+		{
+			"binding": "PRIVATE_API",
+			"service_id": "<YOUR_SERVICE_ID>",
+			"remote": true
+		}
+	]
+}
 ```
-
-</TabItem>
-</Tabs>
+</WranglerConfig>
 
 <Render file="choose-a-connector-tip" product="networking-services" />
 

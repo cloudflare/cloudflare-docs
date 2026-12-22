@@ -29,11 +29,19 @@ To add a Custom Domain, you must have:
 1. An [active Cloudflare zone](/dns/zone-setups/).
 2. A Worker to invoke.
 
-Custom Domains can be attached to your Worker via the Cloudflare dashboard, [Wrangler](/workers/configuration/routing/custom-domains/#set-up-a-custom-domain-in-your-wrangler-configuration-file) or the [API](/api/resources/workers/subresources/domains/methods/list/).
+You can attach a Custom Domain to your Worker through the Cloudflare dashboard, the [Cloudflare CLI (`cf`)](/cf/get-started/), [Wrangler](#set-up-a-custom-domain-in-your-wrangler-configuration-file), or the [API](/api/resources/workers/subresources/domains/methods/list/).
 
 :::caution
 
+Cloudflare issues a certificate for the exact hostname you attach. That hostname can appear in public Certificate Transparency (CT) logs, even if you already have a wildcard certificate. This discloses the hostname itself rather than granting access to the Worker. Refer to [Certificates](#certificates) for issuance details and [Certificate Transparency Monitoring](/ssl/edge-certificates/additional-options/certificate-transparency-monitoring/) for background on public CT logs.
+
 You cannot create a Custom Domain on a hostname with an existing CNAME DNS record or on a zone you do not own.
+
+:::
+
+:::note[Reassign a Custom Domain via the API]
+
+Reassigning a Custom Domain that is already attached to another Worker via `PUT /accounts/{account_id}/workers/domains` returns HTTP `409` (error code `100116`) unless you pass `"override_existing_origin": true` in the request body.
 
 :::
 
@@ -60,11 +68,23 @@ To require visitors to sign in before they can access a Custom Domain, use [Clou
 
 You can protect a Custom Domain with hostname-based Access, or protect the Worker itself across its routes, Custom Domains, `workers.dev` hostname, and previews. For more information, refer to [Cloudflare Access](/workers/configuration/cloudflare-access/).
 
-### Set up a Custom Domain in your Wrangler configuration file
+### Set up a Custom Domain in your Worker configuration {/* set-up-a-custom-domain-in-your-wrangler-configuration-file */}
 
-To configure a Custom Domain in your [Wrangler configuration file](/workers/wrangler/configuration/), add the `custom_domain=true` option on each pattern under `routes`. For example, to configure a Custom Domain:
+With `cf`, add each hostname to `worker.domains` in [`cloudflare.config.ts`](/cf/projects/cloudflare-config/). With [Wrangler](/workers/wrangler/configuration/), set `custom_domain` to `true` for each hostname in `routes`.
 
-<WranglerConfig>
+For example, to attach `shop.example.com`:
+
+<WranglerConfig cfConfig={`import { defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "shop",
+		entrypoint,
+		compatibilityDate: "$today",
+		domains: ["shop.example.com"],
+	},
+});`}>
 
 ```jsonc
 {
@@ -81,7 +101,17 @@ To configure a Custom Domain in your [Wrangler configuration file](/workers/wran
 
 To configure multiple Custom Domains:
 
-<WranglerConfig>
+<WranglerConfig cfConfig={`import { defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "shop",
+		entrypoint,
+		compatibilityDate: "$today",
+		domains: ["shop.example.com", "shop-two.example.com"],
+	},
+});`}>
 
 ```jsonc
 {
@@ -99,6 +129,8 @@ To configure multiple Custom Domains:
 ```
 
 </WranglerConfig>
+
+Run `cf deploy` or `wrangler deploy` to apply the configuration.
 
 ## Worker to Worker communication
 
@@ -163,7 +195,7 @@ export default {
 
 ## Certificates
 
-Creating a Custom Domain will also generate an [Advanced Certificate](/ssl/edge-certificates/advanced-certificate-manager/) on your target zone for your target hostname.
+Creating a Custom Domain will also generate an [Advanced Certificate](/ssl/edge-certificates/advanced-certificate-manager/) on your target zone for your target hostname. Because this certificate is issued for the exact attached hostname, that hostname can appear in public Certificate Transparency (CT) logs even if your zone already has a wildcard certificate (for background on CT logs, refer to [Certificate Transparency Monitoring](/ssl/edge-certificates/additional-options/certificate-transparency-monitoring/)).
 
 This includes multi-level subdomains such as `realms.app.example.com`. [Universal SSL](/ssl/edge-certificates/universal-ssl/) covers the apex and one level of subdomain only, so Universal SSL does not cover a hostname at the second level or deeper. The certificate generated for the Custom Domain covers it instead, and no separate Advanced Certificate Manager subscription is required.
 

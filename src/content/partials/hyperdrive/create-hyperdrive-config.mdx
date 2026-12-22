@@ -2,7 +2,32 @@
 {}
 ---
 
-import { DashButton, WranglerConfig, Render, Tabs, TabItem, Steps } from "~/components";
+import {
+	CliVariant,
+	CliVariants,
+	DashButton,
+	Render,
+	Steps,
+	TabItem,
+	Tabs,
+	WranglerConfig,
+} from "~/components";
+
+export const hyperdriveCfConfig = `import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "hyperdrive-example",
+		entrypoint,
+		compatibilityDate: "$today",
+		env: {
+			HYPERDRIVE: bindings.hyperdrive({
+				id: "<ID OF THE CREATED HYPERDRIVE CONFIGURATION>",
+			}),
+		},
+	},
+});`;
 
 To configure Hyperdrive, you will need:
 
@@ -11,13 +36,13 @@ To configure Hyperdrive, you will need:
 - The password associated with that username.
 - The name of the database you want Hyperdrive to connect to. For example, `postgres`.
 
-Hyperdrive accepts the combination of these parameters in the common connection string format used by database drivers:
+The Cloudflare dashboard and Wrangler accept the combination of these parameters in the common connection string format used by database drivers, while `cf` accepts them as individual flags:
 
 ```txt
 postgres://USERNAME:PASSWORD@HOSTNAME_OR_IP_ADDRESS:PORT/database_name
 ```
 
-Most database providers will provide a connection string you can directly copy-and-paste directly into Hyperdrive.
+Most database providers will provide a connection string you can copy-and-paste directly into Hyperdrive.
 
 <Tabs>
 
@@ -35,19 +60,44 @@ To create a Hyperdrive configuration with the Cloudflare dashboard:
 </Steps>
 
 </TabItem>
-<TabItem label="Wrangler CLI">
+<TabItem label="CLI">
 
-To create a Hyperdrive configuration with the [Wrangler CLI](/workers/wrangler/install-and-update/):
+To create a Hyperdrive configuration with the CLI:
+
 <Steps>
-1. Open your terminal and run the following command. Replace `<NAME_OF_HYPERDRIVE_CONFIG>` with a name for your Hyperdrive configuration and paste the connection string provided from your database host, or replace `user`, `password`, `HOSTNAME_OR_IP_ADDRESS`, `port`, and `database_name` placeholders with those specific to your database:
+1. Open your terminal and create a Hyperdrive configuration:
+
+	<CliVariants>
+	<CliVariant cli="wrangler">
+
+	With the [Wrangler CLI](/workers/wrangler/install-and-update/), replace `<NAME_OF_HYPERDRIVE_CONFIG>` with a name for your Hyperdrive configuration and paste the connection string provided from your database host, or replace `user`, `password`, `HOSTNAME_OR_IP_ADDRESS`, `port`, and `database_name` placeholders with those specific to your database:
 
 	```sh
 	npx wrangler hyperdrive create <NAME_OF_HYPERDRIVE_CONFIG> --connection-string="postgres://user:password@HOSTNAME_OR_IP_ADDRESS:PORT/database_name"
 	```
 
-2. This command outputs a binding for the [Wrangler configuration file](/workers/wrangler/configuration/):
+	</CliVariant>
+	<CliVariant cli="cf">
 
-	<WranglerConfig>
+	With the [Cloudflare CLI (`cf`)](/cf/), run `cf hyperdrive create`, replacing the placeholders with your database connection details:
+
+	```sh
+	cf hyperdrive create \
+	  --name <NAME_OF_HYPERDRIVE_CONFIG> \
+	  --origin-scheme postgres \
+	  --origin-host <HOSTNAME_OR_IP_ADDRESS> \
+	  --origin-port 5432 \
+	  --origin-database <DATABASE_NAME> \
+	  --origin-user <USERNAME> \
+	  --origin-password <PASSWORD>
+	```
+
+	</CliVariant>
+	</CliVariants>
+
+2. Add the returned Hyperdrive ID to your Worker configuration file:
+
+	<WranglerConfig cfConfig={hyperdriveCfConfig}>
 
 	```jsonc
 	{
@@ -71,6 +121,7 @@ To create a Hyperdrive configuration with the [Wrangler CLI](/workers/wrangler/i
 
 	</WranglerConfig>
 </Steps>
+
 </TabItem>
 
 </Tabs>

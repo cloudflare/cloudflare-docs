@@ -21,6 +21,9 @@ src/content/docs/logs/logpush/logpush-job/datasets/*/*.md
 # dependencies
 node_modules/
 
+# local Git worktrees
+/.worktrees/
+
 # lockfiles from other package managers
 yarn.lock
 package-lock.json

@@ -138,26 +138,11 @@ export default {
 
    <PackageManagers type="exec" pkg="wrangler" args="dev" cfCommand="cf dev" />
 
-   <CliVariants>
-   <CliVariant cli="wrangler">
-
    :::note[Local development]
-   By default, `wrangler dev` uses a local R2 simulation. Objects you store during development exist only on your machine in the `.wrangler/state` folder and do not affect your production bucket.
+   By default, `cf dev` and `wrangler dev` use a local R2 simulation. Objects you store during development exist only on your machine (in `.cloudflare/state` for `cf dev`, or `.wrangler/state` for `wrangler dev`) and do not affect your production bucket.
 
-   To connect to your real R2 bucket during development, add `"remote": true` to your R2 binding in your Wrangler configuration file. Refer to [R2 local development](/r2/local-development/) for local data, HTTP endpoints, and remote binding setup.
+   To connect to your real R2 bucket during development, add `dev: { remote: true }` to `bindings.r2()` in `cloudflare.config.ts`, or `"remote": true` to your R2 binding in your Wrangler configuration file. Refer to [R2 local development](/r2/local-development/) for local data, HTTP endpoints, and remote binding setup.
    :::
-
-   </CliVariant>
-   <CliVariant cli="cf">
-
-   :::note[Local development]
-   By default, `cf dev` uses a local R2 simulation. Objects you store during development exist only on your machine in the `.cloudflare/state` folder and do not affect your production bucket.
-
-   To connect to your real R2 bucket during development, add `dev: { remote: true }` to `bindings.r2()` in `cloudflare.config.ts`. Refer to [R2 local development](/r2/local-development/) for local data, HTTP endpoints, and remote binding setup.
-   :::
-
-   </CliVariant>
-   </CliVariants>
 
 2. Once the dev server is running, test storing and retrieving objects:
 

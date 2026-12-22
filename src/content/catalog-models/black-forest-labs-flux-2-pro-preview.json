@@ -1,9 +1,10 @@
 {
 	"model_id": "black-forest-labs/flux-2-pro-preview",
-	"provider_id": "black-forest-labs",
 	"name": "FLUX.2 [pro]",
 	"description": "FLUX.2 [pro] Preview is Black Forest Labs' recommended default for production image generation and editing \u2014 tracks the latest [pro] weights with strong multi-reference support.",
 	"task": "Text-to-Image",
+	"author": "black-forest-labs",
+	"modality": "text-to-image",
 	"tags": [
 		"Image Generation",
 		"Image Editing",
@@ -134,6 +135,7 @@
 		"Max Resolution": "4MP"
 	},
 	"request_formats": null,
+	"provider_id": "black-forest-labs",
 	"providers": null,
 	"provider_details": [
 		{
@@ -145,7 +147,46 @@
 			}
 		}
 	],
+	"model_providers": [
+		{
+			"provider": "black-forest-labs",
+			"pricing": {
+				"first_output_megapixel": 0.03,
+				"subsequent_output_megapixel": 0.015,
+				"input_megapixel": 0.015
+			},
+			"rates": [
+				{
+					"key": null,
+					"label": null,
+					"description": null,
+					"rates": [
+						{
+							"key": "first_output_megapixel",
+							"label": "First output megapixel",
+							"unit": null,
+							"value": 0.03
+						},
+						{
+							"key": "subsequent_output_megapixel",
+							"label": "Per additional output megapixel",
+							"unit": null,
+							"value": 0.015
+						},
+						{
+							"key": "input_megapixel",
+							"label": "Per input megapixel",
+							"unit": null,
+							"value": 0.015
+						}
+					]
+				}
+			],
+			"byok_only": false
+		}
+	],
 	"banner": null,
+	"pinned": false,
 	"created_at": "2026-05-27 23:12:41",
 	"schema": {
 		"input": {

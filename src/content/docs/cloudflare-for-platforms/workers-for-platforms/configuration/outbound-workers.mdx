@@ -34,11 +34,29 @@ to create outbound TCP Sockets. This ensures that user code cannot bypass the Ou
 To use Outbound Workers:
 
 1. Create a Worker intended to serve as your Outbound Worker.
-2. Outbound Worker can be specified as an optional parameter in the [dispatch namespaces](/cloudflare-for-platforms/workers-for-platforms/configuration/dynamic-dispatch/) binding in a project's [Wrangler configuration file](/workers/wrangler/configuration/). Optionally, to pass data from your dynamic dispatch Worker to the Outbound Worker, the variable names can be specified under **parameters**.
+2. Outbound Worker can be specified as an optional parameter in the [dispatch namespaces](/cloudflare-for-platforms/workers-for-platforms/configuration/dynamic-dispatch/) binding in your configuration file ([`cloudflare.config.ts`](/cf/projects/cloudflare-config/) or your [Wrangler configuration file](/workers/wrangler/configuration/)). Optionally, to pass data from your dynamic dispatch Worker to the Outbound Worker, the variable names can be specified under **parameters**.
 
-Make sure that you have `wrangler@3.3.0` or later [installed](/workers/wrangler/install-and-update/).
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
 
-<WranglerConfig>
+export default defineConfig({
+	worker: {
+		name: "dispatch-worker",
+		entrypoint,
+		compatibilityDate: "$today",
+		env: {
+			dispatcher: bindings.dispatchNamespace({
+				namespace: "<NAMESPACE_NAME>",
+				outbound: {
+					worker: "<WORKER_NAME>",
+					parameters: ["params_object"],
+				},
+			}),
+		},
+	},
+});`}
+>
 
 ```jsonc
 {
@@ -103,9 +121,9 @@ The following is an example of an Outbound Worker that logs the fetch request fr
 export default {
 	// this event is fired when the dispatched Workers make a subrequest
 	async fetch(request, env, ctx) {
-		// env contains the values we set in `dispatcher.get()`
-		const customer_name = env.customer_name;
-		const original_url = env.url;
+		// env.params_object contains the values we set in `dispatcher.get()`
+		const customer_name = env.params_object.customer_name;
+		const original_url = env.params_object.url;
 
 		// log the request
 		ctx.waitUntil(

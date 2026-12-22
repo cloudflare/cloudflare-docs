@@ -122,5 +122,13 @@
 	{
 		"platform": "android",
 		"display_name": "Android"
+	},
+	{
+		"platform": "fedora45-intel",
+		"display_name": "Fedora 45 (x86-64)"
+	},
+	{
+		"platform": "fedora45-arm",
+		"display_name": "Fedora 45 (arm64)"
 	}
 ]

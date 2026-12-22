@@ -12,11 +12,10 @@ products:
 ---
 
 import {
-	Render,
-	WranglerConfig,
-	TabItem,
-	Tabs,
 	PackageManagers,
+	Steps,
+	TypeScriptExample,
+	WranglerConfig,
 } from "~/components";
 
 [`@cloudflare/playwright-mcp`](https://github.com/cloudflare/browser-run/tree/main/packages/playwright-mcp-cloudflare) is a [Playwright MCP](https://github.com/microsoft/playwright-mcp) server fork that provides browser automation capabilities using Playwright and Browser Run.
@@ -45,78 +44,113 @@ Check our [GitHub page](https://github.com/cloudflare/browser-run/tree/main/exam
 
 Follow these steps to deploy `@cloudflare/playwright-mcp`:
 
-1. Install the Playwright MCP [npm package](https://www.npmjs.com/package/@cloudflare/playwright-mcp).
+<Steps>
 
-<PackageManagers pkg="@cloudflare/playwright-mcp" dev />
+1. Install the Playwright MCP [npm package](https://www.npmjs.com/package/@cloudflare/playwright-mcp):
 
-2. Make sure you have the [Browser Run](/browser-run/) and [Durable Object](/durable-objects/) bindings and [migrations](/durable-objects/reference/durable-objects-migrations/) in your Wrangler configuration file.
+   <PackageManagers pkg="@cloudflare/playwright-mcp" dev />
 
-:::note
-Your Worker configuration must include the `nodejs_compat` compatibility flag and a `compatibility_date` of 2025-09-15 or later.
-:::
+2. Configure the [Browser Run](/browser-run/) and [Durable Object](/durable-objects/) bindings in your Worker configuration file. `McpAgent` looks up the `MCP_OBJECT` binding from `env`, so keep both the `PlaywrightMCP` export and the `MCP_OBJECT` binding declared.
 
-<WranglerConfig>
+   :::note
+   Your Worker configuration must include the `nodejs_compat` compatibility flag and a compatibility date of `2025-09-15` or later.
+   :::
 
-```jsonc
-{
-	"$schema": "./node_modules/wrangler/config-schema.json",
-	"name": "playwright-mcp-example",
-	"main": "src/index.ts",
-	"upload_source_maps": true,
-	"compatibility_date": "$today",
-	"compatibility_flags": ["nodejs_compat"],
-	"browser": {
-		"binding": "BROWSER",
-	},
-	"migrations": [
-		{
-			"tag": "v1",
-			"new_sqlite_classes": ["PlaywrightMCP"],
-		},
-	],
-	"durable_objects": {
-		"bindings": [
-			{
-				"name": "MCP_OBJECT",
-				"class_name": "PlaywrightMCP",
-			},
-		],
-	},
-}
-```
+   <WranglerConfig
+   	cfConfig={[
+   		'import { bindings, defineConfig, exports } from "cf/config";',
+   		'import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };',
+   		"",
+   		"export default defineConfig({",
+   		"\tworker: {",
+   		'\t\tname: "playwright-mcp-example",',
+   		"\t\tentrypoint,",
+   		'\t\tcompatibilityDate: "$today",',
+   		'\t\tcompatibilityFlags: ["nodejs_compat"],',
+   		"\t\texports: {",
+   		'\t\t\tPlaywrightMCP: exports.durableObject({ storage: "sqlite" }),',
+   		"\t\t},",
+   		"\t\tenv: {",
+   		"\t\t\tBROWSER: bindings.browser(),",
+   		"\t\t\tMCP_OBJECT: bindings.durableObject({",
+   		'\t\t\t\tworker: "playwright-mcp-example",',
+   		'\t\t\t\texportName: "PlaywrightMCP",',
+   		"\t\t\t}),",
+   		"\t\t},",
+   		"\t},",
+   		"});",
+   	].join("\n")}
+   >
 
-</WranglerConfig>
+   ```jsonc
+   {
+   	"$schema": "./node_modules/wrangler/config-schema.json",
+   	"name": "playwright-mcp-example",
+   	"main": "src/index.ts",
+   	"upload_source_maps": true,
+   	"compatibility_date": "$today",
+   	"compatibility_flags": ["nodejs_compat"],
+   	"browser": {
+   		"binding": "BROWSER",
+   	},
+   	"migrations": [
+   		{
+   			"tag": "v1",
+   			"new_sqlite_classes": ["PlaywrightMCP"],
+   		},
+   	],
+   	"durable_objects": {
+   		"bindings": [
+   			{
+   				"name": "MCP_OBJECT",
+   				"class_name": "PlaywrightMCP",
+   			},
+   		],
+   	},
+   }
+   ```
 
-3. Edit the code.
+   </WranglerConfig>
 
-```ts title="src/index.ts"
-import { env } from "cloudflare:workers";
-import { createMcpAgent } from "@cloudflare/playwright-mcp";
+3. Update `src/index.ts`:
 
-export const PlaywrightMCP = createMcpAgent(env.BROWSER);
+   <TypeScriptExample filename="src/index.ts">
 
-export default {
-	fetch(request: Request, env: Env, ctx: ExecutionContext) {
-		const { pathname } = new URL(request.url);
+   ```ts
+   import { env } from "cloudflare:workers";
+   import { createMcpAgent } from "@cloudflare/playwright-mcp";
 
-		switch (pathname) {
-			case "/sse":
-			case "/sse/message":
-				return PlaywrightMCP.serveSSE("/sse").fetch(request, env, ctx);
-			case "/mcp":
-				return PlaywrightMCP.serve("/mcp").fetch(request, env, ctx);
-			default:
-				return new Response("Not Found", { status: 404 });
-		}
-	},
-};
-```
+   export const PlaywrightMCP = createMcpAgent(env.BROWSER);
 
-4. Deploy the server.
+   export default {
+   	fetch(request: Request, env: Env, ctx: ExecutionContext) {
+   		const { pathname } = new URL(request.url);
 
-```bash
-npx wrangler deploy
-```
+   		switch (pathname) {
+   			case "/sse":
+   			case "/sse/message":
+   				return PlaywrightMCP.serveSSE("/sse").fetch(request, env, ctx);
+   			case "/mcp":
+   				return PlaywrightMCP.serve("/mcp").fetch(request, env, ctx);
+   			default:
+   				return new Response("Not Found", { status: 404 });
+   		}
+   	},
+   };
+   ```
+
+   </TypeScriptExample>
+
+4. Deploy the server:
+
+   <PackageManagers
+   	type="exec"
+   	pkg="wrangler"
+   	args="deploy"
+   	cfCommand="cf deploy"
+   />
+
+</Steps>
 
 The server is now available at `https://[my-mcp-url].workers.dev/sse` and you can use it with any MCP client.
 

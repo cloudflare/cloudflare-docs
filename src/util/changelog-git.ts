@@ -16,6 +16,8 @@ import { execFileSync } from "node:child_process";
 import { parse as parseYaml } from "yaml";
 import {
 	changelogUpdateAnchor,
+	POST_FEED_TIMESTAMP_CUTOFF,
+	postFeedDate,
 	publishedUpdates,
 	updateFeedDate,
 	type ChangelogUpdate,
@@ -118,4 +120,79 @@ export function liveUpdates(
 			};
 		})
 		.sort((a, b) => b.liveAt.getTime() - a.liveAt.getTime());
+}
+
+const postsCache = new Map<string, Map<string, Date>>();
+
+/**
+ * Map of repo-relative file path to the committer date of the first
+ * first-parent commit that added it on or after `since`. Runs a single
+ * `git log` pass over `dir` and caches the result.
+ *
+ * Returns an empty map when git can't answer (shallow clone, no git), so
+ * callers fall back to the author's date.
+ */
+export function postsLandedAt(
+	since: Date = POST_FEED_TIMESTAMP_CUTOFF,
+	dir = "src/content/changelog",
+): Map<string, Date> {
+	const key = `${process.cwd()}\0${dir}\0${since.toISOString()}`;
+	const cached = postsCache.get(key);
+	if (cached) return cached;
+
+	const landed = new Map<string, Date>();
+	postsCache.set(key, landed);
+
+	try {
+		if (isShallow()) return landed;
+
+		const output = git([
+			"-c",
+			"core.quotepath=false",
+			"log",
+			"--first-parent",
+			"--reverse",
+			"--no-renames",
+			"--diff-filter=A",
+			"--name-only",
+			"--format=COMMIT %cI",
+			`--since=${since.toISOString()}`,
+			"--",
+			dir,
+		]);
+
+		let currentDate: Date | undefined;
+		for (const rawLine of output.split("\n")) {
+			const line = rawLine.trim();
+			if (!line) continue;
+			if (line.startsWith("COMMIT ")) {
+				const parsed = new Date(line.slice("COMMIT ".length));
+				currentDate = Number.isNaN(parsed.getTime()) ? undefined : parsed;
+				continue;
+			}
+			if (currentDate && !landed.has(line)) {
+				landed.set(line, currentDate);
+			}
+		}
+	} catch {
+		// No git history available: callers use the author's date.
+	}
+
+	return landed;
+}
+
+/**
+ * RSS `pubDate` for a changelog post: the later of the author's date and when
+ * the post first landed on the current branch (for posts landing on or after
+ * `cutoff`). Falls back to `authorDate` when git history is unavailable.
+ */
+export function livePostPubDate(
+	authorDate: Date,
+	filePath: string | undefined,
+	cutoff: Date = POST_FEED_TIMESTAMP_CUTOFF,
+	dir = "src/content/changelog",
+): Date {
+	if (!filePath) return authorDate;
+	const landedAt = postsLandedAt(cutoff, dir).get(filePath);
+	return postFeedDate(authorDate, landedAt, cutoff);
 }

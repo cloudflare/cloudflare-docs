@@ -13,7 +13,7 @@ tags:
   - Posture
 ---
 
-import { Render } from "~/components";
+import { Render, Steps, TabItem, Tabs } from "~/components";
 
 With Require Gateway, you can allow access to your applications only to devices enrolled in your Zero Trust organization. Unlike [Require WARP](/cloudflare-one/reusable-components/posture-checks/client-checks/require-warp/), which will check for any WARP instance (including the consumer version), Require Gateway will only allow requests coming from devices whose traffic is filtered by your organization's Cloudflare Gateway configuration. This policy is best used when you want to protect company-owned assets by only allowing access to employees.
 
@@ -42,11 +42,32 @@ The check result depends on the [client mode](/cloudflare-one/team-and-resources
 
 ## 1. Enable the Gateway check
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
+<Steps>
 1. In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Zero Trust** > **Reusable components** > **Posture checks**.
 
 2. Go to **Cloudflare One Client checks** and select **Add a check**.
 
 3. Select **Gateway**, then select **Save**.
+</Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Zero Trust Write** permission.
+
+Create the Gateway check with [`cf zero-trust devices posture rules create`](/cloudflare-one/team-and-resources/devices/cli-commands/#cf-zero-trust-devices-posture-rules-create):
+
+```sh
+cf zero-trust devices posture rules create \
+  --name "Gateway" \
+  --type gateway
+```
+
+</TabItem>
+</Tabs>
 
 ## 2. Add the check to an Access application
 

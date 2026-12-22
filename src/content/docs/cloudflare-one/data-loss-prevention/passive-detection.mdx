@@ -12,7 +12,7 @@ tags:
   - Compliance
 ---
 
-import { DashButton, Steps } from "~/components";
+import { DashButton, Steps, TabItem, Tabs } from "~/components";
 
 :::note[Availability]
 The detection entries available to Passive Detection depend on your [Zero Trust plan](/cloudflare-one/data-loss-prevention/dlp-profiles/predefined-profiles/).
@@ -39,6 +39,9 @@ For uploaded or downloaded files, refer to the [supported file types](/cloudflar
 
 ### View Passive Detection
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
 <Steps>
 1. In the Cloudflare dashboard, go to **Zero Trust** > **Insights & Logs** > **Dashboards**.
 
@@ -48,6 +51,14 @@ For uploaded or downloaded files, refer to the [supported file types](/cloudflar
 3. Select a time range of 7, 30, or 90 days.
 4. (Optional) Select **Add filter** > **Traffic direction**, then select _Request_, _Response_, or _Unknown_.
 </Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+No `cf` command was found for querying Passive Detection results. Use the dashboard to explore sampled detections; see [DLP CLI commands](/cloudflare-one/data-loss-prevention/cli-commands/) for supported account-management operations.
+
+</TabItem>
+</Tabs>
 
 Use **Request** to see data sent to destinations and **Response** to see data received from them. **Unknown** includes HTTP bodies without a recorded traffic direction. Remove the filter to include all traffic directions. Request and response bodies are counted separately.
 
@@ -123,6 +134,9 @@ Start with entries that are **Not covered** or **Partly covered**, then review t
 
 Once you understand what data was detected and where it appeared, turn those findings into a policy that fits your traffic. Focus on the data types and destinations that need protection, rather than applying the same action to every detection.
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
 <Steps>
 1. Choose a detection entry to act on. Review its destinations, confidence, and policy coverage to decide whether the activity is expected.
 2. Configure a [DLP profile](/cloudflare-one/data-loss-prevention/dlp-profiles/) with the detection entries you want the policy to match, or use an existing profile.
@@ -130,6 +144,14 @@ Once you understand what data was detected and where it appeared, turn those fin
 4. Create a [Gateway DLP policy](/cloudflare-one/data-loss-prevention/dlp-policies/) to log or block matching traffic. Scope it to the relevant destinations, applications, or users.
 5. [Test the policy with Gateway traffic](/cloudflare-one/data-loss-prevention/dlp-policies/#3-test-dlp-policy) and confirm that it takes the expected action in [HTTP request logs](/cloudflare-one/insights/logs/dashboard-logs/gateway-logs/).
 </Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Use `cf zero-trust dlp profiles` to manage the profile and `cf zero-trust gateway rules` to create or manage a Gateway rule. Passive Detection findings, Test scan, and Gateway log review remain dashboard workflows in the command groups inspected. Verify the DLP Profile expression and behavior with a test account before production use.
+
+</TabItem>
+</Tabs>
 
 For an existing policy, use your findings to review its scope and detection settings. [Data security analytics](/cloudflare-one/insights/analytics/data-analytics/) shows activity from DLP policies after they are configured.
 

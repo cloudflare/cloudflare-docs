@@ -9,6 +9,7 @@
 /images/polish/compression-and-format-selection/ /images/polish/configure-polish/ 301
 /images/polish/cf-polished-statuses/ /images/polish/troubleshooting-polish/ 301
 
+/security-center/get-started/ /security/security-insights/how-it-works/ 301
 /workers/observability/exporting-opentelemetry-data/ /observability/export/opentelemetry/ 301
 /workers/observability/exporting-opentelemetry-data/honeycomb/ /observability/export/opentelemetry/honeycomb/ 301
 /workers/observability/exporting-opentelemetry-data/grafana-cloud/ /observability/export/opentelemetry/grafana-cloud/ 301
@@ -37,6 +38,7 @@
 
 # Workers Previews
 /workers/previews/automation-examples/ /workers/previews/examples/ 301
+/workers/previews/limitations/ /workers/previews/resources/#limitations 301
 
 # Build Output reference pages removed
 /cf/projects/build-output/ /cf/projects/#build 301
@@ -68,8 +70,10 @@
 # Privacy Proxy
 /privacy-proxy/reference/observability/ /privacy-proxy/reference/metrics/opentelemetry/ 301
 
-# Cloudflare OHTTP Relay (formerly Privacy Gateway)
-/privacy-gateway/ /ohttp-relay/ 301
+# Cloudflare OHTTP (formerly Privacy Gateway, OHTTP Gateway, OHTTP Relay)
+/privacy-gateway/ /ohttp/relay/ 301
+/ohttp-gateway/ /ohttp/gateway/ 301
+/ohttp-relay/ /ohttp/relay/ 301
 
 # billing restructure
 /billing/create-billing-profile/ /billing/get-started/create-billing-profile/ 301
@@ -92,6 +96,7 @@
 
 # artifacts
 /artifacts/guides/namespaces/ /artifacts/concepts/namespaces/ 301
+/artifacts/api/wrangler/ /artifacts/api/cli-commands/ 301
 
 # homepage
 /cloudflare-one/identity/ /cloudflare-one/integrations/identity-providers/ 301
@@ -128,6 +133,7 @@
 /markdown.zip /llms-full.txt 301
 
 # changelog
+/changelog/index.xml /changelog/rss/index.xml 301
 /changelog/rss.xml /changelog/rss/index.xml 301
 /changelog/product/cloudflare-challenges/ /changelog/product/bots/ 301
 /changelog/rss/cloudflare-challenges.xml /changelog/rss/bots.xml 301
@@ -489,6 +495,7 @@
 /analytics/dashboards/ /analytics/custom-dashboards/ 301
 /analytics/analytics-integrations/looker/ /analytics/analytics-integrations/ 301
 /analytics/network-analytics/reference/network-analytics-v1/ /analytics/graphql-api/migration-guides/network-analytics-v2/ 301
+/changelog/post/2026-12-17-jwt-discovery/ /changelog/post/2026-12-18-jwt-discovery/ 301
 
 # web analytics permalink for beacon endpoint error message
 /web-analytics/faq/405-error/ /web-analytics/faq/#why-am-i-getting-a-405-method-not-allowed-error-from-cdn-cgirum 301
@@ -539,6 +546,8 @@
 /ai-search/configuration/public-endpoint/ /ai-search/configuration/retrieval/public-endpoint/ 301
 /ai-search/configuration/embed-search-snippets/ /ai-search/configuration/retrieval/public-endpoint/embed-search-snippets/ 301
 /ai-search/configuration/retrieval/embed-search-snippets/ /ai-search/configuration/retrieval/public-endpoint/embed-search-snippets/ 301
+/ai-search/wrangler-commands/ /ai-search/cli-commands/ 301
+/ai-search/get-started/wrangler/ /ai-search/get-started/cli/ 301
 
 # bots
 /bots/attribution-business-insights/ /bots/business-insights/ 301
@@ -584,7 +593,7 @@
 /browser-rendering/platform/puppeteer/ /browser-run/puppeteer/ 301
 /browser-rendering/platform/playwright/ /browser-run/playwright/ 301
 /browser-rendering/platform/playwright-mcp/ /browser-run/playwright/playwright-mcp/ 301
-/browser-rendering/platform/wrangler/ /browser-run/reference/wrangler/ 301
+/browser-rendering/platform/wrangler/ /browser-run/reference/configuration/ 301
 /browser-rendering/platform/limits/ /browser-run/limits/ 301
 /browser-rendering/platform/pricing/ /browser-run/pricing/ 301
 /browser-rendering/platform/browser-close-reasons/ /browser-run/reference/browser-close-reasons/ 301
@@ -595,6 +604,8 @@
 /browser-rendering/workers-bindings/ /browser-run/get-started/#browser-sessions 301
 /browser-rendering/how-to/browser-rendering-with-do/ /browser-run/how-to/browser-run-with-do/ 301
 /browser-run/how-to/ai/ /browser-run/quick-actions/json-endpoint/ 301
+/browser-run/reference/wrangler-commands/ /browser-run/reference/cli-commands/ 301
+/browser-run/reference/wrangler/ /browser-run/reference/configuration/ 301
 
 # byoip
 /byoip/about/dynamic-advertisement/ /byoip/concepts/dynamic-advertisement/ 301
@@ -787,7 +798,8 @@
 /containers/reference/rollouts/ /containers/configuration/rollouts/ 301
 /containers/concepts/workers-connections/ /containers/configuration/workers-connections/ 301
 /containers/wrangler-configuration/ /containers/reference/wrangler-configuration/ 301
-/containers/wrangler-commands/ /containers/reference/wrangler-commands/ 301
+/containers/wrangler-commands/ /workers/wrangler/commands/containers/ 301
+/containers/reference/wrangler-commands/ /workers/wrangler/commands/containers/ 301
 # Cloudflare Tunnel IA rework
 /tunnel/setup/ /tunnel/get-started/ 301
 /tunnel/routing/ /tunnel/concepts/routing/ 301
@@ -812,7 +824,8 @@
 /tunnel/advanced/local-management/configuration-file/ /tunnel/features/locally-managed-tunnels/configuration-file/ 301
 /tunnel/advanced/local-management/local-tunnel-terms/ /tunnel/features/locally-managed-tunnels/local-tunnel-terms/ 301
 /tunnel/advanced/local-management/tunnel-permissions/ /tunnel/features/locally-managed-tunnels/tunnel-permissions/ 301
-/tunnel/advanced/local-management/tunnel-useful-commands/ /tunnel/features/locally-managed-tunnels/tunnel-useful-commands/ 301
+/tunnel/advanced/local-management/tunnel-useful-commands/ /tunnel/reference/useful-commands/ 301
+/tunnel/features/locally-managed-tunnels/tunnel-useful-commands/ /tunnel/reference/useful-commands/ 301
 /tunnel/advanced/local-management/as-a-service/ /tunnel/features/locally-managed-tunnels/as-a-service/ 301
 /tunnel/advanced/local-management/as-a-service/linux/ /tunnel/features/locally-managed-tunnels/as-a-service/linux/ 301
 /tunnel/advanced/local-management/as-a-service/macos/ /tunnel/features/locally-managed-tunnels/as-a-service/macos/ 301
@@ -826,6 +839,7 @@
 # Workers VPC IA rework
 /workers-vpc/reference/limits/ /workers-vpc/platform/limits/ 301
 /workers-vpc/reference/pricing/ /workers-vpc/platform/pricing/ 301
+/workers-vpc/reference/wrangler-commands/ /workers-vpc/reference/cli-commands/ 301
 # Sandbox
 /sandbox/platform/beta-info/ /sandbox/sdk/platform/ 301
 /sandbox/guides/openai-agents-sdk/ /sandbox/sdk/tutorials/openai-agents/ 301
@@ -893,7 +907,10 @@
 /d1/reference/client-api/ /d1/worker-api/ 301
 /d1/reference/environments/ /d1/configuration/environments/ 301
 /d1/reference/metrics-analytics/ /d1/observability/metrics-analytics/ 301
-/d1/reference/wrangler-commands/ /d1/wrangler-commands/ 301
+/d1/reference/wrangler-commands/ /d1/cli-commands/ 301
+/d1/wrangler-commands/ /d1/cli-commands/ 301
+/d1/tutorials/import-to-d1-with-rest-api/ /d1/best-practices/import-export-data/#import-using-the-rest-api 301
+/d1/examples/d1-and-remix/ /d1/examples/ 301
 /d1/how-to/ /d1/best-practices/ 301
 /d1/how-to/query-databases/ /d1/best-practices/query-d1/ 301
 /d1/how-to/using-indexes/ /d1/best-practices/use-indexes/ 301
@@ -935,6 +952,7 @@
 /ddos-protection/tcp-protection/rule-settings/ /ddos-protection/advanced-ddos-systems/rule-settings/ 301
 /ddos-protection/dns-protection/ /ddos-protection/advanced-ddos-systems/overview/advanced-dns-protection/ 301
 /ddos-protection/tcp-protection/api/ /ddos-protection/advanced-ddos-systems/api/ 301
+/ddos-protection/advanced-ddos-systems/overview/programmable-flow-protection/ /ddos-protection/advanced-ddos-systems/programmable-flow-protection/ 301
 /ddos-protection/managed-rulesets/http/configure-api/ /ddos-protection/managed-rulesets/http/http-overrides/configure-api/ 301
 /ddos-protection/managed-rulesets/http/configure-dashboard/ /ddos-protection/managed-rulesets/http/http-overrides/configure-dashboard/ 301
 /ddos-protection/managed-rulesets/http/link-configure-terraform/ /ddos-protection/managed-rulesets/http/http-overrides/link-configure-terraform/ 301
@@ -1809,6 +1827,11 @@
 /pages/platform/redirects/ /pages/configuration/redirects/ 301
 /pages/platform/rollbacks/ /pages/configuration/rollbacks/ 301
 /pages/platform/serving-pages/ /pages/configuration/serving-pages/ 301
+/pages/migrations/migrating-from-vercel/ /workers/static-assets/migration-guides/vercel-to-workers/ 301
+/pages/migrations/migrating-from-netlify/ /workers/static-assets/migration-guides/netlify-to-workers/ 301
+/pages/migrations/migrating-from-workers/ /workers/static-assets/migration-guides/ 301
+/pages/migrations/ /workers/static-assets/migration-guides/ 301
+/pages/how-to/refactor-a-worker-to-pages-functions/ /workers/static-assets/binding/ 301
 
 # partners
 /partners/ /fundamentals/reference/partners/ 301
@@ -1922,6 +1945,7 @@
 /spectrum/getting-started/getting-started/ /spectrum/get-started/ 301
 /spectrum/getting-started/proxy-protocol/ /spectrum/how-to/enable-proxy-protocol/ 301
 /spectrum/how-to/cname-origins/ /spectrum/get-started/#create-a-spectrum-application-using-a-cname-record 301
+/spectrum/how-to/route-tcp-traffic-to-a-worker/ /spectrum/how-to/route-traffic-to-a-worker/ 301
 # speed
 /fundamentals/speed/ /speed/ 301
 /fundamentals/network/ /fundamentals/ 301
@@ -2257,6 +2281,36 @@
 # tenant
 /tenant/changelog/ /tenant/ 301
 /tenant/changelog/index.xml /changelog/rss/index.xml 301
+# terraform
+/terraform/additional-configurations/ /terraform/examples-by-product/ 301
+/terraform/additional-configurations/ddos-managed-rulesets/ /terraform/examples-by-product/security/ddos-managed-rulesets/ 301
+/terraform/additional-configurations/link-bulk-redirects/ /rules/url-forwarding/bulk-redirects/terraform-example/ 301
+/terraform/additional-configurations/link-cache-rules/ /cache/how-to/cache-rules/terraform-example/ 301
+/terraform/additional-configurations/link-configuration-rules/ /rules/configuration-rules/examples/define-single-configuration-terraform/ 301
+/terraform/additional-configurations/link-origin-rules/ /rules/origin-rules/examples/define-single-origin-terraform/ 301
+/terraform/additional-configurations/link-single-redirects/ /rules/url-forwarding/single-redirects/terraform-example/ 301
+/terraform/additional-configurations/link-snippets/ /rules/snippets/create-terraform/ 301
+/terraform/additional-configurations/link-workers/ /workers/platform/infrastructure-as-code/ 301
+/terraform/additional-configurations/rate-limiting-rules/ /terraform/examples-by-product/security/rate-limiting-rules/ 301
+/terraform/additional-configurations/transform-rules/ /terraform/examples-by-product/rules/transform-rules/ 301
+/terraform/additional-configurations/waf-custom-rules/ /terraform/examples-by-product/security/waf-custom-rules/ 301
+/terraform/additional-configurations/waf-managed-rulesets/ /terraform/examples-by-product/security/waf-managed-rulesets/ 301
+/terraform/advanced-topics/ /terraform/versioning-with-git/ 301
+/terraform/advanced-topics/best-practices/ /terraform/best-practices/ 301
+/terraform/advanced-topics/import-cloudflare-resources/ /terraform/configure-resources/bring-existing-configuration-into-terraform/ 301
+/terraform/advanced-topics/provider-customization/ /terraform/get-started/set-up-the-provider/ 301
+/terraform/advanced-topics/remote-backend/ /terraform/versioning-with-git/store-state-remotely/ 301
+/terraform/how-to/ /terraform/examples-by-product/ 301
+/terraform/how-to/create-partial-zone/ /terraform/examples-by-product/zones/create-partial-zone/ 301
+/terraform/how-to/create-secondary-zone/ /terraform/examples-by-product/zones/create-secondary-zone/ 301
+/terraform/installing/ /terraform/get-started/install-terraform/ 301
+/terraform/tutorial/ /terraform/configure-resources/start-from-scratch/ 301
+/terraform/tutorial/add-page-rules/ /terraform/configure-resources/start-from-scratch/add-page-rules/ 301
+/terraform/tutorial/configure-https-settings/ /terraform/configure-resources/start-from-scratch/configure-https-settings/ 301
+/terraform/tutorial/initialize-terraform/ /terraform/configure-resources/start-from-scratch/initialize-terraform/ 301
+/terraform/tutorial/revert-configuration/ /terraform/versioning-with-git/make-review-and-undo-a-change/ 301
+/terraform/tutorial/track-history/ /terraform/versioning-with-git/track-history/ 301
+/terraform/tutorial/use-load-balancing/ /terraform/configure-resources/start-from-scratch/use-load-balancing/ 301
 # turnstile
 /turnstile/get-started/domain-management/ /turnstile/additional-configuration/hostname-management/ 301
 /turnstile/get-started/migrating-from-recaptcha/ /turnstile/migration/recaptcha/ 301
@@ -2363,6 +2417,10 @@
 /waf/reference/migration-guides/waf-managed-rules-migration/ /waf/reference/legacy/old-waf-managed-rules/upgrade/ 301
 /waf/reference/migration-guides/firewall-rules-to-custom-rules/ /waf/reference/legacy/firewall-rules-upgrade/ 301
 /waf/managed-rules/handle-false-positives/ /waf/managed-rules/troubleshooting/ 301
+/waf/managed-rules/payload-logging/configure/ /waf/payload-logging/configuration/managed-rules/ 301
+/waf/managed-rules/payload-logging/configure-api/ /waf/payload-logging/configuration/api/ 301
+/waf/payload-logging/configure/ /waf/payload-logging/configuration/managed-rules/ 301
+/waf/payload-logging/configure-api/ /waf/payload-logging/configuration/api/ 301
 /changelog/post/2024-12-18-improved-vpn-managed-list/ /waf/change-log/historical-2024/#2024-12-18 301
 /changelog/post/2024-12-10-change-order-of-list-items-in-ip-lists/ /waf/change-log/historical-2024/#2024-12-10 301
 /changelog/post/2024-11-14-security-events-pagination/ /waf/change-log/historical-2024/#2024-11-14 301
@@ -2587,6 +2645,7 @@
 /workers/configuration/previews/ /workers/versions-and-deployments/version-urls/ 301
 /workers/versions-and-deployments/preview-urls/ /workers/versions-and-deployments/version-urls/ 301
 /workers/configuration/versions-and-deployments/ /workers/versions-and-deployments/ 301
+/workers/configuration/compatibility-flags/new-module-registry/ /workers/configuration/compatibility-flags/#new-module-registry 301
 /workers/configuration/versions-and-deployments/gradual-deployments/ /workers/versions-and-deployments/gradual-deployments/ 301
 /workers/configuration/versions-and-deployments/version-overrides/ /workers/versions-and-deployments/version-overrides/ 301
 /workers/configuration/versions-and-deployments/rollbacks/ /workers/versions-and-deployments/rollbacks/ 301
@@ -2707,6 +2766,7 @@
 # workflows
 /workflows/get-started/cli-quick-start/ /workflows/get-started/guide/ 301
 /workflows/reference/storage-options/ /workers/platform/storage-options/ 301
+/workflows/reference/wrangler-commands/ /workflows/reference/cli-commands/ 301
 /workflows/tutorials/ /workflows/examples 301
 # workers KV
 /kv/platform/environments/ /kv/reference/environments/ 301
@@ -2732,6 +2792,7 @@
 /vectorize/configuration/ /vectorize/best-practices/ 301
 /vectorize/examples/langchain/ https://js.langchain.com/v0.1/docs/integrations/vectorstores/cloudflare_vectorize/ 301
 /vectorize/examples/rag/ /reference-architecture/diagrams/ai/ai-rag/ 301
+/vectorize/reference/wrangler-commands/ /vectorize/reference/cli-commands/ 301
 
 # version management
 /version-management/reference/available-settings/ /version-management/reference/available-configurations/ 301
@@ -2780,6 +2841,7 @@
 /hyperdrive/examples/connect-to-mysql/aws-rds-aurora/ /hyperdrive/examples/connect-to-mysql/mysql-database-providers/aws-rds-aurora/ 301
 /hyperdrive/reference/supported-databases/ /hyperdrive/reference/supported-databases-and-features/ 301
 /hyperdrive/configuration/connect-to-postgres/ /hyperdrive/examples/connect-to-postgres/ 301
+/hyperdrive/reference/wrangler-commands/ /hyperdrive/reference/cli-commands/ 301
 
 # zaraz
 /zaraz/advanced/block-zaraz/ /zaraz/advanced/load-selectively/ 301
@@ -3099,6 +3161,7 @@
 /workers/tutorials/postgres/ /hyperdrive/examples/connect-to-postgres/ 301
 /workers/tutorials/mysql/ /hyperdrive/examples/connect-to-mysql/ 301
 /workers/tutorials/using-prisma-postgres-with-workers/ /workers/databases/third-party-integrations/prisma-postgres/ 301
+/flagship/reference/wrangler-commands/ /flagship/reference/cli-commands/ 301
 
 # ============================================================================
 # DYNAMIC REDIRECTS
@@ -3112,8 +3175,10 @@
 /agents/think/* /agents/harnesses/think/:splat 301
 # ============================================================================
 
-# Cloudflare OHTTP Relay (formerly Privacy Gateway)
-/privacy-gateway/* /ohttp-relay/:splat 301
+# Cloudflare OHTTP (formerly Privacy Gateway, OHTTP Gateway, OHTTP Relay)
+/privacy-gateway/* /ohttp/relay/:splat 301
+/ohttp-gateway/* /ohttp/gateway/:splat 301
+/ohttp-relay/* /ohttp/relay/:splat 301
 
 # Agent Skills legacy discovery path
 /.well-known/skills/* /.well-known/agent-skills/:splat 301
@@ -3305,6 +3370,7 @@
 /workers/reference/apis/* /workers/runtime-apis/:splat 301
 /workers/templates/pages/* /workers/examples/:splat 301
 /workers/observability/logging/* /workers/observability/logs/:splat 301
+/workers/testing/test-harness/* /workers/testing/test-server/:splat 301
 # Workers AI
 /workers-ai/demos/* /workers-ai/guides/demos-architectures/:splat 301
 /workers-ai/tutorials/* /workers-ai/guides/tutorials/:splat 301

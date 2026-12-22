@@ -12,9 +12,24 @@ import { TypeScriptExample, WranglerConfig } from "~/components";
 
 The Browser Run binding provides typed methods for browser session management from a [Cloudflare Worker](/workers/). Use these methods to acquire a session, connect a browser client, route browser requests through another Worker, and manage DevTools targets.
 
-Configure a [browser binding](/browser-run/reference/wrangler/#bindings) in your Wrangler configuration:
+Configure a [browser binding](/browser-run/reference/configuration/#bindings) in your Worker configuration:
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "browser-binding-example",
+		entrypoint,
+		compatibilityDate: "$today",
+		compatibilityFlags: ["nodejs_compat"],
+		env: {
+			BROWSER: bindings.browser(),
+		},
+	},
+});`}
+>
 
 ```toml
 name = "browser-binding-example"
@@ -47,13 +62,26 @@ binding = "BROWSER"
 
 ## Acquire and connect to a session
 
-`acquire()` returns session metadata. Use `connectSession()` to get a session-pinned Fetcher, then open a WebSocket upgrade and send Chrome DevTools Protocol (CDP) commands.
+`acquire()` returns session metadata. Use `connectSession()` to get a session-pinned Fetcher, then open a WebSocket upgrade and send Chrome DevTools Protocol (CDP) commands. The upgrade request can use any URL, because Browser Run routes it by session, not by hostname.
 
 <TypeScriptExample filename="src/index.ts">
 
 ```ts
 interface Env {
-	BROWSER: Fetcher;
+	BROWSER: BrowserRun;
+}
+
+// Browser Run ignores the URL. The Fetcher is already tied to the session.
+async function openCdpSocket(webSocket: Fetcher): Promise<WebSocket> {
+	const response = await webSocket.fetch("http://host", {
+		headers: { Upgrade: "websocket" },
+	});
+	if (!response.webSocket) {
+		throw new Error("Browser Run did not return a WebSocket");
+	}
+
+	response.webSocket.accept();
+	return response.webSocket;
 }
 
 type CdpResponse = {
@@ -87,8 +115,8 @@ function sendCdpCommand(
 			reject(new Error("CDP connection closed before the command completed"));
 		};
 
-		const onMessage = (event: MessageEvent<string>) => {
-			const message = JSON.parse(event.data) as CdpResponse;
+		const onMessage = (event: MessageEvent) => {
+			const message = JSON.parse(String(event.data)) as CdpResponse;
 			if (message.id !== id) return;
 
 			cleanup();
@@ -114,16 +142,7 @@ export default {
 	async fetch(request: Request, env: Env): Promise<Response> {
 		const session = await env.BROWSER.acquire({ targets: true });
 		const connection = await env.BROWSER.connectSession(session.sessionId);
-		const response = await connection.webSocket.fetch(
-			"https://browser-binding.invalid",
-			{ headers: { Upgrade: "websocket" } },
-		);
-		if (!response.webSocket) {
-			throw new Error("Browser Run did not return a WebSocket");
-		}
-
-		const socket = response.webSocket;
-		socket.accept();
+		const socket = await openCdpSocket(connection.webSocket);
 
 		try {
 			await sendCdpCommand(socket, "Page.navigate", {
@@ -141,27 +160,18 @@ export default {
 
 </TypeScriptExample>
 
-Use `launch()` when you do not need to separate acquisition from connection:
+Use `launch()` when you do not need to separate acquisition from connection. This example reuses `openCdpSocket()` and `sendCdpCommand()` from the previous example:
 
 <TypeScriptExample>
 
 ```ts
 interface Env {
-	BROWSER: Fetcher;
+	BROWSER: BrowserRun;
 }
 
 async function useLaunch(env: Env): Promise<unknown> {
 	const session = await env.BROWSER.launch();
-	const response = await session.webSocket.fetch(
-		"https://browser-binding.invalid",
-		{ headers: { Upgrade: "websocket" } },
-	);
-	if (!response.webSocket) {
-		throw new Error("Browser Run did not return a WebSocket");
-	}
-
-	const socket = response.webSocket;
-	socket.accept();
+	const socket = await openCdpSocket(session.webSocket);
 
 	try {
 		return await sendCdpCommand(socket, "Browser.getVersion");
@@ -189,6 +199,7 @@ async function useLaunch(env: Env): Promise<unknown> {
 | Option                   | Type                      | Description                                                                                                                                                |
 | ------------------------ | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `keepAlive`              | `number`                  | Session inactivity timeout in milliseconds. The value must be between 10 seconds and 20 minutes.                                                           |
+| `lab`                    | `boolean`                 | Starts the session on the experimental pool. Refer to [Lab sessions](/browser-run/features/lab/).                                                          |
 | `recording`              | `boolean`                 | Records the session for later inspection.                                                                                                                  |
 | `outboundByHost`         | `Record<string, Fetcher>` | Routes requests for each hostname through a Worker Fetcher. Refer to [Route requests through an outbound Worker](/browser-run/features/outbound-workers/). |
 | `guardrails`             | `object`                  | Restricts the hostnames that the browser session can access. Refer to [Guardrails](/browser-run/features/guardrails/).                                     |

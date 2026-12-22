@@ -71,15 +71,17 @@ If you serve 2,000 remote images in five different sizes each month, then this r
 
 If you use [R2](/r2/) for storage then your estimated monthly costs will be the sum of your monthly Images costs and monthly [R2 costs](/r2/pricing/#storage-usage).
 
+[R2 Standard storage pricing is increasing](/changelog/post/2026-12-08-r2-pricing-update/) to $0.0185 / GB-month on January 1, 2027, and this example uses the new rate. Existing pay-as-you-go subscriptions move to the new rate on March 15, 2027.
+
 For example, if you upload 5,000 images to R2 with an average size of 5 MB, and serve 2,000 of those images in five different sizes, then your estimated cost for the month would be:
 
 |                    | Usage                              | Included   | Billable quantity | Price       |
 | ------------------ | ---------------------------------- | ---------- | ----------------- | ----------- |
-| Storage            | 25 GB [^1]                         | 10 GB      | 15 GB             | $0.22 [^7]  |
+| Storage            | 25 GB [^1]                         | 10 GB      | 15 GB             | $0.28 [^7]  |
 | Class A operations | 5,000 writes [^2]                  | 1 million  | 0                 | $0.00 [^8]  |
 | Class B operations | 10,000 reads [^3]                  | 10 million | 0                 | $0.00 [^9]  |
 | Transformations    | 10,000 unique transformations [^4] | 5,000      | 5,000             | $2.50 [^10] |
-| **Total**          |                                    |            |                   | **$2.72**   |
+| **Total**          |                                    |            |                   | **$2.78**   |
 
 ### Images Stored
 
@@ -111,7 +113,7 @@ A retail website has a product page that uses Images to serve 10 images. If the 
 
 [^6]: (5,000 transformations / 1,000) × $0.50
 
-[^7]: 15 GB × $0.015 / GB-month
+[^7]: 15 GB × $0.0185 / GB-month
 
 [^8]: 0 × $4.50 / million requests
 

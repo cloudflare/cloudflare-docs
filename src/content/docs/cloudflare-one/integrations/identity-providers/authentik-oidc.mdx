@@ -8,7 +8,7 @@ tags:
   - SSO
 ---
 
-import { DashButton, Render, Steps } from "~/components";
+import { DashButton, Render, Steps, TabItem, Tabs } from "~/components";
 
 Connect authentik to Cloudflare Access with OpenID Connect (OIDC). OIDC is the recommended protocol when your identity provider supports both OIDC and SAML.
 
@@ -48,6 +48,9 @@ For more information about authentik provider settings, refer to [OAuth 2.0 prov
 
 ## 2. Add authentik to Cloudflare Access
 
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
 <Steps>
 1. In Cloudflare Zero Trust, go to **Integrations** > **Identity providers**.
 
@@ -67,6 +70,44 @@ For more information about authentik provider settings, refer to [OAuth 2.0 prov
 
 4. Select **Save**.
 </Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Access: Organizations, Identity Providers, and Groups Write** permission.
+
+<Steps>
+1. Create a JSON file with the values that you obtained from authentik:
+
+   ```json title="authentik-idp.json"
+   {
+   	"name": "authentik",
+   	"type": "oidc",
+   	"config": {
+   		"client_id": "<CLIENT_ID>",
+   		"client_secret": "<CLIENT_SECRET>",
+   		"auth_url": "https://<AUTHENTIK_DOMAIN>/application/o/authorize/",
+   		"token_url": "https://<AUTHENTIK_DOMAIN>/application/o/token/",
+   		"certs_url": "https://<AUTHENTIK_DOMAIN>/application/o/<APPLICATION_SLUG>/jwks/"
+   	}
+   }
+   ```
+
+   - `client_id` and `client_secret`: The authentik **Client ID** and **Client Secret**.
+   - Replace `<AUTHENTIK_DOMAIN>` with your authentik hostname and `<APPLICATION_SLUG>` with the application slug from authentik.
+
+2. Add the identity provider with [`cf zero-trust identity-providers create`](/cloudflare-one/integrations/identity-providers/cli-commands/#cf-zero-trust-identity-providers-create):
+
+   ```sh
+   cf zero-trust identity-providers create --body "$(cat authentik-idp.json)"
+   rm authentik-idp.json
+   ```
+
+3. Note the `id` in the output.
+</Steps>
+
+</TabItem>
+</Tabs>
 
 The token and certificate endpoints must allow requests from Cloudflare. Interactive challenges or firewall rules on these endpoints can prevent Access from completing authentication.
 

@@ -3,6 +3,39 @@ link: "/realtime/realtimekit/release-notes/react-native-core/"
 productName: RealtimeKit React Native Core
 productLink: "/realtime/realtimekit/"
 entries:
+  - publish_date: "2026-12-02"
+    title: RealtimeKit React Native Core 2.1.0
+    description: |-
+      **Compatibility:** Works best with RealtimeKit React Native UI Kit 2.0.1 and `@cloudflare/react-native-webrtc` 137.0.2 or later.
+
+      **Features**
+
+      - Added meeting title updates with `meeting.meta.setMeetingTitle(title)` when `meeting.self.permissions.canEditMeetingTitle` is enabled.
+      - Added custom participant token validity windows using `not_before` and `expires_on`.
+      - Added `defaults.viewMode` to initialize meetings in `ACTIVE_GRID`, `PAGINATED`, or `MANUAL` mode.
+
+      **Enhancements**
+
+      - Token validation failures now include a specific `error.reason` under error code `0004`.
+      - Meeting and breakout room titles can now be updated after a breakout session starts.
+      - Audio, video, and screen sharing continue during signaling reconnections when the media connection remains healthy.
+      - Signaling connection setup and participant-detail requests now run in parallel to reduce initialization time.
+      - Participant order, pins, view modes, pagination, and manual media subscriptions persist across reconnections.
+      - Consolidated API, signaling, logging, and call-statistics traffic on `api.realtime.cloudflare.com`.
+      - Removed `api-silos.realtime.cloudflare.com`, `da-collector.realtime.cloudflare.com`, `socket-edge.realtime.cloudflare.com`, and `location.realtime.cloudflare.com` from the required [network allowlist](/realtime/realtimekit/platform/network-allowlist/).
+      - Starting a recording already in progress now returns error code `1005` instead of `1000`.
+
+      **Fixes**
+
+      - Fixed `useRealtimeKitSelector` retaining stale participant state and subscriptions after reconnection or selector changes.
+      - Fixed waitlisted participants disappearing from the host's waitlist after reconnecting.
+      - Fixed remote audio and video becoming unavailable after reconnection.
+      - Fixed transient signaling failures interrupting SDK initialization and meeting joins.
+      - Fixed errors in an SDK event callback preventing other listeners from running.
+      - Fixed participant grids flickering, appearing empty, or showing duplicate or stale tiles during mass reconnections.
+      - Fixed session recovery after transient media server API timeouts.
+      - Fixed media subscription batching to support grids of up to 100 participants per page.
+      - Fixed plugin store initialization failing after an unsuccessful initial socket connection.
   - publish_date: "2026-07-08"
     title: RealtimeKit React Native Core 2.0.0
     description: |-

@@ -3,6 +3,8 @@
 	"name": "Seedream 5.5",
 	"description": "Seedream 5.5 is ByteDance's image generation and editing model with text prompts, up to 10 reference images, 1K, 1.5K, 2K, or custom pixel-size output, PNG or JPEG output, and native transparent backgrounds.",
 	"task": "Text-to-Image",
+	"author": "bytedance",
+	"modality": "text-to-image",
 	"tags": [
 		"Image Generation",
 		"Image Editing",
@@ -13,10 +15,10 @@
 	"max_output_tokens": null,
 	"schema_version": "1.0.0",
 	"pricing": {
-		"Per image": 0.035,
-		"output_size_1k": 0.02,
-		"output_size_2k": 0.035,
-		"Per input image": 0.008
+		"Per image": 0.028,
+		"output_size_1k": 0.016,
+		"output_size_2k": 0.028,
+		"Per input image": 0.0064
 	},
 	"examples": [
 		{
@@ -186,10 +188,10 @@
 		{
 			"id": "bytedance",
 			"pricing": {
-				"output_image_count": 0.035,
-				"output_size_1k": 0.02,
-				"output_size_2k": 0.035,
-				"input_image_count": 0.008
+				"output_image_count": 0.028,
+				"output_size_1k": 0.016,
+				"output_size_2k": 0.028,
+				"input_image_count": 0.0064
 			}
 		}
 	],
@@ -197,10 +199,10 @@
 		{
 			"provider": "bytedance",
 			"pricing": {
-				"output_image_count": 0.035,
-				"output_size_1k": 0.02,
-				"output_size_2k": 0.035,
-				"input_image_count": 0.008
+				"output_image_count": 0.028,
+				"output_size_1k": 0.016,
+				"output_size_2k": 0.028,
+				"input_image_count": 0.0064
 			},
 			"rates": [
 				{
@@ -212,29 +214,30 @@
 							"key": "output_image_count",
 							"label": "Per image",
 							"unit": null,
-							"value": 0.035
+							"value": 0.028
 						},
 						{
 							"key": "input_image_count",
 							"label": "Per input image",
 							"unit": null,
-							"value": 0.008
+							"value": 0.0064
 						},
 						{
 							"key": "output_size_1k",
 							"label": "Per 1K image",
 							"unit": null,
-							"value": 0.02
+							"value": 0.016
 						},
 						{
 							"key": "output_size_2k",
 							"label": "Per 2K image",
 							"unit": null,
-							"value": 0.035
+							"value": 0.028
 						}
 					]
 				}
-			]
+			],
+			"byok_only": false
 		}
 	],
 	"banner": null,

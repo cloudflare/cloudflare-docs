@@ -34,10 +34,7 @@ export default defineConfig({
     images: {
       urlTransformations: {
         enabled: true,
-        allowedOrigins: [
-          "images.example.com",
-          "image-app.<YOUR_SUBDOMAIN>.workers.dev",
-        ],
+        allowedOrigins: ["images.example.com"],
       },
     },
   },
@@ -47,17 +44,14 @@ export default defineConfig({
 ```toml
 [images.url_transformations]
 enabled = true
-allowed_origins = [
-  "images.example.com",
-  "image-app.<YOUR_SUBDOMAIN>.workers.dev",
-]
+allowed_origins = ["images.example.com"]
 ```
 
 </WranglerConfig>
 
 Set `enabled` to `true` to turn on transformation URLs.
 
-By default, Workers accepts source images only from the same zone as the transformation URL. To use external source images, specify up to 10 [hostnames](/images/optimization/transformations/sources/#how-it-works) using `allowed_origins` in Wrangler or `allowedOrigins` in `cloudflare.config.ts`.
+By default, Workers accepts source images only from the same zone as the transformation URL. To also use external source images, specify up to 10 [hostnames](/images/optimization/transformations/sources/#how-it-works) using `allowed_origins` in Wrangler or `allowedOrigins` in `cloudflare.config.ts`. Sources from the Worker's own zone remain accepted.
 
 Deployed settings remain active if you remove the configuration. To disable transformation URLs on a Worker, deploy with `enabled` set to `false`. Named Wrangler environments require their own configuration, and [Version URLs](/workers/versions-and-deployments/version-urls/) support transformation URLs using the Worker's deployed settings.
 

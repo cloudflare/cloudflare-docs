@@ -33,8 +33,8 @@ destination_conf = "s3://<BUCKET_NAME>/logs?region=us-west-1"
 logpush_url = url + "/zones/%s/logpush" % zone_id
 
 headers = {
-  'X-Auth-Email': <EMAIL>,
-  'X-Auth-Key': <API_KEY>,
+  'X-Auth-Email': x_auth_email,
+  'X-Auth-Key': x_auth_key,
   'Content-Type': 'application/json'
 }
 

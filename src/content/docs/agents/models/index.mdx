@@ -144,7 +144,7 @@ export class MyAgent extends DurableObject<Env> {
 
 To use a different model, change the string, such as `ai("openai/gpt-5.5")` or `ai("@cf/deepseek-ai/deepseek-v4.1-flash-1017")`, or pass the vendor's own model object, such as `ai(openai("gpt-5.5"))`. All of these route through AI Gateway, so you do not need a vendor API key in your Worker.
 
-You can also use any other AI SDK provider directly, without `createAI`. The call then goes straight to the vendor, with your own API key, and skips AI Gateway:
+You can also use any other AI SDK provider directly, without `createAI`. The call then goes straight to the vendor, with your own API key, and skips AI Gateway. For direct calls to Anthropic, OpenAI, Amazon Bedrock, or Google Vertex AI without storing static API keys, pass a [federated credential binding](/workers/configuration/federated-credentials/) (`env.<BINDING>.fetch`) to the vendor SDK instead:
 
 <PackageManagers pkg="ai @ai-sdk/openai" />
 

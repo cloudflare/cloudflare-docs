@@ -218,13 +218,26 @@ If you revert the App-ID database, treat this as a temporary mitigation and coor
 
 To capture verbose output for troubleshooting:
 
-- **Locally-managed tunnels**: Run `cloudflared` with the `--loglevel debug` flag:
+- **Locally-managed tunnels**: Run the tunnel with debug logging:
+
+  <Tabs syncKey="dashPlusAPI">
+  <TabItem label="Cloudflare CLI">
+
+  ```sh
+  cf tunnels run <TUNNEL_ID or NAME> --log-level debug
+  ```
+
+  </TabItem>
+  <TabItem label="cloudflared">
 
   ```sh
   cloudflared tunnel --loglevel debug run
   ```
 
-  To persist logs to a file, add the `--logfile` flag:
+  </TabItem>
+  </Tabs>
+
+  `--logfile` is a `cloudflared` flag, so to persist logs to a file, run `cloudflared` directly:
 
   ```sh
   cloudflared tunnel --loglevel debug --logfile /var/log/cloudflared/cloudflared.log run

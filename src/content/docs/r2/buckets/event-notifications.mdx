@@ -72,31 +72,38 @@ npx wrangler r2 bucket notification create <BUCKET_NAME> --event-type <EVENT_TYP
    cf auth login
    ```
 
-2. Find your queue ID with `cf queues list`, then add [event notification rules](/r2/buckets/event-notifications/#event-notification-rules) with [`cf r2 buckets event-notifications update`](/r2/reference/cli-commands/#cf-r2-buckets-event-notifications-update). Specify trigger actions (such as `PutObject`, `CopyObject`, `CompleteMultipartUpload`, `DeleteObject`, or `LifecycleDeletion`) in `--rules`. For an unfiltered rule, use this command. To filter by prefix or suffix, use one of the examples after this step instead.
+2. Find your queue ID with `cf queues list`, then add [event notification rules](/r2/buckets/event-notifications/#event-notification-rules) with [`cf r2 buckets event-notifications create`](/r2/reference/cli-commands/#cf-r2-buckets-event-notifications-create). Specify trigger actions (such as `PutObject`, `CopyObject`, `CompleteMultipartUpload`, `DeleteObject`, or `LifecycleDeletion`) in `--rules`. For an unfiltered rule, use this command. To filter by prefix or suffix, use one of the examples after this step instead.
 
    ```sh
-   cf r2 buckets event-notifications update <QUEUE_ID> \
+   cf r2 buckets event-notifications create <QUEUE_ID> \
      --bucket-name <BUCKET_NAME> \
      --rules '[{"actions":["PutObject","CopyObject","CompleteMultipartUpload"]}]'
    ```
 
 </Steps>
 
-To filter by `prefix` or `suffix`, include those fields in the rule object (or pass a JSON file with `--rules @rules.json`). The `update` command adds rules; it does not replace them. If you already added an unfiltered rule for the same queue and actions, [delete that rule](/r2/reference/cli-commands/#cf-r2-buckets-event-notifications-delete) using `--rule-ids` before adding a filtered rule. Otherwise, R2 rejects the overlap.
+The `create` command adds rules rather than replacing them. If you already added an unfiltered rule for the same queue and actions, R2 rejects a filtered rule that overlaps it. Find the unfiltered rule's ID, then [delete only that rule](/r2/reference/cli-commands/#cf-r2-buckets-event-notifications-delete). Omitting `--rule-ids` deletes all rules for that bucket and queue.
+
+```sh
+cf r2 buckets event-notifications get <QUEUE_ID> --bucket-name <BUCKET_NAME>
+cf r2 buckets event-notifications delete <QUEUE_ID> --bucket-name <BUCKET_NAME> --rule-ids <RULE_ID>
+```
+
+To filter by `prefix` or `suffix`, choose one of these examples or pass the contents of a JSON file with `--rules "$(cat rules.json)"`:
 
 ```sh
 # Filter using prefix
-cf r2 buckets event-notifications update <QUEUE_ID> \
+cf r2 buckets event-notifications create <QUEUE_ID> \
   --bucket-name <BUCKET_NAME> \
   --rules '[{"actions":["PutObject","CopyObject","CompleteMultipartUpload"],"prefix":"<PREFIX_VALUE>"}]'
 
 # Filter using suffix
-cf r2 buckets event-notifications update <QUEUE_ID> \
+cf r2 buckets event-notifications create <QUEUE_ID> \
   --bucket-name <BUCKET_NAME> \
   --rules '[{"actions":["PutObject","CopyObject","CompleteMultipartUpload"],"suffix":"<SUFFIX_VALUE>"}]'
 
 # Filter using both prefix and suffix
-cf r2 buckets event-notifications update <QUEUE_ID> \
+cf r2 buckets event-notifications create <QUEUE_ID> \
   --bucket-name <BUCKET_NAME> \
   --rules '[{"actions":["PutObject","CopyObject","CompleteMultipartUpload"],"prefix":"<PREFIX_VALUE>","suffix":"<SUFFIX_VALUE>"}]'
 ```

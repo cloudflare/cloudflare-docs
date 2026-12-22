@@ -70,12 +70,10 @@ After the bucket is empty, remove the rule:
 npx wrangler r2 bucket lifecycle remove <BUCKET_NAME> --id <RULE_ID>
 ```
 
-For the full list of lifecycle commands, refer to [R2 CLI commands](/r2/reference/cli-commands/).
-
 </CliVariant>
 <CliVariant cli="cf">
 
-[`cf r2 buckets lifecycle update`](/r2/reference/cli-commands/#cf-r2-buckets-lifecycle-update) replaces the entire ruleset. To keep your existing rules, including the default rule that aborts incomplete multipart uploads, start by saving the current rules to a file:
+[`cf r2 buckets lifecycle replace`](/r2/reference/cli-commands/#cf-r2-buckets-lifecycle-replace) replaces the entire ruleset. To keep your existing rules, including the default rule that aborts incomplete multipart uploads, start by saving the current rules to a file:
 
 ```sh
 cf r2 buckets lifecycle get <BUCKET_NAME> > lifecycle.json
@@ -97,27 +95,29 @@ Add the following rule to the `rules` array in `lifecycle.json` without removing
 Apply the complete ruleset:
 
 ```sh
-cf r2 buckets lifecycle update <BUCKET_NAME> --body @lifecycle.json
+cf r2 buckets lifecycle replace <BUCKET_NAME> --body "$(cat lifecycle.json)"
 ```
 
-After the bucket is empty, fetch the current rules again. Remove only the temporary rule from the file, then run the update command again with all remaining rules.
+After the bucket is empty, fetch the current rules again. Remove only the temporary rule from the file, then run the `replace` command again with all remaining rules.
 
 </CliVariant>
 </CliVariants>
 
-You can also configure lifecycle rules using the S3 API or the dashboard. For more information, refer to [Object lifecycles](/r2/buckets/object-lifecycles/).
+For the full list of lifecycle commands, refer to [R2 CLI commands](/r2/reference/cli-commands/). You can also configure lifecycle rules using the S3 API or the dashboard. For more information, refer to [Object lifecycles](/r2/buckets/object-lifecycles/).
 
 ### Background delete job
 
-If the bucket has event notifications configured, the job fails with HTTP `409` (error code `10083`). To keep the notification rules, [delete the objects in batches](#other-approaches) instead.
+You can submit a background delete job with the Cloudflare CLI (`cf`), but not with Wrangler. If the bucket has [event notifications](/r2/buckets/event-notifications/) configured, the job fails with HTTP `409` (error code `10083`). To keep the notification rules, [delete the objects in batches](#other-approaches) instead.
 
-Before starting the job, stop writes to the bucket and abort any in-progress multipart uploads. Do not resume writes or start new uploads while the job is running. Then submit the job with [`cf r2 buckets jobs create`](/r2/reference/cli-commands/#cf-r2-buckets-jobs-create):
+Before starting the job, stop writes to the bucket and abort any in-progress [multipart uploads](/r2/objects/upload-objects/#multipart-upload). A job that completes synchronously does not abort them. Do not resume writes or start new uploads while the job is running.
+
+Submit the job with [`cf r2 buckets jobs create`](/r2/reference/cli-commands/#cf-r2-buckets-jobs-create):
 
 ```sh
 cf r2 buckets jobs create <BUCKET_NAME> --job-type prefixDelete --prefix ""
 ```
 
-Use the returned job ID to check its status:
+Use the returned job ID to check its status with [`cf r2 buckets jobs get`](/r2/reference/cli-commands/#cf-r2-buckets-jobs-get):
 
 ```sh
 cf r2 buckets jobs get <JOB_ID> --bucket-name <BUCKET_NAME>

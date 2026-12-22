@@ -8,13 +8,19 @@ products:
   - stream
 ---
 
-import { AvailableNotifications,DashButton } from "~/components"
+import { AvailableNotifications, DashButton } from "~/components";
 
 Stream Live offers webhooks to notify your service when an Input connects, disconnects, or encounters an error with Stream Live.
 
 :::note
 
 Webhooks works differently for uploaded / on-demand videos. For more information, refer to [Using Webhooks](/stream/manage-video-library/using-webhooks/).
+
+:::
+
+:::tip[Need more control over events?]
+
+To choose which live input, video, caption, and download events you receive and route them to multiple queues, use [event subscriptions](/stream/event-subscriptions/) instead of webhooks.
 
 :::
 
@@ -40,15 +46,15 @@ Webhooks works differently for uploaded / on-demand videos. For more information
 
 ```json title="Example webhook payload"
 {
-  "name": "Live Webhook Test",
-  "text": "Notification type: Stream Live Input\nInput ID: eb222fcca08eeb1ae84c981ebe8aeeb6\nEvent type: live_input.disconnected\nUpdated at: 2022-01-13T11:43:41.855717910Z",
-  "data": {
-    "notification_name": "Stream Live Input",
-    "input_id": "eb222fcca08eeb1ae84c981ebe8aeeb6",
-    "event_type": "live_input.disconnected",
-    "updated_at": "2022-01-13T11:43:41.855717910Z"
-  },
-  "ts": 1642074233
+	"name": "Live Webhook Test",
+	"text": "Notification type: Stream Live Input\nInput ID: eb222fcca08eeb1ae84c981ebe8aeeb6\nEvent type: live_input.disconnected\nUpdated at: 2022-01-13T11:43:41.855717910Z",
+	"data": {
+		"notification_name": "Stream Live Input",
+		"input_id": "eb222fcca08eeb1ae84c981ebe8aeeb6",
+		"event_type": "live_input.disconnected",
+		"updated_at": "2022-01-13T11:43:41.855717910Z"
+	},
+	"ts": 1642074233
 }
 ```
 

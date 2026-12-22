@@ -12,24 +12,29 @@ import { Render } from "~/components";
 
 The following limits apply to gateway configurations, logs, and related features in Cloudflare's platform.
 
+<Render file="limits-increase" product="ai-gateway" />
+
 ## Gateway limits
 
 | Feature                                                               | Limit                                                |
 | --------------------------------------------------------------------- | ---------------------------------------------------- |
 | [Cacheable request size](/ai-gateway/features/caching/)               | 25 MB per request                                    |
 | [Cache TTL](/ai-gateway/features/caching/#cache-ttl-cf-aig-cache-ttl) | 1 month                                              |
-| [Custom metadata](/ai-gateway/observability/custom-metadata/)         | 5 entries per request                                |
+| [Custom metadata](/ai-gateway/observability/custom-metadata/)         | 10 entries and 12,288 bytes per request              |
 | Gateways free plan                                                    | 10 per account                                       |
 | Gateways paid plan                                                    | 20 per account                                       |
 | Gateway name length                                                   | 64 characters                                        |
-| [Unified Billing](/ai-gateway/features/unified-billing/) request rate | 200 requests per 60 seconds per gateway <sup>1</sup> |
+| [Unified Billing](/ai-gateway/features/unified-billing/) request rate | 200 requests per 60 seconds per account <sup>1</sup> |
 
 <sup>1</sup> This rate limit applies to requests that use Cloudflare-managed
 credentials through [Unified Billing](/ai-gateway/features/unified-billing/).
-When the limit is exceeded, AI Gateway returns HTTP `429` with error code
-[`2018`](/ai-gateway/reference/troubleshooting/#429-unified-billing-rate-limit-2018). This limit does
-not apply to requests that use your own provider keys through [bring your own
-keys (BYOK)](/ai-gateway/configuration/bring-your-own-keys/).
+All gateways in an account share the same limit. When the limit is exceeded, AI
+Gateway returns HTTP `429` with error code
+[`2018`](/ai-gateway/reference/troubleshooting/#429-unified-billing-rate-limit-2018).
+This limit does not apply to requests that use your own provider keys through
+[bring your own keys (BYOK)](/ai-gateway/configuration/bring-your-own-keys/).
+Enterprise accounts can configure higher custom limits. For details, refer to
+[Enterprise and volume pricing](/ai-gateway/reference/pricing/enterprise/).
 
 ## Log limits
 
@@ -66,5 +71,3 @@ These limits apply to all AI Gateway customers:
 <Render file="data-loss-prevention/dlp-limits-table" product="cloudflare-one" />
 
 DLP profiles are shared with Cloudflare One and are not coupled to individual gateways. You can apply the same DLP profiles across multiple gateways without additional profile limits. There is no separate limit on the number of DLP policies per gateway.
-
-<Render file="limits-increase" product="ai-gateway" />

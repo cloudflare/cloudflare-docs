@@ -1,0 +1,164 @@
+{
+	"model_id": "recraft-ai/recraft-crisp-upscale",
+	"name": "Recraft Crisp Upscale",
+	"description": "Recraft Crisp Upscale increases the resolution of an image and makes it sharper and cleaner while keeping the content exactly the same. It is fast and inexpensive, for web graphics, illustrations and product images.",
+	"task": "Image-to-Image",
+	"author": "recraft-ai",
+	"modality": "image-to-image",
+	"tags": [
+		"Image-to-Image",
+		"Upscaling"
+	],
+	"context_length": null,
+	"max_output_tokens": null,
+	"schema_version": "1.0.0",
+	"pricing": {
+		"Per image": 0.004
+	},
+	"examples": [
+		{
+			"name": "Sharpen an Illustration",
+			"description": "Upscale a digital illustration and keep every line and color as it was.",
+			"input": {
+				"image": "https://cdn.prod.website-files.com/655727fe69827d9a402de12c/679b82f54ef9617939df9d8e_motorcycle--going-fast.png"
+			},
+			"output": {
+				"image": "https://examples.aig.cloudflare.com/recraft-ai/recraft-crisp-upscale/sharpen-an-illustration.webp"
+			},
+			"raw_response": {
+				"state": "Completed",
+				"result": {
+					"image": "https://examples.aig.cloudflare.com/recraft-ai/recraft-crisp-upscale/sharpen-an-illustration.webp"
+				}
+			},
+			"code_snippets": [
+				{
+					"label": "typescript",
+					"language": "typescript",
+					"code": "const response = await env.AI.run(\n  'recraft-ai/recraft-crisp-upscale',\n  {\n    image:\n      'https://cdn.prod.website-files.com/655727fe69827d9a402de12c/679b82f54ef9617939df9d8e_motorcycle--going-fast.png',\n  },\n)\nconsole.log(response)"
+				},
+				{
+					"label": "curl",
+					"language": "bash",
+					"code": "curl https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/ai/run \\\n  --header \"Authorization: Bearer $CLOUDFLARE_API_TOKEN\" \\\n  --header \"Content-Type: application/json\" \\\n  --data '{\n  \"model\": \"recraft-ai/recraft-crisp-upscale\",\n  \"input\": {\n    \"image\": \"https://cdn.prod.website-files.com/655727fe69827d9a402de12c/679b82f54ef9617939df9d8e_motorcycle--going-fast.png\"\n  }\n}'"
+				}
+			]
+		},
+		{
+			"name": "Upscale a Photo to PNG",
+			"description": "Increase a photo's resolution and get a PNG back.",
+			"input": {
+				"image": "https://mintcdn.com/recraft/oXUn6pSamjjesh6p/images/photorealism-exp1-1-1.png?fit=max&auto=format&n=oXUn6pSamjjesh6p&q=85&s=8ccc2857cfb0195dfe4f56817659c202",
+				"image_format": "png"
+			},
+			"output": {
+				"image": "https://examples.aig.cloudflare.com/recraft-ai/recraft-crisp-upscale/upscale-a-photo-to-png.png"
+			},
+			"raw_response": {
+				"state": "Completed",
+				"result": {
+					"image": "https://examples.aig.cloudflare.com/recraft-ai/recraft-crisp-upscale/upscale-a-photo-to-png.png"
+				}
+			},
+			"code_snippets": [
+				{
+					"label": "typescript",
+					"language": "typescript",
+					"code": "const response = await env.AI.run(\n  'recraft-ai/recraft-crisp-upscale',\n  {\n    image:\n      'https://mintcdn.com/recraft/oXUn6pSamjjesh6p/images/photorealism-exp1-1-1.png?fit=max&auto=format&n=oXUn6pSamjjesh6p&q=85&s=8ccc2857cfb0195dfe4f56817659c202',\n    image_format: 'png',\n  },\n)\nconsole.log(response)"
+				},
+				{
+					"label": "curl",
+					"language": "bash",
+					"code": "curl https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/ai/run \\\n  --header \"Authorization: Bearer $CLOUDFLARE_API_TOKEN\" \\\n  --header \"Content-Type: application/json\" \\\n  --data '{\n  \"model\": \"recraft-ai/recraft-crisp-upscale\",\n  \"input\": {\n    \"image\": \"https://mintcdn.com/recraft/oXUn6pSamjjesh6p/images/photorealism-exp1-1-1.png?fit=max&auto=format&n=oXUn6pSamjjesh6p&q=85&s=8ccc2857cfb0195dfe4f56817659c202\",\n    \"image_format\": \"png\"\n  }\n}'"
+				}
+			]
+		}
+	],
+	"default_example": null,
+	"code_snippets": [],
+	"supports_async": false,
+	"zdr": false,
+	"zdr_comment": null,
+	"external_info": "https://www.recraft.ai/docs/api-reference/tools/upscale",
+	"terms": null,
+	"cover_image_url": null,
+	"metadata": {
+		"Input Formats": "PNG, JPG, WEBP (up to 20 MB, 16 MP)",
+		"Output Formats": "WEBP, PNG"
+	},
+	"request_formats": null,
+	"provider_id": "recraft",
+	"providers": null,
+	"provider_details": [
+		{
+			"id": "recraft",
+			"pricing": {
+				"output_image_count": 0.004
+			}
+		}
+	],
+	"model_providers": [
+		{
+			"provider": "recraft",
+			"pricing": {
+				"output_image_count": 0.004
+			},
+			"rates": [
+				{
+					"key": null,
+					"label": null,
+					"description": null,
+					"rates": [
+						{
+							"key": "output_image_count",
+							"label": "Per image",
+							"unit": null,
+							"value": 0.004
+						}
+					]
+				}
+			]
+		}
+	],
+	"banner": null,
+	"pinned": false,
+	"created_at": "2026-12-01 22:52:18",
+	"schema": {
+		"input": {
+			"$schema": "https://json-schema.org/draft/2020-12/schema",
+			"type": "object",
+			"properties": {
+				"image": {
+					"type": "string",
+					"minLength": 1,
+					"description": "URL or data URL of the input image: PNG, JPG or WEBP, under 20 MB, up to 16 MP, sides 32 to 4096 px."
+				},
+				"image_format": {
+					"description": "Output format: \"webp\" (lossless, the default) or \"png\".",
+					"type": "string",
+					"enum": [
+						"webp",
+						"png"
+					]
+				}
+			},
+			"required": [
+				"image"
+			],
+			"additionalProperties": false
+		},
+		"output": {
+			"$schema": "https://json-schema.org/draft/2020-12/schema",
+			"type": "object",
+			"properties": {
+				"image": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"image"
+			],
+			"additionalProperties": false
+		}
+	}
+}

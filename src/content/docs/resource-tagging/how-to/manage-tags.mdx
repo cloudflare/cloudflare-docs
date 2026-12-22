@@ -12,6 +12,8 @@ All tag operations use the Tagging API. Authentication requires an [account API 
 
 Use `PUT` to set tags on an account-level resource. This operation replaces all existing tags on the resource.
 
+If you track R2 or Queues usage by tag, new tags do not apply to usage immediately, and tagging an R2 bucket creates a billed operation. For more information, refer to [Usage attribution](/resource-tagging/reference/limits/#usage-attribution).
+
 ```bash
 curl -X PUT "https://api.cloudflare.com/client/v4/accounts/$ACCOUNT_ID/tags" \
   -H "Authorization: Bearer $API_TOKEN" \

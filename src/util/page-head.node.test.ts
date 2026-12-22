@@ -7,6 +7,7 @@ import {
 	resolveFavicon,
 	resolvePageHeadline,
 	resolvePageTitle,
+	resolveRssHref,
 	resolveSocialImagePath,
 } from "./page-head";
 
@@ -272,5 +273,37 @@ describe("buildStructuredData", () => {
 			tags: ["t1"],
 		});
 		expect(out).toMatchSnapshot();
+	});
+});
+
+describe("resolveRssHref", () => {
+	const site = new URL("https://developers.cloudflare.com");
+
+	test("defaults changelog routes to /changelog/rss/index.xml", () => {
+		expect(resolveRssHref({ currentSection: "changelog", site })).toBe(
+			"https://developers.cloudflare.com/changelog/rss/index.xml",
+		);
+	});
+
+	test("resolves explicit relative and absolute rssHref against site", () => {
+		expect(
+			resolveRssHref({
+				rssHref: "/changelog/rss/workers.xml",
+				currentSection: "changelog",
+				site,
+			}),
+		).toBe("https://developers.cloudflare.com/changelog/rss/workers.xml");
+		expect(
+			resolveRssHref({
+				rssHref: "https://developers.cloudflare.com/waf/change-log/index.xml",
+				currentSection: "waf",
+				site,
+			}),
+		).toBe("https://developers.cloudflare.com/waf/change-log/index.xml");
+	});
+
+	test("returns undefined outside changelog when no explicit rssHref", () => {
+		expect(resolveRssHref({ currentSection: "workers", site })).toBeUndefined();
+		expect(resolveRssHref({ currentSection: "changelog" })).toBeUndefined();
 	});
 });

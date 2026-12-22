@@ -1,0 +1,23 @@
+---
+title: K2 Consume latency down 19%
+description: Read planning is faster, so subscriptions catching up on a backlog consume batches sooner.
+products:
+  - k2
+date: 2026-12-14
+---
+
+import { Image } from "astro:assets";
+import screenshot from "~/assets/images/k2/k2-consume-read-throughput.png";
+
+Consume requests now have 19% lower p99 latency. This covers all requests, including polls that return no new records.
+
+Before K2 reads records for a Consume request, it plans which reads to make. We made this read planning phase faster: its p99 latency dropped from 0.90 seconds to 0.51 seconds, 43% lower. This builds on the [Consume latency improvement from December 4](/changelog/post/2026-12-04-consume-latency/).
+
+<Image
+	src={screenshot}
+	alt="p99 latency of K2 Consume requests, 19% lower after the read planning optimization"
+/>
+
+Subscriptions catching up on a backlog see the largest improvement. They consume batches sooner, so they catch up faster.
+
+You do not need to change anything to get this improvement. It applies to every subscription. For more information, refer to [Consume](/k2/features/consume/).

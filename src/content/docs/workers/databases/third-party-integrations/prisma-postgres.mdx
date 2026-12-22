@@ -38,7 +38,7 @@ To follow this guide, ensure you have the following:
 
 ## 1. Create a new Worker project
 
-Begin by using [C3](/pages/get-started/c3/) to create a Worker project in the command line:
+Begin by using [C3](https://github.com/cloudflare/workers-sdk/tree/main/packages/create-cloudflare) to create a Worker project in the command line:
 
 ```sh
 npm create cloudflare@latest prisma-postgres-worker -- --type=hello-world --lang=ts --git=true --deploy=false --agents=false
@@ -96,7 +96,7 @@ Create a database and write its connection string to `.env`:
 
 <PackageManagers type="dlx" pkg="create-db@latest" args="--env .env" />
 
-The command creates a temporary Prisma Postgres database and prints a claim URL. The database is deleted after 24 hours unless you open the claim URL and claim it with a free Prisma account. If you already have a Prisma Postgres database, put its connection string in `.env` instead:
+The command creates a temporary Prisma Postgres database and prints a claim URL. The database is deleted after 72 hours unless you open the claim URL and claim it with a free Prisma account. If you already have a Prisma Postgres database, put its connection string in `.env` instead:
 
 ```txt title=".env"
 DATABASE_URL="postgres://USERNAME:PASSWORD@HOST:5432/postgres?sslmode=require"

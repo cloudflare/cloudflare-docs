@@ -11,7 +11,15 @@ sidebar:
   label: SSH with Access for Infrastructure
 ---
 
-import { Tabs, TabItem, Render, APIRequest, DashButton } from "~/components";
+import {
+	Tabs,
+	TabItem,
+	Render,
+	APIRequest,
+	Badge,
+	DashButton,
+	Steps,
+} from "~/components";
 
 [Access for Infrastructure](/cloudflare-one/access-controls/applications/non-http/infrastructure-apps/) provides granular control over how users can connect to your SSH servers. Like the [self-managed SSH keys](/cloudflare-one/networks/connectors/cloudflare-tunnel/use-cases/ssh/ssh-device-client/) method, it uses the Cloudflare One Client on user devices and Cloudflare Tunnel on the server to create a secure, private connection through Cloudflare's network. Access for Infrastructure adds application-level policies with per-target and per-username controls, as well as SSH command logging.
 
@@ -38,13 +46,27 @@ To connect your devices to Cloudflare:
 2. [Enable the Gateway proxy for TCP](/cloudflare-one/traffic-controls/proxy/#turn-on-the-gateway-proxy).
 3. [Create device enrollment rules](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/deployment/device-enrollment/) to determine which devices can enroll to your Zero Trust organization.
 
-## 3. Route server IPs through the Cloudflare One Client
+## 3. Route traffic to the server
+
+How you route traffic depends on the type of target you create in [step 4](#4-add-a-target): route the server's IP address for an IP target, or its hostname for a hostname target.
+
+### Route by IP address
 
 <Render
 	file="tunnel/warp-to-tunnel-route-ips"
 	params={{ one: "SSH server" }}
 	product="cloudflare-one"
 />
+
+### Route by hostname <Badge text="Beta" variant="caution" size="small" />
+
+To connect to the server through a [hostname target](/cloudflare-one/access-controls/applications/non-http/infrastructure-apps/#hostname-targets):
+
+1. Make sure a [hostname route](/cloudflare-one/networks/routes/add-routes/#add-a-hostname-route) covers the hostname. If none does, you can create an exact route when you add the target in step 4.
+2. Configure devices to send the initial resolved IPs and DNS queries for the hostname to Cloudflare. Refer to the [private hostname prerequisites](/cloudflare-one/networks/connectors/cloudflare-tunnel/private-net/cloudflared/connect-private-hostname/#prerequisites).
+3. Make sure the host running `cloudflared` (or your [Mesh node](/mesh/features/routes/#configure-dns-resolution)) can resolve the hostname to the server's private IP address. For `cloudflared`, refer to [Configure DNS resolution](/cloudflare-one/networks/connectors/cloudflare-tunnel/private-net/cloudflared/connect-private-hostname/#2-configure-dns-resolution).
+
+If a CIDR route also covers the server, connections to its IP address skip the hostname target. Refer to [Other paths to the server](/cloudflare-one/access-controls/applications/non-http/infrastructure-apps/#other-paths-to-the-server).
 
 ## 4. Add a target
 
@@ -127,13 +149,181 @@ Users can use any SSH client while logged in to the Cloudflare One Client. If th
 ssh <username>@<target IP>
 ```
 
-Access for Infrastructure also supports `scp`, `sftp`, and `rsync` commands. Refer to [Known limitations](#known-limitations) for a list of unsupported SSH commands and features.
+For a hostname target, connect to its hostname instead:
 
-To learn more about user connections, refer to the [Access for Infrastructure documentation](/cloudflare-one/access-controls/applications/non-http/infrastructure-apps/#4-connect-as-a-user).
+```sh
+ssh <username>@ssh.internal.local
+```
+
+Access for Infrastructure also supports `scp`, `sftp`, `rsync`, and port forwarding, subject to the policy's [allowed SSH actions](#allowed-ssh-actions). Refer to [Known limitations](#known-limitations) for a list of unsupported SSH commands and features.
+
+For more information on user connections, refer to [Connect as a user](/cloudflare-one/access-controls/applications/non-http/infrastructure-apps/#6-connect-as-a-user).
+
+## Allowed SSH actions <Badge text="Beta" variant="caution" size="small" />
+
+A single SSH connection can carry several types of activity, such as an interactive shell, file transfers, and port forwarding. Allowed SSH actions control which of these activities users can perform after they connect.
+
+You configure allowed SSH actions on each Access policy. This lets you grant different permissions to different groups of users on the same targets.
+
+### Available actions
+
+| Action                       | API field               | Description                                                                                                                     | Example clients                                                   |
+| ---------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| **Interactive shell**        | `shell`                 | Opens an interactive terminal on the target.                                                                                    | `ssh <username>@<target IP>`                                      |
+| **Remote command execution** | `exec`                  | Runs a single command without opening an interactive terminal.                                                                  | `ssh <username>@<target IP> 'ls -la'`, Ansible, `rsync`, `scp -O` |
+| **SFTP**                     | `sftp`                  | Transfers files with the SSH File Transfer Protocol (SFTP).                                                                     | `sftp`, `scp` on OpenSSH 9.0 and later, WinSCP, Cyberduck         |
+| **Port forwarding**          | `local_port_forwarding` | Forwards TCP connections from the user's device to hosts that the target can reach. Covers local, dynamic, and standard I/O forwarding. | `ssh -L`, `ssh -D`, `ssh -W`                                      |
+
+### Backward compatibility
+
+A policy without allowed SSH actions configured allows interactive shell, remote command execution, and SFTP, and denies port forwarding. This applies to:
+
+- Policies created before allowed SSH actions were available.
+- Policies created or updated with the API or Terraform without `capabilities`.
+
+These policies keep this behavior until you configure allowed SSH actions on them.
+
+### Multiple matching policies
+
+If a user matches more than one policy, they can perform any action allowed by at least one of those policies. To prevent an action, make sure that none of the user's matching policies allow it.
+
+### Block file transfers
+
+On OpenSSH 9.0 and later, `scp` uses SFTP. The **SFTP** action controls both `sftp` and `scp` on these clients.
+
+Remote command execution can run any command on the target, including `rsync` and legacy `scp` (`scp -O` or clients older than OpenSSH 9.0). To block all file transfers, deny both **SFTP** and **Remote command execution**.
+
+### Port forwarding security
+
+:::caution
+Port forwarding lets users reach any host and port that the target can reach. This traffic bypasses Gateway and other Access policies. Cloudflare logs only the destination host and port, not the forwarded traffic.
+:::
+
+Port forwarding gives users network access from the target. It does not open a new port on the target. A dynamic forward (`ssh -D`) turns the connection into a SOCKS proxy, so a user can reach many destinations through one forward. A user who forwards with `ssh -g` also lets other devices on their local network use the forward.
+
+To limit what users can reach through port forwarding:
+
+- Configure [`PermitOpen`](https://man.openbsd.org/sshd_config#PermitOpen) or [`AllowTcpForwarding`](https://man.openbsd.org/sshd_config#AllowTcpForwarding) in the target's `sshd_config` file. The target's SSH server opens each forward as the logged-in user, so these settings apply.
+- Use network segmentation to restrict which hosts the target can reach.
+
+### Denied actions
+
+When a user attempts a denied action, the request is refused before it reaches the target. Other activity on the same connection keeps working.
+
+SSH clients do not receive a reason for the denial. For example:
+
+- If a user opens a shell without permission, OpenSSH prints `shell request failed on channel 0` and closes the connection.
+- If a user forwards a port without permission, OpenSSH prints `open failed: administratively prohibited`.
+
+Allowed SSH actions are evaluated when the user connects. Policy changes apply to new connections, not to connections that are already open.
+
+### Configure allowed SSH actions
+
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
+<Steps>
+1. In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Zero Trust** > **Access controls** > **Applications**.
+2. Select an existing infrastructure application and choose **Configure**, or [create a new infrastructure application](#5-add-an-infrastructure-application).
+3. Create a new policy or select an existing policy to edit.
+4. In **Connection context**, go to **Allowed SSH actions** and turn on each action that you want to allow.
+5. Save the policy.
+</Steps>
+
+</TabItem>
+<TabItem label="API">
+
+Set the `capabilities` object in the policy's `connection_rules.ssh`. Each field is a boolean, and at least one field must be `true`. Omitted fields default to `false`.
+
+The following example updates a policy on an infrastructure application. The policy allows SFTP and port forwarding, and denies interactive shell and remote command execution:
+
+<APIRequest
+	path="/accounts/{account_id}/access/apps/{app_id}/policies/{policy_id}"
+	method="PUT"
+	json={{
+		name: "Allow database tunnels",
+		decision: "allow",
+		include: [
+			{
+				group: {
+					id: "<GROUP_ID>",
+				},
+			},
+		],
+		connection_rules: {
+			ssh: {
+				usernames: ["ubuntu"],
+				capabilities: {
+					shell: false,
+					exec: false,
+					sftp: true,
+					local_port_forwarding: true,
+				},
+			},
+		},
+	}}
+/>
+
+:::caution
+A `PUT` request replaces the entire policy. If the request omits `capabilities`, the policy resets to the [backward-compatible behavior](#backward-compatibility). To avoid this, send a `GET` request first and include the existing `capabilities` object in your `PUT` request.
+:::
+
+</TabItem>
+<TabItem label="Terraform (v5)">
+
+Using the `connection_rules` attribute within an inline policy on a [`cloudflare_zero_trust_access_application`](https://registry.terraform.io/providers/cloudflare/cloudflare/latest/docs/resources/zero_trust_access_application) resource, set the `capabilities` attribute. For example, the following policy allows SFTP and port forwarding, and denies interactive shell and remote command execution:
+
+```tf
+resource "cloudflare_zero_trust_access_application" "infra-app" {
+	account_id = var.cloudflare_account_id
+	name       = "Example infrastructure app"
+	type       = "infrastructure"
+
+	target_criteria = [{
+		port     = 22
+		protocol = "SSH"
+		target_attributes = {
+			hostname = ["infra-access-target"]
+		}
+	}]
+
+	policies = [{
+		name     = "Allow database tunnels"
+		decision = "allow"
+		include = [{
+			group = {
+				id = "<GROUP_ID>"
+			}
+		}]
+		connection_rules = {
+			ssh = {
+				usernames = ["ubuntu"]
+				capabilities = {
+					shell                 = false
+					exec                  = false
+					sftp                  = true
+					local_port_forwarding = true
+				}
+			}
+		}
+	}]
+}
+```
+
+:::caution
+Terraform provider versions that do not support `capabilities` reset the policy to the [backward-compatible behavior](#backward-compatibility) whenever they update it. This includes actions configured in the dashboard.
+:::
+
+</TabItem>
+</Tabs>
 
 ## SSH command logs
 
 SSH command logs contain the actual SSH commands that a user ran on the target. Customers on all plans can store SSH logs on Cloudflare and download the logs from the dashboard. [Downloadable logs](#download-encrypted-ssh-logs) are encrypted using a public key provided by the customer and are not visible to Cloudflare. Delivery of downloadable SSH logs is best effort; for guaranteed delivery, Enterprise customers can [configure a Logpush job](#export-ssh-logs-with-logpush) to send SSH logs to storage destinations. Logpush payloads are not encrypted with a customer-provided public key.
+
+For port forwards, SSH command logs record the destination host and port of each forward. The contents of forwarded traffic are not logged. In Logpush, these values appear in the `DestinationHost` and `DestinationPort` fields.
+
+Requests for a denied [SSH action](#allowed-ssh-actions) do not appear in SSH command logs. The exception is a denied port forward, which appears in the logs like an allowed forward.
 
 ### Download encrypted SSH logs
 
@@ -154,7 +344,7 @@ To turn off SSH command logging, delete your uploaded public key:
 <Tabs>
 <TabItem label="Dashboard">
 
-1. In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Zero Trust** > **Traffic policies** > **Traffic settings** > **SSH log encryption public key**.
+1. In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Zero Trust** > **Traffic controls** > **Traffic settings** > **SSH log encryption public key**.
 2. Select **Remove**.
 3. Select **Remove key** to confirm.
 
@@ -199,13 +389,17 @@ Cloudflare allows you to send SSH command logs to storage destinations configure
 
 To set up the Logpush job, refer to [Logpush integration](/cloudflare-one/insights/logs/logpush/).
 
+## Post-quantum encryption
+
+Cloudflare's SSH proxy defaults to post-quantum encryption across both ingress and egress SSH connections using the `mlkem768x25519-sha256` key exchange algorithm.
+
 ## Known limitations
 
 ### SSH features
 
 The following SSH features are not supported:
 
-- Local and remote port forwarding
+- Remote port forwarding (`ssh -R`)
 - `ProxyJump`
 - SSH agent forwarding
 - X11 forwarding
@@ -293,7 +487,9 @@ If you are still having connection issues after auditing your Access policies, c
 
 ### 2. Check client routing
 
-The target's IP address must route through the Cloudflare One Client. A device can receive a different Split Tunnel configuration than expected if it matches another device profile.
+For a hostname target, follow the [private hostname troubleshooting steps](/cloudflare-one/networks/connectors/cloudflare-tunnel/private-net/cloudflared/connect-private-hostname/#troubleshooting) instead.
+
+For an IP target, the target's IP address must route through the Cloudflare One Client. A device can receive a different Split Tunnel configuration than expected if it matches another device profile.
 
 To check the active profile and its Split Tunnel configuration:
 
@@ -318,7 +514,9 @@ To check the status of your tunnel:
 
 2. Search your IP to find the route and its associated tunnel.
 
-   This IP will be visible in the `warp-cli target list` output in [the previous step](#1-review-access-policies). If you are an admin, you can also go to **Networks** > **Targets** and find the IP next to your Hostname.
+   This IP will be visible in the `warp-cli target list` output in [the previous step](#1-review-access-policies). If you are an admin, you can also go to **Zero Trust** > **Access controls** > **Targets** and find the IP in the **Address** column next to your target.
+
+   For a hostname target, [test a route](/cloudflare-one/networks/routes/add-routes/#test-a-route) with the hostname instead. The **Winning route** shows the tunnel.
 
 3. Select the tunnel name in the **Connector** column to open the tunnel detail page.
 

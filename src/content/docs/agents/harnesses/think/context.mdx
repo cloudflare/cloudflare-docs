@@ -92,6 +92,8 @@ await this.context.appendToBlock("memory", `Timezone: ${timezone}`);
 
 </TypeScriptExample>
 
+A block your code writes with `setBlock()` or `appendToBlock()` reaches the model once, after the next user message, and stays there. Blocks you add or remove enter or leave the prompt at the next rebuild, after a compaction or a refresh.
+
 ## What the model is sent
 
 The system prompt is at the start of every request, so any change to it loses the provider's prompt cache. Think avoids that:

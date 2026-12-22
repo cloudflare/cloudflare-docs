@@ -9,11 +9,11 @@ products:
   - email-service
 ---
 
-This example uses the GraphQL Analytics API to query for Email Routing events over a specified time period.
+This example uses the GraphQL Analytics API to query for Email Routing events over a specified time period. Email Routing GraphQL datasets (`emailRoutingAdaptive` and `emailRoutingAdaptiveGroups`) enforce a 31-day retention limit.
 
 ## Activity logs API call
 
-The following API call will request Email Routing activity logs over a one day period, and output the requested fields. Be sure to replace `<CLOUDFLARE_ZONE_TAG>` and `<API_TOKEN>`[^1] with your zone tag and API credentials, and adjust the `datetime_geg` and `datetime_leq` values as required.
+The following API call requests Email Routing activity logs over a specified time period and outputs the requested fields. Replace `<CLOUDFLARE_ZONE_TAG>` and `<API_TOKEN>`[^1] with your zone tag and API credentials, and set `datetime_geq` (`<START_DATETIME>`) and `datetime_leq` (`<END_DATETIME>`) to ISO 8601 UTC timestamps within the last 31 days. For example, use yesterday at midnight UTC for the start and today at midnight UTC for the end.
 
 ```bash
 echo '{ "query":
@@ -49,8 +49,8 @@ echo '{ "query":
   "variables": {
     "zoneTag": "<CLOUDFLARE_ZONE_TAG>",
     "filter": {
-      "datetime_geq": "2026-01-18T11:00:00Z",
-      "datetime_leq": "2026-01-19T11:00:00Z"
+      "datetime_geq": "<START_DATETIME>",
+      "datetime_leq": "<END_DATETIME>"
     }
   }
 }' | tr -d '\n' | curl --silent \
@@ -61,7 +61,7 @@ https://api.cloudflare.com/client/v4/graphql \
 --data @- | jq .
 ```
 
-The results returned will be in JSON (as requested):
+The API returns the results in JSON. The following is an illustrative example response with sample timestamps:
 
 ```json
 {
@@ -138,7 +138,7 @@ The results returned will be in JSON (as requested):
 
 ## Analytics API Call
 
-The following API call will count the number of events grouped by hour.
+The following API call counts the number of events grouped by hour. Replace `<CLOUDFLARE_ZONE_TAG>` and `<API_TOKEN>`[^1] with your zone tag and API credentials, and set `datetimeHour_geq` (`<START_DATETIME>`) and `datetimeHour_leq` (`<END_DATETIME>`) to ISO 8601 UTC timestamps within the last 31 days. For example, use yesterday at midnight UTC for the start and today at midnight UTC for the end.
 
 ```bash
 echo '{ "query":
@@ -160,8 +160,8 @@ echo '{ "query":
   "variables": {
     "zoneTag": "<CLOUDFLARE_ZONE_TAG>",
     "filter": {
-      "datetimeHour_geq": "2026-01-18T11:00:00Z",
-      "datetimeHour_leq": "2026-01-19T11:00:00Z"
+      "datetimeHour_geq": "<START_DATETIME>",
+      "datetimeHour_leq": "<END_DATETIME>"
     }
   }
 }' | tr -d '\n' | curl --silent \
@@ -172,7 +172,7 @@ https://api.cloudflare.com/client/v4/graphql \
 --data @- | jq .
 ```
 
-The results returned will be in JSON (as requested):
+The API returns the results in JSON. The following is an illustrative example response with sample timestamps:
 
 ```json
 {

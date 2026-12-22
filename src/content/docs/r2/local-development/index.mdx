@@ -82,11 +82,15 @@ Applications that only use S3 still need a Worker development server to host the
 
 4. Create a Wrangler configuration file in the project directory:
 
-   ```toml title="wrangler.toml"
+   <WranglerConfig>
+
+   ```toml
    name = "r2-local"
    main = "src/index.ts"
-   compatibility_date = "<COMPATIBILITY_DATE>"
+   compatibility_date = "$today"
    ```
+
+   </WranglerConfig>
 
 </Steps>
 
@@ -195,7 +199,7 @@ Use the server address printed in your terminal. The examples use Wrangler's def
 </CliVariant>
 <CliVariant cli="cf">
 
-Use the server address printed in your terminal. Vite-based projects created with `cf init` default to `http://localhost:5173`; substitute your actual address in HTTP requests and S3 client configuration.
+Use the server address printed in your terminal. Vite-based projects created with `cf init` default to `http://localhost:5173`. Substitute your actual address in HTTP requests and S3 client configuration.
 
 </CliVariant>
 </CliVariants>
@@ -312,22 +316,12 @@ The following examples use the local `my-bucket` binding. A newly created local 
 
 2. Upload the file with the `--local` flag:
 
-   <CliVariants>
-   <CliVariant cli="wrangler">
-
-   ```sh
-   npx wrangler r2 object put my-bucket/hello.txt --file=./hello.txt --local
-   ```
-
-   </CliVariant>
-   <CliVariant cli="cf">
-
-   ```sh
-   cf r2 objects put hello.txt --bucket-name my-bucket --file ./hello.txt --local
-   ```
-
-   </CliVariant>
-   </CliVariants>
+   <PackageManagers
+   	type="exec"
+   	pkg="wrangler"
+   	args="r2 object put my-bucket/hello.txt --file=./hello.txt --local"
+   	cfCommand="cf r2 objects put hello.txt --bucket-name my-bucket --file ./hello.txt --local"
+   />
 </Steps>
 
 <CliVariants>
@@ -369,9 +363,11 @@ By default, Wrangler and the Vite plugin persist local objects across sessions i
 
 Commands that populate local data must use the **same persistence directory** as the development server. For example, if you start Wrangler with `--persist-to ./local-state`, upload to that directory too:
 
-```sh
-npx wrangler r2 object put my-bucket/hello.txt --file=./hello.txt --local --persist-to ./local-state
-```
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="r2 object put my-bucket/hello.txt --file=./hello.txt --local --persist-to ./local-state"
+/>
 
 This also applies when Vite uses a custom `persistState.path`. For instructions on sharing state between tools and clearing local data, refer to [Where local data gets stored](/workers/local-development/local-data/#where-local-data-gets-stored).
 
@@ -428,26 +424,11 @@ Requests using any other method return `401`. Requests with a `Host` or `Origin`
 
 ## Serve buckets over the S3 API
 
-<CliVariants>
-<CliVariant cli="wrangler">
-
 :::note[Experimental]
 
 The local S3-compatible endpoint is experimental and may change. With Wrangler, it requires version 4.115.0 or later. For Vite projects, use the latest Cloudflare Vite plugin.
 
 :::
-
-</CliVariant>
-<CliVariant cli="cf">
-
-:::note[Experimental]
-
-The local S3-compatible endpoint is experimental and may change.
-
-:::
-
-</CliVariant>
-</CliVariants>
 
 Buckets can be served over an S3-compatible API, which lets you point existing S3 clients at a local bucket. Use this to develop against R2 with the AWS SDKs, the AWS CLI, or any other tool that speaks S3, without connecting to a real bucket.
 
@@ -506,7 +487,7 @@ The bucket is served at the following path on the development server:
 /cdn-cgi/local/r2/s3
 ```
 
-Use the address printed by your development server for the endpoint origin. The examples below use `http://localhost:8787`; Vite and `cf dev` default to `http://localhost:5173`.
+Use the address printed by your development server for the endpoint origin. The examples in this section use `http://localhost:8787`. Vite and `cf dev` default to `http://localhost:5173`.
 
 Set the client's region to `auto` and turn on path-style addressing, so that the client appends the bucket to the endpoint. As with the public endpoint, the bucket is addressed by its configured bucket name (`name` or `bucket_name`), or by the binding name when no bucket name is set.
 

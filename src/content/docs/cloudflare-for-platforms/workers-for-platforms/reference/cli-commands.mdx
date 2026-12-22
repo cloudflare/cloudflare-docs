@@ -1,0 +1,48 @@
+---
+pcx_content_type: reference
+title: CLI commands
+description: Manage Workers for Platforms dispatch namespaces and user Workers using the Cloudflare CLI (cf) or Wrangler.
+sidebar:
+  order: 4
+products:
+  - cloudflare-for-platforms
+---
+
+import { CfNamespace, TabItem, Tabs, WranglerCommand } from "~/components";
+
+Manage Workers for Platforms [dispatch namespaces](/cloudflare-for-platforms/workers-for-platforms/how-workers-for-platforms-works/#dispatch-namespace) and [user Workers](/cloudflare-for-platforms/workers-for-platforms/how-workers-for-platforms-works/#user-workers) from the command line.
+
+:::note
+You must delete all user Workers in a dispatch namespace before you can delete it. You cannot rename a dispatch namespace after creating it. To use a different name, refer to [Dispatch namespace](/cloudflare-for-platforms/workers-for-platforms/how-workers-for-platforms-works/#dispatch-namespace).
+:::
+
+<Tabs syncKey="cli">
+<TabItem label="Cloudflare CLI (cf)">
+
+:::note
+`cf workers-for-platforms` commands operate on your remote Cloudflare account. To deploy a user Worker project directly to a dispatch namespace, run `cf deploy --dispatch-namespace <NAMESPACE_NAME>`. For more information, refer to [Develop, build, and deploy](/cf/projects/#deploy).
+:::
+
+<CfNamespace namespace="workers-for-platforms" />
+
+</TabItem>
+<TabItem label="Wrangler">
+
+Wrangler commands for managing Workers for Platforms [dispatch namespaces](/cloudflare-for-platforms/workers-for-platforms/how-workers-for-platforms-works/#dispatch-namespace). To deploy a user Worker to a dispatch namespace with Wrangler, run `npx wrangler deploy --dispatch-namespace <NAMESPACE_NAME>`.
+
+## `dispatch-namespace`
+
+<WranglerCommand command="dispatch-namespace list" headingLevel={3} />
+
+<WranglerCommand command="dispatch-namespace get" headingLevel={3} />
+
+<WranglerCommand command="dispatch-namespace create" headingLevel={3} />
+
+<WranglerCommand command="dispatch-namespace delete" headingLevel={3} />
+
+:::note
+`wrangler dispatch-namespace rename` returns error `100413`, because dispatch namespaces cannot be renamed.
+:::
+
+</TabItem>
+</Tabs>

@@ -11,12 +11,14 @@ products:
 ---
 
 import {
-	Render,
-	PackageManagers,
-	WranglerConfig,
-	TypeScriptExample,
+	CliVariant,
+	CliVariants,
 	FileTree,
 	LinkCard,
+	PackageManagers,
+	Render,
+	TypeScriptExample,
+	WranglerConfig,
 } from "~/components";
 import AiSearchNamespacesDiagram from "~/components/AiSearchNamespacesDiagram.astro";
 
@@ -37,6 +39,9 @@ Both approaches use a Cloudflare Worker. Create the project first, then follow t
 
 ## Create a Worker project
 
+<CliVariants>
+<CliVariant cli="wrangler">
+
 Create a new Worker project using the `create-cloudflare` CLI (C3). [C3](https://github.com/cloudflare/workers-sdk/tree/main/packages/create-cloudflare) is a command-line tool designed to help you set up and deploy new applications to Cloudflare.
 
 Create a new project named `tenant-search` by running:
@@ -51,6 +56,18 @@ Create a new project named `tenant-search` by running:
 		lang: "TypeScript",
 	}}
 />
+
+</CliVariant>
+<CliVariant cli="cf">
+
+Create a new Worker project named `tenant-search` using the [Cloudflare CLI (`cf`)](/cf/get-started/first-worker/):
+
+```sh
+cf init tenant-search
+```
+
+</CliVariant>
+</CliVariants>
 
 Go to your application directory:
 
@@ -70,9 +87,26 @@ Create an isolated AI Search instance for each tenant at runtime using the [name
 AI Search limits the number of [instances per account](/ai-search/platform/limits-pricing/#limits). If you have more tenants than that limit, or run into any other AI Search limit, reach out through the [Limit Increase Request Form](https://forms.gle/wnizxrEUW33Y15CT8) and we can help.
 :::
 
-Add the namespace binding to your [Wrangler configuration file](/workers/wrangler/configuration/):
+Add the namespace binding to your Worker configuration file ([`cloudflare.config.ts`](/cf/projects/cloudflare-config/) or your [Wrangler configuration file](/workers/wrangler/configuration/)):
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "tenant-search",
+		entrypoint,
+		compatibilityDate: "$today",
+		env: {
+			TENANTS: bindings.aiSearchNamespace({
+				namespace: "default",
+				dev: { remote: true },
+			}),
+		},
+	},
+});`}
+>
 
 ```toml
 [[ai_search_namespaces]]
@@ -83,7 +117,7 @@ remote = true
 
 </WranglerConfig>
 
-The `remote` option lets `wrangler dev` proxy requests to your deployed instances, since AI Search does not run locally.
+Enabling the remote option lets your local development server proxy requests to your deployed instances, since AI Search does not run locally.
 
 ### Built-in storage
 
@@ -154,11 +188,12 @@ export default {
 
 Start a local development server:
 
-```sh
-npx wrangler dev
-```
+<PackageManagers type="exec" pkg="wrangler" args="dev" cfCommand="cf dev" />
 
 Then onboard a tenant, upload a document to their instance, search it, and offboard. The `x-tenant-id` header scopes every request to that tenant's instance:
+
+<CliVariants>
+<CliVariant cli="wrangler">
 
 ```sh
 # Create an isolated instance for tenant "acme"
@@ -174,6 +209,26 @@ curl "http://localhost:8787/search?q=vacation+policy" -H "x-tenant-id: acme"
 curl -X DELETE http://localhost:8787/offboard -H "x-tenant-id: acme"
 ```
 
+</CliVariant>
+<CliVariant cli="cf">
+
+```sh
+# Create an isolated instance for tenant "acme"
+curl -X POST http://localhost:5173/onboard -H "x-tenant-id: acme"
+
+# Upload a document to acme's instance
+curl -X POST http://localhost:5173/upload -H "x-tenant-id: acme" -F "file=@./handbook.pdf"
+
+# Search acme's instance
+curl "http://localhost:5173/search?q=vacation+policy" -H "x-tenant-id: acme"
+
+# Delete acme's instance and all of its data
+curl -X DELETE http://localhost:5173/offboard -H "x-tenant-id: acme"
+```
+
+</CliVariant>
+</CliVariants>
+
 AI Search indexes uploads asynchronously, so wait a moment after uploading before you search.
 
 ### R2
@@ -181,7 +236,7 @@ AI Search indexes uploads asynchronously, so wait a moment after uploading befor
 If your tenants' data already lives in [R2](/ai-search/configuration/data-source/r2/), back each tenant's instance with R2 instead of uploading documents to built-in storage. Change the `/onboard` route from the [built-in storage](#built-in-storage) example to create an R2-backed instance. How you configure it depends on how the data is organized.
 
 :::note
-Creating an `r2`-backed instance from a binding requires a [service API token](/ai-search/configuration/indexing/service-api-token/). Cloudflare registers one for your account automatically the first time you create an R2-backed instance through the [dashboard](/ai-search/get-started/dashboard/) or [Wrangler](/ai-search/get-started/wrangler/), and reuses it afterward.
+Creating an `r2`-backed instance from a binding requires a [service API token](/ai-search/configuration/indexing/service-api-token/). The [dashboard](/ai-search/get-started/dashboard/) and Wrangler register one automatically the first time you create an R2-backed instance. If you use the Cloudflare CLI (`cf`), register one with `cf ai-search tokens create`. Refer to [Get started with the CLI](/ai-search/get-started/cli/#connect-a-data-source-optional). Once a token is registered, AI Search uses the most recently registered token automatically.
 :::
 
 **A bucket per tenant:** if each tenant's data is already in its own bucket, point the instance at that whole bucket:
@@ -220,7 +275,7 @@ const instance = await env.TENANTS.create({
 
 With either layout, AI Search indexes each tenant's objects on the next [sync](/ai-search/configuration/indexing/syncing/). Add documents by writing them to R2 rather than uploading through the Worker, and keep the search and offboard routes from the built-in storage example: each instance only ever returns its own tenant's results, and deleting an instance removes its search index while leaving the R2 objects untouched.
 
-To try it, run `npx wrangler dev` and use the same `onboard`, `search`, and `offboard` requests as [built-in storage](#built-in-storage). Skip the upload step, since AI Search indexes each tenant's objects directly from R2.
+To try it, run `cf dev` (or `npx wrangler dev`) and use the same `onboard`, `search`, and `offboard` requests as [built-in storage](#built-in-storage). Skip the upload step, since AI Search indexes each tenant's objects directly from R2.
 
 ## Option 2: Shared instance with metadata filtering on retrieval
 
@@ -228,9 +283,26 @@ Use a single AI Search instance and organize content by tenant using folder path
 
 This option searches an existing instance, so create one named `shared-instance` and add your content first. Refer to [Get started](/ai-search/get-started/).
 
-Add the instance binding to your [Wrangler configuration file](/workers/wrangler/configuration/):
+Add the instance binding to your Worker configuration file ([`cloudflare.config.ts`](/cf/projects/cloudflare-config/) or your [Wrangler configuration file](/workers/wrangler/configuration/)):
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "tenant-search",
+		entrypoint,
+		compatibilityDate: "$today",
+		env: {
+			SHARED_INSTANCE: bindings.aiSearch({
+				name: "shared-instance",
+				dev: { remote: true },
+			}),
+		},
+	},
+});`}
+>
 
 ```toml
 [[ai_search]]
@@ -293,25 +365,48 @@ This example uses a ["starts with" filter](/ai-search/configuration/retrieval/fi
 
 Start a local development server:
 
-```sh
-npx wrangler dev
-```
+<PackageManagers type="exec" pkg="wrangler" args="dev" cfCommand="cf dev" />
 
 Send a request as each tenant. The Worker scopes the search to that tenant's folder, so the results never overlap:
+
+<CliVariants>
+<CliVariant cli="wrangler">
 
 ```sh
 curl http://localhost:8787/ -H "x-tenant-id: customer-a"
 curl http://localhost:8787/ -H "x-tenant-id: customer-b"
 ```
 
-## Deploy
-
-Log in with your Cloudflare account, then deploy your Worker to make it accessible on the Internet:
+</CliVariant>
+<CliVariant cli="cf">
 
 ```sh
-npx wrangler login
-npx wrangler deploy
+curl http://localhost:5173/ -H "x-tenant-id: customer-a"
+curl http://localhost:5173/ -H "x-tenant-id: customer-b"
 ```
+
+</CliVariant>
+</CliVariants>
+
+## Deploy
+
+Log in with your Cloudflare account:
+
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="login"
+	cfCommand="cf auth login"
+/>
+
+Deploy your Worker to make it accessible on the Internet:
+
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="deploy"
+	cfCommand="cf deploy"
+/>
 
 ## Next steps
 

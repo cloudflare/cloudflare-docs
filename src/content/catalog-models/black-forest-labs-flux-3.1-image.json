@@ -1,0 +1,744 @@
+{
+	"model_id": "black-forest-labs/flux-3.1-image",
+	"name": "FLUX 3.1 Image",
+	"description": "Generate and edit images with FLUX 3.1 Image. Choose fast or quality mode, work with up to 10 reference images, control layout with bounding boxes, and make local edits with painted masks.",
+	"task": "Text-to-Image",
+	"author": "black-forest-labs",
+	"modality": "text-to-image",
+	"tags": [
+		"Image Generation",
+		"Image Editing",
+		"Multi-Reference",
+		"Web Grounding"
+	],
+	"context_length": null,
+	"max_output_tokens": null,
+	"schema_version": "1.0.0",
+	"pricing": {
+		"Per provider unit": 0.01
+	},
+	"examples": [
+		{
+			"name": "Cinematic Coastal Highway",
+			"description": "Compose an ultrawide coastal scene using a 21:9 frame and a 2K pixel budget.",
+			"input": {
+				"prompt": "Ultra-wide cinematic shot of a fog-drenched coastal highway at dawn, cliffs on one side, turquoise sea on the other, a single vintage car with headlights on, soft golden rim light",
+				"aspect_ratio": "21:9",
+				"resolution": "2k"
+			},
+			"output": {
+				"image": "https://examples.aig.cloudflare.com/black-forest-labs/flux-3.1-image/cinematic-coastal-highway.jpg"
+			},
+			"raw_response": {
+				"state": "Completed",
+				"result": {
+					"image": "https://examples.aig.cloudflare.com/black-forest-labs/flux-3.1-image/cinematic-coastal-highway.jpg"
+				}
+			},
+			"code_snippets": [
+				{
+					"label": "typescript",
+					"language": "typescript",
+					"code": "const response = await env.AI.run(\n  'black-forest-labs/flux-3.1-image',\n  {\n    prompt:\n      'Ultra-wide cinematic shot of a fog-drenched coastal highway at dawn, cliffs on one side, turquoise sea on the other, a single vintage car with headlights on, soft golden rim light',\n    aspect_ratio: '21:9',\n    resolution: '2k',\n  },\n)\nconsole.log(response)"
+				},
+				{
+					"label": "curl",
+					"language": "bash",
+					"code": "curl https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/ai/run \\\n  --header \"Authorization: Bearer $CLOUDFLARE_API_TOKEN\" \\\n  --header \"Content-Type: application/json\" \\\n  --data '{\n  \"model\": \"black-forest-labs/flux-3.1-image\",\n  \"input\": {\n    \"prompt\": \"Ultra-wide cinematic shot of a fog-drenched coastal highway at dawn, cliffs on one side, turquoise sea on the other, a single vintage car with headlights on, soft golden rim light\",\n    \"aspect_ratio\": \"21:9\",\n    \"resolution\": \"2k\"\n  }\n}'"
+				}
+			]
+		},
+		{
+			"name": "Turn Summer Into Winter",
+			"description": "Edit a lakeside scene while retaining the composition and the aspect ratio of the first reference.",
+			"input": {
+				"prompt": "Make it a winter night: snow on the roof, the dock and the trees, the lake is frozen, warm yellow light glowing in the cabin windows.",
+				"images": [
+					"https://cdn.sanity.io/images/2gpum2i6/production/ae68491f9136ce25fc5c8d91830a778d73340c10-1800x1350.webp"
+				],
+				"aspect_ratio": "match_first_image"
+			},
+			"output": {
+				"image": "https://examples.aig.cloudflare.com/black-forest-labs/flux-3.1-image/turn-summer-into-winter.jpg"
+			},
+			"raw_response": {
+				"state": "Completed",
+				"result": {
+					"image": "https://examples.aig.cloudflare.com/black-forest-labs/flux-3.1-image/turn-summer-into-winter.jpg"
+				}
+			},
+			"code_snippets": [
+				{
+					"label": "typescript",
+					"language": "typescript",
+					"code": "const response = await env.AI.run(\n  'black-forest-labs/flux-3.1-image',\n  {\n    prompt:\n      'Make it a winter night: snow on the roof, the dock and the trees, the lake is frozen, warm yellow light glowing in the cabin windows.',\n    images: [\n      'https://cdn.sanity.io/images/2gpum2i6/production/ae68491f9136ce25fc5c8d91830a778d73340c10-1800x1350.webp',\n    ],\n    aspect_ratio: 'match_first_image',\n  },\n)\nconsole.log(response)"
+				},
+				{
+					"label": "curl",
+					"language": "bash",
+					"code": "curl https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/ai/run \\\n  --header \"Authorization: Bearer $CLOUDFLARE_API_TOKEN\" \\\n  --header \"Content-Type: application/json\" \\\n  --data '{\n  \"model\": \"black-forest-labs/flux-3.1-image\",\n  \"input\": {\n    \"prompt\": \"Make it a winter night: snow on the roof, the dock and the trees, the lake is frozen, warm yellow light glowing in the cabin windows.\",\n    \"images\": [\n      \"https://cdn.sanity.io/images/2gpum2i6/production/ae68491f9136ce25fc5c8d91830a778d73340c10-1800x1350.webp\"\n    ],\n    \"aspect_ratio\": \"match_first_image\"\n  }\n}'"
+				}
+			]
+		},
+		{
+			"name": "Transfer a Style With Two References",
+			"description": "Use the first reference for content and the second for visual style.",
+			"input": {
+				"prompt": "Turn Image 1 in the Style of Image 2",
+				"images": [
+					"https://cdn.sanity.io/images/2gpum2i6/production/ababcf5c9cf86074d71c92d6362ff63545d90661-1800x1201.webp",
+					"https://cdn.sanity.io/images/2gpum2i6/production/dc642f5b01040c4afc46c1b4f8c4945152932683-1350x1800.webp"
+				]
+			},
+			"output": {
+				"image": "https://examples.aig.cloudflare.com/black-forest-labs/flux-3.1-image/transfer-a-style-with-two-references.jpg"
+			},
+			"raw_response": {
+				"state": "Completed",
+				"result": {
+					"image": "https://examples.aig.cloudflare.com/black-forest-labs/flux-3.1-image/transfer-a-style-with-two-references.jpg"
+				}
+			},
+			"code_snippets": [
+				{
+					"label": "typescript",
+					"language": "typescript",
+					"code": "const response = await env.AI.run(\n  'black-forest-labs/flux-3.1-image',\n  {\n    prompt: 'Turn Image 1 in the Style of Image 2',\n    images: [\n      'https://cdn.sanity.io/images/2gpum2i6/production/ababcf5c9cf86074d71c92d6362ff63545d90661-1800x1201.webp',\n      'https://cdn.sanity.io/images/2gpum2i6/production/dc642f5b01040c4afc46c1b4f8c4945152932683-1350x1800.webp',\n    ],\n  },\n)\nconsole.log(response)"
+				},
+				{
+					"label": "curl",
+					"language": "bash",
+					"code": "curl https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/ai/run \\\n  --header \"Authorization: Bearer $CLOUDFLARE_API_TOKEN\" \\\n  --header \"Content-Type: application/json\" \\\n  --data '{\n  \"model\": \"black-forest-labs/flux-3.1-image\",\n  \"input\": {\n    \"prompt\": \"Turn Image 1 in the Style of Image 2\",\n    \"images\": [\n      \"https://cdn.sanity.io/images/2gpum2i6/production/ababcf5c9cf86074d71c92d6362ff63545d90661-1800x1201.webp\",\n      \"https://cdn.sanity.io/images/2gpum2i6/production/dc642f5b01040c4afc46c1b4f8c4945152932683-1350x1800.webp\"\n    ]\n  }\n}'"
+				}
+			]
+		},
+		{
+			"name": "Exact-Size Banner",
+			"description": "Request a 2560 \u00d7 1080 JPEG without relying on a resolution preset.",
+			"input": {
+				"prompt": "Panoramic banner of a quiet alpine lake at sunrise, mirror-still water reflecting snow-capped peaks, a red wooden boathouse on the left shore, thin mist over the water",
+				"width": 2560,
+				"height": 1080,
+				"output_format": "jpeg"
+			},
+			"output": {
+				"image": "https://examples.aig.cloudflare.com/black-forest-labs/flux-3.1-image/exact-size-banner.jpg"
+			},
+			"raw_response": {
+				"state": "Completed",
+				"result": {
+					"image": "https://examples.aig.cloudflare.com/black-forest-labs/flux-3.1-image/exact-size-banner.jpg"
+				}
+			},
+			"code_snippets": [
+				{
+					"label": "typescript",
+					"language": "typescript",
+					"code": "const response = await env.AI.run(\n  'black-forest-labs/flux-3.1-image',\n  {\n    prompt:\n      'Panoramic banner of a quiet alpine lake at sunrise, mirror-still water reflecting snow-capped peaks, a red wooden boathouse on the left shore, thin mist over the water',\n    width: 2560,\n    height: 1080,\n    output_format: 'jpeg',\n  },\n)\nconsole.log(response)"
+				},
+				{
+					"label": "curl",
+					"language": "bash",
+					"code": "curl https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/ai/run \\\n  --header \"Authorization: Bearer $CLOUDFLARE_API_TOKEN\" \\\n  --header \"Content-Type: application/json\" \\\n  --data '{\n  \"model\": \"black-forest-labs/flux-3.1-image\",\n  \"input\": {\n    \"prompt\": \"Panoramic banner of a quiet alpine lake at sunrise, mirror-still water reflecting snow-capped peaks, a red wooden boathouse on the left shore, thin mist over the water\",\n    \"width\": 2560,\n    \"height\": 1080,\n    \"output_format\": \"jpeg\"\n  }\n}'"
+				}
+			]
+		},
+		{
+			"name": "Place Elements With Bounding Boxes",
+			"description": "Anchor the background and silhouette with normalized [y_min, x_min, y_max, x_max] coordinates.",
+			"input": {
+				"prompt": "Minimalist graphic illustration featuring a black silhouette of a person <silhouette_1> centered against a solid, vibrant chartreuse background <background_1>. The figure is captured in a dynamic, mid-stride running pose, facing toward the left side of the frame, mimicking a screen-printed or risograph aesthetic.",
+				"aspect_ratio": "1:1",
+				"bounding_boxes": [
+					{
+						"id": "background_1",
+						"bbox": [
+							0,
+							0,
+							1,
+							1
+						],
+						"desc": "A flat field of neon yellow-green with a subtle, tactile paper texture and fine, organic grain."
+					},
+					{
+						"id": "silhouette_1",
+						"bbox": [
+							0.15,
+							0.15,
+							0.85,
+							0.85
+						],
+						"desc": "A black silhouette of a person in motion, made of a dense, stippled texture like ink on paper. The trailing edges dissolve into a spray of coarse, square pixels and scattered dots."
+					}
+				]
+			},
+			"output": {
+				"image": "https://examples.aig.cloudflare.com/black-forest-labs/flux-3.1-image/place-elements-with-bounding-boxes.jpg"
+			},
+			"raw_response": {
+				"state": "Completed",
+				"result": {
+					"image": "https://examples.aig.cloudflare.com/black-forest-labs/flux-3.1-image/place-elements-with-bounding-boxes.jpg"
+				}
+			},
+			"code_snippets": [
+				{
+					"label": "typescript",
+					"language": "typescript",
+					"code": "const response = await env.AI.run(\n  'black-forest-labs/flux-3.1-image',\n  {\n    prompt:\n      'Minimalist graphic illustration featuring a black silhouette of a person <silhouette_1> centered against a solid, vibrant chartreuse background <background_1>. The figure is captured in a dynamic, mid-stride running pose, facing toward the left side of the frame, mimicking a screen-printed or risograph aesthetic.',\n    aspect_ratio: '1:1',\n    bounding_boxes: [\n      {\n        id: 'background_1',\n        bbox: [0, 0, 1, 1],\n        desc: 'A flat field of neon yellow-green with a subtle, tactile paper texture and fine, organic grain.',\n      },\n      {\n        id: 'silhouette_1',\n        bbox: [0.15, 0.15, 0.85, 0.85],\n        desc: 'A black silhouette of a person in motion, made of a dense, stippled texture like ink on paper. The trailing edges dissolve into a spray of coarse, square pixels and scattered dots.',\n      },\n    ],\n  },\n)\nconsole.log(response)"
+				},
+				{
+					"label": "curl",
+					"language": "bash",
+					"code": "curl https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/ai/run \\\n  --header \"Authorization: Bearer $CLOUDFLARE_API_TOKEN\" \\\n  --header \"Content-Type: application/json\" \\\n  --data '{\n  \"model\": \"black-forest-labs/flux-3.1-image\",\n  \"input\": {\n    \"prompt\": \"Minimalist graphic illustration featuring a black silhouette of a person <silhouette_1> centered against a solid, vibrant chartreuse background <background_1>. The figure is captured in a dynamic, mid-stride running pose, facing toward the left side of the frame, mimicking a screen-printed or risograph aesthetic.\",\n    \"aspect_ratio\": \"1:1\",\n    \"bounding_boxes\": [\n      {\n        \"id\": \"background_1\",\n        \"bbox\": [\n          0,\n          0,\n          1,\n          1\n        ],\n        \"desc\": \"A flat field of neon yellow-green with a subtle, tactile paper texture and fine, organic grain.\"\n      },\n      {\n        \"id\": \"silhouette_1\",\n        \"bbox\": [\n          0.15,\n          0.15,\n          0.85,\n          0.85\n        ],\n        \"desc\": \"A black silhouette of a person in motion, made of a dense, stippled texture like ink on paper. The trailing edges dissolve into a spray of coarse, square pixels and scattered dots.\"\n      }\n    ]\n  }\n}'"
+				}
+			]
+		},
+		{
+			"name": "Move One Object, Keep Another Fixed",
+			"description": "Use source and target boxes to move the knitted figure without moving the needle.",
+			"input": {
+				"prompt": "In <ref_image_0>, move the miniature grey amigurumi knight figure <knight_1> upwards and to the left along the yarn cliff. Leave the polished steel tapestry needle <needle_1> in its original position in the air. Keep the rest of the image unchanged.",
+				"images": [
+					"https://cdn.sanity.io/images/2gpum2i6/production/aa7b28af831835fcef86e770262c8c30fa308c2c-1360x768.webp"
+				],
+				"bounding_boxes": [
+					{
+						"id": "knight_1",
+						"from": "ref_image_0",
+						"src_bbox": [
+							0.5,
+							0.15,
+							0.85,
+							0.35
+						],
+						"tgt_bbox": [
+							0.194,
+							0.055,
+							0.544,
+							0.255
+						],
+						"desc": "A miniature amigurumi knight crocheted from thick grey woolen yarn, with a rounded helmet and tiny stubby arms reaching upwards."
+					},
+					{
+						"id": "needle_1",
+						"from": "ref_image_0",
+						"src_bbox": [
+							0.42,
+							0.25,
+							0.55,
+							0.45
+						],
+						"tgt_bbox": [
+							0.42,
+							0.25,
+							0.55,
+							0.45
+						],
+						"desc": "An oversized polished steel tapestry needle with a blunt tip and an elongated eye."
+					}
+				]
+			},
+			"output": {
+				"image": "https://examples.aig.cloudflare.com/black-forest-labs/flux-3.1-image/move-one-object-keep-another-fixed.jpg"
+			},
+			"raw_response": {
+				"state": "Completed",
+				"result": {
+					"image": "https://examples.aig.cloudflare.com/black-forest-labs/flux-3.1-image/move-one-object-keep-another-fixed.jpg"
+				}
+			},
+			"code_snippets": [
+				{
+					"label": "typescript",
+					"language": "typescript",
+					"code": "const response = await env.AI.run(\n  'black-forest-labs/flux-3.1-image',\n  {\n    prompt:\n      'In <ref_image_0>, move the miniature grey amigurumi knight figure <knight_1> upwards and to the left along the yarn cliff. Leave the polished steel tapestry needle <needle_1> in its original position in the air. Keep the rest of the image unchanged.',\n    images: [\n      'https://cdn.sanity.io/images/2gpum2i6/production/aa7b28af831835fcef86e770262c8c30fa308c2c-1360x768.webp',\n    ],\n    bounding_boxes: [\n      {\n        id: 'knight_1',\n        from: 'ref_image_0',\n        src_bbox: [0.5, 0.15, 0.85, 0.35],\n        tgt_bbox: [0.194, 0.055, 0.544, 0.255],\n        desc: 'A miniature amigurumi knight crocheted from thick grey woolen yarn, with a rounded helmet and tiny stubby arms reaching upwards.',\n      },\n      {\n        id: 'needle_1',\n        from: 'ref_image_0',\n        src_bbox: [0.42, 0.25, 0.55, 0.45],\n        tgt_bbox: [0.42, 0.25, 0.55, 0.45],\n        desc: 'An oversized polished steel tapestry needle with a blunt tip and an elongated eye.',\n      },\n    ],\n  },\n)\nconsole.log(response)"
+				},
+				{
+					"label": "curl",
+					"language": "bash",
+					"code": "curl https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/ai/run \\\n  --header \"Authorization: Bearer $CLOUDFLARE_API_TOKEN\" \\\n  --header \"Content-Type: application/json\" \\\n  --data '{\n  \"model\": \"black-forest-labs/flux-3.1-image\",\n  \"input\": {\n    \"prompt\": \"In <ref_image_0>, move the miniature grey amigurumi knight figure <knight_1> upwards and to the left along the yarn cliff. Leave the polished steel tapestry needle <needle_1> in its original position in the air. Keep the rest of the image unchanged.\",\n    \"images\": [\n      \"https://cdn.sanity.io/images/2gpum2i6/production/aa7b28af831835fcef86e770262c8c30fa308c2c-1360x768.webp\"\n    ],\n    \"bounding_boxes\": [\n      {\n        \"id\": \"knight_1\",\n        \"from\": \"ref_image_0\",\n        \"src_bbox\": [\n          0.5,\n          0.15,\n          0.85,\n          0.35\n        ],\n        \"tgt_bbox\": [\n          0.194,\n          0.055,\n          0.544,\n          0.255\n        ],\n        \"desc\": \"A miniature amigurumi knight crocheted from thick grey woolen yarn, with a rounded helmet and tiny stubby arms reaching upwards.\"\n      },\n      {\n        \"id\": \"needle_1\",\n        \"from\": \"ref_image_0\",\n        \"src_bbox\": [\n          0.42,\n          0.25,\n          0.55,\n          0.45\n        ],\n        \"tgt_bbox\": [\n          0.42,\n          0.25,\n          0.55,\n          0.45\n        ],\n        \"desc\": \"An oversized polished steel tapestry needle with a blunt tip and an elongated eye.\"\n      }\n    ]\n  }\n}'"
+				}
+			]
+		},
+		{
+			"name": "Repaint a Masked Region",
+			"description": "Paint a mural on the white portion of a mask and preserve the surrounding image and dimensions.",
+			"input": {
+				"prompt": "Inside the painted mask on the red-brick wall, paint a bold modern geometric street mural in vibrant cobalt blue, warm ochre yellow, terracotta, and cream abstract curved shapes with matte brick-textured paint following the real mortar grooves. No text.",
+				"images": [
+					"https://cdn.sanity.io/images/2gpum2i6/production/0aad450d25e80dad6b378c112a0d03d1c9871b9e-1732x1154.webp"
+				],
+				"mask": "https://cdn.sanity.io/images/2gpum2i6/production/687f38e5809923bb5e69e80948030d3e9785c7fb-1732x1154.png",
+				"aspect_ratio": "match_first_image",
+				"resolution": "match_first_image"
+			},
+			"output": {
+				"image": "https://examples.aig.cloudflare.com/black-forest-labs/flux-3.1-image/repaint-a-masked-region.jpg"
+			},
+			"raw_response": {
+				"state": "Completed",
+				"result": {
+					"image": "https://examples.aig.cloudflare.com/black-forest-labs/flux-3.1-image/repaint-a-masked-region.jpg"
+				}
+			},
+			"code_snippets": [
+				{
+					"label": "typescript",
+					"language": "typescript",
+					"code": "const response = await env.AI.run(\n  'black-forest-labs/flux-3.1-image',\n  {\n    prompt:\n      'Inside the painted mask on the red-brick wall, paint a bold modern geometric street mural in vibrant cobalt blue, warm ochre yellow, terracotta, and cream abstract curved shapes with matte brick-textured paint following the real mortar grooves. No text.',\n    images: [\n      'https://cdn.sanity.io/images/2gpum2i6/production/0aad450d25e80dad6b378c112a0d03d1c9871b9e-1732x1154.webp',\n    ],\n    mask: 'https://cdn.sanity.io/images/2gpum2i6/production/687f38e5809923bb5e69e80948030d3e9785c7fb-1732x1154.png',\n    aspect_ratio: 'match_first_image',\n    resolution: 'match_first_image',\n  },\n)\nconsole.log(response)"
+				},
+				{
+					"label": "curl",
+					"language": "bash",
+					"code": "curl https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/ai/run \\\n  --header \"Authorization: Bearer $CLOUDFLARE_API_TOKEN\" \\\n  --header \"Content-Type: application/json\" \\\n  --data '{\n  \"model\": \"black-forest-labs/flux-3.1-image\",\n  \"input\": {\n    \"prompt\": \"Inside the painted mask on the red-brick wall, paint a bold modern geometric street mural in vibrant cobalt blue, warm ochre yellow, terracotta, and cream abstract curved shapes with matte brick-textured paint following the real mortar grooves. No text.\",\n    \"images\": [\n      \"https://cdn.sanity.io/images/2gpum2i6/production/0aad450d25e80dad6b378c112a0d03d1c9871b9e-1732x1154.webp\"\n    ],\n    \"mask\": \"https://cdn.sanity.io/images/2gpum2i6/production/687f38e5809923bb5e69e80948030d3e9785c7fb-1732x1154.png\",\n    \"aspect_ratio\": \"match_first_image\",\n    \"resolution\": \"match_first_image\"\n  }\n}'"
+				}
+			]
+		},
+		{
+			"name": "Ground a Real Landmark",
+			"description": "Look up visual references for the Elbphilharmonie before generating a blue-hour photograph.",
+			"input": {
+				"prompt": "The Elbphilharmonie in Hamburg at blue hour, seen from a harbour ferry, lights reflecting in the Elbe",
+				"aspect_ratio": "16:9",
+				"grounding": "force"
+			},
+			"output": {
+				"image": "https://examples.aig.cloudflare.com/black-forest-labs/flux-3.1-image/ground-a-real-landmark.jpg"
+			},
+			"raw_response": {
+				"state": "Completed",
+				"result": {
+					"image": "https://examples.aig.cloudflare.com/black-forest-labs/flux-3.1-image/ground-a-real-landmark.jpg"
+				}
+			},
+			"code_snippets": [
+				{
+					"label": "typescript",
+					"language": "typescript",
+					"code": "const response = await env.AI.run(\n  'black-forest-labs/flux-3.1-image',\n  {\n    prompt:\n      'The Elbphilharmonie in Hamburg at blue hour, seen from a harbour ferry, lights reflecting in the Elbe',\n    aspect_ratio: '16:9',\n    grounding: 'force',\n  },\n)\nconsole.log(response)"
+				},
+				{
+					"label": "curl",
+					"language": "bash",
+					"code": "curl https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/ai/run \\\n  --header \"Authorization: Bearer $CLOUDFLARE_API_TOKEN\" \\\n  --header \"Content-Type: application/json\" \\\n  --data '{\n  \"model\": \"black-forest-labs/flux-3.1-image\",\n  \"input\": {\n    \"prompt\": \"The Elbphilharmonie in Hamburg at blue hour, seen from a harbour ferry, lights reflecting in the Elbe\",\n    \"aspect_ratio\": \"16:9\",\n    \"grounding\": \"force\"\n  }\n}'"
+				}
+			]
+		},
+		{
+			"name": "Fast Portrait Preview",
+			"description": "Use fast mode to preview lighting and composition in a vertical 1MP PNG.",
+			"input": {
+				"prompt": "Editorial portrait of a potter shaping a clay bowl beside a studio window, soft overcast light, terracotta dust, muted teal apron, and an uncluttered backdrop.",
+				"aspect_ratio": "4:5",
+				"resolution": "1MP",
+				"mode": "fast",
+				"output_format": "png"
+			},
+			"output": {
+				"image": "https://examples.aig.cloudflare.com/black-forest-labs/flux-3.1-image/fast-portrait-preview.png"
+			},
+			"raw_response": {
+				"state": "Completed",
+				"result": {
+					"image": "https://examples.aig.cloudflare.com/black-forest-labs/flux-3.1-image/fast-portrait-preview.png"
+				}
+			},
+			"code_snippets": [
+				{
+					"label": "typescript",
+					"language": "typescript",
+					"code": "const response = await env.AI.run(\n  'black-forest-labs/flux-3.1-image',\n  {\n    prompt:\n      'Editorial portrait of a potter shaping a clay bowl beside a studio window, soft overcast light, terracotta dust, muted teal apron, and an uncluttered backdrop.',\n    aspect_ratio: '4:5',\n    resolution: '1MP',\n    mode: 'fast',\n    output_format: 'png',\n  },\n)\nconsole.log(response)"
+				},
+				{
+					"label": "curl",
+					"language": "bash",
+					"code": "curl https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/ai/run \\\n  --header \"Authorization: Bearer $CLOUDFLARE_API_TOKEN\" \\\n  --header \"Content-Type: application/json\" \\\n  --data '{\n  \"model\": \"black-forest-labs/flux-3.1-image\",\n  \"input\": {\n    \"prompt\": \"Editorial portrait of a potter shaping a clay bowl beside a studio window, soft overcast light, terracotta dust, muted teal apron, and an uncluttered backdrop.\",\n    \"aspect_ratio\": \"4:5\",\n    \"resolution\": \"1MP\",\n    \"mode\": \"fast\",\n    \"output_format\": \"png\"\n  }\n}'"
+				}
+			]
+		}
+	],
+	"default_example": null,
+	"code_snippets": [],
+	"supports_async": false,
+	"zdr": false,
+	"zdr_comment": null,
+	"external_info": "https://docs.bfl.ml/api-reference/utility/generate-an-image-with-flux-3-1.md",
+	"terms": "https://blackforestlabs.ai/terms-of-service/",
+	"cover_image_url": null,
+	"metadata": {
+		"Maximum Output Area": "16,822,272 pixels",
+		"Output Formats": "JPEG, PNG",
+		"Reference Images": "Up to 10 (9 with a mask)"
+	},
+	"request_formats": null,
+	"provider_id": "black-forest-labs",
+	"providers": null,
+	"provider_details": [
+		{
+			"id": "black-forest-labs",
+			"pricing": {
+				"units": 0.01
+			}
+		}
+	],
+	"model_providers": [
+		{
+			"provider": "black-forest-labs",
+			"pricing": {
+				"units": 0.01
+			},
+			"rates": [
+				{
+					"key": null,
+					"label": null,
+					"description": null,
+					"rates": [
+						{
+							"key": "units",
+							"label": "Per provider unit",
+							"unit": null,
+							"value": 0.01
+						}
+					]
+				}
+			],
+			"byok_only": false
+		}
+	],
+	"banner": null,
+	"pinned": false,
+	"created_at": "2026-12-09 19:28:31",
+	"schema": {
+		"input": {
+			"$schema": "https://json-schema.org/draft/2020-12/schema",
+			"type": "object",
+			"properties": {
+				"prompt": {
+					"type": "string"
+				},
+				"images": {
+					"description": "Reference images as URLs or base64, up to 10 (9 with a mask), 20 MB each.",
+					"anyOf": [
+						{
+							"anyOf": [
+								{
+									"type": "string",
+									"minLength": 1
+								},
+								{
+									"maxItems": 10,
+									"type": "array",
+									"items": {
+										"type": "string",
+										"minLength": 1
+									}
+								}
+							]
+						},
+						{
+							"type": "null"
+						}
+					]
+				},
+				"mask": {
+					"description": "URL or base64 mask for the first image. White may change; black is kept.",
+					"anyOf": [
+						{
+							"type": "string",
+							"minLength": 1
+						},
+						{
+							"type": "null"
+						}
+					]
+				},
+				"aspect_ratio": {
+					"type": "string",
+					"enum": [
+						"21:9",
+						"2:1",
+						"16:9",
+						"3:2",
+						"7:5",
+						"4:3",
+						"5:4",
+						"1:1",
+						"4:5",
+						"3:4",
+						"5:7",
+						"2:3",
+						"9:16",
+						"1:2",
+						"9:21",
+						"match_first_image",
+						"auto"
+					]
+				},
+				"resolution": {
+					"type": "string",
+					"enum": [
+						"1MP",
+						"2MP",
+						"4MP",
+						"8MP",
+						"12MP",
+						"16MP",
+						"1k",
+						"2k",
+						"4k",
+						"hd",
+						"fhd",
+						"qhd",
+						"uhd",
+						"match_first_image",
+						"auto"
+					]
+				},
+				"width": {
+					"description": "Exact width in pixels; set together with height.",
+					"anyOf": [
+						{
+							"type": "integer",
+							"minimum": 177,
+							"maximum": 9007199254740991
+						},
+						{
+							"type": "null"
+						}
+					]
+				},
+				"height": {
+					"description": "Exact height in pixels; set together with width.",
+					"anyOf": [
+						{
+							"type": "integer",
+							"minimum": 177,
+							"maximum": 9007199254740991
+						},
+						{
+							"type": "null"
+						}
+					]
+				},
+				"safety_tolerance": {
+					"description": "Higher levels require BFL approval; defaults to 2.",
+					"type": "integer",
+					"minimum": 0,
+					"maximum": 7
+				},
+				"grounding": {
+					"type": "string",
+					"enum": [
+						"auto",
+						"force",
+						"off"
+					]
+				},
+				"bounding_boxes": {
+					"anyOf": [
+						{
+							"maxItems": 32,
+							"type": "array",
+							"items": {
+								"type": "object",
+								"properties": {
+									"id": {
+										"anyOf": [
+											{
+												"type": "string",
+												"maxLength": 64
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"desc": {
+										"anyOf": [
+											{
+												"type": "string",
+												"maxLength": 1000
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"bbox": {
+										"anyOf": [
+											{
+												"type": "array",
+												"prefixItems": [
+													{
+														"type": "number",
+														"minimum": 0,
+														"maximum": 1
+													},
+													{
+														"type": "number",
+														"minimum": 0,
+														"maximum": 1
+													},
+													{
+														"type": "number",
+														"minimum": 0,
+														"maximum": 1
+													},
+													{
+														"type": "number",
+														"minimum": 0,
+														"maximum": 1
+													}
+												],
+												"items": false,
+												"minItems": 4,
+												"maxItems": 4,
+												"description": "Normalized [y_min, x_min, y_max, x_max] coordinates from the top-left corner."
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"from": {
+										"description": "Use ref_image_N (zero-based) or target for a new object.",
+										"type": [
+											"string",
+											"null"
+										]
+									},
+									"src_bbox": {
+										"anyOf": [
+											{
+												"type": "array",
+												"prefixItems": [
+													{
+														"type": "number",
+														"minimum": 0,
+														"maximum": 1
+													},
+													{
+														"type": "number",
+														"minimum": 0,
+														"maximum": 1
+													},
+													{
+														"type": "number",
+														"minimum": 0,
+														"maximum": 1
+													},
+													{
+														"type": "number",
+														"minimum": 0,
+														"maximum": 1
+													}
+												],
+												"items": false,
+												"minItems": 4,
+												"maxItems": 4,
+												"description": "Normalized [y_min, x_min, y_max, x_max] coordinates from the top-left corner."
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"tgt_bbox": {
+										"anyOf": [
+											{
+												"type": "array",
+												"prefixItems": [
+													{
+														"type": "number",
+														"minimum": 0,
+														"maximum": 1
+													},
+													{
+														"type": "number",
+														"minimum": 0,
+														"maximum": 1
+													},
+													{
+														"type": "number",
+														"minimum": 0,
+														"maximum": 1
+													},
+													{
+														"type": "number",
+														"minimum": 0,
+														"maximum": 1
+													}
+												],
+												"items": false,
+												"minItems": 4,
+												"maxItems": 4,
+												"description": "Normalized [y_min, x_min, y_max, x_max] coordinates from the top-left corner."
+											},
+											{
+												"type": "null"
+											}
+										]
+									}
+								},
+								"additionalProperties": false
+							}
+						},
+						{
+							"type": "null"
+						}
+					]
+				},
+				"version": {
+					"type": "string",
+					"const": "latest"
+				},
+				"mode": {
+					"type": "string",
+					"enum": [
+						"fast",
+						"quality"
+					]
+				},
+				"output_format": {
+					"type": "string",
+					"enum": [
+						"jpeg",
+						"png"
+					]
+				},
+				"user": {
+					"anyOf": [
+						{
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256,
+							"pattern": "^[^\\u0000]*$"
+						},
+						{
+							"type": "null"
+						}
+					]
+				}
+			},
+			"required": [
+				"prompt"
+			],
+			"additionalProperties": false
+		},
+		"output": {
+			"$schema": "https://json-schema.org/draft/2020-12/schema",
+			"type": "object",
+			"properties": {
+				"image": {
+					"type": "string",
+					"format": "uri"
+				}
+			},
+			"required": [
+				"image"
+			],
+			"additionalProperties": false
+		}
+	}
+}

@@ -24,7 +24,7 @@ To order advanced certificates, you must purchase the Advanced Certificate Manag
 Advanced Certificate Manager allows you to:
 
 - Order advanced certificates that can:
-  - Include up to 50 hosts as covered hostnames (the zone apex must be one of these 50).
+  - Cover up to 50 hostnames or wildcards, with or without the zone apex.
   - Cover more than one level of subdomain.
   - Be issued by the certificate authority (CA) you choose.
   - Use your preferred validation method.
@@ -93,7 +93,7 @@ Wildcard certificates only cover **one subdomain level**:
 
 ### Hostnames per certificate
 
-A single advanced certificate can include up to **50 hosts** (SANs) total. The zone apex must be one of these 50, leaving room for up to 49 additional hostnames or wildcards.
+A single advanced certificate can include up to **50 hostnames or wildcards** as subject alternative names (SANs). The zone apex is optional and counts toward the limit only if you include it.
 
 ### Consistency across certificate authorities
 

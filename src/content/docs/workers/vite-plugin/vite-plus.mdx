@@ -8,6 +8,8 @@ products:
   - workers
 ---
 
+import { PackageManagers, Steps, TypeScriptExample } from "~/components";
+
 [Vite+](https://viteplus.dev/) combines Vite with formatting, linting, type checking, and testing. Use Vite+ with the [Cloudflare Vite plugin](/workers/vite-plugin/) for new Workers and supported Vite-based apps.
 
 The plugin runs your Worker code in the Workers runtime during development. Vite+ provides the project toolchain through the `vp` command.
@@ -17,6 +19,58 @@ The plugin runs your Worker code in the Workers runtime during development. Vite
 To create a standalone Worker with `cf init`, follow [Deploy your first Worker](/cf/get-started/first-worker/). Use the generated Vite+ scripts for checks, formatting, and tests alongside `cf dev`, `cf build`, and `cf deploy`.
 
 For a framework application, start with the appropriate [framework guide](/workers/framework-guides/). Preserve framework-specific build steps when adopting Vite+.
+
+## Lint a Worker with Oxlint
+
+After a Worker returns a response, the runtime can cancel work started by a [floating promise](/workers/best-practices/#always-await-or-waituntil-your-promises). To catch floating promises before deployment, use [`@cloudflare/oxlint-config`](https://github.com/cloudflare/oxlint-config#vite), a preset designed for Workers projects.
+
+This integration requires Vite+ 1.7.0 or later. Check the `vite-plus` version in `package.json` first. If your project already has a linter, you can keep it and enable `no-floating-promises` instead.
+
+<Steps>
+1. Install the preset as a development dependency. Vite+ includes Oxlint.
+
+   <PackageManagers pkg="@cloudflare/oxlint-config" dev />
+
+2. In the root `vite.config.ts`, extend the preset under `lint`. Keep your existing plugins and other project settings.
+
+3. Run `vp lint` from the project root:
+
+   <PackageManagers type="exec" pkg="vp" args="lint" />
+</Steps>
+
+This example allows the Worker entrypoint namespace import only in `cloudflare.config.ts`. It also allows `console.log`, `console.warn`, and `console.error` for [Workers Logs](/workers/observability/logs/workers-logs/) in `src/`.
+
+<TypeScriptExample filename="vite.config.ts" omitTabs>
+
+```ts
+import preset from "@cloudflare/oxlint-config/vite-plus";
+import { cloudflare } from "@cloudflare/vite-plugin";
+import { defineConfig } from "vite-plus";
+
+export default defineConfig({
+	plugins: [cloudflare()],
+	fmt: { useTabs: true },
+	lint: {
+		extends: [preset],
+		env: preset.env,
+		ignorePatterns: preset.ignorePatterns,
+		overrides: [
+			{
+				files: ["cloudflare.config.ts"],
+				rules: { "import/no-namespace": "off" },
+			},
+			{
+				files: ["src/**/*.{js,ts}"],
+				rules: {
+					"no-console": ["error", { allow: ["log", "warn", "error"] }],
+				},
+			},
+		],
+	},
+});
+```
+
+</TypeScriptExample>
 
 ## Adopt Vite+ in an existing project
 

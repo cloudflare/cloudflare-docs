@@ -162,7 +162,7 @@ export default {
             );
 
             try {
-              multipartUpload.abort();
+              await multipartUpload.abort();
             } catch (error: any) {
               return new Response(error.message, { status: 400 });
             }
@@ -285,7 +285,7 @@ class Default(WorkerEntrypoint):
 ```
 </TabItem> </Tabs>
 
-After you have updated your Worker with the above code, deploy it:
+After you have updated your Worker with the example code, deploy it:
 
 <PackageManagers
 	type="exec"
