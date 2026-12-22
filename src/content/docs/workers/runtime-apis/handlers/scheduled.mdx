@@ -95,7 +95,7 @@ When you configure multiple [Cron Triggers](/workers/configuration/cron-triggers
 ```jsonc
 {
 	"triggers": {
-		"crons": ["*/30 * * * *", "0 0 * * *"],
+		"crons": ["7,37 * * * *", "23 4 * * *"],
 	},
 }
 ```
@@ -108,10 +108,10 @@ When you configure multiple [Cron Triggers](/workers/configuration/cron-triggers
 export default {
 	async scheduled(controller, env, ctx) {
 		switch (controller.cron) {
-			case "*/30 * * * *":
+			case "7,37 * * * *":
 				console.log("Sync data every 30 minutes");
 				break;
-			case "0 0 * * *":
+			case "23 4 * * *":
 				console.log("Run daily cleanup");
 				break;
 			default:
@@ -131,10 +131,10 @@ export default {
 		ctx: ExecutionContext,
 	) {
 		switch (controller.cron) {
-			case "*/30 * * * *":
+			case "7,37 * * * *":
 				console.log("Sync data every 30 minutes");
 				break;
-			case "0 0 * * *":
+			case "23 4 * * *":
 				console.log("Run daily cleanup");
 				break;
 			default:
@@ -151,9 +151,9 @@ from workers import WorkerEntrypoint
 
 class Default(WorkerEntrypoint):
     async def scheduled(self, controller, env, ctx):
-        if controller.cron == "*/30 * * * *":
+        if controller.cron == "7,37 * * * *":
             print("Sync data every 30 minutes")
-        elif controller.cron == "0 0 * * *":
+        elif controller.cron == "23 4 * * *":
             print("Run daily cleanup")
         else:
             print(f"Unexpected cron expression: {controller.cron}")

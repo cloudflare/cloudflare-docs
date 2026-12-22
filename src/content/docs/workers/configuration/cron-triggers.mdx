@@ -38,7 +38,7 @@ Cron Triggers execute on UTC time.
 
 Use a Cron Trigger for recurring work, such as a nightly report. Choose the longest interval that meets your application's timing requirements, and include the time your Worker needs to do the work.
 
-For example, suppose you need to process updates within 15 minutes. A check every 10 minutes leaves about five minutes for dispatch and the run itself. If the service can notify your Worker when data changes, for example with a webhook, use that notification instead of polling.
+For example, if an update arrives just after a check, it can wait nearly a full interval for the next scheduled check. With a 15-minute target and a 10-minute interval, budget about five minutes for dispatch and processing. This is not a guarantee. If the service can notify your Worker when data changes, for example with a webhook, use that notification instead of polling.
 
 ### Check whether you need a scheduled job
 
@@ -50,7 +50,7 @@ Some work that is often written as a frequent job does not need a schedule:
 
 ### Pick the minute and hour
 
-If the start time is flexible, choose an offset instead of minute 0. For a daily job, also choose an hour other than midnight (UTC). Different offsets help spread requests to a shared service.
+If the start time is flexible, choose a nonzero minute for each job. For a daily job, also choose an hour other than midnight (UTC). Keep these values stable across deployments. Different offsets help spread requests to a shared service.
 
 The following table shows examples. Choose your own values instead of copying these:
 
@@ -80,7 +80,7 @@ Some work has a due time that belongs to one item, such as a reminder or a hold 
 | Run at a local time or during business hours                                         | One Cron Trigger that lists the UTC hours, with a check of the local hour in the handler.                                                                                                                   | [Run at a fixed local time](#run-at-a-fixed-local-time)                                                                                                                                                       |
 | Check uptime, poll an API that cannot call you, or run reports, backups, and cleanup | A Cron Trigger. Choose the schedule from how soon you need the result.                                                                                                                                      | [Setting Cron Triggers](/workers/examples/cron-trigger/)                                                                                                                                                      |
 
-An alarm, a delayed message, or a sleeping Workflow instance runs at or after its time. None of them guarantees an exact start time.
+An alarm, a delayed message, or a sleeping Workflow instance can reduce polling. None guarantees an exact start time or a lower cost.
 
 Each product has its own limits on the Workers Free plan. Check them before you move work off a Cron Trigger:
 
@@ -93,12 +93,13 @@ Each product has its own limits on the Workers Free plan. Check them before you 
 
 An alarm, a delayed message, or a sleeping Workflow instance waits until an item is due. When you move work to one of them:
 
-- Treat your database as the source of truth. Write the row first, then schedule the wait. These are two separate operations, so the second one can fail after the first one succeeds. Make scheduling safe to repeat.
+- Treat stored state as the source of truth. If writing the row and scheduling the wait are separate operations, write the row first and make scheduling safe to repeat in case the second operation fails.
 - A Durable Object has one alarm, and a new call to `setAlarm()` replaces it. To manage several reminders, store them in the Durable Object and set its alarm for the earliest due time. After processing the reminders that are due, schedule the next alarm from storage. Refer to [Alarms](/durable-objects/api/alarms/).
 - Plan how to recover an item that was not scheduled, or whose alarm, message, or instance was lost. One way is a Cron Trigger that finds overdue items and resumes unfinished work. If the deadline has passed, skip the wait and do the work. Choose its interval from how long recovery can take.
-- Read the row again when the wait ends, and act only if the item is still scheduled and its time has come. If the item is still scheduled but not due yet, schedule the wait again. An item can be canceled or moved to a later time after it is scheduled, and the work can start more than once. Alarms and Queues deliver at least once, and Workflows can retry a step. If the item can be edited, store a revision number with it, carry the number in the alarm, message, or instance, and check it too.
-- Make the work safe to repeat. If the work is a database change, make it with one conditional statement, such as `UPDATE jobs SET status = 'done' WHERE id = ?1 AND status = 'scheduled' AND due_at <= ?2`, and do nothing more if no row changed. If the work calls another service, send an idempotency key when the service supports one, and record success after the call. A status check alone does not make that call safe to repeat.
-- Expect work that runs closer to its due time and fewer runs that find nothing to do. Waiting for each item separately does not guarantee an exact start time or a lower cost.
+- For editable items, increment a revision number on each change. Include the item ID and expected revision in the Queue message or Workflow input. For an alarm, store them in Durable Object storage, not in the alarm itself.
+- When the wait ends, read the row again. Ignore canceled items and stale revisions. If the current revision is still scheduled but not yet due, schedule the wait again.
+- Make database changes conditional on the expected revision, status, and due time. For example, bind the item ID, expected revision, and current time to `UPDATE jobs SET status = 'done' WHERE id = ?1 AND revision = ?2 AND status = 'scheduled' AND due_at <= ?3`. If no row changed, stop.
+- For calls to another service, use an idempotency key for each item and revision if the service supports it. Record success after the call. A status check alone does not make the call safe to repeat.
 
 ## Add a Cron Trigger
 
@@ -175,7 +176,7 @@ export default defineConfig({
 		name: "my-worker",
 		entrypoint,
 		compatibilityDate: "<COMPATIBILITY_DATE>",
-		triggers: [triggers.scheduled({ schedule: "0 * * * *" })],
+		triggers: [triggers.scheduled({ schedule: "37 * * * *" })],
 	},
 });`}
 />
@@ -194,11 +195,11 @@ Refer to the example below for a Cron Triggers configuration:
 {
 	"triggers": {
 		// Schedule cron triggers:
-		// - At every 30th minute
+		// - At minutes 7 and 37 of every hour
 		// - At 15:00 (UTC) on first day of the month
 		// - At 23:59 (UTC) on the last weekday of the month
 		"crons": [
-			"*/30 * * * *",
+			"7,37 * * * *",
 			"0 15 1 * *",
 			"59 23 LW * *"
 		]
@@ -218,7 +219,7 @@ You also can set a different Cron Trigger for each [environment](/workers/wrangl
 		"dev": {
 			"triggers": {
 				"crons": [
-					"0 * * * *"
+					"37 * * * *"
 				]
 			}
 		}
@@ -261,14 +262,14 @@ To avoid ambiguity you may prefer to use the three-letter abbreviations (e.g. `S
 
 Some common time intervals that may be useful for setting up your Cron Trigger:
 
-- `0 * * * *`
-  - At minute 0 of every hour
+- `37 * * * *`
+  - At minute 37 of every hour
 
 - `30 2 * * *`
   - 02:30 (UTC) every day
 
-- `*/30 * * * *`
-  - At every 30th minute
+- `7,37 * * * *`
+  - At minutes 7 and 37 of every hour (every 30 minutes)
 
 - `*/45 * * * *`
   - At minutes 0 and 45 of every hour (not every 45 minutes)
@@ -305,7 +306,11 @@ Some common time intervals that may be useful for setting up your Cron Trigger:
 
 ### Run at a fixed local time
 
-Cron Triggers run on UTC time and do not follow daylight saving time. To run a job at a fixed local time, list both UTC hours that the local time can fall on in one cron expression. Then check the local hour in your handler.
+Cron Triggers run in UTC. If daylight saving time changes the UTC offset by one hour, list both possible UTC hours in one cron expression. Check the local hour using `controller.scheduledTime`, not the time the handler starts.
+
+:::caution
+When clocks change, a local time can be skipped or occur twice. Decide whether to skip or reschedule a missed run. If the job should run only once per local day, use the job ID and local date as an idempotency key.
+:::
 
 For example, 09:00 in New York is 13:00 UTC during daylight saving time and 14:00 UTC during standard time. To run a weekday report, configure `0 13,14 * * mon-fri` to trigger your Worker at both hours.
 
@@ -347,7 +352,7 @@ To cover hours that cross midnight (UTC), write two ranges. For example, `0 0-6,
 
 ## What to expect from a scheduled run
 
-Do not rely on Cloudflare retrying a scheduled run that fails, for example because the `scheduled()` handler throws an exception. Plan for the next attempt to be the next scheduled time.
+`controller.scheduledTime` is the scheduled time, not a guarantee of when your handler starts. Allow for dispatch delays and processing time. Do not rely on a failed run being retried before the next scheduled run.
 
 Write your handler so that running it again is safe, and so that a later run picks up work that an earlier run did not finish. To do this, work from stored state, such as a status column or a cursor in a database, instead of assuming that every earlier run completed.
 

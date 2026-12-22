@@ -115,14 +115,14 @@ export default defineConfig({
 
 When you add a Cron Trigger:
 
-- Use the longest interval that meets the timing requirement, including the time the run takes. Never default to `* * * * *`.
-- Unless the user needs the job to start at an exact clock time, do not schedule it at minute 0 or at 00:00 UTC. Generate a random minute from 1 to 59, and for jobs that run daily or less often a random hour from 0 to 23. If the user gives a window, such as overnight, pick the hour inside that window and convert it to UTC. Do not reuse the numbers shown in an example.
-- Hourly: `M * * * *`. Daily: `M H * * *`. Every 30 minutes: `M,M+30 * * * *` with M from 1 to 29. Every N minutes (N is 5, 10, 15, or 20): `M-59/N * * * *` with M from 1 to N-1.
-- `*/N` always includes minute 0. Use the offset form instead.
+- Prefer an event or webhook to polling when available. Otherwise, choose the longest interval that meets the timing requirement, allowing for dispatch and processing. Never default to `* * * * *`.
+- Preserve explicit schedules and time windows. When timing is flexible, choose a nonzero minute per job and, for daily jobs, an hour other than midnight UTC. Choose once, write the literal values in configuration, and keep them stable across deployments. Do not copy example offsets or randomize on each run or deploy.
+- For intervals of 5, 10, 15, 20, or 30 minutes, choose a starting minute between 1 and the interval minus one. Use a range with a step (for example, `7-59/15 * * * *`) or list the minutes (for example, `7,37 * * * *`). `*/N` includes minute 0. Match `controller.cron` exactly to the configured expression.
 - Write weekdays as names (`mon-fri`). In Cron Triggers, 1 means Sunday.
 - Do not write a range that wraps, such as `22-6` or `fri-mon`. Write two ranges: `0-6,22-23` or `sun-mon,fri-sat`.
-- Cron Triggers run in UTC and take five fields. `@daily`, a seconds field, and `?` are rejected.
-- If a periodic check meets the timing requirement, keep it. If each item has its own due time and must run close to it, use a Durable Object alarm, a Queue message with `delaySeconds`, or a Workflow that calls `step.sleepUntil` instead of a frequent Cron Trigger that polls. Add a separate Cron Trigger for recovery only when an item that was not scheduled, or whose alarm, message, or Workflow instance was lost, would leave work undone. Choose its interval from how long recovery can take. When recovery finds an item whose deadline has passed, skip the wait and do the work. Refer to https://developers.cloudflare.com/workers/configuration/cron-triggers/#choose-a-schedule.
+- Use five fields in UTC. For local schedules, account for weekday changes and skipped or repeated times at daylight saving transitions. Check `controller.scheduledTime` in the requested time zone.
+- Keep a periodic check if it meets the timing requirement. For individual due times, consider a Durable Object alarm, a Queue message with `delaySeconds`, or a Workflow using `step.sleepUntil`. Do not promise exact start times or rely on failed Cron Trigger runs being retried.
+- Make work idempotent and recover unfinished items from stored state. Recheck status, revision, and due time before acting. Store alarm metadata in Durable Object storage and set the object's single alarm for the earliest due item. Skip the wait for overdue items. If recovery needs a separate Cron Trigger, choose its interval from the acceptable recovery delay. Refer to https://developers.cloudflare.com/workers/configuration/cron-triggers/#choose-a-schedule.
 
 </cron_trigger_guidelines>
 
