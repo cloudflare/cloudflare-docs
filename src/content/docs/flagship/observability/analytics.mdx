@@ -18,11 +18,11 @@ To query Flagship analytics, create an [API token](/analytics/graphql-api/gettin
 
 Flagship exports three GraphQL datasets:
 
-| Dataset                                 | Description                                                                                        |
-| --------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| `flagshipFlagEvaluationsAdaptiveGroups` | Aggregated evaluations. Use it to count evaluations and measure latency over time.                 |
-| `flagshipFlagEvaluationsAdaptive`       | Individual evaluations, including the evaluation context. Use it to debug a flag's recent results. |
-| `flagshipApiRequestsAdaptiveGroups`     | Aggregated flag changes. Use it to count how often your flags are created, updated, or deleted.    |
+| Dataset                                 | Description                                                                                     |
+| --------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `flagshipFlagEvaluationsAdaptiveGroups` | Aggregated evaluations. Use it to count evaluations and measure latency over time.              |
+| `flagshipFlagEvaluationsAdaptive`       | Individual evaluations. Use it to debug a flag's recent results.                                |
+| `flagshipApiRequestsAdaptiveGroups`     | Aggregated flag changes. Use it to count how often your flags are created, updated, or deleted. |
 
 You can query data from the past 32 days. Queries require an `accountTag` filter with your Cloudflare [account ID](/fundamentals/account/find-account-and-zone-ids/).
 
@@ -80,12 +80,7 @@ The `flagshipFlagEvaluationsAdaptive` dataset also includes these fields:
 | --------------------- | -------------------------------------------------------------------------- |
 | `durationMs`          | Evaluation time, in milliseconds.                                          |
 | `matchedRulePriority` | Priority of the targeting rule that matched, or `-1` when no rule matched. |
-| `evaluationContext`   | Evaluation context sent with the request, as a JSON string.                |
 | `sampleInterval`      | Sampling interval for the row.                                             |
-
-:::caution[Evaluation context can contain personal data]
-The `evaluationContext` field stores every attribute you send when you evaluate a flag, such as user IDs or email addresses. Any user or token with the **Account Analytics Read** permission can read these attributes. Only send the attributes you need for targeting.
-:::
 
 ## Example GraphQL queries
 
@@ -202,7 +197,7 @@ query FlagshipEvaluationLatency(
 
 ### Recent evaluations for a flag
 
-Use this query to inspect individual results for one flag, including the context that was sent.
+Use this query to inspect individual results for one flag.
 
 ```graphql
 query FlagshipRecentEvaluations(
@@ -230,7 +225,6 @@ query FlagshipRecentEvaluations(
 				evaluationReason
 				matchedRulePriority
 				durationMs
-				evaluationContext
 			}
 		}
 	}
