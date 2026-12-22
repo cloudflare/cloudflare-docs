@@ -89,7 +89,11 @@ In [Pi's code mode](/agents/tools/browser/#use-it-in-pis-code-mode), a script ca
 { url, status, contentType, title?, content, offset, nextOffset, totalChars }
 ```
 
-`url` is the URL after redirects. `content` stays wrapped in the `untrusted_web_content` tags, so text that a script hands back to the model is still marked as data. Pass `nextOffset` as `offset` to read on. It is `null` at the end. A failed fetch rejects with the model's text. With [`web_search`](/agents/tools/web-search/) installed too, one script can search and read the results in parallel:
+`url` is the URL after redirects. `content` stays wrapped in the `untrusted_web_content` tags, so text that a script hands back to the model is still marked as data. Pass `nextOffset` as `offset` to read on. It is `null` at the end. A failed fetch rejects with the model's text.
+
+From Agents SDK v0.38.0, the script's result also records each call's `subject`: `{ url }`, plus `finalUrl` when a completed fetch was redirected. To read it, refer to [Read what a code mode script called](/agents/harnesses/pi/extensions/#read-what-a-code-mode-script-called).
+
+With [`web_search`](/agents/tools/web-search/) installed too, one script can search and read the results in parallel:
 
 ```ts
 const found = await tools.web_search({ query: "Durable Objects alarms" });

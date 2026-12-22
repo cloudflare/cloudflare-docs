@@ -1,0 +1,43 @@
+---
+title: Agents SDK now supports Pi 1.11
+description: Agents SDK v0.38.0 runs PiHarness on Pi 1.11. Aborting a session now returns the queued messages it withdrew, and code mode results name what each web and skill call acted on.
+products:
+  - agents
+date: 2026-12-22
+---
+
+Agents SDK v0.38.0 runs [`PiHarness`](/agents/harnesses/pi/) on Pi 1.11. Stopping a session no longer loses track of the messages that were still queued. This post also covers Pi 1.9, which arrived in Agents SDK v0.36.0, and Pi 1.10, which arrived in v0.36.1.
+
+## What is new
+
+- **Give queued messages back.** `session.abort()` now returns the inputs it withdrew, so you can put them back in the sender's message box or submit them again. Refer to [Abort a session](/agents/harnesses/pi/#abort-a-session).
+- **Show what a script did.** In Pi's code mode, calls to `web_fetch`, `web_search`, and the skill tools now record what they acted on, such as the URL fetched. Refer to [Read what a code mode script called](/agents/harnesses/pi/extensions/#read-what-a-code-mode-script-called).
+- **Fewer prompt tokens.** From Pi 1.9, when tools or system prompt sections change, Pi sends only the changed ones. This also means fewer prompt cache misses.
+- **Better code mode.** From Pi 1.9, a script can look up tools with `api()`, and the code mode tool description is about a third of its former length. From Pi 1.11, a script that only waits on parked calls, such as a call that needs approval, stops its VM and resumes later. The script no longer holds the Durable Object while it waits.
+- **Gemini after another model.** From Agents SDK v0.36.0, Gemini 3 and later can continue a turn after another model's tool calls. Refer to [Continue a turn on Gemini](/agents/models/pi-ai/#continue-a-turn-on-gemini).
+- **New models.** Pi AI now lists models such as `openai/gpt-6.3-astra` and `@cf/deepseek-ai/deepseek-v4.1-flash-1214`. You can also call Claude Opus 5.6 and Claude Sonnet 5.6 with Pi AI, as a [model object](/agents/models/pi-ai/#name-a-model). A Pi session on the `cloudflare` provider cannot use them yet.
+
+For example, to stop a session and return what was still waiting:
+
+```ts
+const { withdrawn } = await this.harness.session().abort();
+
+for (const { operationId, input } of withdrawn) {
+	// returnToSender() is your code.
+	await returnToSender(operationId, input);
+}
+```
+
+## Before you upgrade
+
+These items apply whether you are on Agents SDK 0.35, 0.36, or 0.37, unless they name a version.
+
+- **Install Pi at `~1.11.0`.** `agents` 0.38.0 needs `@earendil-works/pi-durable`, `@earendil-works/pi-ai`, `@earendil-works/pi-schema`, and `@earendil-works/chord` at `~1.11.0`. Pi 1.10 and earlier are not supported.
+- **`abort()` with no operation id no longer resolves to `true`.** `session.abort()` and `harness.abort({ session })` resolve to `{ withdrawn }`. A check such as `if ((await session.abort()) === true)` stops matching. `abort(operationId)` still resolves to a boolean.
+- **Some model ids now throw.** If you use `agents/models/pi-ai`, `ai()` throws a `TypeError` for `anthropic/claude-sonnet-4.5`, `openai/gpt-4.1-nano`, `openai/gpt-5`, `openai/gpt-5-mini`, `openai/gpt-5-nano`, `openai/o3`, `openai/o3-mini`, and `openai/o4-mini`, including in a `fallback` list. Choose a listed id, such as `openai/gpt-5.4` or `anthropic/claude-opus-5.5`. If you name a dropped model in a class field, the Durable Object fails to start.
+- **Move stored sessions off dropped models.** A Pi session keeps its model. A session set to a dropped model ends its next run with the reason `no_model`, and its inputs settle `unanswered`. Call `session.setModel()` with a listed model.
+- **Fix forward, do not roll back.** An earlier Pi cannot always read what a later Pi stored. If a deploy is bad, deploy a fix on `agents` 0.38.0 or later.
+- **If you trace Pi runs on 0.36.** Since 0.37.0, tracing records prompts, tool arguments and results, and other content by default. To record metadata only, set `content: false`. Refer to [Trace runs](/agents/harnesses/pi/#trace-runs).
+- **Try the upgrade on a [Worker Preview](/workers/previews/) first.** Each Preview gets its own Durable Object namespace and storage, so your production objects are not changed. Deploy your current version to a Preview and use it, then deploy the upgrade to the same Preview. This tests the change on objects that already have data. If your code reads the Durable Object binding from `env`, also [declare the binding for Previews](/workers/previews/resources/#use-an-env-binding).
+
+For everything that changed, refer to the [Pi Durable changelog](https://github.com/earendil-works/pi/blob/v1.11.0/packages/durable/CHANGELOG.md), the [Pi AI changelog](https://github.com/earendil-works/pi/blob/v1.11.0/packages/ai/CHANGELOG.md), and the [Agents SDK v0.38.0 release notes](https://github.com/cloudflare/agents/releases/tag/agents%400.38.0).

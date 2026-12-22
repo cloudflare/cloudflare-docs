@@ -155,7 +155,40 @@ harness = new PiHarness({
 });
 ```
 
-The tools match the ones [Think](/agents/harnesses/think/) offers, so a skill written for one works in the other. The sources are read once, when the factory builds the extension. The model can read a skill's instructions and resources. To run skill scripts, give the model a shell or Workspace tool. Refer to [Execution](/agents/skills/execution/).
+The tools match the ones [Think](/agents/harnesses/think/) offers, so a skill written for one works in the other. In code mode, a script's calls to them [record the skill and file they read](#read-what-a-code-mode-script-called). The sources are read once, when the factory builds the extension. The model can read a skill's instructions and resources. To run skill scripts, give the model a shell or Workspace tool. Refer to [Execution](/agents/skills/execution/).
+
+## Read what a code mode script called
+
+In [Pi's code mode](/agents/tools/browser/#use-it-in-pis-code-mode), the model calls the `codemode` tool with a script, and the script calls your tools. The result of the `codemode` tool lists those calls in `details.calls`. Each call has a `name`, a `status`, and its `args` as JSON, cut to 200 characters.
+
+From Agents SDK v0.38.0, calls to some of the SDK's tools also have a `subject`, which says what the call acted on and is not cut. A UI can use it to show which page each call of a script fetched.
+
+| Tool                                      | `subject`                                                        |
+| ----------------------------------------- | ---------------------------------------------------------------- |
+| [`web_fetch`](/agents/tools/web-fetch/)   | `{ url }`, plus `finalUrl` when a completed fetch was redirected |
+| [`web_search`](/agents/tools/web-search/) | `{ query }`                                                      |
+| `activate_skill`                          | `{ name }`                                                       |
+| `read_skill_resource`                     | `{ name?, path }`                                                |
+
+Read it from the tool result in the session's transcript:
+
+```ts
+import type { CodemodeToolDetails } from "@earendil-works/pi-durable/codemode";
+
+for (const entry of await this.harness.session().messages()) {
+	for (const message of entry.model ?? []) {
+		if (message.role !== "toolResult" || message.toolName !== "codemode") {
+			continue;
+		}
+		const details = message.details as CodemodeToolDetails | undefined;
+		for (const call of details?.calls ?? []) {
+			console.log(call.name, call.subject);
+		}
+	}
+}
+```
+
+Pi keeps a `subject` of up to 1,024 characters of JSON. A longer one is dropped, so a `web_fetch` call with a URL of more than about 1,000 characters has none. `finalUrl` is left out if it would exceed the limit. A cancelled call has no `subject`. The `browser` tool has none, because its only argument is the whole script.
 
 ## Use more of Pi Durable
 

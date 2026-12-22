@@ -48,7 +48,9 @@ Install `agents` with Pi Durable, Pi AI, Pi Schema, and Chord:
 
 <Render file="pi-install" product="agents" />
 
-Agents SDK 0.35 uses Pi 1.8. After you upgrade, you cannot go back to an earlier Pi. The first time a Durable Object starts on Pi 1.8, Pi changes the format of the session data it stores in that object. Pi 1.6 and Pi 1.7 cannot open the new format. If you then deploy an Agents SDK version that uses an earlier Pi, those objects fail to start. To fix a bad deploy, deploy a fix on Agents SDK 0.35.0 or later instead of rolling back.
+Agents SDK 0.38 uses Pi 1.11. It does not support Pi 1.10 or earlier.
+
+Do not roll back to an earlier version after you upgrade, because an earlier Pi cannot always read what a later Pi stored. Fix a bad deploy by deploying a fix on your current version.
 
 The `agents/models/pi-ai` entry point supports AI Gateway and Workers AI models, so you can get started with Cloudflare models right away or use your existing Pi AI provider. The examples on this page use Workers AI through the `AI` binding and the [Pi AI model provider](/agents/models/pi-ai/). Add the binding and a SQLite-backed Durable Object to your Wrangler configuration:
 
@@ -193,9 +195,38 @@ An `operationId` makes a submission idempotent. Submitting the same id again ret
 
 A submission made while the session is running is queued and answered after the current run, as its own run. Set `whenBusy: "steer"`, or call `session.steer()`, to join the running work after its current tool round instead. Set `whenIdle: "reject"` so an idle session refuses the input with Pi's `ConversationIdle` instead of starting a run. With `whenBusy: "steer"` as well, the input joins the running work or is refused, without racing the end of the run.
 
-Aborting a session withdraws the inputs queued in it. Set `onAbort: "keep"` on input that its sender cannot send again, such as another agent's message, and the input stays queued through an abort instead. The next input, `continue()`, or `reset()` runs it first. A kept steer waits for the next input or `continue()`. `abort(operationId)` still withdraws it.
-
 `harness.pending()` lists submissions Pi has not finished, with their status: `queued` or `running`.
+
+### Abort a session
+
+`session.abort()` stops the running work, withdraws the inputs queued in the session, and resolves once the session is idle. `harness.abort({ session })` does the same.
+
+Set `onAbort: "keep"` on input that its sender cannot send again, such as another agent's message, and the input stays queued through an abort instead. The next input, `continue()`, or `reset()` runs it first. A kept steer waits for the next input or `continue()`. `abort(operationId)` still withdraws it.
+
+From Agents SDK v0.38.0, an abort with no operation id resolves to `{ withdrawn }` instead of `true`. `withdrawn` lists the queued inputs that the abort withdrew. Use it to give messages back to their senders, for example by putting the text back in the message box, or to submit them again:
+
+```ts
+const { withdrawn } = await this.harness.session().abort();
+
+for (const { operationId, input } of withdrawn) {
+	// returnToSender() is your code.
+	await returnToSender(operationId, input);
+}
+```
+
+Each item in `withdrawn` has these fields:
+
+| Field         | Description                                                                                                            |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `session`     | The session the input was queued on: the aborted session, or a subagent session that its run owned.                    |
+| `operationId` | Its operation, which settles `unanswered` with reason `aborted`. Absent when a tool submitted the input without an id. |
+| `input`       | What the sender submitted, as Pi's `UserInput`.                                                                        |
+| `whenBusy`    | `"followUp"` or `"steer"`.                                                                                             |
+| `entry`       | The input's [own entry kind and data](#label-input-the-user-did-not-type). Absent for plain user input.                |
+
+Items from one session are in the order they were submitted. Inputs with `onAbort: "keep"` are not listed. Pi decides the list in the same commit that stops the run, so it includes a message submitted while the abort was on its way.
+
+`abort(operationId)` still resolves to a boolean, which is `false` if the operation had already settled. If the operation had already joined the running work, Pi aborts the whole run. The call resolves to `true` and does not list the other inputs that the abort withdrew.
 
 ### Label input the user did not type
 
@@ -259,21 +290,21 @@ const all = await this.harness.sessions.list();
 // Each session's id, busy state, and parent, if it is a fork.
 ```
 
-| Method                      | Description                                                                                                                                                                             |
-| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `submit(input, options)`    | Durably submit input with `operationId`, `whenBusy`, `whenIdle`, `onAbort`, `entry`, or `notify`. Returns a receipt.                                                                    |
-| `continue(options)`         | Start a run on the transcript as it is, without a new message. Only an idle session takes one. Takes `operationId` and `notify`.                                                        |
-| `prompt(input, options)`    | Submit and wait for the answer and the updated transcript.                                                                                                                              |
-| `steer(input)`              | Submit with `whenBusy: "steer"`.                                                                                                                                                        |
-| `wait(operationId, signal)` | Wait for an operation. Aborting `signal` stops the wait, not the work.                                                                                                                  |
-| `abort(operationId)`        | Withdraw a queued operation, or abort the run it joined. With no id, abort everything in the session and withdraw its queued inputs, apart from those submitted with `onAbort: "keep"`. |
-| `pending()`                 | Operations Pi has not settled yet: `queued` or `running`.                                                                                                                               |
-| `reset(handoff)`            | Start a new context, optionally from a handoff note. Inputs kept behind a failed run or an abort start a run in it.                                                                     |
-| `setModel(model)`           | Change this session's model to a Pi AI `Model`, such as `ai("@cf/deepseek-ai/deepseek-v4.1-flash-1017")`.                                                                               |
-| `messages()`                | The active transcript, as Pi's `EntryRecord` entries since the newest reset.                                                                                                            |
-| `watch(window)`             | Pi's view of the session: the newest transcript entries and the session's live state.                                                                                                   |
-| `entries(query, limit)`     | A page of the session's transcript, including entries before its resets.                                                                                                                |
-| `busy()`                    | Whether the session is running.                                                                                                                                                         |
+| Method                      | Description                                                                                                                                                             |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `submit(input, options)`    | Durably submit input with `operationId`, `whenBusy`, `whenIdle`, `onAbort`, `entry`, or `notify`. Returns a receipt.                                                    |
+| `continue(options)`         | Start a run on the transcript as it is, without a new message. Only an idle session takes one. Takes `operationId` and `notify`.                                        |
+| `prompt(input, options)`    | Submit and wait for the answer and the updated transcript.                                                                                                              |
+| `steer(input)`              | Submit with `whenBusy: "steer"`.                                                                                                                                        |
+| `wait(operationId, signal)` | Wait for an operation. Aborting `signal` stops the wait, not the work.                                                                                                  |
+| `abort(operationId)`        | Withdraw a queued operation, or abort the run it joined. With no id, abort the session and return the inputs it withdrew. Refer to [Abort a session](#abort-a-session). |
+| `pending()`                 | Operations Pi has not settled yet: `queued` or `running`.                                                                                                               |
+| `reset(handoff)`            | Start a new context, optionally from a handoff note. Inputs kept behind a failed run or an abort start a run in it.                                                     |
+| `setModel(model)`           | Change this session's model to a Pi AI `Model`, such as `ai("@cf/deepseek-ai/deepseek-v4.1-flash-1017")`.                                                               |
+| `messages()`                | The active transcript, as Pi's `EntryRecord` entries since the newest reset.                                                                                            |
+| `watch(window)`             | Pi's view of the session: the newest transcript entries and the session's live state.                                                                                   |
+| `entries(query, limit)`     | A page of the session's transcript, including entries before its resets.                                                                                                |
+| `busy()`                    | Whether the session is running.                                                                                                                                         |
 
 `sessions.create()` makes a new top-level session with the harness defaults. `sessions.fork(id)` makes a session that sees another's history up to its newest entry. `sessions.list()` includes sessions that Pi's subagent tools created. `harness.signal()` delivers a signal to a parked tool call. Refer to [Tools that wait](#tools-that-wait).
 
