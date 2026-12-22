@@ -98,6 +98,8 @@ In [Pi's code mode](/agents/tools/browser/#use-it-in-pis-code-mode), a script ca
 
 Descriptions are trimmed as they are for the model. A failed search rejects with the model's text. To search, then read the results in the same script, refer to [Web fetch](/agents/tools/web-fetch/#pi-durable).
 
+From Agents SDK v0.38.0, the script's result also records each call's `{ query }` as its `subject`. To read it, refer to [Read what a code mode script called](/agents/harnesses/pi/extensions/#read-what-a-code-mode-script-called).
+
 ### AI SDK
 
 Add the tool to the `tools` object in your existing `streamText()` or `generateText()` call:
