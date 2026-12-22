@@ -18,6 +18,8 @@ This setup is only supported when using a proxied Cloudflare DNS record.
 
 If you attempt to follow this guide using an external DNS provider or an unproxied DNS record, your custom alias will be sent to the production branch of your Pages project.
 
+This guide applies to Pages projects only. A [custom domain on a Worker](/workers/configuration/routing/custom-domains/) creates a read-only DNS record that you cannot point at a branch.
+
 :::
 
 First, make sure that you have a successful deployment on the branch you would like to set up a custom domain for.
@@ -39,7 +41,7 @@ To do this:
 
 ![After selecting your custom domain, you will be asked to activate it.](~/assets/images/pages/how-to/pages_custom_domain-2.png)
 
-After activating your custom domain, go to [DNS](https://dash.cloudflare.com/?to=/:account/:zone/dns) for the `example.com` zone and find the `CNAME` record with the name `staging` and change the target to include your branch alias.
+After activating your custom domain, go to [DNS](https://dash.cloudflare.com/?to=/:account/:zone/dns) for the `example.com` zone and find the `CNAME` record with the name `staging`. Pages creates this as an ordinary DNS record, so you can edit it. Select **Edit**, change the target to include your branch alias, and keep the record proxied.
 
 In this instance, change `your-project.pages.dev` to `staging.your-project.pages.dev`.
 
