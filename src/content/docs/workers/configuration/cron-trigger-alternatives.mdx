@@ -95,7 +95,7 @@ For the complete Worker, with the `alarm()` handler, the `sendIfStillDue()` help
 
 **Workers Free limits:**
 
-- The Workers Free plan allows 50 subrequests per invocation. Limit the number of timers that one alarm run handles, and the number of rows that one recovery run reads, to fit. Refer to [Workers limits](/workers/platform/limits/#subrequests).
+- The Workers Free plan limits the external requests, D1 queries, and calls to internal services that one invocation can make. Limit the number of timers that one alarm run handles, and the number of rows that one recovery run reads, to fit. Refer to [Workers limits](/workers/platform/limits/#subrequests) and [D1 limits](/d1/platform/limits/).
 - On the Workers Free plan, Durable Objects have daily limits for requests, which include alarm runs, and for rows written. Each `setAlarm()` call counts as one row written. Refer to [Durable Objects pricing](/durable-objects/platform/pricing/).
 - When your account reaches a daily limit, operations on your Durable Objects can fail. Do not assume that an alarm is restored when the limit resets. Recovery sets it again.
 
@@ -167,7 +167,7 @@ await env.REMINDER_WORKFLOW.create({
 });
 ```
 
-If you use `ctx.exports` instead of a binding, call `ctx.exports.ReminderWorkflow.create()` with the same arguments. `create()` throws if that instance ID already exists. To reschedule a reminder, update both timestamps and increment the revision in one statement. Create an instance for the new revision. The older instance skips the changed reminder.
+If you use `ctx.exports` instead of a binding, call `ctx.exports.ReminderWorkflow.create()` with the same arguments. `create()` throws if that instance ID already exists. To reschedule a reminder, update both timestamps and increment the revision in one statement, only if the reminder is still `scheduled`. If a row changed, create an instance for the new revision. The older instance skips the changed reminder. For the statement, and for how to send a reminder again after it was sent, refer to [Reschedule or cancel a reminder](/durable-objects/examples/schedule-reminders-with-alarms/#reschedule-or-cancel-a-reminder).
 
 **Recover missed work:** A Cron Trigger can find `scheduled` reminders past `check_after` if instance creation or delivery fails. Create a replacement instance with a new instance ID, but keep the original payload. The reminder ID and revision determine the delivery key.
 
@@ -412,7 +412,8 @@ async function issueRefund(env: Env, refundId: string): Promise<void> {
 - `msg.attempts` starts at 1, so the delays are 1, 2, 4, 8, 16, and 32 minutes, and then 1 hour. With `max_retries` set to 8, the delays of a message that keeps failing add up to about three hours before it goes to the dead letter queue. The elapsed time can be longer, because a delay sets the earliest time of the next delivery.
 - A message can be delivered more than once. `issueRefund()` skips a refund that is already `refunded` or `failed`, and sends the row ID as an idempotency key so that the payment provider can drop a repeated request. The row is updated after the call, because a refund must not be marked as done before the provider accepts it.
 - A dead letter queue needs its own consumer. Refer to [Dead Letter Queues](/queues/configuration/dead-letter-queues/). The consumer in this example sets the row to `needs_review`, not `failed`. The provider might have accepted an attempt whose response was lost, and a second message for the same refund, such as one that recovery sent, might still succeed.
-- A message in a dead letter queue means processing did not complete successfully. Check the payment provider's records before you mark the refund as failed. The row ID was sent as the idempotency key, so you can use it to look the refund up. You can also send a new message for the row. `issueRefund()` then sends the refund again with the same key and, if the provider accepts it, sets the row to `refunded`. Marking a row as `failed` is a decision that you make after that check.
+- A message in a dead letter queue means processing did not complete successfully. Check the payment provider's records before you mark the refund as failed. The row ID was sent as the idempotency key, so you can use it to look the refund up. Marking a row as `failed` is a decision that you make after that check.
+- If the provider has no record of the refund, you can send a new message for the row, but only while the provider still recognizes the original idempotency key. Providers can remove keys, for example after 24 hours, and then treat a repeated request as a new refund. Some providers also return the saved error when a key is used again. In either case, resolve the refund with the provider instead of sending the message again.
 
 **Recover missed work:** the row is written by one call and the message is sent by another, so a refund can exist without a message. A Cron Trigger sends a message again for each refund that is still `requested` four hours after it was created. An earlier message for the same refund can still be in the queue at that time. Sending another message is safe, because `issueRefund()` checks the row and uses the same idempotency key. Recovery does not select a refund that is `needs_review`. That refund waits for your check. Choose the interval from how long a refund can wait when its message was missed.
 
@@ -508,6 +509,8 @@ const CHUNK_INTERVAL_SECONDS = 60;
 // A message can be delayed by up to 24 hours, so one call queues at most 24
 // hours of chunks. Recovery queues the rest.
 const MAX_CHUNKS = 86_400 / CHUNK_INTERVAL_SECONDS;
+// If queueing the chunks fails part-way, recovery can try again after this.
+const ENQUEUE_RETRY_SECONDS = 15 * 60;
 
 // Queues one message per chunk of pending recipients, up to 24 hours of
 // chunks, and returns the number of chunks. Safe to repeat: the consumer
@@ -525,12 +528,9 @@ async function enqueuePending(env: Env, campaignId: string): Promise<number> {
 		chunks.push(results.slice(i, i + CHUNK_SIZE).map((row) => row.id));
 	}
 
-	// When recovery looks at this campaign again: after the last of these
-	// chunks becomes eligible, plus an hour for retries.
-	const lastDelay = chunks.length * CHUNK_INTERVAL_SECONDS;
-	await env.DB.prepare("UPDATE campaigns SET check_after = ? WHERE id = ?")
-		.bind(Date.now() + (lastDelay + 3600) * 1000, campaignId)
-		.run();
+	// Until every chunk is queued, recovery looks at this campaign again
+	// soon, in case a call to sendBatch() fails.
+	await setCheckAfter(env, campaignId, ENQUEUE_RETRY_SECONDS);
 
 	// sendBatch() accepts up to 100 messages.
 	for (let i = 0; i < chunks.length; i += 100) {
@@ -542,7 +542,23 @@ async function enqueuePending(env: Env, campaignId: string): Promise<number> {
 			})),
 		);
 	}
+
+	// Every chunk is queued. Look again after the last one becomes eligible,
+	// plus an hour for retries.
+	const lastDelay = chunks.length * CHUNK_INTERVAL_SECONDS;
+	await setCheckAfter(env, campaignId, lastDelay + 3600);
 	return chunks.length;
+}
+
+// Sets when recovery next looks at the campaign.
+async function setCheckAfter(
+	env: Env,
+	campaignId: string,
+	seconds: number,
+): Promise<void> {
+	await env.DB.prepare("UPDATE campaigns SET check_after = ? WHERE id = ?")
+		.bind(Date.now() + seconds * 1000, campaignId)
+		.run();
 }
 ```
 
@@ -550,9 +566,9 @@ async function enqueuePending(env: Env, campaignId: string): Promise<number> {
 
 The consumer reads the recipients of the chunk that are still `pending`. It sends to each one with the recipient ID as an idempotency key, and marks the recipient as `sent` as soon as the provider accepts the email. If a send fails, the consumer goes on with the rest of the chunk and then retries the message after five minutes. A chunk that is delivered again sends only to the recipients that are still `pending`.
 
-**Recover missed work:** a Cron Trigger looks at jobs whose queued chunks should all have been sent. It calls `enqueuePending()` again, which queues the recipients that are still `pending`: the ones beyond the first 24 hours, and the ones whose message was missed. When no recipient is pending, it marks the job as done. Choose the interval from how long the job can pause.
+**Recover missed work:** a Cron Trigger looks at jobs that are past their `check_after` time. That is an hour after the last queued chunk becomes eligible, or 15 minutes after an attempt to queue the chunks that failed. It calls `enqueuePending()` again, which queues the recipients that are still `pending`: the ones beyond the first 24 hours, and the ones whose message was missed. After a failed attempt, a recipient can be in two chunks. The second chunk skips the recipients already sent. When no recipient is pending, it marks the job as done. Choose the interval from how long the job can pause.
 
 **Workers Free limits:**
 
-- The Workers Free plan allows 10 ms of CPU time and 50 subrequests per invocation. Choose a chunk size that fits. In this example, each recipient takes two subrequests: the send and the update. Refer to [Workers limits](/workers/platform/limits/#account-plan-limits).
+- The Workers Free plan allows 10 ms of CPU time, 50 external subrequests, and 50 D1 queries per invocation. Choose a chunk size that fits. In this example, each recipient takes one external subrequest for the send and one D1 query for the update. Refer to [Workers limits](/workers/platform/limits/#account-plan-limits) and [D1 limits](/d1/platform/limits/).
 - A chunk is one message, however many recipients it holds, so larger chunks use fewer Queues operations. Refer to [Queues pricing](/queues/platform/pricing/).

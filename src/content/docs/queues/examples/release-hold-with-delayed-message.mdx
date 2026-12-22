@@ -121,7 +121,7 @@ CREATE INDEX holds_recovery ON holds (status, recover_after, id);
 
 ## Create, pay, and release holds
 
-The Worker creates holds, consumes the queue, and recovers missed releases. The `/pay` route simulates a payment for local testing. It does not process payments. Before deploying, replace the test routes with authenticated checkout logic. Call `payHold()` only after you verify payment.
+The Worker creates holds, consumes the queue, and recovers missed releases. The `/pay` route simulates a payment for local testing. It does not process payments. Before deploying, replace the test routes with authenticated checkout logic. Authorize the payment first, call `payHold()`, and capture the payment only if it returns `true`. If it returns `false`, the hold is no longer valid, so void the authorization. If your provider charges immediately, refund the payment instead.
 
 <TypeScriptExample filename="src/index.ts">
 
@@ -334,10 +334,10 @@ npx wrangler dev
 
 </CliVariants>
 
-In another terminal, create a hold. Use the port that your development server prints (`5173` for Vite or `8787` for Wrangler by default):
+In another terminal, create a hold. If your development server prints a different port, such as `5173` for a project that uses Vite, use that port:
 
 ```sh
-curl -i http://localhost:5173/holds -H 'Content-Type: application/json' -d '{"productId":"demo"}'
+curl -i http://localhost:8787/holds -H 'Content-Type: application/json' -d '{"productId":"demo"}'
 ```
 
 Expect `201 Created` with `holdId` and `expiresAt`. Check the local inventory before and after the consumer processes the delayed message:
