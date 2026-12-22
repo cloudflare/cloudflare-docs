@@ -1,0 +1,943 @@
+{
+	"model_id": "anthropic/claude-sonnet-5.6",
+	"name": "Claude Sonnet 5.6",
+	"description": "Claude Sonnet 5.6 offers the best combination of speed and intelligence, with adaptive thinking for coding, tool use, reasoning, and long-horizon work.",
+	"task": "Text Generation",
+	"author": "anthropic",
+	"modality": "text-generation",
+	"tags": [
+		"LLM",
+		"Coding",
+		"Reasoning",
+		"Agentic"
+	],
+	"context_length": 1000000,
+	"max_output_tokens": 128000,
+	"schema_version": "1.0.0",
+	"pricing": {
+		"Input tokens (per 1M)": 2,
+		"Output tokens (per 1M)": 10,
+		"Cached input tokens (per 1M)": 0.1,
+		"Cache creation tokens (per 1M)": 2.5
+	},
+	"examples": [
+		{
+			"name": "System-Guided Explanation",
+			"description": "Use a system message to set a concise technical response style.",
+			"input": {
+				"max_tokens": 1024,
+				"messages": [
+					{
+						"content": "Explain why database indexes improve lookup performance.",
+						"role": "user"
+					}
+				],
+				"system": "You are a concise database engineering tutor. Include one concrete example."
+			},
+			"output": {
+				"text": "An index speeds up lookups because it lets the database **jump to matching rows instead of checking every one**.\n\nWithout an index, the database usually does a **full table scan**, reading every page of the table, so the cost grows linearly (O(n)). Most indexes are **B-trees**, which keep keys in sorted order in a shallow, wide tree. Each page holds hundreds of keys, so each step down the tree discards nearly all the remaining candidates. The cost grows logarithmically (O(log n)). Since reading pages, especially from disk, is often the main expense, touching fewer pages matters most.\n\n### Example\nSuppose `users` has 10 million rows, stored about 100 per page (100,000 pages):\n\n```sql\nCREATE INDEX idx_users_email ON users(email);\n\nSELECT * FROM users WHERE email = 'ana@example.com';\n```\n\n| Approach | Work | Approximate page reads |\n|---|---|---|\n| Full scan | Check every row | 100,000 |\n| B-tree index | Root \u2192 internal \u2192 leaf \u2192 table row | 4 |\n\nWith a few hundred keys per index page, three levels can cover 10 million entries. The leaf entry points to the row, so one more read fetches it. In practice, the upper levels are often cached in memory, making it faster still.\n\nSorted order also helps with range filters (`BETWEEN`, `>`), some `ORDER BY` clauses, and prefix searches (subject to collation rules).\n\n### Trade-offs\n- **Writes cost more:** inserts, deletes, and changes to indexed columns must also maintain the index.\n- **Storage:** indexes take extra disk and memory.\n- **Not always useful:** if a query matches a large share of the table, a full scan can be cheaper than many scattered row fetches, and the query planner may choose it.\n\nUse `EXPLAIN` to check whether your query actually uses the index."
+			},
+			"raw_response": {
+				"model": "claude-sonnet-5-6",
+				"id": "msg_011CiFXC3CLjCkMFBpqkS1J5",
+				"type": "message",
+				"role": "assistant",
+				"content": [
+					{
+						"type": "thinking",
+						"thinking": "",
+						"signature": "CAQSrAUKEAgkGAI4AUIIdGhpbmtpbmcSDApEx4FQkk3cu/PHhhoMXdP0IgdglSZ6RfKEIjAjaUOSJcaAIw+wzbuMUvM9xM8o53xJxqfoDIjRcdX+2Qtxh6PYpg1I2Ix2uJxIbfgqyQQYtmJ+LWmINy3H8zym7LD+KAHXQPKVLXHXTYSNJ1XYfUriXm7Z+rn082csjLECdzMzhcpLEdya+y7UZ/2Y+Eh1FbLXm9c+w1XwtqXrO1WJEh5Eg1d0zHerJZ6c+j0uM2kMd+0CwNAbG3Opx7KhZNSwYNko1VnP9RVv22Kc7OiO7imm5xLP9COoeAGVFCyE645ja1lYE+UkEWFWwPCjVmoxqF+aVpszb2vLvHlrj+v5BUHDzGO8TniJ6mvAaeQwkhrs/pZMG0nw2JVQCXd3rTBcPa+JYdo7p8ESUEnbjJANUTW2rRV0ryUogNIisb8mnMlOICrnMMxeG6s1NpZduUJkAZuweiPI79AxH60JPA+8Oy3MEb36pI6Yejc4WllJGL2aEI3hWpTTum9uyNAh3NU2cJ0Mx0haf6CRCsmLrYyg1YU7UyuIXtew7vUKFfKkIaP6DF/Bcb7D2m2tK1PwsqyVdmrnJZVXGdlHSVeJDbvxpCDlKMyxgdC2O8g1QXb44JObE5UNN3aJ8w7SB+TJZMpNbhnRHJpoYlCAtUnVhu49kbFFVMpRwW4hYWEHuMCuzO+5iHfei79GuguBunLA8f8tHNZmuQKbJ88UkMdQV4WpOqEHa7IFKZMrUjdru8MWyzeBHac/zdGFjhag4l27sn5SaX1NALSZr/1fSLm+YGFb0GrCA0DA7NCrR8CTmcKk6dtVdnEBPrZHF4chYYj4rfy+Aim1Tr4PZTIvD2NJQYbD9q3xyd9bssAzP2S1l4McMTL5uf1CxFHr/iwYAQ=="
+					},
+					{
+						"type": "text",
+						"text": "An index speeds up lookups because it lets the database **jump to matching rows instead of checking every one**.\n\nWithout an index, the database usually does a **full table scan**, reading every page of the table, so the cost grows linearly (O(n)). Most indexes are **B-trees**, which keep keys in sorted order in a shallow, wide tree. Each page holds hundreds of keys, so each step down the tree discards nearly all the remaining candidates. The cost grows logarithmically (O(log n)). Since reading pages, especially from disk, is often the main expense, touching fewer pages matters most.\n\n### Example\nSuppose `users` has 10 million rows, stored about 100 per page (100,000 pages):\n\n```sql\nCREATE INDEX idx_users_email ON users(email);\n\nSELECT * FROM users WHERE email = 'ana@example.com';\n```\n\n| Approach | Work | Approximate page reads |\n|---|---|---|\n| Full scan | Check every row | 100,000 |\n| B-tree index | Root \u2192 internal \u2192 leaf \u2192 table row | 4 |\n\nWith a few hundred keys per index page, three levels can cover 10 million entries. The leaf entry points to the row, so one more read fetches it. In practice, the upper levels are often cached in memory, making it faster still.\n\nSorted order also helps with range filters (`BETWEEN`, `>`), some `ORDER BY` clauses, and prefix searches (subject to collation rules).\n\n### Trade-offs\n- **Writes cost more:** inserts, deletes, and changes to indexed columns must also maintain the index.\n- **Storage:** indexes take extra disk and memory.\n- **Not always useful:** if a query matches a large share of the table, a full scan can be cheaper than many scattered row fetches, and the query planner may choose it.\n\nUse `EXPLAIN` to check whether your query actually uses the index."
+					}
+				],
+				"container": null,
+				"stop_reason": "end_turn",
+				"stop_sequence": null,
+				"stop_details": null,
+				"usage": {
+					"input_tokens": 46,
+					"cache_creation_input_tokens": 0,
+					"cache_read_input_tokens": 0,
+					"cache_creation": {
+						"ephemeral_5m_input_tokens": 0,
+						"ephemeral_1h_input_tokens": 0
+					},
+					"output_tokens": 625,
+					"output_tokens_details": {
+						"thinking_tokens": 12
+					},
+					"service_tier": "standard",
+					"inference_geo": "global",
+					"speed": "standard"
+				},
+				"diagnostics": null
+			},
+			"code_snippets": [
+				{
+					"label": "typescript",
+					"language": "typescript",
+					"code": "const response = await env.AI.run(\n  'anthropic/claude-sonnet-5.6',\n  {\n    max_tokens: 1024,\n    messages: [{ content: 'Explain why database indexes improve lookup performance.', role: 'user' }],\n    system: 'You are a concise database engineering tutor. Include one concrete example.',\n  },\n)\nconsole.log(response)"
+				},
+				{
+					"label": "curl",
+					"language": "bash",
+					"code": "curl https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/ai/v1/messages \\\n  --header \"Authorization: Bearer $CLOUDFLARE_API_TOKEN\" \\\n  --header \"Content-Type: application/json\" \\\n  --data '{\n  \"model\": \"anthropic/claude-sonnet-5.6\",\n  \"max_tokens\": 1024,\n  \"messages\": [\n    {\n      \"content\": \"Explain why database indexes improve lookup performance.\",\n      \"role\": \"user\"\n    }\n  ],\n  \"system\": \"You are a concise database engineering tutor. Include one concrete example.\"\n}'"
+				}
+			]
+		},
+		{
+			"name": "Adaptive Reasoning",
+			"description": "Use adaptive thinking with high effort for a multi-step reasoning task.",
+			"input": {
+				"max_tokens": 2048,
+				"messages": [
+					{
+						"content": "A service processes 120 jobs per minute. Each retry adds 15% more work, and 8% of jobs retry once. What is the expected number of jobs processed per minute including retries? Show the calculation.",
+						"role": "user"
+					}
+				],
+				"output_config": {
+					"effort": "high"
+				},
+				"thinking": {
+					"type": "adaptive"
+				}
+			},
+			"output": {
+				"text": "**Expected load: 121.44 job-equivalents per minute**, assuming a retry costs 15% of the work of an original job and 120 is the number of original jobs.\n\n1. Jobs that retry: 120 \u00d7 0.08 = **9.6 retries/min**\n2. Extra work from retries: 9.6 \u00d7 0.15 = **1.44 job-equivalents/min**\n3. Total: 120 + 1.44 = **121.44 job-equivalents/min**\n\nIn compact form: 120 \u00d7 (1 + 0.08 \u00d7 0.15) = 120 \u00d7 1.012 = 121.44\n\n**The wording matters here**\n\n- **Counting execution attempts:** if each retry counts as one more processed job, the answer is 120 \u00d7 1.08 = **129.6 attempts/min**. The 15% figure affects workload, not this count.\n- **If 120/min is a fixed capacity** that must also cover retries, the number of original jobs completed falls to 120 / 1.012 \u2248 **118.58 jobs/min**.\n\nThe number of distinct jobs is still 120 per minute in the main calculation. The 121.44 measures work, expressed in units of one original job."
+			},
+			"raw_response": {
+				"model": "claude-sonnet-5-6",
+				"id": "msg_011CiFXCQ5x6dsMxgTe6tG6Y",
+				"type": "message",
+				"role": "assistant",
+				"content": [
+					{
+						"type": "thinking",
+						"thinking": "",
+						"signature": "CAQS4wkKEAgkGAI4AUIIdGhpbmtpbmcSDHYRBQY79SZilSWj6hoMc4k7afmVdnKosV1EIjB7h8iUWO+1MXrp19bYVfDAWdAbM8j4OuTqJcppQkJ6HdMIiHYKWmO+Q/V8VaJThMgqgAltt5MyQJcOYEUTvkaepoLHLm+PEHoWV0RJcXL3UX0j6KjOElACKoVQgW99e/OZZE7UaRLpd1Nd/ketVth0MRgqiGyzNwVfMHsU26XETlkmrwEc2uFQQHIQ/us1u0g/pc47rFDo1Gkzeqs+0UH6bCxCeGldp0o33vQEmiryszfNU1QcJarn5JdOfQgc6DqxvXokRdP0VADGDxLKk+2/DiU4xD5VgyB4iGqbTVjnigPDfBfr2HKMSGGNZ0Ix2udFm9BOluJRVHl9IWPCGj5/LHuNyWJyuDiZzOIDNRYrbgkTks1DAGOhjVi5Eu6moHJBWtN2q9y7RraVl+peT/lzdnT2A422fachGx7zX7HmywxgDk6NYftg9ymFgf8yBeFNEmjNZiniPptn8idHYAm0Qi9JRXO3CsYT9cMDxdYyBgE+D5NGANYrqltjq7h0JQEFC2eT3urvGf6r4CygRdKts3uKDmMraA2ahKe5qUBSCO/LWXe3tH8XgrS0188aqtFFPXZMa66p4TxjaANxXPfUbHmsfkXxSofY9puRDZ0fcMdUSQLQCWWX1g8dLfESnxSs5EegN/iFXVQXGwUmEwrUQBWVKIsG2KyIZnytbk2a6/1ITl5nGui40S8asBQ1Ld3sAlICjRGHXhFa9ZqthTiTWGdmd2B+b/4BHvhJZ/T6QCh9BNhd+RhlATkAC5EkV3MfqiyB0XtWTu2hCANLq6aLdDPS3iOFgdKZGpYS6EcBwvvbgVBfGqp+WjXuidL9rtFpAOShRFpXPVJtAkJU4S6XbQY+tlBu5D715x+B8GqKLslPdaRd9do5MNgShFkzbPLI651D6DUfrookdAaCkChy+kTjOJecjggfMo/QNmLjPOBt5TPTc0+5Uh79PRd3dRn+3Flqvs7jzhCtASmIr9L5HJeE5FczASyAEd1qqHqTUowRlzK5L5V8x1txkeOw3fpKRkeAKYYfrS4IQGByjVFtVg2P6RyZDiGQHMlM0GdJ+jxDdptrWkXqSr3UU6T0RcOVWCCIJA6ReFFVCsFwsXOwJOu5vSmBAZuGj85DU8BufVl8u33h9kNb9gCtzg4FykPKUUKPiq49hfjzldEYIZdWEXChOrGMND5cSppDRgNhodoxHK8aTv69129uBEkZ+zYJ6du+DeuDYL++jCTbbqdFWLUpSsY+1DDkzDlGWXsn+Aw+4+C/WORUFilveLunmJul4798xPQ+iB1pzC/11h5mt5DH7I/8j7P3IMlfyiVIx79YmszSlJ/x8R75Ui0J+k6GRTvbSeJXiZPRO869jvXkwvkV+QzzE9B2wSulfNd8jXHlllAgIoTrwyRvODnwWMsuPqQ79xVLLW5qw9QjGuYQi80huK7OcDaLKYCA6CWhcY1Bt4sQHqA0pd0fEnainJHZ2ihNooJRpfcpqQ6hTACiugnv/GtqSQAyh7VeeJwPBLNuX3wDcyTIQxKlRGeGXzOoi4ud/eCOydlWWrQpQr6821lTo4e+Lyo+naBDb2fLBBu3LyZw0M6YMcj1e9VwBr5XGhMYAQ=="
+					},
+					{
+						"type": "text",
+						"text": "**Expected load: 121.44 job-equivalents per minute**, assuming a retry costs 15% of the work of an original job and 120 is the number of original jobs.\n\n1. Jobs that retry: 120 \u00d7 0.08 = **9.6 retries/min**\n2. Extra work from retries: 9.6 \u00d7 0.15 = **1.44 job-equivalents/min**\n3. Total: 120 + 1.44 = **121.44 job-equivalents/min**\n\nIn compact form: 120 \u00d7 (1 + 0.08 \u00d7 0.15) = 120 \u00d7 1.012 = 121.44\n\n**The wording matters here**\n\n- **Counting execution attempts:** if each retry counts as one more processed job, the answer is 120 \u00d7 1.08 = **129.6 attempts/min**. The 15% figure affects workload, not this count.\n- **If 120/min is a fixed capacity** that must also cover retries, the number of original jobs completed falls to 120 / 1.012 \u2248 **118.58 jobs/min**.\n\nThe number of distinct jobs is still 120 per minute in the main calculation. The 121.44 measures work, expressed in units of one original job."
+					}
+				],
+				"container": null,
+				"stop_reason": "end_turn",
+				"stop_sequence": null,
+				"stop_details": null,
+				"usage": {
+					"input_tokens": 72,
+					"cache_creation_input_tokens": 0,
+					"cache_read_input_tokens": 0,
+					"cache_creation": {
+						"ephemeral_5m_input_tokens": 0,
+						"ephemeral_1h_input_tokens": 0
+					},
+					"output_tokens": 619,
+					"output_tokens_details": {
+						"thinking_tokens": 243
+					},
+					"service_tier": "standard",
+					"inference_geo": "global",
+					"speed": "standard"
+				},
+				"diagnostics": null
+			},
+			"code_snippets": [
+				{
+					"label": "typescript",
+					"language": "typescript",
+					"code": "const response = await env.AI.run(\n  'anthropic/claude-sonnet-5.6',\n  {\n    max_tokens: 2048,\n    messages: [\n      {\n        content:\n          'A service processes 120 jobs per minute. Each retry adds 15% more work, and 8% of jobs retry once. What is the expected number of jobs processed per minute including retries? Show the calculation.',\n        role: 'user',\n      },\n    ],\n    output_config: { effort: 'high' },\n    thinking: { type: 'adaptive' },\n  },\n)\nconsole.log(response)"
+				},
+				{
+					"label": "curl",
+					"language": "bash",
+					"code": "curl https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/ai/v1/messages \\\n  --header \"Authorization: Bearer $CLOUDFLARE_API_TOKEN\" \\\n  --header \"Content-Type: application/json\" \\\n  --data '{\n  \"model\": \"anthropic/claude-sonnet-5.6\",\n  \"max_tokens\": 2048,\n  \"messages\": [\n    {\n      \"content\": \"A service processes 120 jobs per minute. Each retry adds 15% more work, and 8% of jobs retry once. What is the expected number of jobs processed per minute including retries? Show the calculation.\",\n      \"role\": \"user\"\n    }\n  ],\n  \"output_config\": {\n    \"effort\": \"high\"\n  },\n  \"thinking\": {\n    \"type\": \"adaptive\"\n  }\n}'"
+				}
+			]
+		},
+		{
+			"name": "Tool Use",
+			"description": "Ask the model to select and call a tool when it needs structured external information.",
+			"input": {
+				"max_tokens": 1024,
+				"messages": [
+					{
+						"content": "What is the weather in San Francisco right now?",
+						"role": "user"
+					}
+				],
+				"tools": [
+					{
+						"description": "Get the current weather for a city.",
+						"input_schema": {
+							"properties": {
+								"city": {
+									"type": "string"
+								}
+							},
+							"required": [
+								"city"
+							],
+							"type": "object"
+						},
+						"name": "get_weather"
+					}
+				]
+			},
+			"error": {
+				"kind": "runner-failure",
+				"message": "normalizer returned empty output \u2014 check modality vs response shape, or recapture",
+				"timestamp": "2026-12-21T20:43:13.055Z"
+			},
+			"code_snippets": [
+				{
+					"label": "typescript",
+					"language": "typescript",
+					"code": "const response = await env.AI.run(\n  'anthropic/claude-sonnet-5.6',\n  {\n    max_tokens: 1024,\n    messages: [{ content: 'What is the weather in San Francisco right now?', role: 'user' }],\n    tools: [\n      {\n        description: 'Get the current weather for a city.',\n        input_schema: {\n          properties: { city: { type: 'string' } },\n          required: ['city'],\n          type: 'object',\n        },\n        name: 'get_weather',\n      },\n    ],\n  },\n)\nconsole.log(response)"
+				},
+				{
+					"label": "curl",
+					"language": "bash",
+					"code": "curl https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/ai/v1/messages \\\n  --header \"Authorization: Bearer $CLOUDFLARE_API_TOKEN\" \\\n  --header \"Content-Type: application/json\" \\\n  --data '{\n  \"model\": \"anthropic/claude-sonnet-5.6\",\n  \"max_tokens\": 1024,\n  \"messages\": [\n    {\n      \"content\": \"What is the weather in San Francisco right now?\",\n      \"role\": \"user\"\n    }\n  ],\n  \"tools\": [\n    {\n      \"description\": \"Get the current weather for a city.\",\n      \"input_schema\": {\n        \"properties\": {\n          \"city\": {\n            \"type\": \"string\"\n          }\n        },\n        \"required\": [\n          \"city\"\n        ],\n        \"type\": \"object\"\n      },\n      \"name\": \"get_weather\"\n    }\n  ]\n}'"
+				}
+			]
+		},
+		{
+			"name": "Streaming Checklist",
+			"description": "Enable streaming for incremental response delivery.",
+			"input": {
+				"max_tokens": 1024,
+				"messages": [
+					{
+						"content": "Write a short three-step checklist for reviewing a pull request.",
+						"role": "user"
+					}
+				],
+				"stream": true
+			},
+			"output": {
+				"text": [
+					"**",
+					"Pull Request Review Chec",
+					"klist**\n\n1. **",
+					"Understand the int",
+					"ent.** Read the description and",
+					" linked issue, and",
+					" confirm the chang",
+					"es solve the stated problem",
+					" without unrelated edits.",
+					"\n2. **Check the code",
+					".** Look for b",
+					"ugs, unhandled ed",
+					"ge cases, security ris",
+					"ks, and unclear naming",
+					" or structure.\n3. **",
+					"Verify it",
+					" works.** Make sure t",
+					"ests c",
+					"over the new behavior and C",
+					"I passes, and",
+					" run the change locally if it's",
+					" risky."
+				]
+			},
+			"raw_response": [
+				{
+					"type": "message_start",
+					"message": {
+						"model": "claude-sonnet-5-6",
+						"id": "msg_011CiFXCmxLfKTmV5Zj5MXqL",
+						"type": "message",
+						"role": "assistant",
+						"content": [],
+						"container": null,
+						"stop_reason": null,
+						"stop_sequence": null,
+						"stop_details": null,
+						"usage": {
+							"input_tokens": 28,
+							"cache_creation_input_tokens": 0,
+							"cache_read_input_tokens": 0,
+							"cache_creation": {
+								"ephemeral_5m_input_tokens": 0,
+								"ephemeral_1h_input_tokens": 0
+							},
+							"output_tokens": 3,
+							"service_tier": "standard",
+							"inference_geo": "global",
+							"speed": "standard"
+						},
+						"diagnostics": null
+					}
+				},
+				{
+					"type": "content_block_start",
+					"index": 0,
+					"content_block": {
+						"type": "thinking",
+						"thinking": "",
+						"signature": ""
+					}
+				},
+				{
+					"type": "ping"
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "thinking_delta",
+						"thinking": ""
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 0,
+					"delta": {
+						"type": "signature_delta",
+						"signature": "CAQSnAUKEAgkGAI4AUIIdGhpbmtpbmcSDKYA1NKnQ45bBZ0Q/RoMM0rOc6oOEAq58qEiIjAcsw79Q6h1a335nu7GdwwAzTfmiAWRnuQUPlwz88+cNGbqiFI7F7ZNah8ADGtV5/8quQR6Rxk3x/+P77UqJVfNT4GloDeoJnmS8X8J7EAYGbs0CaQES0EZcaF/tes5EXH2fxR8AZ47obl5HYctfeaZyuQRUAaYWq4/045afO7PLvSJaVEb9sRPQA4vBJJEzZ3xvVv4sJa73Qehkre1AIX5pEuecmO/1SX8o3jLQIr+pDLmBXx2VzyZuTs0sor3RIHRvyKjpSALPOPHuD8HGFRg4gJfBTS2VAA2kfeok315GTgO10vQOrc23LI6Y2mHjsTGR4Ig/95NRhlP+Dqq9vCQLTxauT2Sxqp8Y14MeCScdMTWJxwWFbS8vH6nCPdoNAtR9coYygrblB8FJAMEDL3ywxZrhL8vqz+7dMub3cpVTckFMOvfbqWtT5Nifele4qxLY6Yf9k8wpQviBWBi+28RcMkOcsunVFJSCCJNEgBGbUfRe0+3ENuVOA9Q0PlLQvrpRCNDlttJQIIwopc+KLHUkq2vaI4ynHCqzQ+3Gz3LXmQTnmSCOI2P7kWT1AoTyUNWUtKLbjtLRdXZWURUNsaBmbC30UeNa933I69AhvGHifKUWdoW0x1hNVe33n36XEF1nDtr0GKGHXYPjPk6MVTzUr1+AtkllFJP51+ERXQ9SadPRUHel9GDXlE4IBZ/1eL4/8AoYAK0QXMyN5oCCjKOe7C3WVNyEM4gMxGvkctG4Mih5jDr+u1pD3hqC8mU5klVPnl2Y76rsnJg2K/XzVkJKRB37HuQv4+wGF78rwl8rA8LiaC4UoqEmvXAqxgB"
+					}
+				},
+				{
+					"type": "content_block_stop",
+					"index": 0
+				},
+				{
+					"type": "content_block_start",
+					"index": 1,
+					"content_block": {
+						"type": "text",
+						"text": ""
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 1,
+					"delta": {
+						"type": "text_delta",
+						"text": "**"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 1,
+					"delta": {
+						"type": "text_delta",
+						"text": "Pull Request Review Chec"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 1,
+					"delta": {
+						"type": "text_delta",
+						"text": "klist**\n\n1. **"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 1,
+					"delta": {
+						"type": "text_delta",
+						"text": "Understand the int"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 1,
+					"delta": {
+						"type": "text_delta",
+						"text": "ent.** Read the description and"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 1,
+					"delta": {
+						"type": "text_delta",
+						"text": " linked issue, and"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 1,
+					"delta": {
+						"type": "text_delta",
+						"text": " confirm the chang"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 1,
+					"delta": {
+						"type": "text_delta",
+						"text": "es solve the stated problem"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 1,
+					"delta": {
+						"type": "text_delta",
+						"text": " without unrelated edits."
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 1,
+					"delta": {
+						"type": "text_delta",
+						"text": "\n2. **Check the code"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 1,
+					"delta": {
+						"type": "text_delta",
+						"text": ".** Look for b"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 1,
+					"delta": {
+						"type": "text_delta",
+						"text": "ugs, unhandled ed"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 1,
+					"delta": {
+						"type": "text_delta",
+						"text": "ge cases, security ris"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 1,
+					"delta": {
+						"type": "text_delta",
+						"text": "ks, and unclear naming"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 1,
+					"delta": {
+						"type": "text_delta",
+						"text": " or structure.\n3. **"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 1,
+					"delta": {
+						"type": "text_delta",
+						"text": "Verify it"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 1,
+					"delta": {
+						"type": "text_delta",
+						"text": " works.** Make sure t"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 1,
+					"delta": {
+						"type": "text_delta",
+						"text": "ests c"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 1,
+					"delta": {
+						"type": "text_delta",
+						"text": "over the new behavior and C"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 1,
+					"delta": {
+						"type": "text_delta",
+						"text": "I passes, and"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 1,
+					"delta": {
+						"type": "text_delta",
+						"text": " run the change locally if it's"
+					}
+				},
+				{
+					"type": "content_block_delta",
+					"index": 1,
+					"delta": {
+						"type": "text_delta",
+						"text": " risky."
+					}
+				},
+				{
+					"type": "content_block_stop",
+					"index": 1
+				},
+				{
+					"type": "message_delta",
+					"delta": {
+						"stop_reason": "end_turn",
+						"stop_sequence": null,
+						"stop_details": null,
+						"container": null
+					},
+					"usage": {
+						"input_tokens": 28,
+						"cache_creation_input_tokens": 0,
+						"cache_read_input_tokens": 0,
+						"output_tokens": 150,
+						"output_tokens_details": {
+							"thinking_tokens": 9
+						}
+					}
+				},
+				{
+					"type": "message_stop"
+				}
+			],
+			"code_snippets": [
+				{
+					"label": "typescript",
+					"language": "typescript",
+					"code": "const response = await env.AI.run(\n  'anthropic/claude-sonnet-5.6',\n  {\n    max_tokens: 1024,\n    messages: [\n      { content: 'Write a short three-step checklist for reviewing a pull request.', role: 'user' },\n    ],\n    stream: true,\n  },\n)\nconsole.log(response)"
+				},
+				{
+					"label": "curl",
+					"language": "bash",
+					"code": "curl https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/ai/v1/messages \\\n  --header \"Authorization: Bearer $CLOUDFLARE_API_TOKEN\" \\\n  --header \"Content-Type: application/json\" \\\n  --data '{\n  \"model\": \"anthropic/claude-sonnet-5.6\",\n  \"max_tokens\": 1024,\n  \"messages\": [\n    {\n      \"content\": \"Write a short three-step checklist for reviewing a pull request.\",\n      \"role\": \"user\"\n    }\n  ],\n  \"stream\": true\n}'"
+				}
+			]
+		}
+	],
+	"default_example": null,
+	"code_snippets": [],
+	"supports_async": false,
+	"zdr": true,
+	"zdr_comment": null,
+	"external_info": "https://platform.claude.com/docs/en/models/sonnet-5-6/overview",
+	"terms": "https://www.anthropic.com/legal/commercial-terms",
+	"cover_image_url": null,
+	"metadata": {
+		"Adaptive Thinking": "Yes",
+		"Architecture": "Transformer"
+	},
+	"request_formats": [
+		"anthropic-messages"
+	],
+	"provider_id": "anthropic",
+	"providers": null,
+	"provider_details": [
+		{
+			"id": "anthropic",
+			"pricing": {
+				"input_tokens": 2,
+				"output_tokens": 10,
+				"input_cached_tokens": 0.1,
+				"input_cache_creation_tokens": 2.5
+			}
+		},
+		{
+			"id": "google-vertex-ai",
+			"pricing": {
+				"input_tokens": 2,
+				"output_tokens": 10,
+				"input_cached_tokens": 0.1,
+				"input_cache_creation_tokens": 2.5
+			}
+		},
+		{
+			"id": "aws-bedrock",
+			"pricing": {
+				"input_tokens": 2,
+				"output_tokens": 10,
+				"input_cached_tokens": 0.1,
+				"input_cache_creation_tokens": 2.5
+			}
+		}
+	],
+	"model_providers": [
+		{
+			"provider": "anthropic",
+			"pricing": {
+				"input_tokens": 2,
+				"output_tokens": 10,
+				"input_cached_tokens": 0.1,
+				"input_cache_creation_tokens": 2.5
+			},
+			"rates": [
+				{
+					"key": null,
+					"label": null,
+					"description": null,
+					"rates": [
+						{
+							"key": "input_tokens",
+							"label": "Input",
+							"unit": "per_1m_tokens",
+							"value": 2
+						},
+						{
+							"key": "input_cache_creation_tokens",
+							"label": "Cache write",
+							"unit": "per_1m_tokens",
+							"value": 2.5
+						},
+						{
+							"key": "input_cached_tokens",
+							"label": "Cached input",
+							"unit": "per_1m_tokens",
+							"value": 0.1
+						},
+						{
+							"key": "output_tokens",
+							"label": "Output",
+							"unit": "per_1m_tokens",
+							"value": 10
+						}
+					]
+				}
+			],
+			"byok_only": false
+		},
+		{
+			"provider": "google-vertex-ai",
+			"pricing": {
+				"input_tokens": 2,
+				"output_tokens": 10,
+				"input_cached_tokens": 0.1,
+				"input_cache_creation_tokens": 2.5
+			},
+			"rates": [
+				{
+					"key": null,
+					"label": null,
+					"description": null,
+					"rates": [
+						{
+							"key": "input_tokens",
+							"label": "Input",
+							"unit": "per_1m_tokens",
+							"value": 2
+						},
+						{
+							"key": "input_cache_creation_tokens",
+							"label": "Cache write",
+							"unit": "per_1m_tokens",
+							"value": 2.5
+						},
+						{
+							"key": "input_cached_tokens",
+							"label": "Cached input",
+							"unit": "per_1m_tokens",
+							"value": 0.1
+						},
+						{
+							"key": "output_tokens",
+							"label": "Output",
+							"unit": "per_1m_tokens",
+							"value": 10
+						}
+					]
+				}
+			],
+			"byok_only": false
+		},
+		{
+			"provider": "aws-bedrock",
+			"pricing": {
+				"input_tokens": 2,
+				"output_tokens": 10,
+				"input_cached_tokens": 0.1,
+				"input_cache_creation_tokens": 2.5
+			},
+			"rates": [
+				{
+					"key": null,
+					"label": null,
+					"description": null,
+					"rates": [
+						{
+							"key": "input_tokens",
+							"label": "Input",
+							"unit": "per_1m_tokens",
+							"value": 2
+						},
+						{
+							"key": "input_cache_creation_tokens",
+							"label": "Cache write",
+							"unit": "per_1m_tokens",
+							"value": 2.5
+						},
+						{
+							"key": "input_cached_tokens",
+							"label": "Cached input",
+							"unit": "per_1m_tokens",
+							"value": 0.1
+						},
+						{
+							"key": "output_tokens",
+							"label": "Output",
+							"unit": "per_1m_tokens",
+							"value": 10
+						}
+					]
+				}
+			],
+			"byok_only": true
+		}
+	],
+	"banner": null,
+	"pinned": false,
+	"created_at": "2026-12-21 23:10:16",
+	"schema": {
+		"input": {
+			"$schema": "https://json-schema.org/draft/2020-12/schema",
+			"type": "object",
+			"properties": {
+				"messages": {
+					"type": "array",
+					"items": {
+						"type": "object",
+						"properties": {
+							"role": {
+								"type": "string",
+								"enum": [
+									"user",
+									"assistant",
+									"system"
+								]
+							},
+							"content": {
+								"anyOf": [
+									{
+										"type": "string"
+									},
+									{
+										"type": "array",
+										"items": {
+											"type": "object",
+											"properties": {
+												"type": {
+													"type": "string"
+												},
+												"text": {
+													"type": "string"
+												},
+												"source": {},
+												"cache_control": {
+													"type": "object",
+													"properties": {
+														"type": {
+															"type": "string",
+															"const": "ephemeral"
+														},
+														"ttl": {
+															"type": "string",
+															"enum": [
+																"5m",
+																"1h"
+															]
+														}
+													},
+													"required": [
+														"type"
+													],
+													"additionalProperties": false
+												}
+											},
+											"required": [
+												"type"
+											],
+											"additionalProperties": {}
+										}
+									}
+								]
+							}
+						},
+						"required": [
+							"role",
+							"content"
+						],
+						"additionalProperties": false
+					}
+				},
+				"max_tokens": {
+					"type": "number",
+					"exclusiveMinimum": 0
+				},
+				"system": {
+					"anyOf": [
+						{
+							"type": "string"
+						},
+						{
+							"type": "array",
+							"items": {
+								"type": "object",
+								"properties": {
+									"type": {
+										"type": "string",
+										"const": "text"
+									},
+									"text": {
+										"type": "string"
+									},
+									"cache_control": {
+										"type": "object",
+										"properties": {
+											"type": {
+												"type": "string",
+												"const": "ephemeral"
+											},
+											"ttl": {
+												"type": "string",
+												"enum": [
+													"5m",
+													"1h"
+												]
+											}
+										},
+										"required": [
+											"type"
+										],
+										"additionalProperties": false
+									}
+								},
+								"required": [
+									"type",
+									"text"
+								],
+								"additionalProperties": {}
+							}
+						}
+					]
+				},
+				"stream": {
+					"type": "boolean"
+				},
+				"metadata": {
+					"type": "object",
+					"propertyNames": {
+						"type": "string"
+					},
+					"additionalProperties": {}
+				}
+			},
+			"required": [
+				"messages",
+				"max_tokens"
+			],
+			"additionalProperties": {}
+		},
+		"output": {
+			"$schema": "https://json-schema.org/draft/2020-12/schema",
+			"type": "object",
+			"properties": {
+				"id": {
+					"type": "string"
+				},
+				"type": {
+					"type": "string",
+					"const": "message"
+				},
+				"role": {
+					"type": "string",
+					"const": "assistant"
+				},
+				"content": {
+					"type": "array",
+					"items": {
+						"type": "object",
+						"properties": {
+							"type": {
+								"type": "string"
+							},
+							"text": {
+								"type": "string"
+							}
+						},
+						"required": [
+							"type"
+						],
+						"additionalProperties": {}
+					}
+				},
+				"model": {
+					"type": "string"
+				},
+				"stop_reason": {
+					"type": [
+						"string",
+						"null"
+					]
+				},
+				"usage": {
+					"type": "object",
+					"properties": {
+						"input_tokens": {
+							"type": "number"
+						},
+						"output_tokens": {
+							"type": "number"
+						},
+						"cache_creation_input_tokens": {
+							"type": [
+								"number",
+								"null"
+							]
+						},
+						"cache_read_input_tokens": {
+							"type": [
+								"number",
+								"null"
+							]
+						},
+						"speed": {
+							"type": [
+								"string",
+								"null"
+							]
+						}
+					},
+					"required": [
+						"input_tokens",
+						"output_tokens"
+					],
+					"additionalProperties": {}
+				}
+			},
+			"required": [
+				"id",
+				"type",
+				"role",
+				"content",
+				"model",
+				"stop_reason",
+				"usage"
+			],
+			"additionalProperties": {}
+		}
+	}
+}
