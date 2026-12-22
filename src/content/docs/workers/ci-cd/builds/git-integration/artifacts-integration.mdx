@@ -66,11 +66,11 @@ Before you begin, push the existing Worker's source code and configuration to Ar
 
 ## Build production and Preview branches
 
-Pushes to the production branch run the configured build and deploy commands. The Artifacts integration only supports `main` as the production branch. The default deploy command is `npx wrangler deploy`; if your project uses `cloudflare.config.ts`, set the deploy command to `npx cf deploy`.
+Pushes to the production branch run the configured build and deploy commands. The Artifacts integration only supports `main` as the production branch. The default deploy command is `npx wrangler deploy`. If your project uses `cloudflare.config.ts`, set the deploy command to `npx cf deploy`.
 
-If your Worker includes a Dockerfile-based [Container](/containers/), Workers Builds does not include Docker in the build environment. Build and push the image first (for example, with `cf containers build --push`) and reference the pushed image digest in your configuration so Workers Builds deploys only the Worker code.
+For Workers with a Dockerfile-based [Container](/containers/), use `npx wrangler deploy` so Workers Builds builds and pushes the image.
 
-To test changes before production, open your Worker in the Cloudflare dashboard. Go to **Settings** > **Builds**, select **Previews Base**, and turn on **Builds for Preview branches**. For more information, refer to [Preview builds](/workers/ci-cd/builds/build-branches/#configure-preview-builds). Pushes to non-production branches run the Preview command, which defaults to `npx wrangler preview`. A successful build creates or updates a branch Preview URL in the Worker's **Previews** section.
+To test changes before production, open your Worker in the Cloudflare dashboard. Go to **Settings** > **Builds**, select **Previews Base**, and turn on **Builds for Preview branches**. For more information, refer to [Preview builds](/workers/ci-cd/builds/build-branches/#configure-preview-builds). Pushes to non-production branches run the Preview command, which defaults to `npx wrangler preview`. For `cloudflare.config.ts` projects, use `npx cf previews deploy`. A successful build creates or updates a branch Preview URL in the Worker's **Previews** section.
 
 ## Manage the connection
 
