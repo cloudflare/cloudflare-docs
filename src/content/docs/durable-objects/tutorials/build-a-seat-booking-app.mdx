@@ -554,7 +554,7 @@ export class Flight extends DurableObject {
 	}
 
   private broadcastSeats() {
-		this.ctx.getWebSockets().forEach((ws) => ws.send(this.getSeats()));
+		this.ctx.getWebSockets().forEach((ws) => ws.send(JSON.stringify(this.getSeats())));
 	}
 }
 ```
