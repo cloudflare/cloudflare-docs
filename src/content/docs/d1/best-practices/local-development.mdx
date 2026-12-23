@@ -72,7 +72,7 @@ In this example, the Worker has access to local-only D1 database. The correspond
 `wrangler dev` separates local and production (remote) data. A local session does not have access to your production data by default. To access your production (remote) database, set `"remote": true` in the D1 binding configuration. For more information, refer to [Remote bindings](/workers/local-development/#remote-bindings). Any changes you make when running against a remote database cannot be undone.
 :::
 
-For more information on configuring a local development session, refer to [`wrangler dev`](/workers/wrangler/commands/general/#dev).
+For more information on configuring a local development session, refer to [`wrangler dev`](/workers/wrangler/commands/workers/#dev).
 
 </CliVariant>
 <CliVariant cli="cf">
@@ -442,6 +442,6 @@ For more information on configuring the test server, applying migrations, and pr
 
 ## Related resources
 
-- Use [`cf dev`](/cf/projects/#start-development) or [`wrangler dev`](/workers/wrangler/commands/general/#dev) to run your Worker and D1 locally and debug issues before deploying.
+- Use [`cf dev`](/cf/projects/#start-development) or [`wrangler dev`](/workers/wrangler/commands/workers/#dev) to run your Worker and D1 locally and debug issues before deploying.
 - For troubleshooting guidance, refer to [Debug D1](/d1/observability/debug-d1/).
 - For log access, refer to [Workers Observability](/workers/observability/logs/).

@@ -442,7 +442,7 @@ export const onRequest: PagesFunction<Env> = async (context) => {
 
 To bind Workers AI to your Pages Function, you can configure a Workers AI binding in the [Wrangler configuration file](/pages/functions/wrangler-configuration/#workers-ai) or the Cloudflare dashboard.
 
-When developing locally using Wrangler, you can define an AI binding using the `--ai` flag. Start Wrangler in development mode by running [`wrangler pages dev --ai AI`](/workers/wrangler/commands/general/#dev) to expose the `context.env.AI` binding.
+When developing locally using Wrangler, you can define an AI binding using the `--ai` flag. Start Wrangler in development mode by running [`wrangler pages dev --ai AI`](/workers/wrangler/commands/pages/#pages-dev) to expose the `context.env.AI` binding.
 
 To configure a Workers AI binding via the Cloudflare dashboard:
 

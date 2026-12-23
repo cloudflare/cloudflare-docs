@@ -4,9 +4,9 @@
 
 ## Local development
 
-**Local support**: During local development, your Worker code runs locally. Bindings use local resources by default where they support them. You can use local bindings in [`wrangler dev`](/workers/wrangler/commands/general/#dev) and the [Cloudflare Vite plugin](/workers/vite-plugin/).
+**Local support**: During local development, your Worker code runs locally. Bindings use local resources by default where they support them. You can use local bindings in [`wrangler dev`](/workers/wrangler/commands/workers/#dev) and the [Cloudflare Vite plugin](/workers/vite-plugin/).
 
-**Remote binding connections**: Allows you to connect to remote resources on a [per-binding basis](/workers/local-development/#remote-bindings). This is supported in [`wrangler dev`](/workers/wrangler/commands/general/#dev) and the [Cloudflare Vite plugin](/workers/vite-plugin/).
+**Remote binding connections**: Allows you to connect to remote resources on a [per-binding basis](/workers/local-development/#remote-bindings). This is supported in [`wrangler dev`](/workers/wrangler/commands/workers/#dev) and the [Cloudflare Vite plugin](/workers/vite-plugin/).
 
 | Binding                                 | Local support | Remote binding connections |
 | --------------------------------------- | :-----------: | :------------------------: |
@@ -56,7 +56,7 @@ For automated tests that need to run offline without Cloudflare credentials, ref
 
 During remote development, all of your Worker code is uploaded and executed on Cloudflare's infrastructure, and bindings always connect to remote resources. **We recommend using local development with remote binding connections instead** for faster iteration and debugging.
 
-Supported only in [`wrangler dev --remote`](/workers/wrangler/commands/general/#dev) - there is **no Vite plugin equivalent**.
+Supported only in [`wrangler dev --remote`](/workers/wrangler/commands/workers/#dev) - there is **no Vite plugin equivalent**.
 
 | Binding                                 | Remote development |
 | --------------------------------------- | :----------------: |

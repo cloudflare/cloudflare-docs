@@ -45,7 +45,7 @@ Answer `yes` or `no` to using TypeScript. Answer `yes` to deploying your applica
 
 #### 2. Create a new version of the Worker
 
-Edit the Worker code by changing the `Response` content and upload the Worker using the [`wrangler versions upload`](/workers/wrangler/commands/general/#versions-upload) command.
+Edit the Worker code by changing the `Response` content and upload the Worker using the [`wrangler versions upload`](/workers/wrangler/commands/workers/#versions-upload) command.
 
 <PackageManagers type="exec" pkg="wrangler" args="versions upload" />
 
@@ -53,7 +53,7 @@ This will create a new version of the Worker that is not automatically deployed.
 
 #### 3. Create a new deployment
 
-Use the [`wrangler versions deploy`](/workers/wrangler/commands/general/#versions-deploy) command to create a new deployment that splits traffic between two versions. Follow the interactive prompts to select your desired percentages for each version.
+Use the [`wrangler versions deploy`](/workers/wrangler/commands/workers/#versions-deploy) command to create a new deployment that splits traffic between two versions. Follow the interactive prompts to select your desired percentages for each version.
 
 <PackageManagers type="exec" pkg="wrangler" args="versions deploy" />
 

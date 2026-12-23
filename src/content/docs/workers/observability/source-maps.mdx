@@ -14,7 +14,7 @@ import { Render, WranglerConfig, FileTree } from "~/components";
 
 ## Enable source maps
 
-Source maps are uploaded by default from Wrangler 4.150.0. When you run [`wrangler deploy`](/workers/wrangler/commands/general/#deploy), [`wrangler versions upload`](/workers/wrangler/commands/general/#versions-upload), or [`wrangler preview`](/workers/wrangler/commands/workers/#preview), Wrangler generates and uploads source maps for your Worker, so stack traces show original file names and line numbers without any configuration.
+Source maps are uploaded by default from Wrangler 4.150.0. When you run [`wrangler deploy`](/workers/wrangler/commands/workers/#deploy), [`wrangler versions upload`](/workers/wrangler/commands/workers/#versions-upload), or [`wrangler preview`](/workers/wrangler/commands/workers/#preview), Wrangler generates and uploads source maps for your Worker, so stack traces show original file names and line numbers without any configuration.
 
 By default, Wrangler skips source maps it cannot resolve, such as inline `data:` source maps or a `sourceMappingURL` that points to a missing file, and continues the upload. To fail the upload instead, set `upload_source_maps` to `true` in your Worker's [Wrangler configuration](/workers/wrangler/configuration/):
 

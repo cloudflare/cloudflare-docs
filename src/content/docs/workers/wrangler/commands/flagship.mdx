@@ -13,7 +13,7 @@ Use `wrangler flagship` to manage [Flagship](/flagship/) apps and feature flags 
 `wrangler flagship` is available in Wrangler v4.107.0 and later.
 
 :::note[`--local` option]
-Most `wrangler flagship flags` commands accept `--local` to read and write the local flag store used by [`wrangler dev`](/workers/wrangler/commands/general/#dev), the [Cloudflare Vite plugin](/workers/vite-plugin/), and [`cf dev`](/cf/projects/#start-development). They still default to the remote app. Bindings with `remote: true` do not use the local store, so `--local` changes do not affect them.
+Most `wrangler flagship flags` commands accept `--local` to read and write the local flag store used by [`wrangler dev`](/workers/wrangler/commands/workers/#dev), the [Cloudflare Vite plugin](/workers/vite-plugin/), and [`cf dev`](/cf/projects/#start-development). They still default to the remote app. Bindings with `remote: true` do not use the local store, so `--local` changes do not affect them.
 
 `wrangler flagship flags pull <APP_ID>` copies remote flags into that store.
 

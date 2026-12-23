@@ -9,7 +9,7 @@ date: 2026-10-20
 
 import { WranglerConfig } from "~/components";
 
-From Wrangler 4.150.0, [`wrangler deploy`](/workers/wrangler/commands/general/#deploy), [`wrangler versions upload`](/workers/wrangler/commands/general/#versions-upload), and [`wrangler preview`](/workers/wrangler/commands/workers/#preview) generate and upload [source maps](/workers/observability/source-maps/) by default. You no longer need to set `upload_source_maps` to get stack traces with your original file names and line numbers.
+From Wrangler 4.150.0, [`wrangler deploy`](/workers/wrangler/commands/workers/#deploy), [`wrangler versions upload`](/workers/wrangler/commands/workers/#versions-upload), and [`wrangler preview`](/workers/wrangler/commands/workers/#preview) generate and upload [source maps](/workers/observability/source-maps/) by default. You no longer need to set `upload_source_maps` to get stack traces with your original file names and line numbers.
 
 [`cf deploy`](/cf/) also uploads source maps by default. With the [Cloudflare Vite plugin](/workers/vite-plugin/) 1.64.0 or later, Worker builds generate source maps by default, and `cf deploy` uploads every source map in the build output.
 

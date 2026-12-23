@@ -11,7 +11,7 @@ sidebar:
 
 import { DashButton } from "~/components";
 
-You can roll back to a previously deployed [version](/workers/versions-and-deployments/#versions) of your Worker using [Wrangler](/workers/wrangler/commands/general/#rollback) or the Cloudflare dashboard. A rollback creates a new [deployment](/workers/versions-and-deployments/#deployments) set to 100% of traffic for the selected version. It applies to your Worker's routes and domains.
+You can roll back to a previously deployed [version](/workers/versions-and-deployments/#versions) of your Worker using [Wrangler](/workers/wrangler/commands/workers/#rollback) or the Cloudflare dashboard. A rollback creates a new [deployment](/workers/versions-and-deployments/#deployments) set to 100% of traffic for the selected version. It applies to your Worker's routes and domains.
 
 The change takes time to reach every location on Cloudflare's network. Pages loaded before rollback can still request the newer version's assets. When planning rollbacks, check whether the older version includes those files. Refer to [Version skew and static assets](/workers/versions-and-deployments/version-skew/#older-pages-and-rollbacks) for ways to handle these requests.
 
@@ -22,7 +22,7 @@ You can roll back from any deployment, including:
 
 ## Via Wrangler
 
-To roll back to a specified version of your Worker via Wrangler, use the [`wrangler rollback`](/workers/wrangler/commands/general/#rollback) command.
+To roll back to a specified version of your Worker via Wrangler, use the [`wrangler rollback`](/workers/wrangler/commands/workers/#rollback) command.
 
 ## Via the Cloudflare Dashboard
 
@@ -68,7 +68,7 @@ Cloudflare always keeps the 100 most recent versions. Versions older than 30 day
 
 :::note
 
-When using Wrangler in interactive mode, you can select from up to 100 recent versions. To roll back to a specific version, you can also specify the version ID directly on the command line. Refer to the [`wrangler rollback`](/workers/wrangler/commands/general/#rollback) documentation for details on specifying version IDs.
+When using Wrangler in interactive mode, you can select from up to 100 recent versions. To roll back to a specific version, you can also specify the version ID directly on the command line. Refer to the [`wrangler rollback`](/workers/wrangler/commands/workers/#rollback) documentation for details on specifying version IDs.
 
 :::
 
