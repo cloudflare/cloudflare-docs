@@ -273,7 +273,13 @@ export default defineConfig({
 
 </WranglerConfig>
 
-This example uses the `durable_object` [scheduling policy](/containers/configuration/scheduling-policy/). The Durable Object chooses the image and instance size each time it starts a container.
+In this example, `MyContainer` is a [Durable Object](/durable-objects/) class that you write. Each Durable Object runs the code in that class and controls its own container:
+
+1. Your Worker calls `getByName(sessionId)` to get the Durable Object for a session. The same session ID always reaches the same Durable Object.
+2. The Durable Object receives the request. If its container is not running, your code calls `start()` with an image and an instance size.
+3. The Durable Object forwards the request to its container and returns the response.
+
+This example uses the `durable_object` [scheduling policy](/containers/configuration/scheduling-policy/), so your code sets the image and instance size each time it starts a container.
 
 :::note[Before you use the durable_object policy]
 Use the `durable_object` policy for all new applications. It is in public beta and has the following limitations:
@@ -475,7 +481,7 @@ export default defineConfig({
 
 </WranglerConfig>
 
-The Durable Object starts the container without choosing an image or instance size:
+Your code starts the container without an image or instance size, because the configuration sets them:
 
 ```ts
 this.ctx.container.start();
