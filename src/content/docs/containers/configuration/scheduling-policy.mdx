@@ -209,14 +209,14 @@ this.ctx.container.start({
 
 Each key under `containers[].images` in your Wrangler configuration becomes a property on `ctx.container.images`. For example, `containers[].images.base` is available to the Durable Object as `ctx.container.images.base`. Each value must specify exactly one image source. Use `dockerfile` for a path to a Dockerfile. When you run `wrangler deploy`, Wrangler builds and uploads that image. You can also set `build_context` and `build_vars` for that image.
 
-Use `image` for a digest-pinned image in the Cloudflare managed registry. Use the form `registry.cloudflare.com/<ACCOUNT_ID>/<REPOSITORY>@sha256:<DIGEST>`. When you configure [image jurisdictions](#configure-image-jurisdictions), you can also use a jurisdictional registry host or a registry-less reference. Direct references to Docker Hub, Amazon ECR, or Google Artifact Registry are not supported. To use an image from another registry, [push it to the Cloudflare managed registry](/containers/guides/image-management/#use-an-external-image) first.
+Use `image` for a digest-pinned image in the Cloudflare managed registry. Use the form `registry.cloudflare.com/<ACCOUNT_ID>/<REPOSITORY>@sha256:<DIGEST>`. When you configure [image jurisdictions](#configure-image-jurisdictions), you can also use a jurisdictional registry host or a [registry-less reference](#example-jurisdictional-image-configuration) (`<ACCOUNT_ID>/<REPOSITORY>@sha256:<DIGEST>`). Direct references to Docker Hub, Amazon ECR, or Google Artifact Registry are not supported with the `durable_object` policy or with [snapshots](/containers/guides/snapshots/). To use an image from another registry, [push it to the Cloudflare managed registry](/containers/guides/image-management/#use-an-external-image) first.
 
 </CliVariant>
 <CliVariant cli="cf">
 
 Each key under `images` in `defineContainer()` becomes a property on `ctx.container.images`. For example, `images.base` is available to the Durable Object as `ctx.container.images.base`. Each value must specify exactly one image source. Use `dockerfile` for a path to a Dockerfile. When you run `cf deploy`, `cf` builds and uploads that image. You can also set `buildContext` and `buildVars` for that image.
 
-Use `reference` for a digest-pinned image in the Cloudflare managed registry. Use the form `registry.cloudflare.com/<ACCOUNT_ID>/<REPOSITORY>@sha256:<DIGEST>`. When you configure [image jurisdictions](#configure-image-jurisdictions), you can also use a jurisdictional registry host or a registry-less reference. Direct references to Docker Hub, Amazon ECR, or Google Artifact Registry are not supported. To use an image from another registry, [push it to the Cloudflare managed registry](/containers/guides/image-management/#use-an-external-image) first.
+Use `reference` for a digest-pinned image in the Cloudflare managed registry. Use the form `registry.cloudflare.com/<ACCOUNT_ID>/<REPOSITORY>@sha256:<DIGEST>`. When you configure [image jurisdictions](#configure-image-jurisdictions), you can also use a jurisdictional registry host or a [registry-less reference](#example-jurisdictional-image-configuration) (`<ACCOUNT_ID>/<REPOSITORY>@sha256:<DIGEST>`). Direct references to Docker Hub, Amazon ECR, or Google Artifact Registry are not supported with the `durable_object` policy or with [snapshots](/containers/guides/snapshots/). To use an image from another registry, [push it to the Cloudflare managed registry](/containers/guides/image-management/#use-an-external-image) first.
 
 </CliVariant>
 </CliVariants>
@@ -238,13 +238,16 @@ To store a named image in one or more jurisdictional Cloudflare managed registri
 | `fedramp` | `frm.registry.cloudflare.com` | FedRAMP Moderate       |
 | `retail`  | `registry.cloudflare.com`     | Default (unrestricted) |
 
-How `jurisdictions` behaves depends on the image source:
+How `jurisdictions` behaves depends on whether `cf` or Wrangler builds the image or references an existing one:
 
-- **Dockerfile (`dockerfile`)**: On deploy, `cf` or Wrangler builds the image and pushes it to each listed jurisdiction registry.
-- **Single-jurisdiction digest reference (`reference` or `image`)**: The digest-pinned image must already exist in that registry. Use either a full jurisdictional reference (`eu.registry.cloudflare.com/<ACCOUNT_ID>/<REPOSITORY>@sha256:<DIGEST>`) or a registry-less reference (`<ACCOUNT_ID>/<REPOSITORY>@sha256:<DIGEST>`).
-- **Multi-jurisdiction digest reference (`reference` or `image`)**: The digest-pinned image must already exist in each listed registry. Use a registry-less reference (`<ACCOUNT_ID>/<REPOSITORY>@sha256:<DIGEST>`).
+- **Building from a Dockerfile (`dockerfile`)**: On deploy, `cf` or Wrangler builds the image and automatically pushes it to the [managed registry](/containers/guides/image-management/#jurisdictional-managed-registries) for each listed jurisdiction.
+- **Using a pre-built image (`reference` in `cloudflare.config.ts` or `image` in Wrangler)**: Because `cf` and Wrangler do not push pre-built images, the digest-pinned image must already exist in the [managed registry](/containers/guides/image-management/#jurisdictional-managed-registries) for each listed jurisdiction. Use a registry-less reference (`<ACCOUNT_ID>/<REPOSITORY>@sha256:<DIGEST>`) so each Container pulls from the registry matching its Durable Object jurisdiction. If you list only one jurisdiction, you can also use its full registry reference, such as `eu.registry.cloudflare.com/<ACCOUNT_ID>/<REPOSITORY>@sha256:<DIGEST>`.
 
 At runtime, each Container pulls from the managed registry that matches its Durable Object jurisdiction. When `jurisdictions` is configured, there is no fallback to the default (`retail`) registry.
+
+#### Example jurisdictional image configuration
+
+In the following example, `base` builds from a Dockerfile and pushes to both the EU and US registries, `euTools` uses a full single-jurisdiction reference, and `sharedTools` uses a registry-less reference (`<ACCOUNT_ID>/<REPOSITORY>@sha256:<DIGEST>`) shared across EU and US:
 
 <WranglerConfig
 	cfConfig={`import { defineConfig, defineContainer, exports } from "cf/config";
