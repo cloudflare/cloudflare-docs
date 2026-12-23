@@ -1,37 +1,59 @@
 ---
-title: Serve and call gRPC services directly from Workers
-description: Build gRPC APIs and call existing gRPC services directly from Cloudflare Workers without a Container or a Spectrum application.
+title: Build and run gRPC APIs directly on Cloudflare Workers
+description: Serve gRPC APIs, call existing services, and stream messages in both directions from a Worker without deploying a container image or configuring Spectrum.
 date: 2026-12-23
 ---
 
 import { TypeScriptExample } from "~/components";
 
-You can now build a gRPC API directly on Cloudflare Workers or call an existing gRPC service from your Worker. Your clients and servers can keep using native gRPC over HTTP/2.
+You can now build gRPC APIs directly on Cloudflare Workers, call existing gRPC services, and stream messages in both directions in real time. Your clients and servers can keep using native gRPC over HTTP/2.
 
-Unlike [running a gRPC server in a Cloudflare Container](/containers/examples/bidirectional-grpc/), you can implement your gRPC methods directly in your Worker's `fetch()` handler, without deploying a container image or configuring Spectrum.
+Here are a few ways to use gRPC on Workers:
 
-Workers support [all four gRPC method types](/workers/runtime-apis/grpc/#supported-features), from a single request and response to full-duplex bidirectional streaming. With full duplex, a client can use each reply to decide what to send next on the same stream.
+- **Build a mobile backend.** Implement your service in TypeScript while your iOS and Android apps keep using their existing Swift and Kotlin gRPC clients.
+- **Extend an existing gRPC backend.** Authenticate requests, route calls to different services, or move one method at a time to Workers.
+- **Connect a web app to a gRPC service.** Accept an HTTP request from a browser, call a gRPC service from your Worker, and return the result as JSON.
+- **Build interactive APIs.** Send commands back to devices as they stream telemetry, synchronize edits in a shared document, or process live audio as it arrives.
+
+Instead of [running a gRPC server in a Cloudflare Container](/containers/examples/bidirectional-grpc/), you can implement your methods directly in your Worker's `fetch()` handler. You do not need to deploy a container image or configure Spectrum.
+
+## Stream messages in both directions
+
+Workers support [all four gRPC method types](/workers/runtime-apis/grpc/#supported-features), including full-duplex bidirectional streaming. Neither side has to wait for the other to finish sending messages.
+
+For example, a command-line tool can subscribe to live deployment logs. When an error appears, you can narrow the stream to one instance without starting a new gRPC call:
+
+```txt
+Client → Worker    Subscribe to deployment logs
+Client ← Worker    instance-1: Started
+Client ← Worker    instance-2: Connection failed
+Client → Worker    Show only logs from instance-2
+Client ← Worker    instance-2: Retrying connection
+Client ← Worker    instance-2: Connected
+```
+
+The [Connect-ES example](/workers/runtime-apis/grpc/#implement-the-service) shows how to write a bidirectional streaming method in TypeScript. The `Chat` method sends a greeting as each name arrives:
+
+<TypeScriptExample>
+
+```ts
+router.service(Greeter, {
+  async *chat(requests) {
+    for await (const { name } of requests) {
+      yield { message: `Hello, ${name}!` };
+    }
+  },
+});
+```
+
+</TypeScriptExample>
+
+## Get started
 
 Cloudflare converts between gRPC and gRPC-Web so your Worker can use the Fetch API.
 
 To serve native gRPC requests, [enable gRPC on your zone](/network/grpc-connections/#enable-grpc) and handle gRPC-Web in your Worker's `fetch()` handler.
 
-To call a native gRPC server, set [`cf.grpcWeb`](/workers/runtime-apis/request/#the-cfgrpcweb-property) to `"convert"` on requests from your gRPC-Web client. For example, with Connect-ES:
+To call a native gRPC server, set [`cf.grpcWeb`](/workers/runtime-apis/request/#the-cfgrpcweb-property) to `"convert"` on requests from your gRPC-Web client.
 
-<TypeScriptExample>
-
-```ts
-import { createFetchClient } from "@connectrpc/connect/protocol";
-
-const httpClient = createFetchClient((input, init) =>
-  fetch(input, {
-    ...init,
-    redirect: "manual",
-    cf: { grpcWeb: "convert" },
-  }),
-);
-```
-
-</TypeScriptExample>
-
-For a complete client and server example, refer to [gRPC on Workers](/workers/runtime-apis/grpc/). The example shows how to [test full duplex](/workers/runtime-apis/grpc/#test-with-a-native-grpc-client) by waiting for a reply before sending the next message.
+Follow the [gRPC on Workers example](/workers/runtime-apis/grpc/) to build the client and server. Then [test full duplex](/workers/runtime-apis/grpc/#test-with-a-native-grpc-client) by waiting for the first greeting before sending the next name.
