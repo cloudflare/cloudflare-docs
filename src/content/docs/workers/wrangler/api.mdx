@@ -439,10 +439,10 @@ describe("Worker", () => {
 
 ```ts
 import { unstable_dev } from "wrangler";
-import type { UnstableDevWorker } from "wrangler";
+import type { Unstable_DevWorker } from "wrangler";
 
 describe("Worker", () => {
-	let worker: UnstableDevWorker;
+	let worker: Unstable_DevWorker;
 
 	beforeAll(async () => {
 		worker = await unstable_dev("src/index.ts", {
@@ -513,11 +513,11 @@ describe("multi-worker testing", () => {
 
 ```ts
 import { unstable_dev } from "wrangler";
-import type { UnstableDevWorker } from "wrangler";
+import type { Unstable_DevWorker } from "wrangler";
 
 describe("multi-worker testing", () => {
-	let childWorker: UnstableDevWorker;
-	let parentWorker: UnstableDevWorker;
+	let childWorker: Unstable_DevWorker;
+	let parentWorker: Unstable_DevWorker;
 
 	beforeAll(async () => {
 		childWorker = await unstable_dev("src/child-worker.js", {
