@@ -8,7 +8,11 @@ products:
 
 import { PackageManagers, Steps, TypeScriptExample } from "~/components";
 
-You can [serve gRPC requests](#serve-grpc-requests) or [call a gRPC service](#call-a-grpc-service) from a Worker using `fetch()`. Existing gRPC clients and servers can keep using native gRPC over HTTP/2. You do not need a Container, a TCP listener, or a Spectrum application.
+You can [serve gRPC requests](#serve-grpc-requests) or [call a gRPC service](#call-a-grpc-service) from a Worker using `fetch()`. Existing gRPC clients and servers can keep using native gRPC over HTTP/2.
+
+When you implement a gRPC service in a Worker, your `fetch()` handler processes each call. You do not need a Container, a TCP listener, or a Spectrum application.
+
+To run an existing gRPC server binary, use the [Containers example](/containers/examples/bidirectional-grpc/). In that example, the Worker forwards TCP connections to the Container, where the server handles the calls.
 
 To call JavaScript methods on another Worker or a Durable Object through a binding, use [Workers RPC](/workers/runtime-apis/rpc/) instead.
 
@@ -34,8 +38,6 @@ Workers support all four [gRPC method types](https://grpc.io/docs/what-is-grpc/c
 With **full duplex**, the client can receive a reply before it finishes sending requests. With **half duplex**, the client must finish sending before it receives any replies. Using HTTP/2 alone does not make a direct gRPC-Web or Connect call full duplex.
 
 For client streaming or bidirectional streaming, use a transport that can stream request bodies. The [Worker client example](#implement-a-streaming-client) uses `createFetchClient()` instead of the browser gRPC-Web transport, which cannot stream requests even when you run it in a Worker.
-
-If you want to run an existing gRPC server binary instead of implementing the service in a Worker, refer to [Bidirectional gRPC with Workers and Containers](/containers/examples/bidirectional-grpc/).
 
 ## Serve gRPC requests
 
