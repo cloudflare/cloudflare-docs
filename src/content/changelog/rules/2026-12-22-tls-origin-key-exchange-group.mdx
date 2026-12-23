@@ -11,6 +11,8 @@ Cloudflare Rules can now report the TLS key exchange group that Cloudflare negot
 | `X25519MLKEM768` | The origin connection used a hybrid post-quantum key exchange that combines `X25519` with `ML-KEM-768`. |
 | `X25519`         | The origin connection used a classical elliptic-curve key exchange.                                     |
 | `P-256`          | The origin connection used a classical elliptic-curve key exchange.                                     |
+| `P-384`          | The origin connection used a classical elliptic-curve key exchange.                                     |
+| `P-521`          | The origin connection used a classical elliptic-curve key exchange.                                     |
 | Empty (`""`)     | Cloudflare did not connect to your origin over TLS for this response, for example on a cache hit.       |
 
 This field complements [`cf.tls_client_key_exchange_group`](/ruleset-engine/rules-language/fields/reference/cf.tls_client_key_exchange_group/), which describes the connection from the browser or client to Cloudflare. Together, they show whether both halves of a request were protected with post-quantum key agreement.
