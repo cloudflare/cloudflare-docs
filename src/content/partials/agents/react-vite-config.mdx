@@ -1,0 +1,28 @@
+---
+{}
+---
+
+In `vite.config.ts`, add the React plugin before the Cloudflare plugin. Keep the rest of the file:
+
+```ts title="vite.config.ts" {2,6}
+import { cloudflare } from "@cloudflare/vite-plugin";
+import react from "@vitejs/plugin-react";
+import { defineConfig } from "vite-plus";
+
+export default defineConfig({
+	plugins: [react(), cloudflare()],
+	// ...
+});
+```
+
+In `tsconfig.json`, add the browser types and JSX to `compilerOptions`:
+
+```json title="tsconfig.json" {3-4}
+{
+	"compilerOptions": {
+		"lib": ["es2024", "dom", "dom.iterable"],
+		"jsx": "react-jsx"
+		// ...
+	}
+}
+```
