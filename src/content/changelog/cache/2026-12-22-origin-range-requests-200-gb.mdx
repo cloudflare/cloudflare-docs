@@ -23,6 +23,6 @@ This [Cache Rule](/cache/how-to/cache-rules/create-api/) makes files under `/pub
 }
 ```
 
-In a Worker, you can also set [`cf.originRangeRequests`](/workers/runtime-apis/request/#the-cf-property-requestinitcfproperties) to `"on"` for an eligible `fetch()` within the same zone.
+In a Worker, you can also set [`cf.originRangeRequests`](/workers/runtime-apis/request/#the-cf-property-requestinitcfproperties) to `"on"` for an eligible `fetch()`. Cloudflare ignores it when you fetch a hostname on another Cloudflare zone.
 
 **A custom limit on your zone overrides both defaults.** To switch to the [default limits](/cache/concepts/default-cache-behavior/#cacheable-size-limits), first turn on Origin Range Requests for every file larger than 5 GB that you want to cache. Then ask your account team or [Cloudflare Support](/support/contacting-cloudflare-support/) to remove the custom limit.
