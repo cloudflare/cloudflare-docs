@@ -55,7 +55,7 @@ Test your path-based routing before the [planned default change](/changelog/post
 
 Normalization is best effort. It does not resolve paths that are percent-encoded more than once, and your application may interpret a path differently than `cloudflared` does. If public and protected paths share an origin, refer to [Protect with Access](/tunnel/reference/origin-parameters/#access) for what this check covers.
 
-These examples apply when normalization is on and your tunnel has rules requiring Access validation. Incoming paths are shown as received by `cloudflared`:
+These examples apply when normalization is on and your tunnel has rules requiring Access validation. The path parameter example requires version `2026.11.0` or later. Incoming paths are shown as received by `cloudflared`:
 
 | Incoming path     | Path used for ingress matching | Path sent to origin |
 | ----------------- | ------------------------------ | ------------------- |
