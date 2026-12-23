@@ -17,6 +17,7 @@ Durable Objects can incur two types of billing: compute and storage.
 On Workers Free plan:
 
 - If you exceed any one of the free tier limits, further operations on your Durable Objects may fail with an error.
+- If your account exceeds its daily limit for rows read or rows written, SQLite-backed Durable Objects in that account cannot start until the limits reset. Requests that need to start an object fail, even if they do not access storage.
 - Daily free limits reset at 00:00 UTC.
 
 <Render
