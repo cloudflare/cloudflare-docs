@@ -12,14 +12,14 @@ import { LinkCard, PackageManagers, TypeScriptExample } from "~/components";
 
 ## Deploy your first Slack Agent
 
-This guide will show you how to build and deploy an AI-powered Slack bot on Cloudflare Workers that can:
+This guide shows you how to build and deploy an AI-powered Slack bot on Cloudflare Workers that can:
 
-- Respond to direct messages
+- Reply to direct messages
 - Reply when mentioned in channels
-- Maintain conversation context in threads
-- Use AI to generate intelligent responses
+- Use earlier messages as context
+- Generate replies with Workers AI
 
-Your Slack Agent will be a multi-tenant application, meaning a single deployment can serve multiple Slack workspaces. Each workspace gets its own isolated agent instance with dedicated storage, powered by the [Agents SDK](/agents/).
+One deployment can serve many Slack workspaces. Each workspace gets its own agent instance with its own storage, built with the [Agents SDK](/agents/).
 
 The agent uses [Chat SDK](/agents/agent-class/communication-channels/chat-sdk/) to receive Slack events and post replies, and [Workers AI](/workers-ai/) to generate them.
 
@@ -57,14 +57,13 @@ Go to **App Home**. Under **Show Tabs**, turn on **Messages Tab**, and select **
 
 ### Get your Slack credentials
 
-From your Slack App settings, collect these values:
+In your Slack App settings, go to **Basic Information** > **App Credentials**, and copy these values:
 
-1. **Basic Information** > **App Credentials**:
-   - **Client ID**
-   - **Client Secret**
-   - **Signing Secret**
+- **Client ID**
+- **Client Secret**
+- **Signing Secret**
 
-Keep these handy — you will need them in the next step.
+You add them to your project in step 3.
 
 ## 2. Create your Slack Agent project
 
@@ -74,7 +73,7 @@ Keep these handy — you will need them in the next step.
 cf init my-slack-agent
 ```
 
-2. Navigate into your project:
+2. Go to your project directory:
 
 ```sh
 cd my-slack-agent
@@ -287,7 +286,7 @@ export default {
 The Worker handles three routes:
 
 - `/install` sends the user to Slack to approve the app.
-- `/accept` receives the user back from Slack, and stores the workspace's access token in that workspace's agent.
+- `/accept` is where Slack sends the user back. It stores the workspace's access token in that workspace's agent.
 - `/slack` receives events, and passes each one to its workspace's agent.
 
 ## 5. Test locally
@@ -300,10 +299,10 @@ cf dev
 
 Your agent is now running at `http://localhost:5173`.
 
-Now that your agent is running locally, you need to expose it to Slack. In the terminal that runs `cf dev`, press `t`, then `Enter`, to open a [tunnel](/workers/local-development/local-dev-tunnels/). This prints a public URL like `https://random-subdomain.trycloudflare.com`.
+Slack needs a public URL to reach your agent. In the terminal that runs `cf dev`, press `t`, then `Enter`, to open a [tunnel](/workers/local-development/local-dev-tunnels/). This prints a public URL like `https://random-subdomain.trycloudflare.com`.
 
 :::note
-Tunnel URLs are temporary. When testing locally, you will need to update both URLs in the next two sections each time you restart the tunnel.
+Tunnel URLs are temporary. Each time you restart the tunnel, update the Request URL and the redirect URL in your Slack App settings.
 :::
 
 ### Configure Slack Event Subscriptions
@@ -311,32 +310,28 @@ Tunnel URLs are temporary. When testing locally, you will need to update both UR
 Go back to your Slack App settings:
 
 1. Go to **Event Subscriptions**.
-2. Toggle **Enable Events** to **On**.
-3. Enter your Request URL: `https://random-subdomain.trycloudflare.com/slack`.
-4. Slack will send a verification request — if your agent is running correctly, it should show **Verified**.
-
-5. Under **Subscribe to bot events**, add:
+2. Turn on **Enable Events**.
+3. Enter your Request URL: `https://random-subdomain.trycloudflare.com/slack`. Slack sends a verification request, and shows **Verified** if your agent is running.
+4. Under **Subscribe to bot events**, add:
    - `app_mention` — When the bot is @mentioned
    - `message.im` — Direct messages to the bot
 
-6. Select **Save Changes**.
+5. Select **Save Changes**.
 
 ### Install your app to Slack
 
 In your Slack App settings, go to **OAuth & Permissions**. Under **Redirect URLs**, add `https://random-subdomain.trycloudflare.com/accept`, and select **Save URLs**. Slack only sends users back to URLs in this list.
 
-Visit `https://random-subdomain.trycloudflare.com/install` in your browser. This will redirect you to Slack's authorization page. Select **Allow** to install the app to your workspace.
+In your browser, go to `https://random-subdomain.trycloudflare.com/install`. On Slack's authorization page, select **Allow** to install the app to your workspace.
 
-After authorization, you should see "Successfully registered!" in your browser.
+Your browser then shows "Successfully registered!".
 
 ### Test your agent
 
 Open Slack. Then:
 
-1. Send a DM to your bot — it should respond with an AI-generated message.
-2. Invite your bot to a public channel (`/invite @My AI Assistant`), then mention it (for example, `@My AI Assistant hello`) — it should reply in a thread.
-
-If everything works, you're ready to deploy to production!
+1. Send a direct message to your bot. It replies with a generated message.
+2. Invite your bot to a public channel (`/invite @My AI Assistant`), then mention it (for example, `@My AI Assistant hello`). It replies in a thread.
 
 ## 6. Deploy to production
 
@@ -361,7 +356,7 @@ Go back to your Slack App settings:
 3. Select **Save Changes**.
 4. Go to **OAuth & Permissions**, and add `https://my-slack-agent.your-account.workers.dev/accept` to **Redirect URLs**.
 
-Then visit `https://my-slack-agent.your-account.workers.dev/install` to install the app again. The deployed agent does not share storage with your local one.
+The deployed agent does not share storage with your local one, so install the app again. Go to `https://my-slack-agent.your-account.workers.dev/install`.
 
 ### Distribute your app
 
@@ -369,8 +364,6 @@ Now that your agent is deployed, you can share it with others:
 
 - **Other workspaces**: In **Manage Distribution**, activate public distribution. Then share `https://my-slack-agent.your-account.workers.dev/install`.
 - **Slack App Directory**: Submit your app to the [Slack App Directory](https://api.slack.com/start/distributing).
-
-Each workspace that installs your app will get its own isolated agent instance with dedicated storage.
 
 ## How it works
 
@@ -380,15 +373,14 @@ Your Slack Agent uses [Durable Objects](/durable-objects/) to provide isolated, 
 
 - Each workspace's `team_id` is used as the name of its agent instance.
 - Each agent instance stores its own Slack access token. `createChatSdkState()` keeps it in [sub-agents](/agents/agent-class/sub-agents/) of that instance, with the locks and the IDs of events it has already handled.
-- Conversations are fetched on-demand from Slack's API.
-- All agent logic runs in an isolated, consistent environment.
+- The agent fetches conversation history from Slack when it needs it.
 
 ### OAuth flow
 
 The agent handles Slack's OAuth 2.0 flow:
 
-1. User visits `/install` > redirected to Slack authorization.
-2. User selects **Allow** > Slack redirects to `/accept` with an authorization code.
+1. The user goes to `/install`, and the Worker redirects them to Slack.
+2. The user selects **Allow**, and Slack redirects them to `/accept` with an authorization code.
 3. The Worker exchanges the code for an access token.
 4. The agent stores the token in the workspace's Durable Object.
 
@@ -396,7 +388,7 @@ The agent handles Slack's OAuth 2.0 flow:
 
 When Slack sends an event:
 
-1. Request arrives at `/slack` endpoint.
+1. The request arrives at `/slack`.
 2. The Worker verifies the request signature using HMAC-SHA256.
 3. The Worker routes the event to the correct workspace's Durable Object.
 4. Chat SDK calls the `onDirectMessage` or `onNewMention` handler, which reads the conversation and posts a response.

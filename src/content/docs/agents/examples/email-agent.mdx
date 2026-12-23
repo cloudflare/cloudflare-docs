@@ -66,9 +66,9 @@ export default defineConfig({
 });
 ```
 
-The `remote: true` option lets you call the real Email Service API during local development with `cf dev`.
+With `remote: true`, `cf dev` calls the real Email Service API during local development.
 
-Put a long random value for the secret in a `.env` file. Do not commit this file:
+Create a `.env` file with a long random value for `EMAIL_SECRET`. Do not commit this file:
 
 ```txt title=".env"
 EMAIL_SECRET="<RANDOM_VALUE>"
@@ -160,7 +160,7 @@ Message-ID: <1@example.com>
 Where is my order?'
 ```
 
-The agent named `support` logs the sender and subject. The reply is not sent. `cf dev` saves it to an `.eml` file and prints the path.
+The agent named `support` logs the sender and subject. `cf dev` does not send the reply. It saves the reply to an `.eml` file and prints the path.
 
 ### Deploy
 
@@ -571,7 +571,7 @@ When your agent sends emails and expects replies, use secure reply routing to pr
 
 ### Setup
 
-1. Declare `EMAIL_SECRET: bindings.secret()` in `cloudflare.config.ts`, and store the signing key in `.env` for local development. Do not commit it to source control. Upload it when you deploy:
+1. Declare `EMAIL_SECRET: bindings.secret()` in `cloudflare.config.ts`, and put the signing key in `.env` for local development. Do not commit that file. To upload the key, deploy with it:
 
    ```sh
    cf deploy --secrets-file .env

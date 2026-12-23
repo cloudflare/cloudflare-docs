@@ -283,11 +283,11 @@ Returning `null` from `afterTranscribe` drops the utterance entirely — useful 
 
 ## Using third-party providers
 
-Swap in third-party STT or TTS providers without changing your agent logic. Install the provider packages:
+You can use third-party STT or TTS providers without changing your agent logic. Install the provider packages:
 
 <PackageManagers pkg="@cloudflare/voice-deepgram @cloudflare/voice-elevenlabs" />
 
-Add `DEEPGRAM_API_KEY: bindings.secret()` and `ELEVENLABS_API_KEY: bindings.secret()` to `env` in `cloudflare.config.ts`, and put the values in a `.env` file. Then change the providers:
+Add `DEEPGRAM_API_KEY: bindings.secret()` and `ELEVENLABS_API_KEY: bindings.secret()` to `env` in `cloudflare.config.ts`, and put their values in a `.env` file. Then set the providers on your agent:
 
 <TypeScriptExample>
 

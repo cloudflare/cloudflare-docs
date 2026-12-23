@@ -15,7 +15,7 @@ import { LinkCard, PackageManagers } from "~/components";
 
 ## Deploy your first ChatGPT App
 
-This guide will show you how to deploy an interactive ChatGPT App on Cloudflare Workers, and how it works. The app can:
+This guide shows you how to deploy an interactive ChatGPT App on Cloudflare Workers, and explains how it works. The app can:
 
 - Render rich, interactive UI widgets directly in ChatGPT conversations
 - Maintain real-time, multi-user state using Durable Objects
@@ -26,7 +26,7 @@ The app is a real-time multiplayer chess game. Players can start or join games, 
 
 Your ChatGPT App will use the **Model Context Protocol (MCP)** to expose tools and UI resources that ChatGPT can invoke on your behalf.
 
-You can view the full code for this example [here](https://github.com/cloudflare/agents/tree/main/openai-sdk/chess-app).
+The full code is in [`openai-sdk/chess-app`](https://github.com/cloudflare/agents/tree/main/openai-sdk/chess-app).
 
 ## Prerequisites
 
@@ -68,7 +68,7 @@ Start the development server:
 cf dev
 ```
 
-You can play without ChatGPT:
+You can play the game in your browser, without ChatGPT:
 
 1. Open the URL that `cf dev` prints, by default `http://localhost:5173/`, and select **Start a new game**.
 2. Open the same URL in a private window or another browser, paste the game ID, and select **Join**.
@@ -84,7 +84,7 @@ Build and deploy the app:
 cf deploy
 ```
 
-After deployment, you will see your app URL:
+`cf deploy` prints your app URL:
 
 ```
 https://chess-app.YOUR_SUBDOMAIN.workers.dev
@@ -108,10 +108,10 @@ Try it out:
 
 1. In a new ChatGPT conversation, type `@` and select your plugin. Then type: "Let's play chess".
 2. ChatGPT will call the `playChess` tool and render your interactive chess widget.
-3. Select **"Start a new game"** to create a game.
+3. Select **Start a new game** to create a game.
 4. Share the game ID with a friend who can join via their own ChatGPT conversation.
 5. Make moves by dragging pieces on the board.
-6. Select **"Ask for help"** to get strategic advice from ChatGPT
+6. Select **Ask for help** to get strategic advice from ChatGPT.
 
 ## Key concepts
 
@@ -204,7 +204,7 @@ Each game gets its own Agent instance, enabling:
 
 ### Callable methods
 
-Use the `@callable()` decorator to expose methods that clients can invoke. The agent checks every call, because a client can send anything:
+Use the `@callable()` decorator to expose methods that clients can invoke. Check every call inside the method, because a client can send anything:
 
 ```ts title="src/chess.tsx"
 @callable()

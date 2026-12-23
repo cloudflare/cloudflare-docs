@@ -283,7 +283,7 @@ Your agent is now running on Cloudflare's global network. To call it, replace `l
 ### Requests to `/agents/...` return 404
 
 - Export the Durable Object class from your Worker's main module.
-- Check that `class_name` in the binding and the key in `exports` match the exported class name.
+- Check that `exportName` in the binding and the key in `exports` match the exported class name.
 - The default route is `/agents/{binding}/{name}`, with the binding name in kebab case. A binding called `Counter` is reached at `/agents/counter/...`, and `MyAgent` at `/agents/my-agent/...`.
 
 ### The object cannot determine its name

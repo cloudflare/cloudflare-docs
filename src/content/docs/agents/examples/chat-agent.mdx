@@ -23,7 +23,7 @@ Build a chat agent that streams AI responses, calls server-side tools, executes 
 
 **Time:** ~15 minutes
 
-This tutorial starts from a minimal Hello World Worker so you can see each moving part. If you want a complete starter app with the same core pieces already wired together, start with the [quick start](/agents/getting-started/quick-start/) and then return here to understand how the chat pieces fit together.
+This tutorial starts from a new Worker project, so you can see each moving part.
 
 **Prerequisites:**
 
@@ -77,9 +77,9 @@ export default defineConfig({
 
 Key settings:
 
-- `bindings.ai()` binds Workers AI — no API key needed. Workers AI has no local version, so `remote: true` sends model calls to your account during local development
-- `bindings.durableObject()` lets the Worker route requests to your chat agent class
-- `storage: "sqlite"` enables SQLite storage for message persistence
+- `bindings.ai()` binds Workers AI, so you do not need an API key. Workers AI has no local version, so `remote: true` sends model calls to your account during local development.
+- `bindings.durableObject()` lets the Worker route requests to your chat agent class.
+- `storage: "sqlite"` enables SQLite storage for message persistence.
 
 <Render file="react-vite-config" product="agents" />
 
