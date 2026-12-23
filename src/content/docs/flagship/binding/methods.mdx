@@ -246,6 +246,18 @@ console.log(details.value); // "fallback"
 console.log(details.errorCode); // "FLAG_NOT_FOUND"
 ```
 
+## Disabled flags
+
+When a flag is disabled (`enabled: false`), targeting rules are skipped and `reason` is set to `"DISABLED"`.
+
+For Workers with a compatibility date on or after `2027-01-12` (or with the [`flagship_disabled_use_caller_default`](/workers/configuration/compatibility-flags/#flagship-binding-returns-caller-default-for-disabled-flags) compatibility flag enabled):
+
+- Typed evaluation methods return the caller's `defaultValue`, preserve flag `metadata`, omit `variant`, and skip `TYPE_MISMATCH` checks.
+- Typed evaluation methods check for `defaultValue` before evaluating the flag. Omitting `defaultValue` or passing `undefined` at runtime (for example, in untyped JavaScript) throws an error for both enabled and disabled flags, not only disabled ones.
+- The deprecated `get()` method returns `defaultValue` when provided and falls back to the stored default variation when omitted.
+
+On earlier compatibility dates (or with `no_flagship_disabled_use_caller_default`), the binding returns the flag's configured default variation value and `variant`, and typed methods check its type against the requested method.
+
 ## Parameters reference
 
 The following table summarizes the parameters shared across all evaluation methods.
