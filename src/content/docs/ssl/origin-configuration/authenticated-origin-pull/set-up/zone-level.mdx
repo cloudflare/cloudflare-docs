@@ -22,7 +22,7 @@ import {
 
 When you enable zone-level Authenticated Origin Pulls (AOP), all proxied traffic to your zone is authenticated at the origin web server using a certificate that you upload. Unlike [global AOP](/ssl/origin-configuration/authenticated-origin-pull/set-up/global/), which uses a Cloudflare-provided certificate shared across all accounts, zone-level AOP uses your own certificate for stricter security.
 
-[Global](/ssl/origin-configuration/authenticated-origin-pull/set-up/global/), zone-level, and [per-hostname](/ssl/origin-configuration/authenticated-origin-pull/set-up/per-hostname/) AOP are independent configurations. Enabling or disabling one does not affect the others.
+[Global](/ssl/origin-configuration/authenticated-origin-pull/set-up/global/), zone-level, and [per-hostname](/ssl/origin-configuration/authenticated-origin-pull/set-up/per-hostname/) AOP are designed to be independent configurations, but a [known issue](/ssl/origin-configuration/authenticated-origin-pull/#known-issue-aop-levels-can-affect-each-other) can cause a change at one level to stop Cloudflare from presenting a certificate configured at another level. Review the known issue before you change AOP settings on a production zone.
 
 ## Durable Object requests
 
@@ -48,6 +48,10 @@ Zone-level AOP requires you to upload your own certificate. Refer to the steps b
 </Details>
 
 ## 1. Upload your certificate to Cloudflare
+
+:::caution[Global AOP is enabled]
+If global AOP is enabled and zone-level AOP is disabled, uploading a zone-level certificate can stop Cloudflare from presenting any client certificate to your origin. To reduce the risk, [enable zone-level AOP](#4-enable-zone-level-authenticated-origin-pulls) before you upload your certificate, make sure your origin trusts both the Cloudflare global certificate and your new certificate, and confirm in your origin logs that Cloudflare presents the expected certificate. Refer to [Known issue: AOP levels can affect each other](/ssl/origin-configuration/authenticated-origin-pull/#known-issue-aop-levels-can-affect-each-other) for details.
+:::
 
 <Tabs syncKey="dashPlusAPI"> <TabItem label="Dashboard">
 
