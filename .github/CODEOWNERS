@@ -1123,6 +1123,7 @@ package.json @cloudflare/content-engineering
 /src/content/docs/workers/static-assets @GregBrimble @irvinebroque @MattieTK @vy-ton @WalshyDev @cloudflare/deploy-config @cloudflare/product-owners
 /src/content/docs/workers/wrangler/ @irvinebroque @MattieTK @vy-ton @cloudflare/wrangler @cloudflare/product-owners
 /src/content/partials/workers/ @GregBrimble @irvinebroque @MattieTK @vy-ton @WalshyDev @cloudflare/deploy-config @cloudflare/workers-runtime-1 @cloudflare/wrangler @cloudflare/product-owners
+/src/content/release-notes/workers-observability.yaml @irvinebroque @nevikashah @rianvdm @vy-ton @cloudflare/product-owners
 /src/content/release-notes/workers.yaml @aninibread @GregBrimble @irvinebroque @MattieTK @WalshyDev @cloudflare/deploy-config @cloudflare/product-owners
 /src/assets/images/changelog/workers/ @GregBrimble @irvinebroque @korinne @MattieTK @vy-ton @WalshyDev @cloudflare/deploy-config @cloudflare/dev-plat-leads @cloudflare/workers-runtime-1 @cloudflare/wrangler @cloudflare/pm-changelogs @cloudflare/product-owners
 /src/content/changelog/workers/ @GregBrimble @irvinebroque @korinne @MattieTK @vy-ton @WalshyDev @cloudflare/deploy-config @cloudflare/dev-plat-leads @cloudflare/workers-runtime-1 @cloudflare/wrangler @cloudflare/pm-changelogs @cloudflare/product-owners
