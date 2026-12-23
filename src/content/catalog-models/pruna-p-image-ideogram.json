@@ -1,0 +1,273 @@
+{
+	"model_id": "pruna/p-image-ideogram",
+	"name": "P-Image-Ideogram",
+	"description": "P-Image-Ideogram is a text-to-image model from Pruna with strong typography and prompt understanding, well suited to posters, logos and layouts with rendered text. A thinking level trades speed for quality, at 1K or 2K resolution.",
+	"task": "Text-to-Image",
+	"author": "pruna",
+	"modality": "text-to-image",
+	"tags": [
+		"Text-to-Image",
+		"Image Generation"
+	],
+	"context_length": null,
+	"max_output_tokens": null,
+	"schema_version": "1.0.0",
+	"pricing": {
+		"Per provider unit": 0.0005
+	},
+	"examples": [
+		{
+			"name": "Event Poster with Exact Text",
+			"description": "Several lines of exact text in a designed layout, at the default thinking level and 2K.",
+			"input": {
+				"prompt": "A bold modern conference poster in a clean Swiss layout. Headline \"BUILD AT THE EDGE\", subheading \"Developer Week \u00b7 March 12\u201314\", footer \"Register at example.com\". Orange and black geometric shapes on an off-white background.",
+				"image_size": "2K",
+				"aspect_ratio": "3:4"
+			},
+			"output": {
+				"image": "https://examples.aig.cloudflare.com/pruna/p-image-ideogram/event-poster-with-exact-text.jpg"
+			},
+			"raw_response": {
+				"state": "Completed",
+				"result": {
+					"image": "https://examples.aig.cloudflare.com/pruna/p-image-ideogram/event-poster-with-exact-text.jpg"
+				}
+			},
+			"code_snippets": [
+				{
+					"label": "typescript",
+					"language": "typescript",
+					"code": "const response = await env.AI.run(\n  'pruna/p-image-ideogram',\n  {\n    prompt:\n      'A bold modern conference poster in a clean Swiss layout. Headline \"BUILD AT THE EDGE\", subheading \"Developer Week \u00b7 March 12\u201314\", footer \"Register at example.com\". Orange and black geometric shapes on an off-white background.',\n    image_size: '2K',\n    aspect_ratio: '3:4',\n  },\n)\nconsole.log(response)"
+				},
+				{
+					"label": "curl",
+					"language": "bash",
+					"code": "curl https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/ai/run \\\n  --header \"Authorization: Bearer $CLOUDFLARE_API_TOKEN\" \\\n  --header \"Content-Type: application/json\" \\\n  --data '{\n  \"model\": \"pruna/p-image-ideogram\",\n  \"input\": {\n    \"prompt\": \"A bold modern conference poster in a clean Swiss layout. Headline \\\"BUILD AT THE EDGE\\\", subheading \\\"Developer Week \u00b7 March 12\u201314\\\", footer \\\"Register at example.com\\\". Orange and black geometric shapes on an off-white background.\",\n    \"image_size\": \"2K\",\n    \"aspect_ratio\": \"3:4\"\n  }\n}'"
+				}
+			]
+		},
+		{
+			"name": "Logo with Tagline",
+			"description": "Brand mark and tagline at a custom 16:9 size, medium thinking.",
+			"input": {
+				"prompt": "A minimalist logo for a coffee roaster called \"Northbound Coffee\" with a compass-needle mark and the tagline \"Roasted in small batches\", flat vector style, dark green on a cream background",
+				"thinking": "medium",
+				"aspect_ratio": "custom",
+				"width": 1600,
+				"height": 900
+			},
+			"output": {
+				"image": "https://examples.aig.cloudflare.com/pruna/p-image-ideogram/logo-with-tagline.jpg"
+			},
+			"raw_response": {
+				"state": "Completed",
+				"result": {
+					"image": "https://examples.aig.cloudflare.com/pruna/p-image-ideogram/logo-with-tagline.jpg"
+				}
+			},
+			"code_snippets": [
+				{
+					"label": "typescript",
+					"language": "typescript",
+					"code": "const response = await env.AI.run(\n  'pruna/p-image-ideogram',\n  {\n    prompt:\n      'A minimalist logo for a coffee roaster called \"Northbound Coffee\" with a compass-needle mark and the tagline \"Roasted in small batches\", flat vector style, dark green on a cream background',\n    thinking: 'medium',\n    aspect_ratio: 'custom',\n    width: 1600,\n    height: 900,\n  },\n)\nconsole.log(response)"
+				},
+				{
+					"label": "curl",
+					"language": "bash",
+					"code": "curl https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/ai/run \\\n  --header \"Authorization: Bearer $CLOUDFLARE_API_TOKEN\" \\\n  --header \"Content-Type: application/json\" \\\n  --data '{\n  \"model\": \"pruna/p-image-ideogram\",\n  \"input\": {\n    \"prompt\": \"A minimalist logo for a coffee roaster called \\\"Northbound Coffee\\\" with a compass-needle mark and the tagline \\\"Roasted in small batches\\\", flat vector style, dark green on a cream background\",\n    \"thinking\": \"medium\",\n    \"aspect_ratio\": \"custom\",\n    \"width\": 1600,\n    \"height\": 900\n  }\n}'"
+				}
+			]
+		},
+		{
+			"name": "Fast Draft",
+			"description": "The fastest, cheapest thinking level for quick drafts.",
+			"input": {
+				"prompt": "A yellow sticky note on a laptop lid that says \"Ship it Friday\" in handwritten black marker",
+				"thinking": "very low"
+			},
+			"output": {
+				"image": "https://examples.aig.cloudflare.com/pruna/p-image-ideogram/fast-draft.jpg"
+			},
+			"raw_response": {
+				"state": "Completed",
+				"result": {
+					"image": "https://examples.aig.cloudflare.com/pruna/p-image-ideogram/fast-draft.jpg"
+				}
+			},
+			"code_snippets": [
+				{
+					"label": "typescript",
+					"language": "typescript",
+					"code": "const response = await env.AI.run(\n  'pruna/p-image-ideogram',\n  {\n    prompt:\n      'A yellow sticky note on a laptop lid that says \"Ship it Friday\" in handwritten black marker',\n    thinking: 'very low',\n  },\n)\nconsole.log(response)"
+				},
+				{
+					"label": "curl",
+					"language": "bash",
+					"code": "curl https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/ai/run \\\n  --header \"Authorization: Bearer $CLOUDFLARE_API_TOKEN\" \\\n  --header \"Content-Type: application/json\" \\\n  --data '{\n  \"model\": \"pruna/p-image-ideogram\",\n  \"input\": {\n    \"prompt\": \"A yellow sticky note on a laptop lid that says \\\"Ship it Friday\\\" in handwritten black marker\",\n    \"thinking\": \"very low\"\n  }\n}'"
+				}
+			]
+		}
+	],
+	"default_example": null,
+	"code_snippets": [],
+	"supports_async": false,
+	"zdr": false,
+	"zdr_comment": null,
+	"external_info": "https://docs.api.pruna.ai/guides/models/p-image-ideogram",
+	"terms": null,
+	"cover_image_url": null,
+	"metadata": {
+		"Aspect Ratios": "1:1, 16:9, 9:16, 4:3, 3:4, 3:2, 2:3, custom",
+		"Max Resolution": "2560 px (custom)",
+		"Output Formats": "jpg, png, webp",
+		"Thinking Levels": "very low, low, medium, high, very high"
+	},
+	"request_formats": null,
+	"provider_id": "pruna",
+	"providers": null,
+	"provider_details": [
+		{
+			"id": "pruna",
+			"pricing": {
+				"units": 0.0005
+			}
+		}
+	],
+	"model_providers": [
+		{
+			"provider": "pruna",
+			"pricing": {
+				"units": 0.0005
+			},
+			"rates": [
+				{
+					"key": null,
+					"label": null,
+					"description": null,
+					"rates": [
+						{
+							"key": "units",
+							"label": "Per provider unit",
+							"unit": null,
+							"value": 0.0005
+						}
+					]
+				}
+			],
+			"byok_only": false
+		}
+	],
+	"banner": null,
+	"pinned": false,
+	"created_at": "2026-12-23 18:20:07",
+	"schema": {
+		"input": {
+			"$schema": "https://json-schema.org/draft/2020-12/schema",
+			"type": "object",
+			"properties": {
+				"prompt": {
+					"type": "string",
+					"minLength": 1,
+					"description": "Short text prompt describing the image to generate."
+				},
+				"thinking": {
+					"description": "Reasoning effort: higher levels are slower and cost more. Defaults to \"high\".",
+					"type": "string",
+					"enum": [
+						"very low",
+						"low",
+						"medium",
+						"high",
+						"very high"
+					]
+				},
+				"image_size": {
+					"description": "Output resolution budget. Defaults to \"1K\". Ignored for custom dimensions.",
+					"type": "string",
+					"enum": [
+						"1K",
+						"2K"
+					]
+				},
+				"aspect_ratio": {
+					"description": "Aspect ratio of the image. Use \"custom\" with width and height. Defaults to \"1:1\".",
+					"type": "string",
+					"enum": [
+						"1:1",
+						"16:9",
+						"9:16",
+						"4:3",
+						"3:4",
+						"3:2",
+						"2:3",
+						"custom"
+					]
+				},
+				"width": {
+					"description": "Width in pixels for aspect_ratio \"custom\" (up to 2560).",
+					"type": "integer",
+					"minimum": 256,
+					"maximum": 2560
+				},
+				"height": {
+					"description": "Height in pixels for aspect_ratio \"custom\" (up to 2560).",
+					"type": "integer",
+					"minimum": 256,
+					"maximum": 2560
+				},
+				"prompt_upsampling": {
+					"description": "Enhance the prompt before generation. Defaults to true.",
+					"type": "boolean"
+				},
+				"seed": {
+					"description": "Random seed for reproducible generation.",
+					"type": "integer",
+					"minimum": -9007199254740991,
+					"maximum": 9007199254740991
+				},
+				"output_format": {
+					"description": "Output format. Defaults to jpg.",
+					"type": "string",
+					"enum": [
+						"jpg",
+						"png",
+						"webp"
+					]
+				},
+				"output_quality": {
+					"description": "Output quality from 0 to 100; ignored for png. Defaults to 80.",
+					"type": "integer",
+					"minimum": 0,
+					"maximum": 100
+				},
+				"enable_safety_filter": {
+					"description": "Also block hate, harassment, threats, illicit content and graphic violence. Defaults to false.",
+					"type": "boolean"
+				},
+				"enable_copyright_filter": {
+					"description": "Reject prompts that ask for a copyrighted character, a trademark or logo, or a real person's likeness. Defaults to false.",
+					"type": "boolean"
+				}
+			},
+			"required": [
+				"prompt"
+			],
+			"additionalProperties": {}
+		},
+		"output": {
+			"$schema": "https://json-schema.org/draft/2020-12/schema",
+			"type": "object",
+			"properties": {
+				"image": {
+					"type": "string",
+					"format": "uri",
+					"description": "Presigned URL for the generated image."
+				}
+			},
+			"required": [
+				"image"
+			],
+			"additionalProperties": {}
+		}
+	}
+}
