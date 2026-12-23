@@ -1,0 +1,11 @@
+---
+link: "/observability/changelog/"
+productName: Cloudflare Observability
+productLink: "/observability/"
+entries:
+  - publish_date: "2026-12-23"
+    description: |-
+      - Tool calls in [Agent Traces](https://dash.cloudflare.com/?to=/:account/agents) show product logos and the MCP server's own tool names. Call details include the MCP server, host, and failure reason.
+  - publish_date: "2026-12-22"
+    description: |-
+      - [Agent Traces](https://dash.cloudflare.com/?to=/:account/agents) splits token usage into input, cached input, and output across the overview, service headers, service table, and trace rows. Trace rows show cached input in parentheses, for example `12.4K (8.2K)`.
