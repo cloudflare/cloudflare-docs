@@ -53,7 +53,7 @@ Ensure your Cloudflare account has [sufficient credits loaded](/ai-gateway/featu
 Third-party models use the `author/model` format:
 
 - `openai/gpt-6.2-sol` — OpenAI
-- `anthropic/claude-sonnet-5.5` — Anthropic
+- `anthropic/claude-sonnet-5.6` — Anthropic
 - `google/gemini-3-flash` — Google
 - `xai/grok-3` — xAI
 
@@ -220,7 +220,6 @@ curl -X POST "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_
       }
     ],
     "max_tokens": 512,
-    "temperature": 0.7,
     "stream": true
   }'
 ```
@@ -316,7 +315,7 @@ curl -X POST "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_
   --header "cf-aig-gateway-id: default" \
   --header "Content-Type: application/json" \
   --data '{
-    "model": "anthropic/claude-sonnet-5.5",
+    "model": "anthropic/claude-sonnet-5.6",
     "messages": [
       {
         "role": "user",

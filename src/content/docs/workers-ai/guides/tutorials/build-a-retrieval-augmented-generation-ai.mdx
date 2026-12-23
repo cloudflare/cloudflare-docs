@@ -623,7 +623,7 @@ app.get('/', async (c) => {
 			apiKey: c.env.ANTHROPIC_API_KEY
 		})
 
-		const model = "claude-sonnet-5-5"
+		const model = "claude-sonnet-5-6"
 		modelUsed = model
 
 		const message = await anthropic.messages.create({

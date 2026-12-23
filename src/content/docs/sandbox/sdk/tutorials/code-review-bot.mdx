@@ -205,7 +205,7 @@ async function reviewPullRequest(payload: any, env: Env): Promise<void> {
 		console.log(`Analyzing ${files.length} files with Claude...`);
 		const anthropic = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY });
 		const response = await anthropic.messages.create({
-			model: "claude-sonnet-5-5",
+			model: "claude-sonnet-5-6",
 			max_tokens: 2048,
 			messages: [
 				{

@@ -108,7 +108,7 @@ async function handleCustomerQuery(query: string) {
     model:
       classification.complexity === 'simple'
         ? openai('gpt-6-luna')
-        : openai('o1-mini'),
+        : openai('gpt-6.2-sol'),
     system: {
       general:
         'You are an expert customer service agent handling general inquiries.',
