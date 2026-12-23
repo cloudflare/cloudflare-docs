@@ -286,7 +286,7 @@ We recommend the `durable_object` policy for new applications. It is in public b
 
 Use the [`default` policy](#default-scheduling-policy-deprecated) if your application needs either of the following:
 
-- **Regional placement**: Only the `default` policy can [restrict containers to specific regions](/containers/concepts/placement/#regional-constraints). With `durable_object`, you can [set a jurisdiction](/containers/concepts/placement/#jurisdiction) instead.
+- **Regional placement**: Only the `default` policy can [restrict containers to specific regions](/containers/concepts/placement/#regional-constraints), such as Western Europe or Asia Pacific. If you only need to keep containers in the EU or US, use `durable_object` and [set a jurisdiction](/containers/concepts/placement/#jurisdiction).
 - **Application-wide rollouts**: Only the `default` policy [replaces running containers when you deploy](/containers/configuration/rollouts/). With `durable_object`, your code [restarts them with the new image](/containers/guides/image-management/#roll-out-a-named-image-update).
 
 With `durable_object`, your code controls when each container starts, so there is no maximum number of instances for an application. Running instances count toward your [account limits](/containers/platform/limits/#account-limits).
