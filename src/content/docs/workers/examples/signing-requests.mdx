@@ -377,9 +377,10 @@ export default app;
 </TabItem> <TabItem label="Python" icon="seti:python">
 
 ```py
+import base64
 from workers import WorkerEntrypoint
 from pyodide.ffi import to_js as _to_js
-from js import Response, URL, TextEncoder, Buffer, fetch, Object, crypto
+from js import Response, URL, TextEncoder, Date, fetch, Object, crypto
 
 def to_js(x):
     return _to_js(x, dict_converter=Object.fromEntries)
@@ -400,7 +401,7 @@ class Default(WorkerEntrypoint):
             secret_key_data,
             to_js({"name": "HMAC", "hash": "SHA-256"}),
             False,
-            ["sign", "verify"]
+            to_js(["sign", "verify"])
         )
 
         url = URL.new(request.url)
@@ -421,7 +422,7 @@ class Default(WorkerEntrypoint):
             )
 
             # Convert to base64
-            base64_mac = Buffer.from(mac).toString("base64")
+            base64_mac = base64.b64encode(mac.to_bytes()).decode()
 
             # Set the verification parameter
             url.searchParams.set("verify", f"{timestamp}-{base64_mac}")
@@ -439,7 +440,7 @@ class Default(WorkerEntrypoint):
 
             data_to_authenticate = f"{url.pathname}{asserted_timestamp}"
 
-            received_mac = Buffer.from(hmac, "base64")
+            received_mac = to_js(base64.b64decode(hmac))
 
             # Verify the signature
             verified = await crypto.subtle.verify(
@@ -458,7 +459,7 @@ class Default(WorkerEntrypoint):
                 return Response.new(f"URL expired at {expiry_date}", status=403)
 
         # Proxy to example.com if verification passes
-        return fetch(URL.new(f"https://example.com{url.pathname}"), request)
+        return await fetch(URL.new(f"https://example.com{url.pathname}"), request.js_object)
 ```
 
 </TabItem> </Tabs>
