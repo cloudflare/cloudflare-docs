@@ -7,6 +7,10 @@ products:
 date: 2026-10-22
 ---
 
+:::note
+The date in this post has changed. New `cloudflared` releases will turn on URL normalization by default starting 2027-02-08, not 2027-01-25. For more information, refer to [Cloudflare Tunnel extends URL normalization](/changelog/post/2026-11-12-cloudflared-matrix-path-parameters/).
+:::
+
 Starting from version `2026.10.0`, [Cloudflare Tunnel](/tunnel/) can normalize URLs before matching ingress rules. This improves security for tunnels with rules that require Cloudflare Access validation. The URL path sent to your origin stays the same.
 
 In three months, starting 2027-01-25, new `cloudflared` releases will turn on URL normalization by default. Test your path-based routing before that date, as this change may affect which ingress rule matches a request. Configurations without rules requiring Access validation are unaffected.
