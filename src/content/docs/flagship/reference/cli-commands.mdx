@@ -1008,12 +1008,17 @@ wrangler flagship flags split <APP_ID> checkout-flow \
 
 <Aside type="caution">
 
-`rollout` and `split` replace the flag's entire rule set with the rollout or split rules they generate. If the flag has other targeting rules built with `--rule`, `--rule-json`, `--add-rule`, or `rules update` (rules with real conditions, not just a previous rollout or split), Wrangler asks for confirmation before overwriting them. Pass `--force` (`-y`) to skip the prompt, or use `--json` with `--force` in scripts. Rules with no conditions, such as ones created by an earlier `rollout` or `split` call, are replaced without a prompt.
+`rollout` and `split` keep the flag's targeting rules that have conditions, and do not ask for confirmation:
+
+- `rollout` updates the flag's existing rollout rule in place, or adds one after the existing rules. When it updates a rule, it keeps the bucketing attribute unless you pass `--by`. If the flag has several percentage rules, such as those created by `split`, `rollout` returns an error.
+- `split` replaces any existing rollout or split rules, and adds the new ones after the rules that have conditions.
+
+Both commands return an error instead of adding rules after a rule that already serves all traffic.
 
 </Aside>
 
 ```sh
-wrangler flagship flags rollout <APP_ID> new-checkout --to on --percentage 100 --force
+wrangler flagship flags rollout <APP_ID> new-checkout --to on --percentage 100
 ```
 
 </CliVariant>
@@ -1217,7 +1222,7 @@ cf flagship apps flags delete coming-soon --app-id <APP_ID> --force
 
 Every `wrangler flagship` command accepts `--json`. JSON output suppresses the Wrangler banner and is intended for scripts.
 
-Delete commands require `--force` with `--json` to keep stdout valid JSON. `rollout` and `split` also require `--force` with `--json` if they would replace existing targeting rules that have conditions.
+Delete commands require `--force` with `--json` to keep stdout valid JSON. `rollout` and `split` do not prompt, so they do not accept `--force`.
 
 Bulk commands, such as `flags delete`, `flags enable`, and `flags disable`, continue processing remaining flags if one flag fails. In JSON mode, partial failures return a JSON error object containing successful `results` and per-flag `failures`.
 
