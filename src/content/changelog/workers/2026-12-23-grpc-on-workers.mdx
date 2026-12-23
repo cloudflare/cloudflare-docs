@@ -1,0 +1,31 @@
+---
+title: Serve and call gRPC services directly from Workers
+description: Use fetch() in Cloudflare Workers for unary, server-streaming, client-streaming, and bidirectional gRPC calls without a Container.
+date: 2026-12-23
+---
+
+import { TypeScriptExample } from "~/components";
+
+Cloudflare Workers supports all four gRPC method types, including full-duplex bidirectional streaming, without a Container or a Spectrum application. For example, a speech recognition service can return a partial transcript while the client continues sending audio.
+
+Existing clients and servers use native gRPC over HTTP/2. Cloudflare converts between gRPC and gRPC-Web so your Worker can use the Fetch API.
+
+To serve native gRPC requests, [enable gRPC on your zone](/network/grpc-connections/#enable-grpc) and handle gRPC-Web in your Worker's `fetch()` handler. To call a native gRPC server, set [`cf.grpcWeb`](/workers/runtime-apis/request/#the-cfgrpcweb-property) to `"convert"` on requests from your gRPC-Web client. For example, with Connect-ES:
+
+<TypeScriptExample>
+
+```ts
+import { createFetchClient } from "@connectrpc/connect/protocol";
+
+const httpClient = createFetchClient((input, init) =>
+  fetch(input, {
+    ...init,
+    redirect: "manual",
+    cf: { grpcWeb: "convert" },
+  }),
+);
+```
+
+</TypeScriptExample>
+
+For a complete client and server example, refer to [gRPC on Workers](/workers/runtime-apis/grpc/). The example shows how to [test full duplex](/workers/runtime-apis/grpc/#test-with-a-native-grpc-client) by waiting for a reply before sending the next message.

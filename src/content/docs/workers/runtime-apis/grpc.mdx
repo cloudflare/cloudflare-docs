@@ -14,43 +14,36 @@ To call JavaScript methods on another Worker or a Durable Object through a bindi
 
 ## How gRPC works on Workers
 
-Native gRPC uses HTTP/2 trailers to report the final status of a call. [gRPC-Web](https://grpc.io/docs/platforms/web/) carries them in the response body instead.
+Native gRPC reports the final status of a call in HTTP/2 trailers. The Workers Fetch API does not expose trailers directly. Cloudflare translates between native gRPC and [gRPC-Web](https://grpc.io/docs/platforms/web/), which carries trailers in the response body.
 
-Cloudflare translates between the two protocols so your gRPC-Web library can handle the trailers. The Workers Fetch API does not let you read or write HTTP trailers directly.
+**As a server**, your Worker receives a gRPC-Web request in its [`fetch()` handler](/workers/runtime-apis/handlers/fetch/). Cloudflare converts the response back to native gRPC, including the status and trailers. Inbound conversion requires no compatibility flag.
 
-| Direction | What your Worker does | What Cloudflare does |
-| --- | --- | --- |
-| Inbound | Handle gRPC-Web in your [`fetch()` handler](/workers/runtime-apis/handlers/fetch/). | Convert the client's gRPC request to gRPC-Web and the Worker's response back to gRPC, including the status and trailers. |
-| Outbound | Send a gRPC-Web request with `fetch()`. | When conversion is enabled, send native gRPC to the upstream server and return a gRPC-Web response to the Worker. |
-
-Inbound conversion requires no compatibility flag. When a Worker handles an incoming native gRPC request, Cloudflare also automatically converts its outgoing gRPC-Web subrequests to native gRPC.
-
-For other incoming requests, set [`cf.grpcWeb`](/workers/runtime-apis/request/#the-cfgrpcweb-property) to `"convert"` on individual subrequests or enable the [`auto_grpc_convert` compatibility flag](/workers/configuration/compatibility-flags/#convert-outbound-grpc-web-requests-to-grpc) to convert outbound gRPC-Web requests by default.
+**As a client**, your Worker sends a gRPC-Web request with `fetch()`. With outbound conversion enabled, Cloudflare sends native gRPC to the server and returns a gRPC-Web response to the Worker.
 
 ## Supported features
 
-Workers support all four [gRPC method types](https://grpc.io/docs/what-is-grpc/core-concepts/#service-definition) with native gRPC clients and servers:
+Workers support all four [gRPC method types](https://grpc.io/docs/what-is-grpc/core-concepts/#service-definition). Support for streaming depends on the protocol and the client transport:
 
-| Method type | Client sends | Server returns |
-| --- | --- | --- |
-| Unary | One message | One message |
-| Server streaming | One message | A stream of messages |
-| Client streaming | A stream of messages | One message |
-| Bidirectional streaming | A stream of messages | An independent stream of messages |
+| Connection or transport | Unary | Server streaming | Client streaming | Bidirectional streaming |
+| --- | --- | --- | --- | --- |
+| Native gRPC client to Worker | Yes | Yes | Yes | Full duplex |
+| Worker to native gRPC server with [outbound conversion](#call-a-grpc-service) | Yes | Yes | Yes | Full duplex |
+| Direct gRPC-Web or Connect over HTTP to Worker | Yes | Yes | Yes | Half duplex only |
+| `createGrpcWebTransport()` from `@connectrpc/connect-web` | Yes | Yes | No | No |
 
-For full-duplex streaming, use native gRPC over HTTP/2 between the client and Cloudflare. Workers do not support full-duplex streaming from clients that connect directly over gRPC-Web. When the Worker acts as a client, its [transport must support the method type](#call-a-grpc-service).
+With **full duplex**, the client can receive a reply before it finishes sending requests. With **half duplex**, the client must finish sending before it receives any replies. Using HTTP/2 alone does not make a direct gRPC-Web or Connect call full duplex.
 
-To accept native gRPC requests, [enable gRPC on your zone](/network/grpc-connections/#enable-grpc) and use TLS on port `443`. If gRPC is off, Cloudflare returns `403 Forbidden` before the request reaches the Worker.
-
-Disable gRPC message compression on clients that call your Worker. Compressed messages may not be handled correctly.
-
-:::caution
-[Cloudflare Access does not protect proxied gRPC traffic](/network/grpc-connections/#limitations). If your service handles sensitive data, authenticate gRPC requests in your service before exposing it.
-:::
+For client streaming or bidirectional streaming, use a transport that can stream request bodies. The [Worker client example](#implement-a-streaming-client) uses `createFetchClient()` instead of the browser gRPC-Web transport, which cannot stream requests even when you run it in a Worker.
 
 If you want to run an existing gRPC server binary instead of implementing the service in a Worker, refer to [Bidirectional gRPC with Workers and Containers](/containers/examples/bidirectional-grpc/).
 
 ## Serve gRPC requests
+
+To accept native gRPC requests, [enable gRPC on your zone](/network/grpc-connections/#enable-grpc) and use TLS on port `443`. If gRPC is off, Cloudflare returns `403 Forbidden` before the request reaches the Worker.
+
+:::caution
+[Cloudflare Access does not protect proxied gRPC traffic](/network/grpc-connections/#limitations). If your service handles sensitive data, authenticate gRPC requests in your service before exposing it.
+:::
 
 The following example uses [Connect-ES](https://connectrpc.com/docs/web/getting-started/) to implement a `Greeter` service. `SayHello` returns one greeting per call. `Chat` sends a greeting for each name it receives, without waiting for the client to finish sending names.
 
@@ -105,7 +98,7 @@ The server and [client](#call-a-grpc-service) use the same Protocol Buffers sche
 
 ### Implement the service
 
-Replace the server Worker's entry point with the following code. The router only needs to handle gRPC-Web because Cloudflare has already converted the request. It maps each RPC path, such as `/hello.Greeter/SayHello`, to a handler.
+Replace the server Worker's entry point with the following code. The router maps each RPC path, such as `/hello.Greeter/SayHello`, to a handler. It accepts only gRPC-Web because Cloudflare converts incoming native gRPC requests to gRPC-Web. To also accept direct Connect requests, set `connect: true`.
 
 <TypeScriptExample filename="src/index.ts">
 
@@ -151,50 +144,86 @@ export default {
 
 </TypeScriptExample>
 
+Return the handler's streaming `Response` directly, even for unary calls. If you buffer the body with `arrayBuffer()` and return a new response with a fixed `Content-Length`, the native client can receive the gRPC-Web trailer in the body and report `invalid envelope flags 128`.
+
+Disable message compression on native gRPC clients that call your Worker. On the response side, leave gRPC-Web trailer frames uncompressed so Cloudflare can convert them to HTTP/2 trailers and preserve the final status of the call.
+
 You can [test the service locally](#test-locally-with-grpc-web) without deploying the Worker.
 
 ## Call a gRPC service
 
-To call a native gRPC server, use a gRPC-Web client and set [`cf.grpcWeb`](/workers/runtime-apis/request/#the-cfgrpcweb-property) to `"convert"` on the outgoing `fetch()` request.
+To call a native gRPC server, set [`cf.grpcWeb`](/workers/runtime-apis/request/#the-cfgrpcweb-property) to `"convert"` on the outgoing gRPC-Web request. Your client library still encodes the messages. Cloudflare converts the protocol, not the message format.
+
+For ordinary HTTP requests, Cloudflare passes through outgoing gRPC-Web requests by default. The [`auto_grpc_convert` compatibility flag](/workers/configuration/compatibility-flags/#convert-outbound-grpc-web-requests-to-grpc) changes that default to `"convert"`. Set `cf.grpcWeb` to `"passthrough"` to override the flag for one request.
+
+When the incoming request uses native gRPC, Cloudflare always converts outgoing gRPC-Web requests to native gRPC, even if you specify `"passthrough"`.
 
 If Cloudflare proxies the upstream service, the destination zone must have [gRPC enabled](/network/grpc-connections/#enable-grpc). Otherwise, Cloudflare returns `403 Forbidden`. This requirement does not apply to services that Cloudflare does not proxy.
 
-The `@connectrpc/connect-web` transport in this example supports unary and server-streaming calls. For client-streaming or bidirectional calls such as `Chat`, use a transport that streams request bodies. The [Connect-ES conformance tests for Workers](https://github.com/connectrpc/connect-es/blob/v2.4.2/packages/connect-cloudflare/conformance/transport.ts) show how to use `createFetchClient` with `@connectrpc/connect/protocol-grpc-web`.
+### Implement a streaming client
 
-In the client project, [generate the service code](#generate-the-service-code) and install the Connect-ES web transport:
+In the client project, [generate the service code](#generate-the-service-code). Use `createFetchClient` with the [Connect-ES gRPC-Web transport](https://github.com/connectrpc/connect-es/blob/v2.4.2/packages/connect-cloudflare/conformance/transport.ts) to stream requests and responses.
 
-<PackageManagers pkg="@connectrpc/connect-web" />
-
-Replace the client Worker's entry point with the following code. Set `baseUrl` to the URL of a server that implements `hello.Greeter`, such as the [deployed server Worker](#test-with-a-native-grpc-client).
+Replace the client Worker's entry point with the following code. Set `baseUrl` to the HTTPS URL of a server that implements `hello.Greeter`, such as the [deployed server Worker](#test-with-a-native-grpc-client). The `/chat` handler waits for the first greeting before sending the second name. The server must reply to each message without waiting for the request stream to end.
 
 <TypeScriptExample filename="src/index.ts">
 
 ```ts
 import { createClient } from "@connectrpc/connect";
-import { createGrpcWebTransport } from "@connectrpc/connect-web";
+import { createFetchClient } from "@connectrpc/connect/protocol";
+import { createTransport } from "@connectrpc/connect/protocol-grpc-web";
 import { Greeter } from "./gen/hello_pb.js";
 
-const transport = createGrpcWebTransport({
+const transport = createTransport({
   baseUrl: "https://grpc.example.com",
-  fetch: (input, init) =>
+  httpClient: createFetchClient((input, init) =>
     fetch(input, {
       ...init,
       redirect: "manual",
       cf: { grpcWeb: "convert" },
     }),
+  ),
+  useBinaryFormat: true,
+  interceptors: [],
+  acceptCompression: [],
+  sendCompression: null,
+  compressMinBytes: 0,
+  readMaxBytes: 65536,
+  writeMaxBytes: 65536,
+  defaultTimeoutMs: 10000,
 });
 
 const client = createClient(Greeter, transport);
 
 export default {
-  async fetch() {
-    const reply = await client.sayHello({ name: "Workers" });
-    return Response.json({ message: reply.message });
+  async fetch(request) {
+    if (new URL(request.url).pathname !== "/chat") {
+      const reply = await client.sayHello({ name: "Workers" });
+      return Response.json({ message: reply.message });
+    }
+
+    const firstReply = Promise.withResolvers<void>();
+    async function* names() {
+      yield { name: "Ana" };
+      await firstReply.promise;
+      yield { name: "Sam" };
+    }
+
+    const greetings: string[] = [];
+    for await (const reply of client.chat(names())) {
+      greetings.push(reply.message);
+      firstReply.resolve();
+    }
+    return Response.json(greetings);
   },
 } satisfies ExportedHandler;
 ```
 
 </TypeScriptExample>
+
+The example limits each message to 64 KiB and each call to 10 seconds. Adjust these limits for your service.
+
+If the upstream server returns `404` for a valid method, check which `Content-Type` it accepts. Cloudflare converts `application/grpc-web+proto` to `application/grpc+proto`. If the server only accepts `application/grpc`, set `Content-Type` to `application/grpc-web` before calling `fetch()`.
 
 ## Local development and testing
 
@@ -248,28 +277,35 @@ The Worker returns one greeting:
      https://grpc.example.com/hello.Greeter/SayHello`}
    />
 
-4. To test bidirectional streaming, send two messages to `Chat` in one call. Buf requires HTTP/2 for this method, so use the deployed endpoint rather than the local HTTP development server.
+4. To test full duplex, start a `Chat` call that reads messages from standard input. Buf requires HTTP/2 for this method, so use the deployed endpoint rather than the local HTTP development server.
 
    <PackageManagers
      type="exec"
      pkg="buf"
      args={`curl --schema hello.proto --protocol grpc \\
-     --data '{"name":"Ana"} {"name":"Sam"}' \\
+     --data @- \\
      https://grpc.example.com/hello.Greeter/Chat`}
    />
 
+5. Enter `{"name":"Ana"}` and press **Enter**. Wait for the first greeting without closing the input stream:
+
+   ```json output
+   {
+     "message": "Hello, Ana!"
+   }
+   ```
+
+6. In the same call, enter `{"name":"Sam"}` and press **Enter**. After the second greeting arrives, close standard input to end the call.
+
+   ```json output
+   {
+     "message": "Hello, Sam!"
+   }
+   ```
+
 </Steps>
 
-The Worker returns a greeting for each name:
-
-```txt output
-{
-  "message": "Hello, Ana!"
-}
-{
-  "message": "Hello, Sam!"
-}
-```
+Receiving the first greeting before sending the second name confirms full duplex. Sending both names at once would also work with a half-duplex connection.
 
 ### Test the client Worker
 
@@ -278,3 +314,5 @@ To test outbound conversion, deploy the [client Worker](#call-a-grpc-service) fr
 <PackageManagers type="exec" pkg="wrangler" args="deploy" cfCommand="cf deploy" />
 
 Open the client Worker's URL in a browser. The Worker calls `SayHello` and returns `{"message":"Hello, Workers!"}` as JSON.
+
+Open `/chat` on the same Worker. The Worker exchanges messages with the gRPC server and returns `["Hello, Ana!","Hello, Sam!"]` to the browser. Only the call between the Worker and the gRPC server uses bidirectional streaming.
