@@ -9,7 +9,7 @@ products:
   - workers
 ---
 
-import { Tabs, TabItem, WranglerConfig } from "~/components";
+import { Tabs, TabItem, TypeScriptExample, WranglerConfig } from "~/components";
 
 The Context API provides methods to manage the lifecycle of your Worker or Durable Object.
 
@@ -270,6 +270,36 @@ export default {
 	},
 };
 ```
+
+### Report a caught exception
+
+If your handler catches an error and sends a report to a logging service, pass the logging request to `ctx.waitUntil()`. This lets the Worker return a response without waiting for the service. To capture uncaught exceptions, use a [Tail Worker](/workers/observability/logs/tail-workers/) instead.
+
+This example reports the error name without sending the request body, headers, or stack trace. Replace the example URL and payload with those required by your logging service.
+
+<TypeScriptExample>
+
+```ts
+export default {
+	async fetch(request, env, ctx) {
+		try {
+			return await fetch(request);
+		} catch (error) {
+			const name = error instanceof Error ? error.name : "Error";
+			ctx.waitUntil(
+				fetch("https://log-service.example.com/", {
+					method: "POST",
+					headers: { "Content-Type": "application/json" },
+					body: JSON.stringify({ event: "Origin fetch failed", name }),
+				}),
+			);
+			return new Response("Bad Gateway", { status: 502 });
+		}
+	},
+} satisfies ExportedHandler;
+```
+
+</TypeScriptExample>
 
 ## `passThroughOnException`
 
