@@ -18,7 +18,7 @@ The `scheduled()` handler runs on underutilized machines across Cloudflare's net
 
 Use [Local Explorer](/workers/local-development/local-explorer/#test-cron-triggers) to invoke your `scheduled()` handler with a configured or ad hoc cron expression. You can choose the scheduled time and inspect the structured result.
 
-Start your local development server with [`cf dev`](/cf/projects/#start-development), [`wrangler dev`](/workers/wrangler/commands/general/#dev), or the [Cloudflare Vite plugin](/workers/vite-plugin/). For version requirements and configuration, refer to [Test Cron Triggers](/workers/local-development/local-explorer/#test-cron-triggers).
+Start your local development server with [`cf dev`](/cf/projects/#start-development), [`wrangler dev`](/workers/wrangler/commands/workers/#dev), or the [Cloudflare Vite plugin](/workers/vite-plugin/). For version requirements and configuration, refer to [Test Cron Triggers](/workers/local-development/local-explorer/#test-cron-triggers).
 
 For scripted tests, use the port printed by your development server and send an HTTP request to `/cdn-cgi/local/scheduled`. Pass `?format=json` to return the structured scheduled handler result.
 

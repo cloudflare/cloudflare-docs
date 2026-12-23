@@ -359,7 +359,7 @@ For more information, refer to [Local Explorer](/workers/local-development/local
 <CliVariants>
 <CliVariant cli="wrangler">
 
-By default, Wrangler and the Vite plugin persist local objects across sessions in `.wrangler/state`. To change the directory, use Wrangler's [`--persist-to`](/workers/wrangler/commands/general/#dev) flag or the Vite plugin's [`persistState`](/workers/vite-plugin/reference/api/#interface-pluginconfig) option.
+By default, Wrangler and the Vite plugin persist local objects across sessions in `.wrangler/state`. To change the directory, use Wrangler's [`--persist-to`](/workers/wrangler/commands/workers/#dev) flag or the Vite plugin's [`persistState`](/workers/vite-plugin/reference/api/#interface-pluginconfig) option.
 
 Commands that populate local data must use the **same persistence directory** as the development server. For example, if you start Wrangler with `--persist-to ./local-state`, upload to that directory too:
 

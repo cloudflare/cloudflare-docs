@@ -25,7 +25,7 @@ To use any of the available integrations:
 * Determine which integration you want to use and make sure you have the necessary accounts and credentials for it.
 * In your Cloudflare Workers code, import the necessary libraries or modules for the integration.
 * Use the provided APIs and functions to connect to the integration and access its data or functionality.
-* Authenticate securely: for services that support OpenID Connect (OIDC) workload identity federation — such as AWS, Google Cloud, Anthropic, OpenAI, or other OIDC providers — use [Federated credentials (OIDC)](/workers/configuration/federated-credentials/) instead of static keys. For services that require static API keys, store them using [`wrangler secret put <KEY>`](/workers/wrangler/commands/general/#secret).
+* Authenticate securely: for services that support OpenID Connect (OIDC) workload identity federation — such as AWS, Google Cloud, Anthropic, OpenAI, or other OIDC providers — use [Federated credentials (OIDC)](/workers/configuration/federated-credentials/) instead of static keys. For services that require static API keys, store them using [`wrangler secret put <KEY>`](/workers/wrangler/commands/workers/#secret-put).
 
 ## Tips and best practices
 
