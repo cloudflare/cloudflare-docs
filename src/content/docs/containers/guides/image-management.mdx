@@ -131,6 +131,89 @@ export class AgentComputer extends DurableObject {
 
 A configuration can contain up to 100 named images. Each image name must contain between 1 and 128 characters. For the complete policy configuration, refer to [Scheduling Policies](/containers/configuration/scheduling-policy/#use-the-durable-object-scheduling-policy).
 
+### Jurisdictional managed registries
+
+By default, named images without `jurisdictions` are stored in the default Cloudflare managed registry (`registry.cloudflare.com`). To store images in a jurisdictional managed registry — for data residency or to create and restore [snapshots](/containers/guides/snapshots/#jurisdictional-snapshots) in the `eu` or `us` jurisdiction — set `jurisdictions` on each named image entry. In Wrangler, `jurisdictions` requires Wrangler `4.176.0` or later.
+
+The following table maps each `jurisdictions` value to its managed registry host:
+
+| Value     | Managed registry              | Scope                  |
+| --------- | ----------------------------- | ---------------------- |
+| `eu`      | `eu.registry.cloudflare.com`  | EU data residency      |
+| `us`      | `us.registry.cloudflare.com`  | US data residency      |
+| `fedramp` | `frm.registry.cloudflare.com` | FedRAMP Moderate       |
+| `retail`  | `registry.cloudflare.com`     | Default (unrestricted) |
+
+`jurisdictions` accepts a non-empty array with no duplicate values:
+
+- For a `dockerfile` image, `cf deploy` and `wrangler deploy` build and push the image to each listed registry.
+- For a pre-built digest-pinned image (`reference` in `cloudflare.config.ts` or `image` in Wrangler), the image must already exist in each listed registry. Use either a full jurisdictional reference (`eu.registry.cloudflare.com/<ACCOUNT_ID>/<REPOSITORY>@sha256:<DIGEST>`) or a registry-less reference (`<ACCOUNT_ID>/<REPOSITORY>@sha256:<DIGEST>`) when targeting one jurisdiction, and a registry-less reference when targeting multiple jurisdictions.
+- Each Container pulls from the registry that matches its Durable Object jurisdiction, with no fallback to `registry.cloudflare.com`.
+
+The following configuration pushes a Dockerfile image to both the EU and US managed registries and references a pre-built image stored in both registries:
+
+<WranglerConfig
+	cfConfig={`import { defineConfig, defineContainer, exports } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+const agentComputer = defineContainer({
+	name: "agent-computer",
+	schedulingPolicy: "durable-object",
+	images: {
+		base: {
+			dockerfile: "./container/Dockerfile",
+			jurisdictions: ["eu", "us"],
+		},
+		tools: {
+			reference: "<ACCOUNT_ID>/<REPOSITORY>@sha256:<DIGEST>",
+			jurisdictions: ["eu", "us"],
+		},
+	},
+});
+
+export default defineConfig({
+	worker: {
+		name: "agent-computer",
+		entrypoint,
+		compatibilityDate: "$today",
+		exports: {
+			AgentComputer: exports.durableObject({
+				storage: "sqlite",
+				container: agentComputer,
+			}),
+		},
+	},
+	containers: [agentComputer],
+});`}
+>
+
+```jsonc
+{
+	"containers": [
+		{
+			"class_name": "AgentComputer",
+			"scheduling_policy": "durable_object",
+			"images": {
+				"base": {
+					"dockerfile": "./container/Dockerfile",
+					"jurisdictions": ["eu", "us"],
+				},
+				"tools": {
+					"image": "<ACCOUNT_ID>/<REPOSITORY>@sha256:<DIGEST>",
+					"jurisdictions": ["eu", "us"],
+				},
+			},
+		},
+	],
+}
+```
+
+</WranglerConfig>
+
+:::note
+`jurisdictions` is not supported in the FedRAMP High compliance region, which has a single registry.
+:::
+
 ### Roll out a named image update
 
 To update a named image, change its Dockerfile or set `image` to a new digest-pinned reference. Then, deploy the Worker. After the deployment completes, the corresponding value in `ctx.container.images` refers to the updated image. During a [Workers gradual deployment](/workers/versions-and-deployments/gradual-deployments/), each Durable Object sees the image map of the Worker version that runs it, so different Durable Objects can start different images until the deployment completes.
