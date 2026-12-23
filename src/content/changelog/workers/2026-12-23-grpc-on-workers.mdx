@@ -6,9 +6,9 @@ date: 2026-12-23
 
 import { TypeScriptExample } from "~/components";
 
-You can now build a gRPC API on Cloudflare Workers or call an existing gRPC service from your Worker. Your clients and servers can keep using native gRPC over HTTP/2.
+You can now build a gRPC API directly on Cloudflare Workers or call an existing gRPC service from your Worker. Your clients and servers can keep using native gRPC over HTTP/2.
 
-Your Worker can handle gRPC calls directly, without a Container or a Spectrum application. If you prefer to [run an existing gRPC server in a Container](/containers/examples/bidirectional-grpc/), the Worker forwards TCP connections and the server handles the calls.
+Unlike [running a gRPC server in a Cloudflare Container](/containers/examples/bidirectional-grpc/), you can implement your gRPC methods directly in your Worker's `fetch()` handler, without deploying a container image or configuring Spectrum.
 
 Workers support [all four gRPC method types](/workers/runtime-apis/grpc/#supported-features), from a single request and response to full-duplex bidirectional streaming. With full duplex, a client can use each reply to decide what to send next on the same stream.
 
