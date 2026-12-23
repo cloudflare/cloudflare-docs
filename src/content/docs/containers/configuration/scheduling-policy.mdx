@@ -18,27 +18,163 @@ import {
 A scheduling policy determines where you configure a Container image and [instance size](/containers/platform/limits/#instance-types). It also determines how image updates and [rollouts](/containers/configuration/rollouts/) apply. Choose the policy when you create the Container application.
 
 :::caution[Default scheduling is deprecated]
-As of November 2026, the `default` scheduling policy is deprecated. We recommend migrating to the `durable_object` scheduling policy, unless your application needs [regional placement](/containers/concepts/placement/#regional-constraints) or [application-wide rollouts](/containers/configuration/rollouts/), which `durable_object` does not support.
+As of November 2026, the `default` scheduling policy is deprecated. We recommend [migrating to the `durable_object` scheduling policy](#migrate-to-the-durable-object-scheduling-policy), which is in public beta.
 
 Your application uses the `default` scheduling policy if its configuration specifies `"scheduling_policy": "default"` (`schedulingPolicy: "default"` in `cloudflare.config.ts`), or if its configuration does not specify a scheduling policy.
-
-To migrate an existing application, you need to change its code and create a replacement application. Changing the setting alone does not migrate it. Refer to [Migrate to the Durable Object scheduling policy](/containers/guides/migrate-to-durable-object-scheduling-policy/).
 :::
 
-| Policy                  | Configure image and instance size                            | Image updates                                                                                                  | Best for                                                                           |
-| ----------------------- | ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| `default`               | In Worker configuration (`cloudflare.config.ts` or Wrangler) | Cloudflare applies application-wide configuration changes with [rollouts](/containers/configuration/rollouts/) | Applications that need regional placement or application-wide rollouts. Deprecated |
-| `durable_object` (beta) | In Durable Object code when calling `ctx.container.start()`  | Application code selects an image each time it starts an instance                                              | All other new applications, including services, sandboxes, and agent environments  |
+## Migrate to the Durable Object scheduling policy
 
-:::note
-The `durable_object` scheduling policy is in public beta. In `cloudflare.config.ts`, set `schedulingPolicy: "durable-object"`.
+To migrate to the `durable_object` scheduling policy, you need to create a new Container application and update your code. You cannot change the scheduling policy of an existing application.
 
-The policy does not have a maximum number of instances for an application. Your code controls when each container starts, and running instances count toward your [account limits](/containers/platform/limits/#account-limits).
+First, add a second Container application to your configuration with a new name, a new Durable Object class, and the `durable_object` policy (`"durable-object"` in `cloudflare.config.ts`). Leave the existing application unchanged so that it continues to serve traffic:
+
+<WranglerConfig
+	cfConfig={`import { defineConfig, defineContainer, exports } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+// Existing application. Keep this entry unchanged.
+const apiContainer = defineContainer({
+	name: "api-container",
+	image: { dockerfile: "./api/Dockerfile" },
+	instanceType: "standard-1",
+	maxInstances: 5,
+});
+
+// New application.
+const durableApiContainer = defineContainer({
+	name: "api-container-durable-object",
+	schedulingPolicy: "durable-object",
+	images: {
+		base: { dockerfile: "./api/Dockerfile" },
+	},
+});
+
+export default defineConfig({
+	worker: {
+		name: "api-worker",
+		entrypoint,
+		compatibilityDate: "$today",
+		exports: {
+			ApiContainer: exports.durableObject({
+				storage: "sqlite",
+				container: apiContainer,
+			}),
+			DurableApiContainer: exports.durableObject({
+				storage: "sqlite",
+				container: durableApiContainer,
+			}),
+		},
+	},
+	containers: [apiContainer, durableApiContainer],
+});`}
+>
+
+```jsonc
+{
+	"name": "api-worker",
+	"main": "src/index.ts",
+	"compatibility_date": "$today",
+	"containers": [
+		// Existing application. Keep this entry unchanged.
+		{
+			"name": "api-container",
+			"class_name": "ApiContainer",
+			"image": "./api/Dockerfile",
+			"instance_type": "standard-1",
+			"max_instances": 5,
+		},
+		// New application.
+		{
+			"name": "api-container-durable-object",
+			"class_name": "DurableApiContainer",
+			"scheduling_policy": "durable_object",
+			"images": {
+				"base": {
+					"dockerfile": "./api/Dockerfile",
+				},
+			},
+		},
+	],
+	"durable_objects": {
+		"bindings": [
+			{
+				"name": "API_CONTAINER",
+				"class_name": "ApiContainer",
+			},
+			{
+				"name": "DURABLE_API_CONTAINER",
+				"class_name": "DurableApiContainer",
+			},
+		],
+	},
+	"exports": {
+		"ApiContainer": {
+			"type": "durable-object",
+			"storage": "sqlite",
+		},
+		"DurableApiContainer": {
+			"type": "durable-object",
+			"storage": "sqlite",
+		},
+	},
+}
+```
+
+</WranglerConfig>
+
+Next, write the new Durable Object class. The image and instance size move out of your configuration and into the code that starts each container:
+
+<TypeScriptExample filename="src/index.ts">
+
+```ts
+import { DurableObject } from "cloudflare:workers";
+
+export class DurableApiContainer extends DurableObject {
+	startContainer() {
+		if (this.ctx.container.running) {
+			return;
+		}
+
+		this.ctx.container.start({
+			image: this.ctx.container.images.base,
+			instance: "standard-1",
+			// Match the outbound access of your existing application.
+			enableInternet: true,
+		});
+	}
+}
+```
+
+</TypeScriptExample>
+
+The `Container` class does not support the `durable_object` policy. If your existing class extends `Container`, you also need to replace the helpers that it provides, such as readiness checks and sleep timeouts.
+
+Finally, deploy both applications, test the new one, and route traffic to it. Delete the existing application when you no longer need it. Durable Object storage and running containers do not transfer to the new application.
+
+For the full procedure, including how to move traffic and roll back, refer to [Migrate to the Durable Object scheduling policy](/containers/guides/migrate-to-durable-object-scheduling-policy/).
+
+:::caution[When not to migrate]
+Continue to use the `default` policy if your application needs either of the following:
+
+- **Regional placement**: Only the `default` policy can [restrict containers to specific regions](/containers/concepts/placement/#regional-constraints), such as Western Europe or Asia Pacific. If you only need to keep containers in the EU or US, use `durable_object` and [set a jurisdiction](/containers/concepts/placement/#jurisdiction).
+- **Application-wide rollouts**: Only the `default` policy [replaces running containers when you deploy](/containers/configuration/rollouts/). With `durable_object`, your code [restarts them with the new image](/containers/guides/image-management/#roll-out-a-named-image-update).
+
 :::
 
-One configuration file can contain applications with both policies. This lets you add new applications, or migrate, while other applications continue to use `default`.
+## Differences between the policies
 
-The scheduling policy is immutable. To use a different policy, create a new Container application. Deleting an application also deletes its Container instances, so switching policies means replacing every running instance. To move an existing application, refer to [Migrate to the Durable Object scheduling policy](/containers/guides/migrate-to-durable-object-scheduling-policy/).
+|                         | `default` (deprecated)                                                                         | `durable_object` (public beta)                                             |
+| ----------------------- | ---------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| Image and instance size | Your configuration sets one image and one instance size for the application                    | Your code sets the image and instance size each time it starts a container |
+| Image updates           | Cloudflare replaces running containers through [rollouts](/containers/configuration/rollouts/) | Your code restarts containers with the new image                           |
+| Number of instances     | `max_instances` sets a maximum for each application                                            | `max_instances` is not supported. Limits apply to your account             |
+| Placement               | Regions or a jurisdiction, set for the application                                             | A jurisdiction, set on the Durable Object namespace                        |
+| Snapshots               | Not supported                                                                                  | [Supported](/containers/guides/snapshots/)                                 |
+
+With the `durable_object` policy, your code controls when each container starts, so there is no maximum number of instances for an application. Instead, your [account limits](/containers/platform/limits/#account-limits) cap the total memory, vCPU, and disk that your running containers can use. To limit the number of containers in one application, enforce the limit in your code.
+
+One configuration file can contain applications with both policies.
 
 ## Use the default scheduling policy
 
