@@ -18,7 +18,7 @@ import {
 A scheduling policy determines where you configure a Container image and [instance size](/containers/platform/limits/#instance-types). It also determines how image updates and [rollouts](/containers/configuration/rollouts/) apply. Choose the policy when you create the Container application.
 
 :::caution[Default scheduling is deprecated]
-As of November 2026, the `default` scheduling policy is deprecated. We recommend [migrating to the `durable_object` scheduling policy](#migrate-to-the-durable-object-scheduling-policy), which is in public beta.
+As of November 2026, the `default` scheduling policy is deprecated. We recommend [migrating to the `durable_object` scheduling policy](#migrate-to-the-durable-object-scheduling-policy), which is in public beta. Before you migrate, check whether your application needs [regional placement](/containers/concepts/placement/#regional-constraints) or [application-wide rollouts](/containers/configuration/rollouts/). Only the `default` policy supports them.
 
 Your application uses the `default` scheduling policy if its configuration specifies `"scheduling_policy": "default"` (`schedulingPolicy: "default"` in `cloudflare.config.ts`), or if its configuration does not specify a scheduling policy.
 :::
