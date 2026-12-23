@@ -92,8 +92,6 @@ Runtime messages and invocation outcomes in logs and metrics differ from the [co
 
 ### Common exceptions
 
-Enable [source maps](/workers/observability/source-maps/) so captured JavaScript and TypeScript exception stacks point to the original files and lines. Framework builds must generate maps as well as upload them.
-
 #### "The script will never generate a response" errors
 
 Some requests may return a 1101 error with `The script will never generate a response` in the error message. This occurs when the Workers runtime detects that all the code associated with the request has executed and no events are left in the event loop, but a Response has not been returned.
@@ -319,11 +317,11 @@ The client can be any application or service, including another Worker or a Page
 
 #### Debug exceptions with Workers Logs
 
-[Workers Logs](/workers/observability/logs/workers-logs/) records uncaught exceptions during execution.
+In [Workers Logs](/workers/observability/logs/workers-logs/), filter by `$workers.outcome = "exception"` to find requests with uncaught exceptions. To find all log entries with an error, use `$metadata.error EXISTS`.
 
-To find all your errors in Workers Logs, you can use the following filter: `$metadata.error EXISTS`. This will show all the logs that have an error associated with them. You can also filter by `$workers.outcome` to find the requests that resulted in an error. For example, you can filter by `$workers.outcome = "exception"` to find all the requests that resulted in an uncaught exception.
+If a stack trace points to bundled or minified code instead of your original source files, check your [source map configuration](/workers/observability/source-maps/).
 
-All the possible outcome values can be found in the [Workers Trace Event](/logs/logpush/logpush-job/datasets/account/workers_trace_events/#outcome) reference.
+For other `$workers.outcome` values, refer to the [Workers Trace Event](/logs/logpush/logpush-job/datasets/account/workers_trace_events/#outcome) reference.
 
 <a id="debug-exceptions-from-wrangler"></a>
 
