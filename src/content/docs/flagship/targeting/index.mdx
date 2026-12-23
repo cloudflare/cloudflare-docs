@@ -14,7 +14,7 @@ Targeting rules let you serve different flag values to different users based on 
 
 Rules are evaluated in sequential order, from top to bottom. The first rule whose conditions match is used, and its configured variant is returned. If no rule matches, Flagship returns the flag's default variant.
 
-When a flag is disabled, the default variant is always returned regardless of rules.
+When a flag is disabled, targeting rules are skipped. Refer to [Disabled flags](/flagship/binding/methods/#disabled-flags) for how the Workers binding resolves disabled flags.
 
 Place more specific rules before broader rules. A broad catch-all rule can prevent later rules from running.
 
