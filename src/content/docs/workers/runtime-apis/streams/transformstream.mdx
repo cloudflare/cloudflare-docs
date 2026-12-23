@@ -7,25 +7,45 @@ products:
   - workers
 ---
 
+import { TypeScriptExample } from "~/components";
+
 ## Background
 
 A transform stream consists of a pair of streams: a writable stream, known as its writable side, and a readable stream, known as its readable side. Writes to the writable side result in new data being made available for reading from the readable side.
 
-Workers currently only implements an identity transform stream, a type of transform stream which forwards all chunks written to its writable side to its readable side, without any changes.
+For compatibility dates on or after `2022-11-30`, `TransformStream` implements the standard [WHATWG Streams API `TransformStream`](https://streams.spec.whatwg.org/#transform-stream). You can pass a `transformer` object to transform chunks as they move from the writable side to the readable side, along with optional queuing strategies for each side. If you omit `transformer`, `TransformStream` forwards written chunks unchanged.
+
+:::note[Legacy compatibility dates]
+For compatibility dates before `2022-11-30`, `TransformStream` uses a legacy identity-only implementation that forwards byte chunks unchanged and ignores custom transformers. To enable the standard constructor on an earlier compatibility date, add both the [`transformstream_enable_standard_constructor`](/workers/configuration/compatibility-flags/#compliant-transformstream-constructor) and [`streams_enable_constructors`](/workers/configuration/compatibility-flags/#streams-constructors) compatibility flags.
+:::
 
 ***
 
 ## Constructor
 
-```js
-let { readable, writable } = new TransformStream();
+<TypeScriptExample>
+
+```ts
+const uppercase = new TransformStream<string, string>({
+	transform(chunk, controller) {
+		controller.enqueue(chunk.toUpperCase());
+	},
+});
+
+const { readable, writable } = uppercase;
 ```
 
+</TypeScriptExample>
 
+* `new TransformStream(transformer?, writableStrategy?, readableStrategy?)` TransformStream
 
-* `TransformStream()` TransformStream
-
-  * Returns a new identity transform stream.
+  * `transformer` object optional
+    * An optional object that defines how written chunks are transformed before being enqueued on the readable side. Supports the standard `start(controller)`, `transform(chunk, controller)`, and `flush(controller)` callbacks. If omitted, chunks written to `writable` are forwarded unchanged to `readable`.
+  * `writableStrategy` QueuingStrategy optional
+    * An optional queuing strategy (`highWaterMark` and `size`) for the writable side.
+  * `readableStrategy` QueuingStrategy optional
+    * An optional queuing strategy (`highWaterMark` and `size`) for the readable side.
+  * Returns a new `TransformStream` with JavaScript-backed `readable` and `writable` streams.
 
 
 
@@ -44,7 +64,7 @@ let { readable, writable } = new TransformStream();
 
 ## `IdentityTransformStream`
 
-The current implementation of `TransformStream` in the Workers platform is not current compliant with the [Streams Standard](https://streams.spec.whatwg.org/#transform-stream) and we will soon be making changes to the implementation to make it conform with the specification. In preparation for doing so, we have introduced the `IdentityTransformStream` class that implements behavior identical to the current `TransformStream` class. This type of stream forwards all chunks of byte data (in the form of `TypedArray`s) written to its writable side to its readable side, without any changes.
+`IdentityTransformStream` is a Workers-specific transform stream that forwards all chunks of byte data (in the form of `TypedArray` views) written to its writable side to its readable side without modification. Unlike a standard `TransformStream` (which creates JavaScript-backed streams), `IdentityTransformStream` passes byte data directly without invoking a JavaScript transformer.
 
 The `IdentityTransformStream` readable side supports [bring your own buffer (BYOB) reads](https://developer.mozilla.org/en-US/docs/Web/API/ReadableStreamBYOBReader).
 
