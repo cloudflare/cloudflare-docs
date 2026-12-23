@@ -8,7 +8,7 @@ products:
   - containers
 ---
 
-import { WranglerConfig } from "~/components";
+import { TypeScriptExample, WranglerConfig } from "~/components";
 
 With the [`durable_object` scheduling policy](/containers/configuration/scheduling-policy/#use-the-durable-object-scheduling-policy), your Durable Object starts a Container instance on demand through `ctx.container.start()`. Cloudflare selects a suitable location based on request routing, available capacity, and image availability.
 
@@ -18,11 +18,36 @@ A Container and its associated Durable Object are not guaranteed to run in the s
 
 Requests to a running Container continue to reach that instance, regardless of where the requests originate. After the Container stops, its next start may use a different location.
 
+### Location hints
+
+To suggest a preferred region for a Durable Object and its Container, pass [`locationHint`](/durable-objects/reference/data-location/#provide-a-location-hint) when you call `get()` on the Durable Object namespace:
+
+<TypeScriptExample filename="src/index.ts">
+
+```ts
+const id = env.MY_CONTAINER.idFromName("session-1");
+const stub = env.MY_CONTAINER.get(id, { locationHint: "weur" });
+```
+
+</TypeScriptExample>
+
+Location hints are best-effort hints for latency, not strict placement guarantees. For data residency requirements, use a [jurisdiction](#jurisdiction) instead.
+
 ## Jurisdiction
 
-Container placement uses the jurisdiction of its associated Durable Object to determine eligible locations. Configure the Durable Object namespace jurisdiction using the [Durable Objects data location API](/durable-objects/reference/data-location/#restrict-durable-objects-to-a-jurisdiction).
+For data residency requirements, restrict the Durable Object namespace to the `eu`, `us`, or `fedramp` jurisdiction using the [Durable Objects data location API](/durable-objects/reference/data-location/#restrict-durable-objects-to-a-jurisdiction). Container placement uses the jurisdiction of its associated Durable Object to determine eligible locations:
 
-The `durable_object` policy does not support application-level regional constraints or application-level EU and US jurisdiction settings. Set runtime jurisdiction through the Durable Object namespace.
+<TypeScriptExample filename="src/index.ts">
+
+```ts
+const euNamespace = env.MY_CONTAINER.jurisdiction("eu");
+const id = euNamespace.idFromName("eu-session-1");
+const stub = euNamespace.get(id);
+```
+
+</TypeScriptExample>
+
+For supported `eu`, `us`, and `fedramp` values and additional examples, refer to [Restrict Durable Objects to a jurisdiction](/durable-objects/reference/data-location/#restrict-durable-objects-to-a-jurisdiction).
 
 ### Image and snapshot storage
 
@@ -42,7 +67,7 @@ For Data Localization Suite support, refer to [Product compatibility](/data-loca
 
 ## Placement constraints for the default policy
 
-Applications that use the [`default` scheduling policy](/containers/configuration/scheduling-policy/#use-the-default-scheduling-policy) can set application-level placement constraints in `cloudflare.config.ts` or Wrangler configuration.
+Applications that use the [`default` scheduling policy](/containers/configuration/scheduling-policy/#use-the-default-scheduling-policy) can set placement constraints in `cloudflare.config.ts` or Wrangler configuration.
 
 ### Regional constraints
 
