@@ -50,7 +50,11 @@ Since only one JS snippet can be rendered and used per page, you cannot have mul
 
 ### My website is proxied through Cloudflare, but Web Analytic's automatic setup is not working.
 
-If you have a `Cache-Control` header set to `public, no-transform`, Cloudflare proxy will not be able to modify the original payload of the website. Therefore, the Beacon script will not be automatically injected to your site, and Web Analytics will not work. Refer to [Origin cache control](/cache/concepts/cache-control/) for more information.
+Common causes:
+
+- **A `Cache-Control` header set to `public, no-transform`.** Cloudflare cannot modify the original payload of the website, so the beacon script is not injected. Refer to [Origin cache control](/cache/concepts/cache-control/) for more information.
+
+- **A rule set with no rule that enables measurement.** The beacon is only injected where a **Measure** rule matches. If the default **Measure** rule for the zone was removed or replaced, and the site is left with only **Don't Measure** rules, no traffic is measured. Check **Manage site** > **Advanced options**, and add a **Measure** rule for the hostnames and paths you want to measure. For more information, refer to [Rules](/web-analytics/configuration-options/rules/).
 
 ### Why am I getting a `405 Method Not Allowed` error from `/cdn-cgi/rum`?
 

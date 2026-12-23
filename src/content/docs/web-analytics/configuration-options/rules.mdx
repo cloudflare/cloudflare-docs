@@ -21,4 +21,18 @@ Rules are only available for sites proxied through Cloudflare. For more informat
 4. Select the **Action** and fill in the hostname and path(s) you want to add a rule for.
 5. If you want to add additional rules, select **Add rule**. Otherwise select **Update** to save the rule.
 
+## How rules are evaluated
+
+A request is measured only if it matches a rule with the **Measure** action. A **Don't Measure** rule removes traffic from measurement, but it does not enable measurement on its own.
+
+Web Analytics creates one **Measure** rule for the zone by default, which covers all pages. If that rule is removed or replaced and the site is left with only **Don't Measure** rules, no traffic is measured for the site. The site continues to show as enabled in the dashboard.
+
+| Rules configured | Result |
+| --- | --- |
+| A **Measure** rule covering all hostnames and paths | All pages are measured. |
+| A **Measure** rule covering all hostnames and paths, plus a **Don't Measure** rule for `example.com/admin` | All pages are measured except `example.com/admin`. |
+| Only **Don't Measure** rules | No pages are measured. |
+
+To measure everything except specific hosts or paths, keep the default **Measure** rule and add **Don't Measure** rules for the exceptions.
+
 <Render file="configuration-rule-wins-over-rum-rule" product="rules" />
