@@ -17,6 +17,8 @@ import {
 
 A scheduling policy determines where you configure a Container image and [instance size](/containers/platform/limits/#instance-types). It also determines how image updates and [rollouts](/containers/configuration/rollouts/) apply. Choose the policy when you create the Container application.
 
+To set up a new application, go to [Use the Durable Object scheduling policy](#use-the-durable-object-scheduling-policy).
+
 :::caution[Default scheduling is deprecated]
 As of November 2026, the `default` scheduling policy is deprecated. We recommend [migrating to the `durable_object` scheduling policy](#migrate-to-the-durable-object-scheduling-policy), which is in public beta. Before you migrate, check whether your application needs [regional placement](/containers/concepts/placement/#regional-constraints) or [application-wide rollouts](/containers/configuration/rollouts/). Only the `default` policy supports them.
 
@@ -25,7 +27,7 @@ Your application uses the `default` scheduling policy if its configuration speci
 
 ## Migrate to the Durable Object scheduling policy
 
-To migrate to the `durable_object` scheduling policy, you need to create a new Container application and update your code. You cannot change the scheduling policy of an existing application.
+To migrate to the `durable_object` scheduling policy, you need to create a new Container application and update your code. Do not change the scheduling policy of an existing application. The deploy fails after the new Worker code is live.
 
 First, add a second Container application to your configuration with a new name, a new Durable Object class, and the `durable_object` policy (`"durable-object"` in `cloudflare.config.ts`). Leave the existing application unchanged so that it continues to serve traffic:
 
@@ -223,6 +225,12 @@ export default defineConfig({
 ```
 
 </WranglerConfig>
+
+Your code starts the container without an image or instance size, because the configuration sets them:
+
+```ts
+this.ctx.container.start();
+```
 
 When you change the image or instance type and deploy, Cloudflare rolls out that change across the application. Refer to [Rollouts](/containers/configuration/rollouts/).
 
