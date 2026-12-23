@@ -12,10 +12,10 @@ difficulty: Intermediate
 
 import {
 	InlineBadge,
-	TypeScriptExample,
-	WranglerConfig,
-	PackageManagers,
 	LinkCard,
+	PackageManagers,
+	Render,
+	TypeScriptExample,
 } from "~/components";
 
 Build a voice agent that listens to users, thinks with an LLM, and speaks back — all in real-time over WebSocket. <InlineBadge preset="beta" />
@@ -30,60 +30,62 @@ By the end of this guide you will have:
 ## Prerequisites
 
 - A Cloudflare account with [Workers AI](/workers-ai/) access
-- Node.js 18+
+- Node.js 22.19 or later
+- The [Cloudflare CLI (`cf`)](/cf/get-started/), signed in with `cf auth login`
 
 ## 1. Create the project
 
-Scaffold a new Workers project with Vite and React, then update `agents` to a version that includes `agents/voice`:
-
 ```sh
-npm create cloudflare@latest voice-agent -- --template cloudflare/agents-starter
+cf init voice-agent
 cd voice-agent
-npm install agents@latest
 ```
 
-The starter gives you a working Vite + React + Cloudflare Workers setup. You will replace the server and client code in the following steps.
+Install the Agents SDK, the AI SDK, and React:
 
-## 2. Configure wrangler
+<PackageManagers pkg="agents ai zod react react-dom" />
 
-Update `wrangler.jsonc` to include a Workers AI binding and a Durable Object for your voice agent:
+<PackageManagers
+	pkg="@vitejs/plugin-react @types/react @types/react-dom"
+	dev
+/>
 
-<WranglerConfig>
+## 2. Configure the project
 
-```jsonc
-{
-	"name": "voice-agent",
-	"compatibility_date": "$today",
-	"compatibility_flags": ["nodejs_compat"],
-	"main": "src/server.ts",
-	"upload_source_maps": true,
-	"ai": {
-		"binding": "AI"
+Replace `cloudflare.config.ts` to add a Workers AI binding and a Durable Object for your voice agent:
+
+```ts title="cloudflare.config.ts"
+import { bindings, defineConfig, exports } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "voice-agent",
+		entrypoint,
+		compatibilityDate: "2026-12-17",
+		compatibilityFlags: ["nodejs_compat"],
+		exports: {
+			MyVoiceAgent: exports.durableObject({ storage: "sqlite" }),
+		},
+		env: {
+			AI: bindings.ai({ dev: { remote: true } }),
+			MyVoiceAgent: bindings.durableObject({
+				worker: "voice-agent",
+				exportName: "MyVoiceAgent",
+			}),
+		},
 	},
-	"durable_objects": {
-		"bindings": [
-			{
-				"name": "MyVoiceAgent",
-				"class_name": "MyVoiceAgent"
-			}
-		]
-	},
-	"migrations": [
-		{
-			"tag": "v1",
-			"new_sqlite_classes": ["MyVoiceAgent"]
-		}
-	]
-}
+});
 ```
 
-</WranglerConfig>
+Workers AI has no local version, so `remote: true` sends model calls to your account during local development.
+
+<Render file="react-vite-config" product="agents" />
 
 ## 3. Build the server
 
-Replace `src/server.ts` with the following. The `withVoice` mixin adds the full voice pipeline — STT, sentence chunking, TTS, and conversation persistence — to a standard `Agent` class.
+Replace `src/index.ts` with the following. The `withVoice` mixin adds the full voice pipeline — STT, sentence chunking, TTS, and conversation persistence — to a standard `Agent` class.
 
-<TypeScriptExample>
+<TypeScriptExample filename="src/index.ts">
 
 ```ts
 import { Agent, routeAgentRequest, type Connection } from "agents";
@@ -107,7 +109,7 @@ export class MyVoiceAgent extends VoiceAgent<Env> {
 		const ai = createAI({ binding: this.env.AI });
 
 		const result = streamText({
-			model: ai("@cf/deepseek-ai/deepseek-v4.1-flash-1017"),
+			model: ai("@cf/deepseek-ai/deepseek-v4.1-flash-1214"),
 			system:
 				"You are a helpful voice assistant. Keep responses concise — you are being spoken aloud.",
 			messages: [
@@ -164,9 +166,27 @@ Key points:
 
 ## 4. Build the client
 
-Replace `src/client.tsx` with a React component using the `useVoiceAgent` hook. The hook manages the WebSocket connection, mic capture, audio playback, and interrupt detection.
+Create `index.html` in the project root:
 
-```tsx
+```html title="index.html"
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<title>Voice agent</title>
+	</head>
+	<body>
+		<div id="root"></div>
+		<script type="module" src="/src/client.tsx"></script>
+	</body>
+</html>
+```
+
+Create `src/client.tsx` with a React component using the `useVoiceAgent` hook. The hook manages the WebSocket connection, mic capture, audio playback, and interrupt detection.
+
+```tsx title="src/client.tsx"
+import { createRoot } from "react-dom/client";
 import { useVoiceAgent } from "agents/voice/react";
 
 function App() {
@@ -217,6 +237,8 @@ function App() {
 		</div>
 	);
 }
+
+createRoot(document.getElementById("root")!).render(<App />);
 ```
 
 The `status` field cycles through `"idle"` → `"listening"` → `"thinking"` → `"speaking"` → `"listening"`, giving you everything you need to build a responsive UI.
@@ -224,10 +246,10 @@ The `status` field cycles through `"idle"` → `"listening"` → `"thinking"` �
 ## 5. Run it
 
 ```sh
-npm run dev
+cf dev
 ```
 
-Open the app in your browser, select **Start Call**, and speak. You will see the transcript appear in real time, and the agent's response will play through your speakers.
+Open the URL that `cf dev` prints in your browser, select **Start Call**, and speak. You will see the transcript appear in real time, and the agent's response will play through your speakers.
 
 ## Adding pipeline hooks
 
@@ -261,7 +283,11 @@ Returning `null` from `afterTranscribe` drops the utterance entirely — useful 
 
 ## Using third-party providers
 
-Swap in third-party STT or TTS providers without changing your agent logic:
+Swap in third-party STT or TTS providers without changing your agent logic. Install the provider packages:
+
+<PackageManagers pkg="@cloudflare/voice-deepgram @cloudflare/voice-elevenlabs" />
+
+Add `DEEPGRAM_API_KEY: bindings.secret()` and `ELEVENLABS_API_KEY: bindings.secret()` to `env` in `cloudflare.config.ts`, and put the values in a `.env` file. Then change the providers:
 
 <TypeScriptExample>
 
