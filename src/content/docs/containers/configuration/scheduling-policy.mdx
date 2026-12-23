@@ -18,9 +18,11 @@ import {
 A scheduling policy determines where you configure a Container image and [instance size](/containers/platform/limits/#instance-types). It also determines how image updates and [rollouts](/containers/configuration/rollouts/) apply. Choose the policy when you create the Container application.
 
 :::caution[Default scheduling is deprecated]
-The `default` scheduling policy is deprecated. If your configuration does not set `scheduling_policy` (`schedulingPolicy` in `cloudflare.config.ts`), your application uses `default`.
+As of November 2026, the `default` scheduling policy is deprecated. We recommend migrating to the `durable_object` scheduling policy, unless your application needs [regional placement](/containers/concepts/placement/#regional-constraints) or [application-wide rollouts](/containers/configuration/rollouts/), which `durable_object` does not support.
 
-Migrate to the `durable_object` scheduling policy, unless your application needs [regional placement](/containers/concepts/placement/#regional-constraints) or [application-wide rollouts](/containers/configuration/rollouts/). The `durable_object` policy does not support them. Existing applications require code changes and a replacement application. Changing the setting alone does not migrate them. Refer to [Migrate to the Durable Object scheduling policy](/containers/guides/migrate-to-durable-object-scheduling-policy/).
+Your application uses the `default` scheduling policy if its configuration specifies `"scheduling_policy": "default"` (`schedulingPolicy: "default"` in `cloudflare.config.ts`), or if its configuration does not specify a scheduling policy.
+
+To migrate an existing application, you need to change its code and create a replacement application. Changing the setting alone does not migrate it. Refer to [Migrate to the Durable Object scheduling policy](/containers/guides/migrate-to-durable-object-scheduling-policy/).
 :::
 
 | Policy                  | Configure image and instance size                            | Image updates                                                                                                  | Best for                                                                           |
