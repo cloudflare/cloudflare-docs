@@ -16,4 +16,4 @@ The response includes a `binding_status` of `pending_deployment` while the certi
 
 If you authenticate with an API token, the token requires the **Hyperdrive Write** and **Account SSL and Certificates Read** permissions. To call the API directly, refer to [Bind mTLS Certificate](/api/hyperdrive/mtls/methods/bind/).
 
-To disable a certificate later, run the same command with `--enabled=false`. You cannot disable a certificate while a Hyperdrive configuration references it. Remove the certificate from those configurations first.
+To disable a certificate later, run the same command with `--enabled=false`. You cannot disable a certificate while a Hyperdrive configuration references it. Remove the certificate from those configurations first. You must disable a certificate before you can delete it, even after you delete the Hyperdrive configurations that used it. Refer to [Delete a certificate](/hyperdrive/configuration/tls-ssl-certificates-for-hyperdrive/#delete-a-certificate).
