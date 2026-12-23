@@ -52,11 +52,11 @@ The [Durable Objects Storage API](/durable-objects/api/sqlite-storage-api/) is o
 
 <Render file="do-sqlite-storage-no-bill-note" product="durable-objects" />
 
-|                                 | Workers Free plan | Workers Paid plan                                         |
-| ------------------------------- | ----------------- | --------------------------------------------------------- |
-| Rows reads <sup>1,2</sup>       | 5 million / day   | First 25 billion / month included + $0.001 / million rows |
-| Rows written <sup>1,2,3,4</sup> | 100,000 / day     | First 50 million / month included + $1.00 / million rows  |
-| SQL Stored data <sup>5</sup>    | 5 GB (total)      | 5 GB-month, + $0.20/ GB-month                             |
+|                                   | Workers Free plan | Workers Paid plan                                         |
+| --------------------------------- | ----------------- | --------------------------------------------------------- |
+| Rows reads <sup>1,2</sup>         | 5 million / day   | First 25 billion / month included + $0.001 / million rows |
+| Rows written <sup>1,2,3,4,5</sup> | 100,000 / day     | First 50 million / month included + $1.00 / million rows  |
+| SQL Stored data <sup>6</sup>      | 5 GB (total)      | 5 GB-month, + $0.20/ GB-month                             |
 
 <Details header="Footnotes" open={true}>
 
@@ -68,7 +68,9 @@ The [Durable Objects Storage API](/durable-objects/api/sqlite-storage-api/) is o
 
 <sup>4</sup> Deletes are counted as rows written.
 
-<sup>5</sup> Durable Objects will be billed for stored data until the [data is removed](/durable-objects/best-practices/access-durable-objects-storage/#remove-a-durable-objects-storage). Once the data is removed, the object will be cleaned up automatically by the system.
+<sup>5</sup> Writes to secondary indexes count toward rows written. For example, inserting one row into a table with two secondary indexes counts as three writes: one for the table row and one for each index entry. To see which SQL statements account for row writes, refer to [Inspect SQLite row usage](/durable-objects/observability/metrics-and-analytics/#inspect-sqlite-row-usage).
+
+<sup>6</sup> Durable Objects will be billed for stored data until the [data is removed](/durable-objects/best-practices/access-durable-objects-storage/#remove-a-durable-objects-storage). Once the data is removed, the object will be cleaned up automatically by the system.
 
 </Details>
 
