@@ -38,7 +38,7 @@ wrangler login [OPTIONS]
 ```
 
 - `--scopes-list` <Type text="string" /> <MetaInfo text="optional" />
-  - List all the available OAuth scopes with descriptions.
+  - List the OAuth scopes you can request, not the scopes granted to your current login. To inspect the active login, use [`wrangler whoami`](#whoami).
 - `--scopes` <Type text="string" /> <MetaInfo text="optional" />
   - Allows to choose your set of OAuth scopes. The set of scopes must be entered in a whitespace-separated list,
     for example, `npx wrangler login --scopes account:read user:read`.
@@ -298,6 +298,8 @@ An error is returned if no authentication method is available, or if API key/ema
 ---
 
 <WranglerCommand command="whoami" />
+
+For OAuth logins, **Token Permissions** lists the scopes for the active profile. These scopes do not confirm access to a specific Worker. If a deploy fails with `403` when listing deployments, [check deployment access](/workers/observability/errors/#deployment-access-denied-403).
 
 ---
 
