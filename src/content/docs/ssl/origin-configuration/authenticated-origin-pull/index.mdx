@@ -68,13 +68,13 @@ Deleting the certificate you uploaded does not restore certificate presentation.
 
 ### Restore certificate presentation
 
+Treat this as a recovery step, and run it in a maintenance window if your origin requires a client certificate. Repeating an upload or deletion on a production zone to test the behavior can cause another interruption.
+
 If your origin stops receiving a client certificate after one of these changes:
 
 1. Turn global AOP off, and then turn it on again. Use the **Global** toggle on the **Authenticated Origin Pulls** tab, or the `tls_client_auth` zone setting.
 2. If your origin still does not receive a client certificate, re-enable zone-level AOP. This restores certificate presentation in some cases.
 3. Check your origin logs to confirm that Cloudflare presents the expected client certificate.
-
-Treat this as a recovery step, and run it in a maintenance window if your origin requires a client certificate. Repeating an upload or deletion on a production zone to test the behavior can cause another interruption.
 
 ### Reduce the risk of an outage
 
