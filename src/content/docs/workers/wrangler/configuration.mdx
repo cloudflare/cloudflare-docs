@@ -362,7 +362,7 @@ Cloudflare Workers accounts come with a `workers.dev` subdomain that is configur
 
 - `workers_dev` <Type text="boolean | object" /> <MetaInfo text="optional" />
   - Whether the Worker runs on a custom `workers.dev` account subdomain. Defaults to `true` when the configuration has no `route` or `routes`, and `false` otherwise. To keep the `workers.dev` URL alongside routes, set `workers_dev` to `true`. For more information, refer to [`workers.dev`](/workers/configuration/routing/workers-dev/).
-  - To set the URL and the [email address](/workers/configuration/routing/workers-dev/#workersdev-email-address) separately, use an object: `{ "http": true, "email": true }`. The email address needs the URL to be on. During the beta, `email` defaults to `false`.
+  - To set the URL and the [email address](/workers/configuration/routing/workers-dev/#workersdev-email-address) separately, use an object: `{ "url": true, "email": true }`. The email address needs the URL to be on. During the beta, `email` defaults to `false`.
 
 <WranglerConfig>
 
