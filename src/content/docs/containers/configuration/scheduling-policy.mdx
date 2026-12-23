@@ -25,14 +25,16 @@ Migrate to the `durable_object` scheduling policy. Existing applications require
 
 | Policy                  | Configure image and instance size                           | Image updates                                                                                                  | Best for                                                                                |
 | ----------------------- | ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| `default`               | In Worker configuration (`cloudflare.config.ts` or Wrangler) | Cloudflare applies application-wide configuration changes with [rollouts](/containers/configuration/rollouts/) | Services whose instances use the same image and instance size                           |
-| `durable_object` (beta) | In Durable Object code when calling `ctx.container.start()` | Application code selects an image each time it starts an instance                                              | Sandboxes, agent environments, and other workloads that need per-instance configuration |
+| `default`               | In Worker configuration (`cloudflare.config.ts` or Wrangler) | Cloudflare applies application-wide configuration changes with [rollouts](/containers/configuration/rollouts/) | Existing applications only. Deprecated |
+| `durable_object` (beta) | In Durable Object code when calling `ctx.container.start()` | Application code selects an image each time it starts an instance                                              | All new applications, including services, sandboxes, and agent environments |
 
 :::note
 The `durable_object` scheduling policy is in public beta. In `cloudflare.config.ts`, set `schedulingPolicy: "durable-object"`.
+
+The policy does not support [regional constraints](/containers/concepts/placement/#jurisdiction), a maximum number of instances, or [application-wide rollouts](#manage-updates-from-application-code).
 :::
 
-One configuration file can contain applications with both policies. This lets a Worker use centrally managed service Containers alongside Durable Object-managed sandboxes.
+One configuration file can contain applications with both policies. This lets you add new applications, or migrate, while existing applications continue to use `default`.
 
 The scheduling policy is immutable. To use a different policy, create a new Container application. Deleting an application also deletes its Container instances, so switching policies means replacing every running instance. To move an existing application, refer to [Migrate to the Durable Object scheduling policy](/containers/guides/migrate-to-durable-object-scheduling-policy/).
 

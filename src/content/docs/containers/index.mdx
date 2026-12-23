@@ -57,6 +57,12 @@ With Containers you can run:
 - Applications and libraries that require a full filesystem, specific runtime, or Linux-like environment
 - Existing applications and tools that have been distributed as container images
 
+:::tip[Running untrusted code or building an agent?]
+Start with [Sandboxes](/sandbox/). A sandbox is an isolated place to run code that you do not trust, such as code that a model generates. Linux sandboxes run on Containers, and the Sandboxes docs cover running commands, working with files, and saving a workspace.
+
+To decide between a Container and a Dynamic Worker, refer to [Choose a sandbox environment](/sandbox/concepts/).
+:::
+
 Container instances are spun up on-demand and controlled by code you write in your [Worker](/workers/). Instead of chaining together API calls or writing Kubernetes operators, you just write TypeScript or JavaScript.
 
 <Tabs>
@@ -168,7 +174,12 @@ export async function startAndWaitForPort(
 ): Promise<void> {
 	await container.setInactivityTimeout(options.inactivityTimeout);
 	if (!container.running) {
-		container.start();
+		container.start({
+			image: container.images.base,
+			instance: "lite",
+			// Set to true if your application calls the public Internet.
+			enableInternet: false,
+		});
 	}
 
 	// start() returns before the container is ready, so poll its health endpoint.
@@ -202,8 +213,12 @@ import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
 
 const myContainer = defineContainer({
 	name: "my-container",
-	image: { dockerfile: "./Dockerfile" },
-	maxInstances: 5,
+	schedulingPolicy: "durable-object",
+	images: {
+		base: {
+			dockerfile: "./Dockerfile",
+		},
+	},
 });
 
 export default defineConfig({
@@ -231,8 +246,12 @@ export default defineConfig({
 	"containers": [
 		{
 			"class_name": "MyContainer",
-			"image": "./Dockerfile",
-			"max_instances": 5,
+			"scheduling_policy": "durable_object",
+			"images": {
+				"base": {
+					"dockerfile": "./Dockerfile",
+				},
+			},
 		},
 	],
 	"durable_objects": {
@@ -253,6 +272,18 @@ export default defineConfig({
 ```
 
 </WranglerConfig>
+
+This example uses the `durable_object` [scheduling policy](/containers/configuration/scheduling-policy/). The Durable Object chooses the image and instance size each time it starts a container.
+
+:::note[Before you use the durable_object policy]
+Use the `durable_object` policy for all new applications. It is in public beta and has the following limitations:
+
+- You cannot restrict containers to specific regions. You can [set a jurisdiction](/containers/concepts/placement/#jurisdiction) instead.
+- You cannot set a maximum number of instances. Running instances count toward your [account limits](/containers/platform/limits/#account-limits).
+- A deploy does not update running containers. Your code [restarts them with the new image](/containers/guides/image-management/#roll-out-a-named-image-update).
+
+If your application uses the `default` policy, refer to [Default scheduling policy](#default-scheduling-policy-deprecated).
+:::
 
 <LinkButton variant="primary" href="/containers/get-started/">
 	Get started
@@ -369,3 +400,87 @@ Ship from your machine or Workers Builds, and confirm the deploy.
 </LinkTitleCard>
 
 </CardGrid>
+
+---
+
+## Default scheduling policy (deprecated)
+
+:::caution
+The `default` scheduling policy is deprecated. Use the `durable_object` policy for new applications.
+
+Do not change the scheduling policy on an existing application. The deploy fails after the new Worker code is live. To move an existing application, refer to [Migrate to the Durable Object scheduling policy](/containers/guides/migrate-to-durable-object-scheduling-policy/).
+:::
+
+This section is for existing applications that use the `default` policy. An application that does not set a scheduling policy also uses `default`.
+
+With this policy, your Worker configuration sets one image, one instance type, and a maximum number of instances for the whole application:
+
+<WranglerConfig
+	cfConfig={`import { defineConfig, defineContainer, exports } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+const myContainer = defineContainer({
+	name: "my-container",
+	schedulingPolicy: "default",
+	image: { dockerfile: "./Dockerfile" },
+	maxInstances: 5,
+});
+
+export default defineConfig({
+	worker: {
+		name: "container-starter",
+		entrypoint,
+		compatibilityDate: "$today",
+		exports: {
+			MyContainer: exports.durableObject({
+				storage: "sqlite",
+				container: myContainer,
+			}),
+		},
+	},
+	containers: [myContainer],
+});`}
+>
+
+```jsonc
+{
+	"name": "container-starter",
+	"main": "src/index.ts",
+	"upload_source_maps": true,
+	"compatibility_date": "$today",
+	"containers": [
+		{
+			"class_name": "MyContainer",
+			"scheduling_policy": "default",
+			"image": "./Dockerfile",
+			"max_instances": 5,
+		},
+	],
+	"durable_objects": {
+		"bindings": [
+			{
+				"class_name": "MyContainer",
+				"name": "MY_CONTAINER",
+			},
+		],
+	},
+	"exports": {
+		"MyContainer": {
+			"type": "durable-object",
+			"storage": "sqlite",
+		},
+	},
+}
+```
+
+</WranglerConfig>
+
+The Durable Object starts the container without choosing an image or instance size:
+
+```ts
+this.ctx.container.start();
+```
+
+When you deploy a new image or instance type, Cloudflare updates running instances through a [rollout](/containers/configuration/rollouts/).
+
+For a comparison of both policies, refer to [Scheduling policies](/containers/configuration/scheduling-policy/).
