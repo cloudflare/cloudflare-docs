@@ -20,21 +20,21 @@ A scheduling policy determines where you configure a Container image and [instan
 :::caution[Default scheduling is deprecated]
 The `default` scheduling policy is deprecated. This includes applications that omit `scheduling_policy` (or `schedulingPolicy` in `cloudflare.config.ts`), which selects `default` automatically.
 
-Migrate to the `durable_object` scheduling policy. Existing applications require code changes and a replacement application. Changing the setting alone does not migrate them. Refer to [Migrate to the Durable Object scheduling policy](/containers/guides/migrate-to-durable-object-scheduling-policy/).
+Migrate to the `durable_object` scheduling policy, unless your application needs [regional placement](/containers/concepts/placement/#regional-constraints) or [application-wide rollouts](/containers/configuration/rollouts/). The `durable_object` policy does not support them. Existing applications require code changes and a replacement application. Changing the setting alone does not migrate them. Refer to [Migrate to the Durable Object scheduling policy](/containers/guides/migrate-to-durable-object-scheduling-policy/).
 :::
 
 | Policy                  | Configure image and instance size                           | Image updates                                                                                                  | Best for                                                                                |
 | ----------------------- | ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| `default`               | In Worker configuration (`cloudflare.config.ts` or Wrangler) | Cloudflare applies application-wide configuration changes with [rollouts](/containers/configuration/rollouts/) | Existing applications only. Deprecated |
-| `durable_object` (beta) | In Durable Object code when calling `ctx.container.start()` | Application code selects an image each time it starts an instance                                              | All new applications, including services, sandboxes, and agent environments |
+| `default`               | In Worker configuration (`cloudflare.config.ts` or Wrangler) | Cloudflare applies application-wide configuration changes with [rollouts](/containers/configuration/rollouts/) | Applications that need regional placement or application-wide rollouts. Deprecated |
+| `durable_object` (beta) | In Durable Object code when calling `ctx.container.start()` | Application code selects an image each time it starts an instance                                              | All other new applications, including services, sandboxes, and agent environments |
 
 :::note
 The `durable_object` scheduling policy is in public beta. In `cloudflare.config.ts`, set `schedulingPolicy: "durable-object"`.
 
-The policy does not support [regional constraints](/containers/concepts/placement/#jurisdiction), a maximum number of instances, or [application-wide rollouts](#manage-updates-from-application-code).
+The policy does not have a maximum number of instances for an application. Your code controls when each container starts, and running instances count toward your [account limits](/containers/platform/limits/#account-limits).
 :::
 
-One configuration file can contain applications with both policies. This lets you add new applications, or migrate, while existing applications continue to use `default`.
+One configuration file can contain applications with both policies. This lets you add new applications, or migrate, while other applications continue to use `default`.
 
 The scheduling policy is immutable. To use a different policy, create a new Container application. Deleting an application also deletes its Container instances, so switching policies means replacing every running instance. To move an existing application, refer to [Migrate to the Durable Object scheduling policy](/containers/guides/migrate-to-durable-object-scheduling-policy/).
 

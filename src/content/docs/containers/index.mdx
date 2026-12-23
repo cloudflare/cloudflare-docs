@@ -282,13 +282,14 @@ In this example, `MyContainer` is a [Durable Object](/durable-objects/) class th
 This example uses the `durable_object` [scheduling policy](/containers/configuration/scheduling-policy/), so your code sets the image and instance size each time it starts a container.
 
 :::note[Before you use the durable_object policy]
-Use the `durable_object` policy for all new applications. It is in public beta and has the following limitations:
+We recommend the `durable_object` policy for new applications. It is in public beta.
 
-- You cannot restrict containers to specific regions. You can [set a jurisdiction](/containers/concepts/placement/#jurisdiction) instead.
-- You cannot set a maximum number of instances. Running instances count toward your [account limits](/containers/platform/limits/#account-limits).
-- A deploy does not update running containers. Your code [restarts them with the new image](/containers/guides/image-management/#roll-out-a-named-image-update).
+Use the [`default` policy](#default-scheduling-policy-deprecated) if your application needs either of the following:
 
-If your application uses the `default` policy, refer to [Default scheduling policy](#default-scheduling-policy-deprecated).
+- **Regional placement**: Only the `default` policy can [restrict containers to specific regions](/containers/concepts/placement/#regional-constraints). With `durable_object`, you can [set a jurisdiction](/containers/concepts/placement/#jurisdiction) instead.
+- **Application-wide rollouts**: Only the `default` policy [replaces running containers when you deploy](/containers/configuration/rollouts/). With `durable_object`, your code [restarts them with the new image](/containers/guides/image-management/#roll-out-a-named-image-update).
+
+With `durable_object`, your code controls when each container starts, so there is no maximum number of instances for an application. Running instances count toward your [account limits](/containers/platform/limits/#account-limits).
 :::
 
 <LinkButton variant="primary" href="/containers/get-started/">
@@ -412,12 +413,12 @@ Ship from your machine or Workers Builds, and confirm the deploy.
 ## Default scheduling policy (deprecated)
 
 :::caution
-The `default` scheduling policy is deprecated. Use the `durable_object` policy for new applications.
+The `default` scheduling policy is deprecated. Use the `durable_object` policy for new applications, unless you need regional placement or application-wide rollouts.
 
 Do not change the scheduling policy on an existing application. The deploy fails after the new Worker code is live. To move an existing application, refer to [Migrate to the Durable Object scheduling policy](/containers/guides/migrate-to-durable-object-scheduling-policy/).
 :::
 
-This section is for existing applications that use the `default` policy. An application that does not set a scheduling policy also uses `default`.
+This section is for applications that need regional placement or application-wide rollouts, and for existing applications that use the `default` policy. An application that does not set a scheduling policy also uses `default`.
 
 With this policy, your Worker configuration sets one image, one instance type, and a maximum number of instances for the whole application:
 
