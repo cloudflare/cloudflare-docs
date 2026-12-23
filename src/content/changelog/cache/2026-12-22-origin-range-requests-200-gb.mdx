@@ -6,7 +6,7 @@ date: 2026-12-22
 
 On Enterprise plans, [Origin Range Requests](/cache/how-to/cache-rules/settings/#origin-range-requests) now let you cache files up to **200 GB** without asking for a limit increase. Other requests keep the **5 GB** default.
 
-Cloudflare checks the size of the entire file, even when a client requests only part of it. For example, when a viewer skips ahead in a 20 GB video, Cloudflare can fetch and cache just the ranges it needs if [your origin supports range requests](/cache/reference/range-requests/#test-origin-range-support).
+Cloudflare checks the size of the entire file, even when a client requests only part of it. If [your origin supports range requests](/cache/reference/range-requests/#test-origin-range-support), Cloudflare can fetch and cache just the ranges it needs, such as when a viewer skips ahead in a 20 GB video. [Cache Reserve](/cache/advanced-configuration/cache-reserve/#limits) does not support Origin Range Requests, so Cloudflare still fetches files that are eligible for it in full.
 
 This [Cache Rule](/cache/how-to/cache-rules/create-api/) makes files under `/public/videos/` eligible for caching and turns on Origin Range Requests:
 
