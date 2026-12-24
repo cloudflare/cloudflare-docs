@@ -3,6 +3,9 @@
  * Spec: https://webmachinelearning.github.io/webmcp/
  */
 
+// Global WebMCP types (`document.modelContext`, `WebMCP.*`).
+import type {} from "@w3c/webmcp-polyfill";
+
 const AI_SEARCH_URL =
 	"https://ai-search.developers.cloudflare.com/api/ai-search/search";
 const LLMS_TXT_URL = "https://developers.cloudflare.com/llms.txt";
@@ -125,18 +128,25 @@ async function executeListDirectories(
 // ---------------------------------------------------------------------------
 // Registration / lifecycle
 // ---------------------------------------------------------------------------
-// Chrome exposes WebMCP on `document.modelContext`. Older previews used `navigator.modelContext`.
-function getModelContext(): ModelContext | undefined {
-	return document.modelContext ?? navigator.modelContext;
+// Native WebMCP is Chromium-only and gated behind an origin trial or flag. Load the W3C polyfill
+// elsewhere so the tools are available in every browser. It never replaces a native implementation.
+async function getModelContext(): Promise<WebMCP.ModelContext | undefined> {
+	if (!isSecureContext) {
+		return undefined;
+	}
+	if (!("modelContext" in document)) {
+		await import("@w3c/webmcp-polyfill/auto");
+	}
+	return document.modelContext;
 }
 
 // Aborting unregisters the current page's tools.
 let controller: AbortController | null = null;
 
-// `registerTool` returns a promise in Chrome; a rejection (e.g. duplicate name) must not go unhandled.
+// `registerTool` returns a promise; a rejection (e.g. duplicate name) must not go unhandled.
 function register(
-	modelContext: ModelContext,
-	tool: ModelContextTool,
+	modelContext: WebMCP.ModelContext,
+	tool: WebMCP.ModelContextTool,
 	signal: AbortSignal,
 ): void {
 	const warn = (err: unknown) =>
@@ -148,8 +158,8 @@ function register(
 	}
 }
 
-function registerTools(): void {
-	const modelContext = getModelContext();
+async function registerTools(): Promise<void> {
+	const modelContext = await getModelContext();
 	if (!modelContext) {
 		return;
 	}
@@ -219,10 +229,11 @@ function registerTools(): void {
 }
 
 // Register on initial load and after each Astro page navigation.
-document.addEventListener("astro:page-load", registerTools);
+const onLoad = () => void registerTools();
+document.addEventListener("astro:page-load", onLoad);
 
 if (document.readyState === "loading") {
-	document.addEventListener("DOMContentLoaded", registerTools);
+	document.addEventListener("DOMContentLoaded", onLoad);
 } else {
-	registerTools();
+	onLoad();
 }
