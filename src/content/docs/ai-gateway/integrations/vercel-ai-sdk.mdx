@@ -8,11 +8,7 @@ products:
   - ai-gateway
 ---
 
-import {
-	PackageManagers,
-	TypeScriptExample,
-	WranglerConfig,
-} from "~/components";
+import { PackageManagers, Render, TypeScriptExample } from "~/components";
 
 To call AI Gateway from the [AI SDK](https://ai-sdk.dev/), use `createAI` from `agents/models/ai-sdk`. It calls models from the [model catalog](/ai/models/), [dynamic routes](/ai-gateway/features/routing/dynamic-routing/), and a vendor's own AI SDK models through your gateway. This page covers the AI Gateway features. For the full reference, refer to [AI SDK](/agents/models/ai-sdk/).
 
@@ -24,19 +20,7 @@ Install the Agents SDK and the AI SDK. In Agents SDK v0.35.1 and later, `createA
 
 <PackageManagers pkg="agents ai @ai-sdk/provider" />
 
-In a Worker, add the `AI` binding to your Wrangler configuration:
-
-<WranglerConfig>
-
-```jsonc
-{
-	"ai": {
-		"binding": "AI",
-	},
-}
-```
-
-</WranglerConfig>
+<Render file="worker-binding" product="ai-gateway" />
 
 ## Call a catalog model
 
