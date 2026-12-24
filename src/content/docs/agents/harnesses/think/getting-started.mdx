@@ -38,11 +38,15 @@ npm pkg set type=module
 
 Install dependencies:
 
-<PackageManagers pkg="@cloudflare/think @cloudflare/computer agents ai zod @ai-sdk/provider @ai-sdk/react react react-dom" />
+<PackageManagers
+	pkg="@cloudflare/think @cloudflare/computer agents ai zod @ai-sdk/provider @ai-sdk/react react react-dom"
+	managers={["npm", "yarn", "pnpm"]}
+/>
 
 <PackageManagers
 	pkg="cf @cloudflare/vite-plugin @cloudflare/workers-types @vitejs/plugin-react @tailwindcss/vite tailwindcss typescript vite"
 	dev
+	managers={["npm", "yarn", "pnpm"]}
 />
 
 ## 2. Configure the project
