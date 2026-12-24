@@ -79,6 +79,8 @@ A failover happens when the active node's health declines to a level lower than 
 
 When a failover occurs, traffic is moved to the new active node. It could take up to 30 seconds for traffic to be fully restored over the new active node.
 
+**Standby tunnel health checks:** For an appliance in the standby role, Cloudflare-edge tunnel health checks are expected to show `DOWN`. This is normal high-availability behavior and does not, by itself, indicate a failed appliance or IPsec tunnel.
+
 ## WAN settings
 
 This is where you add and configure your WAN connections. Each configured WAN will create one IPsec tunnel, unless you have more than one anycast IP configured in your account.
