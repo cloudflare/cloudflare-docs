@@ -164,7 +164,8 @@ async function registerTools(): Promise<void> {
 		return;
 	}
 
-	// Initial load can fire both DOMContentLoaded and astro:page-load; register once per page.
+	// Initial load fires both DOMContentLoaded and astro:page-load. Abort the earlier
+	// registration before registering again, so each page keeps one set of tools.
 	controller?.abort();
 	controller = new AbortController();
 	const { signal } = controller;
@@ -229,7 +230,10 @@ async function registerTools(): Promise<void> {
 }
 
 // Register on initial load and after each Astro page navigation.
-const onLoad = () => void registerTools();
+// The polyfill import can fail (CSP, offline, extensions); log instead of an unhandled rejection.
+const onLoad = () => {
+	registerTools().catch((err) => console.warn("WebMCP: setup failed", err));
+};
 document.addEventListener("astro:page-load", onLoad);
 
 if (document.readyState === "loading") {
