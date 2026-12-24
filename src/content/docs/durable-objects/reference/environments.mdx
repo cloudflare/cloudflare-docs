@@ -1,6 +1,6 @@
 ---
 title: Environments
-description: Configure Durable Object bindings across Wrangler environments for staging, production, and custom deployments.
+description: Separate staging and production Durable Object namespaces with Cloudflare CLI modes or Wrangler environments.
 pcx_content_type: concept
 sidebar:
   order: 9
@@ -8,9 +8,42 @@ products:
   - durable-objects
 ---
 
-import { WranglerConfig, DashButton } from "~/components";
+import { AnnotatedConfigExplorer, WranglerConfig, DashButton } from "~/components";
 
-Environments provide isolated spaces where your code runs with specific dependencies and configurations. This can be useful for a number of reasons, such as compatibility testing or version management. Using different environments can help with code consistency, testing, and production segregation, which reduces the risk of errors when deploying code.
+For long-lived deployments such as staging and production, use [Cloudflare CLI (`cf`)](/cf/get-started/) modes or [Wrangler environments](/workers/wrangler/environments/). Deploy each environment under a different Worker name to give it separate Durable Object namespaces.
+
+Use [Workers Previews](/workers/previews/) to test a branch or pull request before merging. Refer to [Preview bindings](/workers/previews/resources/) to choose isolated resources and avoid accessing production state.
+
+## Cloudflare CLI modes
+
+In [`cloudflare.config.ts`](/cf/projects/cloudflare-config/), use the [mode](/cf/projects/#modes) to select the Worker name. Use that same name in the `ROOMS` binding so that staging does not access production rooms. Passing `--mode` alone does not change the Worker name.
+
+<AnnotatedConfigExplorer
+	id="room-worker-modes"
+	code={`import { bindings, defineConfig, exports } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig(({ mode }) => {
+	const name = mode === "staging" ? "room-worker-staging" : "room-worker";
+	return {
+		worker: {
+			name,
+			entrypoint,
+			compatibilityDate: "<COMPATIBILITY_DATE>",
+			exports: {
+				Room: exports.durableObject({ storage: "sqlite" }),
+			},
+			env: {
+				ROOMS: bindings.durableObject({ worker: name, exportName: "Room" }),
+			},
+		},
+	};
+});`}
+/>
+
+Run `cf deploy --mode staging` to deploy `room-worker-staging` or `cf deploy` to deploy `room-worker`. Each deployment manages its own `Room` namespace through [`worker.exports`](/cf/projects/cloudflare-config/#manage-durable-object-lifecycle).
+
+For a [Preview](/workers/previews/resources/#durable-objects), use `ctx.exports.Room` instead of `env.ROOMS` to access the Preview's isolated namespace. A binding that names a Worker targets its deployed namespace.
 
 ## Wrangler environments
 
@@ -97,15 +130,44 @@ If you want an environment-specific binding that accesses the same Objects as th
 
 ### Migration environments
 
-You can define a Durable Object migration for each environment, as well as at the top level. Migrations at the environment-level override migrations at the top level.
+Wrangler environments inherit top-level legacy `migrations`. An environment-specific list replaces the entire inherited list.
 
-For more information, refer to [Migration Wrangler Configuration](/durable-objects/reference/durable-object-class-migrations-legacy/#migration-wrangler-configuration).
+For example, this configuration creates separate `Room` namespaces for the default Worker and `staging`. Both deployments use the same top-level migration history, but each declares its own binding:
+
+<WranglerConfig>
+
+```toml
+name = "room-worker"
+main = "src/index.ts"
+compatibility_date = "$today"
+
+[[durable_objects.bindings]]
+name = "ROOMS"
+class_name = "Room"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Room"]
+
+[[env.staging.durable_objects.bindings]]
+name = "ROOMS"
+class_name = "Room"
+```
+
+</WranglerConfig>
+
+| Deployment | Worker name | Migration history | `ROOMS` namespace |
+| --- | --- | --- | --- |
+| Default | `room-worker` | Top-level `v1` | Default Worker's `Room` namespace |
+| `staging` | `room-worker-staging` | Inherits top-level `v1` | Staging Worker's separate `Room` namespace |
+
+Do not repeat `migrations` under `env.staging` when the history is shared. If you define `env.staging.migrations`, include its complete history: that list replaces the top-level list.
+
+For configuration details, refer to [legacy migrations](/durable-objects/reference/durable-object-class-migrations-legacy/#migration-wrangler-configuration) or [Durable Object class exports](/durable-objects/reference/durable-objects-migrations/).
 
 ## Local development
 
-Local development sessions create a standalone, local-only environment that mirrors the production environment, so that you can test your Worker and Durable Objects before you deploy to production.
-
-An existing Durable Object binding of `DB` would be available to your Worker when running locally.
+Run `cf dev --mode staging` or `wrangler dev --env staging` to test your staging configuration locally. By default, local Durable Objects use local storage, not the deployed staging data.
 
 Refer to Workers [Local development](/workers/local-development/bindings-per-env/).
 
