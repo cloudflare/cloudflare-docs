@@ -305,6 +305,10 @@ Slack needs a public URL to reach your agent. In the terminal that runs `cf dev`
 Tunnel URLs are temporary. Each time you restart the tunnel, update the Request URL and the redirect URL in your Slack App settings.
 :::
 
+:::caution
+While the tunnel is open, anyone with its URL can reach your development server, including your project's source files. When you finish testing, press `t`, then `Enter`, to close the tunnel.
+:::
+
 ### Configure Slack Event Subscriptions
 
 Go back to your Slack App settings:
