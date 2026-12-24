@@ -89,6 +89,8 @@ export default defineConfig({
 
 ## Quick start
 
+The examples on this page send from `example.com`. Before you deploy, use addresses on your onboarded domain instead.
+
 Replace `src/index.ts`:
 
 <TypeScriptExample filename="src/index.ts">
@@ -104,8 +106,8 @@ export class EmailAgent extends Agent {
 		await this.sendEmail({
 			binding: this.env.EMAIL,
 			to,
-			from: "support@yourdomain.com",
-			replyTo: "support@yourdomain.com",
+			from: "support@example.com",
+			replyTo: "support@example.com",
 			subject: "Welcome to our service",
 			text: "Thanks for signing up. Reply to this email if you need help.",
 		});
@@ -151,9 +153,9 @@ In another terminal, send the agent a test email:
 ```sh
 curl --request POST 'http://localhost:5173/cdn-cgi/local/email' \
   --url-query 'from=customer@example.com' \
-  --url-query 'to=support@yourdomain.com' \
+  --url-query 'to=support@example.com' \
   --data-raw 'From: Customer <customer@example.com>
-To: support@yourdomain.com
+To: support@example.com
 Subject: Question about my order
 Message-ID: <1@example.com>
 
@@ -168,7 +170,7 @@ The agent named `support` logs the sender and subject. `cf dev` does not send th
 cf deploy --secrets-file .env
 ```
 
-Then [create a routing rule](/email-service/get-started/route-emails/) in Email Service that sends `support@yourdomain.com` to the `email-agent` Worker.
+Then [create a routing rule](/email-service/get-started/route-emails/) in Email Service that sends the `support` address on your domain to the `email-agent` Worker.
 
 ## Sending outbound email
 
@@ -185,8 +187,8 @@ class MyAgent extends Agent {
 		const result = await this.sendEmail({
 			binding: this.env.EMAIL,
 			to,
-			from: { email: "billing@yourdomain.com", name: "Billing Bot" },
-			replyTo: "billing@yourdomain.com",
+			from: { email: "billing@example.com", name: "Billing Bot" },
+			replyTo: "billing@example.com",
 			subject: `Receipt for order ${orderId}`,
 			text: `Your receipt for order ${orderId} is ready.`,
 			secret: this.env.EMAIL_SECRET,
@@ -461,7 +463,7 @@ class MyAgent extends Agent<Env, State> {
 		await this.sendEmail({
 			binding: this.env.EMAIL,
 			to: pendingReply.to,
-			from: "support@yourdomain.com",
+			from: "support@example.com",
 			subject: `Re: ${pendingReply.subject}`,
 			text: body,
 			inReplyTo: pendingReply.messageId,
@@ -657,7 +659,7 @@ export class EmailAgent extends Agent<Env, State> {
 		return this.sendEmail({
 			binding: this.env.EMAIL,
 			to,
-			from: "support@yourdomain.com",
+			from: "support@example.com",
 			subject: "Welcome!",
 			text: "Thanks for signing up.",
 			secret: this.env.EMAIL_SECRET,

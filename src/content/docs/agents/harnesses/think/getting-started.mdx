@@ -8,7 +8,7 @@ products:
   - agents
 ---
 
-import { TypeScriptExample } from "~/components";
+import { PackageManagers, TypeScriptExample } from "~/components";
 
 Build a chat agent with persistent memory, built-in file tools, and streaming — step by step.
 
@@ -38,10 +38,12 @@ npm pkg set type=module
 
 Install dependencies:
 
-```sh
-npm install @cloudflare/think @cloudflare/computer agents ai zod @ai-sdk/provider @ai-sdk/react react react-dom
-npm install -D cf @cloudflare/vite-plugin @cloudflare/workers-types @vitejs/plugin-react @tailwindcss/vite tailwindcss typescript vite
-```
+<PackageManagers pkg="@cloudflare/think @cloudflare/computer agents ai zod @ai-sdk/provider @ai-sdk/react react react-dom" />
+
+<PackageManagers
+	pkg="cf @cloudflare/vite-plugin @cloudflare/workers-types @vitejs/plugin-react @tailwindcss/vite tailwindcss typescript vite"
+	dev
+/>
 
 ## 2. Configure the project
 

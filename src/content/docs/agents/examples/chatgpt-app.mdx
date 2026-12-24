@@ -11,7 +11,7 @@ products:
   - workers
 ---
 
-import { LinkCard, PackageManagers } from "~/components";
+import { LinkCard, PackageManagers, Steps } from "~/components";
 
 ## Deploy your first ChatGPT App
 
@@ -70,9 +70,13 @@ cf dev
 
 You can play the game in your browser, without ChatGPT:
 
+<Steps>
+
 1. Open the URL that `cf dev` prints, by default `http://localhost:5173/`, and select **Start a new game**.
 2. Open the same URL in a private window or another browser, paste the game ID, and select **Join**.
 3. Drag a piece. The move appears in both windows.
+
+</Steps>
 
 **Ask for help** does nothing here, because it needs ChatGPT.
 
@@ -94,6 +98,8 @@ https://chess-app.YOUR_SUBDOMAIN.workers.dev
 
 Now connect your deployed app to ChatGPT:
 
+<Steps>
+
 1. Open [ChatGPT Plugins](https://chatgpt.com/plugins).
 2. Select the plus button, then select **Add custom MCP server**.
 3. Give your app a **name**, and optionally a **description**.
@@ -102,9 +108,13 @@ Now connect your deployed app to ChatGPT:
 6. Review the risk warning, select **I understand and want to continue**, then select **Create as a plugin**.
 7. Install the plugin.
 
+</Steps>
+
 ## 5. Play chess in ChatGPT
 
 Try it out:
+
+<Steps>
 
 1. In a new ChatGPT conversation, type `@` and select your plugin. Then type: "Let's play chess".
 2. ChatGPT will call the `playChess` tool and render your interactive chess widget.
@@ -112,6 +122,8 @@ Try it out:
 4. Share the game ID with a friend who can join via their own ChatGPT conversation.
 5. Make moves by dragging pieces on the board.
 6. Select **Ask for help** to get strategic advice from ChatGPT.
+
+</Steps>
 
 ## Key concepts
 
