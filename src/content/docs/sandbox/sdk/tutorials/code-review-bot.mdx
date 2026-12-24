@@ -206,7 +206,7 @@ async function reviewPullRequest(payload: any, env: Env): Promise<void> {
 		const anthropic = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY });
 		const response = await anthropic.messages.create({
 			model: "claude-sonnet-5-6",
-			max_tokens: 2048,
+			max_tokens: 4096,
 			messages: [
 				{
 					role: "user",
@@ -222,10 +222,9 @@ Provide a brief code review focusing on bugs, security, and best practices.`,
 			],
 		});
 
+		const textBlock = response.content.find((block) => block.type === "text");
 		const review =
-			response.content[0]?.type === "text"
-				? response.content[0].text
-				: "No review generated";
+			textBlock?.type === "text" ? textBlock.text : "No review generated";
 
 		// Post review comment
 		console.log("Posting review...");

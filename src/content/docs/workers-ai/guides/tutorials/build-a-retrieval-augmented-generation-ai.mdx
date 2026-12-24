@@ -636,7 +636,10 @@ app.get('/', async (c) => {
 		})
 
 		response = {
-			response: message.content.map(content => content.text).join("\n")
+			response: message.content
+				.filter(content => content.type === "text")
+				.map(content => content.text)
+				.join("\n")
 		}
 	} else {
 		const model = "@cf/google/gemma-4-26b-a4b-it"

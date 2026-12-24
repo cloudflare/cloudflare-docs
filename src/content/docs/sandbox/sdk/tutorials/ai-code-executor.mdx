@@ -99,9 +99,8 @@ Return ONLY the code, no explanations.`
 				}],
 			});
 
-			const generatedCode = codeGeneration.content[0]?.type === 'text'
-				? codeGeneration.content[0].text
-				: '';
+			const textBlock = codeGeneration.content.find((block) => block.type === 'text');
+			const generatedCode = textBlock?.type === 'text' ? textBlock.text : '';
 
 			if (!generatedCode) {
 				return Response.json({ error: 'Failed to generate code' }, { status: 500 });
