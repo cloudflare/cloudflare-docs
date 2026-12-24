@@ -48,10 +48,10 @@ If you choose to [create an API token](/fundamentals/api/get-started/create-toke
 
 After creating your API token, authenticate and make requests to the API using your API token in the request.
 
-You will use the [Execute AI model](/api/resources/ai/methods/run/) endpoint to run the [`@cf/meta/llama-3.1-8b-instruct`](/workers-ai/models/llama-3.1-8b-instruct/) model:
+You will use the [Execute AI model](/api/resources/ai/methods/run/) endpoint to run the [`@cf/google/gemma-4-26b-a4b-it`](/workers-ai/models/gemma-4-26b-a4b-it/) model:
 
 ```bash
-curl https://api.cloudflare.com/client/v4/accounts/{ACCOUNT_ID}/ai/run/@cf/meta/llama-3.1-8b-instruct \
+curl https://api.cloudflare.com/client/v4/accounts/{ACCOUNT_ID}/ai/run/@cf/google/gemma-4-26b-a4b-it \
   -H 'Authorization: Bearer {API_TOKEN}' \
   -d '{ "prompt": "Where did the phrase Hello World come from" }'
 ```
@@ -63,7 +63,22 @@ The API response will look like the following:
 ```json
 {
 	"result": {
-		"response": "Hello, World first appeared in 1974 at Bell Labs when Brian Kernighan included it in the C programming language example. It became widely used as a basic test program due to simplicity and clarity. It represents an inviting greeting from a program to the world."
+		"id": "<generated id>",
+		"object": "chat.completion",
+		"created": 0,
+		"model": "@cf/google/gemma-4-26b-a4b-it",
+		"choices": [
+			{
+				"index": 0,
+				"message": {
+					"role": "assistant",
+					"content": "Hello, World first appeared in 1974 at Bell Labs when Brian Kernighan included it in the C programming language example. It became widely used as a basic test program due to simplicity and clarity. It represents an inviting greeting from a program to the world.",
+					"refusal": null
+				},
+				"finish_reason": "stop",
+				"logprobs": null
+			}
+		]
 	},
 	"success": true,
 	"errors": [],
@@ -71,16 +86,16 @@ The API response will look like the following:
 }
 ```
 
-This example execution uses the `@cf/meta/llama-3.1-8b-instruct` model, but you can use any of the models in the [Workers AI models catalog](/workers-ai/models/). If using another model, you will need to replace `{model}` with your desired model name.
+This example execution uses the `@cf/google/gemma-4-26b-a4b-it` model, but you can use any of the models in the [Workers AI models catalog](/workers-ai/models/). If using another model, you will need to replace `{model}` with your desired model name.
 
-By completing this guide, you have created a Cloudflare account (if you did not have one already) and an API token with `Workers AI - Read` and `Workers AI - Edit` permissions for your account. You executed the [`@cf/meta/llama-3.1-8b-instruct`](/workers-ai/models/llama-3.1-8b-instruct/) model using a cURL command from the terminal and received an answer to your prompt in a JSON response.
+By completing this guide, you have created a Cloudflare account (if you did not have one already) and an API token with `Workers AI - Read` and `Workers AI - Edit` permissions for your account. You executed the [`@cf/google/gemma-4-26b-a4b-it`](/workers-ai/models/gemma-4-26b-a4b-it/) model using a cURL command from the terminal and received an answer to your prompt in a JSON response.
 
 ### Run a model with the Cloudflare CLI (`cf`)
 
 You can also run a model directly from your terminal with the [Cloudflare CLI (`cf`)](/cf/get-started/) after signing in with `cf auth login`:
 
 ```sh
-cf ai run @cf/meta/llama-3.3-70b-instruct-fp8-fast --body '{ "prompt": "Where did the phrase Hello World come from" }'
+cf ai run @cf/google/gemma-4-26b-a4b-it --body '{ "prompt": "Where did the phrase Hello World come from" }'
 ```
 
 Run `cf ai models list` to browse available models, or `cf ai run <MODEL> --help` to inspect a model's input flags.

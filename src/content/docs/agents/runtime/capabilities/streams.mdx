@@ -54,7 +54,7 @@ export class ReportAgent extends DurableObject<Env> {
 		try {
 			const ai = createAI({ binding: this.env.AI });
 			const result = streamText({
-				model: ai("anthropic/claude-opus-5.5"),
+				model: ai("anthropic/claude-opus-5.6"),
 				prompt,
 			});
 			for await (const text of result.textStream) {

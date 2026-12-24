@@ -57,7 +57,7 @@ const instance = this.env.AI_SEARCH.get("my-instance");
 
 const response = await instance.chatCompletions({
 	messages: [{ role: "user", content: "How do I deploy an Agent?" }],
-	model: "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+	model: "@cf/zai-org/glm-4.7-flash",
 	ai_search_options: {
 		retrieval: {
 			max_num_results: 5,

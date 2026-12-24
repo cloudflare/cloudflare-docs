@@ -39,7 +39,7 @@ curl -X POST "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_
   --header "cf-aig-gateway-id: default" \
   --header "Content-Type: application/json" \
   --data '{
-    "model": "@cf/moonshotai/kimi-k2.6",
+    "model": "@cf/deepseek-ai/deepseek-v4.1-flash-1214",
     "messages": [
       {
         "role": "user",
@@ -84,9 +84,15 @@ curl -X POST "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_
   --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
   --header "Content-Type: application/json" \
   --data '{
-    "model": "openai/gpt-4.1-mini",
+    "model": "openai/gpt-6-luna",
     "messages": [{"role": "user", "content": "What is Cloudflare?"}]
   }'
+```
+
+To run the same model from your terminal with the [Cloudflare CLI (`cf`)](/cf/get-started/), sign in with `cf auth login` and run:
+
+```sh
+cf ai run openai/gpt-6-luna --body '{ "messages": [{ "role": "user", "content": "What is Cloudflare?" }] }'
 ```
 
 Refer to [REST API](/ai-gateway/usage/rest-api/) for details and examples.

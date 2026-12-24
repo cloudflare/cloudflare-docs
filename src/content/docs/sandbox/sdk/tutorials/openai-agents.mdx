@@ -130,7 +130,7 @@ from agents.run import RunConfig
 from agents.sandbox import SandboxAgent, SandboxRunConfig
 from agents.sandbox.capabilities import Shell
 
-MODEL = "gpt-5.4"
+MODEL = "gpt-6.2-sol"
 
 INSTRUCTIONS = """\
 You are an expert developer working inside a sandbox.
@@ -220,7 +220,7 @@ uv run --env-file .env main.py "Create a hello world HTTP server using Bun.serve
 You should see tool calls and output streaming to the console:
 
 ```txt
-Sending task to sandbox agent (gpt-5.4)...
+Sending task to sandbox agent (gpt-6.2-sol)...
   [tool] exec_command
   [output] exit_code=0 stdout: mkdir: created directory '/workspace/output'
   [tool] exec_command

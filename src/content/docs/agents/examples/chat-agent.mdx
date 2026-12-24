@@ -91,7 +91,7 @@ export class ChatAgent extends AIChatAgent {
 		const ai = createAI({ binding: this.env.AI });
 
 		const result = streamText({
-			model: ai("@cf/meta/llama-4-scout-17b-16e-instruct"),
+			model: ai("@cf/google/gemma-4-26b-a4b-it"),
 			system:
 				"You are a helpful assistant. You can check the weather, " +
 				"get the user's timezone, and run calculations.",

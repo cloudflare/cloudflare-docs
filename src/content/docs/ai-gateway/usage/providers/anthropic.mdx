@@ -35,7 +35,7 @@ curl https://gateway.ai.cloudflare.com/v1/{account_id}/{gateway_id}/anthropic/v1
  --header 'anthropic-version: 2023-06-01' \
  --header 'Content-Type: application/json' \
  --data  '{
-    "model": "claude-sonnet-4-5",
+    "model": "claude-sonnet-5-6",
     "max_tokens": 1024,
     "messages": [
       {"role": "user", "content": "What is Cloudflare?"}
@@ -50,7 +50,7 @@ curl https://gateway.ai.cloudflare.com/v1/{account_id}/{gateway_id}/anthropic/v1
  --header 'anthropic-version: 2023-06-01' \
  --header 'Content-Type: application/json' \
  --data  '{
-    "model": "claude-sonnet-4-5",
+    "model": "claude-sonnet-5-6",
     "max_tokens": 1024,
     "messages": [
       {"role": "user", "content": "What is Cloudflare?"}
@@ -67,7 +67,7 @@ curl https://gateway.ai.cloudflare.com/v1/{account_id}/{gateway_id}/anthropic/v1
  --header 'anthropic-version: 2023-06-01' \
  --header 'Content-Type: application/json' \
  --data  '{
-    "model": "claude-sonnet-4-5",
+    "model": "claude-sonnet-5-6",
     "max_tokens": 1024,
     "messages": [
       {"role": "user", "content": "What is Cloudflare?"}
@@ -100,7 +100,7 @@ const anthropic = new Anthropic({
 });
 
 const message = await anthropic.messages.create({
-	model: "claude-sonnet-4-5",
+	model: "claude-sonnet-5-6",
 	messages: [{ role: "user", content: "What is Cloudflare?" }],
 	max_tokens: 1024,
 });
@@ -123,7 +123,7 @@ const anthropic = new Anthropic({
 });
 
 const message = await anthropic.messages.create({
-	model: "claude-sonnet-4-5",
+	model: "claude-sonnet-5-6",
 	messages: [{ role: "user", content: "What is Cloudflare?" }],
 	max_tokens: 1024,
 });
@@ -148,7 +148,7 @@ const anthropic = new Anthropic({
 });
 
 const message = await anthropic.messages.create({
-	model: "claude-sonnet-4-5",
+	model: "claude-sonnet-5-6",
 	messages: [{ role: "user", content: "What is Cloudflare?" }],
 	max_tokens: 1024,
 });

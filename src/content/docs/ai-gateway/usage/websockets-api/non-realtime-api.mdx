@@ -44,7 +44,7 @@ ws.on("open", () => {
 			request: {
 				eventId: "my-request",
 				provider: "workers-ai",
-				endpoint: "@cf/meta/llama-3.1-8b-instruct",
+				endpoint: "@cf/google/gemma-4-26b-a4b-it",
 				headers: {
 					Authorization: "Bearer WORKERS_AI_TOKEN",
 					"Content-Type": "application/json",
@@ -76,7 +76,22 @@ ws.on("message", (message) => {
 	},
 	"response": {
 		"result": {
-			"response": "Why was the math book sad? Because it had too many problems. Would you like to hear another one?"
+			"id": "<generated id>",
+			"object": "chat.completion",
+			"created": 0,
+			"model": "@cf/google/gemma-4-26b-a4b-it",
+			"choices": [
+				{
+					"index": 0,
+					"message": {
+						"role": "assistant",
+						"content": "Why was the math book sad? Because it had too many problems. Would you like to hear another one?",
+						"refusal": null
+					},
+					"finish_reason": "stop",
+					"logprobs": null
+				}
+			]
 		},
 		"success": true,
 		"errors": [],
@@ -111,7 +126,19 @@ After this initial message, all streaming chunks are relayed in real-time to the
 		"eventId": "my-request"
 	},
 	"response": {
-		"response": "would"
+		"id": "<generated id>",
+		"object": "chat.completion.chunk",
+		"created": 0,
+		"model": "@cf/google/gemma-4-26b-a4b-it",
+		"choices": [
+			{
+				"index": 0,
+				"delta": {
+					"content": "would"
+				},
+				"finish_reason": null
+			}
+		]
 	}
 }
 ```
