@@ -33,7 +33,11 @@ interface ModelContext {
 	registerTool(
 		tool: ModelContextTool,
 		options?: ModelContextRegisterToolOptions,
-	): void;
+	): Promise<void> | void;
+}
+
+interface Document {
+	readonly modelContext?: ModelContext;
 }
 
 interface Navigator {

@@ -125,15 +125,42 @@ async function executeListDirectories(
 // ---------------------------------------------------------------------------
 // Registration / lifecycle
 // ---------------------------------------------------------------------------
+// Chrome exposes WebMCP on `document.modelContext`. Older previews used `navigator.modelContext`.
+function getModelContext(): ModelContext | undefined {
+	return document.modelContext ?? navigator.modelContext;
+}
+
+// Aborting unregisters the current page's tools.
+let controller: AbortController | null = null;
+
+// `registerTool` returns a promise in Chrome; a rejection (e.g. duplicate name) must not go unhandled.
+function register(
+	modelContext: ModelContext,
+	tool: ModelContextTool,
+	signal: AbortSignal,
+): void {
+	const warn = (err: unknown) =>
+		console.warn(`WebMCP: failed to register "${tool.name}"`, err);
+	try {
+		Promise.resolve(modelContext.registerTool(tool, { signal })).catch(warn);
+	} catch (err) {
+		warn(err);
+	}
+}
+
 function registerTools(): void {
-	if (!("modelContext" in navigator) || !navigator.modelContext) {
+	const modelContext = getModelContext();
+	if (!modelContext) {
 		return;
 	}
 
-	const controller = new AbortController();
+	// Initial load can fire both DOMContentLoaded and astro:page-load; register once per page.
+	controller?.abort();
+	controller = new AbortController();
 	const { signal } = controller;
 
-	navigator.modelContext.registerTool(
+	register(
+		modelContext,
 		{
 			name: "search",
 			title: "Search Cloudflare Docs",
@@ -160,10 +187,11 @@ function registerTools(): void {
 			execute: executeSearch,
 			annotations: { readOnlyHint: true },
 		},
-		{ signal },
+		signal,
 	);
 
-	navigator.modelContext.registerTool(
+	register(
+		modelContext,
 		{
 			name: "list-directories",
 			title: "List Cloudflare Docs Products",
@@ -176,14 +204,15 @@ function registerTools(): void {
 			execute: executeListDirectories,
 			annotations: { readOnlyHint: true },
 		},
-		{ signal },
+		signal,
 	);
 
 	// Unregister all tools on Astro page transitions.
 	document.addEventListener(
 		"astro:before-swap",
 		() => {
-			controller.abort();
+			controller?.abort();
+			controller = null;
 		},
 		{ once: true },
 	);
