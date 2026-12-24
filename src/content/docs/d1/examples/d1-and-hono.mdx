@@ -66,7 +66,6 @@ export default app;
 
 ```ts
 import { Hono } from "hono";
-import { handle } from "hono/cloudflare-pages";
 
 // This ensures c.env.DB is correctly typed
 type Bindings = {
@@ -90,8 +89,9 @@ app.get("/query/users/:id", async (c) => {
 	}
 });
 
-// Export the Hono instance as a Pages onRequest function
-export const onRequest = handle(app);
+// Export a Pages onRequest function that passes each request to the Hono app
+export const onRequest: PagesFunction<Bindings> = (context) =>
+	app.fetch(context.request, context.env);
 ```
 
 </TabItem> </Tabs>
