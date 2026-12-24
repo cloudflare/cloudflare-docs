@@ -71,7 +71,7 @@
 		"@base-ui/react": "1.10.0",
 		"@cloudflare/ai-search-snippet": "0.0.43",
 		"@cloudflare/config": "1.3.1",
-		"@cloudflare/nimbus-docs": "https://pkg.pr.new/@cloudflare/nimbus-docs@d1dacf0",
+		"@cloudflare/nimbus-docs": "https://pkg.pr.new/@cloudflare/nimbus-docs@1f030a6",
 		"@cloudflare/vitest-plugin": "1.13.1",
 		"@cloudflare/workers-types": "5.20261217.1",
 		"@eslint/js": "9.39.4",
