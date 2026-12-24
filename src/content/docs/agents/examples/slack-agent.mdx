@@ -8,35 +8,29 @@ products:
   - agents
 ---
 
-import {
-	Details,
-	Render,
-	PackageManagers,
-	WranglerConfig,
-	LinkCard,
-} from "~/components";
+import { LinkCard, PackageManagers, TypeScriptExample } from "~/components";
 
 ## Deploy your first Slack Agent
 
-This guide will show you how to build and deploy an AI-powered Slack bot on Cloudflare Workers that can:
+This guide shows you how to build and deploy an AI-powered Slack bot on Cloudflare Workers that can:
 
-- Respond to direct messages
+- Reply to direct messages
 - Reply when mentioned in channels
-- Maintain conversation context in threads
-- Use AI to generate intelligent responses
+- Use earlier messages as context
+- Generate replies with Workers AI
 
-Your Slack Agent will be a multi-tenant application, meaning a single deployment can serve multiple Slack workspaces. Each workspace gets its own isolated agent instance with dedicated storage, powered by the [Agents SDK](/agents/).
+One deployment can serve many Slack workspaces. Each workspace gets its own agent instance with its own storage, built with the [Agents SDK](/agents/).
 
-You can view the full code for this example [here](https://github.com/cloudflare/awesome-agents/tree/69963298b359ddd66331e8b3b378bb9ae666629f/agents/slack).
+The agent uses [Chat SDK](/agents/agent-class/communication-channels/chat-sdk/) to receive Slack events and post replies, and [Workers AI](/workers-ai/) to generate them.
 
 ## Prerequisites
 
 Before you begin, you will need:
 
 - A [Cloudflare account](https://dash.cloudflare.com/sign-up)
-- [Node.js](https://nodejs.org/) installed (v18 or later)
+- [Node.js](https://nodejs.org/) installed (v22.19 or later)
+- The [Cloudflare CLI (`cf`)](/cf/get-started/), signed in with `cf auth login`
 - A [Slack workspace](https://slack.com/create) where you have permission to install apps
-- An [OpenAI API key](https://platform.openai.com/api-keys) (or another LLM provider)
 
 ## 1. Create a Slack App
 
@@ -51,46 +45,35 @@ First, create a new Slack App that your agent will use to interact with Slack:
 
 In your Slack App settings, go to **OAuth & Permissions** and add the following **Bot Token Scopes**:
 
-- `chat:write` — Send messages as the bot
-- `chat:write.public` — Send messages to channels without joining
-- `channels:history` — View messages in public channels
 - `app_mentions:read` — Receive mentions
-- `im:write` — Send direct messages
+- `channels:history` — View messages in public channels
+- `chat:write` — Send messages as the bot
 - `im:history` — View direct message history
+- `users:read` — Look up the names of people who message the bot
 
-### Enable Event Subscriptions
+### Allow direct messages
 
-You will later configure the Event Subscriptions URL after deploying your agent. But for now, go to **Event Subscriptions** in your Slack App settings and prepare to enable it.
-
-Subscribe to the following bot events:
-
-- `app_mention` — When the bot is @mentioned
-- `message.im` — Direct messages to the bot
-
-Do not enable it yet. You will enable it after deployment.
+Go to **App Home**. Under **Show Tabs**, turn on **Messages Tab**, and select **Allow users to send Slash commands and messages from the messages tab**.
 
 ### Get your Slack credentials
 
-From your Slack App settings, collect these values:
+In your Slack App settings, go to **Basic Information** > **App Credentials**, and copy these values:
 
-1. **Basic Information** > **App Credentials**:
-   - **Client ID**
-   - **Client Secret**
-   - **Signing Secret**
+- **Client ID**
+- **Client Secret**
+- **Signing Secret**
 
-Keep these handy — you will need them in the next step.
+You add them to your project in step 3.
 
 ## 2. Create your Slack Agent project
 
 1. Create a new project for your Slack Agent:
 
-<PackageManagers
-	type="create"
-	pkg="cloudflare@latest"
-	args={"my-slack-agent"}
-/>
+```sh
+cf init my-slack-agent
+```
 
-2. Navigate into your project:
+2. Go to your project directory:
 
 ```sh
 cd my-slack-agent
@@ -98,13 +81,11 @@ cd my-slack-agent
 
 3. Install the required dependencies:
 
-```sh
-npm install agents openai
-```
+<PackageManagers pkg="agents ai @ai-sdk/provider chat @chat-adapter/slack" />
 
-## 3. Set up your environment variables
+## 3. Configure your project
 
-1. Create a `.env` file in your project root for local development secrets:
+1. Create a `.env` file in your project root for local development secrets. Do not commit this file:
 
 ```sh
 touch .env
@@ -112,230 +93,256 @@ touch .env
 
 2. Add your credentials to `.env`:
 
-```sh
+```txt title=".env"
 SLACK_CLIENT_ID="your-slack-client-id"
 SLACK_CLIENT_SECRET="your-slack-client-secret"
 SLACK_SIGNING_SECRET="your-slack-signing-secret"
-OPENAI_API_KEY="your-openai-api-key"
-OPENAI_BASE_URL="https://gateway.ai.cloudflare.com/v1/YOUR_ACCOUNT_ID/YOUR_GATEWAY/openai"
 ```
 
-:::note
-The `OPENAI_BASE_URL` is optional but recommended. Using [Cloudflare AI Gateway](/ai-gateway/) gives you caching, rate limiting, and analytics for your AI requests.
-:::
+3. Replace `cloudflare.config.ts` to configure your Agent:
 
-3. Update your `wrangler.jsonc` to configure your Agent:
+```ts title="cloudflare.config.ts"
+import { bindings, defineConfig, defineWorker, exports } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
 
-<WranglerConfig>
-```jsonc
-{
-	"$schema": "./node_modules/wrangler/config-schema.json",
-	"name": "my-slack-agent",
-	"main": "src/index.ts",
-	"upload_source_maps": true,
-	"compatibility_date": "$today",
-	"compatibility_flags": [
-		"nodejs_compat"
-	],
-	"durable_objects": {
-		"bindings": [
-			{
-				"name": "MyAgent",
-				"class_name": "MyAgent",
-				"script_name": "my-slack-agent"
-			}
-		]
+const worker = defineWorker({
+	name: "my-slack-agent",
+	entrypoint,
+	compatibilityDate: "2026-12-17",
+	compatibilityFlags: ["nodejs_compat"],
+	exports: {
+		SlackAgent: exports.durableObject({ storage: "sqlite" }),
 	},
-	"migrations": [
-		{
-			"tag": "v1",
-			"new_classes": [
-				"MyAgent"
-			]
-		}
-	]
-}
+});
+
+export default defineConfig({
+	worker: {
+		...worker,
+		env: {
+			AI: bindings.ai({ dev: { remote: true } }),
+			SLACK_CLIENT_ID: bindings.secret(),
+			SLACK_CLIENT_SECRET: bindings.secret(),
+			SLACK_SIGNING_SECRET: bindings.secret(),
+			// Passing `worker` instead of its name gives the binding its type
+			SlackAgent: bindings.durableObject({ worker, exportName: "SlackAgent" }),
+		},
+	},
+});
 ```
-</WranglerConfig>
+
+Workers AI has no local version, so `remote: true` sends model calls to your account during local development.
 
 ## 4. Create your Slack Agent
 
-1. First, create the base `SlackAgent` class at `src/slack.ts`. This class handles OAuth, request verification, and event routing. You can view the [full implementation on GitHub](https://github.com/cloudflare/awesome-agents/blob/69963298b359ddd66331e8b3b378bb9ae666629f/agents/slack/src/slack.ts).
+Replace `src/index.ts`:
 
-2. Now create your agent implementation at `src/index.ts`:
+<TypeScriptExample filename="src/index.ts">
 
 ```ts
-import { env } from "cloudflare:workers";
-import { SlackAgent } from "./slack";
-import { OpenAI } from "openai";
+import {
+	createSlackAdapter,
+	type SlackAdapter,
+	type SlackInstallation,
+} from "@chat-adapter/slack";
+import { verifySlackRequest } from "@chat-adapter/slack/webhook";
+import { Agent, getAgentByName } from "agents";
+import { createChatSdkState } from "agents/chat-sdk";
+import { createAI } from "agents/models/ai-sdk";
+import { generateText } from "ai";
+import { Chat, type Thread } from "chat";
+import { toAiMessages } from "chat/ai";
 
-const openai = new OpenAI({
-	apiKey: env.OPENAI_API_KEY,
-	baseURL: env.OPENAI_BASE_URL,
-});
+// Stores Chat SDK state, such as installations and locks, in sub-agents
+export { ChatSdkStateAgent } from "agents/chat-sdk";
 
-type SlackMsg = {
-	user?: string;
-	text?: string;
-	ts: string;
-	thread_ts?: string;
-	subtype?: string;
-	bot_id?: string;
-};
+const SCOPES = [
+	"app_mentions:read",
+	"channels:history",
+	"chat:write",
+	"im:history",
+	"users:read",
+];
 
-function normalizeForLLM(msgs: SlackMsg[], selfUserId: string) {
-	return msgs.map((m) => {
-		const role = m.user && m.user !== selfUserId ? "user" : "assistant";
-		const text = (m.text ?? "").replace(/<@([A-Z0-9]+)>/g, "@$1");
-		return { role, content: text };
-	});
-}
+// One instance per Slack workspace
+export class SlackAgent extends Agent<Env> {
+	private slack!: SlackAdapter;
+	private chat!: Chat;
 
-export class MyAgent extends SlackAgent {
-	async generateAIReply(conversation: SlackMsg[]) {
-		const selfId = await this.ensureAppUserId();
-		const messages = normalizeForLLM(conversation, selfId);
-
-		const system = `You are a helpful AI assistant in Slack.
-Be brief, specific, and actionable. If you're unsure, ask a single clarifying question.`;
-
-		const input = [{ role: "system", content: system }, ...messages];
-
-		const response = await openai.chat.completions.create({
-			model: "gpt-4o-mini",
-			messages: input,
+	async onStart() {
+		this.slack = createSlackAdapter({
+			clientId: this.env.SLACK_CLIENT_ID,
+			clientSecret: this.env.SLACK_CLIENT_SECRET,
+			signingSecret: this.env.SLACK_SIGNING_SECRET,
 		});
-
-		const msg = response.choices[0].message.content;
-		if (!msg) throw new Error("No message from AI");
-
-		return msg;
+		this.chat = new Chat({
+			userName: "my-ai-assistant",
+			adapters: { slack: this.slack },
+			state: createChatSdkState(),
+			concurrency: { strategy: "burst", debounceMs: 600 },
+		});
+		this.chat.onDirectMessage((thread) => this.reply(thread));
+		this.chat.onNewMention((thread) => this.reply(thread));
+		await this.chat.initialize();
 	}
 
-	async onSlackEvent(event: { type: string } & Record<string, unknown>) {
-		// Ignore bot messages and subtypes (edits, joins, etc.)
-		if (event.bot_id || event.subtype) return;
+	async install(teamId: string, installation: SlackInstallation) {
+		await this.slack.setInstallation(teamId, installation);
+	}
 
-		// Handle direct messages
-		if (event.type === "message") {
-			const e = event as unknown as SlackMsg & { channel: string };
-			const isDM = (e.channel || "").startsWith("D");
-			const mentioned = (e.text || "").includes(
-				`<@${await this.ensureAppUserId()}>`,
-			);
+	async onRequest(request: Request) {
+		// Answer Slack right away, and stay awake until the reply is posted
+		return this.chat.webhooks.slack(request, {
+			waitUntil: (task) => void this.keepAliveWhile(() => task),
+		});
+	}
 
-			if (!isDM && !mentioned) return;
-
-			const conversation = await this.fetchConversation(e.channel);
-			const content = await this.generateAIReply(conversation);
-			await this.sendMessage(content, { channel: e.channel });
-			return;
-		}
-
-		// Handle @mentions in channels
-		if (event.type === "app_mention") {
-			const e = event as unknown as SlackMsg & {
-				channel: string;
-				text?: string;
-			};
-			const thread = await this.fetchThread(e.channel, e.thread_ts || e.ts);
-			const content = await this.generateAIReply(thread);
-			await this.sendMessage(content, {
-				channel: e.channel,
-				thread_ts: e.thread_ts || e.ts,
-			});
-			return;
-		}
+	private async reply(thread: Thread) {
+		const ai = createAI({ binding: this.env.AI });
+		// A direct message outside a thread has no thread to read, so read the channel
+		const { threadTs } = this.slack.decodeThreadId(thread.id);
+		const { messages } = threadTs
+			? await this.slack.fetchMessages(thread.id, { limit: 20 })
+			: await this.slack.fetchChannelMessages(thread.channelId, { limit: 20 });
+		const { text } = await generateText({
+			model: ai("@cf/google/gemma-4-26b-a4b-it"),
+			system: `You are a helpful AI assistant in Slack.
+Be brief, specific, and actionable. If you're unsure, ask a single clarifying question.`,
+			messages: await toAiMessages(messages),
+			// With reasoning on, this model can put its whole answer in the reasoning
+			reasoning: "none",
+		});
+		await thread.post({ markdown: text });
 	}
 }
 
-export default MyAgent.listen({
-	clientId: env.SLACK_CLIENT_ID,
-	clientSecret: env.SLACK_CLIENT_SECRET,
-	slackSigningSecret: env.SLACK_SIGNING_SECRET,
-	scopes: [
-		"chat:write",
-		"chat:write.public",
-		"channels:history",
-		"app_mentions:read",
-		"im:write",
-		"im:history",
-	],
-});
+export default {
+	async fetch(request: Request, env: Env) {
+		const url = new URL(request.url);
+		const redirectUri = `https://${url.host}/accept`;
+
+		if (url.pathname === "/install") {
+			const authorize = new URL("https://slack.com/oauth/v2/authorize");
+			authorize.searchParams.set("client_id", env.SLACK_CLIENT_ID);
+			authorize.searchParams.set("scope", SCOPES.join(","));
+			authorize.searchParams.set("redirect_uri", redirectUri);
+			return Response.redirect(authorize.toString());
+		}
+
+		if (url.pathname === "/accept") {
+			const response = await fetch("https://slack.com/api/oauth.v2.access", {
+				method: "POST",
+				body: new URLSearchParams({
+					client_id: env.SLACK_CLIENT_ID,
+					client_secret: env.SLACK_CLIENT_SECRET,
+					code: url.searchParams.get("code") ?? "",
+					redirect_uri: redirectUri,
+				}),
+			});
+			const data = await response.json<{
+				access_token?: string;
+				bot_user_id?: string;
+				error?: string;
+				team?: { id: string; name: string };
+			}>();
+			if (!data.team || !data.access_token) {
+				return new Response(`Slack error: ${data.error}`, { status: 400 });
+			}
+			const agent = await getAgentByName(env.SlackAgent, data.team.id);
+			await agent.install(data.team.id, {
+				botToken: data.access_token,
+				botUserId: data.bot_user_id,
+				teamName: data.team.name,
+			});
+			return new Response("Successfully registered!");
+		}
+
+		if (url.pathname === "/slack" && request.method === "POST") {
+			let body: { type: string; team_id: string; challenge?: string };
+			try {
+				// Check the signature before trusting the workspace ID in the body
+				body = JSON.parse(
+					await verifySlackRequest(request.clone(), {
+						signingSecret: env.SLACK_SIGNING_SECRET,
+					}),
+				);
+			} catch {
+				return new Response("Invalid request", { status: 401 });
+			}
+			// Slack's URL check when you first enable events
+			if (body.type === "url_verification") {
+				return Response.json({ challenge: body.challenge });
+			}
+			const agent = await getAgentByName(env.SlackAgent, body.team_id);
+			return agent.fetch(request);
+		}
+
+		return new Response("Not found", { status: 404 });
+	},
+} satisfies ExportedHandler<Env>;
 ```
+
+</TypeScriptExample>
+
+The Worker handles three routes:
+
+- `/install` sends the user to Slack to approve the app.
+- `/accept` is where Slack sends the user back. It stores the workspace's access token in that workspace's agent.
+- `/slack` receives events, and passes each one to its workspace's agent.
 
 ## 5. Test locally
 
 Start your development server:
 
 ```sh
-npm run dev
+cf dev
 ```
 
-Your agent is now running at `http://localhost:8787`.
+Your agent is now running at `http://localhost:5173`.
+
+Slack needs a public URL to reach your agent. In the terminal that runs `cf dev`, press `t`, then `Enter`, to open a [tunnel](/workers/local-development/local-dev-tunnels/). This prints a public URL like `https://random-subdomain.trycloudflare.com`.
+
+:::note
+Tunnel URLs are temporary. Each time you restart the tunnel, update the Request URL and the redirect URL in your Slack App settings.
+:::
+
+:::caution
+While the tunnel is open, anyone with its URL can reach your development server, including your project's source files. When you finish testing, press `t`, then `Enter`, to close the tunnel.
+:::
 
 ### Configure Slack Event Subscriptions
-
-Now that your agent is running locally, you need to expose it to Slack. Use a [Quick Tunnel](/tunnel/get-started/quick-tunnels/) to create a public URL:
-
-```sh
-npx cloudflared tunnel --url http://localhost:8787
-```
-
-This will output a public URL like `https://random-subdomain.trycloudflare.com`.
 
 Go back to your Slack App settings:
 
 1. Go to **Event Subscriptions**.
-2. Toggle **Enable Events** to **On**.
-3. Enter your Request URL: `https://random-subdomain.trycloudflare.com/slack`.
-4. Slack will send a verification request — if your agent is running correctly, it should show **Verified**.
+2. Turn on **Enable Events**.
+3. Enter your Request URL: `https://random-subdomain.trycloudflare.com/slack`. Slack sends a verification request, and shows **Verified** if your agent is running.
+4. Under **Subscribe to bot events**, add:
+   - `app_mention` — When the bot is @mentioned
+   - `message.im` — Direct messages to the bot
 
-5. Under **Subscribe to bot events**, add:
-   - `app_mention`
-   - `message.im`
-
-6. Select **Save Changes**.
-
-:::note
-Cloudflare Tunnel URLs are temporary. When testing locally, you will need to update the Request URL each time you restart the tunnel.
-:::
+5. Select **Save Changes**.
 
 ### Install your app to Slack
 
-Visit `http://localhost:8787/install` in your browser. This will redirect you to Slack's authorization page. Select **Allow** to install the app to your workspace.
+In your Slack App settings, go to **OAuth & Permissions**. Under **Redirect URLs**, add `https://random-subdomain.trycloudflare.com/accept`, and select **Save URLs**. Slack only sends users back to URLs in this list.
 
-After authorization, you should see "Successfully registered!" in your browser.
+In your browser, go to `https://random-subdomain.trycloudflare.com/install`. On Slack's authorization page, select **Allow** to install the app to your workspace.
+
+Your browser then shows "Successfully registered!".
 
 ### Test your agent
 
 Open Slack. Then:
 
-1. Send a DM to your bot — it should respond with an AI-generated message.
-2. Mention your bot in a channel (e.g., `@My AI Assistant hello`) — it should reply in a thread.
-
-If everything works, you're ready to deploy to production!
+1. Send a direct message to your bot. It replies with a generated message.
+2. Invite your bot to a public channel (`/invite @My AI Assistant`), then mention it (for example, `@My AI Assistant hello`). It replies in a thread.
 
 ## 6. Deploy to production
 
-1. Before deploying, add your secrets to Cloudflare:
+Deploy your agent, and upload the secrets from `.env` with it:
 
 ```sh
-npx wrangler secret put SLACK_CLIENT_ID
-npx wrangler secret put SLACK_CLIENT_SECRET
-npx wrangler secret put SLACK_SIGNING_SECRET
-npx wrangler secret put OPENAI_API_KEY
-npx wrangler secret put OPENAI_BASE_URL
-```
-
-:::note
-You can skip `OPENAI_BASE_URL` if you're not using AI Gateway.
-:::
-
-2. Deploy your agent:
-
-```sh
-npx wrangler deploy
+cf deploy --secrets-file .env
 ```
 
 After deploying, you will get a production URL like:
@@ -344,22 +351,23 @@ After deploying, you will get a production URL like:
 https://my-slack-agent.your-account.workers.dev
 ```
 
-### Update Slack Event Subscriptions
+### Update your Slack App
 
 Go back to your Slack App settings:
 
 1. Go to **Event Subscriptions**.
 2. Update the Request URL to your production URL: `https://my-slack-agent.your-account.workers.dev/slack`.
 3. Select **Save Changes**.
+4. Go to **OAuth & Permissions**, and add `https://my-slack-agent.your-account.workers.dev/accept` to **Redirect URLs**.
+
+The deployed agent does not share storage with your local one, so install the app again. Go to `https://my-slack-agent.your-account.workers.dev/install`.
 
 ### Distribute your app
 
 Now that your agent is deployed, you can share it with others:
 
-- **Single workspace**: Install it via `https://my-slack-agent.your-account.workers.dev/install`.
-- **Public distribution**: Submit your app to the [Slack App Directory](https://api.slack.com/start/distributing).
-
-Each workspace that installs your app will get its own isolated agent instance with dedicated storage.
+- **Other workspaces**: In **Manage Distribution**, activate public distribution. Then share `https://my-slack-agent.your-account.workers.dev/install`.
+- **Slack App Directory**: Submit your app to the [Slack App Directory](https://api.slack.com/start/distributing).
 
 ## How it works
 
@@ -367,91 +375,52 @@ Each workspace that installs your app will get its own isolated agent instance w
 
 Your Slack Agent uses [Durable Objects](/durable-objects/) to provide isolated, stateful instances for each Slack workspace:
 
-- Each workspace's `team_id` is used as the Durable Object ID.
-- Each agent instance stores its own Slack access token in KV storage.
-- Conversations are fetched on-demand from Slack's API.
-- All agent logic runs in an isolated, consistent environment.
+- Each workspace's `team_id` is used as the name of its agent instance.
+- Each agent instance stores its own Slack access token. `createChatSdkState()` keeps it in [sub-agents](/agents/agent-class/sub-agents/) of that instance, with the locks and the IDs of events it has already handled.
+- The agent fetches conversation history from Slack when it needs it.
 
 ### OAuth flow
 
 The agent handles Slack's OAuth 2.0 flow:
 
-1. User visits `/install` > redirected to Slack authorization.
-2. User selects **Allow** > Slack redirects to `/accept` with an authorization code.
-3. Agent exchanges code for access token.
-4. Agent stores token in the workspace's Durable Object.
+1. The user goes to `/install`, and the Worker redirects them to Slack.
+2. The user selects **Allow**, and Slack redirects them to `/accept` with an authorization code.
+3. The Worker exchanges the code for an access token.
+4. The agent stores the token in the workspace's Durable Object.
 
 ### Event handling
 
 When Slack sends an event:
 
-1. Request arrives at `/slack` endpoint.
-2. Agent verifies the request signature using HMAC-SHA256.
-3. Agent routes the event to the correct workspace's Durable Object.
-4. `onSlackEvent` method processes the event and generates a response.
+1. The request arrives at `/slack`.
+2. The Worker verifies the request signature using HMAC-SHA256.
+3. The Worker routes the event to the correct workspace's Durable Object.
+4. Chat SDK calls the `onDirectMessage` or `onNewMention` handler, which reads the conversation and posts a response.
 
 ## Customizing your agent
 
 ### Change the AI model
 
-Update the model in `src/index.ts`:
+Update the model in `src/index.ts`. Models from other providers go through [AI Gateway](/ai-gateway/), and do not need an API key:
 
 ```ts
-const response = await openai.chat.completions.create({
-	model: "gpt-4o", // or any other model
-	messages: input,
-});
+model: ai("openai/gpt-6.2-sol"), // or any other model
 ```
 
-### Add conversation memory
-
-Store conversation history in Durable Object storage:
-
-```ts
-async storeMessage(channel: string, message: SlackMsg) {
-  const history = await this.ctx.storage.kv.get(`history:${channel}`) || [];
-  history.push(message);
-  await this.ctx.storage.kv.put(`history:${channel}`, history);
-}
-```
+For the setup and the other options, refer to [AI SDK models](/agents/models/ai-sdk/).
 
 ### React to specific keywords
 
-Add custom logic in `onSlackEvent`:
+Check the message text in a handler:
 
 ```ts
-async onSlackEvent(event: { type: string } & Record<string, unknown>) {
-  if (event.type === "message") {
-    const e = event as unknown as SlackMsg & { channel: string };
-
-    if (e.text?.includes("help")) {
-      await this.sendMessage("Here's how I can help...", {
-        channel: e.channel
-      });
-      return;
-    }
-  }
-
-  // ... rest of your event handling
-}
-```
-
-### Use different LLM providers
-
-Replace OpenAI with [Workers AI](/workers-ai/):
-
-```ts
-import { Ai } from "@cloudflare/ai";
-
-export class MyAgent extends SlackAgent {
-	async generateAIReply(conversation: SlackMsg[]) {
-		const ai = new Ai(this.ctx.env.AI);
-		const response = await ai.run("@cf/meta/llama-3-8b-instruct", {
-			messages: normalizeForLLM(conversation, await this.ensureAppUserId()),
-		});
-		return response.response;
+this.chat.onDirectMessage(async (thread, message) => {
+	if (message.text.includes("help")) {
+		await thread.post("Here's how I can help...");
+		return;
 	}
-}
+	await this.reply(thread);
+});
 ```
 
 ## Next steps
@@ -459,7 +428,6 @@ export class MyAgent extends SlackAgent {
 - Add [Slack Interactive Components](https://api.slack.com/interactivity) (buttons, modals)
 - Connect your Agent to an [MCP server](/agents/model-context-protocol/apis/client-api/)
 - Add rate limiting to prevent abuse
-- Implement conversation state management
 - Use [Workers Analytics Engine](/analytics/analytics-engine/) to track usage
 - Add [schedules](/agents/agent-class/schedule-tasks/) for scheduled tasks
 
@@ -478,13 +446,13 @@ export class MyAgent extends SlackAgent {
 />
 
 <LinkCard
-	title="Slack API"
-	href="https://api.slack.com/"
-	description="Official Slack API documentation."
+	title="Chat SDK"
+	href="/agents/agent-class/communication-channels/chat-sdk/"
+	description="Durable state for Chat SDK in an Agent, and how it is sharded."
 />
 
 <LinkCard
-	title="OpenAI API"
-	href="https://platform.openai.com/docs/"
-	description="Official OpenAI API documentation."
+	title="Slack API"
+	href="https://api.slack.com/"
+	description="Official Slack API documentation."
 />
