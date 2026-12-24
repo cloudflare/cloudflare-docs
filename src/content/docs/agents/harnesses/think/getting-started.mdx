@@ -277,7 +277,15 @@ Refer to [Context](/agents/harnesses/think/context/) for context blocks, and [Se
 
 ## 7. Add custom tools
 
-Override `getTools()` to add your own tools alongside the built-in workspace tools:
+Override `getTools()` to add your own tools alongside the built-in workspace tools.
+
+This weather tool needs an API key from [WeatherAPI](https://www.weatherapi.com/). Declare `WEATHER_KEY: bindings.secret()` in `env` in `cloudflare.config.ts`, and put the key in a `.env` file for local development. Do not commit that file:
+
+```txt title=".env"
+WEATHER_KEY="your-weatherapi-key"
+```
+
+To upload the key when you deploy, run `cf deploy --secrets-file .env`.
 
 <TypeScriptExample>
 
