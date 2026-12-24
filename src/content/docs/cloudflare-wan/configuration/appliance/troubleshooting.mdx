@@ -127,6 +127,10 @@ If you have a firewall deployed upstream of the Cloudflare One Appliance, [check
 
 If you have a firewall deployed upstream of the Cloudflare One Appliance, make sure you review your [firewall settings](/cloudflare-wan/configuration/appliance/configure-hardware-appliance/#firewall-settings-required). You might need to configure your firewall to allow traffic in specific ports for the Cloudflare One Appliance to work properly.
 
+## Tunnel health checks are DOWN on my standby appliance
+
+For an appliance in the standby role, Cloudflare-edge tunnel health checks are expected to show `DOWN`. This is normal high-availability behavior and does not, by itself, indicate a failed appliance or IPsec tunnel.
+
 ## Devices I have behind Cloudflare One Appliance cannot connect to the Internet
 
 If you have other routing appliances behind Cloudflare One Appliance, make sure you create policy-based routing policies to send traffic from your devices through Cloudflare One Appliance, instead of these other routing devices.
