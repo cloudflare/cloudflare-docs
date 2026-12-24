@@ -1,0 +1,282 @@
+{
+	"model_id": "meta/muse-video-2.0",
+	"name": "Muse Video 2",
+	"description": "Muse Video 2 is Meta's video model. It generates 4 to 30 second clips with synchronized dialogue and sound from a text prompt, reference images and voice or music clips, keeping characters consistent from one shot to the next.",
+	"task": "Text-to-Video",
+	"author": "meta",
+	"modality": "text-to-video",
+	"tags": [
+		"Video Generation",
+		"Text-to-Video",
+		"Audio"
+	],
+	"context_length": null,
+	"max_output_tokens": null,
+	"schema_version": "1.0.0",
+	"pricing": {
+		"Default (per second)": 0.08
+	},
+	"examples": [
+		{
+			"name": "Diner Dialogue",
+			"description": "A short 16:9 clip with dialogue and sound from a text prompt.",
+			"input": {
+				"duration": 4,
+				"prompt": "Night, a roadside diner. A trucker slams his plate down: \"I said no onions.\"",
+				"ratio": "16:9",
+				"safety_identifier": "user-1234"
+			},
+			"output": {
+				"video": "https://examples.aig.cloudflare.com/meta/muse-video-2.0/diner-dialogue.mp4"
+			},
+			"raw_response": {
+				"state": "Completed",
+				"result": {
+					"video": "https://examples.aig.cloudflare.com/meta/muse-video-2.0/diner-dialogue.mp4"
+				}
+			},
+			"code_snippets": [
+				{
+					"label": "typescript",
+					"language": "typescript",
+					"code": "const response = await env.AI.run(\n  'meta/muse-video-2.0',\n  {\n    duration: 4,\n    prompt: 'Night, a roadside diner. A trucker slams his plate down: \"I said no onions.\"',\n    ratio: '16:9',\n    safety_identifier: 'user-1234',\n  },\n)\nconsole.log(response)"
+				},
+				{
+					"label": "curl",
+					"language": "bash",
+					"code": "curl https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/ai/run \\\n  --header \"Authorization: Bearer $CLOUDFLARE_API_TOKEN\" \\\n  --header \"Content-Type: application/json\" \\\n  --data '{\n  \"model\": \"meta/muse-video-2.0\",\n  \"input\": {\n    \"duration\": 4,\n    \"prompt\": \"Night, a roadside diner. A trucker slams his plate down: \\\"I said no onions.\\\"\",\n    \"ratio\": \"16:9\",\n    \"safety_identifier\": \"user-1234\"\n  }\n}'"
+				}
+			]
+		},
+		{
+			"name": "Fern After Rain",
+			"description": "A vertical close-up with shallow depth of field and natural sound.",
+			"input": {
+				"duration": 4,
+				"prompt": "Vertical macro shot of a raindrop rolling down a fern frond. The camera follows the droplet as it falls into a small puddle, sending ripples through the reflection. Quiet rainfall, no music.",
+				"ratio": "9:16"
+			},
+			"output": {
+				"video": "https://examples.aig.cloudflare.com/meta/muse-video-2.0/fern-after-rain.mp4"
+			},
+			"raw_response": {
+				"state": "Completed",
+				"result": {
+					"video": "https://examples.aig.cloudflare.com/meta/muse-video-2.0/fern-after-rain.mp4"
+				}
+			},
+			"code_snippets": [
+				{
+					"label": "typescript",
+					"language": "typescript",
+					"code": "const response = await env.AI.run(\n  'meta/muse-video-2.0',\n  {\n    duration: 4,\n    prompt:\n      'Vertical macro shot of a raindrop rolling down a fern frond. The camera follows the droplet as it falls into a small puddle, sending ripples through the reflection. Quiet rainfall, no music.',\n    ratio: '9:16',\n  },\n)\nconsole.log(response)"
+				},
+				{
+					"label": "curl",
+					"language": "bash",
+					"code": "curl https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/ai/run \\\n  --header \"Authorization: Bearer $CLOUDFLARE_API_TOKEN\" \\\n  --header \"Content-Type: application/json\" \\\n  --data '{\n  \"model\": \"meta/muse-video-2.0\",\n  \"input\": {\n    \"duration\": 4,\n    \"prompt\": \"Vertical macro shot of a raindrop rolling down a fern frond. The camera follows the droplet as it falls into a small puddle, sending ripples through the reflection. Quiet rainfall, no music.\",\n    \"ratio\": \"9:16\"\n  }\n}'"
+				}
+			]
+		},
+		{
+			"name": "Paper Garden",
+			"description": "A square stop-motion clip with synchronized paper sound effects.",
+			"input": {
+				"duration": 4,
+				"prompt": "Overhead stop-motion shot on a pale blue tabletop. Bright paper petals slide into place around a yellow center, forming a flower. A tiny paper bee lands on the flower at the end. Soft paper rustles, no dialogue.",
+				"ratio": "1:1"
+			},
+			"output": {
+				"video": "https://examples.aig.cloudflare.com/meta/muse-video-2.0/paper-garden.mp4"
+			},
+			"raw_response": {
+				"state": "Completed",
+				"result": {
+					"video": "https://examples.aig.cloudflare.com/meta/muse-video-2.0/paper-garden.mp4"
+				}
+			},
+			"code_snippets": [
+				{
+					"label": "typescript",
+					"language": "typescript",
+					"code": "const response = await env.AI.run(\n  'meta/muse-video-2.0',\n  {\n    duration: 4,\n    prompt:\n      'Overhead stop-motion shot on a pale blue tabletop. Bright paper petals slide into place around a yellow center, forming a flower. A tiny paper bee lands on the flower at the end. Soft paper rustles, no dialogue.',\n    ratio: '1:1',\n  },\n)\nconsole.log(response)"
+				},
+				{
+					"label": "curl",
+					"language": "bash",
+					"code": "curl https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/ai/run \\\n  --header \"Authorization: Bearer $CLOUDFLARE_API_TOKEN\" \\\n  --header \"Content-Type: application/json\" \\\n  --data '{\n  \"model\": \"meta/muse-video-2.0\",\n  \"input\": {\n    \"duration\": 4,\n    \"prompt\": \"Overhead stop-motion shot on a pale blue tabletop. Bright paper petals slide into place around a yellow center, forming a flower. A tiny paper bee lands on the flower at the end. Soft paper rustles, no dialogue.\",\n    \"ratio\": \"1:1\"\n  }\n}'"
+				}
+			]
+		},
+		{
+			"name": "Lighthouse at Dawn",
+			"description": "A landscape shot that reveals depth through a slow camera move.",
+			"input": {
+				"duration": 6,
+				"prompt": "The camera glides sideways past dark beach grass at dawn, revealing a lighthouse on a rocky headland. Mist drifts across the rocks as foam curls at their base. Distant waves and wind, no music or dialogue.",
+				"ratio": "16:9"
+			},
+			"output": {
+				"video": "https://examples.aig.cloudflare.com/meta/muse-video-2.0/lighthouse-at-dawn.mp4"
+			},
+			"raw_response": {
+				"state": "Completed",
+				"result": {
+					"video": "https://examples.aig.cloudflare.com/meta/muse-video-2.0/lighthouse-at-dawn.mp4"
+				}
+			},
+			"code_snippets": [
+				{
+					"label": "typescript",
+					"language": "typescript",
+					"code": "const response = await env.AI.run(\n  'meta/muse-video-2.0',\n  {\n    duration: 6,\n    prompt:\n      'The camera glides sideways past dark beach grass at dawn, revealing a lighthouse on a rocky headland. Mist drifts across the rocks as foam curls at their base. Distant waves and wind, no music or dialogue.',\n    ratio: '16:9',\n  },\n)\nconsole.log(response)"
+				},
+				{
+					"label": "curl",
+					"language": "bash",
+					"code": "curl https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/ai/run \\\n  --header \"Authorization: Bearer $CLOUDFLARE_API_TOKEN\" \\\n  --header \"Content-Type: application/json\" \\\n  --data '{\n  \"model\": \"meta/muse-video-2.0\",\n  \"input\": {\n    \"duration\": 6,\n    \"prompt\": \"The camera glides sideways past dark beach grass at dawn, revealing a lighthouse on a rocky headland. Mist drifts across the rocks as foam curls at their base. Distant waves and wind, no music or dialogue.\",\n    \"ratio\": \"16:9\"\n  }\n}'"
+				}
+			]
+		}
+	],
+	"default_example": null,
+	"code_snippets": [],
+	"supports_async": false,
+	"zdr": false,
+	"zdr_comment": null,
+	"external_info": "https://dev.meta.ai/docs/muse-video",
+	"terms": null,
+	"cover_image_url": null,
+	"metadata": {
+		"Aspect Ratios": "16:9, 9:16, 4:3, 3:4, 1:1, 21:9",
+		"Audio": "Yes, synchronized dialogue and sound effects",
+		"Billing": "Pay-as-you-go, per output second",
+		"Duration": "4-30 seconds",
+		"Input Types": "Text, reference images, reference audio",
+		"Resolutions": "720p"
+	},
+	"request_formats": null,
+	"provider_id": "meta",
+	"providers": null,
+	"provider_details": [
+		{
+			"id": "meta",
+			"pricing": {
+				"default": 0.08
+			}
+		}
+	],
+	"model_providers": [
+		{
+			"provider": "meta",
+			"pricing": {
+				"default": 0.08
+			},
+			"rates": [
+				{
+					"key": null,
+					"label": null,
+					"description": null,
+					"rates": [
+						{
+							"key": "default",
+							"label": "Default (per second)",
+							"unit": null,
+							"value": 0.08
+						}
+					]
+				}
+			],
+			"byok_only": false
+		}
+	],
+	"banner": null,
+	"pinned": false,
+	"created_at": "2026-12-24 17:02:56",
+	"schema": {
+		"input": {
+			"$schema": "https://json-schema.org/draft/2020-12/schema",
+			"type": "object",
+			"properties": {
+				"prompt": {
+					"type": "string",
+					"minLength": 1,
+					"maxLength": 32000,
+					"description": "What happens in the clip: who, where, what happens, and the camera. Put dialogue in quotes with the speaker. Name references as @Image1 and @Audio1, counting from 1 in the order of each list."
+				},
+				"duration": {
+					"default": 10,
+					"description": "Clip length in whole seconds, 4 to 30.",
+					"type": "integer",
+					"minimum": 4,
+					"maximum": 30
+				},
+				"ratio": {
+					"default": "16:9",
+					"description": "Aspect ratio. At 720p, 16:9 is 1280x720 and 9:16 is 720x1280.",
+					"type": "string",
+					"enum": [
+						"16:9",
+						"9:16",
+						"4:3",
+						"3:4",
+						"1:1",
+						"21:9"
+					]
+				},
+				"resolution": {
+					"description": "Output resolution. Only 720p.",
+					"type": "string",
+					"enum": [
+						"720p"
+					]
+				},
+				"reference_images": {
+					"description": "Up to 20 images for faces, products, places, a style or the first frame.",
+					"maxItems": 20,
+					"type": "array",
+					"items": {
+						"type": "string",
+						"pattern": "^(?:https?:\\/\\/|data:)",
+						"description": "An http(s) URL or a base64 data URI of an image."
+					}
+				},
+				"reference_audios": {
+					"description": "Up to 5 voice or music clips (MP3, WAV, OGG, FLAC or M4A).",
+					"maxItems": 5,
+					"type": "array",
+					"items": {
+						"type": "string",
+						"pattern": "^(?:https?:\\/\\/|data:)",
+						"description": "An http(s) URL or a base64 data URI of an audio clip."
+					}
+				},
+				"safety_identifier": {
+					"description": "A stable ID for the end user behind the request, such as a hashed user ID.",
+					"type": "string",
+					"maxLength": 64
+				}
+			},
+			"required": [
+				"prompt",
+				"duration",
+				"ratio"
+			],
+			"additionalProperties": false
+		},
+		"output": {
+			"$schema": "https://json-schema.org/draft/2020-12/schema",
+			"type": "object",
+			"properties": {
+				"video": {
+					"type": "string",
+					"description": "URL of the generated MP4 video, with its audio track."
+				}
+			},
+			"required": [
+				"video"
+			],
+			"additionalProperties": false
+		}
+	}
+}
