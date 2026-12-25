@@ -23,10 +23,10 @@ The `default` scheduling policy is deprecated. This includes applications that o
 Migrate to the `durable_object` scheduling policy. Existing applications require code changes and a replacement application. Changing the setting alone does not migrate them. Refer to [Migrate to the Durable Object scheduling policy](/containers/guides/migrate-to-durable-object-scheduling-policy/).
 :::
 
-| Policy                  | Configure image and instance size                           | Image updates                                                                                                  | Best for                                                                                |
-| ----------------------- | ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| Policy                  | Configure image and instance size                            | Image updates                                                                                                  | Best for                                                                                |
+| ----------------------- | ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
 | `default`               | In Worker configuration (`cloudflare.config.ts` or Wrangler) | Cloudflare applies application-wide configuration changes with [rollouts](/containers/configuration/rollouts/) | Services whose instances use the same image and instance size                           |
-| `durable_object` (beta) | In Durable Object code when calling `ctx.container.start()` | Application code selects an image each time it starts an instance                                              | Sandboxes, agent environments, and other workloads that need per-instance configuration |
+| `durable_object` (beta) | In Durable Object code when calling `ctx.container.start()`  | Application code selects an image each time it starts an instance                                              | Sandboxes, agent environments, and other workloads that need per-instance configuration |
 
 :::note
 The `durable_object` scheduling policy is in public beta. In `cloudflare.config.ts`, set `schedulingPolicy: "durable-object"`.
@@ -209,14 +209,14 @@ this.ctx.container.start({
 
 Each key under `containers[].images` in your Wrangler configuration becomes a property on `ctx.container.images`. For example, `containers[].images.base` is available to the Durable Object as `ctx.container.images.base`. Each value must specify exactly one image source. Use `dockerfile` for a path to a Dockerfile. When you run `wrangler deploy`, Wrangler builds and uploads that image. You can also set `build_context` and `build_vars` for that image.
 
-Use `image` for a digest-pinned image in the Cloudflare managed registry. Use the form `registry.cloudflare.com/<ACCOUNT_ID>/<REPOSITORY>@sha256:<DIGEST>`. Direct references to Docker Hub, Amazon ECR, or Google Artifact Registry are not supported. To use an image from another registry, [push it to the Cloudflare managed registry](/containers/guides/image-management/#use-an-external-image) first.
+Use `image` for a digest-pinned image in the Cloudflare managed registry. Use the form `registry.cloudflare.com/<ACCOUNT_ID>/<REPOSITORY>@sha256:<DIGEST>`. When you configure [image jurisdictions](#configure-image-jurisdictions), you can also use a jurisdictional registry host or a [registry-less reference](#example-jurisdictional-image-configuration) (`<ACCOUNT_ID>/<REPOSITORY>@sha256:<DIGEST>`). Direct references to Docker Hub, Amazon ECR, or Google Artifact Registry are not supported with the `durable_object` policy or with [snapshots](/containers/guides/snapshots/). To use an image from another registry, [push it to the Cloudflare managed registry](/containers/guides/image-management/#use-an-external-image) first.
 
 </CliVariant>
 <CliVariant cli="cf">
 
 Each key under `images` in `defineContainer()` becomes a property on `ctx.container.images`. For example, `images.base` is available to the Durable Object as `ctx.container.images.base`. Each value must specify exactly one image source. Use `dockerfile` for a path to a Dockerfile. When you run `cf deploy`, `cf` builds and uploads that image. You can also set `buildContext` and `buildVars` for that image.
 
-Use `reference` for a digest-pinned image in the Cloudflare managed registry. Use the form `registry.cloudflare.com/<ACCOUNT_ID>/<REPOSITORY>@sha256:<DIGEST>`. Direct references to Docker Hub, Amazon ECR, or Google Artifact Registry are not supported. To use an image from another registry, [push it to the Cloudflare managed registry](/containers/guides/image-management/#use-an-external-image) first.
+Use `reference` for a digest-pinned image in the Cloudflare managed registry. Use the form `registry.cloudflare.com/<ACCOUNT_ID>/<REPOSITORY>@sha256:<DIGEST>`. When you configure [image jurisdictions](#configure-image-jurisdictions), you can also use a jurisdictional registry host or a [registry-less reference](#example-jurisdictional-image-configuration) (`<ACCOUNT_ID>/<REPOSITORY>@sha256:<DIGEST>`). Direct references to Docker Hub, Amazon ECR, or Google Artifact Registry are not supported with the `durable_object` policy or with [snapshots](/containers/guides/snapshots/). To use an image from another registry, [push it to the Cloudflare managed registry](/containers/guides/image-management/#use-an-external-image) first.
 
 </CliVariant>
 </CliVariants>
@@ -224,6 +224,99 @@ Use `reference` for a digest-pinned image in the Cloudflare managed registry. Us
 A configuration can contain up to 100 named images. An image name must contain between 1 and 128 characters.
 
 The image map is uploaded with the Worker version. Updating the map does not restart or replace running Container instances. Your application selects an image from the map when it starts an instance. During a [gradual deployment](/workers/versions-and-deployments/gradual-deployments/), `ctx.container.images` reflects the image map of the Worker version that runs the Durable Object, so different Durable Objects can start different images until the deployment completes.
+
+### Configure image jurisdictions
+
+To store a named image in one or more jurisdictional Cloudflare managed registries, set `jurisdictions` on that image entry. In Wrangler, `jurisdictions` requires Wrangler `4.176.0` or later.
+
+`jurisdictions` accepts a non-empty array of unique values. Omitting `jurisdictions` uses the default managed registry (`registry.cloudflare.com`). The following table maps each value to its managed registry host:
+
+| Value     | Managed registry              | Scope                  |
+| --------- | ----------------------------- | ---------------------- |
+| `eu`      | `eu.registry.cloudflare.com`  | EU data residency      |
+| `us`      | `us.registry.cloudflare.com`  | US data residency      |
+| `fedramp` | `frm.registry.cloudflare.com` | FedRAMP Moderate       |
+| `retail`  | `registry.cloudflare.com`     | Default (unrestricted) |
+
+How `jurisdictions` behaves depends on whether `cf` or Wrangler builds the image or references an existing one:
+
+- **Building from a Dockerfile (`dockerfile`)**: On deploy, `cf` or Wrangler builds the image and automatically pushes it to the [managed registry](/containers/guides/image-management/#jurisdictional-managed-registries) for each listed jurisdiction.
+- **Using a pre-built image (`reference` in `cloudflare.config.ts` or `image` in Wrangler)**: Because `cf` and Wrangler do not push pre-built images, the digest-pinned image must already exist in the [managed registry](/containers/guides/image-management/#jurisdictional-managed-registries) for each listed jurisdiction. Use a registry-less reference (`<ACCOUNT_ID>/<REPOSITORY>@sha256:<DIGEST>`) so each Container pulls from the registry matching its Durable Object jurisdiction. If you list only one jurisdiction, you can also use its full registry reference, such as `eu.registry.cloudflare.com/<ACCOUNT_ID>/<REPOSITORY>@sha256:<DIGEST>`.
+
+At runtime, each Container pulls from the managed registry that matches its Durable Object jurisdiction. When `jurisdictions` is configured, there is no fallback to the default (`retail`) registry.
+
+#### Example jurisdictional image configuration
+
+In the following example, `base` builds from a Dockerfile and pushes to both the EU and US registries, `euTools` uses a full single-jurisdiction reference, and `sharedTools` uses a registry-less reference (`<ACCOUNT_ID>/<REPOSITORY>@sha256:<DIGEST>`) shared across EU and US:
+
+<WranglerConfig
+	cfConfig={`import { defineConfig, defineContainer, exports } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+const agentComputer = defineContainer({
+	name: "agent-computer",
+	schedulingPolicy: "durable-object",
+	images: {
+		base: {
+			dockerfile: "./container/Dockerfile",
+			jurisdictions: ["eu", "us"],
+		},
+		euTools: {
+			reference:
+				"eu.registry.cloudflare.com/<ACCOUNT_ID>/<REPOSITORY>@sha256:<DIGEST>",
+			jurisdictions: ["eu"],
+		},
+		sharedTools: {
+			reference: "<ACCOUNT_ID>/<REPOSITORY>@sha256:<DIGEST>",
+			jurisdictions: ["eu", "us"],
+		},
+	},
+});
+
+export default defineConfig({
+	worker: {
+		name: "agent-computer",
+		entrypoint,
+		compatibilityDate: "$today",
+		exports: {
+			AgentComputer: exports.durableObject({
+				storage: "sqlite",
+				container: agentComputer,
+			}),
+		},
+	},
+	containers: [agentComputer],
+});`}
+>
+
+```jsonc
+{
+	"containers": [
+		{
+			"class_name": "AgentComputer",
+			"scheduling_policy": "durable_object",
+			"images": {
+				"base": {
+					"dockerfile": "./container/Dockerfile",
+					"jurisdictions": ["eu", "us"],
+				},
+				"euTools": {
+					"image": "eu.registry.cloudflare.com/<ACCOUNT_ID>/<REPOSITORY>@sha256:<DIGEST>",
+					"jurisdictions": ["eu"],
+				},
+				"sharedTools": {
+					"image": "<ACCOUNT_ID>/<REPOSITORY>@sha256:<DIGEST>",
+					"jurisdictions": ["eu", "us"],
+				},
+			},
+		},
+	],
+}
+```
+
+</WranglerConfig>
+
+`jurisdictions` is not supported in the FedRAMP High compliance region, which uses a single registry. For snapshot storage requirements in EU and US jurisdictions, refer to [Jurisdictional snapshots](/containers/guides/snapshots/#jurisdictional-snapshots).
 
 ### Choose an instance size at runtime
 
@@ -262,7 +355,7 @@ The runtime and `cloudflare.config.ts` (`instanceType`) both use camel case (`me
 
 For a new filesystem, pass `image` to `ctx.container.start()`. To restore a full filesystem snapshot, pass `containerSnapshot` instead. `image` and `containerSnapshot` are mutually exclusive because a snapshot already identifies the filesystem to restore.
 
-Snapshots are only supported with the `durable_object` policy. A snapshot is tied to the image it was created from. After you update an image, create new snapshots from Containers running that image.
+Snapshots are only supported with the `durable_object` policy. A snapshot is tied to the image it was created from and is stored in the same managed registry. After you update an image, create new snapshots from Containers running that image. To use snapshots in the `eu` or `us` jurisdiction, store the base image in the matching jurisdictional registry.
 
 Refer to [Snapshots](/containers/guides/snapshots/) for the complete save and restore flow.
 
