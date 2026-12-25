@@ -19,6 +19,8 @@ Triggered when a build starts.
     "initializingAt": "2025-05-01T02:48:58.132Z",
     "runningAt": "2025-05-01T02:48:59.132Z",
     "stoppedAt": null,
+    "preview": null,
+    "pullRequestNumbers": [],
     "buildTriggerMetadata": {
       "buildTriggerSource": "push_event",
       "branch": "main",
@@ -44,7 +46,7 @@ Triggered when a build starts.
 
 #### `build.failed`
 
-Triggered when a build fails.
+Triggered when a build fails. `buildOutcome` is `terminated` when the build times out or is stopped.
 
 **Example:**
 
@@ -57,12 +59,14 @@ Triggered when a build fails.
   },
   "payload": {
     "buildUuid": "build-12345678-90ab-cdef-1234-567890abcdef",
-    "status": "failed",
-    "buildOutcome": "failure",
+    "status": "stopped",
+    "buildOutcome": "fail",
     "createdAt": "2025-05-01T02:48:57.132Z",
     "initializingAt": "2025-05-01T02:48:58.132Z",
     "runningAt": "2025-05-01T02:48:59.132Z",
     "stoppedAt": "2025-05-01T02:50:00.132Z",
+    "preview": null,
+    "pullRequestNumbers": [],
     "buildTriggerMetadata": {
       "buildTriggerSource": "push_event",
       "branch": "main",
@@ -88,7 +92,11 @@ Triggered when a build fails.
 
 #### `build.canceled`
 
-Triggered when a build is canceled.
+Triggered when a user cancels a running build. A build canceled while it is still queued sends no event.
+
+:::note
+Canceling a running build currently sends `build.failed` instead of `build.canceled`, and the event can arrive twice. This example shows the event that will be sent once that is fixed.
+:::
 
 **Example:**
 
@@ -101,12 +109,14 @@ Triggered when a build is canceled.
   },
   "payload": {
     "buildUuid": "build-12345678-90ab-cdef-1234-567890abcdef",
-    "status": "canceled",
-    "buildOutcome": "canceled",
+    "status": "stopped",
+    "buildOutcome": "cancelled",
     "createdAt": "2025-05-01T02:48:57.132Z",
     "initializingAt": "2025-05-01T02:48:58.132Z",
     "runningAt": "2025-05-01T02:48:59.132Z",
     "stoppedAt": "2025-05-01T02:49:30.132Z",
+    "preview": null,
+    "pullRequestNumbers": [],
     "buildTriggerMetadata": {
       "buildTriggerSource": "push_event",
       "branch": "main",
@@ -145,12 +155,18 @@ Triggered when a build succeeds.
   },
   "payload": {
     "buildUuid": "build-12345678-90ab-cdef-1234-567890abcdef",
-    "status": "success",
+    "status": "stopped",
     "buildOutcome": "success",
     "createdAt": "2025-05-01T02:48:57.132Z",
     "initializingAt": "2025-05-01T02:48:58.132Z",
     "runningAt": "2025-05-01T02:48:59.132Z",
     "stoppedAt": "2025-05-01T02:50:15.132Z",
+    "preview": {
+      "type": "version",
+      "previewUrl": "https://abc123-my-worker.my-subdomain.workers.dev",
+      "previewAliasUrl": null
+    },
+    "pullRequestNumbers": [],
     "buildTriggerMetadata": {
       "buildTriggerSource": "push_event",
       "branch": "main",
