@@ -1353,22 +1353,31 @@ All specified filter criteria are AND'd together. The same filter parameter is a
 
 ## Error handling
 
-Use error detection utilities to handle connection errors:
+Check the error class to handle authorization and connection errors:
 
 <TypeScriptExample>
 
 ```ts
-import { isUnauthorized, isTransportNotImplemented } from "agents";
+import { Agent } from "agents";
+import {
+	MCPAuthorizationRequiredError,
+	MCPConnectionNotFoundError,
+} from "agents/mcp/client";
 
 export class MyAgent extends Agent {
-	async onRequest(request: Request) {
+	async deploy(serverId: string) {
 		try {
-			await this.addMcpServer("Server", "https://mcp.example.com/mcp");
+			return await this.mcp.callTool({
+				serverId,
+				name: "deploy",
+				arguments: {},
+			});
 		} catch (error) {
-			if (isUnauthorized(error)) {
-				return new Response("Authentication required", { status: 401 });
-			} else if (isTransportNotImplemented(error)) {
-				return new Response("Transport not supported", { status: 400 });
+			if (error instanceof MCPAuthorizationRequiredError) {
+				return { needsAuthorization: true, authUrl: error.authUrl };
+			}
+			if (error instanceof MCPConnectionNotFoundError) {
+				return { notConnected: true };
 			}
 			throw error;
 		}
