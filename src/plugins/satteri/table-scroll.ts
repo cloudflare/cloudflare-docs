@@ -4,6 +4,7 @@
 // 2.1.1). Classed tables are component-owned (the `table:not([class])` prose
 // convention) and left alone.
 
+import { reviewWrapper } from "@cloudflare/nimbus-docs/markdown";
 import type { HastPluginDefinition } from "./types";
 import { classNames } from "./types";
 
@@ -17,12 +18,12 @@ export default function tableScroll(): HastPluginDefinition {
 				ctx.wrapNode(node, {
 					type: "element",
 					tagName: "div",
-					properties: {
+					properties: reviewWrapper(ctx, {
 						className: ["table-scroll"],
 						tabIndex: 0,
 						role: "region",
 						"aria-label": "Table",
-					},
+					}),
 					children: [],
 				});
 			},

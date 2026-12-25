@@ -1,6 +1,7 @@
 // In changelog entries only, demotes h1–h3 to h4 (inside the `.heading-wrapper`
 // autolink-headings produces) and rewrites the wrapper's `level-h${n}` class.
 
+import { reviewing } from "@cloudflare/nimbus-docs/markdown";
 import type { Element, HastPluginDefinition } from "./types";
 import { classNames, isElement } from "./types";
 
@@ -17,7 +18,7 @@ export default function shiftHeadings(): HastPluginDefinition {
 				// `fileURL` (URL | undefined). Match on the URL pathname, which is
 				// always forward-slashed and so cross-platform.
 				const path = ctx.fileURL?.pathname;
-				if (!path || !path.includes(CHANGELOG_PATH)) return;
+				if (!path || !path.includes(CHANGELOG_PATH) || reviewing(ctx)) return;
 
 				const classes = classNames(node);
 				if (!classes.includes("heading-wrapper")) return;

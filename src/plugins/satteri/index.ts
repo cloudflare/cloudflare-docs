@@ -7,7 +7,11 @@
 //   - shift-headings last: it operates on the `.heading-wrapper` autolink
 //     produces.
 
-import { externalLinks, titleFigure } from "@cloudflare/nimbus-docs/markdown";
+import {
+	externalLinks,
+	titleFigure,
+	trustForReview,
+} from "@cloudflare/nimbus-docs/markdown";
 import { EXTERNAL_LINK_ARROW } from "../../util/external-link-arrow";
 import mermaid from "./mermaid";
 import cveLinks from "./cve-links";
@@ -29,13 +33,13 @@ export {
 };
 
 export const hastPlugins: HastPluginDefinition[] = [
-	mermaid,
-	cveLinks,
+	trustForReview(mermaid),
+	trustForReview(cveLinks),
 	externalLinks({ arrow: EXTERNAL_LINK_ARROW }),
-	headingSlugs,
-	autolinkHeadings,
+	trustForReview(headingSlugs),
+	trustForReview(autolinkHeadings),
 	titleFigure(),
-	shiftHeadings,
-	emptyTableHeaders,
-	tableScroll,
+	trustForReview(shiftHeadings),
+	trustForReview(emptyTableHeaders),
+	trustForReview(tableScroll),
 ] as unknown as HastPluginDefinition[];

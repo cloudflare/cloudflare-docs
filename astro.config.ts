@@ -7,7 +7,6 @@ import tailwindcss from "@tailwindcss/vite";
 import nimbus, {
 	defineConfig as defineNimbusConfig,
 } from "@cloudflare/nimbus-docs";
-import { satteri } from "@astrojs/markdown-satteri";
 import { hastPlugins } from "./src/plugins/satteri";
 import { isDisallowedByRobots } from "./src/util/robots";
 
@@ -218,10 +217,8 @@ const integrations = [
 	nimbus(nimbusConfig, {
 		mdx: { optimize: true },
 		markdown: {
-			processor: satteri({
-				features: { smartPunctuation: false },
-				hastPlugins,
-			}),
+			features: { smartPunctuation: false },
+			hastPlugins,
 			// Match Render.astro: `file` is relative to `src/content/partials/<product>/`.
 			// The revision invalidates prepared Markdown assets; bump it if this mapping changes.
 			partialResolver: {

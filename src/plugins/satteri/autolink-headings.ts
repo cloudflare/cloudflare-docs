@@ -2,6 +2,10 @@
 // `.anchor-link`. Runs after heading-slugs (ids exist) and before the built-in
 // heading-ids, which still finds the wrapped heading and honours its id.
 
+import {
+	reviewDecoration,
+	reviewWrapper,
+} from "@cloudflare/nimbus-docs/markdown";
 import type { Element, HastPluginDefinition } from "./types";
 
 function anchorIcon(): Element {
@@ -35,14 +39,17 @@ export default function autolinkHeadings(): HastPluginDefinition {
 		name: "cf-autolink-headings",
 		element: {
 			filter: ["h1", "h2", "h3", "h4", "h5", "h6"],
-			visit(node) {
+			visit(node, ctx) {
 				const id = node.properties?.id;
 				if (typeof id !== "string" || id.length === 0) return;
 
 				const anchor: Element = {
 					type: "element",
 					tagName: "a",
-					properties: { className: ["anchor-link"], href: `#${id}` },
+					properties: reviewDecoration(ctx, {
+						className: ["anchor-link"],
+						href: `#${id}`,
+					}),
 					children: [anchorIcon()],
 				};
 
@@ -58,10 +65,10 @@ export default function autolinkHeadings(): HastPluginDefinition {
 				return {
 					type: "element",
 					tagName: "div",
-					properties: {
+					properties: reviewWrapper(ctx, {
 						tabIndex: -1,
 						className: ["heading-wrapper", `level-${node.tagName}`],
-					},
+					}),
 					children: [heading, anchor],
 				};
 			},
