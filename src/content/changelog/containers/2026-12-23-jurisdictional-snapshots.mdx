@@ -1,0 +1,100 @@
+---
+title: Store Container images and snapshots in EU, US, and FedRAMP Moderate jurisdictions
+description: Configure jurisdictional managed registries for Durable Object Containers to store images and snapshots in EU, US, and FedRAMP Moderate regions.
+products:
+  - containers
+date: 2026-12-23
+---
+
+import { WranglerConfig } from "~/components";
+
+[Containers](/containers/) using the [`durable_object` scheduling policy](/containers/configuration/scheduling-policy/#use-the-durable-object-scheduling-policy) now support storing named images and [Container snapshots](/containers/guides/snapshots/) in jurisdictional managed registries for the EU, US, and FedRAMP Moderate. Previously, Durable Object jurisdiction controlled where Container instances ran, while images and snapshots used only the default managed registry.
+
+## Configure jurisdictional images
+
+Add `jurisdictions` to any named image under a Durable Object Container in `cloudflare.config.ts` (for the [Cloudflare CLI (`cf`)](/cf/get-started/)) or your Wrangler configuration:
+
+<WranglerConfig
+	cfConfig={`import { defineConfig, defineContainer, exports } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+const agentComputer = defineContainer({
+	name: "agent-computer",
+	schedulingPolicy: "durable-object",
+	images: {
+		base: {
+			dockerfile: "./container/Dockerfile",
+			jurisdictions: ["eu", "us"],
+		},
+		tools: {
+			reference: "<ACCOUNT_ID>/<REPOSITORY>@sha256:<DIGEST>",
+			jurisdictions: ["eu", "us"],
+		},
+	},
+});
+
+export default defineConfig({
+	worker: {
+		name: "agent-computer",
+		entrypoint,
+		compatibilityDate: "$today",
+		exports: {
+			AgentComputer: exports.durableObject({
+				storage: "sqlite",
+				container: agentComputer,
+			}),
+		},
+	},
+	containers: [agentComputer],
+});`}
+>
+
+```jsonc
+{
+	"containers": [
+		{
+			"class_name": "AgentComputer",
+			"scheduling_policy": "durable_object",
+			"images": {
+				"base": {
+					"dockerfile": "./container/Dockerfile",
+					"jurisdictions": ["eu", "us"],
+				},
+				"tools": {
+					"image": "<ACCOUNT_ID>/<REPOSITORY>@sha256:<DIGEST>",
+					"jurisdictions": ["eu", "us"],
+				},
+			},
+		},
+	],
+}
+```
+
+</WranglerConfig>
+
+Each value in `jurisdictions` (a non-empty array with no duplicates) maps to a Cloudflare managed registry host:
+
+| Jurisdiction | Managed registry host                            |
+| ------------ | ------------------------------------------------ |
+| `eu`         | `eu.registry.cloudflare.com`                     |
+| `fedramp`    | `frm.registry.cloudflare.com` (FedRAMP Moderate) |
+| `retail`     | `registry.cloudflare.com`                        |
+| `us`         | `us.registry.cloudflare.com`                     |
+
+On deploy, `cf` or Wrangler builds and pushes Dockerfile images to the managed registry for each listed jurisdiction. For pre-built digest-pinned images (`reference` in `cloudflare.config.ts` or `image` in Wrangler), the image must already exist in every listed registry. For a single jurisdiction, pass either a full registry reference (`eu.registry.cloudflare.com/<ACCOUNT_ID>/<REPOSITORY>@sha256:<DIGEST>`) or a registry-less reference (`<ACCOUNT_ID>/<REPOSITORY>@sha256:<DIGEST>`). For multiple jurisdictions, pass a registry-less reference. Each Container pulls from the registry matching the jurisdiction of its Durable Object, with no fallback to `registry.cloudflare.com`.
+
+Omitting `jurisdictions` uses the default managed registry (`registry.cloudflare.com`). `jurisdictions` is not supported in the FedRAMP High compliance region, which uses a single registry.
+
+## Create and manage jurisdictional snapshots
+
+Snapshots are stored in the same managed registry as the Container image they were created from (`eu.registry.cloudflare.com` for EU, `us.registry.cloudflare.com` for US, and `frm.registry.cloudflare.com` for FedRAMP Moderate).
+
+EU and US Containers can still run images stored only in the default registry (`registry.cloudflare.com`), such as images without `jurisdictions`, but cannot create or restore snapshots while doing so. To create and restore snapshots in EU or US jurisdictions, configure the Container base image with the matching jurisdiction (for example, `jurisdictions: ["eu"]` or `jurisdictions: ["us"]`).
+
+To list, inspect, or delete snapshots in a regional registry, pass `--jurisdiction` (`eu`, `fedramp`, or `us`) with `cf containers snapshots` commands or the `jurisdiction` query parameter in the [Containers Snapshots API](/api/containers/snapshots/):
+
+```sh
+cf containers snapshots list --jurisdiction eu
+```
+
+For more information, refer to [Snapshots](/containers/guides/snapshots/) and [Placement](/containers/concepts/placement/#jurisdiction).
