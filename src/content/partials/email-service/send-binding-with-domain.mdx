@@ -1,0 +1,35 @@
+---
+{}
+---
+
+import { WranglerConfig } from "~/components";
+
+Use the [Cloudflare CLI (`cf`)](/cf/get-started/) or Wrangler to configure the `EMAIL` binding and `DOMAIN` variable. Replace `yourdomain.com` with your [sending domain](/email-service/configuration/domains/).
+
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "email-sending-worker",
+		entrypoint,
+		compatibilityDate: "$today",
+		env: {
+			EMAIL: bindings.sendEmail(),
+			DOMAIN: bindings.text("yourdomain.com"),
+		},
+	},
+});`}
+>
+
+```jsonc
+{
+	"send_email": [{ "name": "EMAIL" }],
+	"vars": {
+		"DOMAIN": "yourdomain.com",
+	},
+}
+```
+
+</WranglerConfig>

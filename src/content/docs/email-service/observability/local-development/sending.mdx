@@ -2,35 +2,55 @@
 title: Test email sending locally
 description: Test Email Service sending Workers locally with simulated delivery.
 pcx_content_type: how-to
-summary: Test email sending Workers locally using wrangler dev with simulated email delivery
+summary: Simulate email delivery with the Cloudflare CLI or Wrangler before you send real messages.
 sidebar:
   order: 1
 products:
   - email-service
 ---
 
-import { WranglerConfig, Render } from "~/components";
+import {
+	CliVariant,
+	CliVariants,
+	PackageManagers,
+	TypeScriptExample,
+	WranglerConfig,
+} from "~/components";
 
-Test email sending functionality locally using `wrangler dev` to simulate email delivery and verify your sending logic before deploying.
+Use the [Cloudflare CLI (`cf`)](/cf/get-started/) or Wrangler to test a Worker without sending email. By default, `cf dev` and `wrangler dev` simulate delivery. The simulator logs each message and saves its contents to local files.
 
 :::note
-If you are using the [REST API](/email-service/api/send-emails/rest-api/) instead of Workers, you can test by sending requests directly with `curl` or any HTTP client without a local development server. The rest of this page covers the Workers local development flow.
+Requests to the [Email Service REST API](/email-service/api/send-emails/rest-api/) bypass the local simulator and send real emails.
 :::
 
 ## Prerequisites
 
-<Render file="prereqs" product="workers" />
+Start with a TypeScript Worker project. To create one, follow the first two [Workers setup steps](/email-service/get-started/send-emails/#send-your-first-email).
 
 ## Configuration
 
-Configure your Wrangler file with the email binding:
+Add an email binding named `EMAIL` to your Worker configuration:
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "email-sending-worker",
+		entrypoint,
+		compatibilityDate: "$today",
+		env: {
+			EMAIL: bindings.sendEmail(),
+		},
+	},
+});`}
+>
 
 ```jsonc
 {
 	"name": "email-sending-worker",
-	"main": "src/index.js",
+	"main": "src/index.ts",
 	"compatibility_date": "$today",
 	"send_email": [{ "name": "EMAIL" }],
 }
@@ -38,98 +58,64 @@ Configure your Wrangler file with the email binding:
 
 </WranglerConfig>
 
-## Remote bindings (recommended)
+Generate types for the binding:
 
-Use [remote bindings](/workers/local-development/#remote-bindings) to develop with Email Service locally. With remote bindings, your Worker runs locally but sends real emails through Email Service.
-
-By default, `wrangler dev` simulates the email binding locally. It logs emails to the console but does not send them.
-
-Set `remote: true` on the email binding in your Wrangler configuration:
-
-<WranglerConfig>
-
-```jsonc
-{
-	"name": "email-sending-worker",
-	"main": "src/index.js",
-	"compatibility_date": "$today",
-	"send_email": [
-		{
-			"name": "EMAIL",
-			"remote": true,
-		},
-	],
-}
-```
-
-</WranglerConfig>
-
-Then run `wrangler dev` as usual. Calls to `env.EMAIL.send()` send actual emails through Email Service while your Worker code runs locally.
-
-:::caution
-Remote bindings send real emails to real recipients. Use test email addresses to avoid sending unintended emails during development.
-:::
-
-## Local simulation
-
-When running `wrangler dev` without remote bindings, the email binding is simulated locally. Emails are not sent. Instead, the email content is logged to the console and saved to local files for inspection.
+<PackageManagers type="exec" pkg="wrangler" args="types" cfCommand="cf workers types" />
 
 ## Basic sending worker
 
-Save the following Worker code to `src/index.js`:
+This example accepts message details from a `POST` request. Use it only for local testing. Do not expose it as a public endpoint.
 
-```javascript title="src/index.js"
+<TypeScriptExample filename="src/index.ts">
+
+```ts
 export default {
-	async fetch(request, env, ctx) {
+	async fetch(request: Request, env: Env): Promise<Response> {
 		if (request.method !== "POST") {
 			return new Response("Method not allowed", { status: 405 });
 		}
 
 		try {
-			const emailData = await request.json();
-
-			console.log("Sending email:", {
-				to: emailData.to,
-				from: emailData.from,
-				subject: emailData.subject,
-			});
-
+			const emailData = await request.json<EmailMessageBuilder>();
 			const response = await env.EMAIL.send(emailData);
-
-			return new Response(
-				JSON.stringify({
-					success: true,
-					id: response.messageId,
-				}),
-				{
-					headers: { "Content-Type": "application/json" },
-				},
-			);
+			return Response.json({ success: true, id: response.messageId });
 		} catch (error) {
-			return new Response(
-				JSON.stringify({
-					success: false,
-					error: error.message,
-				}),
-				{
-					status: 500,
-					headers: { "Content-Type": "application/json" },
-				},
+			return Response.json(
+				{ success: false, error: String(error) },
+				{ status: 500 },
 			);
 		}
 	},
-};
+} satisfies ExportedHandler<Env>;
 ```
+
+</TypeScriptExample>
 
 ## Test locally
 
 Start your development server:
 
+<PackageManagers type="exec" pkg="wrangler" args="dev" cfCommand="cf dev" />
+
+In a second terminal, send a request to the local URL printed by the server:
+
+<CliVariants>
+<CliVariant cli="cf">
+
 ```bash
-npx wrangler dev
+curl -X POST http://localhost:5173/ \
+  -H "Content-Type: application/json" \
+  -d '{
+    "to": "recipient@example.com",
+    "from": "sender@yourdomain.com",
+    "subject": "Test Email",
+    "html": "<h1>Hello from Workers!</h1>",
+    "text": "Hello from Workers!"
+  }'
 ```
 
-Send a test email:
+</CliVariant>
+<CliVariant cli="wrangler">
 
 ```bash
 curl -X POST http://localhost:8787/ \
@@ -138,25 +124,56 @@ curl -X POST http://localhost:8787/ \
     "to": "recipient@example.com",
     "from": "sender@yourdomain.com",
     "subject": "Test Email",
-    "html": "<h1>Hello from Wrangler!</h1>",
-    "text": "Hello from Wrangler!"
+    "html": "<h1>Hello from Workers!</h1>",
+    "text": "Hello from Workers!"
   }'
 ```
 
-Wrangler shows output like:
+</CliVariant>
+</CliVariants>
+
+## Local simulation
+
+The Worker returns a simulated message ID. Check the server terminal for the message details and temporary file paths:
 
 ```txt output
-[wrangler:info] send_email binding called with MessageBuilder:
+send_email binding called with MessageBuilder:
 From: sender@yourdomain.com
 To: recipient@example.com
 Subject: Test Email
 
 Text: /tmp/miniflare-.../files/email-text/<message-id>.txt
+HTML: /tmp/miniflare-.../files/email-html/<message-id>.html
 ```
 
 ## Binary attachments
 
-Wrangler saves the text, HTML, and attachments to files you can inspect before deploying. For binary attachments, pass an `ArrayBuffer` or a typed array as the attachment's `content`.
+For binary [attachments](/email-service/api/send-emails/workers-api/#attachments), pass an `ArrayBuffer` or a typed array as the attachment's `content`. The simulator saves each attachment to a separate file and logs its path.
+
+## Remote bindings (recommended)
+
+Use a [remote binding](/workers/local-development/#remote-bindings) to test actual delivery while your Worker runs locally.
+
+:::caution
+Remote bindings send real emails. Use a [configured sending domain](/email-service/configuration/domains/) and a test inbox you control. On the Workers Free plan, [verify the destination address](/email-service/configuration/destination-addresses/) first.
+:::
+
+Change the `EMAIL` binding in your configuration:
+
+<CliVariants>
+<CliVariant cli="cf">
+
+In `cloudflare.config.ts`, replace `bindings.sendEmail()` with `bindings.sendEmail({ dev: { remote: true } })`.
+
+</CliVariant>
+<CliVariant cli="wrangler">
+
+In your Wrangler configuration, set `remote` to `true` on the `EMAIL` entry in `send_email`.
+
+</CliVariant>
+</CliVariants>
+
+Restart the development server. Replace `sender@yourdomain.com` and `recipient@example.com` in the test request before you run it again. To return to simulation, remove the remote setting and restart the server.
 
 ## Next steps
 

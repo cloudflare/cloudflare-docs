@@ -15,9 +15,23 @@ The Workers API provides native email sending capabilities directly from your Cl
 
 ## Email binding
 
-Configure a `send_email` binding in your Wrangler configuration file to enable email sending:
+Use the [Cloudflare CLI (`cf`)](/cf/get-started/) or Wrangler to add an email binding named `EMAIL`. Your Worker sends messages with `env.EMAIL.send()`.
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "email-sending-worker",
+		entrypoint,
+		compatibilityDate: "$today",
+		env: {
+			EMAIL: bindings.sendEmail(),
+		},
+	},
+});`}
+>
 
 ```jsonc
 {
@@ -82,7 +96,7 @@ interface EmailSendResult {
 ```
 
 :::note[Local development with binary attachments]
-When you use `wrangler dev` without [remote bindings](/workers/local-development/#remote-bindings), the local simulator saves `ArrayBuffer` and `ArrayBufferView` attachments to files without delivering the email. Refer to [Test email sending locally](/email-service/observability/local-development/sending/).
+When you use `cf dev` or `wrangler dev` without [remote bindings](/workers/local-development/#remote-bindings), the local simulator saves `ArrayBuffer` and `ArrayBufferView` attachments to files without delivering the email. Refer to [Test email sending locally](/email-service/observability/local-development/sending/).
 :::
 
 ### Basic usage
