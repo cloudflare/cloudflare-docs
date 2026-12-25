@@ -41,12 +41,12 @@ Run code written in any programming language, built for any runtime, as part of 
 <CliVariants>
 <CliVariant cli="wrangler">
 
-Deploy your container image to `Region:Earth` without worrying about managing infrastructure – just define your Worker and run [`wrangler deploy`](/workers/wrangler/commands/workers/#deploy).
+Define your Worker and run [`wrangler deploy`](/workers/wrangler/commands/workers/#deploy). Cloudflare starts container instances when your code asks for them, and each instance runs in one location until it stops.
 
 </CliVariant>
 <CliVariant cli="cf">
 
-Deploy your container image to `Region:Earth` without worrying about managing infrastructure – just define your Worker and run [`cf deploy`](/cf/projects/#deploy).
+Define your Worker and run [`cf deploy`](/cf/projects/#deploy). Cloudflare starts container instances when your code asks for them, and each instance runs in one location until it stops.
 
 </CliVariant>
 </CliVariants>
@@ -56,6 +56,20 @@ With Containers you can run:
 - Resource-intensive applications that require CPU cores running in parallel, large amounts of memory or disk space
 - Applications and libraries that require a full filesystem, specific runtime, or Linux-like environment
 - Existing applications and tools that have been distributed as container images
+
+## Choose where to start
+
+Containers run a Linux image on Cloudflare. A sandbox is an isolated place to run code that you do not trust, such as code that a model generates. When that code needs Linux, the sandbox is a container.
+
+| You want to                                                 | Start with                           | Before you start                                                                                                                                                 |
+| ----------------------------------------------------------- | ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Give each user, session, or agent its own Linux environment | [Sandboxes](/sandbox/)               | Sandboxes run on Containers. The disk is temporary unless you save a [snapshot](/containers/guides/snapshots/)                                                   |
+| Run generated JavaScript that only calls methods you define | [Dynamic Workers](/dynamic-workers/) | There is no Linux environment, shell, or native binaries                                                                                                         |
+| Run an existing service or container image                  | Containers. Continue on this page    | Your code decides how many instances to start. There is no [built-in autoscaling](/containers/faq/#is-built-in-autoscaling-for-stateless-applications-available) |
+
+For help choosing between a container and a Dynamic Worker for untrusted code, refer to [Choose a sandbox environment](/sandbox/concepts/).
+
+## How it works
 
 Container instances are spun up on-demand and controlled by code you write in your [Worker](/workers/). Instead of chaining together API calls or writing Kubernetes operators, you just write TypeScript or JavaScript.
 
@@ -168,7 +182,12 @@ export async function startAndWaitForPort(
 ): Promise<void> {
 	await container.setInactivityTimeout(options.inactivityTimeout);
 	if (!container.running) {
-		container.start();
+		container.start({
+			image: container.images.base,
+			instance: "lite",
+			// Set to true if your application calls the public Internet.
+			enableInternet: false,
+		});
 	}
 
 	// start() returns before the container is ready, so poll its health endpoint.
@@ -202,8 +221,12 @@ import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
 
 const myContainer = defineContainer({
 	name: "my-container",
-	image: { dockerfile: "./Dockerfile" },
-	maxInstances: 5,
+	schedulingPolicy: "durable-object",
+	images: {
+		base: {
+			dockerfile: "./Dockerfile",
+		},
+	},
 });
 
 export default defineConfig({
@@ -231,8 +254,12 @@ export default defineConfig({
 	"containers": [
 		{
 			"class_name": "MyContainer",
-			"image": "./Dockerfile",
-			"max_instances": 5,
+			"scheduling_policy": "durable_object",
+			"images": {
+				"base": {
+					"dockerfile": "./Dockerfile",
+				},
+			},
 		},
 	],
 	"durable_objects": {
@@ -253,6 +280,16 @@ export default defineConfig({
 ```
 
 </WranglerConfig>
+
+In this example, `MyContainer` is a [Durable Object](/durable-objects/) class that you write. Each Durable Object runs the code in that class and controls its own container:
+
+1. Your Worker calls `getByName(sessionId)` to get the Durable Object for a session. The same session ID always reaches the same Durable Object.
+2. The Durable Object receives the request. If its container is not running, your code calls `start()` with an image and an instance size.
+3. The Durable Object forwards the request to its container and returns the response.
+
+This example uses the `durable_object` [scheduling policy](/containers/configuration/scheduling-policy/), so your code sets the image and instance size each time it starts a container.
+
+We recommend this policy for new applications. It is in public beta. If you need regional placement or application-wide rollouts, refer to [Scheduling policies](/containers/configuration/scheduling-policy/) before you start.
 
 <LinkButton variant="primary" href="/containers/get-started/">
 	Get started
@@ -276,7 +313,7 @@ Build and push an image, call a Container from a Worker, and try scaling and rou
 
 <Feature header="Examples" href="/containers/examples/" cta="See Examples">
 
-Bidirectional gRPC, stateless and stateful routing, regional placement, Workflow and Queue integrations, AI-generated code execution, and short-lived workloads.
+Stateless instances, a static frontend with a container backend, WebSockets, bidirectional gRPC, cron jobs, and R2 bucket mounts.
 
 </Feature>
 
