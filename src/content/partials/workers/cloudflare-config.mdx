@@ -244,12 +244,18 @@ development and builds. Outside the Vite workflow, `cf workers types` writes the
 same file.
 
 TypeScript wildcard patterns skip dot-prefixed directories, so include the
-generated directory explicitly. The `.ts` extensions in the examples on this
-page also need `allowImportingTsExtensions`:
+generated directory explicitly. The `.ts` import paths and
+`with { type: "cf-worker" }` import attributes in these examples also require
+`allowImportingTsExtensions` and a compatible `"module"` setting. Use `"Preserve"`,
+`"NodeNext"` (with `"type": "module"` in `package.json`), or `"ESNext"` paired
+with `"moduleResolution": "bundler"`. Other `"module"` settings (such as
+`"CommonJS"`) fail with `TS2823`:
 
 ```json title="tsconfig.json"
 {
 	"compilerOptions": {
+		"module": "ESNext",
+		"moduleResolution": "bundler",
 		"allowImportingTsExtensions": true,
 		"noEmit": true
 	},
@@ -494,7 +500,6 @@ export default defineConfig({
 		name: "counter-worker",
 		entrypoint,
 		compatibilityDate: "<COMPATIBILITY_DATE>",
-		compatibilityFlags: ["enable_ctx_exports"],
 		exports: {
 			Counter: exports.durableObject({ storage: "sqlite" }),
 		},
@@ -658,6 +663,15 @@ export default defineConfig({
 
 Container names must be unique. Each Container can be linked to only one
 Durable Object export.
+
+:::caution[Keep existing Container names]
+If your Wrangler configuration omitted `containers[].name`, match Wrangler's
+default name in `defineContainer({ name: "..." })` so `cf deploy` updates your
+existing Container instead of creating a duplicate. Use
+`<worker>-<class_name>` for the default environment, or
+`<worker>-<class_name>-<env>` for a named environment, in lowercase with spaces
+replaced by `-`.
+:::
 
 `cf deploy` applies supported Container application changes.
 `cf workers versions create` prepares images for Durable Object-managed
