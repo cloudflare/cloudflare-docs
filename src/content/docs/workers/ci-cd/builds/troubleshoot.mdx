@@ -107,7 +107,7 @@ The [`PATCH /builds/triggers/{trigger_uuid}`](/api/resources/workers_builds/subr
 | Production                            | One branch name without wildcards (for example, `["main"]`) | Empty (`[]`)                               |
 | Legacy branch builds (non-production) | `["*"]`                                                     | One or more branch names without wildcards |
 
-The error is also returned if the update would change a production trigger into a non-production trigger, or the other way around. Branch patterns such as `feature/*` are not supported.
+The error is also returned if the update would change a production trigger into a non-production trigger, or the other way around. Branch patterns such as `feature/*` or `preview/*` are not supported. To skip some branches, exclude each one by its full name.
 
 To change your production branch, [update `git_repository.branch`](/workers/ci-cd/builds/api-reference/#update-build-settings) instead.
 
