@@ -21,9 +21,9 @@ Service bindings provide the separation of concerns that microservice or service
 
 - **Service bindings are fast.** When you use Service Bindings, there is zero overhead or added latency. By default, both Workers run on the same thread of the same Cloudflare server. With [Placement](/workers/configuration/placement/) configured on a target Worker, calls to its default `fetch()` handler run each Worker in the optimal location.
 - **Service bindings are not just HTTP.** Worker A can expose methods that can be directly called by Worker B. Communicating between services only requires writing JavaScript methods and classes.
-- **Service bindings don't increase costs.** You can split apart functionality into multiple Workers, without incurring additional costs. Learn more about [pricing for Service Bindings](/workers/platform/pricing/#service-bindings).
+- **Service bindings can reduce request fees.** On [Workers Standard](/workers/platform/pricing/#service-bindings), calls between Workers incur no additional request fee unless the request goes through [Workers Cache](/workers/cache/#pricing). Custom RPC methods bypass the cache. You still pay for the CPU time both Workers use.
 
-![Service bindings are a zero-cost abstraction](~/assets/images/workers/platform/bindings/service-bindings-comparison.png)
+![Two services communicating over a network compared with two Workers communicating directly through a Service binding](~/assets/images/workers/platform/bindings/service-bindings-comparison.png)
 
 Service bindings are commonly used to:
 
@@ -229,4 +229,19 @@ Service bindings have the following limits:
 
 - Each request to a Worker via a Service binding counts toward your [subrequest limit](/workers/platform/limits/#subrequests).
 - A single request has a maximum of 32 Worker invocations, and each call to a Service binding counts towards this limit. Subsequent calls will throw an exception.
-- Calling a service binding does not count towards [simultaneous open connection limits](/workers/platform/limits/#simultaneous-open-connections)
+- Calling a Service binding does not count toward [simultaneous open connection limits](/workers/platform/limits/#simultaneous-open-connections).
+
+### CPU time
+
+When Worker A calls Worker B through a Service binding, each invocation has its own [CPU time limit](/workers/platform/limits/#cpu-time). Neither Worker's CPU time counts toward the other Worker's limit.
+
+For example, a [Queue consumer](/queues/platform/limits/#increasing-queue-consumer-worker-cpu-limits) calls an app Worker once per batch using `env.APP.fetch(request)`:
+
+| Invocation                                        | Configured CPU time limit | CPU time used |
+| ------------------------------------------------- | ------------------------- | ------------- |
+| Consumer's `queue()` handler for the entire batch  | 250 ms                    | 180 ms        |
+| App's `fetch()` handler for this call              | 100 ms                    | 75 ms         |
+
+Both invocations stay within their limits. [Workers Standard](/workers/platform/pricing/#service-bindings) counts 255 ms of CPU time for billing, but only 180 ms counts toward the consumer's 250 ms limit. If the consumer invokes the app again, the new invocation has its own 100 ms limit.
+
+To check actual usage in [Workers Logs](/workers/observability/logs/workers-logs/#invocation-log-fields), filter by `$workers.scriptName` and `$workers.eventType`. Compare `$workers.cpuTimeMs` for the consumer's `queue` event and each of the app's `fetch` events with their respective limits.
