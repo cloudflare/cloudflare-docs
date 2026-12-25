@@ -82,6 +82,14 @@ Authorizing the app is separate from [installing it](#install-and-authorize-the-
 
 Existing repository connections keep building.
 
+#### Connect one repository in an organization you do not own
+
+1. An organization owner or GitHub App manager installs the app on the organization, selects **Only select repositories**, and adds the repository. If you start the installation without that role, GitHub sends the owner a request instead.
+2. Make sure your GitHub user can access that repository.
+3. In Cloudflare, connect a repository and authorize the app when asked. The organization appears in the account list.
+
+Do not select **Add GitHub account** for an organization that already has the app installed. GitHub opens the app's settings page instead, and only returns to Cloudflare after you save a change there.
+
 To switch GitHub users, revoke the app on the [Authorized GitHub Apps page](https://github.com/settings/apps/authorizations) and connect again.
 
 ### Organizational access
