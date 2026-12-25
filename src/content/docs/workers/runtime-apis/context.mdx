@@ -51,9 +51,13 @@ For example, imagine that you are configuring a Worker called "frontend-worker",
 
 Now frontend-worker can make calls to doc-worker with code like `env.DOC_SERVICE.getDoc(id)`. This will make a [Remote Procedure Call](/workers/runtime-apis/rpc/) invoking the method `getDoc()` of the class `DocServiceApi`, a [`WorkerEntrypoint` class](/workers/runtime-apis/bindings/service-bindings/rpc) exported by doc-worker.
 
-The configuration contains a `props` value. This in an arbitrary JSON value. When the `DOC_SERVICE` binding is used, the `DocServiceApi` instance receiving the call will be able to access this `props` value as `this.ctx.props`. Here, we've configured `props` to specify that the call comes from frontend-worker, and that it should be allowed to read and write documents. However, the contents of `props` can be anything you want.
+When `frontend-worker` uses the `DOC_SERVICE` binding, `DocServiceApi` receives the configured `clientId` and `permissions` as `this.ctx.props`.
 
-The Workers platform is designed to ensure that `ctx.props` can only be set by someone who has permission to edit and deploy the worker to which it is being delivered. This means that you can trust that the content of `ctx.props` is authentic. There is no need to use secret keys or cryptographic signatures in a `ctx.props` value.
+For Service Bindings, `ctx.props` is set in the calling Worker's configuration and cannot be changed by the calling Worker at runtime.
+
+If you trust everyone who can deploy Workers in your account, you can use `ctx.props` to convey identity and permissions without secret keys or cryptographic signatures.
+
+However, [anyone who can deploy a Worker in the same account](/workers/authorization/workers/#bindings) can configure a Service Binding to your Worker with their own `props`, even if they cannot edit or deploy your Worker. If you need to verify the identity of the calling Worker independently, use [OIDC token bindings](/workers/configuration/federated-credentials/oidc-tokens/).
 
 :::caution[Placement]
 

@@ -118,6 +118,8 @@ To deploy a Worker that has [bindings](/workers/runtime-apis/bindings/) to resou
 
 You need permissions on those resources if you access them directly, for example, to read KV keys, query a D1 database, or list R2 objects.
 
+With `Editor` access to Worker A, you can configure a [Service Binding](/workers/runtime-apis/bindings/service-bindings/) to Worker B in the same account and set the [`ctx.props`](/workers/runtime-apis/context/#props) values that Worker B receives. You do not need permission to edit or deploy Worker B.
+
 VPC Service and VPC Network bindings require [Workers VPC permissions](/workers-vpc/api/#required-roles) in addition to `Editor` access.
 
 ## Limitations
