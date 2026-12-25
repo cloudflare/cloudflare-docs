@@ -14,12 +14,17 @@ This tutorial will instruct you how to configure an origin rule and a DNS record
 
 The procedure will use the following example values:
 
-|                                       |                                  |
-| ------------------------------------: | -------------------------------- |
-| URL that website visitors will access | `mycustomerexample.com/images/*` |
-|               R2 bucket custom domain | `imagesbucket.example.com`       |
+|                                       |                                      |
+| ------------------------------------: | ------------------------------------ |
+| URL that website visitors will access | `mycustomerexample.com/images/*`     |
+|                           Zone domain | `mycustomerexample.com`              |
+|               R2 bucket custom domain | `imagesbucket.mycustomerexample.com` |
 
-When configuring your R2 bucket's custom domain, use a custom domain that you do not plan to use in production (`imagesbucket.example.com` in this example).
+When configuring your R2 bucket custom domain, use a subdomain in the same zone (`mycustomerexample.com` in this example) that you do not plan to use in production (`imagesbucket.mycustomerexample.com`).
+
+:::caution
+The R2 custom domain must belong to the same zone as the origin rule (`mycustomerexample.com` in this example). Both the `Host` header rewrite and the DNS record override must use that exact hostname. Targeting an R2 custom domain in a different zone — even in the same Cloudflare account — fails to route to the bucket and returns an error. To route requests across zones, use a [Worker](/workers/) or [Snippet](/rules/snippets/) with `fetch()` instead.
+:::
 
 ## 1. Configure a custom domain for your R2 bucket
 
@@ -32,7 +37,7 @@ When configuring your R2 bucket's custom domain, use a custom domain that you do
 2. Select your bucket.
 3. On the bucket page, select **Settings**.
 4. Under **Public access** > **Custom Domains**, select **Connect Domain**.
-5. Enter the domain name you want to connect to — `imagesbucket.example.com` in this example — and select **Continue**.
+5. Enter the domain name you want to connect to — `imagesbucket.mycustomerexample.com` in this example — and select **Continue**.
 6. Review the new record that will be added to the DNS table and select **Connect Domain**.
 
 </Steps>
@@ -42,7 +47,7 @@ Your domain is now connected. The status takes a few minutes to change from **In
 To view the added DNS record, select **...** next to the connected domain and select **Manage DNS**.
 
 :::note
-The domain used must belong to the same account as the R2 bucket.
+The custom domain must belong to the same account as the R2 bucket and to the same zone as the origin rule.
 :::
 
 ## 2. Create origin rule to rewrite host header and override DNS record
@@ -65,8 +70,8 @@ If using the Expression Editor, enter the following expression:
 
 **Set origin parameters**
 
-- Value after **Host header** > **Rewrite to**: `imagesbucket.example.com`
-- Value after **DNS record** > **Override to**: `imagesbucket.example.com`
+- Value after **Host header** > **Rewrite to**: `imagesbucket.mycustomerexample.com`
+- Value after **DNS record** > **Override to**: `imagesbucket.mycustomerexample.com`
 
 </Example>
 
