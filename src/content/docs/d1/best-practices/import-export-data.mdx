@@ -354,7 +354,7 @@ To automate exports without Wrangler, call the [D1 `/export` REST API](/api/reso
 
 - Export is not supported for virtual tables, including databases with virtual tables. D1 supports virtual tables for full-text search using SQLite's [FTS5 module](https://www.sqlite.org/fts5.html). As a workaround, delete any virtual tables, export, and then recreate virtual tables.
 - A running export will block other database requests.
-- Any numeric value in a column is affected by JavaScript's 52-bit precision for numbers. If you store a very large number (in `int64`), then retrieve the same value, the returned value may be less precise than your original number.
+- If you process exported data in JavaScript, keep integers outside the safe `Number` range as text. Converting those values to `Number` can round them. For query results, refer to [D1 return objects](/d1/worker-api/return-object/).
 
 ## Troubleshooting
 
