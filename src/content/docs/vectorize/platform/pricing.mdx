@@ -28,7 +28,7 @@ You are not billed for CPU, memory, or "active index hours". If you are not issu
 
 The following table defines a number of example use-cases and the estimated monthly cost for querying a Vectorize index. These estimates do not include the Vectorize usage that is part of the Workers Free and Paid plans.
 
-| Workload   | Dimensions per vector | Stored dimensions | Queries per month | Calculation                                                               | Estimated total                |
+| Workload   | Dimensions per vector | Stored vectors    | Queries per month | Calculation                                                               | Estimated total                |
 | ---------- | --------------------- | ----------------- | ----------------- | ------------------------------------------------------------------------- | ------------------------------ |
 | Experiment | 384                   | 5,000 vectors     | 10,000            | `((10000+5000)*384*(0.01/1000000))      + (5000*384*(0.05/100000000))`    | $0.06 / mo <sup>included</sup> |
 | Scaling    | 768                   | 25,000 vectors    | 50,000            | `((50000+25000)*768*(0.01/1000000))     + (25000*768*(0.05/100000000))`   | $0.59 / mo <sup>most</sup>     |
