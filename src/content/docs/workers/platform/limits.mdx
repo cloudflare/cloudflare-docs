@@ -77,10 +77,13 @@ Cloudflare does not enforce response body size limits. [CDN cache limits](/cache
 
 CPU time measures how long the CPU spends executing your Worker code. Waiting on network requests (such as `fetch()` calls, KV reads, or database queries) does **not** count toward CPU time.
 
-| Limit                     | Workers Free | Workers Paid                                                                                        |
-| ------------------------- | ------------ | --------------------------------------------------------------------------------------------------- |
-| CPU time per HTTP request | 10 ms        | 5 min (default: 30 seconds)                                                                         |
-| CPU time per Cron Trigger | 10 ms        | 5 min (default: 30 seconds) for intervals under 1 hour <br/> 15 min for intervals of 1 hour or more |
+| Invocation type                  | Workers Free | Workers Paid                                                                                        |
+| -------------------------------- | ------------ | --------------------------------------------------------------------------------------------------- |
+| HTTP request                     | 10 ms        | 5 min (default: 30 seconds)                                                                         |
+| Queue consumer batch             | 10 ms        | 5 min (default: 30 seconds)                                                                         |
+| Cron Trigger                     | 10 ms        | 5 min (default: 30 seconds) for intervals under 1 hour <br/> 15 min for intervals of 1 hour or more |
+
+CPU time limits apply to each invocation separately. For a [Queue consumer](/queues/platform/limits/#increasing-queue-consumer-worker-cpu-limits), one invocation processes an entire batch. When one Worker calls another through a [Service binding](/workers/runtime-apis/bindings/service-bindings/#cpu-time), each Worker's CPU time counts only toward its own limit.
 
 Most Workers consume very little CPU time. The average Worker uses approximately 2.2 ms per request. Heavier workloads that handle authentication, server-side rendering, or parse large payloads typically use 10-20 ms.
 
@@ -92,22 +95,34 @@ Cloudflare sets the default CPU time limit on each [Worker version](/workers/ver
 
 :::
 
-#### Error: exceeded CPU time limit {/* exceeded-cpu */}
+### Error: exceeded CPU time limit {/* exceeded-cpu */}
 
 When a Worker exceeds its CPU time limit, Cloudflare returns [Error 1102](/support/troubleshooting/http-status-codes/cloudflare-1xxx-errors/error-1102/#error-1102-worker-exceeded-resource-limits) to the client with the message `Worker exceeded resource limits`. In the dashboard, this appears as `Exceeded CPU limit` in the **Errors by outcome** panel on the **Metrics** tab. In analytics and Logpush, the invocation outcome is `exceededCpu`.
 
 To resolve a CPU time limit error:
 
-1. **Redeploy after a Workers Paid upgrade** — If the serving [Worker version](/workers/versions-and-deployments/#versions) predates your upgrade, deploy a new version (for example, run [`npx wrangler deploy`](/workers/wrangler/commands/workers/#deploy)) and retest before investigating billing or optimizing code. You do not need to change your code or configuration.
-2. **Increase the CPU time limit** — On Workers Paid, you can [raise the CPU time limit](#increasing-the-cpu-time-limit) for HTTP requests and Cron Triggers with intervals under one hour.
+1. **Redeploy after a Workers Paid upgrade** — If the serving [Worker version](/workers/versions-and-deployments/#versions) predates your upgrade, deploy a new version with the [Cloudflare CLI (`cf`)](/cf/get-started/) or [Wrangler](/workers/wrangler/commands/workers/#deploy) and retest. You do not need to change your code or configuration.
+2. **Increase the CPU time limit** — On Workers Paid, you can [raise the CPU time limit](#increasing-the-cpu-time-limit) for HTTP requests, Queue consumers, and Cron Triggers with intervals under one hour.
 3. **Optimize your code** — Use [CPU profiling with DevTools](/workers/observability/dev-tools/cpu-usage/) to identify CPU-intensive sections of your code.
 4. **Offload work** — Move expensive computation to [Durable Objects](/durable-objects/) or process data in smaller chunks across multiple requests.
 
-#### Increasing the CPU time limit
+### Increasing the CPU time limit
 
-On Workers Paid, HTTP requests and Cron Triggers with intervals under one hour default to 30 seconds of CPU time. You can raise this limit to 5 minutes (300,000 ms). Cron Triggers with intervals of one hour or more have a separate 15-minute CPU time limit.
+On Workers Paid, HTTP requests, Queue consumer batches, and Cron Triggers with intervals under one hour default to 30 seconds of CPU time. You can raise this limit to 5 minutes (300,000 ms). Cron Triggers with intervals of one hour or more have a separate 15-minute CPU time limit.
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "my-worker",
+		entrypoint,
+		compatibilityDate: "$today",
+		limits: { cpuMs: 300000 },
+	},
+});`}
+>
 
 ```jsonc
 {
@@ -123,9 +138,11 @@ On Workers Paid, HTTP requests and Cron Triggers with intervals under one hour d
 
 You can also change this in the dashboard: go to **Workers & Pages** > select your Worker > **Settings** > adjust the CPU time limit.
 
-#### Monitoring CPU usage
+To verify the configured limit, check `limits.cpu_ms` in the [version details](/api/workers/versions/methods/get/) for each version in the [active deployment](/workers/versions-and-deployments/#view-versions-and-deployments). If the field is absent, the version's default CPU time limit applies.
 
-- **Workers Logs** — CPU time and wall time appear in the [invocation log](/workers/observability/logs/workers-logs/#invocation-logs).
+### Monitoring CPU usage
+
+- **Workers Logs** — Compare `$workers.cpuTimeMs` (CPU time) with `$workers.wallTimeMs` (elapsed time) in the [invocation log](/workers/observability/logs/workers-logs/#invocation-log-fields).
 - **Tail Workers / Logpush** — CPU time and wall time appear at the top level of the [Workers Trace Events object](/logs/logpush/logpush-job/datasets/account/workers_trace_events/).
 - **DevTools** — Use [CPU profiling with DevTools](/workers/observability/dev-tools/cpu-usage/) locally to identify CPU-intensive sections of your code.
 
