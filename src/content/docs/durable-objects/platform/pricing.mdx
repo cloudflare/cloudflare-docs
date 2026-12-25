@@ -65,7 +65,7 @@ In this scenario, the estimated monthly cost would be calculated as:
 
 This example represents a moderately trafficked Durable Objects based application using WebSockets to broadcast game, chat or real-time user state across connected clients:
 
-- 100 Durable Objects have 50 WebSocket connections established to each of them.
+- Each of 100 Durable Objects accepts 50 new WebSocket connections at the start of each daily eight-hour session. The clients disconnect at the end of the session.
 - Clients send approximately one message a minute for eight active hours a day, every day of the month.
 
 In this scenario, the estimated monthly cost would be calculated as:
