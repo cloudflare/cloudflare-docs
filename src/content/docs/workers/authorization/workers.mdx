@@ -80,11 +80,26 @@ Here are examples of the scope required to run Wrangler commands:
 | Roll back a deployment                            | `wrangler rollback`                                    | `Editor` for that Worker                                                     |
 | Manage secrets for an existing Worker             | `wrangler secret put`, `wrangler secret delete`        | `Editor` for that Worker                                                     |
 
+## Permissions for listing versions and deployments
+
+You do not need write access to [list versions and deployments](/workers/versions-and-deployments/). The permissions you can grant depend on how you authenticate:
+
+| Credential                  | Role or scope that allows listing                          | Additional access                            |
+| --------------------------- | --------------------------------------------------------- | -------------------------------------------- |
+| API token                   | [Metadata Read-Only](#workers-roles) for the target Worker | Stream live logs without reading source code. |
+| Cloudflare CLI (`cf`) OAuth | `workers-scripts.read`                                    | Read Worker source code.                     |
+| Wrangler OAuth              | `workers_tail (read)` (`workers_tail:read`)               | Read Worker source code and stream live logs. |
+| Wrangler OAuth              | `workers_scripts (write)` (`workers_scripts:write`)       | Modify Worker scripts.                        |
+
+In Wrangler, **Workers Write** (`workers:write`) alone does not allow listing versions or deployments. Wrangler does not accept `workers:read`. If you can also allow access to code and logs, look for **Workers Tail Read** during [login](/workers/wrangler/commands/general/#login).
+
+If listing versions or deployments returns `403 Forbidden`, [check which account and credentials the CLI uses](/workers/authorization/#troubleshoot-cli-permission-errors).
+
 ## Legacy Workers permissions
 
 These legacy permissions and roles are being replaced by the new Workers roles. There is no deprecation date right now. Existing permissions and roles continue to work, and customers will receive advance notice before any deprecation.
 
-These legacy permissions and roles were account-level. To preserve the same behavior, assign the replacement role at the scope shown below. Use per-Worker scopes only when you intentionally want to limit access to selected Workers.
+These legacy permissions and roles were account-level. To keep access across all Workers, assign the replacement role at the scope shown below. Use per-Worker scopes only when you intentionally want to limit access to selected Workers.
 
 | Legacy permission or role             | Replaced by                                          |
 | ------------------------------------- | ---------------------------------------------------- |
@@ -99,6 +114,8 @@ These legacy permissions and roles were account-level. To preserve the same beha
 | Workers Tail Read                     | `Metadata Read-Only` at the Workers product scope    |
 | Workers Scripts Read                  | `Content Read-Only` at the Workers product scope     |
 | Workers Scripts Edit                  | `Editor` at the Workers product scope                |
+
+For **Workers Tail Read**, choose `Metadata Read-Only` to stream logs without access to script source content. If you also need to read source code, choose `Content Read-Only`. The [Workers Tail Read OAuth scope](#permissions-for-listing-versions-and-deployments) (`workers_tail:read`) allows both streaming logs and reading source code.
 
 ## Cloudflare Pages
 

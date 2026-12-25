@@ -9,7 +9,7 @@ sidebar:
   order: 11
 ---
 
-import { DashButton } from "~/components";
+import { CliVariant, CliVariants, DashButton } from "~/components";
 
 Every time you change your Worker's code or configuration, Workers creates a **version**. A **deployment** determines which version(s) are actively serving traffic.
 
@@ -60,9 +60,34 @@ You can decouple them so that uploading a version and deploying it are independe
 
 ## View versions and deployments
 
-### Via Wrangler
+<a id="via-wrangler"></a>
 
-Wrangler allows you to view the 100 most recent versions and deployments. Refer to the [`versions list`](/workers/wrangler/commands/workers/#versions-list) and [`deployments list`](/workers/wrangler/commands/workers/#deployments-list) documentation for the commands.
+### Via the command line
+
+Use the [Cloudflare CLI (`cf`)](/cf/get-started/) or Wrangler to check which versions serve traffic without uploading code or creating a deployment. List deployments to check traffic percentages. List versions to see recent uploads, including versions you have not deployed.
+
+<CliVariants>
+<CliVariant cli="cf">
+
+```sh
+cf workers deployments list --worker <WORKER_NAME>
+cf workers versions list --worker <WORKER_NAME>
+```
+
+</CliVariant>
+<CliVariant cli="wrangler">
+
+```sh
+wrangler deployments list --name <WORKER_NAME>
+wrangler versions list --name <WORKER_NAME>
+```
+
+Refer to [`deployments list`](/workers/wrangler/commands/workers/#deployments-list) and [`versions list`](/workers/wrangler/commands/workers/#versions-list) for command options.
+
+</CliVariant>
+</CliVariants>
+
+If either command returns `403 Forbidden`, [check the permissions for listing versions and deployments](/workers/authorization/workers/#permissions-for-listing-versions-and-deployments).
 
 ### Via the Cloudflare dashboard
 
