@@ -11,6 +11,7 @@ products:
 import {
 	DashButton,
 	Details,
+	Render,
 	Steps,
 	TabItem,
 	Tabs,
@@ -136,6 +137,10 @@ If `preview_urls` is omitted, Wrangler does not change an existing Preview URL s
 ## Protect Preview content
 
 To restrict access to custom domain and `workers.dev` Preview URLs, use [Cloudflare Access](/workers/configuration/cloudflare-access/). This prevents unauthenticated users and crawlers from viewing your Preview.
+
+<Render file="alternate-worker-urls-access-warning" product="workers" />
+
+To protect or disable these URLs, refer to [Prevent Access bypasses on alternate Worker URLs](/workers/configuration/cloudflare-access/#prevent-access-bypasses-on-alternate-worker-urls).
 
 To keep a Preview public while discouraging search engine indexing, add an `X-Robots-Tag: noindex` response header. Cloudflare adds this header automatically to `workers.dev` Preview URLs, but not to custom domain Preview URLs.
 

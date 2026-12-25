@@ -1,0 +1,9 @@
+---
+{}
+---
+
+:::caution[Hostname-based Access does not cover alternate Worker URLs]
+
+A hostname-based Cloudflare Access application for a single Custom Domain only protects that hostname. It does not automatically protect your Worker's `workers.dev` hostname, Preview URLs (including previews on custom domains), or Version URLs. If you leave any of these URLs enabled and unprotected, visitors can reach your Worker without going through your Custom Domain's Access policy.
+
+:::
