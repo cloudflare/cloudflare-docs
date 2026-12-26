@@ -62,6 +62,7 @@ package.json @cloudflare/content-engineering
 /src/components/cf/AgentsPlatformDiagram.astro @irvinebroque @fredkschott @cloudflare/ai-agents
 /public/icons/agents @cloudflare/ai-agents @cloudflare/dev-plat-leads @cloudflare/product-owners
 /src/content/docs/agents/ @irvinebroque @rita3ko @cloudflare/ai-agents @cloudflare/dev-plat-leads @cloudflare/product-owners
+/src/content/docs/agents/model-context-protocol/ @cloudflare/ax @cloudflare/product-owners
 /src/content/partials/agents/ @irvinebroque @rita3ko @thomasgauvin @vy-ton @cloudflare/product-owners
 /src/assets/images/agents/ @irvinebroque @rita3ko @cloudflare/ai-agents @cloudflare/dev-plat-leads @cloudflare/product-owners
 /src/content/changelog/agents/ @irvinebroque @rita3ko @cloudflare/ai-agents @cloudflare/dev-plat-leads @cloudflare/pm-changelogs @cloudflare/product-owners
