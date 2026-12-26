@@ -413,7 +413,9 @@ You can also [import `cache` from `cloudflare:workers`](/workers/cache/purge/#tw
 
 ## Pricing
 
-Workers Cache has no separate pricing. When you enable Workers Cache, all requests to your Worker are billed at the standard [Workers request rate](/workers/platform/pricing/) — the same per-request rate as any other request to your Worker — whether the response comes from cache or from your Worker. There is no charge beyond the standard request rate. **CPU time is only billed when your Worker runs** — cache hits do not consume CPU time.
+As [announced at launch](https://blog.cloudflare.com/workers-cache/#billing), each request through Workers Cache counts as one Workers request, whether it is a cache hit, miss, or bypass. There is no separate fee for caching.
+
+Workers Cache uses the [Workers Standard request rate](/workers/platform/pricing/) across all usage models. If your Worker uses Bundled or Unbound, that model continues to apply to compute and to requests outside Workers Cache. **CPU time is only billed when your Worker runs** — cache hits do not consume CPU time.
 
 :::caution[Caching bills requests that are normally free]
 
