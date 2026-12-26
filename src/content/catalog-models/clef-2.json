@@ -1,0 +1,103 @@
+{
+	"model_id": "@cf/cloudflare/clef-2",
+	"name": "@cf/cloudflare/clef-2",
+	"description": "Clef 2 is Cloudflare's most accurate multimodal decision model. It turns a state and a schema of typed questions into decisions. It reads the state as text, JSON, or up to 32 images, and returns a probability for every allowed option of every question.",
+	"task": "Text Generation",
+	"author": "cloudflare",
+	"modality": "text-generation",
+	"tags": [],
+	"context_length": 65536,
+	"max_output_tokens": null,
+	"schema_version": null,
+	"pricing": {
+		"input_tokens": 0.24
+	},
+	"examples": [
+		{
+			"name": "Route a support request",
+			"input": {
+				"model": "clef-2",
+				"state": "Customers have been unable to complete checkout for the past hour.",
+				"questions": {
+					"urgent": {
+						"type": "noul",
+						"instructions": "Does this request need immediate attention?"
+					},
+					"team": {
+						"type": "choice",
+						"instructions": "Which team should respond?",
+						"criteria": {
+							"billing": "Invoices and refunds",
+							"technical": "Errors and service outages"
+						}
+					}
+				}
+			},
+			"code_snippets": [
+				{
+					"label": "Workers AI binding",
+					"language": "javascript",
+					"code": "const result = await env.AI.run(\"@cf/cloudflare/clef-2\", {\n  \"model\": \"clef-2\",\n  \"state\": \"Customers have been unable to complete checkout for the past hour.\",\n  \"questions\": {\n    \"urgent\": {\n      \"type\": \"noul\",\n      \"instructions\": \"Does this request need immediate attention?\"\n    },\n    \"team\": {\n      \"type\": \"choice\",\n      \"instructions\": \"Which team should respond?\",\n      \"criteria\": {\n        \"billing\": \"Invoices and refunds\",\n        \"technical\": \"Errors and service outages\"\n      }\n    }\n  }\n});"
+				},
+				{
+					"label": "curl",
+					"language": "bash",
+					"code": "curl --fail-with-body \"https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/ai/run/@cf/cloudflare/clef-2\" \\\n  -H \"Authorization: Bearer ${CLOUDFLARE_API_TOKEN}\" \\\n  --json '{\n  \"model\": \"clef-2\",\n  \"state\": \"Customers have been unable to complete checkout for the past hour.\",\n  \"questions\": {\n    \"urgent\": {\n      \"type\": \"noul\",\n      \"instructions\": \"Does this request need immediate attention?\"\n    },\n    \"team\": {\n      \"type\": \"choice\",\n      \"instructions\": \"Which team should respond?\",\n      \"criteria\": {\n        \"billing\": \"Invoices and refunds\",\n        \"technical\": \"Errors and service outages\"\n      }\n    }\n  }\n}'"
+				}
+			]
+		}
+	],
+	"default_example": null,
+	"code_snippets": [],
+	"supports_async": false,
+	"zdr": false,
+	"zdr_comment": null,
+	"external_info": "https://huggingface.co/Cloudflare/clef-2",
+	"terms": "https://huggingface.co/Cloudflare/clef-2/blob/main/LICENSE",
+	"cover_image_url": null,
+	"metadata": {
+		"workers_ai": {
+			"id": "5a1e6633-81b3-49f1-b795-aef5161f679c",
+			"source": 1,
+			"task": {
+				"id": "c329a1f9-323d-4e91-b2aa-582dd4188d34",
+				"name": "Text Generation",
+				"description": "Family of generative text models, such as large language models (LLM), that can be adapted for a variety of natural language tasks."
+			},
+			"properties": {
+				"context_window": 65536,
+				"info": "https://huggingface.co/Cloudflare/clef-2",
+				"terms": "https://huggingface.co/Cloudflare/clef-2/blob/main/LICENSE",
+				"vision": true
+			}
+		}
+	},
+	"request_formats": null,
+	"provider_id": "cloudflare",
+	"providers": [
+		"workers-ai"
+	],
+	"provider_details": [
+		{
+			"id": "workers-ai",
+			"pricing": {
+				"input_tokens": 0.24
+			}
+		}
+	],
+	"model_providers": [
+		{
+			"provider": "workers-ai",
+			"pricing": {
+				"input_tokens": 0.24
+			},
+			"rates": null,
+			"byok_only": false
+		}
+	],
+	"banner": null,
+	"pinned": false,
+	"created_at": "2026-12-16 15:12:11",
+	"catalog_only": true,
+	"schema": null
+}
