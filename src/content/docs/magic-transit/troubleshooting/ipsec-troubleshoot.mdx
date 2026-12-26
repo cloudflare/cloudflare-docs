@@ -86,7 +86,7 @@ Change the health check type from *Reply* to *Request*. For detailed steps, refe
 
 With unidirectional health checks, Cloudflare sends probes through the tunnel, but responses return via the public internet (direct server return). If your ISP blocks ICMP reply packets destined for Cloudflare, health checks fail even though tunnel traffic works normally.
 
-If you have egress traffic enabled, consider switching to bidirectional health checks so that both the probe and response traverse the tunnel. For configuration details, refer to [Troubleshoot tunnel health](/magic-transit/troubleshooting/tunnel-health/).
+Consider switching to bidirectional health checks so that both the probe and response traverse the tunnel. For configuration details, refer to [Troubleshoot tunnel health](/magic-transit/troubleshooting/tunnel-health/).
 
 #### Policy-based VPN health check failures
 
@@ -200,4 +200,4 @@ If your ISP is blocking these response packets, health checks will fail even whe
 
 **Symptom:** Health checks fail but application traffic flows normally through the tunnel.
 
-**Resolution:** Switch to bidirectional health checks, which send both the probe and the response through the tunnel. Bidirectional health checks require egress traffic to be turned on for your Magic Transit configuration. For more information, refer to [Tunnel health checks](/magic-transit/reference/tunnel-health-checks/).
+**Resolution:** Switch to bidirectional health checks, which send both the probe and the response through the tunnel. For more information, refer to [Tunnel health checks](/magic-transit/reference/tunnel-health-checks/).
