@@ -15,7 +15,6 @@ export const DATA_COLLECTIONS = [
 	"stream",
 	"warp-releases",
 	"compatibility-flags",
-	"fields",
 	"workers-ai-models",
 	"catalog-models",
 	"catalog-providers",
@@ -25,8 +24,9 @@ const CHANGELOG_COMPONENTS =
 	/\b(ProductChangelog|ChangelogSection|AvailableChangelogFeeds)\b/;
 const COMPONENTS_USAGE_COMPONENT = /\bComponentsUsage\b/;
 const RELEASE_NOTES_COMPONENT = /\bProductReleaseNotes\b/;
+const FIELDS_COMPONENT = /\bFieldCatalogPage\b/;
 const SPECIAL_KEYED_COMPONENTS =
-	/\b(ProductChangelog|ChangelogSection|AvailableChangelogFeeds|ComponentsUsage|ProductReleaseNotes)\b/;
+	/\b(ProductChangelog|ChangelogSection|AvailableChangelogFeeds|ComponentsUsage|ProductReleaseNotes|FieldCatalogPage)\b/;
 
 type Entry = {
 	collection: string;
@@ -57,6 +57,7 @@ type Page = {
 export interface DocsCacheExtras {
 	changelogDigest: string;
 	releaseNotesDocsDigest: string;
+	fieldsDigest: string;
 	componentUsages: Record<string, ComponentUsage>;
 	allComponentUsagesDigest: string;
 }
@@ -130,6 +131,9 @@ export function docsCacheKey(
 	}
 	if (RELEASE_NOTES_COMPONENT.test(body)) {
 		keyParts.push(`rn-${extras.releaseNotesDocsDigest}`);
+	}
+	if (FIELDS_COMPONENT.test(body)) {
+		keyParts.push(`fields-${extras.fieldsDigest}`);
 	}
 	if (COMPONENTS_USAGE_COMPONENT.test(body)) {
 		keyParts.push(`usages-${extras.allComponentUsagesDigest}`);
