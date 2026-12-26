@@ -130,6 +130,14 @@ const hasPagination = Astro.slots.has("pagination");
 // Feedback: rail copy on wide screens, content-column fallback otherwise.
 const hasTocAside = headings !== false;
 const showFeedback = feedback !== false && !isCustom;
+const paintAfter = [
+	...(showSidebar
+		? [{ id: "desktop-sidebar", media: "(min-width: 64rem)" }]
+		: []),
+	...(hasTocAside && !isCustom
+		? [{ id: "desktop-toc", media: "(min-width: 80rem)" }]
+		: []),
+];
 ---
 
 <BaseLayout
@@ -144,6 +152,7 @@ const showFeedback = feedback !== false && !isCustom;
 	entryId={entryId}
 	footer={false}
 	meta={{ ...meta, descriptionDerived }}
+	paintAfter={paintAfter}
 >
 	<div class="flex min-h-screen flex-col">
 		{hasHeader ? (
@@ -296,6 +305,7 @@ const showFeedback = feedback !== false && !isCustom;
 
 							{headings !== false && (
 								<aside
+									id="desktop-toc"
 									data-nb-toc-scroll-host
 									class="sticky top-14 hidden max-h-[calc(100vh-3.5rem)] w-(--nb-toc-width) shrink-0 overflow-y-auto xl:block"
 								>

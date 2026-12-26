@@ -24,6 +24,10 @@ type Props = BasePageProps & {
 	 *  false and renders its own footer inside the content column instead. */
 	footer?: boolean;
 	meta?: PageMeta;
+	/** Columns that follow the content in source order. While `media`
+	 *  matches, the page waits to paint until the element with `id` is
+	 *  parsed, so the column doesn't pop in after the content. */
+	paintAfter?: { id: string; media: string }[];
 };
 
 const {
@@ -38,6 +42,7 @@ const {
 	entryId,
 	footer = true,
 	meta,
+	paintAfter = [],
 } = Astro.props;
 
 const lang = config.locale ?? "en";
@@ -68,6 +73,9 @@ const llmsUrl = Astro.site
 	<head>
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		{paintAfter.map(({ id, media }) => (
+			<link rel="expect" href={`#${id}`} blocking="render" media={media} />
+		))}
 
 		<script is:inline>
 			(() => {
