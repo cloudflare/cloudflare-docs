@@ -8,7 +8,7 @@ products:
   - queues
 ---
 
-import { WranglerConfig, DashButton } from "~/components";
+import { CliVariant, CliVariants, DashButton, WranglerConfig } from "~/components";
 
 Consumer concurrency allows a [consumer Worker](/queues/reference/how-queues-works/#consumers) processing messages from a queue to automatically scale out horizontally to keep up with the rate that messages are being written to a queue.
 
@@ -63,7 +63,7 @@ If you have a workflow that is limited by an upstream API and/or system, you may
 You can configure the concurrency of your consumer Worker in two ways:
 
 1. Set concurrency settings in the Cloudflare dashboard
-2. Set concurrency settings via the [Wrangler configuration file](/workers/wrangler/configuration/)
+2. Set concurrency settings in your Worker configuration file (`wrangler.jsonc` / `wrangler.toml` or `cloudflare.config.ts`)
 
 ### Set concurrency settings in the Cloudflare dashboard
 
@@ -81,17 +81,41 @@ To remove a fixed maximum value, select **auto (recommended)**.
 
 Note that if you are writing messages to a queue faster than you can process them, messages may eventually reach the [maximum retention period](/queues/platform/limits/) set for that queue. Individual messages that reach that limit will expire from the queue and be deleted.
 
-### Set concurrency settings in the [Wrangler configuration file](/workers/wrangler/configuration/)
+### Set concurrency settings in your configuration file
 
-:::note
+<CliVariants>
+<CliVariant cli="wrangler">
 
-Ensure you are using the latest version of [wrangler](/workers/wrangler/install-and-update/). Support for configuring the maximum concurrency of a queue consumer is only supported in wrangler [`2.13.0`](https://github.com/cloudflare/workers-sdk/releases/tag/wrangler%402.13.0) or greater.
+To set a fixed maximum number of concurrent consumer invocations for a given queue, configure `max_concurrency` in your [Wrangler configuration file](/workers/wrangler/configuration/):
 
-:::
+</CliVariant>
+<CliVariant cli="cf">
 
-To set a fixed maximum number of concurrent consumer invocations for a given queue, configure a `max_concurrency` in your Wrangler file:
+To set a fixed maximum number of concurrent consumer invocations for a given queue, set `maxConcurrency` on the queue trigger in [`cloudflare.config.ts`](/cf/projects/cloudflare-config/):
 
-<WranglerConfig>
+</CliVariant>
+</CliVariants>
+
+<WranglerConfig
+	cfConfig={`
+import { defineConfig, triggers } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "my-worker",
+		entrypoint,
+		compatibilityDate: "$today",
+		triggers: [
+			triggers.queue({
+				name: "my-queue",
+				maxConcurrency: 1,
+			}),
+		],
+	},
+});
+`}
+>
 
 ```jsonc
 {
@@ -108,7 +132,18 @@ To set a fixed maximum number of concurrent consumer invocations for a given que
 
 </WranglerConfig>
 
-To remove the limit, remove the `max_concurrency` setting from the `[[queues.consumers]]` configuration for a given queue and call `npx wrangler deploy` to push your configuration update.
+<CliVariants>
+<CliVariant cli="wrangler">
+
+To remove the limit, remove the `max_concurrency` setting from the `queues.consumers` configuration for a given queue and run `npx wrangler deploy` to push your configuration update.
+
+</CliVariant>
+<CliVariant cli="cf">
+
+To remove the limit, remove `maxConcurrency` from the queue trigger and run `cf deploy` to push your configuration update.
+
+</CliVariant>
+</CliVariants>
 
     {/* Not yet available but will be very soon
 
