@@ -111,6 +111,21 @@ export default defineConfig({
 </example>
 </configuration_requirements>
 
+<cron_trigger_guidelines>
+
+When you add a Cron Trigger:
+
+- Prefer an event or webhook to polling when available. Otherwise, choose the longest interval that meets the timing requirement, allowing for dispatch and processing. Never default to `* * * * *`.
+- Preserve explicit schedules and time windows. When timing is flexible, choose a nonzero minute per job and, for daily jobs, an hour other than midnight UTC. Choose once, write the literal values in configuration, and keep them stable across deployments. Do not copy example offsets or randomize on each run or deploy.
+- For intervals of 5, 10, 15, 20, or 30 minutes, choose a starting minute between 1 and the interval minus one. Use a range with a step (for example, `7-59/15 * * * *`) or list the minutes (for example, `7,37 * * * *`). `*/N` includes minute 0. Match `controller.cron` exactly to the configured expression.
+- Write weekdays as names (`mon-fri`). In Cron Triggers, 1 means Sunday.
+- Do not write a range that wraps, such as `22-6` or `fri-mon`. Write two ranges: `0-6,22-23` or `sun-mon,fri-sat`.
+- Use five fields in UTC. For local schedules, account for weekday changes and skipped or repeated times at daylight saving transitions. Check `controller.scheduledTime` in the requested time zone.
+- Keep a periodic check if it meets the timing requirement. For individual due times, consider a Durable Object alarm, a Queue message with `delaySeconds`, or a Workflow using `step.sleepUntil`. Queue delays are limited to 24 hours. Check retention and leave time for delivery and retries. Do not promise exact start times or rely on failed Cron Trigger runs being retried.
+- Make work idempotent and recover unfinished items from stored state. Recheck status, revision, and due time before acting. Store alarm metadata in Durable Object storage and set the object's single alarm for the earliest due item. Skip the wait for overdue items. If recovery needs a separate Cron Trigger, choose its interval from the acceptable recovery delay. Refer to https://developers.cloudflare.com/workers/configuration/cron-triggers/#choose-a-schedule.
+
+</cron_trigger_guidelines>
+
 <security_guidelines>
 
 - Implement proper request validation
@@ -1063,10 +1078,10 @@ export class AIAgent extends Agent {
   	// schedule a task to run at a specific date
   	let task = await this.schedule(new Date("2025-01-01"), "someTask", {});
 
-  	// schedule a task to run every 10 seconds
+  	// schedule a task to run every 10 minutes
   	let { id } = await this.schedule("*/10 * * * *", "someTask", { message: "hello" });
 
-  	// schedule a task to run every 10 seconds, but only on Mondays
+  	// schedule a task to run at 00:00 UTC every Monday (in an Agent's cron string, 1 means Monday)
   	let task = await this.schedule("0 0 * * 1", "someTask", { message: "hello" });
 
   	// cancel a scheduled task

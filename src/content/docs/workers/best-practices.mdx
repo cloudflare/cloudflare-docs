@@ -431,6 +431,8 @@ export default {
 
 </TypeScriptExample>
 
+**Choose how to handle work with a due time.** Keep a periodic [Cron Trigger](/workers/configuration/cron-triggers/) if the polling interval, dispatch delay, and processing time fit your timing requirements. Otherwise, consider a delayed Queue message, a [Durable Object alarm](/durable-objects/api/alarms/), or a Workflow that sleeps until the item is due. None guarantees an exact start time. Plan how to recover unfinished work. Refer to [Choose a schedule](/workers/configuration/cron-triggers/#choose-a-schedule).
+
 For more information, refer to [Queues](/queues/) and [Workflows](/workflows/).
 
 ### Use service bindings for Worker-to-Worker communication
