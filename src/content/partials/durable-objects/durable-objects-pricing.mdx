@@ -13,10 +13,10 @@ Durable Objects are billed for compute duration (wall-clock time) while the Dura
 
 For each metered dimension, billable usage is the amount consumed in excess of the included monthly allocation. This billable usage is rounded up to the next billable unit before the corresponding rate is applied. For example, 500,000 GB-s of billable compute duration is rounded up to 1,000,000 GB-s and billed accordingly.
 
-|                      | Free plan         | Paid plan                                                                                                                               |
-| -------------------- | ----------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| Requests             | 100,000 / day     | 1 million / month, + $0.15/million<br/> Includes HTTP requests, RPC sessions<sup>1</sup>, WebSocket messages<sup>2</sup>, and alarm invocations |
-| Duration<sup>3</sup> | 13,000 GB-s / day | 400,000 GB-s / month, + $12.50/million GB-s<sup>4,5</sup>                                                                                       |
+|                      | Free plan                 | Paid plan                                                                                                                               |
+| -------------------- | ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| Requests             | 100,000 / day<sup>2</sup> | 1 million / month, + $0.15/million<br/> Includes HTTP requests, RPC sessions<sup>1</sup>, WebSocket messages<sup>2</sup>, and alarm invocations |
+| Duration<sup>3</sup> | 13,000 GB-s / day         | 400,000 GB-s / month, + $12.50/million GB-s<sup>4,5</sup>                                                                                       |
 
 <Details header="Footnotes" open={true}>
 
@@ -31,7 +31,11 @@ await foo.baz(); // treated as part of the same RPC session created by calling b
 await durableObjectStub.cat(); // billed as a request
 ```
 
-<sup>2</sup> A request is needed to create a WebSocket connection. There is no charge for outgoing WebSocket messages, nor for incoming [WebSocket protocol pings](https://www.rfc-editor.org/rfc/rfc6455#section-5.5.2). For compute requests billing-only, a 20:1 ratio is applied to incoming WebSocket messages to factor in smaller messages for real-time communication. For example, 100 WebSocket incoming messages would be charged as 5 requests for billing purposes. The 20:1 ratio does not affect Durable Object metrics and analytics, which reflect actual usage.
+<sup>2</sup> Cloudflare counts one request for every 20 WebSocket messages a Durable Object receives. This applies whether the Durable Object accepts the connection or opens it as a client with `fetch()`. Both the Workers Free daily request limit and Workers Paid request billing use this 20:1 ratio.
+
+For example, if a Durable Object receives 100 messages, [WebSocket metrics](/durable-objects/observability/metrics-and-analytics/#websocket-metrics) show 100 incoming messages. Those messages count as five requests.
+
+The HTTP request to establish a WebSocket connection to a Durable Object counts separately. Cloudflare does not charge for messages the object sends or for incoming [WebSocket protocol pings](https://www.rfc-editor.org/rfc/rfc6455#section-5.5.2).
 
 <sup>3</sup> Application level auto-response messages handled by [`state.setWebSocketAutoResponse()`](/durable-objects/best-practices/websockets/) will not incur additional wall-clock time, and so they will not be charged.
 
