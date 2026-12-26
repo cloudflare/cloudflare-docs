@@ -40,7 +40,6 @@ A CNAME setup (partial) is only available to customers on a Business or Enterpri
 
 ## 1. Convert your zone and review DNS records
 
-
 <Tabs syncKey="dashPlusAPI"> <TabItem label="Dashboard">
 
 :::caution[Make sure you have the correct plan]
@@ -73,6 +72,14 @@ If you are adding a zone for the first time via API you can add it directly with
 
 </TabItem> </Tabs>
 
+:::caution[Existing zones in other Cloudflare accounts]
+If the domain is already active in another Cloudflare account, completing the TXT verification in the next step will transfer ownership to the account where you complete setup. The previous zone will enter **Moved** status, and the new zone's configuration may immediately affect production traffic for the entire zone—not only the subdomain you intend to configure.
+
+Before adding the verification TXT record, confirm that this transfer is intentional and that you have recreated the required DNS records and settings in the new zone. Review [Domain ownership](/dns/zone-setups/partial-setup/#domain-ownership) and [Zone holds](/fundamentals/account/account-security/zone-holds/) for more information.
+
+To manage only a subdomain independently, refer to [Subdomain setup](/dns/zone-setups/subdomain-setup/). If you intend to move the entire domain between accounts, refer to [Move a domain between Cloudflare accounts](/fundamentals/manage-domains/move-domain/).
+:::
+
 ## 2. Verify ownership for your domain
 
 <Render file="partial-setup-verification-record" product="dns" />
@@ -94,13 +101,9 @@ If your zone stays in **Pending Nameserver Update** status after adding the veri
 
    ```txt
    www.example.com CNAME www.example.com.cdn.cloudflare.net
-   ```
-
    </Details>
 2. Remove any previously existing A, AAAA, or CNAME records referencing the hostnames you want to proxy through Cloudflare. For these hostnames, leave only the records pointing to `{your-hostname}.cdn.cloudflare.net`.
-
 2. Repeat this process for each subdomain that should be proxied to Cloudflare.
-
 </Steps>
 
 ---
