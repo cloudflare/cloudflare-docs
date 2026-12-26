@@ -34,7 +34,7 @@ A flag is a named feature toggle. Each flag has a key, a set of [variants](#vari
 
 Flag keys must be unique within an app. Keys can contain letters, numbers, hyphens, and underscores.
 
-When a flag is disabled, it always returns the default variant regardless of any targeting rules. Choose a default variant that is safe for your application if Flagship cannot evaluate the flag.
+When a flag is disabled, Flagship skips all targeting rules and sets `reason` to `"DISABLED"`. For Workers with a compatibility date on or after `2027-01-12` (unless `no_flagship_disabled_use_caller_default` is set) or with [`flagship_disabled_use_caller_default`](/workers/configuration/compatibility-flags/#flagship-binding-returns-caller-default-for-disabled-flags), the [Workers binding](/flagship/binding/methods/#disabled-flags) returns the caller's `defaultValue`. On earlier compatibility dates (or with `no_flagship_disabled_use_caller_default`), the binding returns the flag's configured `default_variation`. Across HTTP endpoints, `/evaluate` returns the flag's configured `default_variation` (`value` and `variant`) alongside `reason: "DISABLED"` for SDK compatibility, whereas OpenFeature Remote Evaluation Protocol (OFREP) endpoints (`/ofrep/...`) omit `value` and `variant` so providers return their code default. Choose a safe default variant for your application.
 
 ## Variants
 

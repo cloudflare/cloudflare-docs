@@ -189,7 +189,7 @@ wrangler flagship flags create <APP_ID> new-checkout
 # Evaluate the flag for a user.
 wrangler flagship flags evaluate <APP_ID> new-checkout --targeting-key user-42
 
-# Disable the flag. After propagation, it serves its default variation.
+# Disable the flag. After propagation, CLI and HTTP /evaluate serve its default variation.
 wrangler flagship flags disable <APP_ID> new-checkout
 ```
 
@@ -210,7 +210,7 @@ cf flagship apps flags evaluate <APP_ID> \
 	--flag-key new-checkout \
 	--context '{"targetingKey":"user-42"}'
 
-# Disable the flag. After propagation, it serves its default variation.
+# Disable the flag. After propagation, CLI and HTTP /evaluate serve its default variation.
 cf flagship apps flags patch new-checkout \
 	--app-id <APP_ID> \
 	--enabled false
@@ -449,7 +449,7 @@ Flag keys and variation names can contain letters, numbers, hyphens, and undersc
 <CliVariants>
 <CliVariant cli="wrangler">
 
-Use `--disabled` to create a flag that serves its default variation until you enable it.
+Use `--disabled` to create a disabled flag. Until you enable it, Flagship skips targeting rules, and CLI and HTTP `/evaluate` requests serve its default variation. For Workers binding behavior, refer to [Disabled flags](/flagship/binding/methods/#disabled-flags).
 
 ```sh
 wrangler flagship flags create <APP_ID> coming-soon \
@@ -462,7 +462,7 @@ wrangler flagship flags create <APP_ID> coming-soon \
 </CliVariant>
 <CliVariant cli="cf">
 
-Pass `--enabled false` to create a flag that serves its default variation until you turn it on:
+Pass `--enabled false` to create a disabled flag. Until you turn it on, Flagship skips targeting rules, and CLI and HTTP `/evaluate` requests serve its default variation. For Workers binding behavior, refer to [Disabled flags](/flagship/binding/methods/#disabled-flags).
 
 ```sh
 cf flagship apps flags create <APP_ID> \
@@ -931,7 +931,7 @@ After you change a flag, it can take up to 30 seconds for the updated value to r
 
 ### Enable and disable
 
-After the change propagates, a disabled flag ignores targeting rules and serves its default variation.
+After the change propagates, a disabled flag skips targeting rules. CLI and HTTP `/evaluate` requests serve its default variation. For Workers binding and OpenFeature Remote Evaluation Protocol (OFREP) behavior, refer to [Disabled flags](/flagship/binding/methods/#disabled-flags) and [Flags](/flagship/concepts/#flags).
 
 <CliVariants>
 <CliVariant cli="wrangler">
