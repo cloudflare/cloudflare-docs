@@ -43,4 +43,4 @@ wrangler queues consumer add $QUEUE_NAME $SCRIPT_NAME --dead-letter-queue=$NAME_
 
 To process messages placed on your DLQ, you need to [configure a consumer](/queues/configuration/configure-queues/) for that queue as you would with any other queue.
 
-Messages delivered to a DLQ without an active consumer will persist for four (4) days before being deleted from the queue.
+Messages delivered to a DLQ without an active consumer will persist for the [message retention period](/queues/platform/limits/) of the DLQ before being deleted from the queue. This is four days by default on the Workers Paid plan, and 24 hours on the Workers Free plan.

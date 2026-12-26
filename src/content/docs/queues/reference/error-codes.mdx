@@ -70,7 +70,9 @@ For the [Cloudflare API via HTTP](/api/resources/queues/subresources/messages/),
 | 10250      | QueueOverloaded           | Queue is overloaded          | Temporarily back off sending messages to the queue.                                                |
 | 10251      | QueueStorageLimitExceeded | Queue storage limit exceeded | [Purge queue](/queues/configuration/pause-purge/#purge-queue) or wait for queue to process backlog |
 | 10252      | QueueDisabled             | Queue disabled               | [Unpause queue](/queues/configuration/pause-purge/#pause-delivery)                                 |
-| 10253      | FreeTierLimitExceeded     | Free tier limit exceeded     | Upgrade to Workers Paid                                                                            |
+| 10253      | FreeTierLimitExceeded     | Free tier limit exceeded     | Wait for the daily allowance to reset, or upgrade to Workers Paid.                                 |
+
+Error `10253` means that an account on Workers Free has used its [daily allowance of 10,000 operations](/queues/platform/pricing/). If `send()` or `sendBatch()` fails with this error, keep the pending work in durable storage. Retrying immediately will not restore the allowance. Resume sending after the allowance resets or you upgrade to Workers Paid.
 
 ### 500 type errors
 
