@@ -44,6 +44,20 @@ The runtime also accepts valid JavaScript `Date` values. The binding normalizes 
 
 Serialize `Date` values to ISO 8601 strings before passing them to the binding in TypeScript. The context type describes JSON values and does not include `Date`.
 
+## `FlagshipWidenedValue`
+
+[`getValue()`](/flagship/binding/methods/#getvalue) and [`getDetails()`](/flagship/binding/methods/#getdetails) use this type to infer the flag value from `defaultValue`. TypeScript widens literal defaults such as `false` to `boolean` and preserves object and array types.
+
+```ts
+type FlagshipWidenedValue<T> = T extends boolean
+	? boolean
+	: T extends string
+		? string
+		: T extends number
+			? number
+			: T;
+```
+
 ## `FlagshipEvaluationDetails`
 
 Returned by the `*Details` methods. Contains the evaluated value and metadata about how Flagship resolved the flag.
