@@ -105,6 +105,37 @@ The default Code Mode connection (`https://mcp.cloudflare.com/mcp`) provides the
 
 If your MCP client runs its own Code Mode layer and needs a tool for each API operation instead of `search` and `execute`, connect to `https://mcp.cloudflare.com/mcp?codemode=false`. Both `docs` and `whoami` stay available in that mode. When enabled on the server, `submit_feedback` is also available in both modes to send feedback about Cloudflare products or the MCP server.
 
+#### Use `cloudflare.request()` in `execute`
+
+Inside `execute`, `cloudflare.request()` takes an options object with these fields:
+
+| Field     | Description                                                                                                                                                                                                                                                                                                         |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `method`  | HTTP method: `GET`, `POST`, `PUT`, `PATCH`, or `DELETE`.                                                                                                                                                                                                                                                            |
+| `path`    | Cloudflare API path under `/client/v4` (for example, `/accounts`).                                                                                                                                                                                                                                                  |
+| `query`   | Optional query parameters appended to the request URL.                                                                                                                                                                                                                                                              |
+| `headers` | Optional key-value map of custom HTTP headers.                                                                                                                                                                                                                                                                      |
+| `body`    | Optional request body. Plain JSON values and strings default to `Content-Type: application/json` unless you set `Content-Type` in `headers`. Binary data and streams do not set a default `Content-Type`. For `FormData`, `cloudflare.request()` removes `Content-Type` so the runtime sets the multipart boundary. |
+
+Use `headers` for endpoint-specific headers such as `cf-r2-jurisdiction` (R2 jurisdictions), `Idempotency-Key` (safe retries), or `If-Match` (conditional updates). For example, to list R2 buckets in the EU jurisdiction:
+
+```js
+async () =>
+	cloudflare.request({
+		method: "GET",
+		path: `/accounts/${accountId}/r2/buckets`,
+		headers: {
+			"cf-r2-jurisdiction": "eu",
+		},
+	})
+```
+
+**Authentication headers:** You do not need to set an `Authorization` header for standard API requests — the MCP server attaches your session credentials and overrides any `Authorization` header you include.
+
+The only exception is uploading static assets with `POST` to `/pages/assets/check-missing`, `/pages/assets/upload`, `/pages/assets/upsert-hashes`, or `/accounts/{account_id}/workers/assets/upload`. On those endpoints, pass `headers: { Authorization: "Bearer <UPLOAD_JWT>" }` using the short-lived JSON Web Token (JWT) from the Pages `upload-token` or Workers `assets-upload-session` endpoint.
+
+**Network access in `execute`:** Code in `execute` can only call the Cloudflare API at `https://api.cloudflare.com/client/v4`. Requests to any other URL — such as `*.workers.dev`, preview URLs, custom domains, or external sites — are not sent and return HTTP `403`.
+
 ### Telemetry
 
 Cloudflare collects usage data about tool calls and the Cloudflare API requests they send, to find bugs and improve the Cloudflare API MCP server. Refer to the [telemetry policy](https://github.com/cloudflare/mcp/blob/main/TELEMETRY.md) for what is and is not collected.
@@ -128,6 +159,12 @@ Cloudflare collects usage data about tool calls and the Cloudflare API requests 
 - **API tokens:** Match the verification endpoint to the token type shown by `whoami`: in `execute`, call `GET /user/tokens/verify` for a user token (`user:`) or `GET /accounts/{account_id}/tokens/verify` for an account token (`account:`).
 
 If the MCP server can identify a missing OAuth scope and the call is safe to retry, it can return an `insufficient_scope` challenge. If your client supports [scope challenge handling](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization#scope-challenge-handling), approve the prompt to grant that scope. If no prompt appears, check the tool error or HTTP `403` (`insufficient_scope`) response for the required scope, then reconnect and grant that scope (or choose a broader access preset on the consent screen). If the operation does not support OAuth, use an API token with the required permission.
+
+#### HTTP `403` (`Not sent`) from `fetch()` in `execute`
+
+**Cause:** Code inside `execute` calls `fetch()` on a URL outside `https://api.cloudflare.com/client/v4` (such as a `*.workers.dev` URL, a custom domain, or an external service). The MCP server blocks the request and returns HTTP `403` with a message starting with `Not sent: code in execute reaches only the Cloudflare API at https://api.cloudflare.com/client/v4`.
+
+**Fix:** Use `execute` only for Cloudflare API calls under `https://api.cloudflare.com/client/v4`. To test a deployed Worker or external URL, run the request outside `execute` (for example, with `curl` or a browser).
 
 ## Product-specific MCP servers
 
