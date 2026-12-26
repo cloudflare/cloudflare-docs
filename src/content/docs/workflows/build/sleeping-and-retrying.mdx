@@ -95,6 +95,25 @@ After a sleep has started, the same call does not throw, even when the Workflow 
 
 :::
 
+### Use one instance per scheduled item
+
+Some work is due at a time that belongs to a single item, such as a reminder to send or a hold to expire. Instead of running a [Cron Trigger](/workers/configuration/cron-triggers/) every few minutes to look for rows that are due, you can create one Workflow instance when you store the item. The instance sleeps until the time of that item and then does the work, as in the [`step.sleepUntil` example](#sleep-until-a-fixed-date).
+
+Use one instance per item when the work after the wait has several steps, or when the wait is longer than the 24 hours that a [Queues message can be delayed](/queues/configuration/batching-retries/#delay-messages). For a short hold, or for a single call that you retry, a delayed Queues message or a [Durable Object alarm](/durable-objects/api/alarms/) is a better fit. For examples of each, refer to [Cron Trigger polling alternatives](/workers/configuration/cron-trigger-alternatives/).
+
+To avoid missed or repeated work:
+
+- **Keep the row in your database as the source of truth.** Store the item first, then create the instance with the ID, the revision, and the time of the item as parameters. When the instance wakes up, do the work only if the row is still waiting to be handled and still has that revision. This covers an item that was canceled, changed, or already handled.
+- **Put a revision number in the instance ID.** An instance ID stays in use until the instance passes its [retention limit](/workflows/reference/limits/), including after you terminate the instance. You cannot terminate an instance and create a new one with the same ID. To change the time of an item, increase a revision number on the row and create a new instance with that revision in its ID and its parameters, for example `reminder-123-2`. The earlier instance wakes up, finds a newer revision on the row, and stops.
+- **Plan how to recover missed work.** If creation or a later step fails, a Cron Trigger can find overdue items and create replacement instances. Track completion of the last required step separately from earlier actions, such as sending a notification. Give each replacement a new instance ID, for example by appending an attempt number. Skip completed actions. If you need to repeat a request, reuse its idempotency key so a provider that supports deduplication can recognize it.
+- **Keep the name of the sleep step unchanged while instances are sleeping.** For more information, refer to [Name steps deterministically](/workflows/build/rules-of-workflows/#name-steps-deterministically).
+
+On the Workers Free plan, check your volume against the Workflows [limits](/workflows/reference/limits/) and [pricing](/workflows/reference/pricing/):
+
+- **Steps:** the plan includes a number of steps per day.
+- **Concurrent instances:** a sleeping instance does not count towards the limit, but a new instance does not free its slot as soon as it starts to sleep. If you create many instances in a short time, the newest ones are `queued` until earlier ones free their slots. An instance that wakes up while your account is at the limit is also `queued` until a slot is free. Refer to [Concurrency limits](/workflows/build/concurrency-limits/#how-per-workflow-concurrency-limits-are-applied).
+- **Retention:** an instance ID cannot be used again until the retention limit for the finished instance has passed.
+
 ## Retry steps
 
 Each call to `step.do` in a Workflow accepts an optional `StepConfig`, which allows you define the retry behaviour for that step.

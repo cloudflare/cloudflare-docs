@@ -1,0 +1,524 @@
+---
+title: Schedule reminders with one alarm
+summary: Keep each user's reminders in a Durable Object, set its alarm for the earliest one, and recover reminders whose timer was missed.
+pcx_content_type: example
+sidebar:
+  order: 4
+description: Keep each user's reminders in a Durable Object, set its alarm for the earliest one, and recover reminders whose timer was missed.
+products:
+  - durable-objects
+  - d1
+---
+
+import {
+	CliVariant,
+	CliVariants,
+	TypeScriptExample,
+	WranglerConfig,
+} from "~/components";
+
+This example schedules reminders without checking a database every minute. One [Durable Object](/durable-objects/) per user stores that user's timers and sets its [alarm](/durable-objects/api/alarms/) for the earliest one. Run the example locally to log a reminder instead of sending a notification.
+
+A Durable Object has one alarm at a time, so the object stores its timers in a table. Use one object per user or per tenant, not one object for the whole application. Alarms run at or after their scheduled time. Allow for delays during maintenance or failures.
+
+For when to use this pattern, and for other options, refer to [Cron Trigger polling alternatives](/workers/configuration/cron-trigger-alternatives/).
+
+The example follows these rules:
+
+- The row in the [D1](/d1/) database is the source of truth. The Worker writes the row first, and then sets the timer.
+- The Worker checks the stored revision and status before sending. A cancellation or change cannot recall a request already in flight.
+- The reminder is sent with a key that is the same for every attempt, and the row is marked as sent only after the provider accepts the request.
+- A [Cron Trigger](/workers/configuration/cron-triggers/) recovers reminders whose timer was not set.
+
+## Configure the Worker
+
+Start with a TypeScript Worker project using the [Cloudflare CLI (`cf`)](/cf/get-started/) or Wrangler. [Create a D1 database](/d1/get-started/), and replace `<DATABASE_ID>` in the configuration and in the commands on this page with its ID. Bind the database and the SQLite-backed Durable Object, and add a Cron Trigger for recovery:
+
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig, exports, triggers } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "reminders",
+		entrypoint,
+		compatibilityDate: "$today",
+		// Recovery scan. Hourly is an example: choose the interval from how
+		// long recovery can take.
+		triggers: [triggers.scheduled({ schedule: "17 * * * *" })],
+		exports: {
+			UserReminders: exports.durableObject({ storage: "sqlite" }),
+		},
+		env: {
+			DB: bindings.d1({
+				id: "<DATABASE_ID>",
+				name: "reminders-alarm",
+			}),
+			USER_REMINDERS: bindings.durableObject({
+				worker: "reminders",
+				exportName: "UserReminders",
+			}),
+		},
+	},
+});`}
+>
+
+```jsonc
+{
+	"name": "reminders",
+	"main": "src/index.ts",
+	"compatibility_date": "$today",
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "reminders-alarm",
+			"database_id": "<DATABASE_ID>",
+			"migrations_dir": "migrations"
+		}
+	],
+	"durable_objects": {
+		"bindings": [
+			{
+				"name": "USER_REMINDERS",
+				"class_name": "UserReminders"
+			}
+		]
+	},
+	"exports": {
+		"UserReminders": {
+			"type": "durable-object",
+			"storage": "sqlite"
+		}
+	},
+	"triggers": {
+		// Recovery scan. Hourly is an example: choose the interval from how
+		// long recovery can take.
+		"crons": ["17 * * * *"]
+	}
+}
+```
+
+</WranglerConfig>
+
+Create `migrations/0001_init.sql` with this D1 [migration](/d1/reference/migrations/). Times are in milliseconds since the Unix epoch:
+
+```sql
+CREATE TABLE reminders (
+	id TEXT PRIMARY KEY,
+	user_id TEXT NOT NULL,
+	message TEXT NOT NULL,
+	due_at INTEGER NOT NULL, -- milliseconds since the Unix epoch
+	revision INTEGER NOT NULL DEFAULT 1, -- goes up by one when due_at changes
+	status TEXT NOT NULL DEFAULT 'scheduled', -- scheduled | sent | canceled | failed
+	check_after INTEGER NOT NULL -- when recovery next looks at the row, in milliseconds
+);
+CREATE INDEX reminders_recovery ON reminders (status, check_after, id);
+```
+
+## Store the timers and run them
+
+The Durable Object stores the timers and runs them:
+
+<TypeScriptExample filename="src/index.ts">
+
+```ts
+import { DurableObject } from "cloudflare:workers";
+import { sendIfStillDue } from "./send";
+
+const BATCH_SIZE = 15;
+const MAX_ATTEMPTS = 8;
+const FALLBACK_MS = 60_000;
+
+// One object per user. It holds that user's timers and keeps its single
+// alarm set to the earliest one.
+export class UserReminders extends DurableObject<Env> {
+	constructor(ctx: DurableObjectState, env: Env) {
+		super(ctx, env);
+		ctx.storage.sql.exec(`
+			CREATE TABLE IF NOT EXISTS timers (
+				id TEXT PRIMARY KEY,
+				revision INTEGER NOT NULL,
+				due_at INTEGER NOT NULL,
+				attempts INTEGER NOT NULL DEFAULT 0
+			);
+			CREATE INDEX IF NOT EXISTS timers_due_at ON timers (due_at);
+		`);
+	}
+
+	// Safe to repeat. A newer revision replaces the timer. The same revision
+	// changes nothing, so a repeated call does not move a timer that is
+	// waiting to retry.
+	async schedule(id: string, revision: number, dueAt: number): Promise<void> {
+		this.ctx.storage.sql.exec(
+			`INSERT INTO timers (id, revision, due_at) VALUES (?1, ?2, ?3)
+			 ON CONFLICT (id) DO UPDATE SET revision = ?2, due_at = ?3, attempts = 0
+			 WHERE timers.revision < ?2`,
+			id,
+			revision,
+			dueAt,
+		);
+		await this.setNextAlarm();
+	}
+
+	async alarm(): Promise<void> {
+		// 1. Set a fallback alarm first. If this run stops part-way, the
+		//    object still wakes up again.
+		await this.ctx.storage.setAlarm(Date.now() + FALLBACK_MS);
+
+		// 2. Take a bounded batch of everything that is due.
+		const due = this.ctx.storage.sql
+			.exec<{ id: string; revision: number; attempts: number }>(
+				"SELECT id, revision, attempts FROM timers WHERE due_at <= ? ORDER BY due_at LIMIT ?",
+				Date.now(),
+				BATCH_SIZE,
+			)
+			.toArray();
+
+		for (const timer of due) {
+			try {
+				// 3. Check the row, send, then record success. This does nothing
+				//    if the reminder was canceled, changed, or already sent.
+				if (timer.attempts < MAX_ATTEMPTS) {
+					await sendIfStillDue(this.env, timer.id, timer.revision);
+				} else {
+					// Retry recording the outcome, not the delivery.
+					await this.env.DB.prepare(
+						`UPDATE reminders SET status = 'failed'
+						 WHERE id = ? AND revision = ? AND status = 'scheduled'`,
+					)
+						.bind(timer.id, timer.revision)
+						.run();
+				}
+				// Matching on the revision keeps a timer that was replaced by
+				// a newer revision while this run was sending.
+				this.ctx.storage.sql.exec(
+					"DELETE FROM timers WHERE id = ? AND revision = ?",
+					timer.id,
+					timer.revision,
+				);
+			} catch (err) {
+				// One failing item must not stop the others. Try it again later
+				// with a growing delay, and stop after MAX_ATTEMPTS.
+				const attempts = Math.min(timer.attempts + 1, MAX_ATTEMPTS);
+				if (attempts === MAX_ATTEMPTS) {
+					console.error(`Review reminder ${timer.id}`, err);
+				}
+				// Record exhaustion on the next run. Back off if D1 is unavailable.
+				const delay = timer.attempts === MAX_ATTEMPTS - 1
+					? 0
+					: Math.min(30_000 * 2 ** attempts, 3_600_000);
+				this.ctx.storage.sql.exec(
+					"UPDATE timers SET attempts = ?, due_at = ? WHERE id = ? AND revision = ?",
+					attempts,
+					Date.now() + delay,
+					timer.id,
+					timer.revision,
+				);
+			}
+		}
+
+		// 4. Replace the fallback with the real next time, read from storage.
+		//    If a backlog remains, that time is in the past and the alarm
+		//    runs again straight away.
+		await this.setNextAlarm();
+	}
+
+	private async setNextAlarm(): Promise<void> {
+		const { next } = this.ctx.storage.sql
+			.exec<{ next: number | null }>("SELECT MIN(due_at) AS next FROM timers")
+			.one();
+		if (next === null) {
+			await this.ctx.storage.deleteAlarm();
+		} else {
+			await this.ctx.storage.setAlarm(next);
+		}
+	}
+}
+```
+
+</TypeScriptExample>
+
+The `alarm()` handler does four things, and the order matters:
+
+1. It sets a fallback alarm before any other work. If the run stops after storing the fallback, the object has another opportunity to resume. A failed `setAlarm()` call or unavailable storage can still interrupt processing.
+2. It takes a batch of at most 15 timers, so that one run stays within the [limits](#workers-free-limits) of one invocation. Each timer in this example uses up to two D1 queries, to read the row and to record the result, and one external request for the send.
+3. It catches delivery and D1 errors per timer. After eight recorded delivery errors, the next run marks the row as `failed` and removes the timer. If D1 is unavailable, the handler retries only that status update, without sending again. `failed` means automatic delivery stopped, not that the provider rejected the request. Check the provider's records before sending again.
+4. It reads the time of the next alarm from storage at the end, so that a timer added during the run is not missed. If more timers are already due, that time is in the past and the alarm runs again immediately.
+
+Every write to a timer matches on its revision, so a timer that was replaced by a newer revision during the run is kept.
+
+## Send a reminder
+
+`sendIfStillDue()` checks the row, sends the reminder, and records success. It returns `"sent"`, `"already_sent"` if an earlier run recorded this revision as sent, or `"skipped"` if there was nothing to send. For local testing, `sendReminder()` logs the delivery key and the sample message:
+
+<TypeScriptExample filename="src/send.ts">
+
+```ts
+// Returns what happened. Throws if the delivery fails, so that the caller
+// tries again later.
+export async function sendIfStillDue(
+	env: Env,
+	id: string,
+	revision: number,
+): Promise<"sent" | "already_sent" | "skipped"> {
+	// Read the row immediately before the send.
+	const reminder = await env.DB.prepare(
+		`SELECT user_id, message, status, due_at FROM reminders
+		 WHERE id = ? AND revision = ?`,
+	)
+		.bind(id, revision)
+		.first<{
+			user_id: string;
+			message: string;
+			status: string;
+			due_at: number;
+		}>();
+	// Already recorded as sent, for example when a run is repeated after the
+	// row was updated.
+	if (reminder?.status === "sent") return "already_sent";
+	// Nothing to send: canceled, changed to a newer revision, or not due yet.
+	if (reminder?.status !== "scheduled" || reminder.due_at > Date.now()) {
+		return "skipped";
+	}
+
+	// The key is the same for every attempt to deliver this revision of this
+	// reminder, so the provider can drop a repeated request.
+	await sendReminder(env, reminder, `${id}-${revision}`);
+
+	// Record success only after the provider accepts the request. The outcome
+	// is "sent" even if the reminder was canceled or changed during the send.
+	await env.DB.prepare(
+		`UPDATE reminders SET status = 'sent'
+		 WHERE id = ? AND revision = ? AND status = 'scheduled'`,
+	)
+		.bind(id, revision)
+		.run();
+	return "sent";
+}
+
+async function sendReminder(
+	env: Env,
+	reminder: { user_id: string; message: string },
+	deliveryKey: string,
+): Promise<void> {
+	console.log(`Reminder ${deliveryKey}: ${reminder.message}`);
+}
+```
+
+</TypeScriptExample>
+
+For real delivery, replace the log with a request to your provider. Pass `deliveryKey` as the provider's idempotency key. Throw on any non-success response (`if (!response.ok) throw new Error(...)`) and return only after the provider accepts the request. Otherwise, the Worker can mark a failed delivery as `sent`.
+
+- If the Worker stops before the send, the row is still `scheduled`, and the next run sends the reminder.
+- If the Worker stops after the send and before the update, the next run uses the same key. Only retry automatically while the provider retains that key. Reconcile uncertain outcomes before retrying outside that window.
+- If your provider cannot drop repeated requests, a reminder can arrive twice. To prefer a missed reminder over a repeated one, mark the row before the send. Neither order delivers exactly once.
+- A cancellation or a new time that arrives while a request is in flight cannot take that request back. It does stop every later attempt, because the writes for the older revision change nothing.
+
+## Create reminders and recover missed timers
+
+Append both handlers to `src/index.ts`, after `UserReminders`. The `fetch()` handler writes the row before it sets the timer. If that call fails, `scheduled()` can set the timer once the reminder is five minutes overdue. Choose the recovery interval based on how late a reminder can be.
+
+Use this unauthenticated route only for local testing. Before deploying, replace it with an authenticated handler that gets the user ID from the signed-in user, and apply the migration to your remote database.
+
+<TypeScriptExample filename="src/index.ts">
+
+```ts
+// Recovery looks at a new row this long after its due time, and at the same
+// row again no sooner than RECHECK_MS later.
+const GRACE_MS = 5 * 60_000;
+const RECHECK_MS = 30 * 60_000;
+// One recovery run reads up to MAX_PAGES pages of PAGE_SIZE rows. Each page
+// is 1 database query and up to 20 calls to objects.
+const PAGE_SIZE = 20;
+const MAX_PAGES = 2;
+
+export default {
+	async fetch(request, env): Promise<Response> {
+		const url = new URL(request.url);
+		if (
+			url.hostname !== "localhost" ||
+			url.pathname !== "/" ||
+			request.method !== "POST"
+		) {
+			return new Response("Not found", { status: 404 });
+		}
+		const dueAt = Number(url.searchParams.get("dueAt"));
+		if (!Number.isSafeInteger(dueAt) || dueAt <= Date.now()) {
+			return new Response("Expected a future time in milliseconds", {
+				status: 400,
+			});
+		}
+
+		const id = crypto.randomUUID();
+		const userId = "demo";
+		await env.DB.prepare(
+			`INSERT INTO reminders (id, user_id, message, due_at, check_after)
+			 VALUES (?, ?, ?, ?, ?)`,
+		)
+			.bind(id, userId, "Take a break", dueAt, dueAt + GRACE_MS)
+			.run();
+
+		try {
+			await env.USER_REMINDERS.getByName(userId).schedule(id, 1, dueAt);
+		} catch (err) {
+			console.error(`Could not set the timer for reminder ${id}`, err);
+		}
+		return Response.json({ id }, { status: 201 });
+	},
+
+	// Recover missed work: set the timer again for reminders that are past
+	// their check time and still scheduled.
+	async scheduled(controller, env, ctx): Promise<void> {
+		const now = Date.now();
+		for (let page = 0; page < MAX_PAGES; page++) {
+			// One statement reads a page and gives it a later check time, so
+			// that the next page and the next run start with other rows, and
+			// a later change to a reminder keeps the check time that it writes.
+			const { results } = await env.DB.prepare(
+				`UPDATE reminders SET check_after = ?1
+				 WHERE id IN (
+					SELECT id FROM reminders
+					WHERE status = 'scheduled' AND check_after <= ?2
+					ORDER BY check_after, id LIMIT ?3
+				 )
+				 RETURNING id, user_id, revision, due_at`,
+			)
+				.bind(now + RECHECK_MS, now, PAGE_SIZE)
+				.all<{
+					id: string;
+					user_id: string;
+					revision: number;
+					due_at: number;
+				}>();
+			if (results.length === 0) return;
+
+			for (const row of results) {
+				try {
+					// Does nothing if the object already has a timer for this
+					// revision or a newer one, apart from making sure that an
+					// alarm is set.
+					await env.USER_REMINDERS.getByName(row.user_id).schedule(
+						row.id,
+						row.revision,
+						row.due_at,
+					);
+				} catch (err) {
+					console.error(`Could not set the timer for reminder ${row.id}`, err);
+				}
+			}
+		}
+	},
+} satisfies ExportedHandler<Env>;
+```
+
+</TypeScriptExample>
+
+### Reschedule or cancel a reminder
+
+To reschedule a reminder, change its times and its revision in one statement. `?1` is the new due time, `?2` is the new due time plus `GRACE_MS`, and `?3` is the reminder ID:
+
+```sql
+UPDATE reminders
+SET due_at = ?1, check_after = ?2, revision = revision + 1
+WHERE id = ?3 AND status = 'scheduled'
+RETURNING user_id, revision;
+```
+
+If the statement returns a row, call `schedule()` with the new revision and time. If it returns no row, the reminder does not exist, or it was already sent, canceled, or marked as failed.
+
+To send a reminder again after it was sent, for example when a user snoozes it, set the status back to `scheduled` in the same statement. If you change only the times and the revision, the row stays `sent` and nothing is sent at the new time:
+
+```sql
+UPDATE reminders
+SET due_at = ?1, check_after = ?2, revision = revision + 1, status = 'scheduled'
+WHERE id = ?3 AND status IN ('scheduled', 'sent', 'failed')
+RETURNING user_id, revision;
+```
+
+To cancel a reminder, set `status` to `canceled`. The timer does nothing when it fires.
+
+## Recover missed work
+
+The row and the timer are written by two separate calls, so a row can exist without a timer. The `scheduled()` handler finds reminders that are past their `check_after` time and still `scheduled`, and calls `schedule()` again for each:
+
+- `schedule()` changes a timer only for a newer revision. Recovery therefore does not reset the delay of a reminder that is waiting to retry, and does not undo a change that was made while it ran.
+- One statement reads a page of rows and gives them a later `check_after`. The next run starts with other rows, so reminders that keep failing do not hold up the rest. A reminder that is rescheduled after that statement keeps the `check_after` of its new time.
+- One run reads at most two pages of 20 rows. Each page is one D1 query and up to 20 calls to objects, so one run makes at most 2 D1 queries and 40 calls to objects.
+- A reminder that used up its attempts is `failed` and is no longer selected. Review failed reminders separately.
+
+## Test locally
+
+Generate the binding types, apply the migration locally, and start the Worker. Use `--local` because `cf` targets remote D1 databases by default. With `--local`, these commands change only local data.
+
+<CliVariants>
+
+<CliVariant cli="cf">
+
+```sh
+npx cf workers types
+npx cf d1 migrations apply <DATABASE_ID> --local
+npx cf dev
+```
+
+</CliVariant>
+
+<CliVariant cli="wrangler">
+
+```sh
+npx wrangler types
+npx wrangler d1 migrations apply reminders-alarm --local
+npx wrangler dev
+```
+
+</CliVariant>
+
+</CliVariants>
+
+In another terminal, schedule a reminder 10 seconds from now. If your development server prints a different port, such as `5173` for a project that uses Vite, use that port:
+
+```sh
+curl -X POST "http://localhost:8787/?dueAt=$(node -p 'Date.now() + 10000')"
+```
+
+The Worker returns `201 Created` with `{"id":"<ID>"}`. When the alarm runs, the development server logs the same ID followed by the revision:
+
+```txt
+Reminder <ID>-1: Take a break
+```
+
+Check the local D1 row:
+
+<CliVariants>
+
+<CliVariant cli="cf">
+
+```sh
+npx cf d1 raw <DATABASE_ID> --local --sql "SELECT id, revision, status FROM reminders"
+```
+
+</CliVariant>
+
+<CliVariant cli="wrangler">
+
+```sh
+npx wrangler d1 execute reminders-alarm --local --command "SELECT id, revision, status FROM reminders"
+```
+
+</CliVariant>
+
+</CliVariants>
+
+The row for `<ID>` should have revision `1` and status `sent`. In this example, `sent` means the Worker logged the reminder.
+
+## Workers Free limits
+
+- For each invocation, the Workers Free plan allows 50 external subrequests, 50 D1 queries, and 1,000 subrequests to internal services, such as calls to Durable Objects. An alarm run with 15 timers makes up to 30 D1 queries and 15 external requests. A recovery run makes up to 2 D1 queries and 40 calls to objects. Refer to [Workers limits](/workers/platform/limits/#subrequests) and [D1 limits](/d1/platform/limits/).
+- On the Workers Free plan, Durable Objects have daily limits for requests, which include alarm runs, and for rows written. Each `setAlarm()` call counts as one row written. Refer to [Durable Objects pricing](/durable-objects/platform/pricing/).
+- When your account reaches a daily limit, operations on your Durable Objects can fail. Do not assume that an alarm is restored when the limit resets. Recovery sets it again.
+
+## Related resources
+
+- [Cron Trigger polling alternatives](/workers/configuration/cron-trigger-alternatives/)
+- [Alarms API](/durable-objects/api/alarms/)
+- [Rules of Durable Objects](/durable-objects/best-practices/rules-of-durable-objects/)
+- [Cron Triggers](/workers/configuration/cron-triggers/)

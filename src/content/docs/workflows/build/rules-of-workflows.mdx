@@ -331,6 +331,8 @@ export class MyWorkflow extends WorkflowEntrypoint {
 
 Steps should be named deterministically (that is, not using the current date/time, randomness, etc). This ensures that their state is cached, and prevents the step from being rerun unnecessarily. Step names act as the "cache key" in your Workflow.
 
+This also applies when you deploy new code. If instances are sleeping when you deploy, keep the names of their steps unchanged, including the names of `step.sleep` and `step.sleepUntil` calls. If the name of a sleep step changes, an instance that wakes up after the deploy can start a `step.sleep` again from the beginning, and a `step.sleepUntil` can fail because its time has passed.
+
 <TypeScriptExample filename="index.ts">
 
 ```ts
@@ -446,7 +448,7 @@ export class MyWorkflow extends WorkflowEntrypoint {
 
 ### Instance IDs are unique
 
-Workflow [instance IDs](/workflows/build/workers-api/#workflowinstance) are unique per Workflow. The ID is the unique identifier that associates logs, metrics, state and status of a run to a specific instance, even after completion. Allowing ID re-use would make it hard to understand if a Workflow instance ID referred to an instance that run yesterday, last week or today.
+Workflow [instance IDs](/workflows/build/workers-api/#workflowinstance) are unique per Workflow. The ID is the unique identifier that associates logs, metrics, state and status of a run to a specific instance, even after completion. An ID stays in use until its instance passes its [retention limit](/workflows/reference/limits/), and [`create()`](/workflows/build/workers-api/#create) throws an error if you use the ID again before then. Allowing ID re-use during that time would make it hard to understand if a Workflow instance ID referred to an instance that run yesterday, last week or today.
 
 It would also present a problem if you wanted to run multiple different Workflow instances with different [input parameters](/workflows/build/events-and-parameters/) for the same user ID, as you would immediately need to determine a new ID mapping.
 
