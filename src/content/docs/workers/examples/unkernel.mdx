@@ -1,0 +1,88 @@
+---
+title: Run a Linux command with unkernel
+description: Run an ARM64 Linux command inside a Cloudflare Worker using unkernel and WebAssembly, and return the command output in an HTTP response.
+summary: Start a Linux guest in a Worker, run a command, and stop the guest after each request.
+pcx_content_type: example
+sidebar:
+  order: 1001
+tags:
+  - JavaScript
+  - TypeScript
+  - WebAssembly
+products:
+  - workers
+---
+
+import { Code, PackageManagers, TypeScriptExample } from "~/components";
+
+This Worker boots Linux in [WebAssembly](/workers/runtime-apis/webassembly/) using [unkernel](https://github.com/pithings/unkernel), a third-party project. It runs `uname -sm` from the bundled BusyBox utilities and returns the output as plain text.
+
+## Setup
+
+In a [Worker project](/cf/get-started/first-worker/), install unkernel:
+
+<PackageManagers pkg="unkernel@0.3.0-261211-8c60aa6" />
+
+The package uses `import.meta.url`, which requires the [new module registry](/workers/configuration/compatibility-flags/#new-module-registry). Use a [compatibility date](/workers/configuration/compatibility-dates/) of `2026-11-17` or later. For earlier dates, enable the `new_module_registry` flag.
+
+If you use TypeScript, declare the type of the Wasm import:
+
+<Code
+	lang="ts"
+	meta='title="src/unkernel.d.ts"'
+	code={`declare module "unkernel/unkernel.wasm" {
+	const kernel: WebAssembly.Module;
+	export default kernel;
+}`}
+/>
+
+## Worker code
+
+Import the precompiled Wasm module and pass it to `createKernel`. The `finally` block stops the guest even if the command fails.
+
+<TypeScriptExample filename="src/index.ts">
+```ts
+import kernel from "unkernel/unkernel.wasm";
+import { createKernel } from "unkernel/web";
+
+export default {
+	async fetch(): Promise<Response> {
+		const guest = await createKernel({
+			kernel,
+			worker: false,
+			cpus: 1,
+			jit: false,
+			memoryMiB: 48,
+		});
+
+		try {
+			const { exitCode, stdout } = await guest.exec("uname", ["-sm"]);
+			if (exitCode !== 0) {
+				return new Response("uname failed", { status: 500 });
+			}
+			return new Response(stdout);
+		} finally {
+			await guest.stop();
+		}
+	},
+} satisfies ExportedHandler;
+```
+</TypeScriptExample>
+
+Run [`cf dev`](/cf/projects/#start-development) and open the local URL it prints. The Worker returns:
+
+```txt output
+Linux aarch64
+```
+
+`Linux aarch64` identifies the guest operating system and its ARM64 architecture, not the machine hosting the Worker.
+
+## Runtime limits
+
+- `worker: false` and `cpus: 1` run the guest on a single thread. The Workers runtime does not support [Web Workers](/workers/runtime-apis/webassembly/#threading).
+- `jit: false` makes unkernel interpret ARM64 instructions instead of compiling them to Wasm at runtime. The Workers runtime only accepts [precompiled Wasm modules](/workers/runtime-apis/web-standards/#javascript-standards).
+- `memoryMiB: 48` allocates 48 MiB to each guest. All guests in the same isolate share its [128 MB memory limit](/workers/platform/limits/#memory) with the JavaScript heap and other Wasm allocations.
+
+Booting Linux and running the command both count toward [CPU time](/workers/platform/limits/#cpu-time) and can exceed the Workers Free limit of 10 ms per request. Start the guest only for requests that need a Linux command.
+
+For example, an agent can read and edit files directly in [Durable Object storage](/durable-objects/api/sqlite-storage-api/). When a command needs those files, copy them into the guest and save any changes back to storage before calling `guest.stop()`.
