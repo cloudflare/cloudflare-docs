@@ -22,6 +22,8 @@ As shown above, the JWT contains three Base64-URL values separated by dots:
 
 Your origin must [validate the token](/cloudflare-one/access-controls/applications/http-apps/authorization-cookie/validating-json/) to reject requests that bypass Access. You can instead configure Cloudflare Tunnel to validate tokens with [**Protect with Access**](/cloudflare-one/networks/connectors/cloudflare-tunnel/configure-tunnels/origin-parameters/#access). Using a tunnel alone does not enable token validation. Checking that the header exists is not sufficient.
 
+If public and protected paths share an origin, validate the token in your application even if you turn on **Protect with Access**. For more information, refer to [Access settings](/cloudflare-one/networks/connectors/cloudflare-tunnel/configure-tunnels/origin-parameters/#access).
+
 ## Header
 
 ```json

@@ -216,12 +216,18 @@ The timeout after which `cloudflared` sends a TCP keepalive packet to the origin
 
 Requires `cloudflared` to validate the <a href={props.validatingJwtURL}>Cloudflare Access JWT</a> prior to proxying traffic to your origin. You can enforce this check on public hostname services that are protected by an Access application. For all L7 requests to these hostnames, Access will send the JWT to `cloudflared` as a `Cf-Access-Jwt-Assertion` request header.
 
+:::caution[Public and protected paths on the same origin]
+`cloudflared` validates the Access JWT only when the matched ingress rule requires it. Path normalization is best effort: applications interpret URL paths differently, so `cloudflared` cannot guarantee that the path it matches is the resource your origin serves.
+
+If public and protected paths share an origin, <a href={props.validatingJwtURL}>validate the JWT in your application</a> for every protected resource. Do not rely on path-based ingress rules as your only access control.
+:::
+
 :::note[URL normalization]
 In `cloudflared` version `2026.10.0` and later, URL normalization before ingress matching improves security for rules requiring Access validation. The URL path sent to your origin stays the same.
 
 Normalization removes dot segments (`.` and `..`) according to [RFC 3986](https://www.rfc-editor.org/rfc/rfc3986#section-5.2.4). It also converts backslashes to forward slashes and merges repeated slashes. Version `2026.11.0` and later also removes semicolon-delimited path parameters for ingress matching.
 
-Normalization is off by default in versions `2026.10.0` and `2026.11.0`. For the planned default change, refer to the [URL normalization changelog](/changelog/post/2026-10-22-cloudflared-path-normalization/).
+Normalization is off by default in version `2026.10.0` and later. For the planned default change, refer to the [URL normalization changelog](/changelog/post/2026-11-12-cloudflared-matrix-path-parameters/).
 :::
 
 
