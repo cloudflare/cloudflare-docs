@@ -103,15 +103,13 @@ Use [GraphQL Introspection](/analytics/graphql-api/features/discovery/introspect
 
 ### WebSocket metrics
 
-On Workers Free, the **Requests** count on the Durable Objects overview shows invocations. It excludes messages on standard WebSocket connections, so it cannot tell you how much of your daily request limit you have used.
-
-The [billable usage table](/billing/manage/billable-usage/#product-usage-table) shows totals for the billing period. The Workers Free daily request limit resets at 00:00 UTC.
-
-GraphQL reports WebSocket message counts before Cloudflare applies the [20:1 request ratio](/durable-objects/platform/pricing/#compute-billing).
+Durable Objects report WebSocket connections and messages in different GraphQL datasets, depending on whether you use WebSocket Hibernation.
 
 * **Standard WebSockets** — Query `sum.inboundWebsocketMsgCount` and `sum.outboundWebsocketMsgCount` in `durableObjectsPeriodicGroups`. This includes connections the Durable Object opens with `fetch()`.
 * **[Hibernatable WebSockets](/durable-objects/best-practices/websockets/#durable-objects-hibernation-websocket-api)** — Query `durableObjectsInvocationsAdaptiveGroups` for incoming messages.
 * **Connection requests** — A request to open a WebSocket connection to a Durable Object appears in `durableObjectsInvocationsAdaptiveGroups` when the connection closes. Long-lived connections can stay open until the Durable Object terminates.
+
+WebSocket metrics show the number of messages received before Cloudflare applies the [20:1 request ratio](/durable-objects/platform/pricing/#compute-billing). For example, 100 incoming messages count as five requests toward your daily or monthly allowance.
 
 ## Example GraphQL query for Durable Objects
 
