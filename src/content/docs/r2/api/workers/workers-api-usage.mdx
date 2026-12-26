@@ -511,18 +511,18 @@ export default defineConfig({
 });
 ```
 
-Create a local secrets file (for example, `.secrets.json`) with your secret value to upload when you deploy in the next step. Do not commit this file to version control:
+Add `.env` to `.gitignore`. In the project root, create a `.env` file and replace `<YOUR_SECRET_VALUE>` with your secret.
 
-```json title=".secrets.json"
-{
-	"AUTH_KEY_SECRET": "<YOUR_SECRET_VALUE>"
-}
+```txt title=".env"
+AUTH_KEY_SECRET="<YOUR_SECRET_VALUE>"
 ```
+
+Include only secrets for this Worker. The `--secrets-file` flag uploads every key in the file.
 
 </CliVariant>
 </CliVariants>
 
-This secret is now available as `AUTH_KEY_SECRET` on the `env` parameter in your Worker.
+After deployment, your Worker can access the secret as `env.AUTH_KEY_SECRET`.
 
 ## 6. Deploy your Worker
 
@@ -537,7 +537,7 @@ With your Worker and bucket set up, deploy to Cloudflare's global network:
 <CliVariant cli="cf">
 
 ```sh
-cf deploy --secrets-file .secrets.json
+cf deploy --secrets-file .env
 ```
 
 For more information on uploading secrets during deployment, refer to [Deploy](/cf/projects/#deploy) and [Local variables and secrets](/cf/projects/#local-variables-and-secrets).

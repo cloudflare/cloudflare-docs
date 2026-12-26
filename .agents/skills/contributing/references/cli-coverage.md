@@ -28,7 +28,8 @@ Never guess a `cf` command, flag, or config field. Check `cf <command> --help` /
   ```
 
 - **Bindings and dates:** omit `id` on auto-provisioned bindings (`bindings.kv()`, `bindings.d1()`, `bindings.r2()`, `bindings.queue()`) unless targeting an existing resource. Use `"$today"` for `compatibilityDate` inside `WranglerConfig cfConfig`, and `"<COMPATIBILITY_DATE>"` in plain fences.
-- **Secrets and dev port:** declare secrets with `bindings.secret()` before `cf dev` (and pair with `cf deploy --secrets-file <PATH>`). `cf dev` serves on `http://localhost:5173`, not `8787`.
+- **Secrets:** declare secrets with `bindings.secret()` before `cf dev`. For deployment examples, show `cf deploy --secrets-file .env`. Tell readers to add `.env` to `.gitignore` and include only the Worker's secrets. Do not introduce `.secrets.json`.
+- **Dev port:** `cf dev` serves on `http://localhost:5173`, not `8787`.
 
 ## Exceptions (stay on Wrangler)
 
