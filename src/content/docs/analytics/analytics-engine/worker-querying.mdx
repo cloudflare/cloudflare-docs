@@ -11,26 +11,28 @@ products:
   - workers-analytics-engine
 ---
 
+import { PackageManagers, TypeScriptExample, WranglerConfig } from "~/components";
 
-import { WranglerConfig } from "~/components";
-
-You can query Analytics Engine from a Worker without an API token using the [Analytics SQL binding](/analytics/sql-api/workers-binding/). The examples below use the REST API.
+You can query Analytics Engine from a Worker without an API token using the [Analytics SQL binding](/analytics/sql-api/workers-binding/). This page covers the Workers Analytics Engine REST API.
 
 ## Authentication
 
-In order that your Worker can authenticate with the API you will need your account ID and an API token.
+To authenticate requests to the SQL API, your Worker needs two values.
 
-- Your 32 character account ID can be obtained from the Cloudflare dashboard.
-- An API token can also be generated in the dashboard. Refer to the [SQL API docs](/analytics/analytics-engine/sql-api/#authentication) for more information on this.
+- `ACCOUNT_ID` — Set this [environment variable](/workers/configuration/environment-variables/) to the [account ID](/fundamentals/account/find-account-and-zone-ids/#copy-your-account-id) for the account that owns the dataset.
+- `API_TOKEN` — [Create an API token](/analytics/analytics-engine/sql-api/#authentication) with the **Account Analytics Read** permission and store it as a [Worker secret](/workers/configuration/secrets/).
 
-We recommend storing the account ID as an environment variable and the API token as a secret in your worker. This can be done through the dashboard or through Wrangler. Refer to the [Workers documentation](/workers/configuration/environment-variables/) for more details on this.
+With the [Cloudflare CLI (`cf`)](/cf/get-started/) or Wrangler, [set `ACCOUNT_ID` in your Worker configuration](#environment-variable-setup) and [upload `API_TOKEN` from `.env` when you deploy](#deploy-the-worker).
+
+For an existing Worker, you can also use **Settings** > **Variables and Secrets** in the Cloudflare dashboard. Add `ACCOUNT_ID` as a [text variable](/workers/configuration/environment-variables/#add-environment-variables-via-the-dashboard) and `API_TOKEN` as a [secret](/workers/configuration/secrets/#via-the-dashboard), then select **Deploy**.
 
 ## Querying
 
 Use the JavaScript `fetch` API as follows to execute a query:
 
-```js
-const query = "SELECT * FROM my_dataset";
+<TypeScriptExample>
+```ts
+const query = "SELECT * FROM my_dataset FORMAT JSON";
 const API = `https://api.cloudflare.com/client/v4/accounts/${env.ACCOUNT_ID}/analytics_engine/sql`;
 const response = await fetch(API, {
 	method: "POST",
@@ -39,44 +41,73 @@ const response = await fetch(API, {
 	},
 	body: query,
 });
+if (!response.ok) {
+	throw new Error(`Query failed: ${response.status}`);
+}
 const responseJSON = await response.json();
 ```
+</TypeScriptExample>
 
 The data will be returned in the format described in the [FORMAT](/analytics/analytics-engine/sql-reference/statements/#json) section of the documentation, allowing you to extract meta information about the names and types of returned columns in addition to the data itself and a row count.
 
 ## Example Worker
 
-The following is a sample Worker which executes a query against a dataset of weather readings and displays minimum and maximum values for each city.
+This Worker queries the `weather` dataset from [Get started](/analytics/analytics-engine/get-started/) and displays the minimum and maximum temperatures for each city.
 
 ### Environment variable setup
 
-First the environment variables are set up with the account ID and API token.
+In a separate Worker project, replace `<ACCOUNT_ID>` with the ID of the account that owns the dataset.
 
-The account ID is set in the [Wrangler configuration file](/workers/wrangler/configuration/):
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
 
-<WranglerConfig>
+export default defineConfig({
+	worker: {
+		name: "weather-query",
+		compatibilityDate: "$today",
+		entrypoint,
+		env: {
+			ACCOUNT_ID: bindings.text("<ACCOUNT_ID>"),
+			API_TOKEN: bindings.secret(),
+		},
+	},
+});`}
+>
 
 ```jsonc
 {
+	"name": "weather-query",
+	"main": "src/index.ts",
+	"compatibility_date": "$today",
 	"vars": {
-		"ACCOUNT_ID": "<account_id>"
+		"ACCOUNT_ID": "<ACCOUNT_ID>"
 	}
 }
 ```
 
 </WranglerConfig>
 
-The API_TOKEN can be set as a secret, using the wrangler command line tool, by running the following and entering your token string:
+Add `.env` to `.gitignore`. In the project root, create a `.env` file and replace `<API_TOKEN>` with your token.
 
-```sh
-npx wrangler secret put API_TOKEN
+```txt title=".env"
+API_TOKEN="<API_TOKEN>"
 ```
+
+Include only secrets for this Worker. The `--secrets-file` flag uploads every key in the file.
 
 ### Worker script
 
 The worker script itself executes a query and formats the result:
 
-```js
+<TypeScriptExample filename="src/index.ts">
+```ts
+type WeatherRow = {
+	city: string;
+	min_temp: number;
+	max_temp: number;
+};
+
 export default {
 	async fetch(request, env) {
 		// This worker only responds to requests at the root.
@@ -93,7 +124,8 @@ export default {
             FROM weather
             WHERE timestamp > NOW() - INTERVAL '1' DAY
             GROUP BY city
-            ORDER BY city`;
+            ORDER BY city
+            FORMAT JSON`;
 
 		// Build the API endpoint URL and make a POST request with the query string
 		const API = `https://api.cloudflare.com/client/v4/accounts/${env.ACCOUNT_ID}/analytics_engine/sql`;
@@ -113,20 +145,20 @@ export default {
 		}
 
 		// Read the JSON data from the query response and render the data as HTML.
-		const queryJSON = await queryResponse.json();
+		const queryJSON = await queryResponse.json<{ data: WeatherRow[] }>();
 		return new Response(renderResponse(queryJSON.data), {
 			headers: { "content-type": "text/html" },
 		});
 	},
-};
+} satisfies ExportedHandler<Env>;
 
 // renderCity renders a table row as HTML from a data row.
-function renderCity(row) {
+function renderCity(row: WeatherRow) {
 	return `<tr><td>${row.city}</td><td>${row.min_temp}</td><td>${row.max_temp}</td></tr>`;
 }
 
 // renderResponse renders a simple HTML table of results.
-function renderResponse(data) {
+function renderResponse(data: WeatherRow[]) {
 	return `<!DOCTYPE html>
 <html>
     <body>
@@ -135,6 +167,20 @@ function renderResponse(data) {
             ${data.map(renderCity).join("\n")}
         </table>
     </body>
-<html>`;
+</html>`;
 }
 ```
+</TypeScriptExample>
+
+### Deploy the Worker
+
+Deploy the Worker and upload `API_TOKEN` as a secret with the same command:
+
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="deploy --secrets-file .env"
+	cfCommand="cf deploy --secrets-file .env"
+/>
+
+Open the deployed Worker URL to view readings from the last 24 hours.
