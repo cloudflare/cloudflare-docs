@@ -54,6 +54,7 @@ function expectWrappedHeading(
 	expect(wrapper?.classList.contains(`level-h${level}`)).toBe(true);
 	expect(heading?.textContent).toBe(text);
 	expect(link).toBeDefined();
+	expect(link?.getAttribute("aria-labelledby")).toBe(id);
 	expect(wrapper?.children[0]).toBe(heading);
 	expect(wrapper?.children[1]).toBe(link);
 }
