@@ -20,7 +20,7 @@ All of these examples need an [account ID](/fundamentals/account/find-account-an
 
 ## Workers Bundling
 
-None of the examples below do [Workers Bundling](/workers/wrangler/bundling). This is usually done with Wrangler or a tool like [esbuild](https://esbuild.github.io).
+None of the examples below do [Workers Bundling](/workers/wrangler/bundling/). This is usually done with [`cf`](/cf/), Wrangler, or a bundler such as [Rolldown](https://rolldown.rs/).
 
 Generally, you'd run this bundling step before applying your Terraform plan or using the API for script upload:
 
@@ -29,6 +29,8 @@ wrangler deploy --dry-run --outdir build
 ```
 
 When using Wrangler for building and a different method for uploading, make sure to copy all of your config from `wrangler.json` into your Terraform config or API request. This is especially important with `compatibility_date` or flags your script relies on.
+
+If you use a custom bundler or upload modules directly through an SDK, Terraform, or the REST API, refer to [Optimize Worker bundles](/workers/reference/optimize-worker-bundles/) for recommended build settings (minification, ASCII-only output, comment stripping, and module splitting).
 
 ## Terraform
 

@@ -1,0 +1,179 @@
+---
+pcx_content_type: concept
+title: Optimize Worker bundles
+description: Optimize JavaScript Worker bundles for memory, size, and startup time when deploying via SDKs, Terraform, custom bundlers, or the Cloudflare API.
+products:
+  - workers
+---
+
+import { Tabs, TabItem } from "~/components";
+
+The [Workers API](/api/resources/workers/) executes the JavaScript modules you upload as-is. It does not minify, tree-shake, or rewrite your code on the server.
+
+Cloudflare tooling — including the [Cloudflare CLI (`cf`)](/cf/), [Wrangler](/workers/wrangler/bundling/), and the [Cloudflare Vite plugin](/workers/vite-plugin/) — bundles your Worker with defaults designed for the Workers runtime. When you deploy through the Cloudflare REST API, official SDKs (such as `cloudflare-typescript` or `cloudflare-python`), Terraform, or a custom build pipeline, you are responsible for optimizing your bundle before uploading.
+
+## Why bundle shape matters
+
+How you bundle and format your JavaScript directly affects three [Workers platform limits](/workers/platform/limits/):
+
+- **Isolate memory (128 MB)**: V8 retains module source text in memory alongside your JavaScript heap and WebAssembly allocations.
+- **Uncompressed Worker size (64 MiB)**: Only the uncompressed size of your uploaded modules counts toward this limit.
+- **Worker startup time (1 second)**: V8 must parse your entry module and execute its global scope within 1 second of CPU time.
+
+## Emit ASCII-only output and strip comments
+
+V8 stores a JavaScript module's source text in memory using one byte per character when every character in the file falls within the Latin-1 range (`U+0000` through `U+00FF`).
+
+If even a single character in a module exceeds `U+00FF` — for example, an em dash (`—`, `U+2014`), a smart quote, or an emoji inside a string literal or comment — V8 promotes the entire module source string to UTF-16 (two bytes per character). This doubles the in-memory footprint of your bundle's source text. For example, a 30 MB bundle containing one non-Latin-1 character consumes roughly 60 MB of the 128 MB isolate memory limit before handling a single request.
+
+Escaping non-ASCII characters (for example, `"\u2014"`) keeps the source file ASCII-only without changing runtime behavior. JavaScript evaluates the escaped literal to the exact same Unicode string at runtime.
+
+:::note
+Bundler charset options escape characters in code and string literals, but they do not escape characters inside comments. Strip comments (including legal comments) from your production Worker bundle to prevent a non-ASCII character in a license header or comment from triggering UTF-16 storage.
+:::
+
+The [Cloudflare CLI (`cf`)](/cf/) and [Cloudflare Vite plugin](/workers/vite-plugin/) use [Rolldown](https://rolldown.rs/) to bundle Workers. If you run Rolldown or Vite directly in a custom build pipeline, configure the output options as shown in the following examples:
+
+<Tabs>
+<TabItem label="Rolldown">
+
+In [Rolldown](https://rolldown.rs/), set `output.charset` to `"ascii"` and `output.comments` to `false` to escape non-ASCII characters and strip all comments:
+
+```js
+import { defineConfig } from "rolldown";
+
+export default defineConfig({
+	input: "src/index.ts",
+	define: {
+		"process.env.NODE_ENV": '"production"',
+	},
+	output: {
+		dir: "dist",
+		format: "esm",
+		minify: true,
+		charset: "ascii",
+		comments: false,
+		sourcemap: true,
+	},
+});
+```
+
+</TabItem>
+<TabItem label="Vite">
+
+When using Vite with a custom build setup, pass the same Rolldown output options through `build.rolldownOptions`:
+
+```js
+import { defineConfig } from "vite";
+
+export default defineConfig({
+	define: {
+		"process.env.NODE_ENV": '"production"',
+	},
+	build: {
+		minify: true,
+		sourcemap: true,
+		rolldownOptions: {
+			output: {
+				charset: "ascii",
+				comments: false,
+			},
+		},
+	},
+});
+```
+
+</TabItem>
+<TabItem label="esbuild">
+
+If your pipeline uses `esbuild`, it outputs ASCII-only code by default (`charset: "ascii"`), but preserves legal comments (`legalComments: "eof"`) when bundling. Set `legalComments: "none"` to strip all comments:
+
+```js
+import * as esbuild from "esbuild";
+
+await esbuild.build({
+	entryPoints: ["src/index.ts"],
+	bundle: true,
+	format: "esm",
+	target: "esnext",
+	minify: true,
+	charset: "ascii",
+	legalComments: "none",
+	sourcemap: "external",
+	define: {
+		"process.env.NODE_ENV": '"production"',
+	},
+	outfile: "dist/index.js",
+});
+```
+
+</TabItem>
+</Tabs>
+
+## Minify and tree-shake with source maps
+
+Always minify and tree-shake your production bundle before uploading:
+
+- **Tree-shaking** removes unused exports and dead code from dependencies, reducing both upload size and top-level parse work.
+- **Minification** strips whitespace and shortens local identifiers, shrinking uncompressed bundle size and speeding up V8 parsing.
+- **External source maps** preserve readable stack traces without adding size to the JavaScript module itself. Upload source maps alongside your Worker (refer to [Source maps](/workers/observability/source-maps/)) and keep them out of public static assets.
+
+## Replace `process.env.NODE_ENV` at build time
+
+Many npm packages include development-only validation, warnings, and debugging helpers gated behind `process.env.NODE_ENV !== "production"`. Statically replacing `process.env.NODE_ENV` with `"production"` during bundling lets your bundler eliminate those branches during dead-code elimination.
+
+The [Cloudflare CLI (`cf`)](/cf/) (via the [Cloudflare Vite plugin](/workers/vite-plugin/)) and Wrangler perform this replacement automatically for production builds. Custom build pipelines should configure `define` (as shown in the bundler examples in [Emit ASCII-only output and strip comments](#emit-ascii-only-output-and-strip-comments)).
+
+## Split modules for lazy loading
+
+Bundling an entire application into a single entry file forces V8 to parse and execute all top-level module code during isolate startup. For large applications, this can push startup time close to the 1-second CPU limit.
+
+Instead of inlining rarely used or heavy dependencies into your main entry module:
+
+- Upload them as separate ES modules in your Worker deployment.
+- Load them on demand with dynamic `import()` inside your request handler rather than at the top level.
+
+When building with `cf` and the [Cloudflare Vite plugin](/workers/vite-plugin/), dynamic `import()` chunks are emitted as separate modules in the build output. If you use Wrangler, you can preserve separate modules using [`find_additional_modules` and `rules`](/workers/wrangler/bundling/#find-additional-modules). When uploading directly through the [Workers API](/workers/platform/infrastructure-as-code/#cloudflare-rest-api), include each chunk as a separate `application/javascript+module` part and reference them with relative import specifiers.
+
+## Keep large data and binaries out of JavaScript
+
+Avoid embedding large JSON payloads, static files, or base64-encoded binary data directly inside JavaScript modules. Inlined data increases uncompressed bundle size, parse time, and isolate memory usage.
+
+Instead:
+
+- Serve static files with [Workers Static Assets](/workers/static-assets/).
+- Store large datasets, configuration files, and binary objects in [R2](/r2/), [KV](/kv/), or [D1](/d1/).
+- Upload WebAssembly (`.wasm`), text, or binary data that must ship with the Worker as separate [non-JavaScript modules](/workers/wrangler/bundling/#including-non-javascript-modules) rather than base64 strings inside JavaScript.
+
+## Inspect your bundle before uploading
+
+Check your built output before deploying to verify uncompressed size and confirm no non-Latin-1 characters slipped into the final JavaScript:
+
+1. Build your Worker to disk before uploading. With `cf`, run `cf build` to write the deployable build output to `.cloudflare/output/v1/` (or `wrangler deploy --dry-run --outdir dist` if you use Wrangler):
+
+   ```sh
+   cf build
+   ```
+
+2. Check your built JavaScript files for characters above `U+00FF` (which trigger UTF-16 storage in V8):
+
+   ```sh
+   node -e '
+   const fs = require("node:fs");
+   const code = fs.readFileSync("dist/index.js", "utf8"); // replace with your built entry file
+   const match = code.match(/[^\x00-\xff]/);
+   if (match) {
+     console.log(`Found non-Latin-1 character U+${match[0].codePointAt(0).toString(16).toUpperCase().padStart(4, "0")} at index ${match.index}`);
+     process.exit(1);
+   }
+   console.log("OK: bundle is Latin-1/ASCII-only");
+   '
+   ```
+
+## Related resources
+
+- [Workers limits](/workers/platform/limits/): Memory, Worker size, and startup time limits.
+- [Infrastructure as Code (IaC)](/workers/platform/infrastructure-as-code/): Deploy Workers with Terraform, SDKs, and the Cloudflare REST API.
+- [Wrangler bundling](/workers/wrangler/bundling/): Default bundling behavior in Wrangler.
+- [Source maps](/workers/observability/source-maps/): Upload source maps for minified Workers.
+- [Workers best practices](/workers/best-practices/): General architecture and code patterns for Workers.
