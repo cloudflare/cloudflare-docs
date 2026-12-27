@@ -11,7 +11,7 @@ products:
   - workers
 ---
 
-import { Details, Render, PackageManagers } from "~/components";
+import { Details, Render, PackageManagers, TypeScriptExample } from "~/components";
 
 Set up and deploy your first Worker with the [Cloudflare CLI (`cf`)](/cf/), the Cloudflare Developer Platform CLI.
 
@@ -83,79 +83,91 @@ With your new project generated and running, you can begin to write and edit you
 
 Open `src/index.ts` in your project directory. The generated file contains the following code:
 
-```ts title="Original src/index.ts"
+<TypeScriptExample filename="src/index.ts">
+```ts
 import { env } from "cloudflare:workers";
 
 export default {
 	fetch(): Response {
-		return new Response(`Hello ${env.WORKER}!`);
+		return new Response(`Hello ${env.WORLD}!`);
 	},
 } satisfies ExportedHandler;
 ```
+</TypeScriptExample>
 
 <Details header="Code explanation">
 
 This code block consists of a few different parts.
 
-```ts title="src/index.ts" {1}
+<TypeScriptExample filename="src/index.ts" code={{ mark: [1] }}>
+```ts
 import { env } from "cloudflare:workers";
 
 export default {
 	fetch(): Response {
-		return new Response(`Hello ${env.WORKER}!`);
+		return new Response(`Hello ${env.WORLD}!`);
 	},
 } satisfies ExportedHandler;
 ```
+</TypeScriptExample>
 
 `import { env } from "cloudflare:workers"` provides typed access to environment variables and [bindings](/workers/runtime-apis/bindings/) declared in `cloudflare.config.ts`.
 
-```ts title="src/index.ts" {3}
+<TypeScriptExample filename="src/index.ts" code={{ mark: [3] }}>
+```ts
 import { env } from "cloudflare:workers";
 
 export default {
 	fetch(): Response {
-		return new Response(`Hello ${env.WORKER}!`);
+		return new Response(`Hello ${env.WORLD}!`);
 	},
 } satisfies ExportedHandler;
 ```
+</TypeScriptExample>
 
 `export default` is JavaScript syntax required for defining [JavaScript modules](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Modules#default_exports_versus_named_exports). Your Worker has to have a default export of an object, with properties corresponding to the events your Worker should handle.
 
-```ts title="src/index.ts" {4}
+<TypeScriptExample filename="src/index.ts" code={{ mark: [4] }}>
+```ts
 import { env } from "cloudflare:workers";
 
 export default {
 	fetch(): Response {
-		return new Response(`Hello ${env.WORKER}!`);
+		return new Response(`Hello ${env.WORLD}!`);
 	},
 } satisfies ExportedHandler;
 ```
+</TypeScriptExample>
 
 This [`fetch()` handler](/workers/runtime-apis/handlers/fetch/) will be called when your Worker receives an HTTP request. You can define additional event handlers in the exported object to respond to different types of events. For example, add a [`scheduled()` handler](/workers/runtime-apis/handlers/scheduled/) to respond to Worker invocations via a [Cron Trigger](/workers/configuration/cron-triggers/).
 
-```ts title="src/index.ts" {5}
+<TypeScriptExample filename="src/index.ts" code={{ mark: [5] }}>
+```ts
 import { env } from "cloudflare:workers";
 
 export default {
 	fetch(): Response {
-		return new Response(`Hello ${env.WORKER}!`);
+		return new Response(`Hello ${env.WORLD}!`);
 	},
 } satisfies ExportedHandler;
 ```
+</TypeScriptExample>
 
-The Workers runtime expects `fetch` handlers to return a `Response` object or a Promise which resolves with a `Response` object. In this example, you return a new `Response` using the `env.WORKER` variable.
+The Workers runtime expects `fetch` handlers to return a `Response` object or a Promise which resolves with a `Response` object. In this example, you return a new `Response` using the `env.WORLD` variable.
 
 </Details>
 
 Replace the contents of `src/index.ts` with the following code to change the text output:
 
-```ts title="src/index.ts" {3}
+<TypeScriptExample filename="src/index.ts" code={{ mark: [3] }}>
+```ts
 export default {
 	fetch(): Response {
 		return new Response("Hello Worker!");
 	},
 } satisfies ExportedHandler;
 ```
+</TypeScriptExample>
 
 Save the file and reload the page. Your Worker's output will have changed to `Hello Worker!`.
 
