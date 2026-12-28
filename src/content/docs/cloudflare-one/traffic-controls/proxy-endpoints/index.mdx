@@ -667,6 +667,10 @@ To filter this traffic, you have two options:
 - Set up an [HTTP policy](/cloudflare-one/traffic-controls/http-policies/) to block or allow all traffic matching the `auth-proxy-non-identity@<your-team-name>.cloudflareaccess.com` email address.
 - To restrict non-identity traffic to specific source IPs, create a [network policy](/cloudflare-one/traffic-controls/network-policies/) that matches both the source IP and the proxy endpoint.
 
+#### Sites incompatible with authorization endpoints
+
+When authorization expires, Gateway must receive a foreground request in order to start the reauthentication flow. Websites that rely on service workers that continually fetch pages from cache are incompatible with authorization endpoints; the browser never triggers reauthentication because only the pages' subrequests reach Gateway.
+
 ### Safari and iOS not supported
 
 Safari (on macOS) and all browsers on iOS/iPadOS do not support the HTTPS proxy type that Cloudflare proxy endpoints require. This is a platform-level limitation confirmed by Apple. On macOS, use a Chromium-based browser or Firefox instead. On iOS/iPadOS, proxy endpoints cannot be used.
