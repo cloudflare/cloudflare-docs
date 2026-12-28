@@ -114,7 +114,7 @@ async function validateTurnstileToken(
 		{
 			method: "POST",
 			headers: { "Content-Type": "application/json" },
-			body: JSON.stringify({ ip, secret, response: token }),
+			body: JSON.stringify({ remoteip: ip, secret, response: token }),
 		},
 	);
 
@@ -135,11 +135,10 @@ export async function onRequestPost(context) {
 	const turnstileValid = await validateTurnstileToken(ip, token, secretKey);
 	if (!turnstileValid) {
 		// Return back to the login page with an error message
-		return Response.redirect("/login", 302, {
-			headers: {
-				Location: "/login?error=invalid-turnstile-token",
-			},
-		});
+		return Response.redirect(
+			new URL("/login?error=invalid-turnstile-token", request.url).toString(),
+			302,
+		);
 	}
 
 	// Perform your existing authentication logic here
