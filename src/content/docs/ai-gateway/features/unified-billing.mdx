@@ -142,7 +142,7 @@ Call any model listed in the [model catalog](/ai/models/) using `env.AI.run()`. 
 
 ```typescript
 const resp = await env.AI.run(
-	"openai/gpt-4.1-mini",
+	"openai/gpt-6-luna",
 	{
 		messages: [{ role: "user", content: "What is Cloudflare?" }],
 	},
@@ -169,9 +169,15 @@ curl -X POST "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_
   --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
   --header "Content-Type: application/json" \
   --data '{
-    "model": "openai/gpt-4.1-mini",
+    "model": "openai/gpt-6-luna",
     "messages": [{"role": "user", "content": "What is Cloudflare?"}]
   }'
+```
+
+You can also run the model from your terminal with the [Cloudflare CLI (`cf`)](/cf/get-started/). After you sign in with `cf auth login`, the request is billed to your Unified Billing credits:
+
+```sh
+cf ai run openai/gpt-6-luna --body '{ "messages": [{ "role": "user", "content": "What is Cloudflare?" }] }'
 ```
 
 Refer to [REST API](/ai-gateway/usage/rest-api/) for more details on all available endpoints.

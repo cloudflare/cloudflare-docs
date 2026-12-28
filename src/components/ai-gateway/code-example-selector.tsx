@@ -392,10 +392,10 @@ export const modelOptions = [
 		},
 	},
 	{
-		model: "claude-opus-5-5",
+		model: "claude-opus-5-6",
 		provider: "anthropic",
 		aiSDK: {
-			id: "anthropic/claude-opus-5.5",
+			id: "anthropic/claude-opus-5.6",
 			pkg: "@ai-sdk/anthropic",
 			providerFactory: "createAnthropic",
 			provider: "anthropic",
@@ -427,9 +427,9 @@ export const modelOptions = [
 		aiSDK: { id: "dynamic/customer-support" },
 	},
 	{
-		model: "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+		model: "@cf/google/gemma-4-26b-a4b-it",
 		provider: "workers-ai",
-		aiSDK: { id: "@cf/meta/llama-3.3-70b-instruct-fp8-fast" },
+		aiSDK: { id: "@cf/google/gemma-4-26b-a4b-it" },
 	},
 ];
 export const code = `import OpenAI from "openai";

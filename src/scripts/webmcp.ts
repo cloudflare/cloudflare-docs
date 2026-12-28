@@ -3,6 +3,9 @@
  * Spec: https://webmachinelearning.github.io/webmcp/
  */
 
+// Global WebMCP types (`document.modelContext`, `WebMCP.*`).
+import type {} from "@w3c/webmcp-polyfill";
+
 const AI_SEARCH_URL =
 	"https://ai-search.developers.cloudflare.com/api/ai-search/search";
 const LLMS_TXT_URL = "https://developers.cloudflare.com/llms.txt";
@@ -125,15 +128,50 @@ async function executeListDirectories(
 // ---------------------------------------------------------------------------
 // Registration / lifecycle
 // ---------------------------------------------------------------------------
-function registerTools(): void {
-	if (!("modelContext" in navigator) || !navigator.modelContext) {
+// Native WebMCP is Chromium-only and gated behind an origin trial or flag. Load the W3C polyfill
+// elsewhere so the tools are available in every browser. It never replaces a native implementation.
+async function getModelContext(): Promise<WebMCP.ModelContext | undefined> {
+	if (!isSecureContext) {
+		return undefined;
+	}
+	if (!("modelContext" in document)) {
+		await import("@w3c/webmcp-polyfill/auto");
+	}
+	return document.modelContext;
+}
+
+// Aborting unregisters the current page's tools.
+let controller: AbortController | null = null;
+
+// `registerTool` returns a promise; a rejection (e.g. duplicate name) must not go unhandled.
+function register(
+	modelContext: WebMCP.ModelContext,
+	tool: WebMCP.ModelContextTool,
+	signal: AbortSignal,
+): void {
+	const warn = (err: unknown) =>
+		console.warn(`WebMCP: failed to register "${tool.name}"`, err);
+	try {
+		Promise.resolve(modelContext.registerTool(tool, { signal })).catch(warn);
+	} catch (err) {
+		warn(err);
+	}
+}
+
+async function registerTools(): Promise<void> {
+	const modelContext = await getModelContext();
+	if (!modelContext) {
 		return;
 	}
 
-	const controller = new AbortController();
+	// Initial load fires both DOMContentLoaded and astro:page-load. Abort the earlier
+	// registration before registering again, so each page keeps one set of tools.
+	controller?.abort();
+	controller = new AbortController();
 	const { signal } = controller;
 
-	navigator.modelContext.registerTool(
+	register(
+		modelContext,
 		{
 			name: "search",
 			title: "Search Cloudflare Docs",
@@ -160,10 +198,11 @@ function registerTools(): void {
 			execute: executeSearch,
 			annotations: { readOnlyHint: true },
 		},
-		{ signal },
+		signal,
 	);
 
-	navigator.modelContext.registerTool(
+	register(
+		modelContext,
 		{
 			name: "list-directories",
 			title: "List Cloudflare Docs Products",
@@ -176,24 +215,29 @@ function registerTools(): void {
 			execute: executeListDirectories,
 			annotations: { readOnlyHint: true },
 		},
-		{ signal },
+		signal,
 	);
 
 	// Unregister all tools on Astro page transitions.
 	document.addEventListener(
 		"astro:before-swap",
 		() => {
-			controller.abort();
+			controller?.abort();
+			controller = null;
 		},
 		{ once: true },
 	);
 }
 
 // Register on initial load and after each Astro page navigation.
-document.addEventListener("astro:page-load", registerTools);
+// The polyfill import can fail (CSP, offline, extensions); log instead of an unhandled rejection.
+const onLoad = () => {
+	registerTools().catch((err) => console.warn("WebMCP: setup failed", err));
+};
+document.addEventListener("astro:page-load", onLoad);
 
 if (document.readyState === "loading") {
-	document.addEventListener("DOMContentLoaded", registerTools);
+	document.addEventListener("DOMContentLoaded", onLoad);
 } else {
-	registerTools();
+	onLoad();
 }

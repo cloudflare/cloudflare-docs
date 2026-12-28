@@ -18,7 +18,7 @@ This page shows how you can do traditional function calling, as defined by indus
 With traditional function calling, you define an array of tools with the name, description, and tool arguments. The example below shows how you would pass a tool called `getWeather` in an inference request to a model.
 
 ```js title="Traditional function calling example"
-const response = await env.AI.run("@hf/nousresearch/hermes-2-pro-mistral-7b", {
+const response = await env.AI.run("@cf/google/gemma-4-26b-a4b-it", {
 	messages: [
 		{
 			role: "user",
@@ -27,27 +27,30 @@ const response = await env.AI.run("@hf/nousresearch/hermes-2-pro-mistral-7b", {
 	],
 	tools: [
 		{
-			name: "getWeather",
-			description: "Return the weather for a latitude and longitude",
-			parameters: {
-				type: "object",
-				properties: {
-					latitude: {
-						type: "string",
-						description: "The latitude for the given location",
+			type: "function",
+			function: {
+				name: "getWeather",
+				description: "Return the weather for a latitude and longitude",
+				parameters: {
+					type: "object",
+					properties: {
+						latitude: {
+							type: "string",
+							description: "The latitude for the given location",
+						},
+						longitude: {
+							type: "string",
+							description: "The longitude for the given location",
+						},
 					},
-					longitude: {
-						type: "string",
-						description: "The longitude for the given location",
-					},
+					required: ["latitude", "longitude"],
 				},
-				required: ["latitude", "longitude"],
 			},
 		},
 	],
 });
 
-return new Response(JSON.stringify(response.tool_calls));
+return new Response(JSON.stringify(response.choices[0].message.tool_calls));
 ```
 
 The LLM will then return a JSON object with the required arguments and the name of the tool that was called. You can then pass this JSON object to make an API call.
@@ -55,8 +58,12 @@ The LLM will then return a JSON object with the required arguments and the name 
 ```json
 [
 	{
-		"arguments": { "latitude": "51.5074", "longitude": "-0.1278" },
-		"name": "getWeather"
+		"id": "call_abc123",
+		"type": "function",
+		"function": {
+			"name": "getWeather",
+			"arguments": "{\"latitude\":\"51.5074\",\"longitude\":\"-0.1278\"}"
+		}
 	}
 ]
 ```

@@ -85,7 +85,7 @@ Existing unauthenticated gateways can still accept `authentication: false` in up
 curl -X POST "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/ai/v1/chat/completions" \
   --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
   --header "Content-Type: application/json" \
-  --data '{"model": "openai/gpt-4.1-mini", "messages": [{"role": "user", "content": "What is Cloudflare?"}]}'
+  --data '{"model": "openai/gpt-6-luna", "messages": [{"role": "user", "content": "What is Cloudflare?"}]}'
 ```
 
 Using the OpenAI SDK:
@@ -99,7 +99,7 @@ const openai = new OpenAI({
 });
 
 const response = await openai.chat.completions.create({
-	model: "openai/gpt-4.1-mini",
+	model: "openai/gpt-6-luna",
 	messages: [{ role: "user", content: "What is Cloudflare?" }],
 });
 ```

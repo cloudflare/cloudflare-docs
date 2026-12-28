@@ -51,7 +51,7 @@ export default {
 		ctx.waitUntil(
 			(async () => {
 				const stream = await openai.chat.completions.create({
-					model: "gpt-4o-mini",
+					model: "gpt-6-luna",
 					messages: [{ role: "user", content: "Tell me a story" }],
 					stream: true,
 				});
@@ -91,7 +91,7 @@ app.get("*", async (c) => {
 	});
 
 	const chatStream = await openai.chat.completions.create({
-		model: "gpt-4o-mini",
+		model: "gpt-6-luna",
 		messages: [{ role: "user", content: "Tell me a story" }],
 		stream: true,
 	});

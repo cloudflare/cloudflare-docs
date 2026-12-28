@@ -82,7 +82,7 @@ With BYOK enabled, your workflow changes from:
      -H 'cf-aig-authorization: Bearer {CF_AIG_TOKEN}' \
      -H "Authorization: Bearer YOUR_OPENAI_API_KEY" \
      -H "Content-Type: application/json" \
-     -d '{"model": "gpt-4", "messages": [...]}'
+     -d '{"model": "gpt-6.2-sol", "messages": [...]}'
    ```
 
 2. **BYOK approach**: Configure key once in dashboard, make requests without exposing keys
@@ -90,7 +90,7 @@ With BYOK enabled, your workflow changes from:
    curl https://gateway.ai.cloudflare.com/v1/{account_id}/{gateway_id}/openai/chat/completions \
      -H 'cf-aig-authorization: Bearer {CF_AIG_TOKEN}' \
      -H "Content-Type: application/json" \
-     -d '{"model": "gpt-4", "messages": [...]}'
+     -d '{"model": "gpt-6.2-sol", "messages": [...]}'
    ```
 
 ## Managing API keys
@@ -156,7 +156,7 @@ If you have multiple OpenAI keys configured with different aliases (for example,
 curl https://gateway.ai.cloudflare.com/v1/{account_id}/{gateway_id}/openai/chat/completions \
   -H 'cf-aig-authorization: Bearer {CF_AIG_TOKEN}' \
   -H "Content-Type: application/json" \
-  -d '{"model": "gpt-4", "messages": [...]}'
+  -d '{"model": "gpt-6.2-sol", "messages": [...]}'
 ```
 
 ```bash
@@ -165,7 +165,7 @@ curl https://gateway.ai.cloudflare.com/v1/{account_id}/{gateway_id}/openai/chat/
   -H 'cf-aig-authorization: Bearer {CF_AIG_TOKEN}' \
   -H 'cf-aig-byok-alias: production' \
   -H "Content-Type: application/json" \
-  -d '{"model": "gpt-4", "messages": [...]}'
+  -d '{"model": "gpt-6.2-sol", "messages": [...]}'
 ```
 
 ```bash
@@ -174,5 +174,5 @@ curl https://gateway.ai.cloudflare.com/v1/{account_id}/{gateway_id}/openai/chat/
   -H 'cf-aig-authorization: Bearer {CF_AIG_TOKEN}' \
   -H 'cf-aig-byok-alias: testing' \
   -H "Content-Type: application/json" \
-  -d '{"model": "gpt-4", "messages": [...]}'
+  -d '{"model": "gpt-6.2-sol", "messages": [...]}'
 ```
