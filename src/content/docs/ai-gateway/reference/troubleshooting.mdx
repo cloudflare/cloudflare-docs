@@ -124,6 +124,38 @@ To resolve the error:
 - Retry the request later.
 - Use your own provider key with [BYOK](/ai-gateway/configuration/bring-your-own-keys/).
 
+## Spend limit errors
+
+### 403: Model or provider could not be resolved (2056)
+
+AI Gateway returns HTTP `403` with this error:
+
+```txt
+"error": [{ "code": 2056, "message": "Model or provider could not be resolved for spend-limit enforcement" }]
+```
+
+The error means that the gateway has an enabled [spend limit](/ai-gateway/features/spend-limits/) rule scoped by model or provider, and the request does not specify a model. Without the model, AI Gateway cannot tell whether the rule applies. It rejects the request so that its spend is not left uncounted.
+
+A rule scoped by model never rejects a request because the request uses a different model. Only requests with no model are rejected. For example, a gateway has one rule, a budget for `openai/gpt-5.5` only:
+
+| Request                               | Result                                 |
+| ------------------------------------- | -------------------------------------- |
+| Specifies `openai/gpt-5.5`            | Allowed, and counts toward the budget. |
+| Specifies `anthropic/claude-opus-4.7` | Allowed. The rule does not apply.      |
+| Does not specify a model              | Rejected with `2056`.                  |
+
+AI Gateway takes the model from the request URL or from the `model` field of the request body, depending on the endpoint. For example, Amazon Bedrock `/model/<MODEL_ID>/converse` has the model in the URL, and OpenAI `/chat/completions` has it in the `model` field. Common causes of this error are:
+
+- On an endpoint that takes the model in the body, the body has no `model` field, or its value is not a string.
+- The request URL ends before the API path, for example `/aws-bedrock/bedrock-runtime/us-east-1/`.
+
+Requests that do not run a model, such as listing models, are not affected. Rules with no dimensions, and rules scoped only by [custom metadata](/ai-gateway/observability/custom-metadata/), never return this error.
+
+To resolve the error:
+
+- Specify the model where the provider's API expects it: in the URL path or in the `model` field of the request body.
+- If you do not need a separate budget for each model or provider, remove the model or provider dimension from the rule.
+
 ## Account access errors
 
 ### 403: AI Gateway is not enabled for this account (2042)
