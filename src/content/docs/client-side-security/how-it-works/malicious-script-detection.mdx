@@ -22,7 +22,7 @@ Cloudflare uses three complementary mechanisms to determine if a script, or a co
 - **Malicious URL checks** — Looks up script URLs against threat intelligence feeds.
 - **Malicious domain checks** — Looks up script domains against threat intelligence feeds.
 
-Any updates to the threat feeds will trigger new checks for previously detected scripts or connections so that the client-side resource monitoring dashboards always reflect the latest categorization.
+Threat feed updates re-check the domains of previously detected scripts and connections automatically. URLs are evaluated against threat feeds when Cloudflare first observes them, so a URL that Cloudflare has not observed again keeps its earlier classification. A match on either the domain or the URL is enough to categorize a resource as malicious, so a domain-level update still changes what the dashboards show.
 
 ## Malicious script detection
 
