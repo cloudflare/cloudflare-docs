@@ -11,7 +11,9 @@ products:
   - workers-analytics-engine
 ---
 
-The Workers Analytics Engine SQL API is an HTTP API that allows executing SQL queries against your Workers Analytics Engine datasets.
+import { Steps, TabItem, Tabs } from "~/components";
+
+Use the [Cloudflare CLI (`cf`)](/cf/get-started/) or send HTTP requests to the Workers Analytics Engine SQL API to query your datasets.
 
 The API is hosted at `https://api.cloudflare.com/client/v4/accounts/<account_id>/analytics_engine/sql`.
 
@@ -19,10 +21,11 @@ This endpoint and its SQL dialect are separate from the [Analytics SQL API](/ana
 
 ## Authentication
 
-Authentication is done via bearer token. An `Authorization: Bearer <token>` header must be supplied with every request to the API.
+To use `cf`, [sign in](/cf/get-started/#sign-in) with permission to read analytics for the account that owns the dataset. The CLI authenticates requests for you.
 
-Use the dashboard to create a token with permission to read analytics data on your account:
+For direct HTTP requests, create an API token in the dashboard:
 
+<Steps>
 1. Visit the [API tokens](https://dash.cloudflare.com/profile/api-tokens) page in the Cloudflare dashboard.
 2. Select **Create Token**.
 3. Select **Create Custom Token**.
@@ -32,28 +35,50 @@ Use the dashboard to create a token with permission to read analytics data on yo
    * Optionally configure account and IP restrictions and TTL.
    * Submit and confirm the form to create the token.
 5. Make a note of the token string.
+</Steps>
 
 ## Querying the API
 
-Submit the query text in the body of a `POST` request to the API address. The format of the data returned can be selected using the [`FORMAT`](/analytics/analytics-engine/sql-reference/statements/#format-clause) option in your query.
+Use the [`FORMAT`](/analytics/analytics-engine/sql-reference/statements/#format-clause) clause to choose the response format. For supported query syntax, refer to the [SQL reference](/analytics/analytics-engine/sql-reference/).
 
-You can use cURL to test the API as follows, replacing the `<account_id>` with your 32 character account ID (available in the dashboard) and the `<token>` with the token string you generated above.
+<Tabs syncKey="analyticsEngineQuery">
+<TabItem label="Cloudflare CLI (cf)">
 
-```bash
-curl "https://api.cloudflare.com/client/v4/accounts/{account_id}/analytics_engine/sql" \
---header "Authorization: Bearer <API_TOKEN>" \
---data "SELECT 'Hello Workers Analytics Engine' AS message"
+Pass the SQL statement as plain text with `--body`:
+
+```sh
+cf analytics-engine sql query --body "SELECT 'Hello Workers Analytics Engine' AS message FORMAT JSON"
 ```
 
-If you have already published some data, you might try executing the following to confirm that the dataset has been created in the DB.
+To list datasets in your account after you write data, run:
 
-```bash
-curl "https://api.cloudflare.com/client/v4/accounts/{account_id}/analytics_engine/sql" \
---header "Authorization: Bearer <API_TOKEN>" \
---data "SHOW TABLES"
+```sh
+cf analytics-engine sql query --body "SHOW TABLES"
 ```
 
-Refer to the Workers Analytics Engine [SQL reference](/analytics/analytics-engine/sql-reference/), for the full supported query syntax.
+For longer queries, [save the query in a file](/analytics/analytics-engine/get-started/#write-your-first-query) and pass its path to `--file`.
+
+</TabItem>
+<TabItem label="REST API">
+
+Set `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` in your shell. Send the query in the body of a `POST` request:
+
+```sh
+curl "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/analytics_engine/sql" \
+  --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+  --data "SELECT 'Hello Workers Analytics Engine' AS message FORMAT JSON"
+```
+
+To list datasets in your account, send `SHOW TABLES`:
+
+```sh
+curl "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/analytics_engine/sql" \
+  --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+  --data "SHOW TABLES"
+```
+
+</TabItem>
+</Tabs>
 
 ## Table structure
 
