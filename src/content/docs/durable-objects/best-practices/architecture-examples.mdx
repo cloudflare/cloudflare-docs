@@ -159,7 +159,16 @@ export class TopicHub extends DurableObject<Env> {
 	}
 
 	async webSocketClose(ws: WebSocket, code: number) {
-		ws.close(code);
+		// Reply to complete the closing handshake.
+		if (
+			code >= 1000 &&
+			code < 5000 &&
+			![1004, 1005, 1006, 1015].includes(code)
+		) {
+			ws.close(code);
+		} else {
+			ws.close();
+		}
 		// Close the upstream link when the last subscriber leaves
 		const hasSubscribers = this.ctx
 			.getWebSockets()

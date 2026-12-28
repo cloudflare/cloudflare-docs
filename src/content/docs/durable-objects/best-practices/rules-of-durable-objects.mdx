@@ -1174,9 +1174,12 @@ export class ChatRoom extends DurableObject<Env> {
     	reason: string,
     	wasClean: boolean
     ) {
-    	// With web_socket_auto_reply_to_close (compat date >= 2026-04-07), the runtime
-    	// auto-replies to Close frames. Calling close() is safe but no longer required.
-    	ws.close(code, reason);
+    	// Reply to complete the closing handshake.
+    	if (code >= 1000 && code < 5000 && ![1004, 1005, 1006, 1015].includes(code)) {
+    		ws.close(code, reason);
+    	} else {
+    		ws.close();
+    	}
     	console.log(`WebSocket closed: ${code} ${reason}`);
     }
 
@@ -1265,9 +1268,12 @@ export class ChatRoom extends DurableObject<Env> {
 	}
 
 	async webSocketClose(ws: WebSocket, code: number, reason: string) {
-		// With web_socket_auto_reply_to_close (compat date >= 2026-04-07), the runtime
-		// auto-replies to Close frames. Calling close() is safe but no longer required.
-		ws.close(code, reason);
+		// Reply to complete the closing handshake.
+		if (code >= 1000 && code < 5000 && ![1004, 1005, 1006, 1015].includes(code)) {
+			ws.close(code, reason);
+		} else {
+			ws.close();
+		}
 		const state = ws.deserializeAttachment() as ConnectionState;
 		this.broadcast(`${state.username} left the chat`);
 	}
