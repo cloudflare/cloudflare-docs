@@ -105,7 +105,8 @@ export interface ReviewerRecommendationsClearedEvent {
 }
 
 export type ReviewerRecommendationsEvent =
-	ReviewerRecommendationsUpdatedEvent | ReviewerRecommendationsClearedEvent;
+	| ReviewerRecommendationsUpdatedEvent
+	| ReviewerRecommendationsClearedEvent;
 
 // ── Valibot schemas ───────────────────────────────────────────────────────────
 

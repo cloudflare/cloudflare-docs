@@ -328,7 +328,7 @@ const headings: MarkdownHeading[] = [
 
 	<section
 		aria-label="Model ID"
-		class="not-prose border-border bg-card [margin-block-end:1rem] flex min-w-0 flex-col gap-2 rounded-lg border p-4"
+		class="not-prose border-border bg-card flex min-w-0 flex-col gap-2 rounded-lg border p-4 [margin-block-end:1rem]"
 	>
 		<p class="text-muted-foreground m-0 text-sm font-medium">Model ID</p>
 		<CopyableCode text={model.name} label="Copy model ID" />
@@ -358,7 +358,7 @@ const headings: MarkdownHeading[] = [
 					</a>
 					.
 				</p>
-				<p class="text-muted-foreground border-border m-0 [border-block-start-width:1px] [padding-block-start:1rem] text-sm leading-relaxed">
+				<p class="text-muted-foreground border-border m-0 text-sm leading-relaxed [border-block-start-width:1px] [padding-block-start:1rem]">
 					Calling the provider directly? Use the provider's model name instead,
 					including with{" "}
 					<a

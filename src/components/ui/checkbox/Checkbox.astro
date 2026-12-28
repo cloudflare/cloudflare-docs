@@ -85,7 +85,9 @@ const inputId =
 </label>
 
 {/* `indeterminate` is a JS-only property — seed it once the element exists. */}
-{indeterminate && <script is:inline define:vars={{ inputId }}>
-	const el = document.getElementById(inputId);
-	if (el) el.indeterminate = true;
-</script>}
+{indeterminate && (
+	<script is:inline define:vars={{ inputId }}>
+		const el = document.getElementById(inputId);
+		if (el) el.indeterminate = true;
+	</script>
+)}

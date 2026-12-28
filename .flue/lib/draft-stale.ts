@@ -68,7 +68,11 @@ export const ACTIVITY_EVENTS: ReadonlySet<string> = new Set([
 ]);
 
 export type ActivitySource =
-	"created" | "comment" | "review" | "event" | "push";
+	| "created"
+	| "comment"
+	| "review"
+	| "event"
+	| "push";
 
 export interface DraftActivitySignals {
 	prCreatedAt: string;
