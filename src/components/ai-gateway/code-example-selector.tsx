@@ -159,6 +159,7 @@ const renderOptionWithIcon = (option: ProviderItem) => {
 				<img
 					className={option.invertIconDark ? "dark:invert" : ""}
 					src={`data:image/svg+xml;base64,${option.icon}`}
+					alt=""
 					style={{ width: "12px", height: "12px" }}
 				/>{" "}
 				{option.label}
