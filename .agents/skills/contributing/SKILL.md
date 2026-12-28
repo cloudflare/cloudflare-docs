@@ -62,10 +62,10 @@ Run validation after any content change. Match the command set to your environme
 ```bash
 pnpm run check              # Type-check: validates frontmatter schemas + Astro types
 pnpm run build              # Full build: validates MDX parsing, image paths, internal links — LOCAL ONLY (times out in CI)
-pnpm run format             # Auto-fix Prettier formatting on edited files
+pnpm run format             # Auto-fix Oxfmt formatting on edited files
 ```
 
-In CI (`CI=true`), skip `pnpm run build`; run `pnpm run check`, `pnpm run lint`, and `pnpm run format:core:check` only.
+In CI (`CI=true`), skip `pnpm run build`; run `pnpm run check`, `pnpm run lint`, and `pnpm run format:check` only.
 
 If you modified `public/__redirects`, also run:
 

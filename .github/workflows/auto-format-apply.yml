@@ -106,7 +106,7 @@ jobs:
           set -euo pipefail
           PATCH="${{ steps.meta.outputs.patch_path }}"
 
-          # File extensions prettier is allowed to format.
+          # File extensions oxfmt is allowed to format.
           ALLOWED_EXT='\.(js|jsx|ts|tsx|mjs|css|json|yaml|yml|astro)$'
 
           # Paths the bot must NEVER modify regardless of extension. The
@@ -219,7 +219,7 @@ jobs:
       #      resulting staged diff is re-validated AFTER `git apply` but
       #      BEFORE push (see "Apply patch" step). The bot cannot push
       #      changes to `.github/`, `package.json`, lockfiles, `.npmrc`,
-      #      `patches/`, or `.husky/` regardless of what prettier did.
+      #      `patches/`, or `.husky/` regardless of what oxfmt did.
       #
       #   3. The PR head SHA is verified to match the build artifact's
       #      SHA before we proceed; a stale-head PR is skipped (see

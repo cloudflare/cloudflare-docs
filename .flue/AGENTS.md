@@ -251,4 +251,4 @@ Because `wrangler.jsonc` declares `secrets.required`, local dev loads only those
 2. Put pure diff, state, reducer, and renderer behavior in focused modules with Vitest tests.
 3. Keep agent prompts aligned with their Valibot schemas and return only structured results.
 4. Preserve tier limits, off-target filtering, stable IDs, carry-forward behavior, and single-comment rendering.
-5. Run Prettier and focused tests. Run `.flue` typecheck and build when practical; report unrelated failures rather than changing concurrent work.
+5. Run Oxfmt and focused tests. Run `.flue` typecheck and build when practical; report unrelated failures rather than changing concurrent work.

@@ -1,5 +1,5 @@
 #!/bin/sh
-# 1. Format staged files with prettier (lint-staged).
+# 1. Format staged files with oxfmt (lint-staged).
 # 2. Convert CRLF to LF in all staged files before committing.
 #    This guards against AI tooling and Windows environments introducing CRLF.
 

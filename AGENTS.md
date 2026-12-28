@@ -120,8 +120,8 @@ pnpm run lint:nimbus    # Nimbus lint, including internal links (needs a prior b
 
 ```bash
 pnpm run check          # Type-check (Astro + Worker)
-pnpm run lint           # ESLint
-pnpm run format:core:check  # Prettier formatting check
+pnpm run lint           # Oxlint, and ESLint for Astro templates
+pnpm run format:check       # Oxfmt formatting check
 pnpm run test           # Vitest (Workers, Node, and Astro suites)
 ```
 
@@ -131,16 +131,16 @@ Use this reduced set when running as a GitHub Action or in any CI environment:
 
 ```bash
 pnpm run check              # Type-check (validates frontmatter schemas + Astro types)
-pnpm run lint               # ESLint
-pnpm run format:core:check  # Prettier formatting check
+pnpm run lint               # Oxlint, and ESLint for Astro templates
+pnpm run format:check       # Oxfmt formatting check
 ```
 
 ### Full validation (matches CI pipeline, local only)
 
 ```bash
 pnpm run check              # Astro + Worker type checking
-pnpm run lint               # ESLint
-pnpm run format:core:check  # Prettier formatting check
+pnpm run lint               # Oxlint, and ESLint for Astro templates
+pnpm run format:check       # Oxfmt formatting check
 pnpm run build              # Full build
 pnpm run lint:nimbus        # Internal link + frontmatter + image-ref lint (run after build)
 pnpm run test               # All test suites
@@ -149,13 +149,13 @@ pnpm exec tsm bin/validate-redirects.ts  # Only if public/__redirects was modifi
 
 ### Fixing formatting
 
-After editing any prettier-scoped file, run:
+After editing any file that Oxfmt formats (not Markdown or MDX), run:
 
 ```bash
-pnpm run format             # Auto-fix all prettier-scoped files
+pnpm run format             # Auto-fix all files
 ```
 
-Always format edited files before committing — CI runs `pnpm run format:core:check` and will fail if formatting is off.
+Always format edited files before committing — CI runs `pnpm run format:check` and will fail if formatting is off.
 
 ### Syncing types after content collection changes
 
@@ -169,8 +169,8 @@ The CI workflow (`.github/workflows/ci.yml`) runs on PRs to `production` and che
 
 1. File extension validation (only allowed types in `src/content/`)
 2. `pnpm run check` (Astro + Worker type checking)
-3. ESLint (reported inline on PR via reviewdog)
-4. `pnpm run format:core:check` (Prettier formatting)
+3. Oxlint, and ESLint for Astro templates (reported inline on PR via reviewdog)
+4. `pnpm run format:check` (Oxfmt formatting)
 5. `pnpm run build` (full build + MDX parsing + image path validation)
    - Build runs `nimbus-docs lint` against its own `.nimbus/` data (internal links, redirects)
 6. Redirect validation (`bin/validate-redirects.ts`)

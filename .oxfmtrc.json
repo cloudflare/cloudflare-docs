@@ -1,0 +1,10 @@
+{
+	"$schema": "./node_modules/oxfmt/configuration_schema.json",
+	"useTabs": true,
+	"printWidth": 80,
+	"sortPackageJson": false,
+	"sortTailwindcss": true,
+	// More paths are listed in .prettierignore, which Oxfmt also reads.
+	// Oxfmt breaks MDX components such as <Steps> and rewrites code samples.
+	"ignorePatterns": ["**/*.md", "**/*.mdx", "**/*.toml"]
+}

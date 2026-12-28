@@ -55,7 +55,7 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile --ignore-scripts
 
-      - name: Run prettier (changed files only)
+      - name: Run oxfmt (changed files only)
         run: |
           set -euo pipefail
           # Use the PR's specific base commit SHA (not the moving base ref
@@ -74,12 +74,17 @@ jobs:
             || true
           )
           if [ "${#files[@]}" -eq 0 ]; then
-            echo "No prettier-scoped files changed in this PR."
+            echo "No oxfmt-scoped files changed in this PR."
             exit 0
           fi
           printf 'Formatting %d file(s):\n' "${#files[@]}"
           printf '  %s\n' "${files[@]}"
-          pnpm exec prettier --write --ignore-path .prettierignore "${files[@]}"
+          # Branches that do not contain the switch to Oxfmt yet only have Prettier.
+          if [ -x node_modules/.bin/oxfmt ]; then
+            pnpm exec oxfmt --no-error-on-unmatched-pattern "${files[@]}"
+          else
+            pnpm exec prettier --write --ignore-path .prettierignore "${files[@]}"
+          fi
 
       - name: Check for changes
         id: diff
