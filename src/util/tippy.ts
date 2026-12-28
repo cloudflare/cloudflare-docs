@@ -1,5 +1,5 @@
 import tippy from "tippy.js";
-import { type Props } from "tippy.js";
+import type { Props } from "tippy.js";
 
 type Options = Partial<Props & { hideAfter: number }>;
 

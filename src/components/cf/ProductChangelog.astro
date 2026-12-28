@@ -1,8 +1,7 @@
 ---
 import { getChangelogs, type GetChangelogsOptions } from "~/util/changelog";
-import { reference } from "astro:content";
 import { z } from "astro/zod";
-import { getCollection, render } from "astro:content";
+import { getCollection, reference, render } from "astro:content";
 import { slug } from "github-slugger";
 import { format } from "date-fns";
 
@@ -44,7 +43,7 @@ if ("product" in input) {
 			!e.data.hidden &&
 			e.data.products.some(({ id }) => id === input.product.id) &&
 			input.hideEntry !== e.id &&
-			input.publish_future_dated_entry == e.data.publish_future_dated_entry
+			input.publish_future_dated_entry === e.data.publish_future_dated_entry
 		);
 	};
 } else {

@@ -4,7 +4,7 @@ import {
 	useDataWriter,
 	useTool,
 } from "@flue/runtime";
-import * as v from "valibot";
+import type * as v from "valibot";
 
 /**
  * Give an agent one structured-result tool and keep it responding until that

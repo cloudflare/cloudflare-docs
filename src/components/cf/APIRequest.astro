@@ -37,7 +37,7 @@ const props = z
 	})
 	.strict();
 
-let { path, method, parameters, json, form, code, roles } = props.parse(
+const { path, method, parameters, json, form, code, roles } = props.parse(
 	Astro.props,
 );
 

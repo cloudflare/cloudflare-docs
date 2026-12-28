@@ -340,7 +340,7 @@ function setup() {
 		});
 	}
 
-	render();
+	void render();
 }
 
 setup();

@@ -1,5 +1,8 @@
-import Select, { type Props } from "react-select";
-import type { ActionMeta, StylesConfig } from "react-select";
+import Select, {
+	type ActionMeta,
+	type Props,
+	type StylesConfig,
+} from "react-select";
 import { setSearchParams } from "~/util/url";
 
 export type Option = {

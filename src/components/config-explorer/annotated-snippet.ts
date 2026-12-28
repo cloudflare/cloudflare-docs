@@ -470,7 +470,7 @@ function plainLines(source: string): AnnotatedLine[] {
 }
 
 function indentWidth(lead: string) {
-	return [...lead].reduce(
+	return Array.from(lead).reduce(
 		(width, char) => width + (char === "\t" ? TAB_WIDTH : 1),
 		0,
 	);
