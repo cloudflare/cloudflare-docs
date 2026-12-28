@@ -73,30 +73,36 @@ To turn on the email address of a Worker:
 2. In **Overview**, select your Worker.
 3. Go to **Settings** > **Trigger events**.
 4. Under **Email triggers**, turn on the `workers.dev` email address.
+
+   ![Worker Settings tab, with the workers.dev email address turned on in the Email triggers card under Trigger events.](~/assets/images/workers/platform/triggers/workers-dev-email-trigger.png)
+
 5. Select **Save**.
 
-### Turn on email in the Wrangler configuration file
+### Turn on email with the `cf` CLI
 
-To turn on the email address of a Worker, include the following in your Worker's [Wrangler configuration file](/workers/wrangler/configuration/):
+To turn on the email address of a Worker, include the following in your Worker's [`cloudflare.config.ts`](/cf/projects/cloudflare-config/):
 
-<WranglerConfig>
+```ts title="cloudflare.config.ts"
+import { defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
 
-```jsonc
-{
-	"workers_dev": {
-		"url": true,
-		"email": true
-	}
-}
+export default defineConfig({
+	worker: {
+		name: "my-worker",
+		entrypoint,
+		compatibilityDate: "<COMPATIBILITY_DATE>",
+		workersDev: { url: true, email: true },
+	},
+});
 ```
 
-</WranglerConfig>
+Run `cf deploy` to apply the configuration.
 
 After you turn on the email address, wait about one minute before you send email to it. Email that arrives earlier can bounce.
 
 :::caution
 
-If you turn on the email address in the Cloudflare dashboard but do not update your Worker's Wrangler file, the next deploy with Wrangler resets it to the default. During the beta, this turns the email address off.
+If you turn on the email address in the Cloudflare dashboard but do not update your Worker's `cloudflare.config.ts`, the next deploy resets it to the default. During the beta, this turns the email address off.
 :::
 
 ## Disabling `workers.dev`
