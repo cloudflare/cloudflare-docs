@@ -29,6 +29,7 @@ Custom domains are also the foundation for [restricting access with Cloudflare A
 - Each instance or namespace supports one custom domain.
 - A hostname can only be attached to one public endpoint at a time. Reusing a hostname returns error `7091`.
 - The hostname must be a fully qualified domain name of up to 253 characters, such as `search.example.com`. Wildcards are not supported. Hostnames are stored in lowercase.
+- The zone must not have an active [zone hold](/fundamentals/account/account-security/zone-holds/) that includes subdomains. Temporarily release the hold while adding the custom domain, then re-enable it after the custom domain becomes active.
 
 ## Add a custom domain
 
