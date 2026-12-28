@@ -10,7 +10,7 @@ products:
 reviewed: 2026-08-27
 ---
 
-import { TabItem, Tabs } from "~/components";
+import { DashButton, Steps, TabItem, Tabs } from "~/components";
 
 IP geolocation adds the [`CF-IPCountry` header](/fundamentals/reference/http-headers/#cf-ipcountry) to all requests to your origin server.
 
@@ -75,3 +75,117 @@ If the data is confirmed, Cloudflare will make the necessary changes, generally 
 If Cloudflare cannot confirm the submitted location, the correction does not result in a change.
 
 If an end user's IP address rotates frequently, for example on mobile or CGNAT networks, the address may change again before the correction completes.
+
+## Temporarily exclude traffic from a country-blocking rule
+
+If you want to temporarily exclude specific traffic from a country-based block, you can add an exception for verified IP addresses, ranges, or autonomous system numbers (ASNs) to the relevant [WAF custom rule](/waf/custom-rules/).
+
+Edit the country-blocking rule instead of allowing traffic across all security features. Keep its action set to **Block**, but exclude the verified sources from its expression. Other rules and security checks still apply.
+
+:::caution
+
+Review exceptions against your security and compliance requirements before deployment. Prefer a specific IP or range over an entire ASN. An ASN exception covers every request whose source IP Cloudflare associates with that ASN, potentially including unrelated or malicious traffic.
+
+Do not use an [IP Access rule with the Allow action](/waf/tools/ip-access-rules/) or a broad [Skip rule](/waf/custom-rules/skip/) just to bypass one country block. Those options can bypass additional security checks.
+
+:::
+
+### Update the affected rule
+
+If your rule also blocks unrelated threats, apply the exclusion only to its country condition. Alternatively, separate the country block into its own rule. Do not exempt the source from unrelated blocking conditions.
+
+<Steps>
+
+1. In [Security Events](/waf/analytics/security-events/), identify the rule blocking the request. Verify the source IP, assigned country, and ASN before adding an exception.
+
+2. In the Cloudflare dashboard, go to your domain's **Security rules** page.
+
+   <DashButton url="/?to=/:account/:zone/security/security-rules" />
+
+3. Edit the affected custom rule. Under **When incoming requests match**, select **Edit expression**. Save a copy of the existing expression for reference.
+
+4. Add an exclusion using one of the expressions in [Example exclusions](#example-exclusions). Preserve the existing country condition and any hostname or path restrictions. Keep the action set to **Block**, and save your changes.
+
+5. Test a request from the affected source. Confirm that the country rule no longer blocks it. Review other security events if the request remains blocked.
+
+6. Where possible, also test a non-exempt source assigned to a blocked country. Confirm that the country rule still blocks it.
+
+</Steps>
+
+If several rules independently block the same traffic by country, review each rule. An exception in one rule does not override another rule's block.
+
+These examples apply to WAF custom rules. They do not change blocks enforced by [IP Access rules](/waf/tools/ip-access-rules/), Cloudflare Access, your application, or your origin server.
+
+### Example exclusions
+
+The examples assume this existing rule expression, with the action set to **Block**:
+
+```txt
+ip.src.country in {"GB" "FR"}
+```
+
+Choose the example matching your exception type. These are complete expressions for rules that block only by country, not text to append unchanged to an existing expression.
+
+Replace the entire country condition inside the first pair of parentheses with your existing country condition. Keep those parentheses, especially if your condition contains `or`, so that the exclusion applies to all selected countries. Preserve any hostname or path restrictions outside this grouped country condition and its exclusion.
+
+All example IP addresses, ranges, and ASNs are documentation values. Replace them with the sources you have verified.
+
+#### Exclude a single IP address
+
+```txt
+(ip.src.country in {"GB" "FR"})
+and not (ip.src eq 203.0.113.10)
+```
+
+#### Exclude one or more IP ranges
+
+Use CIDR notation for ranges. Separate entries with spaces, not commas:
+
+```txt
+(ip.src.country in {"GB" "FR"})
+and not (ip.src in {198.51.100.0/24 203.0.113.0/24 2001:db8::/48})
+```
+
+For a single range, include only that range inside the braces.
+
+#### Exclude addresses in an IP list
+
+For sources you manage together, [create an IP list](/waf/tools/lists/create-dashboard/) containing the verified IP addresses and ranges. Reference it by name:
+
+```txt
+(ip.src.country in {"GB" "FR"})
+and not (ip.src in $geoip_temporary_exceptions)
+```
+
+Replace `geoip_temporary_exceptions` with the name of your list. Refer to [Lists](/waf/tools/lists/) for plan availability and limits.
+
+#### Exclude one or more ASNs
+
+Use [`ip.src.asnum`](/ruleset-engine/rules-language/fields/reference/ip.src.asnum/) with numeric ASN values. Do not include the `AS` prefix:
+
+```txt
+(ip.src.country in {"GB" "FR"})
+and not (ip.src.asnum in {64496 64497})
+```
+
+For a single ASN, include only that number inside the braces.
+
+If you need both IP and ASN exceptions, exclude requests matching **either**:
+
+```txt
+(ip.src.country in {"GB" "FR"})
+and not (
+  ip.src in {203.0.113.0/24}
+  or ip.src.asnum in {64496}
+)
+```
+
+Use `or` between the exception types, not `and`. Using `and` would exempt only requests matching both.
+
+### Review and remove the exception
+
+Record the reason for the exception and set a review date. Before removing it, verify the corrected country for the affected source IP. For example, if [visitor location headers are enabled](#add-ip-geolocation-information), inspect the `CF-IPCountry` request header received by your origin on a fresh request from that IP. Successful access alone does not confirm that the country has been corrected.
+
+After verifying the corrected country, remove only the temporary exclusion. Preserve any other rule changes, save, and retest.
+
+An exception does not correct geolocation data or change the `CF-IPCountry` header. The **IP Geolocation** setting controls country-header injection, not country-based WAF rules.
