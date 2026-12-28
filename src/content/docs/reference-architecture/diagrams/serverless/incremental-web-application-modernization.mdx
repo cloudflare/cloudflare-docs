@@ -32,7 +32,7 @@ This architecture shows two examples: an event-driven waitlist (`/waitlist/*`) a
 
 Establish the ingress boundary between your existing origin and Cloudflare before deploying the first Worker:
 
-- **Proxied primary domain (shown in the diagrams below):** Cloudflare proxies `example.com`. Each Worker declares path-scoped routes via `triggers.fetch()` in `cloudflare.config.ts`. Matching paths run on Workers, and every other path (`/products/*`, `/checkout`, `/account`) goes straight to the existing origin with no origin-side routing changes.
+- **Proxied primary domain (shown in Figure 1):** Cloudflare proxies `example.com`. Each Worker declares path-scoped routes via `triggers.fetch()` in `cloudflare.config.ts`. Matching paths run on Workers, and every other path (`/products/*`, `/checkout`, `/account`) goes straight to the existing origin with no origin-side routing changes.
 - **Non-proxied primary domain:** You do not need a full DNS migration to start. Publish each Worker on a delegated subdomain using `domains` in `cloudflare.config.ts` (for example, `waitlist.example.com` or `mcp.example.com`), or reverse-proxy a single path from your existing CDN or load balancer to that Worker domain.
 
 ![Figure 1: Route-scoped adoption model forwarding core storefront paths to the untouched existing origin while routing /waitlist/* and /mcp to Cloudflare Workers.](~/assets/images/reference-architecture/incremental-web-application-modernization/01-route-scoped-adoption.svg "Figure 1: Route-scoped adoption model forwarding core storefront paths to the untouched existing origin while routing /waitlist/* and /mcp to Cloudflare Workers.")
@@ -128,7 +128,7 @@ export default {
 } satisfies ExportedHandler<Env>;
 ```
 
-To isolate this Worker in branch Previews, wrap `defineConfig` in a function that reads `isPreview`, shown in Preview resource isolation principles below. For full handler implementations and generated types, see [D1 Worker API](/d1/worker-api/), [Durable Objects Get Started](/durable-objects/get-started/), [Queues JavaScript APIs](/queues/configuration/javascript-apis/), and [Programmatic configuration](/cf/projects/cloudflare-config/).
+To isolate this Worker in branch Previews, wrap `defineConfig` in a function that reads `isPreview`, as described in [Preview resource isolation principles](#preview-resource-isolation-principles). For full handler implementations and generated types, refer to [D1 Worker API](/d1/worker-api/), [Durable Objects Get Started](/durable-objects/get-started/), [Queues JavaScript APIs](/queues/configuration/javascript-apis/), and [Programmatic configuration](/cf/projects/cloudflare-config/).
 
 ## Use case 2: Read-only MCP facade over an existing backend API
 
@@ -214,9 +214,9 @@ export default {
 } satisfies ExportedHandler<Env>;
 ```
 
-Preview target switching for `env.ORIGIN_API_BASE` is covered in Preview resource isolation principles below. If browser clients connect to `/mcp` directly, also configure `allowedOriginHostnames`. For full SDK installation, tool registration, and handler options, see [Build a Remote MCP server](/agents/model-context-protocol/guides/remote-mcp-server/), [MCP Server (`createMcpHandler`)](/agents/model-context-protocol/apis/handler-api/), and [MCP Tools](/agents/model-context-protocol/protocol/tools/).
+Preview target switching for `env.ORIGIN_API_BASE` is covered in [Preview resource isolation principles](#preview-resource-isolation-principles). If browser clients connect to `/mcp` directly, also configure `allowedOriginHostnames`. For full SDK installation, tool registration, and handler options, refer to [Build a Remote MCP server](/agents/model-context-protocol/guides/remote-mcp-server/), [MCP Server (`createMcpHandler`)](/agents/model-context-protocol/apis/handler-api/), and [MCP Tools](/agents/model-context-protocol/protocol/tools/).
 
-**Expanding beyond read-only v1:** Keep initial MCP pilots public and read-only. Before adding tools that read personal records or submit writes (such as viewing past bookings or reserving a slot), add OAuth authorization and scope every tool call to the authenticated user. See [MCP Authorization](/agents/model-context-protocol/protocol/authorization/) for the current OAuth integration pattern.
+**Expanding beyond read-only v1:** Keep initial MCP pilots public and read-only. Before adding tools that read personal records or submit writes (such as viewing past bookings or reserving a slot), add OAuth authorization and scope every tool call to the authenticated user. Refer to [MCP Authorization](/agents/model-context-protocol/protocol/authorization/) for the current OAuth integration pattern.
 
 ## Isolated Worker Previews and closed-loop verification
 
@@ -257,7 +257,7 @@ Each Preview maintains its own telemetry boundary across five capabilities:
 - **Per-Preview CPU and heap profiling:** Capture CPU and heap flamegraphs on a Preview deployment or its Durable Object instances to catch performance regressions before merge.
 - **Separate telemetry exports:** Attach Preview-specific [Tail Workers](/workers/observability/logs/tail-workers/), OpenTelemetry destinations, or Logpush jobs so branch test traffic never pollutes production dashboards or alerts.
 
-For current Preview observability options, profiling commands, and analytics queries, see [Test and debug Previews](/workers/previews/test-and-debug/).
+For current Preview observability options, profiling commands, and analytics queries, refer to [Test and debug Previews](/workers/previews/test-and-debug/).
 
 ### Preview resource isolation principles
 
@@ -313,7 +313,7 @@ The `/mcp` Worker applies the same `isPreview` pattern to point `env.ORIGIN_API_
 - **Debug every branch in isolation:** Preview-scoped Workers Observability gives each branch dedicated logs, traces, metrics, and CPU/heap profiles with zero production noise, so engineers and coding agents can map browser or MCP test failures directly to runtime traces before merge.
 - **Verify end to end before production:** Pair per-branch Worker Previews, Browser Run, and isolated observability so every change is tested against real staging dependencies before production sees a request.
 
-## Get Started
+## Get started
 
 Create a `cloudflare.config.ts` Worker project, run it locally, and deploy your first branch Preview with the [`cf` CLI](/cf/get-started/first-worker/):
 
@@ -326,7 +326,7 @@ cf previews deploy
 
 To jump-start either variant, browse Cloudflare's [starter templates](/workers/get-started/quickstarts/) (including the D1 starter) or follow the [Build a Remote MCP server](/agents/model-context-protocol/guides/remote-mcp-server/) guide.
 
-## Related Resources
+## Related resources
 
 ### Cloudflare product documentation
 
