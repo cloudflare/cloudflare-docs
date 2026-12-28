@@ -8,7 +8,7 @@ products:
   - queues
 ---
 
-import { WranglerConfig } from "~/components";
+import { CliVariant, CliVariants, WranglerConfig } from "~/components";
 
 Cloudflare Queues is a flexible messaging queue that allows you to queue messages for asynchronous processing. Message queues are great at decoupling components of applications, like the checkout and order fulfillment services for an e-commerce site. Decoupled services are easier to reason about, deploy, and implement, allowing you to ship features that delight your customers without worrying about synchronizing complex deployments. Queues also allow you to batch and buffer calls to downstream services and APIs.
 
@@ -158,9 +158,40 @@ export default {
 } satisfies ExportedHandler<Env>;
 ```
 
-You then connect that consumer to a queue with `wrangler queues consumer <queue-name> <worker-script-name>` or by defining a `[[queues.consumers]]` configuration in your [Wrangler configuration file](/workers/wrangler/configuration/) manually:
+<CliVariants>
+<CliVariant cli="wrangler">
 
-<WranglerConfig>
+You then connect that consumer to a queue with `npx wrangler queues consumer add <queue-name> <worker-script-name>` or by defining a `queues.consumers` entry in your [Wrangler configuration file](/workers/wrangler/configuration/):
+
+</CliVariant>
+<CliVariant cli="cf">
+
+You then connect that consumer to a queue with `cf queues consumers create <QUEUE_ID> --type worker --script-name <WORKER_NAME>` or by defining a `triggers.queue()` entry in [`cloudflare.config.ts`](/cf/projects/cloudflare-config/):
+
+</CliVariant>
+</CliVariants>
+
+<WranglerConfig
+	cfConfig={`
+import { defineConfig, triggers } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "my-worker",
+		entrypoint,
+		compatibilityDate: "$today",
+		triggers: [
+			triggers.queue({
+				name: "<your-queue-name>",
+				maxBatchSize: 100, // optional
+				maxBatchTimeout: 30, // optional
+			}),
+		],
+	},
+});
+`}
+>
 
 ```jsonc
 {
@@ -223,7 +254,18 @@ export default {
 
 ### Remove a consumer
 
-To remove a queue from your project, run `wrangler queues consumer remove <queue-name> <script-name>` and then remove the desired queue below the `[[queues.consumers]]` in Wrangler file.
+<CliVariants>
+<CliVariant cli="wrangler">
+
+To remove a queue from your project, run `npx wrangler queues consumer remove <queue-name> <script-name>` and then remove the desired queue from `queues.consumers` in your Wrangler configuration file.
+
+</CliVariant>
+<CliVariant cli="cf">
+
+To remove a queue consumer from your project, find the consumer ID with `cf queues consumers list --queue-id <QUEUE_ID>`, delete it with `cf queues consumers delete <CONSUMER_ID> --queue-id <QUEUE_ID>`, and remove the corresponding `triggers.queue(...)` entry from `cloudflare.config.ts`.
+
+</CliVariant>
+</CliVariants>
 
 ### Pull consumers
 
