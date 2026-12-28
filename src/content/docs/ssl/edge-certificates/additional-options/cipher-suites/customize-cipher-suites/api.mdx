@@ -44,7 +44,7 @@ If setting up a per-hostname cipher suite customization, make sure that the host
 3. Get the Zone ID from the [Overview page](https://dash.cloudflare.com/?to=/:account/:zone/) of the domain you want to specify cipher suites for.
 4. Make an API call to either the [Edit zone setting](/api/resources/zones/subresources/settings/methods/edit/) endpoint or the [Edit TLS setting for hostname](/api/resources/hostnames/subresources/settings/subresources/tls/methods/update/) endpoint, specifying `ciphers` in the URL. List your array of chosen cipher suites in the `value` field.
 
-<Tabs> <TabItem label="modern">
+<Tabs> <TabItem label="tls 1.2 recommended">
 
 <APIRequest
 	path="/zones/{zone_id}/settings/{setting_id}"
@@ -66,7 +66,7 @@ If setting up a per-hostname cipher suite customization, make sure that the host
 
 <Render file="ciphers-api-general-notes" product="ssl" />
 
-</TabItem> <TabItem label="compatible">
+</TabItem> <TabItem label="tls 1.2 compatible">
 
 <APIRequest
 	path="/zones/{zone_id}/settings/{setting_id}"
