@@ -22,7 +22,7 @@ Use the `basin pipelines` command family to manage resources:
 
 ## Jurisdiction
 
-In Wrangler 4.178.0 or later, `--jurisdiction` (alias `-J`) specifies the jurisdiction for `basin pipelines streams create`, `basin pipelines sinks create`, and `basin pipelines setup`. The flag accepts `fedramp`. If you omit the flag, Wrangler creates resources in the default jurisdiction.
+In Wrangler 4.178.0 or later, `--jurisdiction` (alias `-J`) specifies the jurisdiction for `wrangler pipelines streams create`, `wrangler pipelines sinks create`, and `wrangler pipelines setup`. The flag accepts `fedramp`. If you omit the flag, Wrangler creates resources in the default jurisdiction.
 
 - `streams create` creates the stream in the jurisdiction.
 - `sinks create` sets the sink's jurisdiction and checks that the R2 bucket exists in it. Generated R2 credentials are scoped to the bucket in that jurisdiction.
