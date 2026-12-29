@@ -9,6 +9,7 @@ products:
 ---
 
 import {
+	APIRequest,
 	CliVariant,
 	CliVariants,
 	PackageManagers,
@@ -769,7 +770,7 @@ export default defineConfig({
 
 </WranglerConfig>
 
-With the `durable_object` scheduling policy, a named `image` source requires a digest-pinned reference. [Get the digest of the pushed image](#get-the-digest-of-a-pushed-image) first. A pushed digest must also be [prepared](#prepare-an-image-pushed-to-the-cloudflare-registry) before a Container can start it.
+With the `durable_object` scheduling policy, a named `image` source requires a digest-pinned reference. [Get the digest of the pushed image](#get-the-digest-of-a-pushed-image) first. `cf deploy` and `wrangler deploy` prepare the configured image for you. If you do not deploy with either tool, [prepare the pushed digest](#prepare-an-image-pushed-to-the-cloudflare-registry) before a Container starts it.
 
 ### Get the digest of a pushed image
 
@@ -848,14 +849,13 @@ cf containers images prepare --image registry.cloudflare.com/<YOUR_ACCOUNT_ID>/<
 
 Alternatively, send a `POST` request to the [image preparation endpoint](/api/containers/images/methods/prepare/):
 
-```bash
-curl https://api.cloudflare.com/client/v4/accounts/$ACCOUNT_ID/containers/image-preparations \
---header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
---header "Content-Type: application/json" \
---data '{
-  "image": "registry.cloudflare.com/<YOUR_ACCOUNT_ID>/<REPOSITORY>@sha256:<DIGEST>"
-}'
-```
+<APIRequest
+	path="/accounts/{account_id}/containers/image-preparations"
+	method="POST"
+	json={{
+		image: "registry.cloudflare.com/<YOUR_ACCOUNT_ID>/<REPOSITORY>@sha256:<DIGEST>",
+	}}
+/>
 
 The endpoint returns HTTP `202` while the image is still being prepared. Repeat the request until it returns HTTP `200` with `result.status` set to `ready`, then start the Container. A `200` response with `result.status` set to `error` means preparation failed. Inspect `result.reason` for details.
 
