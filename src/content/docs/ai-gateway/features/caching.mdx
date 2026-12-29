@@ -67,7 +67,7 @@ By default, AI Gateway constructs the cache key by concatenating the following a
 
 - **Provider** (for example, `openai`, `anthropic`)
 - **Endpoint** (the API path)
-- **Model** (for example, `gpt-4o`)
+- **Model** (for example, `gpt-6.2-sol`)
 - **Provider authentication header** (for example, the `Authorization` bearer token)
 - **Full request body**
 
@@ -107,7 +107,7 @@ curl -X POST "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_
   --header "Content-Type: application/json" \
   --header "cf-aig-skip-cache: true" \
   --data '{
-    "model": "openai/gpt-4.1-mini",
+    "model": "openai/gpt-6-luna",
     "messages": [
       {
         "role": "user",
@@ -133,7 +133,7 @@ curl -X POST "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_
   --header "Content-Type: application/json" \
   --header "cf-aig-cache-ttl: 3600" \
   --data '{
-    "model": "openai/gpt-4.1-mini",
+    "model": "openai/gpt-6-luna",
     "messages": [
       {
         "role": "user",
@@ -162,7 +162,7 @@ curl -X POST "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_
   --header "cf-aig-cache-key: responseA" \
   --header "cf-aig-cache-ttl: 3600" \
   --data '{
-    "model": "openai/gpt-4.1-mini",
+    "model": "openai/gpt-6-luna",
     "messages": [
       {
         "role": "user",

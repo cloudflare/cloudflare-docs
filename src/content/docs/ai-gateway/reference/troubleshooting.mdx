@@ -19,7 +19,7 @@ If you receive authentication errors from your AI provider, AI Gateway did not p
 1. **Verify header placement**: On provider-native endpoints, put your Cloudflare token in `cf-aig-authorization`. Supply provider credentials in the [format AI Gateway recognizes for the provider and endpoint](/ai-gateway/features/unified-billing/#credential-precedence). For example, Anthropic Messages requires `x-api-key`, while OpenAI uses `Authorization: Bearer`.
 2. **Check your configuration based on endpoint type**:
    - **Provider-specific endpoints**: Confirm your request URL includes the provider path (for example, `/google-vertex-ai/` or `/openai/`). AI Gateway uses this to identify the provider and apply the correct stored credentials.
-   - **Unified `/compat/chat/completions` endpoint**: Confirm your `model` name starts with the provider prefix (for example, `google-vertex-ai/google/gemini-2.5-flash` or `openai/gpt-4o`). AI Gateway uses this prefix to route the request and select the correct stored credentials.
+   - **Unified `/compat/chat/completions` endpoint**: Confirm your `model` name starts with the provider prefix (for example, `google-vertex-ai/google/gemini-2.5-flash` or `openai/gpt-6.2-sol`). AI Gateway uses this prefix to route the request and select the correct stored credentials.
 3. **Verify BYOK key selection**: If you have multiple keys configured for a provider, ensure either:
    - You are using the key with alias `default`, or
    - You include the `cf-aig-byok-alias` header with the correct alias name
