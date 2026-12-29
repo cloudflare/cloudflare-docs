@@ -1,0 +1,328 @@
+{
+	"model_id": "minimax/hailuo-02",
+	"name": "MiniMax Hailuo 02",
+	"description": "MiniMax Hailuo 02 generates native 1080P video with realistic physics and precise instruction following. It supports text-to-video, image-to-video, and first-and-last-frame video, plus in-prompt camera commands such as [Pan left] or [Push in].",
+	"task": "Text-to-Video",
+	"author": "minimax",
+	"modality": "text-to-video",
+	"tags": [
+		"Video Generation",
+		"Image-to-Video",
+		"Cinematic"
+	],
+	"context_length": null,
+	"max_output_tokens": null,
+	"schema_version": "1.0.0",
+	"pricing": {
+		"6s @512p": 0.1,
+		"10s @512p": 0.15,
+		"6s @768p": 0.28,
+		"10s @768p": 0.56,
+		"6s @1080p": 0.49,
+		"Default (per second)": 0.047
+	},
+	"examples": [
+		{
+			"name": "Extreme Physics",
+			"description": "Hailuo 02's headline strength: complex, physically plausible motion. A gymnast's full flip with a camera command that tracks her.",
+			"input": {
+				"prompt": "An Olympic gymnast performs a full twisting backflip on a balance beam in a sunlit arena, chalk dust bursting from her hands as she sticks the landing, the beam flexing under her weight [Tracking shot]",
+				"duration": 6,
+				"resolution": "768P"
+			},
+			"output": {
+				"video": "https://examples.aig.cloudflare.com/minimax/hailuo-02/extreme-physics.mp4"
+			},
+			"raw_response": {
+				"state": "Completed",
+				"result": {
+					"video": "https://examples.aig.cloudflare.com/minimax/hailuo-02/extreme-physics.mp4",
+					"task_id": "464387783565642",
+					"status": "Success"
+				}
+			},
+			"code_snippets": [
+				{
+					"label": "typescript",
+					"language": "typescript",
+					"code": "const response = await env.AI.run(\n  'minimax/hailuo-02',\n  {\n    prompt:\n      'An Olympic gymnast performs a full twisting backflip on a balance beam in a sunlit arena, chalk dust bursting from her hands as she sticks the landing, the beam flexing under her weight [Tracking shot]',\n    duration: 6,\n    resolution: '768P',\n  },\n)\nconsole.log(response)"
+				},
+				{
+					"label": "curl",
+					"language": "bash",
+					"code": "curl https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/ai/run \\\n  --header \"Authorization: Bearer $CLOUDFLARE_API_TOKEN\" \\\n  --header \"Content-Type: application/json\" \\\n  --data '{\n  \"model\": \"minimax/hailuo-02\",\n  \"input\": {\n    \"prompt\": \"An Olympic gymnast performs a full twisting backflip on a balance beam in a sunlit arena, chalk dust bursting from her hands as she sticks the landing, the beam flexing under her weight [Tracking shot]\",\n    \"duration\": 6,\n    \"resolution\": \"768P\"\n  }\n}'"
+				}
+			]
+		},
+		{
+			"name": "Native 1080P",
+			"description": "Native 1080P text-to-video with fluid dynamics and a slow camera push.",
+			"input": {
+				"prompt": "Macro shot of a crystal glass tipping over on a dark walnut table, red wine splashing out in slow motion, droplets catching the warm candlelight as the liquid spreads across the wood [Push in]",
+				"duration": 6,
+				"resolution": "1080P"
+			},
+			"output": {
+				"video": "https://examples.aig.cloudflare.com/minimax/hailuo-02/native-1080p.mp4"
+			},
+			"raw_response": {
+				"state": "Completed",
+				"result": {
+					"video": "https://examples.aig.cloudflare.com/minimax/hailuo-02/native-1080p.mp4",
+					"task_id": "464388429955266",
+					"status": "Success"
+				}
+			},
+			"code_snippets": [
+				{
+					"label": "typescript",
+					"language": "typescript",
+					"code": "const response = await env.AI.run(\n  'minimax/hailuo-02',\n  {\n    prompt:\n      'Macro shot of a crystal glass tipping over on a dark walnut table, red wine splashing out in slow motion, droplets catching the warm candlelight as the liquid spreads across the wood [Push in]',\n    duration: 6,\n    resolution: '1080P',\n  },\n)\nconsole.log(response)"
+				},
+				{
+					"label": "curl",
+					"language": "bash",
+					"code": "curl https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/ai/run \\\n  --header \"Authorization: Bearer $CLOUDFLARE_API_TOKEN\" \\\n  --header \"Content-Type: application/json\" \\\n  --data '{\n  \"model\": \"minimax/hailuo-02\",\n  \"input\": {\n    \"prompt\": \"Macro shot of a crystal glass tipping over on a dark walnut table, red wine splashing out in slow motion, droplets catching the warm candlelight as the liquid spreads across the wood [Push in]\",\n    \"duration\": 6,\n    \"resolution\": \"1080P\"\n  }\n}'"
+				}
+			]
+		},
+		{
+			"name": "First and Last Frame",
+			"description": "Give the first and the last frame, and Hailuo 02 animates the journey between them. Unique to Hailuo 02.",
+			"input": {
+				"prompt": "A little girl grows up into a young woman, in one continuous shot",
+				"first_frame_image": "https://filecdn.minimax.chat/public/fe9d04da-f60e-444d-a2e0-18ae743add33.jpeg",
+				"last_frame_image": "https://filecdn.minimax.chat/public/97b7cd08-764e-4b8b-a7bf-87a0bd898575.jpeg",
+				"duration": 6,
+				"resolution": "768P"
+			},
+			"output": {
+				"video": "https://examples.aig.cloudflare.com/minimax/hailuo-02/first-and-last-frame.mp4"
+			},
+			"raw_response": {
+				"state": "Completed",
+				"result": {
+					"video": "https://examples.aig.cloudflare.com/minimax/hailuo-02/first-and-last-frame.mp4",
+					"task_id": "464386183463227",
+					"status": "Success"
+				}
+			},
+			"code_snippets": [
+				{
+					"label": "typescript",
+					"language": "typescript",
+					"code": "const response = await env.AI.run(\n  'minimax/hailuo-02',\n  {\n    prompt: 'A little girl grows up into a young woman, in one continuous shot',\n    first_frame_image:\n      'https://filecdn.minimax.chat/public/fe9d04da-f60e-444d-a2e0-18ae743add33.jpeg',\n    last_frame_image: 'https://filecdn.minimax.chat/public/97b7cd08-764e-4b8b-a7bf-87a0bd898575.jpeg',\n    duration: 6,\n    resolution: '768P',\n  },\n)\nconsole.log(response)"
+				},
+				{
+					"label": "curl",
+					"language": "bash",
+					"code": "curl https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/ai/run \\\n  --header \"Authorization: Bearer $CLOUDFLARE_API_TOKEN\" \\\n  --header \"Content-Type: application/json\" \\\n  --data '{\n  \"model\": \"minimax/hailuo-02\",\n  \"input\": {\n    \"prompt\": \"A little girl grows up into a young woman, in one continuous shot\",\n    \"first_frame_image\": \"https://filecdn.minimax.chat/public/fe9d04da-f60e-444d-a2e0-18ae743add33.jpeg\",\n    \"last_frame_image\": \"https://filecdn.minimax.chat/public/97b7cd08-764e-4b8b-a7bf-87a0bd898575.jpeg\",\n    \"duration\": 6,\n    \"resolution\": \"768P\"\n  }\n}'"
+				}
+			]
+		},
+		{
+			"name": "Budget Image-to-Video",
+			"description": "Image-to-video at 512P, Hailuo 02's lowest-cost tier, with a full 10 seconds of motion.",
+			"input": {
+				"prompt": "The mouse scurries toward the camera, whiskers twitching, then stops, blinks and smiles [Push in]",
+				"first_frame_image": "https://cdn.hailuoai.com/prod/2024-09-18-16/user/multi_chat_file/9c0b5c14-ee88-4a5b-b503-4f626f018639.jpeg",
+				"duration": 10,
+				"resolution": "512P"
+			},
+			"output": {
+				"video": "https://examples.aig.cloudflare.com/minimax/hailuo-02/budget-image-to-video.mp4"
+			},
+			"raw_response": {
+				"state": "Completed",
+				"result": {
+					"video": "https://examples.aig.cloudflare.com/minimax/hailuo-02/budget-image-to-video.mp4",
+					"task_id": "464388636573919",
+					"status": "Success"
+				}
+			},
+			"code_snippets": [
+				{
+					"label": "typescript",
+					"language": "typescript",
+					"code": "const response = await env.AI.run(\n  'minimax/hailuo-02',\n  {\n    prompt:\n      'The mouse scurries toward the camera, whiskers twitching, then stops, blinks and smiles [Push in]',\n    first_frame_image:\n      'https://cdn.hailuoai.com/prod/2024-09-18-16/user/multi_chat_file/9c0b5c14-ee88-4a5b-b503-4f626f018639.jpeg',\n    duration: 10,\n    resolution: '512P',\n  },\n)\nconsole.log(response)"
+				},
+				{
+					"label": "curl",
+					"language": "bash",
+					"code": "curl https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/ai/run \\\n  --header \"Authorization: Bearer $CLOUDFLARE_API_TOKEN\" \\\n  --header \"Content-Type: application/json\" \\\n  --data '{\n  \"model\": \"minimax/hailuo-02\",\n  \"input\": {\n    \"prompt\": \"The mouse scurries toward the camera, whiskers twitching, then stops, blinks and smiles [Push in]\",\n    \"first_frame_image\": \"https://cdn.hailuoai.com/prod/2024-09-18-16/user/multi_chat_file/9c0b5c14-ee88-4a5b-b503-4f626f018639.jpeg\",\n    \"duration\": 10,\n    \"resolution\": \"512P\"\n  }\n}'"
+				}
+			]
+		}
+	],
+	"default_example": null,
+	"code_snippets": [],
+	"supports_async": false,
+	"zdr": false,
+	"zdr_comment": null,
+	"external_info": "https://platform.minimax.io/docs/api-reference/video-generation-i2v",
+	"terms": "https://hailuoai.com/terms",
+	"cover_image_url": null,
+	"metadata": {
+		"Durations": "6s or 10s (1080P: 6s)",
+		"Modes": "Text-to-video, image-to-video, first-and-last-frame",
+		"Resolutions": "512P (image-to-video), 768P, 1080P"
+	},
+	"request_formats": null,
+	"provider_id": "minimax",
+	"providers": null,
+	"provider_details": [
+		{
+			"id": "minimax",
+			"pricing": {
+				"512p_6s": 0.1,
+				"512p_10s": 0.15,
+				"768p_6s": 0.28,
+				"768p_10s": 0.56,
+				"1080p_6s": 0.49,
+				"default": 0.047
+			}
+		}
+	],
+	"model_providers": [
+		{
+			"provider": "minimax",
+			"pricing": {
+				"512p_6s": 0.1,
+				"512p_10s": 0.15,
+				"768p_6s": 0.28,
+				"768p_10s": 0.56,
+				"1080p_6s": 0.49,
+				"default": 0.047
+			},
+			"rates": [
+				{
+					"key": null,
+					"label": null,
+					"description": null,
+					"rates": [
+						{
+							"key": "default",
+							"label": "Default (per second)",
+							"unit": null,
+							"value": 0.047
+						},
+						{
+							"key": "1080p_6s",
+							"label": "6s @1080p",
+							"unit": null,
+							"value": 0.49
+						},
+						{
+							"key": "512p_10s",
+							"label": "10s @512p",
+							"unit": null,
+							"value": 0.15
+						},
+						{
+							"key": "512p_6s",
+							"label": "6s @512p",
+							"unit": null,
+							"value": 0.1
+						},
+						{
+							"key": "768p_10s",
+							"label": "10s @768p",
+							"unit": null,
+							"value": 0.56
+						},
+						{
+							"key": "768p_6s",
+							"label": "6s @768p",
+							"unit": null,
+							"value": 0.28
+						}
+					]
+				}
+			],
+			"byok_only": false
+		}
+	],
+	"banner": null,
+	"pinned": false,
+	"created_at": "2026-12-23 18:19:54",
+	"schema": {
+		"input": {
+			"$schema": "https://json-schema.org/draft/2020-12/schema",
+			"type": "object",
+			"properties": {
+				"prompt": {
+					"type": "string",
+					"maxLength": 2000
+				},
+				"first_frame_image": {
+					"type": "string"
+				},
+				"last_frame_image": {
+					"type": "string"
+				},
+				"prompt_optimizer": {
+					"default": true,
+					"type": "boolean"
+				},
+				"fast_pretreatment": {
+					"type": "boolean"
+				},
+				"duration": {
+					"default": 6,
+					"anyOf": [
+						{
+							"type": "number",
+							"const": 6
+						},
+						{
+							"type": "number",
+							"const": 10
+						}
+					]
+				},
+				"resolution": {
+					"default": "768P",
+					"type": "string",
+					"enum": [
+						"512P",
+						"768P",
+						"1080P"
+					]
+				}
+			},
+			"required": [
+				"prompt_optimizer",
+				"duration",
+				"resolution"
+			],
+			"additionalProperties": false
+		},
+		"output": {
+			"$schema": "https://json-schema.org/draft/2020-12/schema",
+			"type": "object",
+			"properties": {
+				"video": {
+					"type": "string",
+					"format": "uri"
+				},
+				"task_id": {
+					"type": "string"
+				},
+				"status": {
+					"type": "string",
+					"enum": [
+						"Preparing",
+						"Queueing",
+						"Processing",
+						"Success",
+						"Fail"
+					]
+				}
+			},
+			"required": [
+				"task_id"
+			],
+			"additionalProperties": false
+		}
+	}
+}
