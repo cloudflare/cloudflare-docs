@@ -28,21 +28,21 @@ Basin Pipelines support for the FedRAMP Moderate jurisdiction is in beta and is 
 
 With Wrangler 4.178.0 or later, pass `--jurisdiction fedramp` to the setup wizard:
 
-<PackageManagers type="exec" pkg="wrangler" args={"pipelines setup --jurisdiction fedramp"} />
+<PackageManagers type="exec" pkg="wrangler" args={"basin pipelines setup --jurisdiction fedramp"} />
 
 The wizard creates the stream, the sink, and the R2 bucket in the FedRAMP Moderate jurisdiction. If the bucket does not exist, the wizard creates it. For a Basin Catalog sink, the wizard prompts for a catalog API token and enables [Basin Catalog in the FedRAMP Moderate jurisdiction](/basin-catalog/platform/data-location/#jurisdictional-restrictions) on the bucket. Catalog names are unique across jurisdictions, so the wizard stops if a catalog with the same bucket name already exists in another jurisdiction.
 
 ### Create streams and sinks individually
 
-To create a stream in the FedRAMP Moderate jurisdiction, pass `--jurisdiction fedramp` to `wrangler pipelines streams create`:
+To create a stream in the FedRAMP Moderate jurisdiction, pass `--jurisdiction fedramp` to `basin pipelines streams create`:
 
-<PackageManagers type="exec" pkg="wrangler" args={"pipelines streams create my_stream --jurisdiction fedramp"} />
+<PackageManagers type="exec" pkg="wrangler" args={"basin pipelines streams create my_stream --jurisdiction fedramp"} />
 
-The stream's HTTP endpoint is on `fedramp.ingest.cloudflare.com`. To find the full endpoint URL, run `wrangler pipelines streams get <STREAM_NAME_OR_ID>`.
+The stream's HTTP endpoint is on `fedramp.ingest.cloudflare.com`. To find the full endpoint URL, run `basin pipelines streams get <STREAM_NAME_OR_ID>`.
 
-To create a sink that writes to an R2 bucket in the FedRAMP Moderate jurisdiction, pass `--jurisdiction fedramp` to `wrangler pipelines sinks create`. The bucket must already exist in that jurisdiction.
+To create a sink that writes to an R2 bucket in the FedRAMP Moderate jurisdiction, pass `--jurisdiction fedramp` to `basin pipelines sinks create`. The bucket must already exist in that jurisdiction.
 
-<PackageManagers type="exec" pkg="wrangler" args={"pipelines sinks create my_sink --type r2 --bucket my-bucket --jurisdiction fedramp"} />
+<PackageManagers type="exec" pkg="wrangler" args={"basin pipelines sinks create my_sink --type r2 --bucket my-bucket --jurisdiction fedramp"} />
 
 If you do not provide R2 credentials, Wrangler generates credentials scoped to the FedRAMP Moderate bucket.
 
