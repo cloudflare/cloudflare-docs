@@ -155,22 +155,22 @@ const facets = resources.reduce(
 		if (!filterables) return acc;
 
 		for (const filter of filterables) {
+			// [D4 facet fix] `products` must ALWAYS resolve to directory titles.
+			// Upstream's `products` are `reference("directory")` (objects), so the
+			// generic string-array branch never caught them; cf-nimbus keeps them as
+			// raw strings (D4), which would leak unresolved ids ("china-network") and
+			// duplicate already-resolved names. A page without `products` still has
+			// its section's title, so use `productTitles` before reading the field.
+			if (filter === "products") {
+				acc[filter] = [
+					...new Set([...(acc[filter] || []), ...page.data.productTitles]),
+				];
+				continue;
+			}
+
 			const val = page.data[filter as keyof typeof page.data];
 			if (val) {
-				// [D4 facet fix] `products` must ALWAYS resolve to directory titles.
-				// Upstream's `products` are `reference("directory")` (objects), so the
-				// generic string-array branch never caught them; cf-nimbus keeps them as
-				// raw strings (D4), which would leak unresolved ids ("china-network") and
-				// duplicate already-resolved names. So check `products` BEFORE the
-				// string-array branch and use the resolved `productTitles`.
-				if (filter === "products" && page.data.productTitles) {
-					acc[filter] = [
-						...new Set([...(acc[filter] || []), ...page.data.productTitles]),
-					];
-				} else if (
-					Array.isArray(val) &&
-					val.every((v) => typeof v === "string")
-				) {
+				if (Array.isArray(val) && val.every((v) => typeof v === "string")) {
 					acc[filter] = [...new Set([...(acc[filter] || []), ...val])];
 				} else if (typeof val === "string") {
 					acc[filter] = [...new Set([...(acc[filter] || []), val])];

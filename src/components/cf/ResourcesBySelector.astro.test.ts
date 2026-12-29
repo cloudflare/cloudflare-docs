@@ -7,7 +7,7 @@ import { expect, test, vi } from "vitest";
 import ResourcesBySelector from "./ResourcesBySelector.astro";
 
 vi.mock("astro:content", async (importOriginal) => {
-	const directory = ["kv", "workers"].map((id) => ({
+	const directory = ["kv", "r2", "workers"].map((id) => ({
 		id,
 		collection: "directory",
 		data: { name: id.toUpperCase() },
@@ -24,6 +24,11 @@ vi.mock("astro:content", async (importOriginal) => {
 					products: [{ collection: "directory", id: "kv" }],
 				},
 			},
+			{
+				id: "r2/examples/upload",
+				collection: "docs",
+				data: { title: "Upload", pcx_content_type: "example" },
+			},
 		],
 	};
 	return {
@@ -34,7 +39,7 @@ vi.mock("astro:content", async (importOriginal) => {
 	};
 });
 
-test("adds the section's product to the titles, not to the page's own data", async () => {
+const renderFacets = async () => {
 	const container = await AstroContainer.create();
 	container.addServerRenderer({
 		name: "@astrojs/react",
@@ -44,17 +49,23 @@ test("adds the section's product to the titles, not to the page's own data", asy
 		name: "@astrojs/react",
 		entrypoint: "@astrojs/react/client.js",
 	});
-	const render = async () => {
-		const html = await container.renderToString(ResourcesBySelector, {
-			props: { types: ["example"], filterables: ["products"] },
-		});
-		const island = parse(html).querySelector("astro-island");
-		return JSON.parse(island!.getAttribute("props")!).facets;
-	};
+	const html = await container.renderToString(ResourcesBySelector, {
+		props: { types: ["example"], filterables: ["products"] },
+	});
+	const island = parse(html).querySelector("astro-island");
+	return JSON.stringify(JSON.parse(island!.getAttribute("props")!).facets);
+};
 
-	const facets = JSON.stringify(await render());
+test("offers each page's products and its section's product as filters", async () => {
+	const facets = await renderFacets();
 	expect(facets).toContain("KV");
 	expect(facets).toContain("WORKERS");
+	// Its only page has no `products` field.
+	expect(facets).toContain("R2");
+});
+
+test("leaves the listed page's own products alone", async () => {
+	await renderFacets();
 	const [page] = await getCollection("docs");
 	expect(page.data.products).toEqual([{ collection: "directory", id: "kv" }]);
 });
