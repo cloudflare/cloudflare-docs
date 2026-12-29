@@ -517,7 +517,7 @@ Add `.env` to `.gitignore`. In the project root, create a `.env` file and replac
 AUTH_KEY_SECRET="<YOUR_SECRET_VALUE>"
 ```
 
-Include only secrets for this Worker. The `--secrets-file` flag uploads every key in the file.
+Include only secrets for this Worker. The `--secrets-file` flag uploads every key in the file, so do not put `CLOUDFLARE_API_TOKEN` or other `cf` credentials in this file. If a secret value contains `$`, escape it as `\$`.
 
 </CliVariant>
 </CliVariants>

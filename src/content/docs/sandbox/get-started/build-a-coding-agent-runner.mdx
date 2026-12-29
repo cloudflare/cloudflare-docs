@@ -892,7 +892,7 @@ For more information, refer to [Sandbox security](/sandbox/concepts/security/#th
    AI_GATEWAY_TOKEN="<AI_GATEWAY_TOKEN>"
    ```
 
-   Include only secrets for this Worker. The `--secrets-file` flag uploads every key in the file.
+   Include only secrets for this Worker. The `--secrets-file` flag uploads every key in the file, so do not put `CLOUDFLARE_API_TOKEN` or other `cf` credentials in this file. If a secret value contains `$`, escape it as `\$`.
 
 2. Deploy your Worker with the secret:
 
