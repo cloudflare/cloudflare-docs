@@ -44,6 +44,10 @@ To manage origin trust stores using the API, refer to the [API commands](#api-co
 
 With [Full (strict) encryption mode](/ssl/origin-configuration/ssl-modes/full-strict/) enabled, if your uploaded CA expires and no alternative CAs are valid within the trust store, Cloudflare will not be able to properly authenticate connections to the origin server.
 
+:::caution[Authenticated Origin Pulls]
+Uploading a certificate to Custom Origin Trust Store can stop Cloudflare from presenting an [Authenticated Origin Pulls](/ssl/origin-configuration/authenticated-origin-pull/) client certificate to your origin, and deleting the trust store does not restore it. If you use AOP, confirm in your origin logs that Cloudflare still presents your client certificate after you upload or delete a trust store. Refer to [Known issue: AOP levels can affect each other](/ssl/origin-configuration/authenticated-origin-pull/#known-issue-aop-levels-can-affect-each-other) for how to restore certificate presentation.
+:::
+
 ## API commands
 
 #### List Custom Origin Trust Store Details

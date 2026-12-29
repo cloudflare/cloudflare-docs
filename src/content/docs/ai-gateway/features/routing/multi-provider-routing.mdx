@@ -16,7 +16,7 @@ To find the providers that serve a model, open the model in the [AI model catalo
 
 ## How multi-provider routing works
 
-Each model has a primary provider, usually the company that built the model. For example, the primary provider for `anthropic/claude-opus-5.5` is Anthropic.
+Each model has a primary provider, usually the company that built the model. For example, the primary provider for `anthropic/claude-opus-5.6` is Anthropic.
 
 - **When multi-provider routing is on**, a request for the model can use every provider that serves it.
 - **When multi-provider routing is off**, a request for the model uses only its primary provider. Other providers that serve the model do not receive traffic from the gateway.

@@ -446,13 +446,13 @@ Now that you have converted the response from the BigQuery API into an array of 
 
 ```javascript
 const generateTags = (data, env) => {
-	return env.AI.run("@cf/meta/llama-3.1-8b-instruct", {
+	return env.AI.run("@cf/google/gemma-4-26b-a4b-it", {
     	prompt: `Create three one-word tags for the following text. return only these three tags separated by a comma. don't return text that is not a category.Lowercase only. ${JSON.stringify(data)}`,
 	});
 }
 
 const generateSentimentScore = (data, env) => {
-	return env.AI.run("@cf/meta/llama-3.1-8b-instruct", {
+	return env.AI.run("@cf/google/gemma-4-26b-a4b-it", {
     	prompt: `return a float number between 0 and 1 measuring the sentiment of the following text. 0 being negative and 1 positive. return only the number, no text. ${JSON.stringify(data)}`,
 	});
 }
@@ -478,11 +478,13 @@ let summaries, sentimentScores;
 },
 
 formattedResults = formattedResults?.map((formattedResult, i) => {
-        	if (sentimentScores[i].response && summaries[i].response) {
+        	const sentiment = sentimentScores[i].choices?.[0]?.message?.content;
+        	const tags = summaries[i].choices?.[0]?.message?.content;
+        	if (sentiment && tags) {
             	return {
                 	...formattedResult,
-                	'sentiment': parseFloat(sentimentScores[i].response).toFixed(2),
-                	'tags': summaries[i].response.split(',').map((result) => result.trim())
+                	'sentiment': parseFloat(sentiment).toFixed(2),
+                	'tags': tags.split(',').map((result) => result.trim())
             	}
         	}
     	}
@@ -650,13 +652,13 @@ const formatRows = (rowsWithoutFieldNames, fields) => {
 };
 
 const generateTags = (data, env) => {
-	return env.AI.run("@cf/meta/llama-3.1-8b-instruct", {
+	return env.AI.run("@cf/google/gemma-4-26b-a4b-it", {
 		prompt: `Create three one-word tags for the following text. return only these three tags separated by a comma. don't return text that is not a category.Lowercase only. ${JSON.stringify(data)}`,
 	});
 };
 
 const generateSentimentScore = (data, env) => {
-	return env.AI.run("@cf/meta/llama-3.1-8b-instruct", {
+	return env.AI.run("@cf/google/gemma-4-26b-a4b-it", {
 		prompt: `return a float number between 0 and 1 measuring the sentiment of the following text. 0 being negative and 1 positive. return only the number, no text. ${JSON.stringify(data)}`,
 	});
 };
@@ -724,11 +726,13 @@ export default {
 
 		// Add AI summaries and sentiment scores to previous results
 		formattedResults = formattedResults?.map((formattedResult, i) => {
-			if (sentimentScores[i].response && summaries[i].response) {
+			const sentiment = sentimentScores[i].choices?.[0]?.message?.content;
+			const tags = summaries[i].choices?.[0]?.message?.content;
+			if (sentiment && tags) {
 				return {
 					...formattedResult,
-					sentiment: parseFloat(sentimentScores[i].response).toFixed(2),
-					tags: summaries[i].response.split(",").map((result) => result.trim()),
+					sentiment: parseFloat(sentiment).toFixed(2),
+					tags: tags.split(",").map((result) => result.trim()),
 				};
 			}
 		});

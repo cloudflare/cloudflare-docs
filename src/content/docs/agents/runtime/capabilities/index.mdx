@@ -98,7 +98,7 @@ export class MyAgent extends DurableObject<Env> {
 		},
 	});
 	readonly settings: State<Settings> = new State<Settings>({
-		initialState: { model: "anthropic/claude-opus-5.5" },
+		initialState: { model: "anthropic/claude-opus-5.6" },
 		onChanged: (_state, source) => this.webSockets.broadcastState(source),
 	});
 	readonly webSockets: WebSockets = new WebSockets({ state: this.settings });

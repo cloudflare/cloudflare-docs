@@ -200,6 +200,11 @@
 		"parent": ["Cloud Workload Security", "Policy reference"]
 	},
 	{
+		"deeplink": "/?to=/:account/:zone/analytics/requests",
+		"name": "Requests",
+		"parent": ["Analytics"]
+	},
+	{
 		"deeplink": "/?to=/:account/:zone/analytics/logs/configuration",
 		"name": "Logpush configuration",
 		"parent": ["Observability", "Export", "Logpush"]

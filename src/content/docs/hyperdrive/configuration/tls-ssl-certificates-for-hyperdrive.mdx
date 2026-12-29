@@ -293,3 +293,29 @@ When Hyperdrive connects to your database, it will provide a client certificate 
 Hyperdrive will attempt to connect to your database with the provided credentials to verify they are correct before creating a configuration. If you encounter an error when attempting to connect, refer to Hyperdrive's [troubleshooting documentation](/hyperdrive/observability/troubleshooting/) to debug possible causes.
 
 :::
+
+## Delete a certificate
+
+To delete a CA certificate or client certificate, first disable it for Hyperdrive. If you try to delete a certificate that is still enabled for Hyperdrive, the request fails with error `1476` (`Certificate cannot be deleted while in use`). Deleting the Hyperdrive configuration that used the certificate does not disable it.
+
+1. Remove the certificate from every Hyperdrive configuration that references it, or delete those configurations.
+
+2. Disable the certificate for Hyperdrive. Use `cf`:
+
+   ```sh
+   cf hyperdrive mtls bind \
+     --mtls-certificate-id <CERTIFICATE_ID> \
+     --enabled=false
+   ```
+
+   Or call the [Bind mTLS Certificate](/api/hyperdrive/mtls/methods/bind/) API endpoint with `enabled` set to `false`:
+
+   ```sh
+   curl "https://api.cloudflare.com/client/v4/accounts/<ACCOUNT_ID>/hyperdrive/mtls/bind" \
+     --request POST \
+     --header "Authorization: Bearer <API_TOKEN>" \
+     --header "Content-Type: application/json" \
+     --data '{"mtls_certificate_id": "<CERTIFICATE_ID>", "enabled": false}'
+   ```
+
+3. Delete the certificate with `cf ssl mtls-certificates delete <CERTIFICATE_ID>`, `npx wrangler cert delete --id <CERTIFICATE_ID>`, or the [Delete mTLS certificate endpoint](/api/resources/mtls_certificates/methods/delete/).

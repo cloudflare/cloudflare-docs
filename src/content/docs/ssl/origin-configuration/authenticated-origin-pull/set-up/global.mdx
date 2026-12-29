@@ -17,7 +17,7 @@ import { Render, Tabs, TabItem, DashButton } from "~/components";
 
 When you enable global Authenticated Origin Pulls (AOP), Cloudflare uses a Cloudflare-provided client certificate for all proxied traffic to your zone. This certificate is shared across all Cloudflare accounts and guarantees that the request is coming from the Cloudflare network.
 
-Global, [zone-level](/ssl/origin-configuration/authenticated-origin-pull/set-up/zone-level/), and [per-hostname](/ssl/origin-configuration/authenticated-origin-pull/set-up/per-hostname/) AOP are independent configurations. Enabling or disabling one does not affect the others.
+Global, [zone-level](/ssl/origin-configuration/authenticated-origin-pull/set-up/zone-level/), and [per-hostname](/ssl/origin-configuration/authenticated-origin-pull/set-up/per-hostname/) AOP are designed to be independent configurations, but a [known issue](/ssl/origin-configuration/authenticated-origin-pull/#known-issue-aop-levels-can-affect-each-other) can cause a change at one level to stop Cloudflare from presenting a certificate configured at another level. Review the known issue before you change AOP settings on a production zone.
 
 ## Before you begin
 

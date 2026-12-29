@@ -250,7 +250,7 @@ export class ConversationAgent extends DurableObject<Env> {
 			createCompactFunction({
 				summarize: async (prompt) => {
 					const { text } = await generateText({
-						model: this.ai("@cf/deepseek-ai/deepseek-v4.1-flash-1017"),
+						model: this.ai("@cf/deepseek-ai/deepseek-v4.1-flash-1214"),
 						prompt,
 					});
 					return text;

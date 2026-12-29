@@ -304,7 +304,7 @@ Then, configure Stagehand with your provider, model, and API key.
 const stagehand = new Stagehand({
 	env: "LOCAL",
 	localBrowserLaunchOptions: { cdpUrl: endpointURLString(env.BROWSER) },
-	modelName: "openai/gpt-4.1",
+	modelName: "openai/gpt-6.2-sol",
 	modelClientOptions: {
 		apiKey: env.OPENAI_API_KEY,
 	},
@@ -327,7 +327,7 @@ You must specify the `apiKey` in the `modelClientOptions`:
 const stagehand = new Stagehand({
 	env: "LOCAL",
 	localBrowserLaunchOptions: { cdpUrl: endpointURLString(env.BROWSER) },
-	modelName: "openai/gpt-4.1",
+	modelName: "openai/gpt-6.2-sol",
 	modelClientOptions: {
 		apiKey: env.OPENAI_API_KEY,
 		baseURL: `https://gateway.ai.cloudflare.com/v1/{account_id}/{gateway_id}/openai`,
