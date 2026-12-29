@@ -141,3 +141,18 @@ export function docsCacheKey(
 	}
 	return keyParts.join(":");
 }
+
+/**
+ * Incremental builds leave unchanged MDX out of the bundle. When a page needs
+ * an entry that was left out, Astro throws an error with this code and builds
+ * again with every entry. `getDocsPageProps` wraps that error, which hides the
+ * code from Astro and fails the build, so throw the original instead.
+ */
+export function unwrapPrunedContentError(error: unknown): unknown {
+	const cause = error instanceof Error ? error.cause : undefined;
+	return cause instanceof Error &&
+		"code" in cause &&
+		cause.code === "ASTRO_PRUNED_CONTENT_ENTRY"
+		? cause
+		: error;
+}

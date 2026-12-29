@@ -9,6 +9,7 @@ import {
 	digestFrontmatter,
 	docsCacheKey,
 	linkedReleaseNotesDocs,
+	unwrapPrunedContentError,
 	usesSpecialKeyedComponent,
 	type DocsCacheExtras,
 } from "./incremental-cache";
@@ -262,5 +263,22 @@ describe("assets", () => {
 			else seen.set(hash, file);
 		}
 		expect(duplicates).toEqual([]);
+	});
+});
+
+describe("unwrapPrunedContentError", () => {
+	const wrap = (cause: unknown) => new Error("failed to render", { cause });
+
+	test("returns the pruned-entry error Astro recovers from", () => {
+		const pruned = Object.assign(new Error("Pruned content entry: a.mdx"), {
+			code: "ASTRO_PRUNED_CONTENT_ENTRY",
+			entryPath: "a.mdx",
+		});
+		expect(unwrapPrunedContentError(wrap(pruned))).toBe(pruned);
+	});
+
+	test("keeps the wrapper on any other error", () => {
+		const other = wrap(new Error("bad"));
+		expect(unwrapPrunedContentError(other)).toBe(other);
 	});
 });

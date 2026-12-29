@@ -24,6 +24,7 @@ import {
 	digestFrontmatter,
 	docsCacheKey,
 	linkedReleaseNotesDocs,
+	unwrapPrunedContentError,
 } from "~/util/incremental-cache";
 import { getChangelogs } from "~/util/changelog";
 import { getComponentsUsage } from "~/util/components";
@@ -92,7 +93,11 @@ export const getStaticPaths = (async (...args: Parameters<GetStaticPaths>) => {
 	}));
 }) satisfies GetStaticPaths;
 
-const { entry, Content, headings } = await getDocsPageProps(Astro);
+const { entry, Content, headings } = await getDocsPageProps(Astro).catch(
+	(error: unknown) => {
+		throw unwrapPrunedContentError(error);
+	},
+);
 
 const currentSlug = Astro.url.pathname.replace(/\/$/, "") || "/";
 const sectionSegment = currentSlug.split("/").filter(Boolean)[0];
