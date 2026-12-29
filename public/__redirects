@@ -3201,6 +3201,8 @@
 # pages
 /pages/framework-guides/nextjs/resources/* /workers/framework-guides/web-apps/nextjs 301
 /pages/framework-guides/nextjs/ssr/* /workers/framework-guides/web-apps/nextjs 301
+# Without this, the rule below sends double-slash paths to an external host
+//*index.html.md / 301
 /*/index.html.md /:splat/index.md 301
 /1.1.1.1/other-ways-to-use-1.1.1.1/* /1.1.1.1/additional-options/:splat 301
 /changelog-next/* /changelog/post/:splat 301
