@@ -30,7 +30,14 @@ For best practices when configuring your security policy, refer to [Best practic
 
 ## Cloudflare Network Firewall rules and Magic Transit endpoint health checks
 
-Cloudflare-sourced traffic is also subject to the Cloudflare Network Firewall rules you configure. If you block all ICMP traffic, you will also block Cloudflare's <GlossaryTooltip term="tunnel health-check" link="/magic-transit/reference/tunnel-health-checks/#endpoint-health-checks">endpoint health checks</GlossaryTooltip>. When blocking ICMP traffic, ensure your rules first allow ICMP sourced from Cloudflare public IPs to your prefix endpoint IPs before applying a block ICMP rule.
+Cloudflare-sourced traffic is also subject to the Cloudflare Network Firewall rules you configure. If you block all ICMP traffic, you will also block Cloudflare's <GlossaryTooltip term="tunnel health-check" link="/magic-transit/reference/tunnel-health-checks/#endpoint-health-checks">endpoint health checks</GlossaryTooltip> in either of these cases:
+
+- The endpoint IP is within your Magic Transit prefixes.
+- The endpoint health check reply returns to Cloudflare through a tunnel.
+
+When blocking ICMP traffic, ensure your rules first allow ICMP sourced from Cloudflare public IPs to your prefix endpoint IPs before applying a block ICMP rule. If replies return through a tunnel, also allow ICMP sourced from your endpoint IPs.
+
+Tunnel health checks are not affected by Cloudflare Network Firewall rules.
 
 For a list of Cloudflare's public IPs, refer to [IP Ranges](https://www.cloudflare.com/ips/).
 
