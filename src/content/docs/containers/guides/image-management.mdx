@@ -769,7 +769,7 @@ export default defineConfig({
 
 </WranglerConfig>
 
-With the `durable_object` scheduling policy, a named `image` source requires a digest-pinned reference. [Get the digest of the pushed image](#get-the-digest-of-a-pushed-image) first.
+With the `durable_object` scheduling policy, a named `image` source requires a digest-pinned reference. [Get the digest of the pushed image](#get-the-digest-of-a-pushed-image) first. A pushed digest must also be [prepared](#prepare-an-image-pushed-to-the-cloudflare-registry) before a Container can start it.
 
 ### Get the digest of a pushed image
 
@@ -832,7 +832,36 @@ export default defineConfig({
 
 ### Push images with CI
 
-To use an image built in a continuous integration environment, install `cf` or `wrangler`, then build and push images using `cf containers build . --tag <TAG> --push` or `cf containers push --tag <IMAGE>:<TAG>` (or `wrangler containers build --push` / `wrangler containers push`). With the `durable_object` scheduling policy, [get the digest of the pushed image](#get-the-digest-of-a-pushed-image) before you update your Worker configuration.
+To use an image built in a continuous integration environment, install `cf` or `wrangler`, then build and push images using `cf containers build . --tag <TAG> --push` or `cf containers push --tag <IMAGE>:<TAG>` (or `wrangler containers build --push` / `wrangler containers push`). With the `durable_object` scheduling policy, [get the digest of the pushed image](#get-the-digest-of-a-pushed-image) before you update your Worker configuration. If your pipeline does not deploy with `cf deploy` or `wrangler deploy`, [prepare the pushed digest](#prepare-an-image-pushed-to-the-cloudflare-registry) before a Container starts it.
+
+### Prepare an image pushed to the Cloudflare Registry
+
+With the `durable_object` scheduling policy, a Container can start a pushed image only after you prepare it for the Containers runtime. Preparation applies to one repository and digest. Prepare each new digest, and prepare the same digest again if you push it to a different repository.
+
+`cf deploy` and `wrangler deploy` prepare the named images in your configuration for you. Prepare the digest yourself when you push an image directly to `registry.cloudflare.com` and start it without deploying through `cf` or Wrangler. This applies when you use another deployment tool or create the application through the API.
+
+To prepare a digest with the `cf` CLI, run:
+
+```bash
+cf containers images prepare --image registry.cloudflare.com/<YOUR_ACCOUNT_ID>/<REPOSITORY>@sha256:<DIGEST>
+```
+
+Alternatively, send a `POST` request to the [image preparation endpoint](/api/containers/images/methods/prepare/):
+
+```bash
+curl https://api.cloudflare.com/client/v4/accounts/$ACCOUNT_ID/containers/image-preparations \
+--header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+--header "Content-Type: application/json" \
+--data '{
+  "image": "registry.cloudflare.com/<YOUR_ACCOUNT_ID>/<REPOSITORY>@sha256:<DIGEST>"
+}'
+```
+
+The endpoint returns HTTP `202` while the image is still being prepared. Repeat the request until it returns HTTP `200` with `result.status` set to `ready`, then start the Container. A `200` response with `result.status` set to `error` means preparation failed. Inspect `result.reason` for details.
+
+:::caution
+If you start a digest that is in the registry but is not prepared, the Container does not start. [`monitor()`](/containers/api/durable-object-container/#monitor) rejects with `Image not found. Please, make sure you have pushed the image, you have set a digest on it, and have created an application with it`. In this case, the error does not mean the image is missing from the registry. To start a Container right away, use the digest of an image that you already prepared.
+:::
 
 ## Registry limits
 
