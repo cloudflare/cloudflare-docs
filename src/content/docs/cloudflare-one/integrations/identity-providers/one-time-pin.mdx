@@ -79,14 +79,10 @@ To grant a user access to an application, simply add their email address to an [
 
 ## Allow OTP emails through your email gateway
 
-If your email gateway blocks, rate limits, or scans OTP emails, allowlist the sender domain `notify.cloudflare.com`, the sender address `noreply@notify.cloudflare.com`, and these IP addresses:
+If your email gateway blocks, rate limits, or scans OTP emails, allowlist the sender domain `notify.cloudflare.com`, the sender address `noreply@notify.cloudflare.com`, and these IP address ranges:
 
-- `104.30.16.2`
-- `104.30.16.3`
-- `104.30.16.4`
-- `104.30.16.5`
-- `104.30.16.6`
-- `104.30.16.7`
+- `104.30.0.0/19`
+- `2405:8100:c000::/38`
 
 ## Log in with OTP
 
