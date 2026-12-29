@@ -54,3 +54,24 @@ If your Worker uses a compatibility date before the dates listed above, you must
 A Cache Rule bypasses cache for `example.com/foo`. A Worker with a compatibility date before `2025-04-02` sets `cacheEverything: true` via `fetch()`. Because the compatibility date is too old for `request_cf_overrides_cache_rules` to be active by default, the Cache Rule wins and the response is not cached.
 
 Similarly, if you use the Cache API and your compatibility date is before `2025-04-19`, `cache_api_compat_flags` is not active. Even if you manually add `cache_api_request_cf_overrides_cache_rules` to your configuration, it has no effect because the Cache API does not recognize compatibility flags without `cache_api_compat_flags`.
+
+## Cache API and bypass rules
+
+Cache Rules also apply to [Cache API](/workers/runtime-apis/cache/) requests. Cloudflare evaluates the rule against the request that you pass as the cache key.
+
+If a matching rule is set to [**Bypass cache**](/cache/how-to/cache-rules/settings/#bypass-cache), `cache.put()` does not store the response. The promise still resolves, so your Worker does not see an error. `cache.match()` then returns `undefined` for that key.
+
+To find these requests in [Cloudflare Logs](/logs/), filter by a `RequestSource` of `edgeWorkerCacheAPI`. The `PUT` request from `cache.put()` has a `413` status. The `GET` request from `cache.match()` has a `504` status, which is the same status as a normal cache miss.
+
+To store these responses, change the rule expression so that it does not match your cache keys. To keep the rule as it is, set `cacheEverything: true` in the `cf` object of the request. Use that request for both `cache.put()` and `cache.match()`:
+
+```js
+const cacheKey = new Request(url, {
+	cf: { cacheEverything: true },
+});
+
+await cache.put(cacheKey, response.clone());
+const cachedResponse = await cache.match(cacheKey);
+```
+
+This override requires the Cache API [compatibility flags](#compatibility-flags).

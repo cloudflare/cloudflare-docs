@@ -109,6 +109,14 @@ To keep tags on every write, copy them into a custom header when you first store
 
 :::
 
+:::caution[Cache Rules apply to the Cache API]
+
+If a [Cache Rule](/cache/how-to/cache-rules/) set to **Bypass cache** matches the `request`, `cache.put()` does not store the response. The promise still resolves, so your Worker does not see an error. `cache.match()` then returns `undefined`.
+
+To store the response, change the rule or override it from your Worker. For more information, refer to [Cache API and bypass rules](/cache/interaction-cloudflare-products/workers-cache-rules/#cache-api-and-bypass-rules).
+
+:::
+
 #### Parameters
 
 * `request` string | Request
