@@ -36,6 +36,12 @@ For a full list of insight types and their descriptions, refer to [Security Insi
 Automated scans for Free accounts may be paused due to account inactivity. To ensure scans continue to run, regularly review Security Insights in the Cloudflare dashboard or through the [API](/api/resources/security_center/).
 :::
 
+## Security probes
+
+Security Insights performs a small number of probes for certain checks. These probes send requests to your hostnames to identify potential security issues.
+
+To identify this traffic, refer to the [probe source IP addresses (JSON)](/security/security-insights/static/bot-ips.json) and the [Security Insights user agent](/fundamentals/reference/cloudflare-site-crawling/#specific-products).
+
 ## Enable or disable scans
 
 Automatic Security Insights scans are enabled by default. This setting applies to the entire account, including all its zones. Turning scans on resumes automatic scanning. It does not start an on-demand scan.
