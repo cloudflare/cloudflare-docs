@@ -144,6 +144,8 @@ describe("Cloudflare Docs", () => {
 				"/cloudflare-one/networks/resolvers-and-proxies/proxy-endpoints/best-practices/",
 				"/cloudflare-one/traffic-controls/proxy-endpoints/best-practices/",
 			],
+			["/llms-full.txt", "/llms.txt"],
+			["/workers/llms-full.txt", "/workers/llms.txt"],
 		])("redirects %s to %s", async (source, destination) => {
 			const request = new Request(`http://fakehost${source}`);
 			const response = await SELF.fetch(request, { redirect: "manual" });

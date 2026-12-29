@@ -20,6 +20,7 @@ async function main() {
 		".pdf",
 		".zip",
 		".yaml",
+		".txt",
 	];
 
 	const redirectSourceUrls: string[] = [];
@@ -29,11 +30,13 @@ async function main() {
 
 		const [from, to] = line.split(" ");
 
-		if (from.includes("*")) {
+		const isDynamic = from.includes("*") || from.includes("/:");
+
+		if (isDynamic) {
 			seenDynamicRedirects = true;
 		}
 
-		if (seenDynamicRedirects && !from.includes("*")) {
+		if (seenDynamicRedirects && !isDynamic) {
 			console.log(
 				`✘ Found static redirect after dynamic redirect:\n    ${from}`,
 			);

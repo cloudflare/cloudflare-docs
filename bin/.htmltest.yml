@@ -2,7 +2,6 @@ DirectoryPath: "dist"
 EnforceHTTPS: false
 IgnoreURLs:
   - "/api/*"
-  - "/llms-full.txt$"
 IgnoreDir:
   - "changelog"
 CheckLinks: true
