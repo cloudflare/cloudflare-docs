@@ -291,12 +291,29 @@ const componentsBarrelSideEffects = {
 	},
 };
 
+// Nimbus bakes every page's headings into one virtual module. Mark it as content
+// data so a heading edit doesn't change every route's incremental-build hash.
+const headingsAreContentData = {
+	name: "cf:nimbus-headings-content-data",
+	transform: {
+		filter: { id: /virtual:nimbus\/headings$/ },
+		handler() {
+			return { meta: { astroIncremental: { kind: "content-data" } } };
+		},
+	},
+};
+
 const appVite = {
 	// Force a single React instance in case any dependency ships its own copy
 	// of react/react-dom; without dedupe, Vite can load two React copies and
 	// client islands fail to hydrate with "jsxDEV is not a function".
 	resolve: { dedupe: ["react", "react-dom"] },
-	plugins: [tailwindcss(), componentsBarrelSideEffects, iconAlias],
+	plugins: [
+		tailwindcss(),
+		componentsBarrelSideEffects,
+		iconAlias,
+		headingsAreContentData,
+	],
 };
 
 // https://astro.build/config
