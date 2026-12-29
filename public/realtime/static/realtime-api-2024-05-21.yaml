@@ -1107,6 +1107,59 @@ paths:
                 errorDescription: The SFU could not inspect this session. If your endpoint is connected, retry with backoff. If the connection has ended, discard its ID.
         default:
           $ref: "#/components/responses/RequestError"
+    delete:
+      tags:
+        - Close a session
+      summary: Close an active WebRTC session
+      description: >
+        Send the DELETE request without a body. After the SFU closes the
+        session, discard its ID. To reconnect, create a new session.
+      security:
+        - secret: []
+      parameters:
+        - $ref: "#/components/parameters/AppId"
+        - in: path
+          name: sessionId
+          schema:
+            type: string
+          required: true
+          description: ID of the session to close.
+      responses:
+        "200":
+          description: The SFU closed the session and returned its ID.
+          headers:
+            vary:
+              schema:
+                type: string
+                example: Origin
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeleteSessionResponse"
+              example:
+                sessionId: e017a2629c754fedc1f7d8587e06d126
+        "404":
+          description: >
+            The app or session does not exist, or the session has already ended.
+            The SFU can also return 404 before the endpoint connects. In that
+            case, the response does not confirm cancellation of session setup.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RequestError"
+              examples:
+                session_not_found:
+                  summary: Session missing, already closed, or not yet available
+                  value:
+                    errorCode: not_found
+                    errorDescription: Session not found or already closed
+                app_not_found:
+                  summary: App ID not found
+                  value:
+                    errorCode: not_found
+                    errorDescription: appId <APP_ID> does not exist. If you created or modified the App recently, it may take up to 60 seconds to reflect changes globally.
+        default:
+          $ref: "#/components/responses/RequestError"
   /apps/{appId}/sip/configs:
     parameters:
       - $ref: "#/components/parameters/AppId"
@@ -1930,6 +1983,12 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/SessionDataChannelState"
+    DeleteSessionResponse:
+      type: object
+      required: [sessionId]
+      properties:
+        sessionId:
+          type: string
     RenegotiateRequest:
       type: object
       required: [sessionDescription]
