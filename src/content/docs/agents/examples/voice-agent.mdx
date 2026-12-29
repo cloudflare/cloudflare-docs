@@ -287,7 +287,7 @@ You can use third-party STT or TTS providers without changing your agent logic. 
 
 <PackageManagers pkg="@cloudflare/voice-deepgram @cloudflare/voice-elevenlabs" />
 
-Add `DEEPGRAM_API_KEY: bindings.secret()` and `ELEVENLABS_API_KEY: bindings.secret()` to `env` in `cloudflare.config.ts`, and put their values in a `.env` file. Then set the providers on your agent:
+Add `DEEPGRAM_API_KEY: bindings.secret()` and `ELEVENLABS_API_KEY: bindings.secret()` to `env` in `cloudflare.config.ts`, and put their values in a `.env` file. Do not commit that file. To upload the keys when you deploy, run `cf deploy --secrets-file .env`. Then set the providers on your agent:
 
 <TypeScriptExample>
 
