@@ -82,3 +82,5 @@ const cachedResponse = await cache.match(cacheKey);
 </TypeScriptExample>
 
 This override requires the Cache API [compatibility flags](#compatibility-flags).
+
+A bypass rule can exist to keep user-specific responses out of the cache. Before you change or override it, make sure that the response is safe to share between visitors. Otherwise, use a cache key that is different for each user.
