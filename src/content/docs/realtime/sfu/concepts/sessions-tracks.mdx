@@ -62,7 +62,7 @@ DataChannels carry application messages such as telemetry, text, and control eve
 
 ## Resource lifetime
 
-After setup fails or the connection ends, discard the session. The SFU reclaims its resources automatically.
+Your backend can [end an active session](/realtime/sfu/api/#end-a-session) to stop all its tracks and DataChannels. After setup fails or the connection ends, discard the session ID. The SFU reclaims its resources automatically.
 
 On a live session, close unused [media tracks](/realtime/sfu/get-started/connection-patterns/#close-media-tracks) or [DataChannels](/realtime/sfu/features/datachannels/#close-channels). Remove ended publications from discovery. Refer to [limits](/realtime/sfu/platform/limits/#inactivity-timeout) for inactivity timeouts.
 
