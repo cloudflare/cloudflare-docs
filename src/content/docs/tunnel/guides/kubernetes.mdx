@@ -272,7 +272,7 @@ To run the Cloudflare Tunnel in Kubernetes:
                - --metrics
                - 0.0.0.0:2000
                - run
-             livenessProbe:
+             readinessProbe:
                httpGet:
                  # Cloudflared has a /ready endpoint which returns 200 if and only if
                  # it has an active connection to Cloudflare's network.
@@ -282,6 +282,8 @@ To run the Cloudflare Tunnel in Kubernetes:
                initialDelaySeconds: 10
                periodSeconds: 10
    ```
+
+   The `/ready` endpoint reports active connections to Cloudflare. Use it as a readiness probe. A liveness probe would restart `cloudflared` during temporary disconnections.
 
 2. Deploy `cloudflared` to the cluster:
 
