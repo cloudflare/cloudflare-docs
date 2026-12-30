@@ -1,0 +1,327 @@
+{
+	"model_id": "pixverse/v7",
+	"name": "Pixverse v7",
+	"description": "Pixverse v7 is Pixverse's video model for clips of 3 to 60 seconds at up to 2K, from a text prompt or a single image. It can generate audio with the video and follows a sequence of shots described in the prompt.",
+	"task": "Text-to-Video",
+	"author": "pixverse",
+	"modality": "text-to-video",
+	"tags": [
+		"Video Generation",
+		"Text-to-Video",
+		"Image-to-Video",
+		"Audio",
+		"Long Form"
+	],
+	"context_length": null,
+	"max_output_tokens": null,
+	"schema_version": "1.0.0",
+	"pricing": {
+		"@480p (per second)": 0.035556,
+		"@720p (per second)": 0.071111,
+		"@1080p (per second)": 0.142222,
+		"@2k (per second)": 0.266667,
+		"Default (per second)": 0.071111
+	},
+	"examples": [
+		{
+			"name": "Simple Video",
+			"description": "Text-to-video at 720p with audio",
+			"input": {
+				"prompt": "A red fox trots through fresh snow in a pine forest at sunrise. Snow crunches under its paws and a crow calls in the distance. The camera tracks alongside at eye level.",
+				"aspect_ratio": "16:9",
+				"duration": 5,
+				"generate_audio": true,
+				"quality": "720p"
+			},
+			"output": {
+				"video": "https://examples.aig.cloudflare.com/pixverse/v7/simple-video.mp4"
+			},
+			"raw_response": {
+				"state": "Completed",
+				"result": {
+					"video": "https://examples.aig.cloudflare.com/pixverse/v7/simple-video.mp4"
+				}
+			},
+			"code_snippets": [
+				{
+					"label": "typescript",
+					"language": "typescript",
+					"code": "const response = await env.AI.run(\n  'pixverse/v7',\n  {\n    prompt:\n      'A red fox trots through fresh snow in a pine forest at sunrise. Snow crunches under its paws and a crow calls in the distance. The camera tracks alongside at eye level.',\n    aspect_ratio: '16:9',\n    duration: 5,\n    generate_audio: true,\n    quality: '720p',\n  },\n)\nconsole.log(response)"
+				},
+				{
+					"label": "curl",
+					"language": "bash",
+					"code": "curl https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/ai/run \\\n  --header \"Authorization: Bearer $CLOUDFLARE_API_TOKEN\" \\\n  --header \"Content-Type: application/json\" \\\n  --data '{\n  \"model\": \"pixverse/v7\",\n  \"input\": {\n    \"prompt\": \"A red fox trots through fresh snow in a pine forest at sunrise. Snow crunches under its paws and a crow calls in the distance. The camera tracks alongside at eye level.\",\n    \"aspect_ratio\": \"16:9\",\n    \"duration\": 5,\n    \"generate_audio\": true,\n    \"quality\": \"720p\"\n  }\n}'"
+				}
+			]
+		},
+		{
+			"name": "Multi-Shot Story",
+			"description": "Three shots in one video, described in order in the prompt",
+			"input": {
+				"prompt": "Shot 1: Wide view of a small bakery on a quiet street before dawn, one window glowing. Shot 2: Inside, a baker's hands fold dough on a floured wooden table. Shot 3: Close-up of a golden loaf coming out of the oven as steam rises. Warm light, soft background sounds.",
+				"aspect_ratio": "16:9",
+				"duration": 10,
+				"generate_audio": true,
+				"quality": "480p"
+			},
+			"output": {
+				"video": "https://examples.aig.cloudflare.com/pixverse/v7/multi-shot-story.mp4"
+			},
+			"raw_response": {
+				"state": "Completed",
+				"result": {
+					"video": "https://examples.aig.cloudflare.com/pixverse/v7/multi-shot-story.mp4"
+				}
+			},
+			"code_snippets": [
+				{
+					"label": "typescript",
+					"language": "typescript",
+					"code": "const response = await env.AI.run(\n  'pixverse/v7',\n  {\n    prompt:\n      \"Shot 1: Wide view of a small bakery on a quiet street before dawn, one window glowing. Shot 2: Inside, a baker's hands fold dough on a floured wooden table. Shot 3: Close-up of a golden loaf coming out of the oven as steam rises. Warm light, soft background sounds.\",\n    aspect_ratio: '16:9',\n    duration: 10,\n    generate_audio: true,\n    quality: '480p',\n  },\n)\nconsole.log(response)"
+				},
+				{
+					"label": "curl",
+					"language": "bash",
+					"code": "curl https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/ai/run \\\n  --header \"Authorization: Bearer $CLOUDFLARE_API_TOKEN\" \\\n  --header \"Content-Type: application/json\" \\\n  --data '{\n  \"model\": \"pixverse/v7\",\n  \"input\": {\n    \"prompt\": \"Shot 1: Wide view of a small bakery on a quiet street before dawn, one window glowing. Shot 2: Inside, a baker'\\''s hands fold dough on a floured wooden table. Shot 3: Close-up of a golden loaf coming out of the oven as steam rises. Warm light, soft background sounds.\",\n    \"aspect_ratio\": \"16:9\",\n    \"duration\": 10,\n    \"generate_audio\": true,\n    \"quality\": \"480p\"\n  }\n}'"
+				}
+			]
+		},
+		{
+			"name": "Animate an Image",
+			"description": "Image-to-video from an image URL. The video keeps the aspect ratio of the image",
+			"input": {
+				"prompt": "The green toy robot waves at the camera, hops off the notebook onto the desk and looks up at the mug. Morning sunlight, gentle camera push in.",
+				"image_input": "https://examples.aig.cloudflare.com/klingai/kling-v4/inputs/mascot-desk.jpg",
+				"duration": 5,
+				"generate_audio": true,
+				"quality": "720p"
+			},
+			"output": {
+				"video": "https://examples.aig.cloudflare.com/pixverse/v7/animate-an-image.mp4"
+			},
+			"raw_response": {
+				"state": "Completed",
+				"result": {
+					"video": "https://examples.aig.cloudflare.com/pixverse/v7/animate-an-image.mp4"
+				}
+			},
+			"code_snippets": [
+				{
+					"label": "typescript",
+					"language": "typescript",
+					"code": "const response = await env.AI.run(\n  'pixverse/v7',\n  {\n    prompt:\n      'The green toy robot waves at the camera, hops off the notebook onto the desk and looks up at the mug. Morning sunlight, gentle camera push in.',\n    image_input: 'https://examples.aig.cloudflare.com/klingai/kling-v4/inputs/mascot-desk.jpg',\n    duration: 5,\n    generate_audio: true,\n    quality: '720p',\n  },\n)\nconsole.log(response)"
+				},
+				{
+					"label": "curl",
+					"language": "bash",
+					"code": "curl https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/ai/run \\\n  --header \"Authorization: Bearer $CLOUDFLARE_API_TOKEN\" \\\n  --header \"Content-Type: application/json\" \\\n  --data '{\n  \"model\": \"pixverse/v7\",\n  \"input\": {\n    \"prompt\": \"The green toy robot waves at the camera, hops off the notebook onto the desk and looks up at the mug. Morning sunlight, gentle camera push in.\",\n    \"image_input\": \"https://examples.aig.cloudflare.com/klingai/kling-v4/inputs/mascot-desk.jpg\",\n    \"duration\": 5,\n    \"generate_audio\": true,\n    \"quality\": \"720p\"\n  }\n}'"
+				}
+			]
+		},
+		{
+			"name": "Silent Vertical Video",
+			"description": "Vertical 9:16 video without audio",
+			"input": {
+				"prompt": "Ink drops bloom in clear water, deep blue and orange clouds curling around each other in slow motion against a white background.",
+				"aspect_ratio": "9:16",
+				"duration": 3,
+				"generate_audio": false,
+				"quality": "480p"
+			},
+			"output": {
+				"video": "https://examples.aig.cloudflare.com/pixverse/v7/silent-vertical-video.mp4"
+			},
+			"raw_response": {
+				"state": "Completed",
+				"result": {
+					"video": "https://examples.aig.cloudflare.com/pixverse/v7/silent-vertical-video.mp4"
+				}
+			},
+			"code_snippets": [
+				{
+					"label": "typescript",
+					"language": "typescript",
+					"code": "const response = await env.AI.run(\n  'pixverse/v7',\n  {\n    prompt:\n      'Ink drops bloom in clear water, deep blue and orange clouds curling around each other in slow motion against a white background.',\n    aspect_ratio: '9:16',\n    duration: 3,\n    generate_audio: false,\n    quality: '480p',\n  },\n)\nconsole.log(response)"
+				},
+				{
+					"label": "curl",
+					"language": "bash",
+					"code": "curl https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/ai/run \\\n  --header \"Authorization: Bearer $CLOUDFLARE_API_TOKEN\" \\\n  --header \"Content-Type: application/json\" \\\n  --data '{\n  \"model\": \"pixverse/v7\",\n  \"input\": {\n    \"prompt\": \"Ink drops bloom in clear water, deep blue and orange clouds curling around each other in slow motion against a white background.\",\n    \"aspect_ratio\": \"9:16\",\n    \"duration\": 3,\n    \"generate_audio\": false,\n    \"quality\": \"480p\"\n  }\n}'"
+				}
+			]
+		}
+	],
+	"default_example": null,
+	"code_snippets": [],
+	"supports_async": false,
+	"zdr": true,
+	"zdr_comment": null,
+	"external_info": "https://pixverse.ai/",
+	"terms": "https://pixverse.ai/terms",
+	"cover_image_url": "https://pub-26f1392c1b674324be6786695bd72257.r2.dev/pixverse/v7.png",
+	"metadata": {
+		"Aspect Ratios": "16:9, 9:16, 4:3, 3:4, 1:1, 2:3, 3:2, 21:9",
+		"Audio Generation": "Yes",
+		"Billing": "Pay-as-you-go, per output second",
+		"Duration": "3-60 seconds",
+		"Image-to-Video": "Yes",
+		"Resolutions": "480p, 720p, 1080p, 2K"
+	},
+	"request_formats": null,
+	"provider_id": "pixverse",
+	"providers": null,
+	"provider_details": [
+		{
+			"id": "pixverse",
+			"pricing": {
+				"480p": 0.035556,
+				"720p": 0.071111,
+				"1080p": 0.142222,
+				"2k": 0.266667,
+				"default": 0.071111
+			}
+		}
+	],
+	"model_providers": [
+		{
+			"provider": "pixverse",
+			"pricing": {
+				"480p": 0.035556,
+				"720p": 0.071111,
+				"1080p": 0.142222,
+				"2k": 0.266667,
+				"default": 0.071111
+			},
+			"rates": [
+				{
+					"key": null,
+					"label": null,
+					"description": null,
+					"rates": [
+						{
+							"key": "default",
+							"label": "Default (per second)",
+							"unit": null,
+							"value": 0.071111
+						},
+						{
+							"key": "1080p",
+							"label": "@1080p (per second)",
+							"unit": null,
+							"value": 0.142222
+						},
+						{
+							"key": "2k",
+							"label": "@2k (per second)",
+							"unit": null,
+							"value": 0.266667
+						},
+						{
+							"key": "480p",
+							"label": "@480p (per second)",
+							"unit": null,
+							"value": 0.035556
+						},
+						{
+							"key": "720p",
+							"label": "@720p (per second)",
+							"unit": null,
+							"value": 0.071111
+						}
+					]
+				}
+			],
+			"byok_only": false
+		}
+	],
+	"banner": null,
+	"pinned": false,
+	"created_at": "2026-12-30 17:50:33",
+	"schema": {
+		"input": {
+			"$schema": "https://json-schema.org/draft/2020-12/schema",
+			"type": "object",
+			"properties": {
+				"prompt": {
+					"type": "string",
+					"minLength": 1,
+					"maxLength": 20000,
+					"description": "Text prompt describing the video. For several shots, describe them in order in the prompt."
+				},
+				"image_input": {
+					"description": "Image to animate, as a public http(s) URL or a base64 data URI. Up to 20 MB, with the longer side at most 4 times the shorter side.",
+					"type": "string",
+					"pattern": "^(?:https?:\\/\\/|data:)"
+				},
+				"duration": {
+					"default": 5,
+					"description": "Video duration in seconds",
+					"type": "integer",
+					"minimum": 3,
+					"maximum": 60
+				},
+				"aspect_ratio": {
+					"default": "16:9",
+					"description": "Video aspect ratio. Ignored when image_input is set, because the video follows the image.",
+					"type": "string",
+					"enum": [
+						"16:9",
+						"9:16",
+						"4:3",
+						"3:4",
+						"1:1",
+						"2:3",
+						"3:2",
+						"21:9"
+					]
+				},
+				"quality": {
+					"default": "720p",
+					"description": "Output resolution, which sets the price per second",
+					"type": "string",
+					"enum": [
+						"480p",
+						"720p",
+						"1080p",
+						"2k"
+					]
+				},
+				"seed": {
+					"description": "Random seed. Omit it or use 0 for a random one.",
+					"type": "integer",
+					"minimum": 0,
+					"maximum": 2147483647
+				},
+				"generate_audio": {
+					"default": true,
+					"description": "Whether to generate audio with the video",
+					"type": "boolean"
+				}
+			},
+			"required": [
+				"prompt",
+				"duration",
+				"aspect_ratio",
+				"quality",
+				"generate_audio"
+			],
+			"additionalProperties": false
+		},
+		"output": {
+			"$schema": "https://json-schema.org/draft/2020-12/schema",
+			"type": "object",
+			"properties": {
+				"video": {
+					"type": "string",
+					"format": "uri",
+					"description": "URL to the generated video"
+				}
+			},
+			"required": [
+				"video"
+			],
+			"additionalProperties": false
+		}
+	}
+}
