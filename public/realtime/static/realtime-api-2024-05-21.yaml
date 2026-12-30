@@ -1602,12 +1602,17 @@ components:
           schema:
             $ref: "#/components/schemas/RequestError"
     SessionGone:
-      description: The PeerConnection has closed or no live peer was found for this session. Discard its session ID and create a new session only if you need to reconnect.
+      description: The session has ended, its PeerConnection has closed, or no live peer was found. Discard its session ID and create a new session only if you need to reconnect.
       content:
         application/json:
           schema:
             $ref: "#/components/schemas/RequestError"
           examples:
+            session_ended:
+              summary: Session has ended
+              value:
+                errorCode: session_error
+                errorDescription: Session has ended. Please create a new session to continue.
             connection_closed:
               summary: PeerConnection has closed
               value:
