@@ -223,6 +223,8 @@ A participant's auth token stays valid until it expires, even after you remove t
 
 To restore a board when a new session of the same meeting starts, Cloudflare stores all board content for the meeting on Cloudflare infrastructure. Board content includes every shape, line, freehand stroke, and piece of text that participants add.
 
+Board content is stored in RealtimeKit's own Cloudflare resources, not in your Cloudflare account.
+
 - Board content is kept indefinitely and is not deleted when a session ends.
 - There is currently no API to clear or delete a board.
 - Participant cursors and display names are shared only with participants who have the board open. They are not stored with the board.
@@ -235,12 +237,15 @@ For retention periods of other RealtimeKit data, refer to [Data retention](/real
 
 ## Limits
 
-The Whiteboard plugin is designed for collaborative meetings, not large broadcasts. Keep the following limits in mind when you plan its use:
+The Whiteboard plugin is designed for collaborative meetings, not large broadcasts.
 
-- **Participants on a board:** A board supports a limited number of participants connected at the same time. Participants who join a full board cannot connect and see a **Reconnect** button. For webinars and other large audiences, let a small group edit the board, and share it with everyone else through [screen sharing](/realtime/realtimekit/humans/core/local-participant/#screen-share-control).
-- **Board size:** Each board has a maximum size. Boards with many elements or very long freehand strokes can reach it. When a board is full, new changes are not saved and participants see a message.
-- **Element size:** A single element, such as a very long continuous freehand stroke or a large block of text, can be too large to share. Participants see a message, and the change is not saved.
-- **Connection attempts:** Repeated connection attempts from the same network in a short time are rate limited. Participants see **Too many attempts** and can try again after a minute.
+| Limit                   | Value                                | When it is reached                                                                                                    |
+| ----------------------- | ------------------------------------ | --------------------------------------------------------------------------------------------------------------------- |
+| Participants on a board | 32 at the same time                  | Additional participants cannot connect and see **Reconnect**.                                                         |
+| Board size              | 3,000 elements                       | New changes are not saved, and participants see a message. Boards with many long freehand strokes can fill up sooner. |
+| Connection attempts     | 300 per minute from the same network | Participants see **Too many attempts** and can try again after a minute.                                              |
+
+These limits may change. For webinars and other large audiences, let a small group edit the board and share it with everyone else through [screen sharing](/realtime/realtimekit/humans/core/local-participant/#screen-share-control).
 
 ## Troubleshooting
 
