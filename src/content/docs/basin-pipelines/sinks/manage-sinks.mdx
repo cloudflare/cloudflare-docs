@@ -37,7 +37,7 @@ To create a sink, run the `basin pipelines sinks create` command:
 
 <PackageManagers type="exec" pkg="wrangler" args={"basin pipelines sinks create <SINK_NAME> --type r2 --bucket my-bucket"} />
 
-For sink-specific configuration options, refer to [Available sinks](/basin-pipelines/sinks/available-sinks/).
+For sink-specific configuration options, refer to [Available sinks](/basin-pipelines/sinks/available-sinks/). To write to an R2 bucket in the FedRAMP Moderate jurisdiction, refer to [Data location](/basin-pipelines/platform/data-location/).
 
 Alternatively, to use the interactive setup wizard that helps you configure a stream, sink, and pipeline, run the `basin pipelines setup` command:
 
@@ -126,4 +126,4 @@ Deleting a sink stops all data writes to that destination.
 ## Limitations
 
 - Only a sink's credentials and, with the API, its rolling policy can be changed after creation. To change anything else, you must delete and recreate the sink.
-- The Basin Catalog Sink does not currently support writing to R2 buckets into a different jurisdiction.
+- Sinks support R2 buckets in the default jurisdiction and, in beta, the FedRAMP Moderate jurisdiction. For availability and setup, refer to [Jurisdictional restrictions](/basin-pipelines/platform/data-location/#jurisdictional-restrictions).
