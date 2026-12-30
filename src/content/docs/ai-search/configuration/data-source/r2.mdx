@@ -95,18 +95,6 @@ await client.send(
 );
 ```
 
-</TabItem> <TabItem label="Wrangler CLI">
-
-Use the `--header` flag with [Wrangler](/r2/reference/cli-commands/) to set `x-amz-meta-*` headers:
-
-```sh
-wrangler r2 object put your-bucket/docs/document.pdf \
-  --file=./document.pdf \
-  --header="x-amz-meta-category:documentation" \
-  --header="x-amz-meta-version:2.5" \
-  --header="x-amz-meta-is_public:true"
-```
-
 </TabItem> </Tabs>
 
 ### How metadata extraction works
