@@ -24,10 +24,10 @@ This guide covers both the Securosys CloudHSM (HSM as a Service) and the on-prem
 
 Make sure you have:
 
-- An enterprise Cloudflare account with the [Keyless SSL](/ssl/keyless-ssl/) paid add-on.
+- An enterprise Cloudflare account with the [Keyless SSL](/ssl/keyless-ssl/) included.
 - A Securosys Hardware Security Module, either a:
   - [CloudHSM partition](https://docs.securosys.com/cloudhsm/overview/) (HSM as a Service), or
-  - On-premise Primus HSM running firmware v2.8.21 or newer. [Contact Securosys sales](https://www.securosys.com/en/contact).
+  - On-premise Primus HSM running firmware v2.8.21 or newer.
 - A server to run the Keyless SSL server and the Primus PKCS#11 provider on.
 
 ---
@@ -38,12 +38,9 @@ Make sure you have:
 
 [Securosys CloudHSM](https://docs.securosys.com/cloudhsm/overview/) is pre-configured and allows instant HSM operation for Cloudflare Keyless SSL. Its redundant cluster architecture provides redundant regions up to a redundant world-wide cluster, and scales according to your needs.
 
-- [Subscribe online or try for free](https://cloud.securosys.com/cloudhsm), or
-- [Contact Securosys sales](https://www.securosys.com/cloud-security/cloudhsm-overview).
-
 </TabItem> <TabItem label="On-premise">
 
-Consult the [Primus HSM PKCS#11 Provider User Guide](https://docs.securosys.com/pkcs/Installation/primus_hsm_settings) to set up the Primus HSM for PKCS#11 usage.
+Refer to the [Securosys Cloudflare Keyless SSL overview](https://docs.securosys.com/cloudflare/overview/) to set up the Primus HSM.
 
 For further details on on-premise Primus HSM hardware, HA cluster setup, and operation in FIPS or Common Criteria certified modes, refer to the [Primus HSM User Guide](https://support.securosys.com/external/knowledge-base/article/63) (login required).
 
@@ -70,7 +67,7 @@ Then configure how the Cloudflare edge should reach your Keyless SSL server:
 
 ## 4. Obtain a TLS key
 
-You need a private key and a corresponding certificate to authenticate the TLS handshakes.
+You need a private key and a corresponding certificate to authenticate the TLS handshakes. Both RSA and ECDSA keys are supported.
 
 To create the private key, you can either generate a fresh key pair directly inside the HSM or import an existing key pair. This can be done via any of the APIs that the Primus HSM supports. To do it with PKCS#11-based tools, refer to the [Key Management via PKCS#11](https://docs.securosys.com/pkcs/Tutorials/key_management) tutorial.
 
@@ -80,7 +77,7 @@ To create the private key, you can either generate a fresh key pair directly ins
 
 Obtain a certificate for your key pair. In most cases, this should be from a public CA. The flow of obtaining a certificate depends on the CA.
 
-On the HSM side, you need to create and sign the Certificate Signing Request (CSR). This can also be done with PKCS#11-based tools. Refer to [Create a certificate signed by a CA](https://docs.securosys.com/pkcs/Tutorials/key_management#create-a-certificate-signed-by-a-ca).
+You will need to create a Certificate Signing Request (CSR). This can be done with various tools such as PKCS#11-based `certtool` using the private key stored in the HSM. See this tutorial: [Create a certificate signed by a CA](https://docs.securosys.com/pkcs/Tutorials/key_management#create-a-certificate-signed-by-a-ca).
 
 ---
 
@@ -112,11 +109,11 @@ Next, modify the configuration file that the key server reads on startup to poin
    add:
 
    ```yaml
-   - uri: pkcs11:token=<KeylessSSL>;object=<myrsakey>?module-path=/usr/local/primus/lib/libprimusP11.so&pin-value=<password>&max-sessions=1
+   - uri: pkcs11:token=<KeylessSSL>;object=<mykey>?module-path=/usr/local/primus/lib/libprimusP11.so&pin-value=<password>&max-sessions=1
    ```
 
    - Replace the `token` `<KeylessSSL>` parameter with the partition name on which you stored the certificate private key.
-   - Replace the `object` `<myrsakey>` parameter with your private RSA key.
+   - Replace the `object` `<mykey>` parameter with the label of your private key (RSA or ECDSA).
    - Only replace `module-path` if `libprimusP11.so` is saved in a different location.
    - Replace the `pin-value` `<password>` parameter with your PKCS#11 PIN.
 
