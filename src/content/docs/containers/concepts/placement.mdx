@@ -58,7 +58,7 @@ Durable Object jurisdiction controls where Container instances run. Image storag
 - [Snapshots](/containers/guides/snapshots/) are stored in the same managed registry as the Container image they were created from.
 
 :::caution[Snapshots in EU and US jurisdictions]
-Containers in the `eu` or `us` jurisdiction can run images stored only in the default managed registry (`registry.cloudflare.com`), but they cannot create or restore snapshots while doing so. To use snapshots in the `eu` or `us` jurisdiction, store the base image in the matching jurisdictional registry (for example, `jurisdictions: ["eu"]` or `jurisdictions: ["us"]`).
+Containers in the `eu` or `us` jurisdiction can run images stored in the default managed registry (`registry.cloudflare.com`), but they cannot create or restore snapshots while doing so. To use snapshots in the `eu` or `us` jurisdiction, store the base image in the matching jurisdictional registry (for example, `jurisdictions: ["eu"]` or `jurisdictions: ["us"]`).
 :::
 
 :::note

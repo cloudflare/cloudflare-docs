@@ -144,6 +144,10 @@ The following table maps each `jurisdictions` value to its managed registry host
 | `fedramp` | `frm.registry.cloudflare.com` | FedRAMP Moderate       |
 | `retail`  | `registry.cloudflare.com`     | Default (unrestricted) |
 
+:::note[FedRAMP Moderate registry access]
+Access to the FedRAMP Moderate managed registry (`frm.registry.cloudflare.com`) is not granted by default. Contact your account team or [Cloudflare Support](/support/contacting-cloudflare-support/) to request access.
+:::
+
 `jurisdictions` accepts a non-empty array with no duplicate values:
 
 - For a `dockerfile` image, `cf deploy` and `wrangler deploy` build and push the image to each listed registry.
@@ -210,9 +214,7 @@ export default defineConfig({
 
 </WranglerConfig>
 
-:::note
-`jurisdictions` is not supported in the FedRAMP High compliance region, which has a single registry.
-:::
+`jurisdictions` is not supported in the FedRAMP High compliance region, which uses a single registry.
 
 ### Roll out a named image update
 

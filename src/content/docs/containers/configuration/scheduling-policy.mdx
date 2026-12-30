@@ -238,12 +238,16 @@ To store a named image in one or more jurisdictional Cloudflare managed registri
 | `fedramp` | `frm.registry.cloudflare.com` | FedRAMP Moderate       |
 | `retail`  | `registry.cloudflare.com`     | Default (unrestricted) |
 
+:::note[FedRAMP Moderate registry access]
+Access to the FedRAMP Moderate managed registry (`frm.registry.cloudflare.com`) is not granted by default. Contact your account team or [Cloudflare Support](/support/contacting-cloudflare-support/) to request access.
+:::
+
 How `jurisdictions` behaves depends on whether `cf` or Wrangler builds the image or references an existing one:
 
 - **Building from a Dockerfile (`dockerfile`)**: On deploy, `cf` or Wrangler builds the image and automatically pushes it to the [managed registry](/containers/guides/image-management/#jurisdictional-managed-registries) for each listed jurisdiction.
 - **Using a pre-built image (`reference` in `cloudflare.config.ts` or `image` in Wrangler)**: Because `cf` and Wrangler do not push pre-built images, the digest-pinned image must already exist in the [managed registry](/containers/guides/image-management/#jurisdictional-managed-registries) for each listed jurisdiction. Use a registry-less reference (`<ACCOUNT_ID>/<REPOSITORY>@sha256:<DIGEST>`) so each Container pulls from the registry matching its Durable Object jurisdiction. If you list only one jurisdiction, you can also use its full registry reference, such as `eu.registry.cloudflare.com/<ACCOUNT_ID>/<REPOSITORY>@sha256:<DIGEST>`.
 
-At runtime, each Container pulls from the managed registry that matches its Durable Object jurisdiction. When `jurisdictions` is configured, there is no fallback to the default (`retail`) registry.
+When `jurisdictions` is configured, each Container pulls from the managed registry that matches its Durable Object jurisdiction, with no fallback to the default (`retail`) registry.
 
 #### Example jurisdictional image configuration
 

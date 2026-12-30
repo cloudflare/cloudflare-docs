@@ -84,10 +84,14 @@ The following table maps each jurisdiction to its Cloudflare managed registry:
 | `fedramp`    | `frm.registry.cloudflare.com` | FedRAMP Moderate       |
 | `retail`     | `registry.cloudflare.com`     | Default (unrestricted) |
 
+:::note[FedRAMP Moderate registry access]
+Access to the FedRAMP Moderate managed registry (`frm.registry.cloudflare.com`) is not granted by default. Contact your account team or [Cloudflare Support](/support/contacting-cloudflare-support/) to request access.
+:::
+
 To create and restore snapshots from a Durable Object in the `eu`, `us`, or `fedramp` (FedRAMP Moderate) jurisdiction, configure [`jurisdictions` on the named image](/containers/configuration/scheduling-policy/#configure-image-jurisdictions) so the base image is stored in the matching jurisdictional registry.
 
 :::caution[Matching jurisdictional image required]
-Containers running in the `eu` or `us` jurisdiction can still run images stored only in the default managed registry (`registry.cloudflare.com`), such as named images that omit `jurisdictions`, but they cannot create or restore snapshots while doing so. To use snapshots in the `eu` or `us` jurisdiction, configure the base image in the matching jurisdictional registry (for example, `jurisdictions: ["eu"]` or `jurisdictions: ["us"]`).
+Containers running in the `eu` or `us` jurisdiction can still run images stored in the default managed registry (`registry.cloudflare.com`), such as named images that omit `jurisdictions`, but they cannot create or restore snapshots while doing so. To use snapshots in the `eu` or `us` jurisdiction, configure the base image in the matching jurisdictional registry (for example, `jurisdictions: ["eu"]` or `jurisdictions: ["us"]`).
 :::
 
 `jurisdictions` is not supported in the FedRAMP High compliance region, which uses a single registry. For more information on jurisdictional image configuration, refer to [Image Management](/containers/guides/image-management/#jurisdictional-managed-registries).
