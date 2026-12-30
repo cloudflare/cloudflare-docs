@@ -148,6 +148,7 @@ If all assets have been previously uploaded, `buckets` will be empty, and `jwt` 
 ### Limitations
 
 - Limits differ based on account plan. Refer to [Account Plan Limits](/workers/platform/limits/#account-plan-limits) for more information on limitations of static assets.
+- Cloudflare does not provide a way to list or download the asset files of an existing Worker version. To recover or audit a past version, keep a copy of your build output for each version, and use your source repository as the source of truth. To verify files later, save the manifest of file paths and hashes that you submit for each version.
 
 ## Upload Static Assets
 
