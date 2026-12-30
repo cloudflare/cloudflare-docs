@@ -14,14 +14,18 @@ This tutorial will instruct you how to configure an origin rule and a DNS record
 
 The procedure will use the following example values:
 
-|                                       |                                |
-| ------------------------------------: | ------------------------------ |
-| URL that website visitors will access | `mycustomerexample.com/blog/*` |
-|                           Zone domain | `mycustomerexample.com`        |
-|            Cloudflare Pages subdomain | `myblog.pages.dev`             |
-|        Cloudflare Pages custom domain | `blogmirror.example.com`       |
+|                                       |                                    |
+| ------------------------------------: | ---------------------------------- |
+| URL that website visitors will access | `mycustomerexample.com/blog/*`     |
+|                           Zone domain | `mycustomerexample.com`            |
+|            Cloudflare Pages subdomain | `myblog.pages.dev`                 |
+|        Cloudflare Pages custom domain | `blogmirror.mycustomerexample.com` |
 
-When configuring your Pages custom domain, use a custom domain that you do not plan to use in production (`blogmirror.example.com` in this example).
+When configuring your Pages custom domain, use a subdomain in the same zone (`mycustomerexample.com` in this example) that you do not plan to use in production (`blogmirror.mycustomerexample.com`).
+
+:::caution
+The Pages custom domain must belong to the same zone as the origin rule (`mycustomerexample.com` in this example). Both the `Host` header rewrite and the DNS record override must use that exact hostname. Targeting a Pages custom domain in a different zone — even in the same Cloudflare account — returns an immediate `522` error. To route requests across zones, use a [Worker](/workers/) or [Snippet](/rules/snippets/) with `fetch()` instead.
+:::
 
 ## 1. Configure custom domain in your Pages project
 
@@ -36,7 +40,7 @@ To add the custom domain to your Pages deployment:
 2. Select your Pages project.
 3. Go to **Custom domains**.
 4. Select **Set up a custom domain**.
-5. Enter `blogmirror.example.com` and select **Continue**.
+5. Enter `blogmirror.mycustomerexample.com` and select **Continue**.
 
 </Steps>
 
@@ -62,8 +66,8 @@ If using the Expression Editor, enter the following expression:
 
 **Set origin parameters**
 
-- Value after **Host header** > **Rewrite to**: `blogmirror.example.com`
-- Value after **DNS record** > **Override to**: `blogmirror.example.com`
+- Value after **Host header** > **Rewrite to**: `blogmirror.mycustomerexample.com`
+- Value after **DNS record** > **Override to**: `blogmirror.mycustomerexample.com`
 
 </Example>
 
