@@ -162,17 +162,17 @@ Cookie-based authentication:
 }
 ```
 
-Token-based authentication:
+For complete working examples of both methods, refer to [Capture a screenshot of an authenticated page](/browser-run/quick-actions/screenshot-endpoint/#capture-a-screenshot-of-an-authenticated-page).
 
-```json
-{
-	"setExtraHTTPHeaders": {
-		"Authorization": "Bearer your-token"
-	}
-}
-```
+:::caution[Credentials can reach other hosts]
+These parameters apply to the whole page, not only to the host in `url`:
 
-For complete working examples of all three methods, refer to [Capture a screenshot of an authenticated page](/browser-run/quick-actions/screenshot-endpoint/#capture-a-screenshot-of-an-authenticated-page).
+- `setExtraHTTPHeaders`: the headers are sent with every request the page makes, to the host in `url` and to any other host, including redirects and requests for scripts, images, and fonts. This is how `page.setExtraHTTPHeaders()` works in Puppeteer and Playwright. Do not use `setExtraHTTPHeaders` to send credentials, such as API keys or bearer tokens.
+- `authenticate`: the credentials can be sent to any host on the page that asks for HTTP authentication. Use it only on pages that load content from hosts you trust, and use a short-lived credential with the narrowest scope available.
+- `cookies`: a cookie with `domain` is sent only to that domain and its subdomains. To limit a cookie to a single host, set `url` instead of `domain`.
+
+Prefer `cookies` when the site supports them.
+:::
 
 ### Will Browser Run be detected by Bot Management?
 

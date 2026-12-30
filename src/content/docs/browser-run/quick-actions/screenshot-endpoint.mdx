@@ -115,7 +115,11 @@ Visit the [Browser Run API reference](/api/browser-run/quick-action/methods/scre
 
 ### Capture a screenshot of an authenticated page
 
-Some webpages require authentication before you can view their content. Browser Run supports three authentication methods, which work across all [Quick Actions](/browser-run/quick-actions/) endpoints. For a quick reference of all methods, refer to [How do I render authenticated pages using Quick Actions?](/browser-run/faq/#how-do-i-render-authenticated-pages-using-quick-actions).
+Some webpages require authentication before you can view their content. Browser Run supports two authentication methods, which work across all [Quick Actions](/browser-run/quick-actions/) endpoints. For a quick reference of both methods, refer to [How do I render authenticated pages using Quick Actions?](/browser-run/faq/#how-do-i-render-authenticated-pages-using-quick-actions).
+
+:::caution[Credentials can reach other hosts]
+Do not send credentials in `setExtraHTTPHeaders`. Its headers are sent with every request the page makes, to the host in `url` and to any other host. `authenticate` credentials can be sent to any host on the page that asks for them. Cookies are sent only to the domain you set and its subdomains. For details, refer to [How do I render authenticated pages using Quick Actions?](/browser-run/faq/#how-do-i-render-authenticated-pages-using-quick-actions).
+:::
 
 #### Cookie-based authentication
 
@@ -152,23 +156,6 @@ curl -X POST 'https://api.cloudflare.com/client/v4/accounts/<accountId>/browser-
     "authenticate": {
       "username": "user",
       "password": "pass"
-    }
-  }' \
-  --output "authenticated-screenshot.png"
-```
-
-#### Token-based authentication
-
-Add custom authorization headers using `setExtraHTTPHeaders`:
-
-```bash
-curl -X POST 'https://api.cloudflare.com/client/v4/accounts/<accountId>/browser-run/screenshot' \
-  -H 'Authorization: Bearer <apiToken>' \
-  -H 'Content-Type: application/json' \
-  -d '{
-    "url": "https://example.com/protected-page",
-    "setExtraHTTPHeaders": {
-      "Authorization": "Bearer your-token"
     }
   }' \
   --output "authenticated-screenshot.png"
