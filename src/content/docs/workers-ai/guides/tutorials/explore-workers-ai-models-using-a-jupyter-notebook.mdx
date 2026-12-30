@@ -8,7 +8,7 @@ tags:
   - Python
 head: []
 description:
-  This Jupyter notebook explores various models (including Whisper, Distilled BERT, LLaVA, and Meta Llama 3) using Python and the
+  This Jupyter notebook explores various models (including Whisper, Distilled BERT, LLaVA, and Google Gemma 4) using Python and the
   requests library.
 products:
   - workers-ai
@@ -88,7 +88,7 @@ Explore all [Text Generation Models](/workers-ai/models)
 
 ```python
 result = client.workers.ai.run(
-    "@cf/meta/llama-3-8b-instruct" ,
+    "@cf/google/gemma-4-26b-a4b-it" ,
     account_id=account_id,
     messages=[
         {"role": "system", "content": """
@@ -100,7 +100,7 @@ result = client.workers.ai.run(
     ]
 )
 
-display(Markdown(result["response"]))
+display(Markdown(result["choices"][0]["message"]["content"]))
 ```
 
 # **Using Keyboard Shortcuts to Execute Cells in Jupyter Notebooks**

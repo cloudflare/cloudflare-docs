@@ -50,7 +50,7 @@ Runs an inference request through AI Gateway. Accepts Workers AI models (`@cf/` 
 
 ```ts
 const resp = await env.AI.run(
-	"@cf/moonshotai/kimi-k2.5",
+	"@cf/google/gemma-4-26b-a4b-it",
 	{
 		prompt: "tell me a joke",
 	},
@@ -72,7 +72,7 @@ To use prepaid [AI Gateway credits](/ai-gateway/features/unified-billing/), set 
 
 ```ts
 const resp = await env.AI.run(
-	"openai/gpt-4.1-mini",
+	"openai/gpt-6-luna",
 	{
 		messages: [{ role: "user", content: "tell me a joke" }],
 	},

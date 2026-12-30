@@ -65,13 +65,13 @@ Your Context Enricher will now run on all Zaraz requests in that given zone.
 You can use the Context Enricher to add information to your context. For example, you could use an API to get the current weather for the user's location and add it to the context.
 
 ```js
-function getWeatherForLocation({ client, system }) {
+async function getWeatherForLocation({ client, system }) {
   // Get the location from the context.
   const { city } = system.device.location;
 
   // Get the weather from an API.
-  const response = await fetch(
-    `https://wttr.in/${encodeURIComponents(city)}?format=j1`
+  const weather = await fetch(
+    `https://wttr.in/${encodeURIComponent(city)}?format=j1`
   ).then((response) => response.json());
 
   // Add the weather to the context.
@@ -85,7 +85,7 @@ export default {
     const { system, client } = await request.json();
 
     // Add the weather to the context.
-    const newContext = getWeatherForLocation({ system, client });
+    const newContext = await getWeatherForLocation({ system, client });
 
     // Return as JSON
     return new Response(JSON.stringify(newContext));

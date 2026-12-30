@@ -89,7 +89,7 @@
 	"default_example": null,
 	"code_snippets": [],
 	"supports_async": false,
-	"zdr": true,
+	"zdr": false,
 	"zdr_comment": "Meta lists Muse Image 2 as covered by zero data retention: https://dev.meta.ai/docs/muse-image",
 	"external_info": "https://dev.meta.ai/docs/muse-image",
 	"terms": null,

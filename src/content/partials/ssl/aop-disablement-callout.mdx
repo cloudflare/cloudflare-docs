@@ -2,4 +2,4 @@
 {}
 ---
 
-[Global AOP](/ssl/origin-configuration/authenticated-origin-pull/set-up/global/), [zone-level AOP](/ssl/origin-configuration/authenticated-origin-pull/set-up/zone-level/), and [per-hostname AOP](/ssl/origin-configuration/authenticated-origin-pull/set-up/per-hostname/) are three independent configurations. Enabling or disabling one does not affect the others.
+[Global AOP](/ssl/origin-configuration/authenticated-origin-pull/set-up/global/), [zone-level AOP](/ssl/origin-configuration/authenticated-origin-pull/set-up/zone-level/), and [per-hostname AOP](/ssl/origin-configuration/authenticated-origin-pull/set-up/per-hostname/) are three configurations that are designed to work independently. A [known issue](/ssl/origin-configuration/authenticated-origin-pull/#known-issue-aop-levels-can-affect-each-other) can cause a change at one level to stop Cloudflare from presenting a certificate configured at another level.

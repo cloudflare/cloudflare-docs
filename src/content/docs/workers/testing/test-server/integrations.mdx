@@ -130,7 +130,7 @@ The following fixture sets the Playwright `baseURL`, exposes MSW and the test se
 ```ts
 import { test as base, expect } from "@playwright/test";
 import { http, HttpResponse } from "msw";
-import { setupServer, type SetupServerApi } from "msw/node";
+import { setupServer, type SetupServer } from "msw/node";
 import { createTestHarness, type TestHarness } from "wrangler";
 
 type TestFixtures = {
@@ -138,7 +138,7 @@ type TestFixtures = {
 };
 
 type WorkerFixtures = {
-	network: SetupServerApi;
+	network: SetupServer;
 	server: TestHarness;
 };
 
@@ -211,7 +211,7 @@ test("renders a user profile", async ({ page, network }) => {
 ```ts
 import { test as base, expect } from "@playwright/test";
 import { http, HttpResponse } from "msw";
-import { setupServer, type SetupServerApi } from "msw/node";
+import { setupServer, type SetupServer } from "msw/node";
 import { createTestServer, type TestServer } from "@cloudflare/test-server";
 
 type TestFixtures = {
@@ -219,7 +219,7 @@ type TestFixtures = {
 };
 
 type WorkerFixtures = {
-	network: SetupServerApi;
+	network: SetupServer;
 	server: TestServer;
 };
 

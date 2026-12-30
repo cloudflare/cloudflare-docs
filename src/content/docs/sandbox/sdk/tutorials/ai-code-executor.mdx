@@ -84,7 +84,7 @@ export default {
 			// Use Claude to generate Python code
 			const anthropic = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY });
 			const codeGeneration = await anthropic.messages.create({
-				model: 'claude-sonnet-4-5',
+				model: 'claude-sonnet-5-6',
 				max_tokens: 1024,
 				messages: [{
 					role: 'user',
@@ -99,9 +99,8 @@ Return ONLY the code, no explanations.`
 				}],
 			});
 
-			const generatedCode = codeGeneration.content[0]?.type === 'text'
-				? codeGeneration.content[0].text
-				: '';
+			const textBlock = codeGeneration.content.find((block) => block.type === 'text');
+			const generatedCode = textBlock?.type === 'text' ? textBlock.text : '';
 
 			if (!generatedCode) {
 				return Response.json({ error: 'Failed to generate code' }, { status: 500 });

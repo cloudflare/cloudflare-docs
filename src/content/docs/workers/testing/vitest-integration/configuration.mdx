@@ -206,8 +206,8 @@ declare module "vitest" {
 }
 
 // global-setup.ts
-import type { GlobalSetupContext } from "vitest/node";
-export default function ({ provide }: GlobalSetupContext) {
+import type { TestProject } from "vitest/node";
+export default function ({ provide }: TestProject) {
 	// Runs inside Node.js, could start server here...
 	provide("port", 1337);
 	return () => {

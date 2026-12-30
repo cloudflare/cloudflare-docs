@@ -66,6 +66,8 @@ By default, the currently invoked Worker version **is** part of the cache key. E
 
 This is the default because it is the simplest behavior to reason about. The trade-off is that **cache hit rate resets on every deployment** — the first requests to a new version are misses while its cache fills. This is the most common reason a Worker's cache hit rate drops right after a deploy.
 
+While a deployment [reaches every location](/workers/versions-and-deployments/version-skew/#deployment-propagation), a cache miss can run a different version of your Worker from the one that the request was for. Cloudflare returns that response with `Cf-Cache-Status: BYPASS` and does not store it. Refer to [`BYPASS` after a deployment](/workers/cache/debugging/#cf-cache-status-bypass-appears-after-a-deployment).
+
 ### Share the cache across versions
 
 If you deploy frequently and your responses rarely change between deployments, throwing away a warm cache on every deploy is wasteful. Set [`cache.cross_version_cache`](/workers/cache/configuration/#cross-version-caching) to `true` to drop the version from the cache key and share cached responses across versions. A response written by version A is then still served after version B is deployed, as long as its TTL has not expired.

@@ -19,7 +19,7 @@ If you receive authentication errors from your AI provider, AI Gateway did not p
 1. **Verify header placement**: On provider-native endpoints, put your Cloudflare token in `cf-aig-authorization`. Supply provider credentials in the [format AI Gateway recognizes for the provider and endpoint](/ai-gateway/features/unified-billing/#credential-precedence). For example, Anthropic Messages requires `x-api-key`, while OpenAI uses `Authorization: Bearer`.
 2. **Check your configuration based on endpoint type**:
    - **Provider-specific endpoints**: Confirm your request URL includes the provider path (for example, `/google-vertex-ai/` or `/openai/`). AI Gateway uses this to identify the provider and apply the correct stored credentials.
-   - **Unified `/compat/chat/completions` endpoint**: Confirm your `model` name starts with the provider prefix (for example, `google-vertex-ai/google/gemini-2.5-flash` or `openai/gpt-4o`). AI Gateway uses this prefix to route the request and select the correct stored credentials.
+   - **Unified `/compat/chat/completions` endpoint**: Confirm your `model` name starts with the provider prefix (for example, `google-vertex-ai/google/gemini-2.5-flash` or `openai/gpt-6.2-sol`). AI Gateway uses this prefix to route the request and select the correct stored credentials.
 3. **Verify BYOK key selection**: If you have multiple keys configured for a provider, ensure either:
    - You are using the key with alias `default`, or
    - You include the `cf-aig-byok-alias` header with the correct alias name
@@ -51,6 +51,15 @@ To resolve the error:
 - Update the key in your request, or update the stored BYOK key in AI Gateway.
 
 If the request uses [Unified Billing](/ai-gateway/features/unified-billing/), AI Gateway returns HTTP `503` instead. Refer to [503: Unified Billing temporarily unavailable (7005)](#503-unified-billing-temporarily-unavailable-7005).
+
+### 403: Permission denied by the provider (2054)
+
+On the `/ai/run` endpoint and the AI binding, AI Gateway returns HTTP `403` with error code `2054` when the provider refuses the request. The message starts with `Permission denied by the provider`, followed by details when they are available. Retrying right away usually does not help.
+
+To resolve the error:
+
+- If you use your own provider key, check with the provider that the key has access to the model.
+- If you use [Unified Billing](/ai-gateway/features/unified-billing/), the provider may have restricted your account. Use your own provider key with [BYOK](/ai-gateway/configuration/bring-your-own-keys/), use a model from another provider, or [contact Cloudflare Support](/support/contacting-cloudflare-support/).
 
 ## Unified Billing and credit errors
 

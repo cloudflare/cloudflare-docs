@@ -16,18 +16,6 @@ MCP tools are functions that an [MCP server](/agents/model-context-protocol/) ex
 
 Define tools on an `McpServer` from `@modelcontextprotocol/server` and serve it with [`createMcpHandler`](/agents/model-context-protocol/apis/handler-api/).
 
-:::note[Experimental WebMCP adapter]
-
-The Agents SDK also includes the experimental `agents/experimental/webmcp` adapter for bridging tools from a remote MCP server to Chrome's native `navigator.modelContext` API. This API is under active development and may change between releases.
-
-:::
-
-<LinkCard
-	title="WebMCP example"
-	href="https://github.com/cloudflare/agents/tree/main/examples/webmcp"
-	description="Bridge tools from a remote MCP server into Chrome's experimental WebMCP API."
-/>
-
 ## Define tools
 
 Use `server.registerTool()` to register a tool on a stateless `McpServer` instance. Each tool has a name, a description, an input schema defined with a schema library like [Zod](https://zod.dev) or [Valibot](https://valibot.dev), and a handler function.

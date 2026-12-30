@@ -82,15 +82,15 @@ Unlike the `unstable_dev` API, the Workers Vitest integration does not support t
 
 ## Define types
 
-You can remove `UnstableDevWorker` imports from your code. Instead, follow the [Write your first test guide](/workers/testing/vitest-integration/write-your-first-test/#define-types) to define types for all of your tests.
+You can remove `Unstable_DevWorker` imports from your code. Instead, follow the [Write your first test guide](/workers/testing/vitest-integration/write-your-first-test/#define-types) to define types for all of your tests.
 
 ```diff
 - import { unstable_dev } from "wrangler";
-- import type { UnstableDevWorker } from "wrangler";
+- import type { Unstable_DevWorker } from "wrangler";
 + import worker from "src/index.ts";
 
   describe("Worker", () => {
--   let worker: UnstableDevWorker;
+-   let worker: Unstable_DevWorker;
     ...
   });
 ```
