@@ -512,6 +512,8 @@ For example:
 	headingLevel={3}
 />
 
+If this command returns `403 Forbidden`, [check the permissions for listing versions and deployments](/workers/authorization/workers/#permissions-for-listing-versions-and-deployments).
+
 <WranglerCommand command="versions view" headingLevel={3} />
 
 <WranglerCommand command="versions secret put" headingLevel={3} />
@@ -541,6 +543,8 @@ The minimum required wrangler version to use these commands is 3.40.0. For versi
 :::
 
 <WranglerCommand command="deployments list" headingLevel={3} />
+
+If this command returns `403 Forbidden`, [check the permissions for listing versions and deployments](/workers/authorization/workers/#permissions-for-listing-versions-and-deployments).
 
 <WranglerCommand command="deployments status" headingLevel={3} />
 

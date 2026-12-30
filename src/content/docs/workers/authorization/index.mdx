@@ -8,6 +8,8 @@ products:
   - workers
 ---
 
+import { CliVariant, CliVariants } from "~/components";
+
 You can control who can access your Developer Platform resources and what they can do with them by assigning [roles](/fundamentals/manage-members/roles/) and [scopes](/fundamentals/manage-members/scope/) through [permission policies](/fundamentals/manage-members/policies/). Each policy combines a role, which defines the actions allowed, with a scope, which defines where those actions apply.
 
 For Developer Platform products, scopes can be set at three levels:
@@ -66,7 +68,7 @@ API tokens support product-level and, where available, resource-level permission
 
 :::note
 
-The [`wrangler login`](/workers/wrangler/commands/general/#login) OAuth flow does not currently support granular authorization.
+When you sign in with the [Cloudflare CLI (`cf`)](/cf/get-started/) or [Wrangler](/workers/wrangler/commands/general/#login), you can [decline optional OAuth permissions](/fundamentals/oauth/authorizing-an-application/#edit-optional-permissions). These permissions limit what the CLI can do on your behalf. They do not let you restrict the login to a single Worker.
 
 :::
 
@@ -111,3 +113,28 @@ Permissions on bound resources are only required if you need to access those res
 | Automated deployments from CI/CD or agents              | API token with Workers product         | Editor                                                                                         |
 | Automated deployments to one specific Worker            | API token with individual Worker       | Editor                                                                                         |
 | Automated deployments to one dispatch namespace         | API token scoped to that namespace     | [Workers Namespace Editor](/workers/authorization/workers-for-platforms/)                      |
+
+## Troubleshoot CLI permission errors
+
+If a command returns `403 Forbidden` or `No access to the specified resource`, first check that it targets the intended account and resource. Even if you can perform the action in the dashboard, your CLI credentials might not allow it.
+
+**API token:** If `CLOUDFLARE_API_TOKEN` is set, both the Cloudflare CLI (`cf`) and Wrangler use it instead of your OAuth profile. Check that the [token's permissions](/fundamentals/api/get-started/create-token/) allow the action on the target resource.
+
+**OAuth:** `cf` and Wrangler use separate logins. Check the permissions of the profile you used for the failing command.
+
+<CliVariants>
+<CliVariant cli="cf">
+
+Run `cf auth whoami` to check your identity and `cf auth scopes --all` to list granted permissions by product. If you selected a [profile](/cf/get-started/#credential-order) with `--profile`, pass the same flag and profile name to both commands.
+
+</CliVariant>
+<CliVariant cli="wrangler">
+
+Run [`wrangler whoami`](/workers/wrangler/commands/general/#whoami) in a directory where the [same profile](/workers/wrangler/profiles/#resolution-order) is active. Check **Token Permissions**. `wrangler whoami` does not accept `--profile`.
+
+</CliVariant>
+</CliVariants>
+
+If an OAuth scope is missing, sign in again and review the [optional permissions](/fundamentals/oauth/authorizing-an-application/#edit-optional-permissions). **Read only** selects only read permissions the CLI requested. It does not convert write permissions into read permissions. For example, compare the [permissions for listing Worker versions and deployments](/workers/authorization/workers/#permissions-for-listing-versions-and-deployments).
+
+If the permission you need is not offered or the request still fails, contact [Cloudflare Support](/support/contacting-cloudflare-support/) with the command, CLI version, UTC timestamp, and Ray ID if available. Do not share tokens or authorization links.
