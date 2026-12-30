@@ -8,7 +8,7 @@ products:
   - fundamentals
 ---
 
-import { DashButton, Steps } from "~/components"
+import { DashButton, Steps, TabItem, Tabs } from "~/components"
 
 Organizations provides a single-tier structure for Enterprise customers to manage multiple Cloudflare accounts from one unified dashboard.
 
@@ -136,12 +136,33 @@ To [create a Free account with the API](/api/resources/accounts/methods/create/)
 
 #### Request assisted Enterprise setup
 
-If Cloudflare has enabled assisted setup for your Enterprise Organization, you can create a Standard account and ask Cloudflare to complete Enterprise setup on that same account. You must be a direct member with permission to create accounts in the root Organization.
+Request Enterprise setup when you create an account in the dashboard or with the Accounts API. You get a Standard account you can use immediately. If Cloudflare approves the request, it completes Enterprise setup on that same account.
+
+Cloudflare is rolling out assisted setup to selected Enterprise Organizations. To request setup, your root Organization must be included in the rollout, have account creation and Enterprise account creation enabled, and be below its [account limit](/fundamentals/organizations/limitations/#account-and-zone-limits).
+
+You must be a direct member with permission to create accounts in that Organization. This workflow is unavailable to partner Organizations and in FedRAMP High.
+
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+<Steps>
+1. Log in to the [Cloudflare dashboard](https://dash.cloudflare.com/) and go to **Organizations**.
+
+    <DashButton url="/organizations" />
+
+2. Select your Organization and go to **Accounts**.
+3. Select **Add an account** > **Create new account**. If the **Accounts** page shows **Create new account** directly, select it there.
+4. Enter an account name. For **Type**, select *Enterprise Account*.
+5. Select **Create account**.
+</Steps>
+</TabItem>
+<TabItem label="API">
+
+Authenticate with your [Global API key](/fundamentals/api/get-started/keys/) and the associated email. API tokens and OAuth access tokens do not support this creation workflow.
 
 <Steps>
-1. Set `CLOUDFLARE_API_KEY` to your [Global API key](/fundamentals/api/get-started/keys/) and `CLOUDFLARE_EMAIL` to its associated email. Set `IDEMPOTENCY_KEY` to a unique value for this account, such as a UUID.
+1. Set `CLOUDFLARE_API_KEY` and `CLOUDFLARE_EMAIL` to your credentials. Choose a unique `IDEMPOTENCY_KEY` for this request, such as a UUID.
 
-2. Replace `<ROOT_ORGANIZATION_ID>` with the root Organization's public ID from [List Organizations](/api/resources/organizations/methods/list/). Save the request body and key before sending the request. Omit `type` or set it to `standard`.
+2. Replace `<ROOT_ORGANIZATION_ID>` with the root Organization's public ID from [List Organizations](/api/resources/organizations/methods/list/). Save the request body and key before sending the request. Send exactly one `Idempotency-Key` header. Set `requested_type` to `enterprise` and omit `type`.
 
     ```bash
     curl "https://api.cloudflare.com/client/v4/accounts" \
@@ -153,11 +174,11 @@ If Cloudflare has enabled assisted setup for your Enterprise Organization, you c
         --data '{
             "name": "Example account",
             "unit": {"id": "<ROOT_ORGANIZATION_ID>"},
-            "provisioning_mode": "assisted"
+            "requested_type": "enterprise"
         }'
     ```
 
-3. Save `result.id` from the `200` response as `ACCOUNT_ID`. You can use the Standard account immediately. The response includes its setup status. To check again later, read that same account:
+3. Save `result.id` from the `200` response as `ACCOUNT_ID`. To check setup progress later, read that same account:
 
     ```bash
     curl "https://api.cloudflare.com/client/v4/accounts/$ACCOUNT_ID" \
@@ -166,22 +187,36 @@ If Cloudflare has enabled assisted setup for your Enterprise Organization, you c
     ```
 </Steps>
 
-Read `result.enterprise_provisioning_status` to find out whether setup is complete. If a read does not yet reflect a recent change, retry the read. The account ID stays the same, and `type` can change to `enterprise` before setup finishes.
+**If you do not receive a create response:** Retry as the same user with the original request body and key within 24 hours of the first request. A matching retry returns the same account ID with its current status, even if Cloudflare has paused new requests. You still need permission to create accounts in the original Organization and read the existing account. Reusing the key for a different request can return `409 Conflict`.
+
+After 24 hours, verify whether the original request created an account before trying again. Even the original key can create another account after that window.
+
+For request parameters and SDK examples, refer to [Create Account](/api/resources/accounts/methods/create/) and [Get Account Details](/api/resources/accounts/methods/get/).
+</TabItem>
+</Tabs>
+
+#### Check Enterprise setup status
+
+Open **Account Home** in the dashboard or read `result.enterprise_setup_status` in the Accounts API response for the same account ID. The account's `type` can change from `standard` to `enterprise` before setup is complete. Use the setup status to decide when to proceed.
 
 | Status | What it means |
 | --- | --- |
-| `pending` | Cloudflare has not finished Enterprise setup. Purchases are not blocked, but Cloudflare recommends waiting until setup is complete before buying plans or subscriptions. |
+| `pending` | You can use the account under its current permissions and billing terms. Wait until setup is complete before buying plans or subscriptions or configuring resources that require Enterprise entitlements. |
 | `completed` | Cloudflare has completed the agreed Enterprise setup. |
 | `rejected` | Cloudflare declined the setup request. |
 | `cancelled` | The request was withdrawn or cancelled by agreement. |
 
-Rejection or cancellation does not delete the account or undo changes to its resources. The read-only `provisioning_mode` remains `assisted` regardless of the outcome. Accounts created without assisted setup omit both provisioning fields.
+Rejection or cancellation does not delete the account or undo changes to its resources. If you need help with the outcome, contact [Cloudflare Support](/support/contacting-cloudflare-support/).
 
-**If you do not receive a create response:** Within 24 hours of the first request, retry as the same user with the original body and key. A matching retry returns the same ID with its current status. You still need permission to create accounts in the original Organization and read the existing account. Reusing the key for a different assisted request can return `409 Conflict`.
+The API returns `requested_type` as `enterprise` regardless of the outcome. `requested_type` is set at creation, and `enterprise_setup_status` is read-only. Accounts without a recorded Enterprise setup request omit both fields.
 
-After 24 hours, check whether the original account exists before trying again. Even the original key can create another account.
+#### Terraform support for Enterprise setup
 
-For the API reference, refer to [Create Account](/api/resources/accounts/methods/create/) and [Get Account Details](/api/resources/accounts/methods/get/).
+The [Cloudflare Terraform provider](https://registry.terraform.io/providers/cloudflare/cloudflare/latest/docs/resources/account) does not yet support requesting Enterprise setup. Use the dashboard or the Accounts API to submit a request.
+
+The planned Terraform workflow uses two applies. The first creates a `cloudflare_account` with `requested_type = "enterprise"` and records the Standard account ID without waiting for Enterprise setup. Once `enterprise_setup_status` is `completed`, use a second apply to add resources that require Enterprise entitlements to that same account. A reference to the account ID only waits for the account to exist.
+
+A fresh Terraform apply does not reuse the original request's idempotency key. If an apply is interrupted, check Terraform state. If the account is missing from state, verify whether the request created it before applying again.
 
 ## Manage members
 
