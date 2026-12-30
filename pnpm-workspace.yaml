@@ -19,8 +19,6 @@ minimumReleaseAgeExclude:
   - miniflare
   - workerd
   - "@cloudflare/workers-types"
-  # Astro fixes the docs site needs quickly. Astro releases can pin a
-  # same-day @astrojs/runtime.
   - astro
   - "@astrojs/runtime"
 
