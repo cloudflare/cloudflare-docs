@@ -52,6 +52,15 @@ To resolve the error:
 
 If the request uses [Unified Billing](/ai-gateway/features/unified-billing/), AI Gateway returns HTTP `503` instead. Refer to [503: Unified Billing temporarily unavailable (7005)](#503-unified-billing-temporarily-unavailable-7005).
 
+### 403: Permission denied by the provider (2054)
+
+On the `/ai/run` endpoint and the AI binding, AI Gateway returns HTTP `403` with error code `2054` when the provider refuses the request. The message starts with `Permission denied by the provider`, followed by details when they are available. Retrying right away usually does not help.
+
+To resolve the error:
+
+- If you use your own provider key, check with the provider that the key has access to the model.
+- If you use [Unified Billing](/ai-gateway/features/unified-billing/), the provider may have restricted your account. Use your own provider key with [BYOK](/ai-gateway/configuration/bring-your-own-keys/), use a model from another provider, or [contact Cloudflare Support](/support/contacting-cloudflare-support/).
+
 ## Unified Billing and credit errors
 
 These errors relate to [Unified Billing](/ai-gateway/features/unified-billing/) credits and to payment for requests.
