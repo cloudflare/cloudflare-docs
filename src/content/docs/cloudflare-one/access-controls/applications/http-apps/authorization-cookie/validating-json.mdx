@@ -10,7 +10,7 @@ sidebar:
   order: 1
 ---
 
-import { GlossaryTooltip, TypeScriptExample } from "~/components";
+import { GlossaryTooltip, Steps, TypeScriptExample } from "~/components";
 
 When Cloudflare sends a request to your origin, the request will include an [application token](/cloudflare-one/access-controls/applications/http-apps/authorization-cookie/application-token/) as a `Cf-Access-Jwt-Assertion` request header. Requests made through a browser will also pass the token as a `CF_Authorization` cookie.
 
@@ -18,7 +18,7 @@ Cloudflare signs the token with a key pair unique to your account. You should va
 
 ## Access signing keys
 
-The public key for the signing key pair is located at `https://<your-team-name>.cloudflareaccess.com/cdn-cgi/access/certs`, where `<your-team-name>` is your Cloudflare One <GlossaryTooltip term="team name">team name</GlossaryTooltip>.
+For `RS256` (the default), get the public keys from `https://<your-team-name>.cloudflareaccess.com/cdn-cgi/access/certs`, where `<your-team-name>` is your Cloudflare One <GlossaryTooltip term="team name">team name</GlossaryTooltip>. For `ML-DSA-44`, refer to [Post-quantum JWT signing](#post-quantum-jwt-signing).
 
 By default, Access rotates the signing key every 6 weeks. This means you will need to programmatically or manually update your keys as they rotate. Previous keys remain valid for 7 days after rotation to allow time for you to make the update.
 
@@ -73,9 +73,25 @@ As shown in the example below, `https://<your-team-name>.cloudflareaccess.com/cd
 - Do not fetch the current key from `public_cert`, since your origin may inadvertently read an expired value from an outdated cache. Instead, match the `kid` value in the JWT to the corresponding certificate in `public_certs`.
   :::
 
+## Post-quantum JWT signing
+
+In beta, Access can use `ML-DSA-44` to sign the application JWT it sends to your origin. Signing is configured per application. Applications use `RS256` by default.
+
+<Steps>
+
+1. Before switching an application, verify that your JWT validation library and runtime support `ML-DSA-44`. Configure your validator to get public keys from `https://<your-team-name>.cloudflareaccess.com/cdn-cgi/access/keys`. This endpoint returns a JSON Web Key Set (JWKS) with the account's `RS256` and `ML-DSA-44` public keys, when provisioned. The `/cdn-cgi/access/certs` endpoint only returns `RS256` keys.
+2. In the [Access signing keys API](/api/zero-trust/access/signing-keys/methods/update/), set `enable_post_quantum_keys` to `true` to provision `ML-DSA-44` keys for your account. You cannot remove these keys once provisioned.
+3. In the [Access applications API](/api/zero-trust/access/applications/methods/update/), set `assertion_alg` to `ML-DSA-44` for your application. To switch the application back, set `assertion_alg` to `RS256`.
+
+</Steps>
+
+:::caution[Optional claims may be omitted]
+`ML-DSA-44` signatures are larger than `RS256` signatures, leaving less room for claims in the JWT. To stay within browser cookie size limits, Access may omit group membership, custom OIDC claims, or custom SAML attributes. If your application needs the full identity, use the [user identity endpoint](/cloudflare-one/access-controls/applications/http-apps/authorization-cookie/application-token/#user-identity). Do not treat a missing `groups` claim as proof that the user belongs to no groups.
+:::
+
 ## Verify the JWT manually
 
-To verify the token manually:
+To verify an `RS256` token manually:
 
 1. Copy the JWT from the `Cf-Access-Jwt-Assertion` request header.
 2. Go to [jwt.io](https://jwt.io/).
@@ -89,6 +105,8 @@ Also confirm that `aud` contains your application's [AUD tag](#get-your-aud-tag)
 ## Programmatic verification
 
 You can run an automated script on your origin server to validate incoming requests. The provided sample code gets the application token from a request and checks its signature against your public key. You will need to insert your own team domain and Application Audience (AUD) tag into the sample code.
+
+The examples that fetch keys from `/cdn-cgi/access/certs` use `RS256`. To validate `ML-DSA-44` tokens, follow the [post-quantum JWT signing guidance](#post-quantum-jwt-signing).
 
 ### Get your AUD tag
 
