@@ -19,6 +19,8 @@ minimumReleaseAgeExclude:
   - miniflare
   - workerd
   - "@cloudflare/workers-types"
+  - astro
+  - "@astrojs/runtime"
 
 packageExtensions:
   # @astrojs/astro2tsx@0.1.3 lists @emnapi/runtime@1.11.3 in devDependencies

@@ -103,7 +103,7 @@
 		"@types/unist": "3.0.3",
 		"@typescript-eslint/parser": "8.76.0",
 		"@w3c/webmcp-polyfill": "0.2.2",
-		"astro": "7.5.3",
+		"astro": "7.5.5",
 		"cf": "1.2.0",
 		"cidr-tools": "13.0.4",
 		"clsx": "2.1.1",
