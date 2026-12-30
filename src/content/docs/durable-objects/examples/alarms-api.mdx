@@ -171,7 +171,7 @@ After a successful `2xx` response, the handler deletes only the keys it read for
 
 If `fetch()` throws or the upstream returns a non-`2xx` response, the handler throws before deleting the entries. The [Alarms API](/durable-objects/api/alarms/#alarm) retries a failed alarm with backoff up to six times, unless a newer alarm is already scheduled. A newer alarm reads the retained entries along with any new ones. If retries run out, the entries stay queued until another alarm is scheduled.
 
-Make the upstream endpoint idempotent: the same entries may be sent again if the upstream processes them but the Worker does not receive the response or finish deleting the entries.
+Ensure that the upstream endpoint is idempotent. The same entries may be sent again if the upstream processes them without the Worker receiving the response or having finished deleting the entries.
 
 ## Configure the Worker
 
