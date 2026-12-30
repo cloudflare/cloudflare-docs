@@ -162,15 +162,15 @@ If a user writes 1,000 objects in R2 **Standard storage** for 1 month with an av
 
 ### Infrequent access example
 
-If a user writes 1,000 objects in R2 Infrequent Access storage with an average size of 1 GB, stores them for 5 days, and then deletes them (delete operations are free), and during those 5 days each object is read 1,000 times, the estimated cost for the month would be:
+If a user writes 1,000 objects in R2 Infrequent Access storage with an average size of 1 GB, stores them for 5 days, and then deletes them (delete operations are free), and during those 5 days each object is read in full directly from R2 1,000 times, the estimated cost for the month would be:
 
 |                             | Usage                                                         | Free Tier | Billable Quantity | Price      |
 | --------------------------- | ------------------------------------------------------------- | --------- | ----------------- | ---------- |
 | Storage                     | (1,000 objects) \* (1 GB per object) = 1,000 GB-months        | NA        | 1,000 GB-months   | $10.00     |
 | Class A Operations          | (1,000 objects) \* (1 write per object) = 1,000 writes        | NA        | 1,000             | $9.00      |
 | Class B Operations          | (1,000 objects) \* (1,000 reads per object) = 1 million reads | NA        | 1 million         | $0.90      |
-| Data retrieval (processing) | (1,000 objects) \* (1 GB per object) = 1,000 GB               | NA        | 1,000 GB          | $10.00     |
-| **TOTAL**                   |                                                               |           |                   | **$29.90** |
+| Data retrieval (processing) | (1,000 objects) \* (1,000 reads per object) \* (1 GB per read) = 1,000,000 GB               | NA        | 1,000,000 GB          | $10,000.00     |
+| **TOTAL**                   |                                                               |           |                   | **$10,019.90** |
 
 Note that the minimal storage duration for infrequent access storage is 30 days, which means the billable quantity is 1,000 GB-months, rather than 167 GB-months.
 
