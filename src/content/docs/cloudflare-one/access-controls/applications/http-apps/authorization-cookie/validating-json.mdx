@@ -82,8 +82,8 @@ Keep `RS256` for applications that use Cloudflare Tunnel's [**Protect with Acces
 <Steps>
 
 1. Before switching an application, verify that your JWT validation library and runtime support `ML-DSA-44`. Allow `ML-DSA-44` in your validator's list of accepted algorithms for the application. Configure the validator to fetch the JSON Web Key Set (JWKS) from `https://<your-team-name>.cloudflareaccess.com/cdn-cgi/access/keys` and match the token's `kid` header to a key in that set. This endpoint returns the account's `RS256` keys and any provisioned `ML-DSA-44` keys. The `/cdn-cgi/access/certs` endpoint only returns `RS256` keys.
-2. In the [Access signing keys API](/api/zero-trust/access/signing-keys/methods/update/), set `enable_post_quantum_keys` to `true` to provision `ML-DSA-44` keys for your account. You cannot remove these keys once provisioned. Omit the key rotation interval to leave it unchanged.
-3. [Get the current application configuration](/api/zero-trust/access/applications/methods/get/), then [update the application](/api/zero-trust/access/applications/methods/update/) with `assertion_alg` set to `ML-DSA-44`. The update replaces the configuration, so include all existing writable settings in the `PUT` request, not just `assertion_alg`. To switch back, repeat the update with `assertion_alg` set to `RS256`.
+2. In the [Access signing keys API](/api/resources/zero_trust/subresources/access/subresources/keys/methods/update/), set `enable_post_quantum_keys` to `true` to provision `ML-DSA-44` keys for your account. You cannot remove these keys once provisioned. Omit the key rotation interval to leave it unchanged.
+3. [Get the current application configuration](/api/resources/zero_trust/subresources/access/subresources/applications/methods/get/), then [update the application](/api/resources/zero_trust/subresources/access/subresources/applications/methods/update/) with `assertion_alg` set to `ML-DSA-44`. The update replaces the configuration, so include all existing writable settings in the `PUT` request, not just `assertion_alg`. To switch back, repeat the update with `assertion_alg` set to `RS256`.
 
 </Steps>
 
