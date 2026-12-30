@@ -253,7 +253,7 @@ print(cursor.toArray())  # prints [{ artistid: 456, artistname: 'Bob' },{ artist
   - The number of rows read so far as part of this SQL `query`. This may increase as you iterate the cursor. The final value is used for [SQL billing](/durable-objects/platform/pricing/#sqlite-storage-backend).
 - `rowsWritten`: <Type text='number' />
   - The number of rows written so far as part of this SQL `query`. This may increase as you iterate the cursor. The final value is used for [SQL billing](/durable-objects/platform/pricing/#sqlite-storage-backend).
-- Any numeric value in a column is affected by JavaScript's 52-bit precision for numbers. If you store a very large number (in `int64`), then retrieve the same value, the returned value may be less precise than your original number.
+- SQLite stores signed 64-bit integers. A value returned as a JavaScript `Number` can lose precision outside the range from `Number.MIN_SAFE_INTEGER` to `Number.MAX_SAFE_INTEGER`. To retrieve a large integer exactly, select it as text using `CAST(column_name AS TEXT)`.
 
 :::note[SQL transactions]
 Note that `sql.exec()` cannot execute transaction-related statements like `BEGIN TRANSACTION` or `SAVEPOINT`. Instead, use the [`ctx.storage.transaction()`](/durable-objects/api/sqlite-storage-api/#transaction) or [`ctx.storage.transactionSync()`](/durable-objects/api/sqlite-storage-api/#transactionsync) APIs to start a transaction, and then execute SQL queries in your callback.
