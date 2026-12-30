@@ -263,6 +263,8 @@ export default {
 </CliVariant>
 </CliVariants>
 
+`create()` returns a Workflow instance without waiting for execution to finish.
+
 :::note
 
 The remaining examples on this page call methods on `env.MY_WORKFLOW`. When calling a Workflow declared in `exports` in the same Worker, call the same methods on `ctx.exports.MyWorkflow` instead.
@@ -309,7 +311,7 @@ The possible values of status are as follows:
 
 If your Workflow registers rollback handlers on `step.do()`, inspect `rollback` after the instance finishes to see whether the compensating steps completed successfully. While rollback is actively running, the Workers API continues to return `status: "running"`.
 
-To receive historical and live execution updates without polling, refer to [Subscribe to events](/workflows/build/subscribe-to-instance-events/).
+Use `status()` for one-off lookups. To track execution without polling, [choose a live or Queue subscription](/workflows/reference/event-subscriptions/#choose-how-to-track-a-workflow).
 
 ### Explicitly pause a Workflow
 
