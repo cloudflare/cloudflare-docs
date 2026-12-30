@@ -208,9 +208,15 @@ Create the self-hosted application with a `POST /accounts/{account_id}/access/ap
 
 To prevent visitors from bypassing Access through alternate Worker URLs, disable those hostnames or protect them with Access.
 
+#### Protect all enabled URLs with Cloudflare Access
+
+To protect both production and preview traffic, choose **All traffic** when you set up [Worker-level Access](#protect-one-worker) or [account-level Access](#protect-all-workers). **Previews only** does not protect production traffic.
+
+If you need [hostname-based Access](#protect-a-specific-hostname-custom-domain-or-path), for example when your Worker uses WebSockets, configure Access for every enabled hostname, including production, Preview, and Version URLs. Verify that each hostname requires authentication.
+
 #### Disable URLs you do not use
 
-If your Worker should only be reachable through a protected Custom Domain, disable both the `workers.dev` subdomain and `workers.dev` preview URLs. The following example keeps `app.example.com` for production traffic only. Replace it with your protected hostname and keep your other Worker settings.
+If your Worker should only be reachable through a protected Custom Domain, disable both the `workers.dev` subdomain and `workers.dev` preview URLs. The following example keeps `app.example.com` for production traffic only. Replace it with your protected hostname.
 
 <CliVariants>
 <CliVariant cli="cf">
@@ -256,15 +262,18 @@ previews_enabled = false
 
 Redeploy your Worker to apply the changes:
 
-<PackageManagers type="exec" pkg="wrangler" args="deploy" cfCommand="cf deploy" />
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="deploy"
+	cfCommand="cf deploy"
+/>
 
-Disabling `workers.dev` Preview URLs and Version URLs does not turn off previews on custom domains. Check the [preview settings](/workers/previews/custom-domains/#enable-custom-domain-preview-urls) for **each** custom domain. Turn off previews on production domains as shown here and remove any preview-only domains you no longer use.
+:::caution[Custom domain previews]
+Disabling `workers.dev` Preview URLs and Version URLs does not turn off previews on custom domains. These previews can remain publicly accessible unless you protect them with Access.
+:::
 
-#### Protect all enabled URLs with Cloudflare Access
-
-To protect both production and preview traffic, choose **All traffic** when you set up [Worker-level Access](#protect-one-worker) or [account-level Access](#protect-all-workers). **Previews only** does not protect production traffic.
-
-If you need [hostname-based Access](#protect-a-specific-hostname-custom-domain-or-path), for example when your Worker uses WebSockets, configure Access for every enabled hostname, including production, Preview, and Version URLs. Verify that each hostname requires authentication.
+Check the [preview settings](/workers/previews/custom-domains/#enable-custom-domain-preview-urls) for **each** custom domain. Turn off previews on production domains as shown here and remove any preview-only domains you no longer use.
 
 ## Make a Worker public when all Workers are protected
 
