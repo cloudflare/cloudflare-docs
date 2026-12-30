@@ -77,11 +77,13 @@ As shown in the example below, `https://<your-team-name>.cloudflareaccess.com/cd
 
 In beta, Access can use `ML-DSA-44` to sign the application JWT it sends to your origin. Signing is configured per application. Applications use `RS256` by default.
 
+Keep `RS256` for applications that use Cloudflare Tunnel's [**Protect with Access**](/cloudflare-one/networks/connectors/cloudflare-tunnel/configure-tunnels/origin-parameters/#access) to validate JWTs. `cloudflared` does not support validating `ML-DSA-44` Access JWTs.
+
 <Steps>
 
-1. Before switching an application, verify that your JWT validation library and runtime support `ML-DSA-44`. Configure your validator to get public keys from `https://<your-team-name>.cloudflareaccess.com/cdn-cgi/access/keys`. This endpoint returns a JSON Web Key Set (JWKS) with the account's `RS256` and `ML-DSA-44` public keys, when provisioned. The `/cdn-cgi/access/certs` endpoint only returns `RS256` keys.
-2. In the [Access signing keys API](/api/zero-trust/access/signing-keys/methods/update/), set `enable_post_quantum_keys` to `true` to provision `ML-DSA-44` keys for your account. You cannot remove these keys once provisioned.
-3. In the [Access applications API](/api/zero-trust/access/applications/methods/update/), set `assertion_alg` to `ML-DSA-44` for your application. To switch the application back, set `assertion_alg` to `RS256`.
+1. Before switching an application, verify that your JWT validation library and runtime support `ML-DSA-44`. Allow `ML-DSA-44` in your validator's list of accepted algorithms for the application. Configure the validator to fetch the JSON Web Key Set (JWKS) from `https://<your-team-name>.cloudflareaccess.com/cdn-cgi/access/keys` and match the token's `kid` header to a key in that set. This endpoint returns the account's `RS256` keys and any provisioned `ML-DSA-44` keys. The `/cdn-cgi/access/certs` endpoint only returns `RS256` keys.
+2. In the [Access signing keys API](/api/zero-trust/access/signing-keys/methods/update/), set `enable_post_quantum_keys` to `true` to provision `ML-DSA-44` keys for your account. You cannot remove these keys once provisioned. Omit the key rotation interval to leave it unchanged.
+3. [Get the current application configuration](/api/zero-trust/access/applications/methods/get/), then [update the application](/api/zero-trust/access/applications/methods/update/) with `assertion_alg` set to `ML-DSA-44`. The update replaces the configuration, so include all existing writable settings in the `PUT` request, not just `assertion_alg`. To switch back, repeat the update with `assertion_alg` set to `RS256`.
 
 </Steps>
 
@@ -106,7 +108,7 @@ Also confirm that `aud` contains your application's [AUD tag](#get-your-aud-tag)
 
 You can run an automated script on your origin server to validate incoming requests. The provided sample code gets the application token from a request and checks its signature against your public key. You will need to insert your own team domain and Application Audience (AUD) tag into the sample code.
 
-The examples that fetch keys from `/cdn-cgi/access/certs` use `RS256`. To validate `ML-DSA-44` tokens, follow the [post-quantum JWT signing guidance](#post-quantum-jwt-signing).
+The examples that fetch keys from `/cdn-cgi/access/certs` use `RS256`. Changing the key URL alone does not make these examples compatible with `ML-DSA-44`. To validate those tokens, follow the [post-quantum JWT signing guidance](#post-quantum-jwt-signing).
 
 ### Get your AUD tag
 
