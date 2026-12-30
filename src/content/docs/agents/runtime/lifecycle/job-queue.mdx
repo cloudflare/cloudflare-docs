@@ -96,6 +96,8 @@ Job IDs share one table. Each owner can only read, replace, or cancel its own jo
 
 Every change to the queue sets the alarm again, so you rarely call `rearm()`. Use it to recover a lost alarm for jobs that already exist. For example, `Scheduler` calls it after an idempotent `set()` finds an existing schedule and pushes nothing.
 
+Changes made while an alarm runs due jobs do not set the alarm one by one. The alarm is set once from the whole queue when that run ends.
+
 ### The `LifecycleJob` shape
 
 `onJob()` receives the job as `context.job`:
@@ -156,9 +158,9 @@ After the last attempt fails:
 
 When the alarm fires, the Lifecycle:
 
-1. Sets a fallback alarm, while the queue holds jobs, at the next job's time but at least 30 seconds out. If startup throws or the isolate dies during startup, this alarm retries it.
+1. Sets a fallback alarm, if the object is cold and the queue holds jobs, at the next job's time but at least 30 seconds out. If startup throws or the isolate dies during startup, this alarm retries it.
 2. Runs startup, if the object is cold.
-3. Sets a backup alarm 30 seconds out, if any job is due. If the isolate dies while jobs run, this alarm wakes the object to resume them.
+3. Sets a backup alarm 5 to 9 seconds out, if any job is due. If the isolate dies while jobs run, this alarm wakes the object to resume them. If no job is due, sets the alarm for the next job instead.
 4. Runs every due job in due-time order, one at a time.
 5. Runs the host's `onAlarm()`.
 6. Sets the alarm for the next due job.
