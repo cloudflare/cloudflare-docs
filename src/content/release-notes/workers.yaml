@@ -3,6 +3,10 @@ link: "/workers/platform/changelog/"
 productName: Workers
 productLink: "/workers/"
 entries:
+  - publish_date: "2026-12-21"
+    description: |-
+      - With the `zlib_string_utf8_standard` compatibility flag, `node:zlib` one-shot functions and `crc32()` encode string input as UTF-8, matching `Buffer.from()`. Unpaired surrogates are replaced with U+FFFD.
+      - In `node:http`, `ServerResponse.assignSocket()` and `ServerResponse.detachSocket()` now work in Workers. This enables hapi's `server.inject()` and Express behind srvx's `toFetchHandler()`.
   - publish_date: "2026-11-05"
     description: |-
       - Updated V8 to version 15.8.
