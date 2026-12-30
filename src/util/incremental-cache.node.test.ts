@@ -29,6 +29,7 @@ const entry = (id: string, data: unknown = {}, body?: string) => ({
 const extras = (overrides: Partial<DocsCacheExtras> = {}): DocsCacheExtras => ({
 	changelogDigest: "cl-1",
 	releaseNotesDocsDigest: "rn-1",
+	fieldsDigest: "fields-1",
 	componentUsages: {
 		Tabs: { count: 2, pages: new Set(["a.mdx", "b.mdx"]) },
 		Badge: { count: 1, pages: new Set(["a.mdx"]) },
@@ -90,6 +91,20 @@ describe("docsCacheKey", () => {
 				["b"],
 				extras({ releaseNotesDocsDigest: "rn-2" }),
 			),
+		);
+	});
+
+	test("folds fields digest into FieldCatalogPage pages", () => {
+		const p = page("<FieldCatalogPage />");
+		expect(
+			docsCacheKey("a", p, ["b"], extras({ fieldsDigest: "fields-1" })),
+		).not.toBe(
+			docsCacheKey("a", p, ["b"], extras({ fieldsDigest: "fields-2" })),
+		);
+		expect(
+			docsCacheKey("a", page(), ["b"], extras({ fieldsDigest: "fields-1" })),
+		).toBe(
+			docsCacheKey("a", page(), ["b"], extras({ fieldsDigest: "fields-2" })),
 		);
 	});
 

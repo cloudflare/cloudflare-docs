@@ -54,12 +54,13 @@ export const getStaticPaths = (async (...args: Parameters<GetStaticPaths>) => {
 	// Astro reuses a page when its own MDX is unchanged. These parts cover what
 	// a page shows that is not in its MDX: the OpenAPI schema, the date, data
 	// collections, and other pages' frontmatter.
-	const [schemaId, docs, visibleChangelogs, componentUsages, ...data] =
+	const [schemaId, docs, visibleChangelogs, componentUsages, fields, ...data] =
 		await Promise.all([
 			getEffectiveSchemaId(),
 			getCollection("docs"),
 			getChangelogs({}),
 			getComponentsUsage(),
+			getCollection("fields"),
 			...DATA_COLLECTIONS.map((name) => getCollection(name)),
 		]);
 	const releaseNotesIndex = DATA_COLLECTIONS.indexOf("release-notes");
@@ -78,6 +79,7 @@ export const getStaticPaths = (async (...args: Parameters<GetStaticPaths>) => {
 		releaseNotesDocsDigest: digestData(
 			linkedReleaseNotesDocs(releaseNotes, docsById),
 		),
+		fieldsDigest: digestData(fields),
 		componentUsages,
 		allComponentUsagesDigest: digestAllComponentUsages(componentUsages),
 	};
