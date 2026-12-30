@@ -36,11 +36,11 @@ The key exchange scan tests TLS 1.3 handshakes. It does not request web pages or
 
 A key exchange group specifies how the two sides agree on a key. A hybrid group combines a classical algorithm with a post-quantum algorithm. For example, `X25519MLKEM768` combines `X25519` with ML-KEM.
 
-Until Cloudflare saves a preference, the default groups depend on your plan. If you have no compliance requirements, these defaults apply.
+Until Cloudflare saves a preference, all plans use the same default. If you have no compliance requirements, this default applies.
 
 | Plan                    | Default behavior                                                                                                                             |
 | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| Enterprise              | Cloudflare offers only classical groups (`X25519`, `P-256`, `P-384`, and `P-521`). The origin cannot select `X25519MLKEM768` from this list. |
+| Enterprise              | Cloudflare offers the classical groups (`X25519`, `P-256`, `P-384`, and `P-521`) and `X25519MLKEM768`, and sends an `X25519` key share first.|
 | Free, Pro, and Business | Cloudflare also offers `X25519MLKEM768` and sends an `X25519` key share first.                                                               |
 
 After Cloudflare saves a preference, it can offer `X25519MLKEM768` on any plan, even if it sends a classical key share first. If you used the [deprecated API](#origin-post-quantum-encryption-api), your zone can have different defaults.
