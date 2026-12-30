@@ -18,7 +18,7 @@ Most people building new agents should start with the [Pi harness](/agents/harne
 
 ## How harnesses fit with the Agents SDK
 
-Harnesses sit on top of the Agents SDK runtime:
+With the Agents SDK, the runtime and the harness have separate responsibilities.
 
 - **The runtime** coordinates [startup and durable jobs](/agents/runtime/lifecycle/), [routing](/agents/runtime/routing/), and the [capabilities](/agents/runtime/capabilities/) you install. These can add WebSocket connections, shared state, scheduling, and MCP connections. Use [observability](/agents/runtime/observability/) to trace model calls and inspect runtime events.
 - **The harness** gives the agent behavior: model calls, prompt construction, tool selection, stream handling, memory strategy, and lifecycle hooks.
@@ -41,7 +41,7 @@ Conversation storage depends on the harness. Pi and OpenCode manage their own tr
 | [Claude Code](/agents/harnesses/claude-code/) (Experimental)       | Linux container driven by a Durable Object via the Agents SDK | 🟡 Reattaches after object restart; container loss fails or retries the turn | 🔴 No built-in integration |
 | [Codex](/agents/harnesses/codex/) (Experimental)                   | Linux container driven by a Durable Object via the Agents SDK | 🟡 Reattaches after object restart; container loss fails or retries the turn | 🔴 No built-in integration |
 | [Think](/agents/harnesses/think/) (Experimental)                   | Durable Objects via the Agents SDK                            | 🟡 Continues from saved output                                               | 🟢 Supported               |
-| [Nanocode](/agents/harnesses/nanocode/) (Pre-1.0)                  | Wasm in its own Durable Object host                           | 🟡 Resumes turns; some tools cannot recover                                  | 🟡 Custom adapter needed   |
+| [Nanocode](/agents/harnesses/nanocode/)                            | Wasm in a Worker, one Durable Object per session              | 🟡 Resumes turns, but some tools cannot recover                              | 🟡 Custom adapter needed   |
 | [Exo](/agents/harnesses/exo/) (Pre-1.0)                            | Wasm in Durable Objects + Linux sandbox                       | 🟡 Resumes turns; interrupted tools may fail                                 | 🔴 No integration          |
 | [Self-modifying](/agents/harnesses/self-modifying/) (Experimental) | Durable Objects via the Agents SDK + Dynamic Workers          | 🟡 Resumes turns; custom tools may rerun                                     | 🟡 Workspace in example    |
 | [Coding agent CLIs without a harness](/sandbox/coding-agents/)     | Linux sandbox                                                 | 🔴 No automatic recovery in these examples                                   | 🔴 No integration          |
@@ -58,7 +58,7 @@ Use [Claude Code](/agents/harnesses/claude-code/) or [Codex](/agents/harnesses/c
 
 Explore the experimental [self-modifying](/agents/harnesses/self-modifying/) example for an agent that edits its own TypeScript harness.
 
-[Nanocode](/agents/harnesses/nanocode/) and [Exo](/agents/harnesses/exo/) provide their own runtimes for running agents on Cloudflare.
+Use [Nanocode](/agents/harnesses/nanocode/) to search and edit files in a Worker without starting a Linux container. Use [Exo](/agents/harnesses/exo/) to run Linux tools in a Cloudflare Sandbox. Both provide their own runtimes independently of the Agents SDK.
 
 ## What a harness usually owns
 

@@ -12,7 +12,7 @@ import { LinkCard } from "~/components";
 
 A harness is a model in a loop. It sends the conversation to the model, runs the tools the model asks for, feeds the results back, and repeats until the model is done. Everything that makes an agent more than a single model call lives in the harness, or is reached through it.
 
-On Cloudflare, the harness is the [capability](/agents/runtime/capabilities/) that runs the agent loop inside a [Durable Agent](/agents/getting-started/quick-start/). It is the unit of compute for an agent, and the Agents SDK exists to make harnesses run well on Cloudflare.
+In the Agents SDK, the harness is the [capability](/agents/runtime/capabilities/) that runs the agent loop inside a [Durable Agent](/agents/getting-started/quick-start/).
 
 ## What a harness does
 
@@ -33,7 +33,7 @@ An agent has two halves. Anthropic calls them the brain and the hands, in [Scali
 - **The brain** is the loop and its memory. The loop decides what to do next. The memory is everything it decides from: the session, and any notes it keeps.
 - **The hands** are the tools: a file system, a shell, a browser, an MCP server, or an API.
 
-The loop and the memory belong together, because every turn reads and extends the memory. They do not have to run in the same place. A stateless loop can load its memory from storage at the start of a turn and write it back at the end.
+Every turn reads and extends the agent's memory. The loop and the memory can run in different places. For example, [Nanocode](/agents/harnesses/nanocode/) runs the loop in a stateless Worker and stores the session in a Durable Object. If the Worker stops, another Worker can resume from the last checkpoint.
 
 On Cloudflare, a [Durable Object](/durable-objects/) makes it easy to keep them together. The loop runs in the object, and the memory lives in the same object's SQLite database, so a turn reads its memory without a network call, and both survive eviction together. The hands attach to the object as tools, and run wherever the work needs to.
 
