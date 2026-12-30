@@ -9,10 +9,17 @@ sidebar:
   order: 1
 ---
 
-import { CliVariant, CliVariants, DashButton, PackageManagers } from "~/components";
+import {
+	CliVariant,
+	CliVariants,
+	DashButton,
+	PackageManagers,
+	WranglerConfig,
+} from "~/components";
 
 By default, these operations create a version and deploy it to 100% of traffic:
 
+- [`cf deploy`](/cf/projects/#deploy)
 - [`wrangler deploy`](/workers/wrangler/commands/workers/#deploy)
 - [Workers Builds](/workers/ci-cd/builds/)
 - The [Workers Script Upload API](/api/resources/workers/subresources/scripts/methods/update/)
@@ -124,7 +131,51 @@ You can only create a deployment with the last 100 uploaded versions of your Wor
 
 ### First upload
 
-You must use [C3](/workers/get-started/guide/#1-create-a-new-worker-project) or [`wrangler deploy`](/workers/wrangler/commands/workers/#deploy) the first time you create a new Workers project. Using [`wrangler versions upload`](/workers/wrangler/commands/workers/#versions-upload) the first time you upload a Worker will fail.
+For a new project, use the [Cloudflare CLI (`cf`)](/cf/get-started/). Run [`cf init my-worker`](/cf/get-started/first-worker/#1-create-a-project) to create the project locally. Then run [`cf deploy`](/cf/projects/#deploy) from the `my-worker` directory to create the Worker in your account and deploy its first version.
+
+If your project is already configured, skip `cf init`. The upload-only commands [`cf workers versions create`](/cf/projects/#upload-a-version) and [`wrangler versions upload`](/workers/wrangler/commands/workers/#versions-upload) require an existing Worker.
+
+A Worker created through the API can exist without any versions. Until you upload code, requests for the latest version or its settings can return `404` with error code `10222`. You do not need to recreate the Worker or create a [Preview](/workers/previews/).
+
+To keep the Worker off the public Internet, first verify that [`workers.dev`](/workers/configuration/routing/workers-dev/) and [Version URLs](/workers/versions-and-deployments/version-urls/) are already disabled. The CLI applies these settings after uploading code. Also check that neither the Worker nor your project has [routes or custom domains](/workers/configuration/routing/).
+
+Set both options explicitly in your configuration so the deploy keeps them disabled. Replace `my-worker` with the existing Worker's name.
+
+<WranglerConfig
+	cfConfig={`import { defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "my-worker",
+		entrypoint,
+		compatibilityDate: "$today",
+		workersDev: false,
+		previewUrls: false,
+	},
+});`}
+>
+
+```toml
+name = "my-worker"
+main = "src/index.ts"
+compatibility_date = "$today"
+workers_dev = false
+preview_urls = false
+```
+
+</WranglerConfig>
+
+Deploy your code from the project directory:
+
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="deploy"
+	cfCommand="cf deploy"
+/>
+
+If the CLI returns `403` when listing deployments, [check deployment access](/workers/observability/errors/#deployment-access-denied-403) before retrying. You do not need to enable either URL to resolve a permissions error.
 
 ### Service worker syntax
 

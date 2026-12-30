@@ -233,7 +233,41 @@ WHERE has(ruleIDs, 'rule-id-1') AND has(ruleIDs, 'rule-id-2')
 
 ### Filter end users
 
-Add the `requestSource` filter for `eyeball` to return request, data transfer, and visit data about only the end users of your website. This will exclude actions taken by Cloudflare products (for example, cache purge, healthchecks, Workers subrequests) on your zone.
+Set `requestSource` to `"eyeball"` to filter requests, data transfer, and visits by end users. This excludes cache purges, health checks, and Workers subrequests.
+
+For example, to count `504` responses sent to visitors, combine `requestSource` with `edgeResponseStatus`. A `504` from a [Worker cache lookup](/workers/observability/errors/#504-responses-from-cache-api-lookups) or an origin subrequest does not count. If the Worker returns a `504` to the visitor, that response counts once.
+
+#### GraphQL
+
+Set `zoneTag` to your zone ID and `start` and `end` to the bounds of the time range in UTC. The count can be an estimate when [sampling](/analytics/graphql-api/sampling/) applies.
+
+```graphql
+query Visitor504s($zoneTag: string, $start: Time, $end: Time) {
+	viewer {
+		zones(filter: { zoneTag: $zoneTag }) {
+			httpRequestsAdaptiveGroups(
+				limit: 1
+				filter: {
+					datetime_geq: $start
+					datetime_lt: $end
+					requestSource: "eyeball"
+					edgeResponseStatus: 504
+				}
+			) {
+				count
+			}
+		}
+	}
+}
+```
+
+#### SQL
+
+For a [custom SQL monitor](/notifications/monitors/#custom-sql) that queries `events.httpRequests`, add these conditions to the `WHERE` clause:
+
+```sql
+AND requestSource = 'eyeball' AND edgeResponseStatus = 504
+```
 
 ## Subqueries (advanced filters)
 
