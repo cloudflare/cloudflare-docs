@@ -37,7 +37,7 @@ To limit usage charges across your account, configure a [Durable Objects spendin
 
 [^3]: Accounts on the Workers Free plan are limited to 5 GB total Durable Objects storage.
 
-[^4]: Each incoming HTTP request or WebSocket _message_ resets the remaining available CPU time to 30 seconds. This allows the Durable Object to consume up to 30 seconds of compute after each incoming network request, with each new network request resetting the timer. If you consume more than 30 seconds of compute between incoming network requests, there is a heightened chance that the individual Durable Object is evicted and reset. CPU time per request invocation [can be increased](/durable-objects/platform/limits/#can-i-increase-durable-objects-cpu-limit).
+[^4]: Each incoming HTTP request or WebSocket message resets the CPU budget to the [configured limit](#can-i-increase-durable-objects-cpu-limit) (30 seconds by default). This includes messages the Durable Object receives on connections it opens with `fetch()`. Unused CPU time does not accumulate. If the object exceeds its CPU budget, Cloudflare may evict and reset it.
 
 ### SQL storage limits
 
@@ -85,7 +85,7 @@ Requests exceeding either limit return HTTP `429` with a `Retry-After` header. F
 
 [^6]: Durable Objects both bills and measures storage based on a gigabyte <br/> (1 GB = 1,000,000,000 bytes) and not a gibibyte (GiB). <br/>
 
-[^7]: Each incoming HTTP request or WebSocket _message_ resets the remaining available CPU time to 30 seconds. This allows the Durable Object to consume up to 30 seconds of compute after each incoming network request, with each new network request resetting the timer. If you consume more than 30 seconds of compute between incoming network requests, there is a heightened chance that the individual Durable Object is evicted and reset. CPU time per request invocation [can be increased](/durable-objects/platform/limits/#can-i-increase-durable-objects-cpu-limit).
+[^7]: Each incoming HTTP request or WebSocket message resets the CPU budget to the [configured limit](#can-i-increase-durable-objects-cpu-limit) (30 seconds by default). This includes messages the Durable Object receives on connections it opens with `fetch()`. Unused CPU time does not accumulate. If the object exceeds its CPU budget, Cloudflare may evict and reset it.
 
 <Render file="limits_increase" product="workers" />
 

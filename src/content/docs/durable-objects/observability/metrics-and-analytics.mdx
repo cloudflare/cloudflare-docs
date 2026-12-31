@@ -103,10 +103,13 @@ Use [GraphQL Introspection](/analytics/graphql-api/features/discovery/introspect
 
 ### WebSocket metrics
 
-Durable Objects using [WebSockets](/durable-objects/best-practices/websockets/) will see request metrics across several GraphQL datasets because WebSockets have different types of requests.
+Durable Objects report WebSocket connections and messages in different GraphQL datasets, depending on whether you use WebSocket Hibernation.
 
-* Metrics for a WebSocket connection itself is represented in `durableObjectsInvocationsAdaptiveGroups` once the connection closes. Since WebSocket connections are long-lived, connections often do not terminate until the Durable Object terminates.
-* Metrics for incoming and outgoing WebSocket messages on a WebSocket connection are available in `durableObjectsPeriodicGroups`. If a WebSocket connection uses [WebSocket Hibernation](/durable-objects/best-practices/websockets/#durable-objects-hibernation-websocket-api), incoming WebSocket messages are instead represented in `durableObjectsInvocationsAdaptiveGroups`.
+* **Standard WebSockets** — Query `sum.inboundWebsocketMsgCount` and `sum.outboundWebsocketMsgCount` in `durableObjectsPeriodicGroups`. This includes connections the Durable Object opens with `fetch()`.
+* **[Hibernatable WebSockets](/durable-objects/best-practices/websockets/#durable-objects-hibernation-websocket-api)** — Query `durableObjectsInvocationsAdaptiveGroups` for incoming messages.
+* **Connection requests** — A request to open a WebSocket connection to a Durable Object appears in `durableObjectsInvocationsAdaptiveGroups` when the connection closes. Long-lived connections can stay open until the Durable Object terminates.
+
+WebSocket metrics show the number of messages received before Cloudflare applies the [20:1 request ratio](/durable-objects/platform/pricing/#compute-billing). For example, 100 incoming messages count as five requests toward your daily or monthly allowance.
 
 ## Example GraphQL query for Durable Objects
 
