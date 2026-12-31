@@ -31,6 +31,22 @@ If you are using a SaaS provider that uses [Cloudflare for SaaS](/cloudflare-for
 2. Confirming that your domain has been properly registered and validated with the SaaS provider's platform.
 3. Contacting your SaaS provider's support team if you continue to experience this error after verifying your configuration.
 
+#### Moving away from a SaaS provider
+
+If you recently stopped pointing a hostname at a SaaS provider that uses [Cloudflare for SaaS](/cloudflare-for-platforms/cloudflare-for-saas/) (for example, when you move a site from a website builder to your own Cloudflare zone or to a Worker), some visitors may receive a `1034` error for a while.
+
+When the hostname no longer points to the provider, the provider's custom hostname for it enters a **Moved** state and is no longer authorized to serve the hostname on the provider's IP addresses. DNS changes take time to reach every client. Visitors whose DNS resolvers still return the provider's previous IP addresses connect to those addresses and receive a `1034` error. Visitors whose resolvers return the current IP addresses for your hostname are served normally, so the error can be intermittent.
+
+This is expected behavior and does not indicate a problem with your zone.
+
+**Resolution**:
+
+If the DNS records in your Cloudflare zone are correct, you do not need to change anything. The error stops for each visitor once the DNS answer cached by their resolver expires.
+
+To check whether a client is still using the previous IP addresses, look up your hostname from the affected client (for example, with `dig` or `nslookup`) and compare the IP addresses returned with those returned by a public resolver.
+
+If a client still receives a `1034` error when it connects to the current IP addresses for your hostname, contact [Cloudflare Support](/support/contacting-cloudflare-support/) with the hostname, the IP address the client connected to, and the Ray ID shown on the error page.
+
 #### Zone routing through a BYOIP address map from a different account
 
 If your zone is a member of a Cloudflare [Address Map](/byoip/address-maps/) that contains IP addresses from a BYOIP prefix, and your Cloudflare account does not have access to that prefix, EIV will block all traffic to the zone with a `1034` error.
