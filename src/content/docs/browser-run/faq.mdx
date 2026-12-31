@@ -54,6 +54,10 @@ This can happen if:
 
 Most often, this error is caused by a timeout. You can review the different timers and their limits in the [Quick Actions timeouts reference](/browser-run/reference/timeouts/).
 
+### Why do TLS certificate errors appear as `net::ERR_CONNECTION_RESET`?
+
+Browser Run verifies upstream TLS certificates outside Chrome. Certificate errors, including hostname mismatches, appear over CDP as `net::ERR_CONNECTION_RESET` (such as `errorText: "net::ERR_CONNECTION_RESET"` in `Network.loadingFailed` or `responseErrorReason: "ConnectionReset"` in `Fetch.requestPaused`) rather than `net::ERR_CERT_*`.
+
 ### Why is my page content missing or incomplete?
 
 If your screenshots, PDFs, or scraped content are missing elements that appear when viewing the page in a browser, the page likely has not finished loading before Browser Run captures the output.

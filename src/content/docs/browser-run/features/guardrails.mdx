@@ -230,12 +230,18 @@ export async function verifyGuardrails(env: Env) {
 
 </TypeScriptExample>
 
-A blocked request returns a `403` response with these headers:
+A blocked request returns a `403` response (`content-type: text/plain; charset=utf-8`) with the body `Host '<hostname>' denied due to guardrails policy` and these headers:
 
 | Header                       | Value              | Meaning                                 |
 | ---------------------------- | ------------------ | --------------------------------------- |
 | `cf-mitigated`               | `guardrails`       | Confirms guardrails blocked the request |
 | `cf-brapi-guardrails-reason` | `not-in-allowlist` | Requested hostname was not permitted    |
+
+If you intercept responses with CDP, response-stage `Fetch.requestPaused` events receive the `403` status and both headers, and `Fetch.getResponseBody` returns the body.
+
+## Enforcement and CDP request interception
+
+Browser Run enforces guardrails outside Chrome, so they stay active before CDP request interception (`Fetch`) is enabled, for new targets (popups, iframes, and service workers), and after a CDP client disconnects.
 
 ## Use guardrails with Live View
 
