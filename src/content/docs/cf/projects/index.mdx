@@ -86,7 +86,7 @@ framework and set the project up for Cloudflare before it continues. This
 automatic configuration runs from these commands:
 
 - `cf dev` and `cf build`
-- `cf deploy`, including `cf deploy --dry-run`
+- `cf deploy` without a directory argument
 - `cf previews deploy`
 - `cf workers versions create`, `cf workers triggers deploy`, and
   `cf workers check`
@@ -96,7 +96,11 @@ A project counts as configured only when `cloudflare.config.ts` exists in the
 directory where you run the command. Passing `--prebuilt` skips automatic
 configuration.
 
-In a terminal, `cf` shows the planned changes and asks before it applies them.
+If your project needs setup, `cf deploy --dry-run` previews the changes,
+even in CI. It exits before installing packages, changing project files, or
+building the project.
+
+For commands that apply the changes, `cf` asks for confirmation in a terminal.
 Without a terminal, or in CI, it applies the changes and installs packages
 without asking. Run `cf init .` locally before you set up CI. It configures an
 existing project without building it. Review the changes and commit them. For
@@ -174,7 +178,7 @@ identifiers. It does not write provisioned identifiers back to
 
 | Option                             | Purpose                                                                                         |
 | ---------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `--dry-run`                        | Builds and validates the Worker without uploading it                                            |
+| `--dry-run`                        | Previews setup if needed, or builds and validates the Worker without uploading it               |
 | `--message <TEXT>`                 | Records a message on the Worker Version                                                         |
 | `--tag <TAG>`                      | Records a tag on the Worker Version                                                             |
 | `--secrets-file <PATH>`            | Uploads secrets from a JSON or `.env` format file with the version                              |
@@ -190,9 +194,9 @@ before replacing the split with a 100% rollout. Pass `--force` to skip the
 prompt; declining keeps the existing split and exits with a non-zero status.
 
 `--dry-run` sends no API requests and needs no credentials, so you can validate
-a project before you sign in. In a project without `cloudflare.config.ts`, it
-still runs automatic configuration first, which can install packages and change
-files.
+a project before you sign in. If the project needs
+[automatic configuration](#automatic-configuration), `cf deploy --dry-run`
+shows the planned changes and exits before the build.
 
 ```sh
 cf deploy --dry-run
@@ -214,6 +218,10 @@ name. Otherwise, it names the Worker after the `name` in `package.json`, or
 after the project directory.
 `cf previews deploy` and `cf workers versions create` accept a directory in the
 same way.
+
+Passing a directory skips automatic configuration. For example,
+`cf deploy . --dry-run` prepares the current directory as static assets
+and writes Build Output to `.cloudflare/output/v1/` without uploading it.
 
 When the directory has no `.assetsignore` file, `cf` applies default ignore
 rules to skip project files such as `/functions`, `/_worker.js`,
