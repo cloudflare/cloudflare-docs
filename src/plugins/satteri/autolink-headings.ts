@@ -42,7 +42,13 @@ export default function autolinkHeadings(): HastPluginDefinition {
 				const anchor: Element = {
 					type: "element",
 					tagName: "a",
-					properties: { className: ["anchor-link"], href: `#${id}` },
+					properties: {
+						className: ["anchor-link"],
+						href: `#${id}`,
+						// The icon is hidden from assistive technology, so the link
+						// takes its accessible name from the heading.
+						ariaLabelledBy: [id],
+					},
 					children: [anchorIcon()],
 				};
 
