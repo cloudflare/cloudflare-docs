@@ -3,6 +3,57 @@ link: "/fundamentals/api/reference/deprecations/"
 productName: API deprecations
 productLink: "/fundamentals/"
 entries:
+  - publish_date: "2026-12-31"
+    title: "Observability API: Error response format"
+    description: |-
+      Change date: January 28, 2027
+
+      Errors from the [Observability API](/api/observability/) will return the specific reason for the failure in `errors[].message`. Today, `message` is a generic status such as `Bad Request` or `Forbidden`, and the reason is either in a non-standard `detail` field or missing. This change brings these endpoints in line with the standard Cloudflare API response format.
+
+      Before:
+
+      ```json
+      {
+        "success": false,
+        "errors": [{ "message": "Bad Request", "detail": "from must be before to" }],
+        "messages": []
+      }
+      ```
+
+      After:
+
+      ```json
+      {
+        "success": false,
+        "errors": [{ "code": 10002, "message": "from must be before to" }],
+        "messages": [],
+        "result": null
+      }
+      ```
+
+      Affected APIs:
+
+      - `/accounts/{account_id}/observability/agents/*`
+      - `/accounts/{account_id}/observability/config` and `/accounts/{account_id}/observability/config/*`
+      - `/accounts/{account_id}/observability/datasets`
+      - `/accounts/{account_id}/observability/usage/limit`
+      - `/zones/{zone_id}/observability/tracing/*`
+      - `/accounts/{account_id}/workers/observability/*`
+
+      What is changing:
+
+      - `errors[].message` contains the reason the request failed, instead of a fixed string for each status code. Internal server errors (`500`) can still return a generic message.
+      - `errors[].detail` is removed.
+      - Every error includes a numeric `errors[].code`, and `result` is always `null`.
+      - Validation errors, malformed JSON request bodies, and requests to unknown routes under these paths use this format too. Some of these currently return plain text, or JSON without an `errors` array.
+
+      HTTP status codes and successful responses do not change.
+
+      Before January 28, 2027, update integrations that depend on the current format:
+
+      - If you read `errors[].detail`, use `detail` when it is present and `message` otherwise. This works with both formats.
+      - If you compare `errors[].message` to a fixed string, use the HTTP status code instead. The text in `message` can change.
+
   - publish_date: "2026-12-07"
     title: "R2: Legacy custom domain routes"
     description: |-
