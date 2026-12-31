@@ -30,15 +30,11 @@ jobs:
           # Pushes use the App token (below), never the workflow token.
           persist-credentials: false
 
-      - name: Set up pnpm
-        uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v5
-        with:
-          version: 11.28.2
-
-      - name: Set up node
-        uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6
+      - name: Set up Vite+
+        uses: voidzero-dev/setup-vp@4cbb64a53e7dfdd97c7d96a8ba859a70b38ed060 # v1.23.3
         with:
           node-version: 24.x
+          run-install: false
 
       - name: Find unused images
         id: audit
