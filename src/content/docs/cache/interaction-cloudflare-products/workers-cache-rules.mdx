@@ -12,6 +12,8 @@ head:
 
 ---
 
+import { TypeScriptExample } from "~/components";
+
 When you use both [Cache Rules](/cache/how-to/cache-rules/) and [Workers](/workers/) on the same request, the Worker's cache settings take priority — but only when the required [compatibility flags](#compatibility-flags) are enabled.
 
 Your Workers script can override Cache Rules behavior, whether the request is for a domain proxied through Cloudflare or a domain that is not. For example, if a Cache Rule is configured to bypass cache for `example.com/foo`, but your Workers script sets `cacheEverything: true` in the [`cf` object](/workers/runtime-apis/request/#the-cf-property-requestinitcfproperties) of a `fetch()` request, the Worker's setting takes precedence and the response is cached.
@@ -54,3 +56,31 @@ If your Worker uses a compatibility date before the dates listed above, you must
 A Cache Rule bypasses cache for `example.com/foo`. A Worker with a compatibility date before `2025-04-02` sets `cacheEverything: true` via `fetch()`. Because the compatibility date is too old for `request_cf_overrides_cache_rules` to be active by default, the Cache Rule wins and the response is not cached.
 
 Similarly, if you use the Cache API and your compatibility date is before `2025-04-19`, `cache_api_compat_flags` is not active. Even if you manually add `cache_api_request_cf_overrides_cache_rules` to your configuration, it has no effect because the Cache API does not recognize compatibility flags without `cache_api_compat_flags`.
+
+## Cache API and bypass rules
+
+Cache Rules also apply to [Cache API](/workers/runtime-apis/cache/) requests. Cloudflare evaluates the rule against the request that you pass as the cache key.
+
+If a matching rule is set to [**Bypass cache**](/cache/how-to/cache-rules/settings/#bypass-cache), `cache.put()` does not store the response. The promise still resolves, so your Worker does not see an error. `cache.match()` then returns `undefined` for that key.
+
+To find these requests in [Cloudflare Logs](/logs/), filter by a [`ClientRequestSource`](/logs/reference/clientrequestsource/) of `edgeWorkerCacheAPI`. The `PUT` request from `cache.put()` has an `EdgeResponseStatus` of `413`. The `GET` request from `cache.match()` has an `EdgeResponseStatus` of `504`, which is the same status as a normal cache miss.
+
+To store these responses, change the rule expression so that it does not match your cache keys. To keep the rule as it is, set `cacheEverything: true` in the `cf` object of the request. Use that request for both `cache.put()` and `cache.match()`:
+
+<TypeScriptExample>
+
+```ts
+const cache = caches.default;
+const cacheKey = new Request(url, {
+	cf: { cacheEverything: true },
+});
+
+await cache.put(cacheKey, response.clone());
+const cachedResponse = await cache.match(cacheKey);
+```
+
+</TypeScriptExample>
+
+This override requires the Cache API [compatibility flags](#compatibility-flags). For the sites that it applies to, refer to [`cache_api_request_cf_overrides_cache_rules`](/workers/configuration/compatibility-flags/#cache-api-request-cf-overrides-cache-rules).
+
+A bypass rule can exist to keep user-specific responses out of the cache. Before you change or override it, make sure that the response is safe to share between visitors. Otherwise, use a cache key that is different for each user.
