@@ -1,0 +1,26 @@
+---
+title: Request assisted Enterprise setup in the dashboard or with the Accounts API
+description: Eligible Enterprise Organizations can create a usable Standard account and track Enterprise setup on the same account ID.
+products:
+  - fundamentals
+  - organizations
+date: 2027-01-06
+---
+
+Organization members with account creation permission can request assisted Enterprise setup for a new account in the dashboard or with the Accounts API. You can use the Standard account immediately. If Cloudflare approves the request, it completes Enterprise setup on that same account.
+
+Cloudflare is rolling out this workflow to selected root Enterprise Organizations that have account creation and Enterprise account creation enabled.
+
+In the dashboard, go to your Organization's **Accounts** page, start creating an account, and select *Enterprise Account*. With the API, include `requested_type` and your root Organization's public ID in the `POST /accounts` request body:
+
+```json
+{
+  "name": "Example account",
+  "unit": { "id": "<ROOT_ORGANIZATION_ID>" },
+  "requested_type": "enterprise"
+}
+```
+
+Track progress on **Account Home** or read `enterprise_setup_status` for the account ID returned by the API. The Terraform provider does not yet support requesting Enterprise setup. Refer to the [planned Terraform workflow](/fundamentals/organizations/for-enterprise/#terraform-support-for-enterprise-setup).
+
+For eligibility, dashboard steps, and a complete API example, refer to [Request assisted Enterprise setup](/fundamentals/organizations/for-enterprise/#request-assisted-enterprise-setup).
