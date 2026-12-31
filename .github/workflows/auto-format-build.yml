@@ -48,6 +48,10 @@ jobs:
           cache: true
           run-install: false
 
+      # Older branches don't name a pnpm version. Without this they get the latest one.
+      - name: Set the default pnpm version
+        run: vp env default pnpm@11.28.2
+
       - name: Install dependencies
         run: vp install --frozen-lockfile --ignore-scripts
 
