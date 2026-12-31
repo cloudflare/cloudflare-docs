@@ -46,6 +46,8 @@ This allows you to directly create Early Hints as you are writing your document,
 </html>
 ```
 
+Early Hints only sends `preload` and `preconnect` `Link` headers. Pages sends a generated `modulepreload` header with the full response, but not as an Early Hint. To send a module script as an Early Hint, add a `Link` header with `rel=preload; as=script; crossorigin` to your [`_headers` file](/pages/configuration/headers/).
+
 ### Disable automatic `Link` header generation
 
 Remove any automatically generated `Link` headers by adding the following to your `_headers` file:

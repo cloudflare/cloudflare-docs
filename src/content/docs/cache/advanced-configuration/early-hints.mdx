@@ -44,7 +44,9 @@ Early Hints are only generated and cached:
 
 * For URIs with `.html`, `.htm`, or `.php` file extensions, or no file extension
 * On 200, 301, or 302 response return codes
-* When the response contains [link headers](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Link) with preconnect or preload rel types, such as `Link: </img/preloaded.png>; rel=preload`
+* When the response contains [link headers](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Link) whose `rel` value is exactly `preconnect` or `preload`, such as `Link: </img/preloaded.png>; rel=preload`
+
+Cloudflare does not send `Link` headers with other `rel` values, such as `modulepreload`, as Early Hints. To preload a module script, send `Link: </app.js>; rel=preload; as=script; crossorigin` instead. The `crossorigin` attribute lets the browser reuse the preloaded file for `<script type="module">`.
 
 :::note
 
