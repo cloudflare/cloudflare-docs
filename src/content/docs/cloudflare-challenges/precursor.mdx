@@ -40,6 +40,17 @@ The selected mode controls how Precursor uses its signals:
 
 The Precursor Interstitial is a lightweight Challenge shown before a visitor continues to your site. It establishes a verified Precursor session and grants Challenge clearance if the visitor does not already have one.
 
+## Request order
+
+Precursor runs at two points in the [request handling process](/ruleset-engine/reference/phases-list/#request-phases):
+
+1. **Rule and mode evaluation:** Cloudflare evaluates the selected Precursor mode and Interstitial Rules before [WAF custom rules](/waf/custom-rules/).
+2. **Interstitial enforcement:** Cloudflare serves the interstitial when required, after WAF custom rules and before [rate limiting rules](/waf/rate-limiting-rules/).
+
+### Interstitial exemptions
+
+The WAF custom rule [**Skip** action](/waf/custom-rules/skip/options/) does not apply to Precursor. To turn off the interstitial for specific requests, set **Show Interstitial** to off in an **Interstitial Rule**. This does not turn off Precursor itself. For examples, refer to [Use Precursor with APIs](#use-precursor-with-apis).
+
 ## Get started
 
 To configure Precursor for your zone:
