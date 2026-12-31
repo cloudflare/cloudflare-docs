@@ -14,8 +14,8 @@
  *   - the docs auto-inject (`:69` upstream) pushes a FULL CollectionEntry.
  * So each product item is resolved by: string → getEntry("directory", item);
  * reference `{collection,id}` or full entry → getEntry keyed on `item.id`.
- * `resource.data.products` is defaulted to `[]` before the push and before
- * resolution so a docs/stream page lacking a `products` field doesn't throw.
+ * The list is a copy: other pages render from the same `resource.data`, so
+ * adding to `resource.data.products` would change their output too.
  * Output (`data.name`, facets, filtering) is identical → parity preserved.
  */
 import { z } from "astro/zod";
@@ -85,25 +85,23 @@ const filteredResources = [...docs, ...videos, ...learningPaths].filter(
 // Enhance resources with resolved product titles
 const resources = await Promise.all(
 	filteredResources.map(async (resource) => {
+		// [D4] `products` may be absent (docs, stream).
+		const products = [
+			...((resource.data.products ?? []) as Array<string | { id: string }>),
+		];
 		if (resource.collection === "docs") {
 			const currentSection = resource.id.split("/")[0];
 			const currentProduct = await getDirectoryEntryBySection(currentSection);
 			if (currentProduct) {
-				// [D4] default to [] before pushing (docs.products is optional,
-				// no .default([])).
-				(resource.data as any).products ??= [];
-				(resource.data as any).products.push(currentProduct);
+				products.push(currentProduct);
 			}
 		}
-
-		// [D4] default to [] before resolution (stream.products may be absent).
-		(resource.data as any).products ??= [];
 
 		// [D4] three-way resolver: a product item may be a raw string, a
 		// reference `{collection,id}`, or a full CollectionEntry (the docs
 		// auto-inject above). Strings resolve by value; refs/entries by `id`.
 		const productEntries = await Promise.all(
-			((resource.data as any).products as any[]).map((item) =>
+			products.map((item) =>
 				typeof item === "string"
 					? getEntry("directory", item)
 					: getEntry("directory", item.id),
@@ -157,22 +155,22 @@ const facets = resources.reduce(
 		if (!filterables) return acc;
 
 		for (const filter of filterables) {
+			// [D4 facet fix] `products` must ALWAYS resolve to directory titles.
+			// Upstream's `products` are `reference("directory")` (objects), so the
+			// generic string-array branch never caught them; cf-nimbus keeps them as
+			// raw strings (D4), which would leak unresolved ids ("china-network") and
+			// duplicate already-resolved names. A page without `products` still has
+			// its section's title, so use `productTitles` before reading the field.
+			if (filter === "products") {
+				acc[filter] = [
+					...new Set([...(acc[filter] || []), ...page.data.productTitles]),
+				];
+				continue;
+			}
+
 			const val = page.data[filter as keyof typeof page.data];
 			if (val) {
-				// [D4 facet fix] `products` must ALWAYS resolve to directory titles.
-				// Upstream's `products` are `reference("directory")` (objects), so the
-				// generic string-array branch never caught them; cf-nimbus keeps them as
-				// raw strings (D4), which would leak unresolved ids ("china-network") and
-				// duplicate already-resolved names. So check `products` BEFORE the
-				// string-array branch and use the resolved `productTitles`.
-				if (filter === "products" && page.data.productTitles) {
-					acc[filter] = [
-						...new Set([...(acc[filter] || []), ...page.data.productTitles]),
-					];
-				} else if (
-					Array.isArray(val) &&
-					val.every((v) => typeof v === "string")
-				) {
+				if (Array.isArray(val) && val.every((v) => typeof v === "string")) {
 					acc[filter] = [...new Set([...(acc[filter] || []), ...val])];
 				} else if (typeof val === "string") {
 					acc[filter] = [...new Set([...(acc[filter] || []), val])];
