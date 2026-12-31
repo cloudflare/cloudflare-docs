@@ -34,7 +34,7 @@ Flagship supports 13 comparison operators for targeting rule conditions. Each op
 
 `equals`, `not_equals`
 
-Use these operators for exact scalar matching. String comparisons are case-sensitive.
+Use these operators for exact scalar matching. String comparisons are case-sensitive by default.
 
 ### Comparison operators
 
@@ -46,7 +46,7 @@ These operators work with numeric values and ISO 8601 datetime strings. Provide 
 
 `contains`, `starts_with`, `ends_with`
 
-These operators perform substring matching against the attribute value. All string comparisons are case-sensitive.
+These operators perform substring matching against the attribute value. String comparisons are case-sensitive by default.
 
 ### Array operators
 
@@ -55,6 +55,16 @@ These operators perform substring matching against the attribute value. All stri
 For `in` and `not_in`, the rule value must be an array. Flagship checks whether a scalar attribute belongs to that array.
 
 For `has` and `not_has`, the context attribute must be an array. Flagship checks whether that array contains the rule's scalar value.
+
+## Case sensitivity
+
+Set `"case_sensitive": false` on an individual condition to ignore case when comparing two strings. You can set it on conditions inside nested `AND` or `OR` groups, but not on a group or rule. It does not affect percentage rollouts.
+
+The equality, string, and array operators support this setting. For `in`, `not_in`, `has`, and `not_has`, Flagship compares each array element separately. Comparisons involving non-string values are unchanged.
+
+Flagship uses locale-independent lowercasing, not full Unicode case folding. For example, `ß` does not match `SS`.
+
+The Flagship API rejects `"case_sensitive": false` for `greater_than`, `less_than`, `greater_than_or_equals`, and `less_than_or_equals`.
 
 ## Context value behavior
 

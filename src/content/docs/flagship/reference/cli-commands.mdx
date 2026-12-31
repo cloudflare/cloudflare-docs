@@ -542,13 +542,33 @@ For `in` and `not_in`, pass a bracketed list. For `has` and `not_has`, pass the 
 
 Use `--rule-json` for deeply nested logical groups or if you prefer to pass the API rule shape directly. Wrangler validates `--rule-json` against the Flagship rule schema and rejects unknown or conflicting fields.
 
+For [case-insensitive comparisons](/flagship/targeting/operators/#case-sensitivity), set `"case_sensitive": false` on a condition with `--rule-json` or `--add-rule-json`. The compact `--rule` and `--add-rule` syntax does not support this option. In this example, `plan` matches both `enterprise` and `Enterprise`:
+
 ```sh
 wrangler flagship flags create <APP_ID> beta-features \
 	-V on=true \
 	-V off=false \
 	--default off \
-	--rule-json '{"serve_variation":"on","conditions":[{"logical_operator":"OR","clauses":[{"attribute":"beta","operator":"equals","value":true},{"attribute":"plan","operator":"equals","value":"enterprise"}]}]}'
+	--rule-json '{
+		"serve_variation": "on",
+		"conditions": [
+			{
+				"logical_operator": "OR",
+				"clauses": [
+					{ "attribute": "beta", "operator": "equals", "value": true },
+					{
+						"attribute": "plan",
+						"operator": "equals",
+						"value": "enterprise",
+						"case_sensitive": false
+					}
+				]
+			}
+		]
+	}'
 ```
+
+`flags get` and `flags rules list` mark these conditions with `(case-insensitive)`.
 
 ### Multiple rules
 
@@ -581,7 +601,9 @@ Each rule object has the following fields:
 | `conditions`      | Yes      | Array of condition objects or logical `AND`/`OR` groups. Pass `[]` to match every context.       |
 | `rollout`         | No       | Optional `{ "percentage": number, "attribute": string }` object for sticky percentage bucketing. |
 
-Create a flag with an inline rule and percentage rollout:
+For details about individual conditions, including [case sensitivity](/flagship/targeting/operators/#case-sensitivity), refer to [Condition structure](/flagship/targeting/#condition-structure).
+
+Create a flag with an inline rule and a 25% rollout. The `plan` comparison ignores case, but `country` must match `US` or `CA` in uppercase:
 
 ```sh
 cf flagship apps flags create <APP_ID> \
@@ -589,7 +611,22 @@ cf flagship apps flags create <APP_ID> \
 	--variations '{"on":true,"off":false}' \
 	--default-variation off \
 	--enabled true \
-	--rules '[{"priority":1,"serve_variation":"on","conditions":[{"attribute":"plan","operator":"equals","value":"enterprise"},{"attribute":"country","operator":"in","value":["US","CA"]}],"rollout":{"percentage":25,"attribute":"user_id"}}]'
+	--rules '[
+		{
+			"priority": 1,
+			"serve_variation": "on",
+			"conditions": [
+				{
+					"attribute": "plan",
+					"operator": "equals",
+					"value": "enterprise",
+					"case_sensitive": false
+				},
+				{ "attribute": "country", "operator": "in", "value": ["US", "CA"] }
+			],
+			"rollout": { "percentage": 25, "attribute": "user_id" }
+		}
+	]'
 ```
 
 For multi-rule or nested `AND`/`OR` configurations, save the rules in `rules.json` and pass its contents to `--rules`:
@@ -816,7 +853,7 @@ wrangler flagship flags rules update <APP_ID> premium-banner \
 	--serve off
 ```
 
-Change the conditions on a rule:
+Use `--when` to replace all conditions on a rule. This restores case-sensitive matching, even if the previous conditions ignored case:
 
 ```sh
 wrangler flagship flags rules update <APP_ID> premium-banner \

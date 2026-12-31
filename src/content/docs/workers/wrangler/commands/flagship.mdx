@@ -77,7 +77,7 @@ wrangler flagship flags create <APP_ID> banner-copy \
 	--rule 'serve=shown; when=title equals "WAR AND PEACE" OR country in ["US","CA"]'
 ```
 
-For deeply nested condition groups, use `--rule-json`. Wrangler validates both compact rules and JSON rules before sending requests.
+For deeply nested condition groups or [case-insensitive comparisons](/flagship/targeting/operators/#case-sensitivity), use `--rule-json`. Wrangler validates both compact rules and JSON rules before sending requests.
 
 Change one existing rule without rewriting the full rule set:
 
