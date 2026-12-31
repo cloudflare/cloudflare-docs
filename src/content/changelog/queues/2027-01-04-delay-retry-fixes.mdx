@@ -1,0 +1,21 @@
+---
+title: Fixes to Queues message delays, retries, and acknowledgements
+description: Queues now applies delivery and retry delays more consistently, and rejects pull consumer requests with more than 100 acknowledgements or retries.
+products:
+  - queues
+date: 2027-01-04
+---
+
+We fixed several issues with how [Queues](/queues/) handles message delays, retries, and acknowledgements. Two of these changes may require action if you use [HTTP pull consumers](/queues/configuration/pull-consumers/).
+
+## Check your pull consumers
+
+- **Default retry delays now apply to pull consumers.** On some queues, messages marked for retry without `delay_seconds` became available again immediately, even if the consumer had a [default retry delay](/queues/configuration/batching-retries/#delay-on-retry). They now wait for the configured delay. Check that your consumer's retry delay is still the value you want. To retry a message immediately, set `delay_seconds` to `0`.
+- **Requests with more than 100 acknowledgements or retries now return a `400` error.** Previously, these requests could return a success response without acknowledging any messages, which were then delivered again. Each request can include up to 100 `acks` and 100 `retries`. Split larger lists across multiple requests.
+
+## Other fixes
+
+- **Delays no longer carry over within a batch.** In `sendBatch()`, one message's `delaySeconds` could also apply to later messages in the batch that did not set their own. Those messages now use the batch delay or the queue's default delay, if set. Otherwise, they are delivered without a delay.
+- **Delays are not repeated in dead letter queues.** A message sent with a delay could wait for that delay again after moving to a [dead letter queue](/queues/configuration/dead-letter-queues/). The original delay is no longer applied a second time.
+
+To learn more, refer to [Batching, Retries and Delays](/queues/configuration/batching-retries/).
