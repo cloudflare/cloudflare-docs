@@ -414,7 +414,7 @@ curl -X POST 'https://api.cloudflare.com/client/v4/accounts/{account_id}/browser
 
 ### Crawl with authentication
 
-Crawl pages behind HTTP authentication or with custom headers:
+Crawl pages behind HTTP authentication:
 
 ```bash
 curl -X POST 'https://api.cloudflare.com/client/v4/accounts/{account_id}/browser-run/crawl' \
@@ -430,20 +430,28 @@ curl -X POST 'https://api.cloudflare.com/client/v4/accounts/{account_id}/browser
   }'
 ```
 
-You can also use cookies or custom headers for token-based authentication:
+You can also use session cookies:
 
 ```bash
 curl -X POST 'https://api.cloudflare.com/client/v4/accounts/{account_id}/browser-run/crawl' \
   -H 'Authorization: Bearer <apiToken>' \
   -H 'Content-Type: application/json' \
   -d '{
-    "url": "https://api.example.com/docs",
+    "url": "https://app.example.com/docs",
     "limit": 100,
-    "setExtraHTTPHeaders": {
-      "X-API-Key": "your-api-key"
-    }
+    "cookies": [
+      {
+        "name": "session_id",
+        "value": "your-session-cookie-value",
+        "url": "https://app.example.com"
+      }
+    ]
   }'
 ```
+
+:::caution[Credentials can reach other hosts]
+Do not send credentials in `setExtraHTTPHeaders`. On every page the crawl renders, its headers are sent with every request the page makes, to the host in `url` and to any other host. `authenticate` credentials can be sent to any host on the page that asks for them. Cookies are sent only to the domain you set and its subdomains. For details, refer to [How do I render authenticated pages using Quick Actions?](/browser-run/faq/#how-do-i-render-authenticated-pages-using-quick-actions).
+:::
 
 ### Wait for dynamic content
 
