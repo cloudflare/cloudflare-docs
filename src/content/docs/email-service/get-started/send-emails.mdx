@@ -22,7 +22,7 @@ import {
 Send emails from your applications using Cloudflare Email Service. You can use the **Workers binding** for applications built on Cloudflare Workers, the **REST API** from any platform, or **SMTP** from any SMTP-capable application or mail client.
 
 :::note
-You must be using Cloudflare DNS to use Email Service.
+You must be using Cloudflare DNS to use Email Service with your domain. To send email from a Worker without a domain, use an address at `<YOUR_SUBDOMAIN>.workers.dev`. You can only send to [verified destination addresses](/email-service/configuration/destination-addresses/).
 :::
 
 ## Set up your domain
