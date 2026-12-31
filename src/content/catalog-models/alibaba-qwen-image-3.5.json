@@ -1,0 +1,326 @@
+{
+	"model_id": "alibaba/qwen-image-3.5",
+	"name": "Qwen Image 3.5",
+	"description": "Generate images from text or edit up to 10 reference images. Qwen Image 3.5 supports iterative edits, multilingual text rendering, and transparent PNG output.",
+	"task": "Text-to-Image",
+	"author": "alibaba",
+	"modality": "text-to-image",
+	"tags": [
+		"Image Generation",
+		"Image Editing",
+		"Text Rendering",
+		"Transparency"
+	],
+	"context_length": null,
+	"max_output_tokens": null,
+	"schema_version": "1.0.0",
+	"pricing": {
+		"Per image": 0.024,
+		"output_size_1k": 0.012,
+		"output_size_2k": 0.024,
+		"Per input image": 0.008
+	},
+	"examples": [
+		{
+			"name": "Transparent Product Image",
+			"description": "Generate a PNG with a transparent background.",
+			"input": {
+				"force_rgba": true,
+				"prompt": "A ceramic blue teapot with a gold handle, isolated on a transparent background",
+				"size": "1024x1024"
+			},
+			"output": {
+				"images": [
+					"https://examples.aig.cloudflare.com/alibaba/qwen-image-3.5/transparent-product-image-0.png"
+				]
+			},
+			"raw_response": {
+				"state": "Completed",
+				"result": {
+					"images": [
+						"https://examples.aig.cloudflare.com/alibaba/qwen-image-3.5/transparent-product-image-0.png"
+					]
+				}
+			},
+			"code_snippets": [
+				{
+					"label": "typescript",
+					"language": "typescript",
+					"code": "const response = await env.AI.run(\n  'alibaba/qwen-image-3.5',\n  {\n    force_rgba: true,\n    prompt: 'A ceramic blue teapot with a gold handle, isolated on a transparent background',\n    size: '1024x1024',\n  },\n)\nconsole.log(response)"
+				},
+				{
+					"label": "curl",
+					"language": "bash",
+					"code": "curl https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/ai/run \\\n  --header \"Authorization: Bearer $CLOUDFLARE_API_TOKEN\" \\\n  --header \"Content-Type: application/json\" \\\n  --data '{\n  \"model\": \"alibaba/qwen-image-3.5\",\n  \"input\": {\n    \"force_rgba\": true,\n    \"prompt\": \"A ceramic blue teapot with a gold handle, isolated on a transparent background\",\n    \"size\": \"1024x1024\"\n  }\n}'"
+				}
+			]
+		},
+		{
+			"name": "Night Garden Poster",
+			"description": "Render a short headline and subtitle in a print-style poster.",
+			"input": {
+				"prompt": "Design a portrait-format screen-printed poster for a botanical garden. Use the exact headline 'NIGHT GARDEN' and the exact subtitle 'SATURDAY AT DUSK'. Set both lines in clear ivory lettering against deep indigo. Surround the text with illustrated moonflowers and moths, leaving generous space around the letters. Add no other text.",
+				"size": "1024x1536"
+			},
+			"output": {
+				"images": [
+					"https://examples.aig.cloudflare.com/alibaba/qwen-image-3.5/night-garden-poster-0.png"
+				]
+			},
+			"raw_response": {
+				"state": "Completed",
+				"result": {
+					"images": [
+						"https://examples.aig.cloudflare.com/alibaba/qwen-image-3.5/night-garden-poster-0.png"
+					]
+				}
+			},
+			"code_snippets": [
+				{
+					"label": "typescript",
+					"language": "typescript",
+					"code": "const response = await env.AI.run(\n  'alibaba/qwen-image-3.5',\n  {\n    prompt:\n      \"Design a portrait-format screen-printed poster for a botanical garden. Use the exact headline 'NIGHT GARDEN' and the exact subtitle 'SATURDAY AT DUSK'. Set both lines in clear ivory lettering against deep indigo. Surround the text with illustrated moonflowers and moths, leaving generous space around the letters. Add no other text.\",\n    size: '1024x1536',\n  },\n)\nconsole.log(response)"
+				},
+				{
+					"label": "curl",
+					"language": "bash",
+					"code": "curl https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/ai/run \\\n  --header \"Authorization: Bearer $CLOUDFLARE_API_TOKEN\" \\\n  --header \"Content-Type: application/json\" \\\n  --data '{\n  \"model\": \"alibaba/qwen-image-3.5\",\n  \"input\": {\n    \"prompt\": \"Design a portrait-format screen-printed poster for a botanical garden. Use the exact headline '\\''NIGHT GARDEN'\\'' and the exact subtitle '\\''SATURDAY AT DUSK'\\''. Set both lines in clear ivory lettering against deep indigo. Surround the text with illustrated moonflowers and moths, leaving generous space around the letters. Add no other text.\",\n    \"size\": \"1024x1536\"\n  }\n}'"
+				}
+			]
+		},
+		{
+			"name": "Mountain Terraces at Dawn",
+			"description": "Generate a widescreen landscape at the 2K billing tier.",
+			"input": {
+				"prompt": "A wide cinematic landscape at dawn: terraced rice fields curving around a misty mountain valley, ribbons of pale gold light reflected in the water, and a small farmhouse for scale. Natural colors and crisp detail in the foreground, with softer distant ridges.",
+				"size": "2048x1152"
+			},
+			"output": {
+				"images": [
+					"https://examples.aig.cloudflare.com/alibaba/qwen-image-3.5/mountain-terraces-at-dawn-0.png"
+				]
+			},
+			"raw_response": {
+				"state": "Completed",
+				"result": {
+					"images": [
+						"https://examples.aig.cloudflare.com/alibaba/qwen-image-3.5/mountain-terraces-at-dawn-0.png"
+					]
+				}
+			},
+			"code_snippets": [
+				{
+					"label": "typescript",
+					"language": "typescript",
+					"code": "const response = await env.AI.run(\n  'alibaba/qwen-image-3.5',\n  {\n    prompt:\n      'A wide cinematic landscape at dawn: terraced rice fields curving around a misty mountain valley, ribbons of pale gold light reflected in the water, and a small farmhouse for scale. Natural colors and crisp detail in the foreground, with softer distant ridges.',\n    size: '2048x1152',\n  },\n)\nconsole.log(response)"
+				},
+				{
+					"label": "curl",
+					"language": "bash",
+					"code": "curl https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/ai/run \\\n  --header \"Authorization: Bearer $CLOUDFLARE_API_TOKEN\" \\\n  --header \"Content-Type: application/json\" \\\n  --data '{\n  \"model\": \"alibaba/qwen-image-3.5\",\n  \"input\": {\n    \"prompt\": \"A wide cinematic landscape at dawn: terraced rice fields curving around a misty mountain valley, ribbons of pale gold light reflected in the water, and a small farmhouse for scale. Natural colors and crisp detail in the foreground, with softer distant ridges.\",\n    \"size\": \"2048x1152\"\n  }\n}'"
+				}
+			]
+		},
+		{
+			"name": "Rainy Evening Cafe Edit",
+			"description": "Change the lighting in a reference image while preserving the composition.",
+			"input": {
+				"consistent_edit": true,
+				"images": [
+					"https://pub-04a6d208d361438ea01b797e6973bd19.r2.dev/catalog/google__nano-banana/cozy-coffee-shop.png"
+				],
+				"prompt": "Turn the scene into a quiet rainy evening. Add soft rain streaks to the window glass and warm amber light inside. Keep the camera angle, furniture, and layout unchanged.",
+				"size": "1344x768"
+			},
+			"output": {
+				"images": [
+					"https://examples.aig.cloudflare.com/alibaba/qwen-image-3.5/rainy-evening-cafe-edit-0.png"
+				]
+			},
+			"raw_response": {
+				"state": "Completed",
+				"result": {
+					"images": [
+						"https://examples.aig.cloudflare.com/alibaba/qwen-image-3.5/rainy-evening-cafe-edit-0.png"
+					]
+				}
+			},
+			"code_snippets": [
+				{
+					"label": "typescript",
+					"language": "typescript",
+					"code": "const response = await env.AI.run(\n  'alibaba/qwen-image-3.5',\n  {\n    consistent_edit: true,\n    images: [\n      'https://pub-04a6d208d361438ea01b797e6973bd19.r2.dev/catalog/google__nano-banana/cozy-coffee-shop.png',\n    ],\n    prompt:\n      'Turn the scene into a quiet rainy evening. Add soft rain streaks to the window glass and warm amber light inside. Keep the camera angle, furniture, and layout unchanged.',\n    size: '1344x768',\n  },\n)\nconsole.log(response)"
+				},
+				{
+					"label": "curl",
+					"language": "bash",
+					"code": "curl https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/ai/run \\\n  --header \"Authorization: Bearer $CLOUDFLARE_API_TOKEN\" \\\n  --header \"Content-Type: application/json\" \\\n  --data '{\n  \"model\": \"alibaba/qwen-image-3.5\",\n  \"input\": {\n    \"consistent_edit\": true,\n    \"images\": [\n      \"https://pub-04a6d208d361438ea01b797e6973bd19.r2.dev/catalog/google__nano-banana/cozy-coffee-shop.png\"\n    ],\n    \"prompt\": \"Turn the scene into a quiet rainy evening. Add soft rain streaks to the window glass and warm amber light inside. Keep the camera angle, furniture, and layout unchanged.\",\n    \"size\": \"1344x768\"\n  }\n}'"
+				}
+			]
+		}
+	],
+	"default_example": null,
+	"code_snippets": [],
+	"supports_async": false,
+	"zdr": false,
+	"zdr_comment": null,
+	"external_info": "https://www.alibabacloud.com/help/en/model-studio/qwen-image-generation-and-editing-api-reference",
+	"terms": "https://www.alibabacloud.com/help/en/legal",
+	"cover_image_url": null,
+	"metadata": {
+		"Max Reference Images": "10",
+		"Output Format": "PNG (optional alpha channel)",
+		"Output Resolution": "512 \u00d7 512 to 2048 \u00d7 2048 pixels by area"
+	},
+	"request_formats": null,
+	"provider_id": "alibaba",
+	"providers": null,
+	"provider_details": [
+		{
+			"id": "alibaba",
+			"pricing": {
+				"output_image_count": 0.024,
+				"output_size_1k": 0.012,
+				"output_size_2k": 0.024,
+				"input_image_count": 0.008
+			}
+		}
+	],
+	"model_providers": [
+		{
+			"provider": "alibaba",
+			"pricing": {
+				"output_image_count": 0.024,
+				"output_size_1k": 0.012,
+				"output_size_2k": 0.024,
+				"input_image_count": 0.008
+			},
+			"rates": [
+				{
+					"key": null,
+					"label": null,
+					"description": null,
+					"rates": [
+						{
+							"key": "output_image_count",
+							"label": "Per image",
+							"unit": null,
+							"value": 0.024
+						},
+						{
+							"key": "input_image_count",
+							"label": "Per input image",
+							"unit": null,
+							"value": 0.008
+						},
+						{
+							"key": "output_size_1k",
+							"label": "Per 1K image",
+							"unit": null,
+							"value": 0.012
+						},
+						{
+							"key": "output_size_2k",
+							"label": "Per 2K image",
+							"unit": null,
+							"value": 0.024
+						}
+					]
+				}
+			],
+			"byok_only": false
+		}
+	],
+	"banner": null,
+	"pinned": false,
+	"created_at": "2026-12-31 18:12:26",
+	"schema": {
+		"input": {
+			"$schema": "https://json-schema.org/draft/2020-12/schema",
+			"type": "object",
+			"properties": {
+				"prompt": {
+					"type": "string",
+					"minLength": 1
+				},
+				"images": {
+					"minItems": 1,
+					"maxItems": 10,
+					"type": "array",
+					"items": {
+						"anyOf": [
+							{
+								"type": "string",
+								"format": "uri"
+							},
+							{
+								"type": "string",
+								"pattern": "^data:image\\/[a-zA-Z0-9.+-]+;base64,[A-Za-z0-9+/]+=*$"
+							}
+						]
+					}
+				},
+				"size": {
+					"type": "string",
+					"pattern": "^\\d+x\\d+$"
+				},
+				"n": {
+					"type": "integer",
+					"minimum": 1,
+					"maximum": 6
+				},
+				"seed": {
+					"type": "integer",
+					"minimum": 0,
+					"maximum": 2147483647
+				},
+				"watermark": {
+					"type": "boolean"
+				},
+				"prompt_extend": {
+					"default": true,
+					"type": "boolean"
+				},
+				"prompt_extend_mode": {
+					"type": "string",
+					"enum": [
+						"direct",
+						"agent"
+					]
+				},
+				"enable_thinking": {
+					"type": "boolean"
+				},
+				"consistent_edit": {
+					"type": "boolean"
+				},
+				"force_rgba": {
+					"type": "boolean"
+				}
+			},
+			"required": [
+				"prompt",
+				"prompt_extend"
+			],
+			"additionalProperties": false
+		},
+		"output": {
+			"$schema": "https://json-schema.org/draft/2020-12/schema",
+			"type": "object",
+			"properties": {
+				"images": {
+					"minItems": 1,
+					"type": "array",
+					"items": {
+						"type": "string",
+						"format": "uri"
+					}
+				}
+			},
+			"required": [
+				"images"
+			],
+			"additionalProperties": false
+		}
+	}
+}
