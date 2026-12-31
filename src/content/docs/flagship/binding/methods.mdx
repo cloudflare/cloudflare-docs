@@ -14,7 +14,11 @@ Refer to the [types reference](/flagship/binding/types/) for the definitions of 
 
 ## `get()`
 
-Returns the raw flag value without type checking. Use this method when the flag type is not known at compile time.
+:::caution[Deprecated]
+`get()` is deprecated. Use [`getValue()`](#getvalue) instead. Choose a `defaultValue` that matches the flag type.
+:::
+
+Returns the raw flag value without type checking.
 
 If you provide `defaultValue`, `get()` returns that value for known evaluation failures, such as a missing flag. If you omit `defaultValue`, known evaluation failures are thrown.
 
@@ -30,6 +34,22 @@ get(flagKey: string, defaultValue?: unknown, context?: FlagshipEvaluationContext
 
 ```ts
 const value = await env.FLAGS.get("checkout-flow", "v1", {
+	userId: "user-42",
+});
+```
+
+## `getValue()`
+
+Returns the flag value. The binding infers the expected type from the required `defaultValue`. If evaluation fails or the flag type does not match, the binding returns `defaultValue`.
+
+```ts
+getValue<T extends boolean | string | number | Record<string, unknown> | unknown[]>(flagKey: string, defaultValue: T, context?: FlagshipEvaluationContext): Promise<FlagshipWidenedValue<T>>
+```
+
+For example, passing `100` as the default tells the binding to expect a number. The [return type](/flagship/binding/types/#flagshipwidenedvalue) allows any number, not just `100`.
+
+```ts
+const limit = await env.FLAGS.getValue("upload-limit", 100, {
 	userId: "user-42",
 });
 ```
@@ -120,6 +140,21 @@ const theme = await env.FLAGS.getObjectValue<ThemeConfig>(
 	{ primaryColor: "#000", fontSize: 14 },
 	{ userId: "user-42" },
 );
+```
+
+## `getDetails()`
+
+Accepts the same arguments as [`getValue()`](#getvalue) and returns the value with [evaluation metadata](/flagship/binding/types/#flagshipevaluationdetails). If the flag type does not match `defaultValue`, `value` is `defaultValue` and `errorCode` is `"TYPE_MISMATCH"`.
+
+```ts
+getDetails<T extends boolean | string | number | Record<string, unknown> | unknown[]>(flagKey: string, defaultValue: T, context?: FlagshipEvaluationContext): Promise<FlagshipEvaluationDetails<FlagshipWidenedValue<T>>>
+```
+
+```ts
+const details = await env.FLAGS.getDetails("checkout-flow", "v1", {
+	userId: "user-42",
+});
+console.log(details.value, details.reason);
 ```
 
 ## `getBooleanDetails()`
