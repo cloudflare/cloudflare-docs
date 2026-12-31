@@ -220,16 +220,19 @@ New Search for Agents instances use these crawl and indexing settings:
 
 New Search for Agents instances use these retrieval and cache settings:
 
-| Setting                                                                | Default                      |
-| ---------------------------------------------------------------------- | ---------------------------- |
-| [Fusion method](/ai-search/configuration/indexing/hybrid-search/)      | Reciprocal Rank Fusion (RRF) |
-| [Maximum results](/ai-search/configuration/retrieval/result-controls/) | 10 chunks                    |
-| Match threshold                                                        | `0.4`                        |
-| [Query rewriting](/ai-search/configuration/retrieval/query-rewriting/) | Off                          |
-| [Reranking](/ai-search/configuration/retrieval/reranking/)             | Off                          |
-| [Similarity cache](/ai-search/configuration/retrieval/cache/)          | On                           |
-| Cache threshold                                                        | Strong (`close_enough`)      |
-| Cache duration                                                         | 48 hours                     |
+| Setting                                                                                    | Default                            |
+| ------------------------------------------------------------------------------------------ | ---------------------------------- |
+| [Fusion method](/ai-search/configuration/indexing/hybrid-search/)                          | Reciprocal Rank Fusion (RRF)       |
+| [Keyword match mode](/ai-search/configuration/indexing/keyword-search/#keyword-match-mode) | `and`: all query terms must appear |
+| [Maximum results](/ai-search/configuration/retrieval/result-controls/)                     | 10 chunks                          |
+| Match threshold                                                                            | `0.4`                              |
+| [Query rewriting](/ai-search/configuration/retrieval/query-rewriting/)                     | Off                                |
+| [Reranking](/ai-search/configuration/retrieval/reranking/)                                 | Off                                |
+| [Similarity cache](/ai-search/configuration/retrieval/cache/)                              | On                                 |
+| Cache threshold                                                                            | Strong (`close_enough`)            |
+| Cache duration                                                                             | 48 hours                           |
+
+If full questions return `No results found`, [update the instance](/api/resources/ai_search/subresources/namespaces/subresources/instances/methods/update/) and set `keyword_match_mode` to `or` in `retrieval_options`. With `and`, keyword search only matches chunks that contain every query term. With `or`, one matching term is enough, so more queries return results but some matches are less precise.
 
 The `/.well-known/search` endpoint retrieves content without generating an answer. Generation model settings apply when you use the instance through a [chat completions API](/ai-search/api/search/rest-api/#chat-completions), not through Search for Agents.
 
