@@ -106,12 +106,12 @@ For full component documentation including props, examples, and mandatory usage 
 
 ## Validation — what to run after making changes
 
-> **CI note:** `pnpm run build` will time out in CI environments (GitHub Actions, etc. where `CI=true`). When running in CI, use `pnpm run check` and linters only — do **not** run a full build. The full build is only practical in local development environments.
+> **CI note:** `pnpm run build` will time out in CI environments (GitHub Actions, etc. where `CI=true`). When running in CI, use `pnpm run check` only — do **not** run a full build. The full build is only practical in local development environments.
 
 ### Minimum validation for content changes (MDX edits)
 
 ```bash
-pnpm run check          # Type-check (validates frontmatter schemas + Astro types)
+pnpm run check          # Formatting, lint and types (also validates frontmatter schemas)
 pnpm run build          # Full build (validates MDX parsing, image paths) — LOCAL ONLY, skip in CI
 pnpm run lint:nimbus    # Nimbus lint, including internal links (needs a prior build: reads .nimbus/routes.json)
 ```
@@ -119,9 +119,7 @@ pnpm run lint:nimbus    # Nimbus lint, including internal links (needs a prior b
 ### Minimum validation for code changes (.ts/.tsx/.astro/.js)
 
 ```bash
-pnpm run check          # Type-check (Astro + Worker)
-pnpm run lint           # Oxlint, and ESLint for Astro files
-pnpm run format:check       # Oxfmt formatting check
+pnpm run check          # Formatting, lint and types (vp check, ESLint for Astro files, Astro + Worker types)
 pnpm run test           # Vitest (Workers, Node, and Astro suites)
 ```
 
@@ -130,17 +128,13 @@ pnpm run test           # Vitest (Workers, Node, and Astro suites)
 Use this reduced set when running as a GitHub Action or in any CI environment:
 
 ```bash
-pnpm run check              # Type-check (validates frontmatter schemas + Astro types)
-pnpm run lint               # Oxlint, and ESLint for Astro files
-pnpm run format:check       # Oxfmt formatting check
+pnpm run check              # Formatting, lint and types (also validates frontmatter schemas)
 ```
 
 ### Full validation (matches CI pipeline, local only)
 
 ```bash
-pnpm run check              # Astro + Worker type checking
-pnpm run lint               # Oxlint, and ESLint for Astro files
-pnpm run format:check       # Oxfmt formatting check
+pnpm run check              # Formatting, lint and types
 pnpm run build              # Full build
 pnpm run lint:nimbus        # Internal link + frontmatter + image-ref lint (run after build)
 pnpm run test               # All test suites
@@ -153,6 +147,7 @@ After editing any file that Oxfmt formats (not Markdown or MDX), run:
 
 ```bash
 pnpm run format             # Auto-fix all files
+pnpm run check:fix          # Same, and apply Oxlint fixes
 ```
 
 Always format edited files before committing — CI runs `pnpm run format:check` and will fail if formatting is off.
@@ -168,7 +163,7 @@ pnpm run sync               # Regenerate Astro content collection types
 The CI workflow (`.github/workflows/ci.yml`) runs on PRs to `production` and checks in order:
 
 1. File extension validation (only allowed types in `src/content/`)
-2. `pnpm run check` (Astro + Worker type checking)
+2. `pnpm run check:astro` and `pnpm run check:worker` (type checking)
 3. Oxlint, and ESLint for Astro files (reported inline on PR via reviewdog)
 4. `pnpm run format:check` (Oxfmt formatting)
 5. `pnpm run build` (full build + MDX parsing + image path validation)

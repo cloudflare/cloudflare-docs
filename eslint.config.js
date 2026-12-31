@@ -4,7 +4,7 @@ import pluginTypeScript from "typescript-eslint";
 
 import globals from "globals";
 
-// Oxlint (oxlint.config.ts) lints all code, but in .astro files it only reads
+// Oxlint (`lint` in vite.config.ts) lints all code, but in .astro files it only reads
 // the frontmatter and scripts. ESLint checks .astro files in full, including
 // expressions in the template and accessibility.
 

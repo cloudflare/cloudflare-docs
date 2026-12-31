@@ -112,7 +112,7 @@ jobs:
           # Paths the bot must NEVER modify regardless of extension. The
           # blocklist is the security boundary; the allowlist is a sanity
           # check.
-          BLOCKED='^(\.github/|package\.json$|package-lock\.json$|pnpm-lock\.yaml$|\.npmrc$|patches/|\.husky/)'
+          BLOCKED='^(\.github/|package\.json$|package-lock\.json$|pnpm-lock\.yaml$|\.npmrc$|patches/|\.husky/|\.vite-hooks/|vite\.config\.ts$)'
 
           # Extract destination paths ("b/<path>") from the patch header.
           # We intentionally check the destination side, since renames could
@@ -219,7 +219,8 @@ jobs:
       #      resulting staged diff is re-validated AFTER `git apply` but
       #      BEFORE push (see "Apply patch" step). The bot cannot push
       #      changes to `.github/`, `package.json`, lockfiles, `.npmrc`,
-      #      `patches/`, or `.husky/` regardless of what oxfmt did.
+      #      `patches/`, `.husky/`, `.vite-hooks/`, or `vite.config.ts`
+      #      regardless of what oxfmt did.
       #
       #   3. The PR head SHA is verified to match the build artifact's
       #      SHA before we proceed; a stale-head PR is skipped (see
@@ -278,7 +279,7 @@ jobs:
           # guards against any drift between artifact contents and what
           # actually applied (renames, partial application, etc.).
           ALLOWED_EXT='\.(js|jsx|ts|tsx|mjs|css|json|yaml|yml|astro)$'
-          BLOCKED='^(\.github/|package\.json$|package-lock\.json$|pnpm-lock\.yaml$|\.npmrc$|patches/|\.husky/)'
+          BLOCKED='^(\.github/|package\.json$|package-lock\.json$|pnpm-lock\.yaml$|\.npmrc$|patches/|\.husky/|\.vite-hooks/|vite\.config\.ts$)'
           staged=$(git diff --staged --name-only)
           fail=0
           while IFS= read -r p; do

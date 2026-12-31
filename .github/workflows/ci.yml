@@ -92,7 +92,8 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Check Astro and CF Worker
-        run: pnpm run check
+        # Lint and formatting have their own steps below.
+        run: pnpm run check:astro && pnpm run check:worker
 
       - name: Set up reviewdog
         if: github.event_name == 'pull_request'

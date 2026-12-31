@@ -80,8 +80,8 @@ jobs:
           printf 'Formatting %d file(s):\n' "${#files[@]}"
           printf '  %s\n' "${files[@]}"
           # Branches that do not contain the switch to Oxfmt yet only have Prettier.
-          if [ -x node_modules/.bin/oxfmt ]; then
-            pnpm exec oxfmt --no-error-on-unmatched-pattern "${files[@]}"
+          if [ -x node_modules/.bin/vp ]; then
+            pnpm exec vp fmt --no-error-on-unmatched-pattern "${files[@]}"
           else
             pnpm exec prettier --write --ignore-path .prettierignore "${files[@]}"
           fi

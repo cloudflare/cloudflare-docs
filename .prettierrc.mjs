@@ -1,5 +1,5 @@
 // @ts-check
-// Oxfmt (.oxfmtrc.json) formats everything else. Prettier is only used for MDX
+// Oxfmt (`fmt` in vite.config.ts) formats everything else. Prettier is only used for MDX
 // in editors. CI and the pre-commit hook do not format MDX.
 /** @type {import("prettier").Config} */
 export default {
