@@ -253,6 +253,10 @@ Cloudflare adds search metadata to the `<head>` of HTML responses:
 />
 ```
 
+:::note
+When you turn on Search for Agents, Cloudflare edits the HTML page to add these tags, so the `ETag` header gets dropped. For more information, refer to [Notes about end-to-end compression](/speed/optimization/content/compression/#notes-about-end-to-end-compression).
+:::
+
 If you also turn on [Markdown for Agents](/fundamentals/reference/markdown-for-agents/), requests with `Accept: text/markdown` receive the same discovery information in YAML front matter:
 
 ```yaml
