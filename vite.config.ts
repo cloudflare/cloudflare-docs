@@ -1,10 +1,37 @@
 import cloudflare from "@cloudflare/oxlint-config/vite-plus";
 import { defineConfig } from "vite-plus";
 
-// Settings for `vp check`, `vp fmt`, `vp lint` and the pre-commit hook. Astro
-// builds the site with its own Vite (see astro.config.ts), and Vitest reads
-// vitest.config.ts. Neither uses this file.
+// Settings for `vp check`, `vp fmt`, `vp lint`, `vp run` and the pre-commit
+// hook. Astro builds the site with its own Vite (see astro.config.ts), and
+// Vitest reads vitest.config.ts. Neither uses this file.
 export default defineConfig({
+	run: {
+		// A failed download must not stop another one halfway.
+		bail: false,
+		tasks: {
+			// What the site needs before `astro build`. The downloads skip files that
+			// are already there, and are never cached because they use the network.
+			"build:inputs": {
+				command: [],
+				dependsOn: ["assets", "generate:config-reference"],
+			},
+			assets: {
+				command: [],
+				dependsOn: ["fetch:skills", "fetch:openapi", "fetch:logpush-datasets"],
+			},
+			"fetch:skills": { command: "tsx bin/fetch-skills.ts", cache: false },
+			"fetch:openapi": { command: "tsx bin/fetch-openapi.ts", cache: false },
+			"fetch:logpush-datasets": {
+				command: "tsx bin/fetch-logpush-datasets.ts",
+				cache: false,
+			},
+			// `vp check` cannot resolve imports of .astro files.
+			"check:types": {
+				command: [],
+				dependsOn: ["check:astro", "check:worker"],
+			},
+		},
+	},
 	staged: {
 		"*.{js,jsx,ts,tsx,mjs,css,json,yaml,yml,astro}":
 			"vp fmt --no-error-on-unmatched-pattern",
