@@ -334,6 +334,8 @@ The parent stops waiting in these cases:
 
 `interrupted` is not the run's outcome. A later `runAgentTool()` with the same `runId` re-attaches and collects the result.
 
+A parent that has re-attached to an awaited run, after its own reset or through such a later call, no longer holds the child's stream. Instead, it checks all its re-attached runs together about every 9 seconds. The child's output and result, and the end of a run you cancel with `cancelAgentTool()`, can reach the parent and its clients up to 9 seconds late.
+
 `startAgentToolRun(input, { runId, signal })` on a child takes an `AbortSignal`. Aborting it cancels the run, as `cancelAgentToolRun(runId, reason)` does. An `AbortSignal` does not cross a Durable Object RPC call, so `signal` works only for a caller in the same isolate. A parent that reaches the child over RPC cancels with `cancelAgentToolRun()`.
 
 ## Report progress and milestones
@@ -550,7 +552,7 @@ If a retained run is still `starting` or `running`, cleanup cancels the child be
 
 ## Interrupted runs and recovery
 
-Agent-tool runs are retained in the parent. If the parent restarts (deploy or eviction) while a child run is still `starting` or `running`, it does not abandon the child. Startup recovery re-attaches to the live child and tails its stream to the child's terminal result. Because the child is a sub-agent with its own `chatRecovery`, it self-heals its own interrupted turn while the parent forwards its output. A completed child is finalized without re-running finished work.
+Agent-tool runs are retained in the parent. If the parent restarts (deploy or eviction) while a child run is still `starting` or `running`, it does not abandon the child. Startup recovery re-attaches to the live child. For an awaited run, it then checks the child about every 9 seconds, and forwards any new output, until the child reaches a terminal result. Because the child is a sub-agent with its own `chatRecovery`, it self-heals its own interrupted turn while the parent forwards its output. A completed child is finalized without re-running finished work.
 
 The re-attach wait is **progress-keyed**, not a fixed wall clock. Two static `options` tune it:
 
