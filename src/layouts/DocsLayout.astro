@@ -177,7 +177,13 @@ const showFeedback = feedback !== false && !isCustom;
               sidebar on the left and its column reserved while the page streams. The footer is a sibling of this whole
               row (below), so it spans the full page width. */}
 					<div class="flex min-w-0 flex-1 flex-col lg:col-start-2 lg:row-start-1">
-						<div class="flex min-w-0 flex-1">
+						<div
+							class:list={[
+								"flex min-w-0 flex-1",
+								hasTocAside &&
+									"xl:grid xl:grid-cols-[minmax(0,1fr)_var(--nb-toc-width)]",
+							]}
+						>
 							<main id="main-content" class="min-w-0 flex-1">
 								<div
 									class={`mx-auto px-4 pt-6 pb-12 lg:px-6 ${wide ? "max-w-[1400px]" : "max-w-(--nb-content-max)"}`}
@@ -297,7 +303,7 @@ const showFeedback = feedback !== false && !isCustom;
 							{headings !== false && (
 								<aside
 									data-nb-toc-scroll-host
-									class="sticky top-14 hidden max-h-[calc(100vh-3.5rem)] w-(--nb-toc-width) shrink-0 overflow-y-auto xl:block"
+									class="sticky top-14 hidden max-h-[calc(100vh-3.5rem)] overflow-y-auto xl:block"
 								>
 									<div class="pt-6 pr-6 pb-8 pl-8">
 										{hasToc ? <slot name="toc" /> : <TOC headings={headings} />}
