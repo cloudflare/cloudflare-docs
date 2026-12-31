@@ -215,11 +215,13 @@ The IP version of `edge-bind-address` will override [`edge-ip-version`](#edge-ip
 
 | Syntax                                                              | Default | Environment Variable     |
 | ------------------------------------------------------------------- | ------- | ------------------------ |
-| `cloudflared tunnel --edge-ip-version <VERSION> run <UUID or NAME>` | `4`     | `TUNNEL_EDGE_IP_VERSION` |
+| `cloudflared tunnel --edge-ip-version <VERSION> run <UUID or NAME>` | `auto`  | `TUNNEL_EDGE_IP_VERSION` |
 
 Specifies the IP address version (IPv4 or IPv6) used to establish a connection between `cloudflared` and the Cloudflare global network. Available values are `auto`, `4`, and `6`.
 
 The value `auto` relies on the host operating system to determine which IP version to select. The first IP version returned from the DNS resolution of the region lookup will be used as the primary set. In dual IPv6 and IPv4 network setups, `cloudflared` will separate the IP versions into two address sets that will be used to fallback in connectivity failure scenarios.
+
+Starting in `cloudflared` version 2026.5.0, the default is `auto`. In earlier versions, the default is `4`. To connect over IPv4 only, set `--edge-ip-version 4`.
 
 ### `grace-period`
 
@@ -228,6 +230,8 @@ The value `auto` relies on the host operating system to determine which IP versi
 | `cloudflared tunnel --grace-period <PERIOD> run <UUID or NAME>` | `30s`   | `TUNNEL_GRACE_PERIOD` |
 
 When `cloudflared` receives SIGINT/SIGTERM it will stop accepting new requests, wait for in-progress requests to terminate, then shut down. Waiting for in-progress requests will timeout after this grace period, or when a second SIGTERM/SIGINT is received.
+
+The maximum grace period is `3m`. If you set a longer period, `cloudflared` returns an error and does not start.
 
 ### `log-directory`
 
