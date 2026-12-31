@@ -35,6 +35,12 @@ Requests reaching your regionalized hostname from another zone or domain are reg
 
 Regional Services does not apply to other Worker triggers, like [Queues](/queues/) or [Cron Triggers](/workers/configuration/cron-triggers/).
 
+:::note[Workers for Platforms]
+
+Workers for Platforms uses a different setup: Regional Services is configured on the hostname bound to your [dynamic dispatch Worker](/cloudflare-for-platforms/workers-for-platforms/configuration/dynamic-dispatch/), which also regionalizes the user Workers it invokes in your dispatch namespace. Refer to [Regional Services for Workers for Platforms](/cloudflare-for-platforms/workers-for-platforms/configuration/regional-services/) for configuration steps and limitations.
+
+:::
+
 ## Customer Metadata Boundary
 
 Customer Metadata Boundary applies to the custom domain configured, as well as the [`*.workers.dev`](/workers/configuration/routing/workers-dev/) subdomain.
