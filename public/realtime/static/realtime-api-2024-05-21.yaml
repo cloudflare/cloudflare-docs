@@ -477,6 +477,8 @@ paths:
                         a=rid:q recv
                         ...
                       type: offer
+        "410":
+          $ref: "#/components/responses/SessionGone"
         default:
           $ref: "#/components/responses/RequestError"
   /apps/{appId}/sessions/{sessionId}/renegotiate:
@@ -531,6 +533,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/RenegotiateResponse"
               example: {}
+        "410":
+          $ref: "#/components/responses/SessionGone"
         default:
           $ref: "#/components/responses/RequestError"
   /apps/{appId}/sessions/{sessionId}/tracks/close:
@@ -633,6 +637,8 @@ paths:
                       - mid: "2"
                         errorCode: internal_error
                         errorDescription: Backend error
+        "410":
+          $ref: "#/components/responses/SessionGone"
         default:
           $ref: "#/components/responses/RequestError"
   /apps/{appId}/sessions/{sessionId}/tracks/update:
@@ -687,6 +693,8 @@ paths:
                     requiresImmediateRenegotiation: false
                     tracks:
                       - mid: "7"
+        "410":
+          $ref: "#/components/responses/SessionGone"
         default:
           $ref: "#/components/responses/RequestError"
   /apps/{appId}/sessions/{sessionId}/datachannels/establish:
@@ -796,6 +804,8 @@ paths:
               example:
                 errorCode: datachannel_transport_already_established
                 errorDescription: DataChannel transport is already established. Use datachannels/new to add a channel once your endpoint is connected.
+        "410":
+          $ref: "#/components/responses/SessionGone"
         default:
           $ref: "#/components/responses/RequestError"
   /apps/{appId}/sessions/{sessionId}/datachannels/new:
@@ -907,6 +917,8 @@ paths:
                         location: remote
                         dataChannelName: 1a037563-c35c-4bf6-a9ee-2b474cbb9a51
                         id: 4
+        "410":
+          $ref: "#/components/responses/SessionGone"
         default:
           $ref: "#/components/responses/RequestError"
   /apps/{appId}/sessions/{sessionId}/datachannels/update:
@@ -973,6 +985,8 @@ paths:
                         dataChannelName: 1a037563-c35c-4bf6-a9ee-2b474cbb9a51
                         canReply: true
                         id: 4
+        "410":
+          $ref: "#/components/responses/SessionGone"
         default:
           $ref: "#/components/responses/RequestError"
   /apps/{appId}/sessions/{sessionId}/datachannels/close:
@@ -1022,6 +1036,8 @@ paths:
                     sessionId: 2a45361d5fd7cc14eface0587c276c94
                     dataChannelName: 1a037563-c35c-4bf6-a9ee-2b474cbb9a51
                     id: 2
+        "410":
+          $ref: "#/components/responses/SessionGone"
         default:
           $ref: "#/components/responses/RequestError"
   /apps/{appId}/sessions/{sessionId}:
@@ -1079,14 +1095,7 @@ paths:
                     status: active
 
         "410":
-          description: No live peer was found for the inspected session.
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/RequestError"
-              example:
-                errorCode: session_error
-                errorDescription: The SFU could not find a live connection for this session. Create a new session only if you need to reconnect.
+          $ref: "#/components/responses/SessionGone"
         "425":
           description: The session is not ready for inspection.
           content:
@@ -1592,6 +1601,28 @@ components:
         application/json:
           schema:
             $ref: "#/components/schemas/RequestError"
+    SessionGone:
+      description: The PeerConnection has closed or no live peer was found for this session. Discard its session ID and create a new session only if you need to reconnect.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/RequestError"
+          examples:
+            connection_closed:
+              summary: PeerConnection has closed
+              value:
+                errorCode: session_error
+                errorDescription: This PeerConnection has closed. Discard its session ID.
+            disconnected:
+              summary: No live peer found (track, renegotiation, or DataChannel operation)
+              value:
+                errorCode: session_error
+                errorDescription: Session appears to be disconnected. Please check if the PeerConnection is connected.
+            inspection_disconnected:
+              summary: No live peer found (GET session inspection)
+              value:
+                errorCode: session_error
+                errorDescription: The SFU could not find a live connection for this session. Create a new session only if you need to reconnect.
     SipConfig:
       description: Configuration metadata without the password or webhook signing secret.
       content:
