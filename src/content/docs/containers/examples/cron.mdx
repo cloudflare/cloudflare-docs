@@ -209,12 +209,12 @@ Start a Docker-compatible engine and use Wrangler 4.136.0 or later.
 
 <PackageManagers type="add" pkg="wrangler" dev />
 
-<PackageManagers type="exec" pkg="wrangler" args="dev --test-scheduled" />
+<PackageManagers type="exec" pkg="wrangler" args="dev" />
 
 In another terminal, trigger the scheduled handler:
 
 ```sh
-curl 'http://localhost:8787/__scheduled?cron=*/2+*+*+*+*'
+curl "http://localhost:8787/cdn-cgi/local/scheduled?cron=*/2+*+*+*+*"
 ```
 
 </CliVariant>
