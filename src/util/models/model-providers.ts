@@ -19,6 +19,14 @@ const PRICING_KEY_LABELS: Record<string, string> = {
 	output_tokens: "Output",
 };
 
+/** Threshold keys are tier boundaries, not monetary rates. */
+export const isProviderThreshold = (key: string) =>
+	key.endsWith("_threshold_tokens");
+
+/** Unit convention for the catalog's flat raw pricing keys. */
+export const rawProviderRateUnit = (key: string) =>
+	key.endsWith("_tokens") ? "per_1m_tokens" : null;
+
 /**
  * Builds one untiered rate group from raw `pricing`. The API sends `rates`
  * only when the provider has a pricing schema; Workers AI, for example, sends
@@ -34,14 +42,14 @@ function ratesFromPricing(
 			typeof value !== "number" ||
 			!Number.isFinite(value) ||
 			value < 0 ||
-			key.endsWith("_threshold_tokens")
+			isProviderThreshold(key)
 		) {
 			return [];
 		}
 		const label =
 			PRICING_KEY_LABELS[key] ??
 			key.charAt(0).toUpperCase() + key.slice(1).replaceAll("_", " ");
-		const unit = key.endsWith("_tokens") ? "per_1m_tokens" : null;
+		const unit = rawProviderRateUnit(key);
 		return [{ key, label, unit, value }];
 	});
 	return rates.length > 0
