@@ -120,7 +120,7 @@ pnpm run lint:nimbus    # Nimbus lint, including internal links (needs a prior b
 
 ```bash
 pnpm run check          # Type-check (Astro + Worker)
-pnpm run lint           # Oxlint, and ESLint for Astro templates
+pnpm run lint           # Oxlint, and ESLint for Astro files
 pnpm run format:check       # Oxfmt formatting check
 pnpm run test           # Vitest (Workers, Node, and Astro suites)
 ```
@@ -131,7 +131,7 @@ Use this reduced set when running as a GitHub Action or in any CI environment:
 
 ```bash
 pnpm run check              # Type-check (validates frontmatter schemas + Astro types)
-pnpm run lint               # Oxlint, and ESLint for Astro templates
+pnpm run lint               # Oxlint, and ESLint for Astro files
 pnpm run format:check       # Oxfmt formatting check
 ```
 
@@ -139,7 +139,7 @@ pnpm run format:check       # Oxfmt formatting check
 
 ```bash
 pnpm run check              # Astro + Worker type checking
-pnpm run lint               # Oxlint, and ESLint for Astro templates
+pnpm run lint               # Oxlint, and ESLint for Astro files
 pnpm run format:check       # Oxfmt formatting check
 pnpm run build              # Full build
 pnpm run lint:nimbus        # Internal link + frontmatter + image-ref lint (run after build)
@@ -169,7 +169,7 @@ The CI workflow (`.github/workflows/ci.yml`) runs on PRs to `production` and che
 
 1. File extension validation (only allowed types in `src/content/`)
 2. `pnpm run check` (Astro + Worker type checking)
-3. Oxlint, and ESLint for Astro templates (reported inline on PR via reviewdog)
+3. Oxlint, and ESLint for Astro files (reported inline on PR via reviewdog)
 4. `pnpm run format:check` (Oxfmt formatting)
 5. `pnpm run build` (full build + MDX parsing + image path validation)
    - Build runs `nimbus-docs lint` against its own `.nimbus/` data (internal links, redirects)

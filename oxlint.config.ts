@@ -14,7 +14,7 @@ export default defineConfig({
 	options: {
 		typeAware: true,
 		typeCheck: false,
-		// ESLint reads the same comments for Astro templates.
+		// ESLint reads the same comments in .astro files.
 		reportUnusedDisableDirectives: "off",
 	},
 	rules: {
@@ -29,7 +29,7 @@ export default defineConfig({
 				destructuredArrayIgnorePattern: "^_",
 			},
 		],
-		"eslint/prefer-const": ["error", { destructuring: "all" }],
+		"eslint/prefer-const": ["error", { destructuring: "any" }],
 		// Event handlers can be async. Promises that nothing awaits are still
 		// reported by typescript/no-floating-promises.
 		"typescript/no-misused-promises": ["error", { checksVoidReturn: false }],
@@ -102,13 +102,20 @@ export default defineConfig({
 	},
 	overrides: [
 		{
+			// These run in Node.js, so browser globals are undefined for no-undef.
+			files: ["**/*.{js,mjs,cjs,jsx}"],
+			env: { browser: false },
+		},
+		{
 			files: ["**/*.astro"],
 			rules: {
 				// Oxlint does not read templates, so it cannot see values used there.
-				// `astro check` reports undefined and unused names.
+				// ESLint checks no-undef in these files, including the template.
 				"eslint/no-undef": "off",
 				"eslint/no-useless-assignment": "off",
-				// These comments are for the template rules in eslint.config.js.
+				// Not checked in frontmatter before. ESLint checks <script> tags.
+				"eslint/prefer-const": ["error", { destructuring: "all" }],
+				// These comments are for the rules in eslint.config.js.
 				"unicorn/no-abusive-eslint-disable": "off",
 			},
 		},
