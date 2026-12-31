@@ -164,6 +164,19 @@ describe("Cloudflare Docs", () => {
 			);
 		});
 
+		it.each([
+			["/workers/index.html.md", "/workers/index.md"],
+			["//example.com/index.html.md", "/"],
+			["///example.com/index.html.md", "/"],
+			["//index.html.md", "/"],
+		])("keeps %s on the same site", async (source, destination) => {
+			const request = new Request(`http://fakehost${source}`);
+			const response = await SELF.fetch(request, { redirect: "manual" });
+
+			expect(response.status).toBe(301);
+			expect(response.headers.get("Location")).toBe(destination);
+		});
+
 		it("redirects requests with a trailing slash", async () => {
 			const request = new Request("http://fakehost/docs/");
 			const response = await SELF.fetch(request, { redirect: "manual" });
