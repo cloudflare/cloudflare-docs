@@ -509,7 +509,20 @@ It reports both as required items. Add them to `cloudflare.config.ts` by hand:
 
 Then delete the TODO comment for each item.
 
+### Plain-text variables {/* plain-text-variables */}
+
+Your first `cf deploy` removes existing plain-text variables that you omit
+from the configuration. To keep variables you set in the dashboard, add
+them to `worker.env` in `cloudflare.config.ts` with `bindings.text()` before
+you deploy.
+
+If you used `keep_vars` in Wrangler, `cf migrate` flags it for manual review.
+`cf` does not support this setting.
+
 ### Secrets {/* secrets */}
+
+The first `cf deploy` preserves existing secrets on the Worker, even if you
+omit them from `worker.env`.
 
 `cf migrate` never reads secret files. It lists any `.dev.vars` or `.env`
 files that it finds as an `[info]` item. `cf dev` still loads `.dev.vars` for
