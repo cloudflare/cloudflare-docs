@@ -542,7 +542,7 @@ For `in` and `not_in`, pass a bracketed list. For `has` and `not_has`, pass the 
 
 Use `--rule-json` for deeply nested logical groups or if you prefer to pass the API rule shape directly. Wrangler validates `--rule-json` against the Flagship rule schema and rejects unknown or conflicting fields.
 
-For [case-insensitive comparisons](/flagship/targeting/operators/#case-sensitivity), set `"case_sensitive": false` on a condition with `--rule-json` or `--add-rule-json`. The compact `--rule` and `--add-rule` syntax does not support this option. In this example, `plan` matches both `enterprise` and `Enterprise`:
+[Case-insensitive comparisons](/flagship/targeting/operators/#case-sensitivity) require Wrangler v4.178.0 or later. Set `"case_sensitive": false` on a condition with `--rule-json` or `--add-rule-json`. The compact `--rule` and `--add-rule` syntax does not support this option. In this example, `plan` matches both `enterprise` and `Enterprise`:
 
 ```sh
 wrangler flagship flags create <APP_ID> beta-features \
