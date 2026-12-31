@@ -253,7 +253,6 @@ const integrations = [
 						"/api/**",
 						"/openapi.json",
 						"/.well-known/**",
-						"**/llms-full.txt",
 						"**/og.png",
 						"**/index.md",
 						// Model 404s are handled directly via custom worker/index.ts logic.

@@ -118,9 +118,7 @@ export const agentResourcesTransform: SidebarTransform = async ({
 			"https://github.com/cloudflare/mcp-server-cloudflare",
 		],
 		[`${product.data.name} llms.txt`, `${baseUrl}llms.txt`],
-		[`${product.data.name} llms-full.txt`, `${baseUrl}llms-full.txt`],
 		["Cloudflare Docs llms.txt", "/llms.txt"],
-		["Cloudflare Docs llms-full.txt", "/llms-full.txt"],
 	];
 
 	const agentResources: SidebarItem = {

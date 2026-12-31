@@ -23,8 +23,6 @@ const redirectsEvaluator = generateRedirectsEvaluator(redirectsFileContents, {
 	maxDynamicRules: 2_000, // Usually 100
 });
 
-const LLMS_FULL_R2_PREFIX = "v1/cloudflare-docs-llms-full";
-
 const PRODUCTION_ORIGIN = "https://developers.cloudflare.com";
 
 // RFC 9727 requires the path to be exactly /.well-known/api-catalog with no
@@ -228,24 +226,6 @@ export default class extends WorkerEntrypoint<Env> {
 			return new Response(object.body, {
 				headers: {
 					"Content-Type": "application/json; charset=utf-8",
-				},
-			});
-		}
-
-		if (pathname.endsWith("/llms-full.txt")) {
-			// pathname is e.g. "/llms-full.txt" or "/workers/llms-full.txt"
-			// R2 key: "v1/cloudflare-docs-llms-full/llms-full.txt" or
-			//         "v1/cloudflare-docs-llms-full/workers/llms-full.txt"
-			const r2Key = `${LLMS_FULL_R2_PREFIX}${pathname}`;
-			const object = await this.env.MIDDLECACHE.get(r2Key);
-
-			if (!object) {
-				return new Response("llms-full.txt not found", { status: 404 });
-			}
-
-			return new Response(object.body, {
-				headers: {
-					"Content-Type": "text/markdown; charset=utf-8",
 				},
 			});
 		}

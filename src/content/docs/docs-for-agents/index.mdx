@@ -122,19 +122,17 @@ The response includes `x-markdown-tokens` and `x-original-tokens` headers with e
 
 These endpoints follow the [llms.txt standard](https://llmstxt.org/) and provide documentation content in Markdown format:
 
-| Endpoint                           | Description                                                                                                                                                                                     |
-| ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [`/llms.txt`](/llms.txt)           | Page index grouped by product category, with links to each product's own `llms.txt`                                                                                                             |
-| [`/llms-full.txt`](/llms-full.txt) | Full content of all documentation in a single file, for offline indexing, bulk vectorization (converting content into numerical representations for similarity search), or large-context models |
+| Endpoint                 | Description                                                                         |
+| ------------------------ | ----------------------------------------------------------------------------------- |
+| [`/llms.txt`](/llms.txt) | Page index grouped by product category, with links to each product's own `llms.txt` |
 
 ### Per-product endpoints
 
-Each product has its own scoped `llms.txt` and `llms-full.txt`. Use these when you only need documentation for a specific product.
+Each product has its own scoped `llms.txt`. Use it when you only need documentation for a specific product.
 
-| Endpoint                                           | Description                                     |
-| -------------------------------------------------- | ----------------------------------------------- |
-| [`/workers/llms.txt`](/workers/llms.txt)           | Page index for Workers documentation            |
-| [`/workers/llms-full.txt`](/workers/llms-full.txt) | Full content of all Workers documentation pages |
+| Endpoint                                 | Description                          |
+| ---------------------------------------- | ------------------------------------ |
+| [`/workers/llms.txt`](/workers/llms.txt) | Page index for Workers documentation |
 
 Replace `/workers/` with any product path. For the full list of available products, refer to [`/llms.txt`](/llms.txt).
 
