@@ -5,6 +5,10 @@ entries:
     general_definition: |-
       The named Workflow definition, associated with a single Workers script.
 
+  - term: "Workflow ID"
+    general_definition: |-
+      The unique identifier of a Workflow. The Workflow ID persists across all deployments of the Worker that defines the Workflow.
+
   - term: "instance"
     general_definition: |-
       A specific instance (running, paused, errored) of a Workflow. A Workflow can have a potentially infinite number of instances.
