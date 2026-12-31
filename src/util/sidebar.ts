@@ -305,7 +305,7 @@ const AUTO_BETA_BADGE_EXCLUSIONS = new Set([
 ]);
 
 let betaBadgeUrlsPromise: Promise<Map<string, SidebarBadge>> | undefined;
-function getBetaBadgeUrls(): Promise<Map<string, SidebarBadge>> {
+export function getBetaBadgeUrls(): Promise<Map<string, SidebarBadge>> {
 	betaBadgeUrlsPromise ??= (async () => {
 		const [directory, productAvailability] = await Promise.all([
 			getCollection("directory"),
