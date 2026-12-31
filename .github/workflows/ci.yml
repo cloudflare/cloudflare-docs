@@ -124,7 +124,7 @@ jobs:
         run: pnpm run format:check
 
       - name: Validate redirects
-        run: pnpm exec tsm bin/validate-redirects.ts
+        run: node bin/validate-redirects.ts
 
       - name: Check component docs reference
         run: pnpm exec tsx bin/check-component-docs.ts

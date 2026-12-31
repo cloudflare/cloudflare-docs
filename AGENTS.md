@@ -138,7 +138,7 @@ pnpm run check              # Formatting, lint and types
 pnpm run build              # Full build
 pnpm run lint:nimbus        # Internal link + frontmatter + image-ref lint (run after build)
 pnpm run test               # All test suites
-pnpm exec tsm bin/validate-redirects.ts  # Only if public/__redirects was modified
+node bin/validate-redirects.ts  # Only if public/__redirects was modified
 ```
 
 ### Fixing formatting

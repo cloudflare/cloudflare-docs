@@ -70,7 +70,7 @@ In CI (`CI=true`), skip `pnpm run build`; run `pnpm run check` only. It includes
 If you modified `public/__redirects`, also run:
 
 ```bash
-pnpm exec tsm bin/validate-redirects.ts
+node bin/validate-redirects.ts
 ```
 
 Always run `pnpm run format` on files you touched — CI fails on unformatted content.
