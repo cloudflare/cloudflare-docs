@@ -72,17 +72,21 @@ This approach allows you to:
     $ cd device-posture-worker
     ```
 
-3.  Copy-paste the following code into `src/index.js`. Be sure to replace `<your-team-name>` with your Zero Trust <GlossaryTooltip term="team name">team name</GlossaryTooltip>.
+3.  Install the [`cookie`](https://www.npmjs.com/package/cookie) package, which the Worker uses to read the Access cookie:
+
+        <PackageManagers pkg="cookie" />
+
+4.  Copy-paste the following code into `src/index.js`. Be sure to replace `<your-team-name>` with your Zero Trust <GlossaryTooltip term="team name">team name</GlossaryTooltip>.
 
     ```js title="index.js"
-    import { parse } from "cookie";
+    import { parseCookie } from "cookie";
     export default {
     	async fetch(request, env, ctx) {
     		// The name of the cookie
     		const COOKIE_NAME = "CF_Authorization";
     		const CF_GET_IDENTITY =
     			"https://<your-team-name>.cloudflareaccess.com/cdn-cgi/access/get-identity";
-    		const cookie = parse(request.headers.get("Cookie") || "");
+    		const cookie = parseCookie(request.headers.get("Cookie") || "");
     		if (cookie[COOKIE_NAME] != null) {
     			try {
     				let id = await (await fetch(CF_GET_IDENTITY, request)).json();
@@ -98,7 +102,6 @@ This approach allows you to:
     					if (check.type === "firewall") {
     						console.log(check.type);
     						firewallStatus = check.success;
-    						break;
     					}
     				}
     				//clone request (immutable otherwise) and insert posture values in new header set
@@ -107,7 +110,7 @@ This approach allows you to:
     					"Cf-Access-Firewall-Activated",
     					firewallStatus,
     				);
-    				newRequest.headers.set("Cf-Access-Disk-Encrypted", firewallStatus);
+    				newRequest.headers.set("Cf-Access-Disk-Encrypted", diskEncryptionStatus);
 
     				//sent modified request to origin
     				return await fetch(newRequest);
