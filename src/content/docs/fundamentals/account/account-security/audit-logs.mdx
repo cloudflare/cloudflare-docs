@@ -34,6 +34,12 @@ Audit Logs (version 2) provide a unified and standardized system for tracking an
 - **Enhanced context and transparency**: Each log entry includes detailed context, such as the authentication method used, the interface (API or dashboard) through which the action was performed, and mappings to Cloudflare Ray IDs for improved traceability.
 - **Comprehensive activity capture**: Audit Logs records create, update, delete, and view actions for the same endpoints covered above, with a small number of excluded endpoints.
 
+:::note[R2 object operations]
+Audit Logs do not record R2 object (data access) operations made through the S3-compatible API, such as `GetObject` and `PutObject`. To record these operations, use [R2 Data Access Logs](/r2/buckets/data-access-logs/). Data Access Logs are best effort and have other limitations, so refer to that page before you rely on them.
+
+R2 bucket configuration changes made in the dashboard or with the Cloudflare API are recorded, as listed in [R2 Audit Logs](/r2/platform/audit-logs/). Changes made through the S3-compatible API are currently recorded only in [Audit Logs v1](/fundamentals/account/account-security/review-audit-logs/).
+:::
+
 ## Retention
 
 - Audit logs are retained for 18 months before being deleted. No additional setup is required.
