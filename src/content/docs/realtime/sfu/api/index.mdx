@@ -8,7 +8,7 @@ products:
   - realtime
 ---
 
-import { Render } from "~/components";
+import { CURL, Render } from "~/components";
 
 Use the Connection API to manage a Realtime SFU application's media resources. Your backend sends authenticated HTTPS requests, while endpoints exchange media and DataChannels with the SFU over WebRTC.
 
@@ -18,7 +18,7 @@ Base URL:
 https://rtc.live.cloudflare.com/v1
 ```
 
-Send `Authorization: Bearer <APP_SECRET>` and `Content-Type: application/json`. Keep the App Secret on trusted backend infrastructure. Endpoint authentication and resource authorization belong to your application.
+Send `Authorization: Bearer <APP_SECRET>` with each request. For JSON request bodies, also send `Content-Type: application/json`. Keep the App Secret on trusted backend infrastructure. Endpoint authentication and resource authorization belong to your application.
 
 [Download the full OpenAPI schema](/realtime/static/realtime-api-2024-05-21.yaml) for request and response fields.
 
@@ -44,6 +44,7 @@ The paths in this table are relative to the base URL:
 | Submit a renegotiation answer           | `PUT /apps/{appId}/sessions/{sessionId}/renegotiate`   |
 | Close tracks                            | `PUT /apps/{appId}/sessions/{sessionId}/tracks/close`  |
 | Inspect a connected session’s resources | `GET /apps/{appId}/sessions/{sessionId}`               |
+| End a session                           | `DELETE /apps/{appId}/sessions/{sessionId}`            |
 
 Refer to [sessions and tracks](/realtime/sfu/concepts/sessions-tracks/) for publication and identifier ownership.
 
@@ -90,6 +91,26 @@ Interpret the resource's `status` as follows:
 A media track marked `active` does not prove that packets are arriving or playing. Use [endpoint statistics](/realtime/sfu/observability/#inspect-browser-media-statistics) to check delivery. A track can remain listed as `inactive` while the session is connected.
 
 The response contains resource state, not SDP or request history. Pending requests can still change it, even when the resource lists are empty. Follow [retry and reconnect guidance](/realtime/sfu/concepts/negotiation/#retry-and-reconnect) before resuming mutations.
+
+### End a session
+
+To end an active session from your backend, send `DELETE` with the App Secret and no request body:
+
+<CURL
+	url="https://rtc.live.cloudflare.com/v1/apps/$APP_ID/sessions/$SESSION_ID"
+	method="DELETE"
+	headers={{ Authorization: "Bearer $APP_SECRET" }}
+/>
+
+On success, the SFU returns HTTP `200` with the session ID:
+
+```json
+{ "sessionId": "<SESSION_ID>" }
+```
+
+For HTTP `404` with `not_found`, check `errorDescription`. If it identifies the app, verify the App ID. Otherwise, the session is missing from that app, has already ended, or is not yet available during setup.
+
+During setup, a `404` does not guarantee that `DELETE` canceled the connection attempt. Follow the usual [teardown steps](/realtime/sfu/concepts/negotiation/#teardown) regardless of the response.
 
 ## DataChannel operations
 

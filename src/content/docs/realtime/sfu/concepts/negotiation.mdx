@@ -68,7 +68,9 @@ Give a replacement connection a new application attempt ID. Ignore old responses
 
 ## Teardown
 
-Stop accepting new mutations, withdraw ended publications from discovery, and close the PeerConnection. [Discard the session](/realtime/sfu/concepts/sessions-tracks/#resource-lifetime) and cancel its queued work.
+Stop accepting new mutations and cancel queued work for the session. Your backend can [end an active session](/realtime/sfu/api/#end-a-session) without waiting for the endpoint to disconnect.
+
+Whether or not your backend sends `DELETE`, close the PeerConnection at the endpoint, withdraw ended publications from discovery, and [discard the session ID](/realtime/sfu/concepts/sessions-tracks/#resource-lifetime).
 
 ## Learn with an example
 
