@@ -1,0 +1,31 @@
+# Temporary: times content collection loads during a full build.
+name: Measure builds
+on:
+  push:
+    branches: [claude/eager-brahmagupta-mr5ozf]
+permissions:
+  contents: read
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: m, sparse-checkout: .measure }
+      - uses: actions/checkout@v4
+        with: { path: site, ref: production }
+      - uses: pnpm/action-setup@v4
+        with: { version: 11.28.2 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24.x }
+      - working-directory: site
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          NODE_OPTIONS: --max-old-space-size=8192
+          DEPLOYMENT_ENV: preview
+        run: |
+          pnpm install --frozen-lockfile >/dev/null; mkdir -p /tmp/gc
+          python3 ../m/.measure/inst.py "$(readlink -f node_modules/astro)/dist/content/runtime.js"
+          s=$(date +%s); pnpm run build:parallel > build.log 2>&1 || { tail -30 build.log; exit 1; }
+          echo "RESULT build s $(( $(date +%s)-s ))"; grep -E "page\(s\) built" build.log | sed 's/^/RESULT /'
+          python3 ../m/.measure/sum.py
