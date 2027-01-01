@@ -1,7 +1,8 @@
 ---
-import { getCollection, getEntry, type CollectionEntry } from "astro:content";
+import { getEntry, type CollectionEntry } from "astro:content";
 import { formatDistance } from "date-fns";
 
+import { getDocs } from "~/util/docs";
 import { process } from "~/util/rehype";
 import rehypeExternalLinks from "~/plugins/rehype/external-links";
 
@@ -20,7 +21,7 @@ if (!currentProduct) {
 
 const productID = currentProduct.id;
 
-const docs = await getCollection("docs", (entry) => {
+const docs = (await getDocs()).filter((entry) => {
 	return (
 		// pcx_content_type: tutorial
 		entry.data.pcx_content_type === "tutorial" &&

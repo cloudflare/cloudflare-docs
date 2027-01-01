@@ -1,6 +1,6 @@
 ---
 import { z } from "astro:schema";
-import { getCollection } from "astro:content";
+import { getDocs } from "~/util/docs";
 import { sortBySidebarOrder } from "~/util/sidebar";
 import DirectoryListingItem from "./DirectoryListingItem.astro";
 
@@ -28,7 +28,7 @@ folder = folder.replace(/^\/|\/$/g, "");
 
 const baseDepth = folder.split("/").length;
 
-let allPages = await getCollection("docs", (page) => {
+const allPages = (await getDocs()).filter((page) => {
 	const pageDepth = page.id.split("/").length;
 	return page.id.startsWith(`${folder}/`) && pageDepth <= baseDepth + maxDepth;
 });
