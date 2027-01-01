@@ -1,0 +1,496 @@
+---
+title: Roll out and migrate account-level WAF rules
+pcx_content_type: how-to
+description: Add an application, move a zone to account-level managed rules, roll back, and test, without leaving live applications unprotected.
+products:
+  - reference-architecture
+  - waf
+sidebar:
+  order: 3
+  label: Account-level WAF rollout
+---
+
+import { Steps } from "~/components";
+
+Use this guide to add an application to account-level WAF rules, move an existing zone to them, and undo either change. It builds the design in [Streamlined WAF deployment across zones and applications](/reference-architecture/design-guides/streamlined-waf-deployment-across-zones-and-applications/) and uses the same six applications. Read that guide first to decide which rules belong at the account level.
+
+:::caution[Read before you start]
+
+- **Zone exceptions do not carry over.** If you enforce account rules before you copy a zone's exceptions, you can block traffic that the zone allows.
+- **Log mode does not block attacks.** Use it for new applications, or alongside a zone deployment that still blocks.
+- **Do not switch a shared Enforce deployment to Log.** Every zone that uses it would lose protection.
+
+:::
+
+This guide covers the [Cloudflare Managed Ruleset](/waf/managed-rules/reference/cloudflare-managed-ruleset/). It does not cover moving the Cloudflare OWASP Core Ruleset to the account level. Until you plan that move separately, leave each zone's OWASP deployment and OWASP exceptions in place.
+
+## Before you begin
+
+You need:
+
+- An Enterprise plan. Account-level WAF rules apply only to [Enterprise zones](/waf/account/).
+- Permission to edit WAF rules at the account level and in the zone you are moving.
+- A way to check individual requests. [Logpush](/logs/logpush/logpush-job/datasets/zone/http_requests/) without sampling is best. If you do not have it, refer to [Test without Logpush](#test-without-logpush).
+- A named person who can roll back the change.
+
+Account rules run first, but do not treat that as a guarantee against zone administrators. Restrict who can edit WAF rules in each zone.
+
+These terms appear throughout the guide:
+
+| Term                 | Meaning                                                                                                                                                |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Entry point ruleset  | The ordered list of rules for one stage of the WAF, such as managed rules. The account has one for each stage, and so does each zone.                 |
+| Deployment           | A rule in that list that runs a managed ruleset. The dashboard shows it as an _Execute_ rule.                                                         |
+| Exception            | A rule in that list that skips managed rules for some requests. The dashboard shows it as a _Skip_ rule. It affects only the deployments listed after it. |
+| Override             | A change to the default settings of a managed ruleset, such as a different action or a rule that is turned off.                                       |
+| Observe and Enforce  | The two account deployments in this design. Observe only logs. Enforce uses the default actions.                                                      |
+
+## Set up the Enforce deployment
+
+In this example, `example.org` is already protected by account rules, and `example.com` still uses its own zone rules.
+
+If a zone already deploys the Cloudflare Managed Ruleset, do not add it to the Enforce deployment yet. [Move the zone](#move-an-existing-zone) instead.
+
+If a zone is already live but has no managed rules, Enforce can block its legitimate traffic as soon as you add it. Observe the zone first with a temporary Log deployment, as described in [Observe](#observe). Until you add it to Enforce, nothing in this ruleset blocks attacks on that zone.
+
+To use the dashboard, follow [Deploy a managed ruleset at the account level](/waf/account/managed-rulesets/deploy-dashboard/). The Terraform examples in this guide use version 5 of the Cloudflare provider:
+
+```tf
+resource "cloudflare_ruleset" "account_managed" {
+  account_id = var.account_id
+  name       = "Account managed rules"
+  kind       = "root"
+  phase      = "http_request_firewall_managed"
+
+  rules = [
+    {
+      ref               = "enforce"
+      description       = "Enforce: every hostname that is not observed"
+      expression        = "(cf.zone.name in {\"example.org\"}) and (cf.zone.plan eq \"ENT\")"
+      action            = "execute"
+      action_parameters = { id = "efb7b8c949ac4650a09736fc376e9aee" }
+    },
+  ]
+}
+```
+
+The ID is the Cloudflare Managed Ruleset. Every account expression must end with the Enterprise plan condition. Put your own conditions in parentheses before it.
+
+:::caution[Existing account rules]
+Terraform manages the whole entry point ruleset. If your account already has one for managed rules, [import it](/terraform/examples-by-product/security/waf-managed-rulesets/#import-or-delete-existing-rulesets) and add its rules to your configuration first. Do not delete it, because that removes its protection. Stop if the plan removes or replaces a rule that you did not intend to change.
+
+With the API, a `PUT` request also [replaces every rule](/ruleset-engine/rulesets-api/update/). To add a single rule, use the [add rule operation](/ruleset-engine/rulesets-api/add-rule/) and set its position.
+:::
+
+## Add an application
+
+This example adds `special6.example.org`, a new application that a partner manages. It starts in Log mode and moves to Enforce by an agreed date.
+
+If you do not expect false positives, you can skip this section. A new hostname in `example.org` is enforced as soon as it receives traffic.
+
+<Steps>
+
+1. Record an owner, an end date, and the [criteria for enforcement](#decide-when-to-enforce).
+
+2. Before you create or proxy the DNS record, add the Observe deployment and exclude the hostname from Enforce. In Terraform, make both changes in one apply:
+
+   ```tf
+   rules = [
+     {
+       ref         = "observe"
+       description = "Observe: special6 until <END_DATE>, owner <TEAM>"
+       expression  = "(cf.zone.name in {\"example.org\"} and http.host in {\"special6.example.org\"}) and (cf.zone.plan eq \"ENT\")"
+       action      = "execute"
+       action_parameters = {
+         id        = "efb7b8c949ac4650a09736fc376e9aee"
+         overrides = { action = "log" }
+       }
+     },
+     {
+       ref               = "enforce"
+       description       = "Enforce: every hostname that is not observed"
+       expression        = "(cf.zone.name in {\"example.org\"} and not http.host in {\"special6.example.org\"}) and (cf.zone.plan eq \"ENT\")"
+       action            = "execute"
+       action_parameters = { id = "efb7b8c949ac4650a09736fc376e9aee" }
+     },
+   ]
+   ```
+
+   In the dashboard, create the Observe deployment first, with **Ruleset action** set to _Log_. Then change the scope of Enforce. In the opposite order, the hostname has no managed rules between the two edits.
+
+3. Create the proxied DNS record.
+
+4. Send the [test requests](#test-a-change). The attack request should produce a _Log_ event and should not be blocked by this ruleset. Custom rules, rate limiting rules, and other managed rulesets can still block it.
+
+5. Review the matches. Add an [exception](#add-an-exception-for-a-false-positive) for each confirmed false positive.
+
+6. When the application meets the criteria, enforce the rules. In Terraform, remove the hostname from both expressions in one apply. In the dashboard, remove it from the Enforce exclusion first, then from Observe.
+
+   If no observed hostnames remain, remove the whole hostname condition from Enforce, then delete the Observe deployment. Do not leave an empty set in the expression.
+
+7. Send the attack request again. It should now be blocked.
+
+</Steps>
+
+### Decide when to enforce
+
+Agree the criteria before you start. For example:
+
+- The application has run for at least seven days, including its busiest period.
+- The team has tested sign-in, uploads, payments, and any API or partner traffic.
+- Someone has reviewed every rule that matched. Each match is an attack, or has an exception.
+- The attack request still produces a _Log_ event, which shows that the rules are evaluating the traffic.
+
+If the end date arrives before the criteria are met, the owner must decide whether to enforce or set a new date.
+
+## Add an exception
+
+Place every exception before the deployments. Limit it to the zone, hostname, and path that need it. Without a zone or hostname condition, an account exception can affect every Enterprise zone in the account.
+
+An account exception for specific rules also applies to [later zone deployments of the same managed ruleset](/waf/managed-rules/waf-exceptions/#scope-and-execution-order).
+
+### Add an exception for a false positive
+
+Two managed rules block legitimate traffic to `special4.example.com`. Find their IDs in [Security Events](/waf/analytics/security-events/), then skip only those rules:
+
+```tf
+{
+  ref         = "special4_false_positives"
+  description = "special4: skip two rules, owner <TEAM>, review <DATE>"
+  expression  = "(cf.zone.name eq \"example.com\" and http.host eq \"special4.example.com\") and (cf.zone.plan eq \"ENT\")"
+  action      = "skip"
+  action_parameters = {
+    rules = {
+      "efb7b8c949ac4650a09736fc376e9aee" = ["<RULE_ID_1>", "<RULE_ID_2>"]
+    }
+  }
+  logging = { enabled = true }
+}
+```
+
+To use the dashboard, follow [Add an exception in the dashboard](/waf/managed-rules/waf-exceptions/define-dashboard/). Leave **Log matching requests** turned on so that Security Events shows when the exception applies.
+
+Then check three things:
+
+- The legitimate request is allowed and produces a _Skip_ event.
+- An attack request to the same hostname that matches a rule you did not skip is still blocked.
+- The legitimate request sent to another hostname is not exempt.
+
+### Add an exception for a partner's IP addresses
+
+The partner uploads files to `special6.example.org`, and one managed rule matches the uploads. Add the partner's addresses to an [IP list](/waf/tools/lists/create-dashboard/) called `partner_ips`, then use an exception with this expression:
+
+```txt
+(cf.zone.name eq "example.org" and http.host eq "special6.example.org" and starts_with(http.request.uri.path, "/uploads/") and ip.src in $partner_ips) and (cf.zone.plan eq "ENT")
+```
+
+Skip only the rule that matches. An IP address does not prove who sent a request, so keep authentication in the application.
+
+Do not use an [IP Access rule](/waf/tools/ip-access-rules/) with the _Allow_ action. It bypasses custom rules, rate limiting rules, and managed rules, and does not appear in Security Events.
+
+If the partner is still blocked, check the **Service** field in Security Events:
+
+| Service             | What to do                                                                                                                                                                                           |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Custom rules        | Exclude the partner from the rule that blocks it, for example with `and not ip.src in $partner_ips`. If it is an account rule, change it at the account level. A zone rule cannot undo its block.     |
+| Rate limiting rules | Exclude the partner from the rule, then add a separate rule with a limit that suits its traffic. In both rules, include the hostname and path.                                                        |
+| Managed rules       | Check that the exception comes before the deployment and names the correct ruleset and rule. For OWASP, [rule `949110`](/waf/managed-rules/waf-exceptions/define-dashboard/) can still block the request. |
+
+## Move an existing zone
+
+This example moves `example.com` to the account rules. The zone deploys the Cloudflare Managed Ruleset itself and has an exception for `special4.example.com`. Meanwhile, `example.org` stays protected by Enforce, and `special6.example.org` is still observed.
+
+The move uses a temporary deployment that only logs, limited to `example.com`. The zone deployment keeps blocking until the account rules are proven.
+
+![Zone rules block before and during the move. The shared account Enforce deployment blocks after the zone deployment is removed.](~/assets/images/reference-architecture/account-waf-rollout-and-migration/zone-move.svg "Figure 1: Something blocks attacks at every stage of the move.")
+
+### Prepare
+
+<Steps>
+
+1. Export the zone's [entry point ruleset](/ruleset-engine/rulesets-api/view/) and keep the file for rollback:
+
+   ```bash
+   curl "https://api.cloudflare.com/client/v4/zones/$ZONE_ID/rulesets/phases/http_request_firewall_managed/entrypoint" \
+     --fail \
+     --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+     --output example-com-managed-rules.json
+   ```
+
+   Open the file and confirm that it contains your rules.
+
+2. Decide what to do with each item in the export:
+
+   | In the zone                                              | What to do                                                                                                                                       |
+   | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+   | Exception listed before the Cloudflare Managed Ruleset   | Copy it to the account level in step 3.                                                                                                          |
+   | Exception that skips all remaining rules                 | Copy it, but name the Cloudflare Managed Ruleset as the ruleset to skip. Keep the original if the zone also uses OWASP, because it covers both. |
+   | Exception listed after the Cloudflare Managed Ruleset    | Do not copy it. It does not affect that ruleset today.                                                                                           |
+   | Overrides, such as rules turned off or different actions | Do not add them to Enforce, because they would change every other zone. Refer to [Zones with overrides](#zones-with-overrides).                  |
+   | A scope that covers only part of the zone                | Apply the same limit to the temporary deployment, and to this zone only in Enforce. Refer to [Zones with a limited scope](#zones-with-a-limited-scope). |
+   | OWASP deployment and exceptions                          | Leave them in the zone.                                                                                                                          |
+
+3. Copy the exceptions to the account level, before the deployments. Add the zone condition and keep the original condition in its own parentheses:
+
+   ```txt
+   (cf.zone.name eq "example.com" and (<ORIGINAL_CONDITION>)) and (cf.zone.plan eq "ENT")
+   ```
+
+   The inner parentheses matter. Without them, an original condition that contains `or` can apply to other zones. In this example, the result is the [`special4.example.com` exception](#add-an-exception-for-a-false-positive).
+
+   An account exception applies to the zone deployment as soon as you create it. Confirm that an attack request that matches a different rule is still blocked on `special4.example.com`.
+
+</Steps>
+
+### Observe
+
+<Steps>
+
+1. Add the temporary deployment after the exceptions and before Enforce. Do not change Enforce:
+
+   ```tf
+   {
+     ref         = "moving_example_com"
+     description = "TEMPORARY: log example.com during the move, owner <TEAM>, remove by <DATE>"
+     expression  = "(cf.zone.name eq \"example.com\") and (cf.zone.plan eq \"ENT\")"
+     action      = "execute"
+     action_parameters = {
+       id        = "efb7b8c949ac4650a09736fc376e9aee"
+       overrides = { action = "log" }
+     }
+   }
+   ```
+
+   If Enforce turns any rules on or off, copy those settings here. Otherwise, the results do not predict what Enforce will do. Do not copy its action overrides for specific rules or tags, because [they take precedence](/ruleset-engine/managed-rulesets/override-managed-ruleset/) over the Log action and can block.
+
+2. Send the attack request to `web1.example.com`. Expect a _Log_ event from the account and a _Block_ event from the zone.
+
+3. Review the account matches until you meet your [criteria](#decide-when-to-enforce). Look for requests that the account rules match but the zone allows. Each one would be blocked after the move, so fix it with an exception or confirm that it is an attack.
+
+</Steps>
+
+### Enforce
+
+<Steps>
+
+1. Add `example.com` to the Enforce deployment. Keep the temporary deployment and the zone deployment for now:
+
+   ```txt
+   (cf.zone.name in {"example.org" "example.com"} and not http.host in {"special6.example.org"}) and (cf.zone.plan eq "ENT")
+   ```
+
+2. Send the attack request to `web1.example.com`. It should be blocked. This does not yet prove that the account rules block it, because the zone deployment would block it too.
+
+   Wait several minutes before you continue. The next step removes the zone protection from one hostname, so Enforce must be active everywhere first. The response does not change when that happens.
+
+3. Prove that the account rules block. Exclude one hostname from the scope of the zone deployment. Use a non-production hostname if you have one, or the application with the least traffic. This example uses `web3.example.com`:
+
+   ```txt
+   (<ORIGINAL_SCOPE>) and not http.host eq "web3.example.com"
+   ```
+
+   If the zone deployment applies to all requests, use `not http.host eq "web3.example.com"`.
+
+   Wait several minutes before you test. The request is blocked both before and after this change takes effect, so testing too early can give a false pass.
+
+   Send the attack request to `web3.example.com` several times. It should be blocked, now by the account rules. Confirm in your logs or Security Events that the blocking rule belongs to the Cloudflare Managed Ruleset. A block from OWASP, a custom rule, or your origin does not prove this step. If the request is not blocked by that ruleset, restore the zone scope immediately and do not continue.
+
+4. Check that the legitimate request to `special4.example.com` is still allowed.
+
+5. Remove the temporary deployment. Send the attack request to `web1.example.com` again. It should be blocked. _Log_ events can continue for a short time, then stop.
+
+</Steps>
+
+### Remove the zone deployment
+
+<Steps>
+
+1. Delete the zone rule that deploys the Cloudflare Managed Ruleset, and the zone exceptions that apply only to that ruleset. Keep every other rule, including OWASP and any exception it needs.
+
+2. Send all the [test requests](#test-a-change) again and compare them with the last row of the following table.
+
+3. Keep the copied account exceptions. They are now the only exceptions for this ruleset. Give each one an owner and a review date.
+
+</Steps>
+
+### Expected results at each stage
+
+| Stage                                | Attack on `web1.example.com`           | Legitimate request to `special4.example.com` | Attack on `special6.example.org` |
+| ------------------------------------ | -------------------------------------- | -------------------------------------------- | -------------------------------- |
+| Before the move                      | Blocked by the zone                    | Allowed, _Skip_                              | _Log_                            |
+| Temporary deployment added           | _Log_ from the account, blocked by the zone | Allowed, _Skip_                              | _Log_                            |
+| Zone added to Enforce                | _Log_, then blocked by the account     | Allowed, _Skip_                              | _Log_                            |
+| Temporary deployment removed         | Blocked by the account                 | Allowed, _Skip_                              | _Log_                            |
+| Zone deployment removed              | Blocked by the account                 | Allowed, _Skip_                              | _Log_                            |
+
+While both levels have an exception, the same request can produce two _Skip_ events.
+
+### Zones with a limited scope
+
+If the original zone deployment covered only part of the zone, apply that limit to this zone only:
+
+```txt
+((cf.zone.name eq "example.org" or (cf.zone.name eq "example.com" and (<ORIGINAL_SCOPE>))) and not http.host in {"special6.example.org"}) and (cf.zone.plan eq "ENT")
+```
+
+Do not add the limit to the whole expression. It would also apply to the other zones and remove protection from the rest of their traffic. When you prove that the account rules block, use a hostname and path inside the original scope.
+
+If another account deployment already logs the hostnames outside that scope, keep them in an Observe deployment when you move the zone. Otherwise, this ruleset neither logs nor blocks their traffic.
+
+### Zones with overrides
+
+If the only overrides turn off specific rules, you can replace them with an account exception limited to the zone. If the zone turns off a tag, give it its own enforcing deployment instead. A tag override also covers rules that Cloudflare adds to that tag later, and an exception that lists rules does not.
+
+An exception cannot turn a rule on or change its action. If the zone turns on extra rules or uses different actions, moving it to the shared Enforce deployment would lose those settings and could weaken its protection. Give it its own enforcing deployment, limited to that zone, instead of adding it to the shared one. Test it in the same way. In the temporary deployment, copy only the settings that turn rules on or off. Add the action overrides when you create the enforcing deployment.
+
+### After you move the last zone
+
+When every Enterprise zone has been moved or deliberately left out, you can change Enforce to cover all zones by default. New Enterprise zones are then protected without a change.
+
+The `cf.zone.name` condition is also what keeps some zones out of the shared Enforce deployment. If you remove it, default actions apply to those zones and can block their legitimate traffic. First, list every zone that:
+
+- Has its own enforcing deployment at the account level.
+- Still deploys the Cloudflare Managed Ruleset itself.
+- Is only partly covered, because its original deployment had a limited scope.
+- Has no managed rules today. Observe its traffic before you include it, as you would for a new application.
+
+If there are any, exclude them by name. For a partly covered zone, exclude only the traffic that was out of scope. For example, this expression leaves out `myappexample.com`, a zone with its own deployment:
+
+```txt
+(not cf.zone.name in {"myappexample.com"} and not http.host in {"special6.example.org"}) and (cf.zone.plan eq "ENT")
+```
+
+The two zones in this guide have no such settings, so the condition can be removed. This is the finished configuration for the six applications:
+
+```tf
+rules = [
+  {
+    ref         = "special4_false_positives"
+    description = "special4: skip two rules, owner <TEAM>, review <DATE>"
+    expression  = "(cf.zone.name eq \"example.com\" and http.host eq \"special4.example.com\") and (cf.zone.plan eq \"ENT\")"
+    action      = "skip"
+    action_parameters = {
+      rules = {
+        "efb7b8c949ac4650a09736fc376e9aee" = ["<RULE_ID_1>", "<RULE_ID_2>"]
+      }
+    }
+    logging = { enabled = true }
+  },
+  {
+    ref         = "observe"
+    description = "Observe: special6 until <END_DATE>, owner <TEAM>"
+    expression  = "(http.host in {\"special6.example.org\"}) and (cf.zone.plan eq \"ENT\")"
+    action      = "execute"
+    action_parameters = {
+      id        = "efb7b8c949ac4650a09736fc376e9aee"
+      overrides = { action = "log" }
+    }
+  },
+  {
+    ref               = "enforce"
+    description       = "Enforce: every hostname that is not observed"
+    expression        = "(not http.host in {\"special6.example.org\"}) and (cf.zone.plan eq \"ENT\")"
+    action            = "execute"
+    action_parameters = { id = "efb7b8c949ac4650a09736fc376e9aee" }
+  },
+]
+```
+
+## Roll back
+
+### Roll back a zone move
+
+Find the last step you completed. In every case, something must be blocking before you remove anything else. Do not switch Enforce to Log.
+
+The steps remove `example.com` from Enforce by deleting its name from the expression. Adjust them if your configuration is different:
+
+- If Enforce no longer lists zones by name, add `and not cf.zone.name in {"example.com"}` inside the parentheses instead.
+- If the zone has its own enforcing deployment, use that deployment wherever these steps say Enforce. Add the `web3.example.com` exclusion to its expression, and delete the deployment instead of removing the zone from Enforce.
+
+**The zone is not in Enforce yet**
+
+<Steps>
+
+1. Delete the temporary deployment. The zone deployment is still blocking.
+2. Delete the account exceptions that you copied. The originals are still in the zone.
+
+</Steps>
+
+**The zone is in Enforce, and the zone deployment still exists**
+
+<Steps>
+
+1. If you excluded `web3.example.com` from the zone deployment, restore the original scope. Wait several minutes, because the response does not show when the change is active.
+2. Remove `example.com` from Enforce.
+3. Send the attack request to `web1.example.com` and `web3.example.com`. The zone should block both.
+4. Delete the temporary deployment if it is still there, then the copied account exceptions.
+
+</Steps>
+
+**The zone deployment has been deleted**
+
+<Steps>
+
+1. Add back only the exceptions and the deployment that you deleted, using the values and order in your export. Leave out any temporary hostname exclusion. Do not send the whole export in a `PUT` request, because that would overwrite any later changes to the zone, including its OWASP settings. Then wait several minutes, because the response does not show when the zone deployment is active.
+2. Prove that the zone blocks. Add `and not http.host eq "web3.example.com"` to the conditions of Enforce, inside the parentheses. Wait several minutes, because the request is blocked both before and after this change takes effect. Then send the attack request to that hostname several times. Confirm in your logs or Security Events that the blocking rule belongs to the Cloudflare Managed Ruleset. A block from OWASP, a custom rule, or your origin does not prove this step. If the request is not blocked by that ruleset, remove the exclusion immediately and fix the zone deployment.
+3. Remove `example.com` from Enforce, along with the `web3.example.com` exclusion.
+4. Send the attack request to `web1.example.com`, and the legitimate request to `special4.example.com`. The first should be blocked and the second allowed.
+5. Delete the copied account exceptions last. Until then, they also apply to the restored zone deployment.
+
+</Steps>
+
+### Roll back other changes
+
+| Change                                        | How to undo it                                                                                                                                                                   | What to check                                                                         |
+| --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| An application moved from Observe to Enforce  | For one false positive, add an exception. Otherwise, add the hostname to Observe first, then exclude it from Enforce, and set a new end date.                                    | The application is unprotected by this ruleset while it is observed.                  |
+| An exception that is too wide                 | Narrow its expression. Turn it off only if the traffic it allows can be blocked.                                                                                                                         | The attack request is blocked again, and the legitimate request is still allowed. |
+| A custom rule that blocks legitimate traffic  | Turn off the rule, or exclude the affected traffic from it. If it is an emergency block, narrow it instead.                                                                       | The legitimate request passes in every zone in scope.                                 |
+| A rate limit that blocks legitimate traffic   | Turn off the rule, or change its action to _Log_ while you correct the threshold.                                                                                                 | A client that was blocked can use the application again.                              |
+
+## Test a change
+
+Run these requests after every step. Changes can take a few minutes to reach every location. Results can alternate between old and new during that time, so repeat each request until several in a row give the new result.
+
+| Request                                                    | Expected result                                      |
+| ---------------------------------------------------------- | ---------------------------------------------------- |
+| Normal page request to each application                    | Allowed, with no managed rule match                  |
+| Attack request to an enforced hostname                     | `403` response and a _Block_ event                   |
+| Attack request to an observed hostname                     | Not blocked by this ruleset, and a _Log_ event       |
+| Legitimate request that needs an exception                 | Allowed, with a _Skip_ event                         |
+| Attack request that matches a rule the exception does not skip | `403` response and a _Block_ event                   |
+
+This attack request contains a harmless script tag that the Cloudflare Managed Ruleset should match. On an observed hostname it reaches your origin, so send it only to applications that you are allowed to test:
+
+```bash
+curl --silent --output /dev/null --dump-header - \
+  "https://web1.example.com/waf-check-001?q=%3Cscript%3Ealert(document.cookie)%3C%2Fscript%3E"
+```
+
+If an exception skips the rule that this request matches, the request is allowed and the test proves nothing about the other rules. For that hostname, use an attack request that matches a rule you have not skipped.
+
+Note the status code and the `cf-ray` header. In your Logpush data, find the request by `RayID`. Check `SecurityActions`, `SecuritySources`, and `SecurityRuleIDs` to confirm which rules matched and what they did. A `403` alone does not show which rule blocked the request, or that Cloudflare blocked it at all.
+
+A step passes when every request gives the expected result several times in a row. If a request is missing from the logs, the result is inconclusive. Send it again.
+
+### Test without Logpush
+
+Security Events can be sampled, so a missing event does not prove that a rule did not match.
+
+<Steps>
+
+1. Give each request a unique path, such as `/waf-check-001`.
+2. Send the request at least five times.
+3. In [Security Events](/waf/analytics/security-events/), select a short time range and filter by the hostname and path. Check the action, service, and rule.
+4. For enforced hostnames, compare the events with the `403` responses.
+
+</Steps>
+
+If no event appears for an observed hostname, you have not confirmed that the rules evaluate it. Repeat the test before you continue.
+
+## Related resources
+
+- [Streamlined WAF deployment across zones and applications](/reference-architecture/design-guides/streamlined-waf-deployment-across-zones-and-applications/)
+- [Security features interoperability](/waf/feature-interoperability/)
+- [Create WAF exceptions](/waf/managed-rules/waf-exceptions/)
+- [Override a managed ruleset](/ruleset-engine/managed-rulesets/override-managed-ruleset/)

@@ -4,151 +4,181 @@ pcx_content_type: design-guide
 products: [waf]
 sidebar:
   label: Streamlined WAF deployment across zones and applications
-reviewed: 2024-12-11
+reviewed: 2026-12-28
 description: >-
   Learn how to streamline WAF deployment across different zones and applications.
 ---
 
 ## Introduction
 
-Security perimeters have become less defined compared to the traditional "Castle and Moat" deployments that were popular in the past. Within a fixed perimeter, it was relatively easier to secure multiple applications using a single Web Application Firewall (WAF) deployment inside a datacenter. Today this approach does not provide enough flexibility as applications and services expand beyond the traditional datacenter. There are several good reasons to configure networks and services in a hybrid approach and to adopt SaaS platforms, so it is valuable to update the WAF approach to cover this scenario.
+Organizations often run many applications across several domains, on infrastructure that different teams or partners manage. Configuring a Web Application Firewall (WAF) separately for each one leads to duplicated rules, inconsistent protection, and more work every time an application is added.
 
-Cloud-based WAF solutions can control the perimeter sprawl with a flexible deployment model that covers applications and services deployed on-premises, on cloud-based IaaS and PaaS environments, and in hybrid environments.
+This guide shows how to define a common WAF policy once, at the Cloudflare account level, and vary it only where an application needs something different.
 
-At the same time, an incorrect implementation of a cloud-based WAF can lead to security policy fragmentation and duplication, causing increased overheads both in maintenance and in monitoring. Aside from the clear economic impact that such inefficiencies bring, the lower efficiency can also degrade the security posture itself. This ultimately can lead to security incidents of varying degrees of severity depending on the scenario.
+:::note
+Account-level WAF rules require an Enterprise plan and apply only to the [Enterprise zones](/waf/account/) in your account. Zones on other plans need their own zone-level rules.
 
-### Who is this document for and what will you learn?
+This guide does not cover custom hostnames, or traffic that passes through zones in two accounts. For custom hostnames, refer to [WAF for SaaS](/cloudflare-for-platforms/cloudflare-for-saas/security/waf-for-saas/).
+:::
 
-This Design Guide is written for security and network administrators / architects that are looking to implement a flexible, cloud-based WAF security configuration. This configuration can span across multiple applications, domains, and services - all deployed in a hybrid environment.
+:::caution[Before you change a live zone]
+Account rules do not inherit the exceptions and custom settings of your zones. If you turn on blocking at the account level first, you can block traffic that a zone allows today. Follow [Roll out and migrate account-level WAF rules](/reference-architecture/implementation-guides/application-security/account-waf-rollout-and-migration/) to make the change in a safe order.
+:::
 
-Cloudflare offers comprehensive Application Security & Performance solutions, which include a highly-configurable, cloud-based Web Application Firewall (WAF).
+### Audience and goals
 
-In this guide, you will learn:
+This guide is for security and network architects who design WAF policy for more than one application or zone. You will learn:
 
-- How to implement the Cloudflare WAF and factor common rules.
-- How to easily implement common configurations across multiple applications.
-- How to deploy exceptions and specific configurations when needed.
-- What are the best practices to follow when deploying the Cloudflare WAF.
+- How to protect every hostname by default and treat a few differently.
+- Which rules belong at the account level, which belong in a zone, and who should own them.
+- What each type of exception or skip rule affects.
+- What to plan for before you change a live zone.
 
-## Example Scenario
+## Example scenario
 
-Most Cloudflare customers onboard multiple Cloudflare Zones within a single Account (or Enterprise Organization). Each Cloudflare Zone is usually mapped to a second-level domain (such as `example.com`), and all its subdomains are then handled within that Cloudflare Zone (`web1.example.com`, `web2.example.com` etc.).
+A Cloudflare account usually contains several zones. Each zone normally maps to a domain, such as `example.com`, and handles the hostnames under it, such as `web1.example.com`.
 
-In this setup, Cloudflare is a DNS-based reverse proxy. Each Fully Qualified Domain Name (FQDN) is configured in its Cloudflare zone, and it points to a customer origin server. In this respect, Cloudflare does not make particular distinctions on what/where that origin server is located. It could be deployed on-premises, it could be a virtual machine running in the Cloud, or it could be a SaaS service provided by a third-party.
+This guide uses one account with two Enterprise zones and six applications:
 
-Frequently, multiple FQDNs are pointing to the same, shared web infrastructure. This is reached using an IP address or another FQDN, for example. It is also possible that some FQDNs are pointed at dedicated origin infrastructure or to an external SaaS endpoint.
+- Four applications run on a shared content management system (CMS).
+- `special4.example.com` runs on a legacy server. Two managed rules block some of its legitimate traffic.
+- `special6.example.org` is a new application that a partner runs on its own infrastructure. Nobody knows yet how the managed rules will affect it.
 
-In many cases, Cloudflare customers end up managing many Cloudflare Zones (such as `example.com`,`example.org`, `myappexample.com` and so on) within a single Cloudflare Account, and many FQDNs within each zone. Frequently, many FQDNs across multiple zones are pointing at a shared web infrastructure behind the scenes.
+![Four hostnames use a shared CMS, one uses a legacy server, and one uses infrastructure that a partner manages.](~/assets/images/reference-architecture/streamlined-waf-deployment-across-zones-apps/diagram-2.svg "Figure 1: Six applications in two zones of one Cloudflare account.")
 
-For example, you could be in the following (or similar) scenario:
+### WAF requirements
 
-- The majority of your web applications run on a newly deployed in-house Content Management System (CMS)
-- You also have some legacy web applications that are running on their custom stacks.
-- Finally, you may have dedicated infrastructure (managed by a partner) for a few applications.
+The design must:
 
-The example scenario is visualized in the below diagram:
-![Diagram showing the example scenario with multiple domains, subdomains and web applications](~/assets/images/reference-architecture/streamlined-waf-deployment-across-zones-apps/diagram-1.svg "Figure 1: An example scenario with multiple domains, subdomains and web applications.")
+- Apply the same standard rules to most applications.
+- Allow targeted changes for an application with false positives.
+- Protect any hostname that nobody has classified.
+- Need little work when applications are added or removed.
 
-### WAF Requirements
+## Recommended design: enforce unless listed
 
-From a WAF setup perspective, this scenario raises interesting requirements:
+This example uses the [Cloudflare Managed Ruleset](/waf/managed-rules/reference/cloudflare-managed-ruleset/), a set of rules that Cloudflare writes and updates.
 
-- To create an easily deployable configuration that implements standard WAF rules configuration in front of most applications.
-- To have the ability to fine tune and tweak which rules are deployed in front of the legacy applications, which may be more prone to false positives than the others.
-- To include a "catch-all" configuration, ensuring that a Cloudflare default WAF setup is always applied to all web traffic that does not fall in the above scenarios.
-- To minimize set up time and ongoing maintenance efforts, as applications are added and removed over time.
+At the account level, you can [deploy the same managed ruleset more than once](/waf/account/managed-rulesets/), with a different scope and different settings each time. At the zone level, you can deploy it only once.
 
-In this Design Guide we will review how the Cloudflare WAF operates and what tools are provided to achieve all the above architectural requirements.
+Use one exception and two deployments, in this order:
 
-## Cloudflare Web Application Firewall
+| Order | Account rule          | Applies to                                        | Result                                                     |
+| ----- | --------------------- | ------------------------------------------------- | ---------------------------------------------------------- |
+| 1     | Exception             | `special4.example.com`                            | Skips only the two rules that cause false positives        |
+| 2     | **Observe** deployment | `special6.example.org`                            | Logs matches without blocking them, until an agreed date   |
+| 3     | **Enforce** deployment | Every other hostname, unless its zone is deliberately excluded | Uses the default action of each rule                       |
 
-The Cloudflare WAF operates at both the zone and the account level. There are different [WAF phases](/ruleset-engine/about/phases/) (`http_request_firewall_custom`, `http_ratelimit` and `http_request_firewall_managed`) that map to Custom Rules, Rate Limiting Rules, and Managed Rules. These phases exist both at the account and the zone level. For more information, please [refer to the following documentation](/waf/reference/phases/). It is important to note that the Account rulesets are evaluated before the zone rulesets.
+![Account rules in order: an exception for special4, an Observe deployment for special6, and an Enforce deployment for all other hostnames.](~/assets/images/reference-architecture/streamlined-waf-deployment-across-zones-apps/recommended-design.svg "Figure 2: Enforce is the default. Only listed hostnames are treated differently.")
 
-## Example Use Case - Implementing the Cloudflare Managed Ruleset
+The Enforce deployment is defined by what it leaves out. The four CMS applications do not need to be listed, and a new hostname is protected even if nobody remembers to add it. `special4.example.com` also stays in the Enforce deployment, so every other managed rule still protects it.
 
-For the purposes of this guide, we will build on the example scenario and WAF Requirements provided above. You have a single Cloudflare Account (or Enterprise Organization) and two 2nd level domains onboarded on it.
+If you list the hostnames to protect instead, any hostname that is missing from the list has no managed rules.
 
-Let's imagine that there are six applications behind six FQDNs across two domains. For these applications, you want to apply a baseline WAF security posture. However, of these six applications, two will require a more special treatment:
+### Choose between an exception and a separate deployment
 
-- One is implemented on a legacy application server, prone to false positives.
-- Another is implemented by a third party on their own infrastructure.
+Both options change how managed rules treat one application.
 
-Let's visualize the scenario below:
+| Option                                                                      | Use it when                                                                                            |
+| --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| [Exception](/waf/managed-rules/waf-exceptions/)                             | A few rules cause false positives. The application keeps the default settings for all other rules.     |
+| Separate deployment with [overrides](/ruleset-engine/managed-rulesets/override-managed-ruleset/) | The application needs different actions, or many rules changed. Exclude it from the Enforce deployment. |
 
-![Diagram showing how the example scenario can be modelled in a Cloudflare Account with multiple zones](~/assets/images/reference-architecture/streamlined-waf-deployment-across-zones-apps/diagram-2.svg "Figure 2: The example scenario now included in a Cloudflare Account with multiple zones.")
+Limit each exception to the hostname that needs it and, where possible, to the affected path.
 
-### Using Account Level WAF to minimize configuration overheads
+### Use Log mode only for new applications
 
-We will use the [Cloudflare Managed Ruleset](/waf/managed-rules/reference/cloudflare-managed-ruleset/) as an example, keeping in mind that the approach can also be used for other Cloudflare Managed Rules, Rate Limiting Rules, and Custom Rules.
+Log mode records matches but does not block them. Before you use it:
 
-- For `web1.example.com`, `web2.example.com`, `web3.example.com` and `web5.example.org`: you want to apply the default WAF Managed Ruleset, already tuned by Cloudflare.
-- For `special4.example.com`: you want to apply a different subset of the default Managed Ruleset, as you already identified a couple of rules that are causing false positives on the legacy application.
-- For `special6.example.org`: you want to apply the Managed Ruleset in logging mode, as this is a newly introduced application from a third party and you need to start evaluating how to protect it.
+- Give each observed hostname an owner, an end date, and criteria for moving to Enforce. Nothing ends the observation automatically.
+- Remember that a Log setting for the whole ruleset also applies to [rules that Cloudflare adds later](/waf/change-log/#emergency-releases), including emergency releases.
+- Do not switch an application that is already protected to Log mode to look for false positives. That removes its protection. Review its existing [Security Events](/waf/analytics/security-events/) instead.
 
-Then, you can adopt the following approach:
+## Decide which rules go where
 
-- Deploy one instance of the Cloudflare Managed Ruleset at the Account Level. This implements the common subset of rules for the four FQDNS requiring it. This is easier to set up and maintain than replicating the same configuration four times at the Zone level.
-- For `special4.example.com` and `special6.example.org`, you will deploy two additional instances of the Managed Ruleset, with the specific tweaks required by the applications behind these particular FQDNs.
+The WAF runs custom rules first, then rate limiting rules, then managed rules. At each stage, [account rules run before zone rules](/waf/feature-interoperability/#execution-order). If a rule blocks or challenges a request, no later rule evaluates it.
 
-In practice, using the [Account Level WAF's Managed rulesets](/waf/account/managed-rulesets/), you can deploy the three instances of our Managed Ruleset. Each instance will have its own [Custom Filter Expression](/ruleset-engine/rules-language/expressions/edit-expressions/), which will check that the HTTPS requests's hostname belongs to one of the FQDNs in a list:
+The levels alternate. Zone custom rules, for example, run before account managed rules.
 
-- For the first list (`web1.example.com`, `web2.example.com`, `web3.example.com` and `web5.example.org`), you will apply the Cloudflare Managed Ruleset in its `Default` configuration.
-- For `special4.example.com`, the same ruleset will be deployed in `Default` mode, but taking care of disabling the specific rules that cause false positives. This can be achieved with the [Rule Overrides](/ruleset-engine/managed-rulesets/override-managed-ruleset/), using the Dashboard or the APIs. [Real examples are available here](/ruleset-engine/managed-rulesets/override-examples/).
-- For `special6.example.org`, you repeat the setup done for the first list, this time modifying the Managed Ruleset instance to operate in `Log` mode instead of `Default`.
+![Requests pass through custom rules, rate limiting rules, and managed rules, first at the account level and then in the zone.](~/assets/images/reference-architecture/streamlined-waf-deployment-across-zones-apps/rule-order.svg "Figure 3: At each stage, account rules run first, then zone rules.")
 
-Let's visualize the complete configuration in the below diagram:
+Use this order to decide where each rule belongs:
 
-![Diagram depicting the implemented WAF configuration at the account level](~/assets/images/reference-architecture/streamlined-waf-deployment-across-zones-apps/diagram-3.svg "Figure 3: The Account WAF implementation to protect multiple applications across different hostnames with repeatable configurations.")
+| Rule                                                      | Level                                                              | Owner                                     |
+| --------------------------------------------------------- | ------------------------------------------------------------------ | ----------------------------------------- |
+| Emergency block or mandatory restriction                  | Account [custom ruleset](/waf/account/custom-rulesets/)            | Central security team                     |
+| The same rate limiting rule for several zones             | Account [rate limiting ruleset](/waf/account/rate-limiting-rulesets/) | Central security team                     |
+| Common managed rules                                      | Account [managed ruleset](/waf/account/managed-rulesets/) deployment | Central security team                     |
+| Exception to a managed rule deployed at the account level | Account exception                                                  | Central security team, at the request of the application team |
+| Custom rule or rate limit for one application             | Zone                                                               | Application team                          |
+| [Allow only approved IP addresses](/waf/custom-rules/use-cases/allow-traffic-from-ips-in-allowlist/) to reach an application | Zone, or account if the central team must own it | Application team or central security team |
+| Managed rules with settings that one zone must own        | Zone deployment, with that zone excluded from the account deployment | Application team, agreed with the central team |
 
-This setup will provide three instances of the Managed Ruleset, calibrated for each application group.
+An account rate limiting rule counts requests separately in each zone. It does not add up traffic across your zones.
 
-If you have additional applications to be protected in the future, it is sufficient to include the new application FQDN to the filter expression. Generally, most will be added to the standard ruleset instance that is using the recommended Cloudflare configuration. Another common strategy is to add new applications to the `Log` mode instance, so that it can be monitored and eventually transitioned to the `Default` mode ruleset or to a more specific variation if required.
+Avoid deploying the same managed ruleset at both levels. Each request is then evaluated twice, and a zone exception does not prevent a match at the account level.
 
-## Additional Considerations
+Logging at the account level while the zone blocks is useful during a move, but avoid it as a final design. A hostname that is missing from the zone deployment is only logged, and one request can produce events at both levels.
 
-### False Positives Tuning
+## Know what each exception affects
 
-The rulesets (and in particular the Managed Ruleset) are already finely tuned by Cloudflare to avoid false positives. They can be deployed for most applications with little to no tweaking required. This means that customers work directly with the default rulesets configurations in most cases, with the possibility to customize only when needed.
+Two features can stop managed rules from running, and they have different reach. An exception applies to managed rules only. A custom rule with the _Skip_ action can turn off a whole stage of the WAF.
 
-If this is your scenario, you can simplify the above setup in the following way by using [Exceptions](/waf/managed-rules/waf-exceptions/):
+| Mechanism                                                             | What it skips                                                                                                    | Use it for                                    |
+| --------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| Account exception for specific rules or rulesets                      | Those rules at the account level, and in any later zone deployment of the same managed ruleset                   | False positives in account managed rules      |
+| Account exception for all remaining rules                             | All managed rules listed after it at the account level                                                           | Rarely. It is wider than most problems need   |
+| Zone exception                                                        | Managed rules deployed in that zone only                                                                         | False positives in zone managed rules         |
+| Account custom rule with the **All remaining custom rules** option | Later rules in the same custom ruleset only. Other account custom rulesets and all zone rules still run | Exceptions within one ruleset |
+| Account custom rule that skips all managed rules or all rate limiting rules | That whole stage, [at both the account and zone levels](/waf/custom-rules/skip/options/#skip-phases)              | Rarely, and only after a security review      |
+| [IP Access rule](/waf/tools/ip-access-rules/) that allows an IP address or ASN | Custom rules, rate limiting rules, and managed rules. The traffic does not appear in Security Events             | Avoid for trusted traffic                     |
 
-- First, you can identify which applications (FQDNs) require a special treatment by deploying the ruleset in `Log` mode. For example, following testing you find that `special1.example.com` requires disabling a small set of Managed Rules, and `special2.example.org` disabling a similar, but different set of rules.
-- Deploy two managed Exceptions, with a filter matching on the each FQDN, and then skipping thoserules from the Managed Ruleset.
-- Finally, deploy a Default version of the Managed Ruleset, which will match on everything else, and run the Cloudflare recommended settings of the Managed Ruleset.
+![Four mechanisms compared by whether account managed rules and zone managed rules are skipped or still run.](~/assets/images/reference-architecture/streamlined-waf-deployment-across-zones-apps/exception-reach.svg "Figure 4: What each mechanism skips. The figure does not cover every skip option.")
 
-This approach can be simpler when there are few exceptions to the norm, and when the initial calibration confirms that the fine tuning already done by Cloudflare to minimize false positives is appropriate in your situation.
+An exception affects only the managed rules [listed after it](/ruleset-engine/managed-rulesets/create-exception/), so place exceptions before the deployments. The table and figure do not cover every skip option. In particular, **All remaining custom rules in this phase** is a separate, wider option than **All remaining custom rules**. For the full list, refer to [Available skip options](/waf/custom-rules/skip/options/).
 
-### Using Lists
+### OWASP rules
 
-Cloudflare provides the ability to create [lists of hostnames](/waf/tools/lists/create-dashboard/). In this case, the Filter expression can be changed to reference such list variables.
+You can also deploy the OWASP Core Ruleset at the account level. Deploy it there or in the zone, not both.
 
-You can then update the lists directly and re-use them across multiple rulesets. For example, use the same list for the Cloudflare Managed Rules and also for the OWASP Ruleset and Rate Limiting. Your filters [will reference the lists directly](/waf/tools/lists/use-in-expressions/), meaning a cleaner and maintainable configuration.
+The [Cloudflare OWASP Core Ruleset](/waf/managed-rules/reference/owasp-core-ruleset/) adds up a score from every rule that matches. Rule `949110` acts when the total reaches your threshold. If you skip only some OWASP rules, the score can still be high enough to block the request. To exempt a request fully, [skip rule `949110` or the whole ruleset](/waf/managed-rules/waf-exceptions/define-dashboard/). This removes all OWASP protection for that request.
 
-When using lists, it is also much easier to adopt a "catch all rule" that runs last in the evaluation order. This could implement, for example, the `Default` Cloudflare Managed Ruleset when the host in the HTTPS request is not included in any of your lists. This ensures that a default WAF Managed Rules configuration is always applied, in case some of your applications are not added by mistake to the lists.
+### Trusted partner IP addresses
 
-### Using automations
+This section covers exempting a partner from managed rules. To block everyone except approved addresses, use a [custom rule with an IP list](/waf/custom-rules/use-cases/allow-traffic-from-ips-in-allowlist/). Limit that rule to the hostname it protects. Without a hostname condition, it blocks all other visitors to every application in its scope.
 
-The WAF configuration can be managed [via API calls](/api/) and [Terraform](https://registry.terraform.io/providers/cloudflare/cloudflare/latest/docs). This is particularly useful when you want to scale the approach to many more zones and FQDNs, and to avoid repetitive and manual tasks in the Dashboard.
+If a managed rule blocks a partner, use an account exception for the affected rules. Limit it to the partner's IP addresses and to the hostname and path the partner uses. Keep the addresses in an [IP list](/waf/tools/lists/custom-lists/#ip-lists) so that you can update them in one place.
 
-For example, a default Terraform configuration file could be created to define Rulesets and Lists and then maintained and applied as needed without needing to make changes in the Cloudflare Dashboard.
+An IP address shows where a request came from. It does not prove who sent it, so keep authentication in the application.
 
-### Avoid mixing setup at Account and Zone level
+To check identity before a request reaches the application, consider [Cloudflare Access](/cloudflare-one/access-controls/applications/http-apps/). Partner staff can sign in through an identity provider, and automated systems can use [service tokens](/cloudflare-one/access-controls/service-credentials/service-tokens/). Access does not replace the exception, because WAF rules evaluate the request first.
 
-When possible, Cloudflare recommends maintaining the configuration at the Account level, in particular when a Cloudflare Zone will contain multiple DNS records, each requiring custom configuration.
+A managed rules exception does not affect custom rules or rate limiting rules. If one of those blocks the partner, change that rule.
 
-At the Zone level WAF, you can deploy only one instance of each ruleset (Managed Rules, OWASP Rules, etc.), and therefore handling special scenarios can be more complex or not possible at this level.
+## Zone team overrides
 
-### Custom Rules and Rate Limiting Rules
+A zone exception does not affect account managed rules, and a zone rule cannot undo a block that an account rule has already applied.
 
-The approach described above for Managed Rules can be applied also to [Custom Rulesets](/waf/account/custom-rulesets/) and [Rate Limiting](/waf/account/rate-limiting-rulesets/), extending the flexibility to all the WAF security tools at your disposal.
+Account rules run first, but do not treat that as a guarantee against zone administrators. Restrict who can edit WAF rules in each zone.
 
-Unless your configuration is specific to a single zone, Cloudflare recommends implementing it at the Account level.
+[Member roles](/fundamentals/manage-members/roles/) such as Firewall can edit WAF settings and IP Access rules. Assign them only to people who need them, and use [audit logs](/fundamentals/account/account-security/audit-logs/) to review changes.
 
-For more information, please refer to the following resources:
+## Use hostname lists
 
-- [Create a Rate Limiting Rule at the Account level](/waf/account/rate-limiting-rulesets/create-dashboard/)
-- [Create Custom Rulesets at the Account level](/waf/account/custom-rulesets/)
+You can store the observed hostnames in a [hostname list](/waf/tools/lists/custom-lists/#lists-with-hostnames) instead of writing them in each rule. The Observe deployment then applies to hostnames in the list, and the Enforce deployment applies to hostnames that are not in it. One change to the list updates both.
 
-## Summary
+Hostname lists do not work everywhere. You cannot use one to set the [scope of an account rate limiting ruleset](/waf/rate-limiting-rules/parameters/#configuration-restrictions). Name the hostnames in the expression instead. IP and ASN lists are supported there.
 
-In conclusion, this design guide illustrates how you can implement flexible WAF configurations to cover multiple applications and domains. The described approach reduces the effort required to deploy, maintain, and update your WAF security configuration.
+## Plan the change
+
+Before you apply this design to live zones:
+
+- **List what exists.** Record the managed rulesets, exceptions, custom settings, and IP Access rules in each zone.
+- **Move one zone at a time.** Copy its exceptions to the account level, observe the account rules, enforce them, and remove the zone deployment last.
+- **Keep protected zones protected.** The Enforce deployment is shared. Switching it to Log mode to test one zone stops blocking for every zone that uses it. If one shared deployment is too risky, use separate deployments for groups of zones, so that a mistake affects fewer applications. Keep one of them as the default for every zone that is not in another group or deliberately excluded. Otherwise, a new zone has no account managed rules.
+- **Check what the WAF does not see.** Hostnames that are [not proxied](/dns/proxy-status/) and [origins that accept direct connections](/fundamentals/security/protect-your-origin-server/) bypass it. [Requests from a Worker or snippet to a hostname in the same zone](/waf/feature-interoperability/) are not evaluated by custom rules or managed rules.
+- **Manage the rules as code.** With several zones, use [Terraform](/terraform/examples-by-product/security/waf-managed-rulesets/) or the [API](/ruleset-engine/rulesets-api/), so that related changes are reviewed and applied together.
+
+## Next steps
+
+Follow [Roll out and migrate account-level WAF rules](/reference-architecture/implementation-guides/application-security/account-waf-rollout-and-migration/) to build this design with the same six applications. It covers adding an application, moving a zone, rolling back, and testing.
