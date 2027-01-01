@@ -1,0 +1,169 @@
+---
+title: Programmatic submissions
+pcx_content_type: reference
+description: Durably accept a Think turn with submitMessages() for webhooks and RPC callers, with idempotent retry, status inspection, and cancellation.
+sidebar:
+  order: 11
+products:
+  - agents
+---
+
+import { TypeScriptExample } from "~/components";
+
+Durably accept a Think turn and return before inference runs. Use `submitMessages()` for webhook handlers, RPC callers, and parent Workers that need a fast acknowledgement, safe retry, and later status inspection.
+
+Declarative [scheduled prompt tasks](/agents/harnesses/think/scheduled-tasks/) use the same durable submission path under the hood. Use `getScheduledTasks()` when the trigger is recurring and code-declared; use `submitMessages()` directly when an external caller or webhook creates one-off work. To wait for the response inline, use [`saveMessages()`](/agents/harnesses/think/sub-agents/#savemessages) instead.
+
+## submitMessages
+
+```ts
+async submitMessages(
+	messages: UIMessage[],
+	options?: {
+		submissionId?: string;
+		idempotencyKey?: string;
+		metadata?: Record<string, unknown>;
+	},
+): Promise<SubmitMessagesResult>
+```
+
+`submitMessages()` accepts serializable `UIMessage[]` values. It does not accept the function form supported by `saveMessages((messages) => ...)`, because durable submissions persist work before execution and cannot store closures. The array must contain at least one message.
+
+<TypeScriptExample>
+
+```ts
+const submission = await this.submitMessages(
+	[
+		{
+			id: crypto.randomUUID(),
+			role: "user",
+			parts: [{ type: "text", text: "Process webhook event 123" }],
+		},
+	],
+	{ idempotencyKey: "webhook-event-123" },
+);
+
+return Response.json({
+	submissionId: submission.submissionId,
+	status: submission.status,
+	accepted: submission.accepted,
+});
+```
+
+</TypeScriptExample>
+
+## Submission statuses
+
+| Status      | Meaning                                        |
+| ----------- | ---------------------------------------------- |
+| `pending`   | Accepted and waiting for its turn              |
+| `running`   | Claimed by the agent and executing             |
+| `completed` | The Think turn completed successfully          |
+| `aborted`   | The submission was cancelled                   |
+| `skipped`   | Turn state was reset before it finished        |
+| `error`     | Execution failed or recovery was unsafe        |
+
+## Idempotent retries
+
+Pass an `idempotencyKey` from your external system. Retrying with the same key returns the existing submission with `accepted: false` instead of inserting duplicate messages:
+
+<TypeScriptExample>
+
+```ts
+const first = await this.submitMessages(messages, {
+	idempotencyKey: payload.id,
+});
+
+const retry = await this.submitMessages(messages, {
+	idempotencyKey: payload.id,
+});
+
+console.log(first.submissionId === retry.submissionId); // true
+console.log(retry.accepted); // false
+```
+
+</TypeScriptExample>
+
+If you pass both `submissionId` and `idempotencyKey`, they must identify the same submission. If they point at different existing submissions, `submitMessages()` throws.
+
+## Inspect, list, cancel, and delete
+
+Use the submission APIs to inspect active work, cancel a durable submission, and clean up terminal records:
+
+<TypeScriptExample>
+
+```ts
+const current = await this.inspectSubmission(submission.submissionId);
+
+const active = await this.listSubmissions({
+	status: ["pending", "running"],
+});
+
+await this.cancelSubmission(submission.submissionId, "No longer needed");
+
+await this.deleteSubmissions({
+	status: ["completed", "error", "aborted"],
+	completedBefore: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000),
+});
+```
+
+</TypeScriptExample>
+
+Once the turn persists its assistant message, the inspection carries that message's ID as `messageId`, so a caller that admitted the turn by submission ID can find the exact message it wrote, even if later turns have added messages since.
+
+Use `cancelSubmission(submissionId)` for durable cancellation across Worker and Durable Object RPC boundaries. Use `AbortSignal` with `saveMessages()` or `continueLastTurn()` only when the caller creates the signal inside the Durable Object that runs the turn.
+
+`cancelSubmission()` reports what it did, so a caller does not need a separate inspection to find out:
+
+| `outcome`          | Meaning                                                                                                                                                                                                                                                                                           |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `cancelled`        | The submission is now `aborted`. `previousStatus` is `pending` when it was removed before its turn started, or `running` when its turn had been claimed and was signaled to abort. `messagesApplied` says whether any of its messages reached the conversation. `submission` holds the new state. |
+| `already_terminal` | The submission had already finished. `submission` holds its final state, unchanged.                                                                                                                                                                                                               |
+| `not_found`        | No submission has this ID.                                                                                                                                                                                                                                                                        |
+
+A `running` cancellation stops the turn, but work a tool had already started, such as an external request, may still finish.
+
+## Wait for a submission
+
+`waitForSubmission(submissionId)` resolves once the submission reaches `completed`, `aborted`, `skipped`, or `error`, after `onSubmissionStatus` has run for it. It returns immediately for a submission that has already finished and returns `null` for an unknown ID. An `error` status resolves rather than rejects, so read `status` and `error` from the result.
+
+From a method on the agent:
+
+<TypeScriptExample>
+
+```ts
+const { submissionId } = await this.submitMessages([message], {
+	idempotencyKey: `report:${reportId}`,
+});
+const settled = await this.waitForSubmission(submissionId, {
+	timeoutMs: 60_000,
+});
+if (!settled) {
+	throw new Error("Submission not found");
+}
+if (settled.status === "pending" || settled.status === "running") {
+	throw new Error("Submission still running");
+}
+```
+
+</TypeScriptExample>
+
+With `timeoutMs`, the call returns the submission as it is when the time runs out, still `pending` or `running`, or `null` if it was deleted. The wait is held in the agent's memory, so it rejects if the agent restarts. The submission itself is durable, so call `waitForSubmission()` again to keep waiting.
+
+Do not call `waitForSubmission()` from `onSubmissionStatus`. The submission settles only after that hook returns, so the call throws. It also throws when called from inside one of this agent's running turns, such as a tool's `execute`, for a submission that has not finished, because that submission runs only after the turn ends.
+
+## Session behavior
+
+Think stores accepted submissions in a submission ledger first. It appends submitted messages to the conversation Session only when the submission starts executing. Later accepted submissions are not visible to the model until their own turn starts, which preserves first-in, first-out turn semantics.
+
+If you cancel a submission before its messages have been applied, including one that has been claimed but is still waiting for its turn, those messages are not persisted to the conversation.
+
+If the chat is cleared or turn state is reset, every submission that has not finished is marked `skipped`.
+
+If the isolate resets while one submission runs and others are pending, the running one's turn is recovered first. The pending submissions run after that recovery settles, in order, each with its own reply, and a submission accepted after the reset runs after them.
+
+A restart that cuts off `onSubmissionStatus` for a finished submission runs it again for that status, so write the hook so that a repeat is harmless. The workflow event of a workflow submission is sent once either way.
+
+## Compared with Workflows
+
+Use Workflows for multi-step orchestration, retries per step, long waits, external events, human approvals, or pipelines that may trigger Think as one part of a larger process. Refer to [Think Workflows](/agents/harnesses/think/workflows/).

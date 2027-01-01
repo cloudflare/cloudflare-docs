@@ -1,6 +1,12 @@
 ---
 title: TLS Management
 pcx_content_type: reference
+description: Configure mTLS enforcement and minimum TLS version per custom hostname.
+products:
+  - cloudflare-for-saas
+tags:
+  - mTLS
+  - TLS
 sidebar:
   order: 4
 head:
@@ -24,7 +30,7 @@ However, if you want to update the Minimum TLS settings for all wildcard hostnam
 
 ## Enable mTLS
 
-Once you have [added a custom hostname](/cloudflare-for-platforms/cloudflare-for-saas/start/getting-started/), you can enable mTLS by using Cloudflare Access. Go to [Cloudflare Zero Trust](https://one.dash.cloudflare.com/) and [add mTLS authentication](/cloudflare-one/access-controls/service-credentials/mutual-tls-authentication/) with a few clicks.
+Once you have [added a custom hostname](/cloudflare-for-platforms/cloudflare-for-saas/start/getting-started/), you can enable mTLS by using Cloudflare Access. In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Zero Trust** and [add mTLS authentication](/cloudflare-one/access-controls/service-credentials/mutual-tls-authentication/) with a few clicks.
 
 :::note
 Currently, you cannot add mTLS policies for custom hostnames using [API Shield](/api-shield/security/mtls/).
@@ -51,7 +57,7 @@ Minimum TLS version exists both as a [zone-level setting](/ssl/edge-certificates
   method="GET"
 />
 
-```json title="Response example" collapse={5-16, 21-40} ""settings": {},"
+```json title="Response example" collapse={5-16, 21-40} '"settings": {},'
   "success": true,
   "result": {
     "id": "<CUSTOM_HOSTNAME_ID>",
@@ -122,16 +128,16 @@ Refer to [Minimum TLS version - SSL/TLS](/ssl/edge-certificates/additional-optio
 
 </TabItem> <TabItem label="API">
 
-In the API documentation, refer to [SSL properties of a custom hostname](/api/resources/custom_hostnames/methods/edit/). Besides the `settings` specifications, you must include `type` and `method` within the `ssl` object, as explained below.
+In the API documentation, refer to [SSL properties of a custom hostname](/api/resources/custom_hostnames/methods/edit/). A `PATCH` request replaces the existing `ssl.settings` object. Retrieve and reuse all current settings to avoid resetting unrelated values.
 
-1. Make a `GET` request to the [Custom Hostname Details](/api/resources/custom_hostnames/methods/get/) endpoint to check what are the current values for `ssl.type` and `ssl.method`.
+1. Make a `GET` request to the [Custom Hostname Details](/api/resources/custom_hostnames/methods/get/) endpoint to retrieve the current `ssl.settings` object.
 
 <APIRequest
   path="/zones/{zone_id}/custom_hostnames/{custom_hostname_id}"
   method="GET"
 />
 
-```json title="Response example" collapse={5-16, 21-40} ""method": "http"," ""type": "dv","
+```json title="Response example" collapse={5-16, 21-40} '"method": "http",' '"type": "dv",'
   "success": true,
   "result": {
     "id": "<CUSTOM_HOSTNAME_ID>",
@@ -175,17 +181,15 @@ In the API documentation, refer to [SSL properties of a custom hostname](/api/re
   }
 ```
 
-2. After you take note of these values, make a `PATCH` request to the [Edit Custom Hostname](/api/resources/custom_hostnames/methods/edit/) endpoint, providing both the minimum TLS version you want to define and the same `type` and `method` values that you obtained from the previous step.
+2. Copy the complete `ssl.settings` object. Change only `min_tls_version`, then make a `PATCH` request to the [Edit Custom Hostname](/api/resources/custom_hostnames/methods/edit/) endpoint. Omit settings that were not present in the `GET` response.
 
 <APIRequest
   path="/zones/{zone_id}/custom_hostnames/{custom_hostname_id}"
   method="PATCH"
 	json={{
 		ssl: {
-			method: "http",
-			type: "dv",
 			settings: {
-				"min_tls_version:": "1.2"
+				min_tls_version: "1.2"
 				}
 			}
 		}}
@@ -207,16 +211,16 @@ Refer to [Customize cipher suites - SSL/TLS](/ssl/edge-certificates/additional-o
 
 <Details header="Restrict cipher suites for custom hostname">
 
-In the API documentation, refer to [SSL properties of a custom hostname](/api/resources/custom_hostnames/methods/edit/). Besides the `settings` specifications, you must include `type` and `method` within the `ssl` object, as explained below.
+In the API documentation, refer to [SSL properties of a custom hostname](/api/resources/custom_hostnames/methods/edit/). A `PATCH` request replaces the existing `ssl.settings` object. Retrieve and reuse all current settings to avoid resetting unrelated values.
 
-1. Make a `GET` request to the [Custom Hostname Details](/api/resources/custom_hostnames/methods/get/) endpoint to check what are the current values for `ssl.type` and `ssl.method`.
+1. Make a `GET` request to the [Custom Hostname Details](/api/resources/custom_hostnames/methods/get/) endpoint to retrieve the current `ssl.settings` object.
 
 <APIRequest
   path="/zones/{zone_id}/custom_hostnames/{custom_hostname_id}"
   method="GET"
 />
 
-```json title="Response example" collapse={5-16, 21-40} ""method": "http"," ""type": "dv","
+```json title="Response example" collapse={5-16, 21-40} '"method": "http",' '"type": "dv",'
   "success": true,
   "result": {
     "id": "<CUSTOM_HOSTNAME_ID>",
@@ -234,7 +238,13 @@ In the API documentation, refer to [SSL properties of a custom hostname](/api/re
       ],
       "issuer": "",
       "method": "http",
-      "settings": {},
+      "settings": {
+        "ciphers": ["ECDHE-RSA-AES256-GCM-SHA384"],
+        "early_hints": "on",
+        "http2": "on",
+        "min_tls_version": "1.2",
+        "tls_1_3": "on"
+      },
       "signature": "SHA256WithRSA",
       "type": "dv",
       "uploaded_on": "2020-02-06T18:11:23.531995Z",
@@ -260,17 +270,19 @@ In the API documentation, refer to [SSL properties of a custom hostname](/api/re
   }
 ```
 
-2. After you take note of these values, make a `PATCH` request to the [Edit Custom Hostname](/api/resources/custom_hostnames/methods/edit/) endpoint, providing both the list of authorized cipher suites and the same `type` and `method` values that you obtained from the previous step.
+2. Copy the complete `ssl.settings` object. Change only `ciphers`, then make a `PATCH` request to the [Edit Custom Hostname](/api/resources/custom_hostnames/methods/edit/) endpoint. Omit settings that were not present in the `GET` response.
 
 <APIRequest
   path="/zones/{zone_id}/custom_hostnames/{custom_hostname_id}"
   method="PATCH"
 	json={{
 		ssl: {
-			method: "http",
-			type: "dv",
 			settings: {
-				"ciphers": ["ECDHE-ECDSA-AES128-GCM-SHA256","ECDHE-RSA-AES128-GCM-SHA256"]
+				ciphers: ["ECDHE-ECDSA-AES128-GCM-SHA256","ECDHE-RSA-AES128-GCM-SHA256"],
+				early_hints: "on",
+				http2: "on",
+				min_tls_version: "1.2",
+				tls_1_3: "on"
 				}
 			}
 		}}
@@ -289,7 +301,7 @@ In the API documentation, refer to [SSL properties of a custom hostname](/api/re
   method="GET"
 />
 
-```json title="Response example" collapse={5-16, 21-40} ""method": "http"," ""type": "dv","
+```json title="Response example" collapse={5-16, 21-40} '"method": "http",' '"type": "dv",'
   "success": true,
   "result": {
     "id": "<CUSTOM_HOSTNAME_ID>",

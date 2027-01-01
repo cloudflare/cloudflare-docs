@@ -1,6 +1,9 @@
 ---
 pcx_content_type: reference
 title: Workers API reference
+description: Complete reference for the R2 in-Worker API, including bucket and object operations.
+products:
+  - r2
 ---
 
 import { Type, MetaInfo, WranglerConfig, TabItem, Tabs } from "~/components";
@@ -17,15 +20,27 @@ R2 organizes the data you store, called objects, into containers, called buckets
 
 :::note[Bindings]
 
-A binding is how your Worker interacts with external resources such as [KV Namespaces](/kv/concepts/kv-namespaces/), [Durable Objects](/durable-objects/), or [R2 Buckets](/r2/buckets/). A binding is a runtime variable that the Workers runtime provides to your code. You can declare a variable name in your Wrangler file that will be bound to these resources at runtime, and interact with them through this variable. Every binding's variable name and behavior is determined by you when deploying the Worker. Refer to [Environment Variables](/workers/configuration/environment-variables/) for more information.
-
-A binding is defined in the Wrangler file of your Worker project's directory.
+A binding is how your Worker interacts with external resources such as [KV Namespaces](/kv/concepts/kv-namespaces/), [Durable Objects](/durable-objects/), or [R2 Buckets](/r2/buckets/). A binding is a runtime variable that the Workers runtime provides to your code. You can declare a variable name in your Worker configuration (`cloudflare.config.ts` or your Wrangler configuration file) that will be bound to these resources at runtime, and interact with them through this variable. Every binding's variable name and behavior is determined by you when deploying the Worker. Refer to [Environment Variables](/workers/configuration/environment-variables/) for more information.
 
 :::
 
-To bind your R2 bucket to your Worker, add the following to your Wrangler file. Update the `binding` property to a valid JavaScript variable identifier and `bucket_name` to the name of your R2 bucket:
+To bind your R2 bucket to your Worker, add the following to your Worker configuration:
 
-<WranglerConfig>
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "my-worker",
+		entrypoint,
+		compatibilityDate: "$today",
+		env: {
+			MY_BUCKET: bindings.r2(),
+		},
+	},
+});`}
+>
 
 ```jsonc
 {
@@ -39,6 +54,8 @@ To bind your R2 bucket to your Worker, add the following to your Wrangler file. 
 ```
 
 </WranglerConfig>
+
+In `cloudflare.config.ts`, omitting `name` lets `cf deploy` automatically provision a bucket on first deploy. Pass `{ name: "<YOUR_BUCKET_NAME>" }` to bind an existing bucket. In a Wrangler configuration file, update `binding` to a valid JavaScript variable identifier and `bucket_name` to the name of your R2 bucket.
 
 Within your Worker, your bucket binding is now available under the `MY_BUCKET` variable and you can begin interacting with it using the [bucket methods](#bucket-method-definitions) described below.
 
@@ -107,10 +124,12 @@ class Default(WorkerEntrypoint):
 
   - Retrieves the `R2ObjectBody` for the given key containing object metadata and the object body as a <code>ReadableStream</code>, if the key exists, and `null` if the key does not exist.
   - In the event that a precondition specified in <code>options</code> fails, <code>get()</code> returns an <code>R2Object</code> with <code>body</code> undefined.
+  - Pass an `R2Range` or `Headers` to `options.range` for [ranged reads](#ranged-reads). If R2 cannot satisfy the range, `get()` throws an error whose message ends with `(10039)`.
 
 - `put` <Type text="(key: string, value: ReadableStream | ArrayBuffer | ArrayBufferView | string | null | Blob, options?: R2PutOptions): Promise<R2Object | null>" />
 
   - Stores the given <code>value</code> and metadata under the associated <code>key</code>. Once the write succeeds, returns an `R2Object` containing metadata about the stored Object.
+  - If `value` is a `ReadableStream`, its length must be known: for example, a request body with a `Content-Length` header, or the readable half of a [`FixedLengthStream`](/workers/runtime-apis/streams/transformstream/#fixedlengthstream). Otherwise, `put()` throws `TypeError: Provided readable stream must have a known length (request/response body or readable half of FixedLengthStream)`. This includes a request body sent without `Content-Length` (chunked) and the readable side of a `TransformStream`. To store such a stream, buffer it first, for example with `await request.arrayBuffer()`, or pipe it through a `FixedLengthStream` if you know its length.
   - In the event that a precondition specified in <code>options</code> fails, <code>put()</code> returns `null`, and the object will not be stored.
   - R2 writes are strongly consistent. Once the Promise resolves, all subsequent read operations will see this key value pair globally.
 
@@ -178,9 +197,9 @@ Cloudflare recommends using the `httpEtag` field when returning an etag in a res
 
   - A map of custom, user-defined metadata associated with the object.
 
-- `range` <Type text="R2Range" />
+- `range` <Type text="R2Range" /> <MetaInfo text="optional" />
 
-  - A `R2Range` object containing the returned range of the object.
+  - For `get()`, `offset` and `length` describe the bytes in the returned body, even if you requested a suffix. This property can also describe the full object, so its presence does not imply a partial read.
 
 - `checksums` <Type text="R2Checksums" />
 
@@ -194,7 +213,7 @@ Cloudflare recommends using the `httpEtag` field when returning an etag in a res
 
   - The storage class associated with the object. Refer to [Storage Classes](#storage-class).
 
-- `ssecKeyMd5` <Type text="string" />
+- `ssecKeyMd5` <Type text="string" /> <MetaInfo text="optional" />
 
   - Hex-encoded MD5 hash of the [SSE-C](/r2/examples/ssec) key used for encryption (if one was provided). Hash can be used to identify which key is needed to decrypt object.
 
@@ -216,7 +235,7 @@ Cloudflare recommends using the `httpEtag` field when returning an etag in a res
 
 - `text` <Type text="(): Promise<string>" />
 
-  - Returns a Promise that resolves to an string containing the object's value.
+  - Returns a Promise that resolves to a string containing the object's value.
 
 - `json` <Type text="<T>() : Promise<T>" />
 
@@ -251,6 +270,7 @@ A multipart upload can be completed or aborted at any time, either through the S
 - `uploadPart` <Type text="(partNumber: number, value: ReadableStream | ArrayBuffer | ArrayBufferView | string | Blob, options?: R2MultipartOptions): Promise<R2UploadedPart>" />
 
   - Uploads a single part with the specified part number to this multipart upload. Each part must be uniform in size with an exception for the final part which can be smaller.
+  - If `value` is a `ReadableStream`, its length must be known, as for `put()`. Otherwise, `uploadPart()` throws the same `TypeError`.
   - Returns an `R2UploadedPart` object containing the `etag` and `partNumber`. These `R2UploadedPart` objects are required when completing the multipart upload.
 
 - `abort` <Type text="(): Promise<void>" />
@@ -270,9 +290,9 @@ A multipart upload can be completed or aborted at any time, either through the S
 
   - Specifies that the object should only be returned given satisfaction of certain conditions in the `R2Conditional` or in the conditional Headers. Refer to [Conditional operations](#conditional-operations).
 
-- `range` <Type text="R2Range" />
+- `range` <Type text="R2Range | Headers" /> <MetaInfo text="optional" />
 
-  - Specifies that only a specific length (from an optional offset) or suffix of bytes from the object should be returned. Refer to [Ranged reads](#ranged-reads).
+  - Specifies that only a specific length (from an optional offset) or suffix of bytes from the object should be returned given the range in the `R2Range` or in the range `Headers`. Refer to [Ranged reads](#ranged-reads).
 
 - `ssecKey` <Type text="ArrayBuffer | string" />
 
@@ -299,6 +319,14 @@ There are 3 variations of arguments that can be used in a range:
 - `suffix` <Type text="number" />
 
   - The number of bytes to return from the end of the file, starting from the last byte. If more bytes are requested than exist in the object, fewer bytes than this number may be returned.
+
+Pass a `Headers` object (such as `request.headers`) to let R2 parse an incoming HTTP `Range` header. R2 supports a single byte range. If the header is missing, malformed, or specifies multiple ranges, R2 reads the full object.
+
+:::note[Unsatisfiable ranges]
+
+If R2 cannot satisfy a well-formed byte range (for example, the start offset is at or beyond the object size), `get()` throws an error whose `message` ends with `(10039)`. For more information, refer to [Error codes](/r2/api/error-codes/). To return HTTP `416` from a Worker, refer to [Handle range requests](/r2/api/workers/workers-api-usage/#handle-range-requests).
+
+:::
 
 ### R2PutOptions
 
@@ -392,10 +420,11 @@ Only a single hashing algorithm can be specified at once.
 
   - Note that there is a limit on the total amount of data that a single `list` operation can return. If you request data, you may receive fewer than `limit` results in your response to accommodate metadata.
 
-  - The [compatibility date](/workers/configuration/compatibility-dates/) must be set to `2022-08-04` or later in your Wrangler file. If not, then the `r2_list_honor_include` compatibility flag must be set. Otherwise it is treated as `include: ['httpMetadata', 'customMetadata']` regardless of what the `include` option provided actually is.
+  - The [compatibility date](/workers/configuration/compatibility-dates/) must be set to `2022-08-04` or later in your Worker configuration (`cloudflare.config.ts` or Wrangler configuration file). If not, then the `r2_list_honor_include` compatibility flag must be set. Otherwise it is treated as `include: ['httpMetadata', 'customMetadata']` regardless of what the `include` option provided actually is.
 
   This means applications must be careful to avoid comparing the amount of returned objects against your `limit`. Instead, use the `truncated` property to determine if the `list` request has more data to be returned.
 
+<Tabs syncKey="workersExamples"> <TabItem label="JavaScript" icon="seti:javascript">
 ```js
 const options = {
 	limit: 500,
@@ -426,6 +455,31 @@ while (truncated) {
 	cursor = next.cursor;
 }
 ```
+</TabItem> <TabItem label="Python" icon="seti:python">
+```py
+limit = 500
+include = ["customMetadata"]
+
+listed = await self.env.MY_BUCKET.list(limit=limit, include=include)
+
+truncated = listed.truncated
+cursor = listed.cursor if truncated else None
+
+# ❌ - if your limit can't fit into a single response or your
+# bucket has less objects than the limit, it will get stuck here.
+while len(listed.objects) < limit:
+    ...
+
+# ✅ - use the truncated property to check if there are more
+# objects to be returned
+while truncated:
+    next_page = await self.env.MY_BUCKET.list(limit=limit, include=include, cursor=cursor)
+    listed.objects.extend(next_page.objects)
+
+    truncated = next_page.truncated
+    cursor = next_page.cursor
+```
+</TabItem> </Tabs>
 
 ### R2Objects
 

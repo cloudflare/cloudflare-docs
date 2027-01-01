@@ -1,12 +1,14 @@
 ---
 title: Infrastructure as Code (IaC)
+description: Deploy and manage Cloudflare Workers using Terraform, Pulumi, and the Cloudflare API SDKs.
 pcx_content_type: concept
 sidebar:
   order: 11
+products:
+  - workers
 ---
 
-import { GitHubCode, TabItem, Tabs } from "~/components";
-import { Icon } from "astro-icon/components";
+import { TypeScriptExample, TabItem, Tabs } from "~/components";
 
 While [Wrangler](/workers/wrangler/configuration) makes it easy to upload and manage Workers, there are times when you need a more programmatic approach. This could involve using Infrastructure as Code (IaC) tools or interacting directly with the [Workers API](/api/resources/workers/). Examples include build and deploy scripts, CI/CD pipelines, custom developer tools, and automated testing.
 
@@ -380,17 +382,171 @@ resource "cloudflare_worker_version" "my_worker_version" {
 
 This example uses the [cloudflare-typescript](https://github.com/cloudflare/cloudflare-typescript) SDK which provides convenient access to the Cloudflare REST API from server-side JavaScript or TypeScript.
 
-<GitHubCode
-	repo="cloudflare/cloudflare-typescript"
-	file="examples/workers/script-upload.ts"
-	commit="cb55a45d615425f6aaf9ee8a237d2c5424bf30b7"
-	lang="ts"
-	useTypeScriptExample={true}
-/>
+<TypeScriptExample>
+
+```ts
+#!/usr/bin/env -S npm run tsn -T
+
+/**
+ * Create and deploy a Worker
+ *
+ * Docs:
+ * - https://developers.cloudflare.com/workers/versions-and-deployments/
+ * - https://developers.cloudflare.com/workers/platform/infrastructure-as-code/
+ *
+ * Prerequisites:
+ * 1. Generate an API token: https://developers.cloudflare.com/fundamentals/api/get-started/create-token/
+ * 2. Find your account ID: https://developers.cloudflare.com/fundamentals/setup/find-account-and-zone-ids/
+ * 3. Find your workers.dev subdomain: https://developers.cloudflare.com/workers/configuration/routing/workers-dev/
+ *
+ * Environment variables:
+ *   - CLOUDFLARE_API_TOKEN (required)
+ *   - CLOUDFLARE_ACCOUNT_ID (required)
+ *   - CLOUDFLARE_SUBDOMAIN (optional)
+ *
+ * Usage:
+ *   Run this script to deploy a simple "Hello World" Worker.
+ *   Access it at: my-hello-world-worker.$subdomain.workers.dev
+ */
+
+import { exit } from 'node:process';
+
+import Cloudflare from 'cloudflare';
+
+interface Config {
+  apiToken: string;
+  accountId: string;
+  subdomain: string | undefined;
+  workerName: string;
+}
+
+const WORKER_NAME = 'my-hello-world-worker';
+const SCRIPT_FILENAME = `${WORKER_NAME}.mjs`;
+
+function loadConfig(): Config {
+  const apiToken = process.env['CLOUDFLARE_API_TOKEN'];
+  if (!apiToken) {
+    throw new Error('Missing required environment variable: CLOUDFLARE_API_TOKEN');
+  }
+
+  const accountId = process.env['CLOUDFLARE_ACCOUNT_ID'];
+  if (!accountId) {
+    throw new Error('Missing required environment variable: CLOUDFLARE_ACCOUNT_ID');
+  }
+
+  const subdomain = process.env['CLOUDFLARE_SUBDOMAIN'];
+
+  return {
+    apiToken,
+    accountId,
+    subdomain: subdomain || undefined,
+    workerName: WORKER_NAME,
+  };
+}
+
+const config = loadConfig();
+const client = new Cloudflare({
+  apiToken: config.apiToken,
+});
+
+async function main(): Promise<void> {
+  try {
+    console.log('🚀 Starting Worker creation and deployment...');
+
+    const scriptContent = `
+      export default {
+        async fetch(request, env, ctx) {
+          return new Response(env.MESSAGE, { status: 200 });
+        },
+      }`.trim();
+
+    let worker;
+    try {
+      worker = await client.workers.beta.workers.get(config.workerName, {
+        account_id: config.accountId,
+      });
+      console.log(`♻️  Worker ${config.workerName} already exists. Using it.`);
+    } catch (error) {
+      if (!(error instanceof Cloudflare.NotFoundError)) { throw error; }
+      console.log(`✏️  Creating Worker ${config.workerName}...`);
+      worker = await client.workers.beta.workers.create({
+        account_id: config.accountId,
+        name: config.workerName,
+        subdomain: {
+          enabled: config.subdomain !== undefined,
+        },
+        observability: {
+          enabled: true,
+        },
+      });
+    }
+
+    console.log(`⚙️  Worker id: ${worker.id}`);
+    console.log('✏️  Creating Worker version...');
+
+    // Create the first version of the Worker
+    const version = await client.workers.beta.workers.versions.create(worker.id, {
+      account_id: config.accountId,
+      main_module: SCRIPT_FILENAME,
+      compatibility_date: new Date().toISOString().split('T')[0]!,
+      bindings: [
+        {
+          type: 'plain_text',
+          name: 'MESSAGE',
+          text: 'Hello World!',
+        },
+      ],
+      modules: [
+        {
+          name: SCRIPT_FILENAME,
+          content_type: 'application/javascript+module',
+          content_base64: Buffer.from(scriptContent).toString('base64'),
+        },
+      ],
+    });
+
+    console.log(`⚙️  Version id: ${version.id}`);
+    console.log('🚚 Creating Worker deployment...');
+
+    // Create a deployment and point all traffic to the version we created
+    await client.workers.scripts.deployments.create(config.workerName, {
+      account_id: config.accountId,
+      strategy: 'percentage',
+      versions: [
+        {
+            percentage: 100,
+            version_id: version.id,
+          },
+        ],
+    });
+
+    console.log('✅ Deployment successful!');
+
+    if (config.subdomain) {
+      console.log(`
+🌍 Your Worker is live!
+📍 URL: https://${config.workerName}.${config.subdomain}.workers.dev/
+`);
+    } else {
+      console.log(`
+⚠️  Set up a route, custom domain, or workers.dev subdomain to access your Worker.
+Add CLOUDFLARE_SUBDOMAIN to your environment variables to set one up automatically.
+`);
+    }
+  } catch (error) {
+    console.error('❌ Deployment failed:', error);
+    exit(1);
+  }
+}
+
+main();
+```
+
+</TypeScriptExample>
 
 ## Cloudflare REST API
 
-Open a terminal or create a shell script to upload a Worker and manage versions and deployments with curl. Workers scripts are JavaScript [ES Modules](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Modules), but we also support [Python Workers](/workers/languages/python/) (open beta) and [Rust Workers](/workers/languages/rust/).
+Open a terminal or create a shell script to upload a Worker and manage versions and deployments with curl. Workers scripts are JavaScript [ES Modules](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Modules), but we also support [Python Workers](/workers/languages/python/) and [Rust Workers](/workers/languages/rust/).
 
 :::note[Warning]
 
@@ -398,7 +554,7 @@ This API is in beta. See the multipart/form-data API below for the stable API.
 :::
 
 <Tabs syncKey="workers-esmodule-vs-python">
-<TabItem label="ES Module" icon="seti:javascript">
+<TabItem label="ES Module">
 
 ```bash
 account_id="replace_me"
@@ -480,7 +636,7 @@ echo "\nDeployment ID: $deployment_id\n"
 ```
 
 </TabItem>
-<TabItem label="Python" icon="seti:python">
+<TabItem label="Python">
 
 [Python Workers](/workers/languages/python/) have their own special `text/x-python` content type and `python_workers` compatibility flag.
 
@@ -573,8 +729,8 @@ echo "\nDeployment ID: $deployment_id\n"
 
 This API uses [multipart/form-data](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Methods/POST) to upload a Worker and will implicitly create a version and deployment. The above API is recommended for direct management of versions and deployments.
 
-<Tabs syncKey="workers-vs-platforms" IconComponent={Icon}>
-<TabItem icon="workers" label="Workers">
+<Tabs syncKey="workers-vs-platforms">
+<TabItem label="Workers">
 
 ```bash
 account_id="replace_me"
@@ -608,7 +764,7 @@ EOF
 ```
 
 </TabItem>
-<TabItem icon="cloudflare-for-platforms" label="Workers for Platforms">
+<TabItem label="Workers for Platforms">
 
 For [Workers for Platforms](/cloudflare-for-platforms/workers-for-platforms), you can upload a [User Worker](/cloudflare-for-platforms/workers-for-platforms/how-workers-for-platforms-works/#user-workers) to a [dispatch namespace](/cloudflare-for-platforms/workers-for-platforms/how-workers-for-platforms-works/#dispatch-namespace). Note the [API endpoint](/api/resources/workers_for_platforms/subresources/dispatch/subresources/namespaces/subresources/scripts/methods/update/) is on `/workers/dispatch/namespaces/$DISPATCH_NAMESPACE/scripts/$SCRIPT_NAME`.
 
@@ -658,7 +814,7 @@ EOF
 
 ### Python Workers
 
-[Python Workers](/workers/languages/python/) (open beta) have their own special `text/x-python` content type and `python_workers` compatibility flag for uploading using the multipart/form-data API.
+[Python Workers](/workers/languages/python/) use the `text/x-python` content type and the `python_workers` compatibility flag when uploading through the `multipart/form-data` API. Starting with compatibility date `2026-04-21`, the runtime no longer bundles the Python `workers` SDK by default. When uploading a single file directly through the API, add `"disable_python_external_sdk"` to `compatibility_flags` (or bundle `workers-runtime-sdk` using `workers-py` `1.9` or later). Otherwise, the Worker fails with `ModuleNotFoundError: No module named 'workers'`. Refer to the [Python external SDK compatibility flag](/workers/configuration/compatibility-flags/#python-external-sdk).
 
 ```bash
 curl https://api.cloudflare.com/client/v4/accounts/<account_id>/workers/scripts/my-hello-world-script \
@@ -675,7 +831,8 @@ curl https://api.cloudflare.com/client/v4/accounts/<account_id>/workers/scripts/
         ],
         "compatibility_date": "$today",
         "compatibility_flags": [
-          "python_workers"
+          "python_workers",
+          "disable_python_external_sdk"
         ]
       };type=application/json' \
   -F 'my-hello-world-script.py=@-;filename=my-hello-world-script.py;type=text/x-python' <<EOF
@@ -712,21 +869,62 @@ resource "cloudflare_worker_version" "my_worker_version" {
       "MyDurableObjectClass"
     ]
   }
-  # ...version props ommitted for brevity
+  # ...version props omitted for brevity
 }
 
 resource "cloudflare_workers_deployment" "my_worker_deployment" {
-  # ...deployment props ommitted for brevity
+  # ...deployment props omitted for brevity
 }
 ```
 
 To make this succeed, you first have to comment out the `durable_object` binding block, apply the plan, uncomment it, comment out the `migrations` block, then apply again. This time the plan will succeed. This also applies to the API or SDKs. This is an example where it makes sense to just manage the `cloudflare_worker` and/or `cloudflare_workers_deployment` resources while using Wrangler for build and Version management.
 
+### REST API `migrations` object shape
+
+When uploading a Worker directly with `PUT /accounts/{account_id}/workers/scripts/{script_name}`, the `migrations` field in the upload `metadata` JSON is a single object, not an array like Wrangler's `migrations` configuration.
+
+For a single-step migration, pass the migration directives directly on the object:
+
+```json
+{
+	"migrations": {
+		"new_tag": "v1",
+		"new_sqlite_classes": ["MyDO"]
+	}
+}
+```
+
+To apply multiple migration steps in one upload, pass a `steps` array inside the object:
+
+```json
+{
+	"migrations": {
+		"new_tag": "v2",
+		"old_tag": "v1",
+		"steps": [
+			{
+				"new_sqlite_classes": ["AnotherDO"]
+			},
+			{
+				"renamed_classes": [
+					{
+						"from": "MyDO",
+						"to": "RenamedDO"
+					}
+				]
+			}
+		]
+	}
+}
+```
+
+On a first-time deploy, omit `old_tag` or set it to `""`. Passing a non-empty `old_tag` when no prior migration tag exists fails with HTTP `412` (error `10079`). On later migrations, set `old_tag` to the currently deployed tag and `new_tag` to the new tag.
+
 ## Considerations with Worker Versions
 
 ### Resource immutability
 
-Worker versions are immutable at the API level, meaning they cannot be updated after creation, only re-created with any desired changes. This means that meaningful changes to the `cloudflare_worker_version` Terraform resource will always trigger replacement. When the `cloudflare_worker_version` resource is replaced, a new version with the desired changes is created, but the previous version is not deleted. This ensures the Worker has a complete version history when managed via Terraform. In other words, versions are both immutable and append-only. When the parent `cloudflare_worker` resource is deleted, all existing versions associated with the Worker are also deleted.
+Worker versions are immutable at the API level, meaning they cannot be updated after creation, only re-created with any desired changes. This means that meaningful changes to the `cloudflare_worker_version` Terraform resource will always trigger replacement. When the `cloudflare_worker_version` resource is replaced, a new version with the desired changes is created, but Terraform does not delete the previous version. Previous versions are still subject to [version retention](/workers/versions-and-deployments/#version-retention), so Cloudflare can delete older versions that are not deployed. When the parent `cloudflare_worker` resource is deleted, all existing versions associated with the Worker are also deleted.
 
 ### Module Content
 

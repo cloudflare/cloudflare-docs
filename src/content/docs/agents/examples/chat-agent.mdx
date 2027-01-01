@@ -1,0 +1,403 @@
+---
+title: Chat agent
+pcx_content_type: example
+difficulty: Intermediate
+sidebar:
+  order: 1
+head: []
+description: Build a streaming AI chat agent with tools using Workers AI — no API keys required.
+products:
+  - agents
+---
+
+import {
+	LinkCard,
+	PackageManagers,
+	Render,
+	TypeScriptExample,
+} from "~/components";
+
+Build a chat agent that streams AI responses, calls server-side tools, executes client-side tools in the browser, and asks for user approval before sensitive actions.
+
+**What you will build:** A chat agent powered by Workers AI with three tool types — automatic, client-side, and approval-gated.
+
+**Time:** ~15 minutes
+
+This tutorial starts from a new Worker project, so you can see each moving part.
+
+**Prerequisites:**
+
+- Node.js 22.19 or later
+- A Cloudflare account (free tier works)
+- The [Cloudflare CLI (`cf`)](/cf/get-started/), signed in with `cf auth login`
+
+## 1. Create the project
+
+```sh
+cf init chat-agent
+cd chat-agent
+```
+
+Install the Agents SDK, the AI SDK, and React:
+
+<PackageManagers pkg="agents @cloudflare/ai-chat ai @ai-sdk/provider @ai-sdk/react zod react react-dom" />
+
+<PackageManagers
+	pkg="@vitejs/plugin-react @types/react @types/react-dom"
+	dev
+/>
+
+## 2. Configure the project
+
+Replace `cloudflare.config.ts` with:
+
+```ts title="cloudflare.config.ts"
+import { bindings, defineConfig, exports } from "cf/config";
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "chat-agent",
+		entrypoint,
+		compatibilityDate: "2026-12-17",
+		compatibilityFlags: ["nodejs_compat"],
+		exports: {
+			ChatAgent: exports.durableObject({ storage: "sqlite" }),
+		},
+		env: {
+			AI: bindings.ai({ dev: { remote: true } }),
+			ChatAgent: bindings.durableObject({
+				worker: "chat-agent",
+				exportName: "ChatAgent",
+			}),
+		},
+	},
+});
+```
+
+Key settings:
+
+- `bindings.ai()` binds Workers AI, so you do not need an API key. Workers AI has no local version, so `remote: true` sends model calls to your account during local development.
+- `bindings.durableObject()` lets the Worker route requests to your chat agent class.
+- `storage: "sqlite"` enables SQLite storage for message persistence.
+
+<Render file="react-vite-config" product="agents" />
+
+## 3. Write the server
+
+Replace `src/index.ts`. This is where your agent lives:
+
+<TypeScriptExample filename="src/index.ts">
+
+```ts
+import { AIChatAgent } from "@cloudflare/ai-chat";
+import { routeAgentRequest } from "agents";
+import { createAI } from "agents/models/ai-sdk";
+import {
+	streamText,
+	convertToModelMessages,
+	pruneMessages,
+	tool,
+	stepCountIs,
+} from "ai";
+import { z } from "zod";
+
+export class ChatAgent extends AIChatAgent {
+	async onChatMessage() {
+		const ai = createAI({ binding: this.env.AI });
+
+		const result = streamText({
+			model: ai("@cf/google/gemma-4-26b-a4b-it"),
+			system:
+				"You are a helpful assistant. You can check the weather, " +
+				"get the user's timezone, and run calculations.",
+			messages: pruneMessages({
+				messages: await convertToModelMessages(this.messages),
+				toolCalls: "before-last-2-messages",
+			}),
+			tools: {
+				// Server-side tool: runs automatically on the server
+				getWeather: tool({
+					description: "Get the current weather for a city",
+					inputSchema: z.object({
+						city: z.string().describe("City name"),
+					}),
+					execute: async ({ city }) => {
+						// Replace with a real weather API in production
+						const conditions = ["sunny", "cloudy", "rainy"];
+						const temp = Math.floor(Math.random() * 30) + 5;
+						return {
+							city,
+							temperature: temp,
+							condition:
+								conditions[Math.floor(Math.random() * conditions.length)],
+						};
+					},
+				}),
+
+				// Client-side tool: no execute function — the browser handles it
+				getUserTimezone: tool({
+					description: "Get the user's timezone from their browser",
+					inputSchema: z.object({}),
+				}),
+
+				// Approval tool: requires user confirmation before executing
+				calculate: tool({
+					description:
+						"Perform a math calculation with two numbers. " +
+						"Requires user approval for large numbers.",
+					inputSchema: z.object({
+						a: z.coerce.number().describe("First number"),
+						b: z.coerce.number().describe("Second number"),
+						operator: z
+							.enum(["+", "-", "*", "/", "%"])
+							.describe("Arithmetic operator"),
+					}),
+					needsApproval: async ({ a, b }) =>
+						Math.abs(a) > 1000 || Math.abs(b) > 1000,
+					execute: async ({ a, b, operator }) => {
+						const ops: Record<string, (x: number, y: number) => number> = {
+							"+": (x, y) => x + y,
+							"-": (x, y) => x - y,
+							"*": (x, y) => x * y,
+							"/": (x, y) => x / y,
+							"%": (x, y) => x % y,
+						};
+						if (operator === "/" && b === 0) {
+							return { error: "Division by zero" };
+						}
+						return {
+							expression: `${a} ${operator} ${b}`,
+							result: ops[operator](a, b),
+						};
+					},
+				}),
+			},
+			stopWhen: stepCountIs(5),
+			// With reasoning on, this model can put its whole answer in the reasoning
+			reasoning: "none",
+		});
+
+		return result.toUIMessageStreamResponse();
+	}
+}
+
+export default {
+	async fetch(request: Request, env: Env) {
+		return (
+			(await routeAgentRequest(request, env)) ||
+			new Response("Not found", { status: 404 })
+		);
+	},
+} satisfies ExportedHandler<Env>;
+```
+
+</TypeScriptExample>
+
+### What each tool type does
+
+| Tool              | `execute`? | `needsApproval`?    | Behavior                                        |
+| ----------------- | ---------- | ------------------- | ----------------------------------------------- |
+| `getWeather`      | Yes        | No                  | Runs on the server automatically                |
+| `getUserTimezone` | No         | No                  | Sent to the client; browser provides the result |
+| `calculate`       | Yes        | Yes (large numbers) | Pauses for user approval, then runs on server   |
+
+## 4. Write the client
+
+Create `index.html` in the project root:
+
+```html title="index.html"
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<title>Chat agent</title>
+	</head>
+	<body>
+		<div id="root"></div>
+		<script type="module" src="/src/client.tsx"></script>
+	</body>
+</html>
+```
+
+Create `src/client.tsx`:
+
+```tsx title="src/client.tsx"
+import { createRoot } from "react-dom/client";
+import { useAgent } from "agents/react";
+import { useAgentChat, getToolApproval } from "@cloudflare/ai-chat/react";
+import { getToolName, isToolUIPart } from "ai";
+
+function Chat() {
+	const agent = useAgent({ agent: "ChatAgent" });
+
+	const { messages, sendMessage, clearHistory, addToolApprovalResponse, status } =
+		useAgentChat({
+			agent,
+			// Handle client-side tools (tools with no server execute function)
+			onToolCall: async ({ toolCall, addToolOutput }) => {
+				if (toolCall.toolName === "getUserTimezone") {
+					addToolOutput({
+						toolCallId: toolCall.toolCallId,
+						output: {
+							timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+							localTime: new Date().toLocaleTimeString(),
+						},
+					});
+				}
+			},
+		});
+
+	return (
+		<div>
+			<div>
+				{messages.map((msg) => (
+					<div key={msg.id}>
+						<strong>{msg.role}:</strong>
+						{msg.parts.map((part, i) => {
+							if (part.type === "text") {
+								return <span key={i}>{part.text}</span>;
+							}
+							if (!isToolUIPart(part)) return null;
+
+							// Render approval UI for tools that need confirmation
+							if (part.state === "approval-requested") {
+								const approval = getToolApproval(part);
+								if (!approval) return null;
+								return (
+									<div key={part.toolCallId}>
+										<p>
+											Approve <strong>{getToolName(part)}</strong>?
+										</p>
+										<pre>{JSON.stringify(part.input, null, 2)}</pre>
+										<button
+											onClick={() =>
+												addToolApprovalResponse({
+													id: approval.id,
+													approved: true,
+												})
+											}
+										>
+											Approve
+										</button>
+										<button
+											onClick={() =>
+												addToolApprovalResponse({
+													id: approval.id,
+													approved: false,
+												})
+											}
+										>
+											Reject
+										</button>
+									</div>
+								);
+							}
+
+							// Show completed tool results
+							if (part.state === "output-available") {
+								return (
+									<details key={part.toolCallId}>
+										<summary>{getToolName(part)} result</summary>
+										<pre>{JSON.stringify(part.output, null, 2)}</pre>
+									</details>
+								);
+							}
+
+							return null;
+						})}
+					</div>
+				))}
+			</div>
+
+			<form
+				onSubmit={(e) => {
+					e.preventDefault();
+					const input = e.currentTarget.elements.namedItem(
+						"message",
+					) as HTMLInputElement;
+					sendMessage({ text: input.value });
+					input.value = "";
+				}}
+			>
+				<input name="message" placeholder="Try: What's the weather in Paris?" />
+				<button type="submit" disabled={status === "streaming"}>
+					Send
+				</button>
+			</form>
+
+			<button onClick={clearHistory}>Clear history</button>
+		</div>
+	);
+}
+
+createRoot(document.getElementById("root")!).render(<Chat />);
+```
+
+### Key client concepts
+
+- **`useAgent`** connects to your `ChatAgent` over WebSocket
+- **`useAgentChat`** manages the chat lifecycle (messages, streaming, tools)
+- **`onToolCall`** handles client-side tools — when the LLM calls `getUserTimezone`, the browser provides the result and the conversation auto-continues
+- **`addToolApprovalResponse`** approves or rejects tools that have `needsApproval`
+- Messages, streaming, and resumption are all handled automatically
+
+## 5. Run locally
+
+Start the dev server:
+
+```sh
+cf dev
+```
+
+Open the URL that `cf dev` prints, by default `http://localhost:5173/`, and try these prompts:
+
+- **"What is the weather in Tokyo?"** — calls the server-side `getWeather` tool
+- **"What timezone am I in?"** — calls the client-side `getUserTimezone` tool (the browser provides the answer)
+- **"What is 5000 times 3?"** — triggers the approval UI before executing (numbers over 1000)
+
+## 6. Deploy
+
+```sh
+cf deploy
+```
+
+Your agent is now live on Cloudflare's global network. Messages persist in SQLite, streams resume on disconnect, and the agent hibernates when idle to save resources.
+
+## What you built
+
+Your chat agent has:
+
+- **Streaming AI responses** via Workers AI (no API keys)
+- **Message persistence** in SQLite — conversations survive restarts
+- **Server-side tools** that execute automatically
+- **Client-side tools** that run in the browser and feed results back to the LLM
+- **Human-in-the-loop approval** for sensitive operations
+- **Resumable streaming** — if a client disconnects mid-stream, it picks up where it left off
+
+## Next steps
+
+<LinkCard
+	title="Chat agents API reference"
+	href="/agents/agent-class/communication-channels/chat/chat-agents/"
+	description="Full reference for AIChatAgent and useAgentChat — providers, storage, advanced patterns."
+/>
+
+<LinkCard
+	title="Store and sync state"
+	href="/agents/agent-class/state/"
+	description="Add real-time state beyond chat messages."
+/>
+
+<LinkCard
+	title="Callable methods"
+	href="/agents/agent-class/callable-methods/"
+	description="Expose agent methods as typed RPC for your client."
+/>
+
+<LinkCard
+	title="Human-in-the-loop"
+	href="/agents/concepts/agentic-patterns/human-in-the-loop/"
+	description="Deeper patterns for approval flows and manual intervention."
+/>

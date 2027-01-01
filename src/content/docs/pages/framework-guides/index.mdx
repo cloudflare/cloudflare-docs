@@ -1,13 +1,17 @@
 ---
-
 pcx_content_type: navigation
 title: Framework guides
+description: Deploy popular web frameworks to Cloudflare Workers, or configure existing framework projects on Cloudflare Pages.
 sidebar:
   order: 3
   group:
     hideIndex: true
+products:
+  - pages
 ---
 
-import { DirectoryListing } from "~/components";
+import { DirectoryListing, Render } from "~/components";
+
+<Render file="workers-for-new-projects" product="pages" />
 
 <DirectoryListing />

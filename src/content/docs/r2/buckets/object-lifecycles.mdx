@@ -1,9 +1,18 @@
 ---
 title: Object lifecycles
+description: Configure retention and storage class transition rules for objects in R2 buckets.
 pcx_content_type: how-to
+products:
+  - r2
 ---
 
-import { DashButton } from "~/components";
+import {
+	CliVariant,
+	CliVariants,
+	DashButton,
+	PackageManagers,
+	Steps,
+} from "~/components";
 
 Object lifecycles determine the retention period of objects uploaded to your bucket and allow you to specify when objects should transition from Standard storage to Infrequent Access storage.
 
@@ -32,37 +41,69 @@ When you create an object lifecycle rule, you can specify which prefix you would
 1. In the Cloudflare dashboard, go to the **R2 object storage** page.
 
    <DashButton url="/?to=/:account/r2/overview" />
+
 2. Locate and select your bucket from the list.
 3. From the bucket page, select **Settings**.
 4. Under **Object Lifecycle Rules**, select **Add rule**.
 5. Fill out the fields for the new rule.
 6. When you are done, select **Save changes**.
 
-### Wrangler
+### CLI
 
+<CliVariants>
+<CliVariant cli="wrangler">
+
+<Steps>
 1. Install [`npm`](https://docs.npmjs.com/getting-started).
 2. Install [Wrangler, the Developer Platform CLI](/workers/wrangler/install-and-update/).
-3. Log in to Wrangler with the [`wrangler login` command](/workers/wrangler/commands/#login).
-4. Add a lifecycle rule to your bucket by running the [`r2 bucket lifecycle add` command](/workers/wrangler/commands/#r2-bucket-lifecycle-add).
+3. Log in to Wrangler with the [`wrangler login` command](/workers/wrangler/commands/general/#login).
+4. Add a lifecycle rule to your bucket by running the [`r2 bucket lifecycle add` command](/workers/wrangler/commands/r2/#r2-bucket-lifecycle-add):
 
-```sh
-npx wrangler r2 bucket lifecycle add <BUCKET_NAME> [OPTIONS]
-```
+   ```sh
+   npx wrangler r2 bucket lifecycle add <BUCKET_NAME> [OPTIONS]
+   ```
+</Steps>
 
-Alternatively you can set the entire lifecycle configuration for a bucket from a JSON file using the [`r2 bucket lifecycle set` command](/workers/wrangler/commands/#r2-bucket-lifecycle-set).
+Alternatively you can set the entire lifecycle configuration for a bucket from a JSON file using the [`r2 bucket lifecycle set` command](/workers/wrangler/commands/r2/#r2-bucket-lifecycle-set):
 
 ```sh
 npx wrangler r2 bucket lifecycle set <BUCKET_NAME> --file <FILE_PATH>
 ```
 
-The JSON file should be in the format of the request body of the [put object lifecycle configuration API](/api/resources/r2/subresources/buckets/subresources/lifecycle/methods/update/).
+</CliVariant>
+<CliVariant cli="cf">
+
+<Steps>
+1. [Install the Cloudflare CLI (`cf`)](/cf/get-started/).
+2. Log in to your Cloudflare account:
+
+   ```sh
+   cf auth login
+   ```
+
+3. Apply a lifecycle configuration from a JSON file using [`cf r2 buckets lifecycle replace`](/r2/reference/cli-commands/#cf-r2-buckets-lifecycle-replace):
+
+   ```sh
+   cf r2 buckets lifecycle replace <BUCKET_NAME> --body "$(cat '<FILE_PATH>')"
+   ```
+</Steps>
+
+</CliVariant>
+</CliVariants>
+
+The JSON file should be in the format of the request body of the [put object lifecycle configuration API](/api/resources/r2/subresources/buckets/subresources/lifecycle/methods/update/). Applying a configuration from a JSON file (`cf r2 buckets lifecycle replace` or `wrangler r2 bucket lifecycle set --file`) replaces the bucket's full lifecycle configuration, so include any existing rules you want to keep.
 
 ### S3 API
 
 Below is an example of configuring a lifecycle configuration (a collection of lifecycle rules) with different sets of rules for different potential use cases.
 
 ```js title="Configure the S3 client to interact with R2"
-const client = new S3({
+import {
+	S3Client,
+	PutBucketLifecycleConfigurationCommand,
+} from "@aws-sdk/client-s3";
+
+const client = new S3Client({
 	endpoint: "https://<account_id>.r2.cloudflarestorage.com",
 	credentials: {
 		accessKeyId: "<access_key_id>",
@@ -73,8 +114,8 @@ const client = new S3({
 ```
 
 ```javascript title="Set the lifecycle configuration for a bucket"
-await client
-	.putBucketLifecycleConfiguration({
+await client.send(
+	new PutBucketLifecycleConfigurationCommand({
 		Bucket: "testBucket",
 		LifecycleConfiguration: {
 			Rules: [
@@ -137,27 +178,33 @@ await client
 				},
 			],
 		},
-	})
-	.promise();
+	}),
+);
 ```
 
 ## Get lifecycle rules for your bucket
 
-### Wrangler
+### CLI
 
-To get the list of lifecycle rules associated with your bucket, run the [`r2 bucket lifecycle list` command](/workers/wrangler/commands/#r2-bucket-lifecycle-list).
+To get the list of lifecycle rules associated with your bucket:
 
-```sh
-npx wrangler r2 bucket lifecycle list <BUCKET_NAME>
-```
+<PackageManagers
+	type="exec"
+	pkg="wrangler"
+	args="r2 bucket lifecycle list <BUCKET_NAME>"
+	cfCommand="cf r2 buckets lifecycle get <BUCKET_NAME>"
+/>
 
 ### S3 API
 
 ```js
-import S3 from "aws-sdk/clients/s3.js";
+import {
+	S3Client,
+	GetBucketLifecycleConfigurationCommand,
+} from "@aws-sdk/client-s3";
 
 // Configure the S3 client to talk to R2.
-const client = new S3({
+const client = new S3Client({
 	endpoint: "https://<account_id>.r2.cloudflarestorage.com",
 	credentials: {
 		accessKeyId: "<access_key_id>",
@@ -168,11 +215,11 @@ const client = new S3({
 
 // Get lifecycle configuration for bucket
 console.log(
-	await client
-		.getBucketLifecycleConfiguration({
+	await client.send(
+		new GetBucketLifecycleConfigurationCommand({
 			Bucket: "bucketName",
-		})
-		.promise(),
+		}),
+	),
 );
 ```
 
@@ -183,26 +230,48 @@ console.log(
 1. In the Cloudflare dashboard, go to the **R2 object storage** page.
 
    <DashButton url="/?to=/:account/r2/overview" />
+
 2. Locate and select your bucket from the list.
 3. From the bucket page, select **Settings**.
 4. Under **Object lifecycle rules**, select the rules you would like to delete.
 5. When you are done, select **Delete rule(s)**.
 
-### Wrangler
+### CLI
 
-To remove a specific lifecycle rule from your bucket, run the [`r2 bucket lifecycle remove` command](/workers/wrangler/commands/#r2-bucket-lifecycle-remove).
+<CliVariants>
+<CliVariant cli="wrangler">
+
+To remove a specific lifecycle rule from your bucket, run the [`r2 bucket lifecycle remove` command](/workers/wrangler/commands/r2/#r2-bucket-lifecycle-remove):
 
 ```sh
 npx wrangler r2 bucket lifecycle remove <BUCKET_NAME> --id <RULE_ID>
 ```
 
+</CliVariant>
+<CliVariant cli="cf">
+
+To remove a specific lifecycle rule, omit it from your updated lifecycle JSON file and apply the remaining rules with [`cf r2 buckets lifecycle replace`](/r2/reference/cli-commands/#cf-r2-buckets-lifecycle-replace):
+
+```sh
+cf r2 buckets lifecycle replace <BUCKET_NAME> --body "$(cat '<FILE_PATH>')"
+```
+
+To remove all lifecycle rules from your bucket, pass an empty rules array:
+
+```sh
+cf r2 buckets lifecycle replace <BUCKET_NAME> --rules '[]'
+```
+
+</CliVariant>
+</CliVariants>
+
 ### S3 API
 
 ```js
-import S3 from "aws-sdk/clients/s3.js";
+import { S3Client, DeleteBucketLifecycleCommand } from "@aws-sdk/client-s3";
 
 // Configure the S3 client to talk to R2.
-const client = new S3({
+const client = new S3Client({
 	endpoint: "https://<account_id>.r2.cloudflarestorage.com",
 	credentials: {
 		accessKeyId: "<access_key_id>",
@@ -212,9 +281,9 @@ const client = new S3({
 });
 
 // Delete lifecycle configuration for bucket
-await client
-	.deleteBucketLifecycle({
+await client.send(
+	new DeleteBucketLifecycleCommand({
 		Bucket: "bucketName",
-	})
-	.promise();
+	}),
+);
 ```

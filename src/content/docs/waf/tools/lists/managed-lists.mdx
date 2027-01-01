@@ -1,6 +1,9 @@
 ---
 title: Managed Lists
 pcx_content_type: concept
+description: Pre-built lists managed by Cloudflare for use in rule expressions.
+products:
+  - waf
 sidebar:
   order: 3
 ---
@@ -10,7 +13,7 @@ import { Render } from "~/components";
 Cloudflare provides Managed Lists you can use in rule expressions. These lists are regularly updated.
 
 :::note
-The available Managed Lists depend on your Cloudflare plan and product subscriptions. Refer to [Availability](/waf/tools/lists/#availability) for details.
+Managed Lists require an Enterprise plan. The Cloudflare Open Proxies list (`cf.open_proxies`) is available to all Enterprise customers. The other Managed IP Lists — Anonymizers, VPNs, Malware, and Botnets/Command and Control — require the Advanced application security plan. Contact your account team for details.
 :::
 
 ## Managed IP Lists

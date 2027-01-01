@@ -1,0 +1,604 @@
+---
+pcx_content_type: concept
+title: Picture-in-Picture
+description: Show RealtimeKit participants, screen shares, and livestreams in a floating Picture-in-Picture window with the Core SDK.
+sidebar:
+  order: 21
+products:
+  - realtime
+---
+
+import RTKSDKSelector from "~/components/realtimekit/RTKSDKSelector/RTKSDKSelector.astro";
+import RTKCodeSnippet from "~/components/realtimekit/RTKCodeSnippet/RTKCodeSnippet.astro";
+
+Picture-in-Picture (PiP) is a small window that always stays in front of other windows. With PiP, a user can watch the meeting and work in another tab or app at the same time.
+
+In RealtimeKit, the PiP window shows the participants, the screen shares, and the livestream of a meeting. The Core SDK creates this view. Your app decides when to open the window and what the window shows.
+
+:::note[Prerequisites]
+This page assumes you have already initialized the SDK and understand the meeting object. Refer to [Initialize Core SDK](/realtime/realtimekit/humans/core/) and [Meeting Object Explained](/realtime/realtimekit/humans/core/meeting-object-explained/).
+:::
+
+<RTKSDKSelector disabledPlatforms={["mobile"]} />
+
+<RTKCodeSnippet id={["web-react", "web-web-components", "web-angular"]}>
+
+## Browser support
+
+PiP works in Chromium-based browsers, such as Google Chrome and Microsoft Edge. PiP does not work in Firefox or Safari. RealtimeKit plans to add support for Firefox and Safari in a future release.
+
+Before you show a PiP button, check whether the browser supports PiP. `isSupported()` returns `true` if the browser supports PiP.
+
+<RTKCodeSnippet id="web-react">
+
+```tsx
+const { meeting } = useRealtimeKitMeeting();
+
+const isSupported = meeting?.participants.pip.isSupported() ?? false;
+```
+
+</RTKCodeSnippet>
+
+<RTKCodeSnippet id={["web-web-components", "web-angular"]}>
+
+```js
+const isSupported = meeting.participants.pip.isSupported();
+```
+
+</RTKCodeSnippet>
+
+## How Picture-in-Picture works
+
+Browsers have two types of PiP:
+
+- **Video PiP** shows one video element in the PiP window.
+- **Document PiP** shows any HTML content in the PiP window, but fewer browsers support it.
+
+RealtimeKit uses video PiP.
+
+The following table compares the two types:
+
+| Topic                            | Video PiP (used by RealtimeKit)                                                                            | Document PiP                                              |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| Content                          | One video. RealtimeKit draws all participants into this one video.                                         | Any HTML content                                          |
+| Your own HTML elements           | Not possible. You cannot add buttons, text, or your own components.                                        | Possible                                                  |
+| User actions inside the window   | Only the controls that the browser provides                                                                | Any, such as buttons and forms                            |
+| Layout                           | The SDK creates the layout. You choose what the window shows. You cannot choose the position of each item. | You build it with HTML and CSS                            |
+| Quality when the window is large | Depends on the resolution that you choose for the video                                                    | Text and controls are always clear, because they are HTML |
+
+For more information, refer to the [Picture-in-Picture API](https://developer.mozilla.org/en-US/docs/Web/API/Picture-in-Picture_API) and the [Document Picture-in-Picture API](https://developer.mozilla.org/en-US/docs/Web/API/Document_Picture-in-Picture_API) on MDN.
+
+### One video for the whole meeting
+
+Video PiP shows only one video, but a meeting has many participants. For this reason, the SDK creates one video that contains everything:
+
+1. The SDK creates a canvas. A canvas is an area in the browser where code can draw.
+2. The SDK draws one tile on the canvas for each participant, each screen share, and the livestream. The SDK repeats this many times each second.
+3. The SDK converts the canvas to a video track. A hidden video element plays this track.
+4. The browser shows this video element in the PiP window.
+
+### Sources
+
+Each tile on the canvas shows one source. A source is a video element on your page. The SDK copies the picture from this video element to the canvas. There are three kinds of sources:
+
+- **Video source**: Shows a participant's camera video. When the camera is off, the tile shows the participant's picture or the first letters of the participant's name.
+- **Screen share source**: Shows a shared screen.
+- **Livestream source**: Shows the livestream that a viewer is watching.
+
+The SDK places the sources automatically:
+
+- The livestream and the screen shares are in the top row. The participant tiles are below this row.
+- Pinned participants are first.
+- A participant tile can show small icons for a pin, a raised hand, and a reaction.
+- The window shows a limited number of participants. If the meeting has more participants, one more tile shows the number of hidden participants, for example `+19`.
+
+:::caution
+The PiP window is empty until you add at least one source. The SDK does not find the videos on your page automatically. To add sources, refer to [Choose what Picture-in-Picture shows](#choose-what-picture-in-picture-shows).
+:::
+
+## Start Picture-in-Picture
+
+To start PiP, call two methods in this order:
+
+1. `meeting.participants.pip.init()` prepares PiP. You pass the resolution to this method.
+2. `meeting.participants.pip.enable()` opens the PiP window.
+
+A browser opens a PiP window only after a user action, such as a click. For this reason, call `enable()` in a click handler.
+
+To close the window, call `meeting.participants.pip.disable()`.
+
+<RTKCodeSnippet id="web-react">
+
+```tsx
+import { useRealtimeKitMeeting } from "@cloudflare/realtimekit-react";
+
+function PipButton() {
+	const { meeting } = useRealtimeKitMeeting();
+	if (!meeting) return null;
+
+	const pip = meeting.participants.pip;
+
+	if (!pip.isSupported()) return null;
+
+	const openPip = () => {
+		pip.init({ width: 1920, height: 1080 });
+		pip.enable();
+	};
+
+	return (
+		<>
+			<button onClick={openPip}>Open Picture-in-Picture</button>
+			<button onClick={() => pip.disable()}>Close Picture-in-Picture</button>
+		</>
+	);
+}
+```
+
+</RTKCodeSnippet>
+
+<RTKCodeSnippet id={["web-web-components", "web-angular"]}>
+
+```js
+const pip = meeting.participants.pip;
+
+// Call this from a click handler
+function openPip() {
+	if (!pip.isSupported()) return;
+
+	pip.init({ width: 1920, height: 1080 });
+	pip.enable();
+}
+
+function closePip() {
+	pip.disable();
+}
+```
+
+</RTKCodeSnippet>
+
+If you call `enable()` before `init()`, PiP does not start, and `enable()` throws an error.
+
+### Options for `init()`
+
+The following table lists the options that you can pass to `init()`:
+
+| Option                  | Type     | Default | Description                                                                                           |
+| ----------------------- | -------- | ------- | ----------------------------------------------------------------------------------------------------- |
+| `width`                 | `number` | `1920`  | The width of the PiP video, in pixels. Pass it together with `height`.                                |
+| `height`                | `number` | `1080`  | The height of the PiP video, in pixels. Pass it together with `width`.                                |
+| `maxParticipantsOnGrid` | `number` | `16`    | The maximum number of participant tiles in the window. The value must be a whole number from 1 to 24. |
+
+The SDK accepts only these three resolutions: `1280` × `720`, `1920` × `1080`, and `3840` × `2160`.
+
+`init()` throws an error in the following cases:
+
+- The browser does not support PiP.
+- The resolution is not one of the three resolutions. This also happens if you pass only `width` or only `height`.
+- `maxParticipantsOnGrid` is not a whole number from 1 to 24.
+
+`init()` works only the first time. After PiP is initialized, another call to `init()` does not change anything. For this reason, pass the correct resolution in the first call.
+
+### Read the state
+
+To read the PiP state, use the following properties:
+
+| Property                                | Description                                                 |
+| --------------------------------------- | ----------------------------------------------------------- |
+| `meeting.participants.pip.initComplete` | `true` after PiP is initialized.                            |
+| `meeting.participants.pip.isActive`     | `true` while the PiP window is open and shows this meeting. |
+
+## Set up Picture-in-Picture during meeting initialization
+
+You can also set up PiP when you initialize the meeting. To do this, pass a `pip` object in the `defaults` option.
+
+The following table lists the fields of the `pip` object:
+
+| Field                   | Type      | Description                                                                  |
+| ----------------------- | --------- | ---------------------------------------------------------------------------- |
+| `autoInit`              | `boolean` | Initializes PiP with your values. It does not open the window.               |
+| `autoEnable`            | `boolean` | Initializes PiP and opens the window. You do not need to set `autoInit` too. |
+| `width`                 | `number`  | Same as the `init()` option.                                                 |
+| `height`                | `number`  | Same as the `init()` option.                                                 |
+| `maxParticipantsOnGrid` | `number`  | Same as the `init()` option.                                                 |
+
+The following example initializes PiP and opens the window. If you want to initialize PiP but not open the window, use `autoInit: true` instead of `autoEnable: true`. Then call `meeting.participants.pip.enable()` later, after a user action.
+
+<RTKCodeSnippet id="web-react">
+
+```tsx
+import { useRealtimeKitClient } from "@cloudflare/realtimekit-react";
+
+export default function App() {
+	const [meeting, initMeeting] = useRealtimeKitClient();
+
+	// Call this from a click handler, such as a button
+	const startMeeting = () => {
+		initMeeting({
+			authToken: "<auth-token>",
+			defaults: {
+				pip: {
+					autoEnable: true,
+					width: 1280,
+					height: 720,
+					maxParticipantsOnGrid: 9,
+				},
+			},
+		});
+	};
+
+	return <button onClick={startMeeting}>Join</button>;
+}
+```
+
+</RTKCodeSnippet>
+
+<RTKCodeSnippet id={["web-web-components", "web-angular"]}>
+
+```js
+// Call this from a click handler, such as a button
+async function startMeeting() {
+	const meeting = await RealtimeKitClient.init({
+		authToken: "<auth-token>",
+		defaults: {
+			pip: {
+				autoEnable: true,
+				width: 1280,
+				height: 720,
+				maxParticipantsOnGrid: 9,
+			},
+		},
+	});
+}
+```
+
+</RTKCodeSnippet>
+
+Note the following:
+
+- If you do not set `autoInit` or `autoEnable` to `true`, the SDK does not initialize PiP. The SDK also ignores `width`, `height`, and `maxParticipantsOnGrid`. Your app must call `init()` and then `enable()`.
+- The browser still opens the window only after a user action. So you must initialize the meeting immediately after a user action. For example, initialize the meeting when the user selects a join button. If the browser does not open the window, PiP is still initialized with your values. Call `enable()` later in a click handler.
+- If PiP fails to initialize or open, the meeting initialization still succeeds. If PiP initialization fails, for example because a value is not valid, correct the value and call `init()` in your code.
+
+## Choose a resolution
+
+The resolution is the size of the canvas. It is also the size of the PiP video.
+
+A higher resolution gives a clearer picture. Users can make the PiP window larger. If the window is large but the resolution is low, the browser stretches the video. Then names and shared screens are not clear.
+
+A higher resolution also needs more processing power. The SDK draws the complete canvas many times each second, and a larger canvas has more pixels. On a slow device, this can make the meeting slow.
+
+Use the following table to choose:
+
+| Resolution      | Use when                                                                            |
+| --------------- | ----------------------------------------------------------------------------------- |
+| `1280` × `720`  | Your users have slow devices, or the PiP window stays small.                        |
+| `1920` × `1080` | You want good quality without too much processing power. This is the default.       |
+| `3840` × `2160` | Users make the PiP window large to read shared screens, and their devices are fast. |
+
+## Choose what Picture-in-Picture shows
+
+The PiP window shows only the sources that you add. You can add participant sources and screen share sources in two ways:
+
+- [Register your video elements](#register-your-video-elements) with the SDK. The SDK plays the video in your elements, and the SDK adds and updates the sources. This is the easier way.
+- [Manage the sources yourself](#manage-the-sources-yourself). Use this way if your own code already plays the video in the video elements.
+
+If your app does not do one of these, the PiP window opens but it is empty.
+
+### Register your video elements
+
+The local participant and every remote participant have methods to register a video element:
+
+| Method                                       | Description                                                                                          |
+| -------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `registerVideoElement(element)`              | Plays the camera video in your video element. Also adds the element to PiP as a video source.        |
+| `deregisterVideoElement(element)`            | Stops the camera video in your video element. Also removes the source from PiP.                      |
+| `registerScreenshareVideoElement(element)`   | Plays the screen share in your video element. Also adds the element to PiP as a screen share source. |
+| `deregisterScreenshareVideoElement(element)` | Stops the screen share in your video element. Also removes the source from PiP.                      |
+
+For the local participant, call these methods on `meeting.self`. For a remote participant, call these methods on the participant object from `meeting.participants.joined`.
+
+After you register an element, the SDK updates it automatically. For example, the SDK handles these changes: the camera turns on or off, a screen share starts or stops, or a user pins the participant. The SDK updates your video element and the tile in PiP. Your app does not need to listen for these events.
+
+<RTKCodeSnippet id="web-react">
+
+```tsx
+import { useEffect, useRef } from "react";
+
+function ParticipantVideo({ participant }) {
+	const videoRef = useRef<HTMLVideoElement>(null);
+
+	useEffect(() => {
+		const element = videoRef.current;
+		if (!element) return;
+
+		participant.registerVideoElement(element);
+
+		return () => {
+			participant.deregisterVideoElement(element);
+		};
+	}, [participant]);
+
+	return <video ref={videoRef} autoPlay playsInline muted />;
+}
+
+function ParticipantScreenShare({ participant }) {
+	const videoRef = useRef<HTMLVideoElement>(null);
+
+	useEffect(() => {
+		const element = videoRef.current;
+		if (!element) return;
+
+		participant.registerScreenshareVideoElement(element);
+
+		return () => {
+			participant.deregisterScreenshareVideoElement(element);
+		};
+	}, [participant]);
+
+	return <video ref={videoRef} autoPlay playsInline muted />;
+}
+```
+
+Pass `meeting.self` as `participant` to show the local participant.
+
+</RTKCodeSnippet>
+
+<RTKCodeSnippet id={["web-web-components", "web-angular"]}>
+
+```js
+// Camera video of the local participant
+const selfVideo = document.getElementById("self-video");
+meeting.self.registerVideoElement(selfVideo);
+
+// Camera video and screen share of a remote participant
+const participant = meeting.participants.joined.get(peerId);
+const participantVideo = document.getElementById("participant-video");
+const participantScreen = document.getElementById("participant-screen");
+
+participant.registerVideoElement(participantVideo);
+participant.registerScreenshareVideoElement(participantScreen);
+
+// When you remove the elements from the page
+participant.deregisterVideoElement(participantVideo);
+participant.deregisterScreenshareVideoElement(participantScreen);
+```
+
+</RTKCodeSnippet>
+
+The following rules apply to registered elements:
+
+- You can register a video element for only one participant and one kind of media at a time. If the element is already registered in the meeting, the SDK ignores the new call. To use the element again, deregister it first.
+- Pass the registered element to the deregister methods. If you pass no element, or an element that is not registered, the methods do nothing.
+- If you register more than one element for the same participant, PiP uses the last element that you registered.
+- When a participant leaves the meeting, the SDK deregisters the elements of that participant and removes the sources. When the local user leaves the meeting, the SDK does this for all elements.
+
+### Manage the sources yourself
+
+If you do not want the SDK to control your video elements, add the sources with the methods of `meeting.participants.pip`. In this case, your app must play the video in the element. Your app must also update the source when something changes.
+
+The following table lists the methods for video sources:
+
+| Method                                                                       | Description                                                                    |
+| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `addSource(id, element, enabled, pinned, displayText, imageUrl, handRaised)` | Adds a video source.                                                           |
+| `updateSource(id, changes)`                                                  | Changes some values of a video source.                                         |
+| `enableSource(id)`                                                           | Shows the video of the source.                                                 |
+| `disableSource(id)`                                                          | Hides the video of the source. The tile shows the picture or the name instead. |
+| `removeSource(id)`                                                           | Removes a video source.                                                        |
+
+The following table lists the arguments of `addSource()`:
+
+| Argument      | Type               | Required | Description                                                                                   |
+| ------------- | ------------------ | -------- | --------------------------------------------------------------------------------------------- |
+| `id`          | `string`           | Yes      | The ID of the source. Use the participant's `id`.                                             |
+| `element`     | `HTMLVideoElement` | Yes      | The video element on your page that plays the camera video.                                   |
+| `enabled`     | `boolean`          | Yes      | Set to `true` to show the video. Set to `false` when the camera is off.                       |
+| `pinned`      | `boolean`          | No       | Set to `true` if the participant is pinned. Pinned sources are first.                         |
+| `displayText` | `string`           | No       | The participant's name. When the camera is off, the tile shows the first letters of the name. |
+| `imageUrl`    | `string`           | No       | The URL of the participant's picture. When the camera is off, the tile shows this picture.    |
+| `handRaised`  | `boolean`          | No       | Set to `true` to show the raised hand icon.                                                   |
+
+The following example adds a video source for a participant. It also updates the source when the camera turns on or off:
+
+```js
+const pip = meeting.participants.pip;
+const participant = meeting.participants.joined.get(peerId);
+const element = document.getElementById("participant-video");
+
+// Add the source
+pip.addSource(
+	participant.id,
+	element,
+	participant.videoEnabled,
+	participant.isPinned,
+	participant.name,
+	participant.picture,
+);
+
+// Show or hide the video when the camera turns on or off
+participant.on("videoUpdate", ({ videoEnabled }) => {
+	if (videoEnabled) {
+		pip.enableSource(participant.id);
+	} else {
+		pip.disableSource(participant.id);
+	}
+});
+
+// Remove the source when you remove the element from the page
+pip.removeSource(participant.id);
+```
+
+#### Show a pin, a raised hand, or a reaction
+
+To show an icon on a tile, call `updateSource()` with the value that changed:
+
+```js
+const pip = meeting.participants.pip;
+
+// Show or hide the pin icon. Pinned sources also move to the front.
+pip.updateSource(participant.id, { pinned: true });
+pip.updateSource(participant.id, { pinned: false });
+
+// Show or hide the raised hand icon
+pip.updateSource(participant.id, { handRaised: true });
+pip.updateSource(participant.id, { handRaised: false });
+
+// Show a reaction, then remove it after three seconds
+pip.updateSource(participant.id, { reaction: "👍" });
+setTimeout(() => {
+	pip.updateSource(participant.id, { reaction: undefined });
+}, 3000);
+```
+
+To use your own pin icon or raised hand icon, pass an SVG string to `overrideIcon()`:
+
+```js
+await meeting.participants.pip.overrideIcon("handRaise", "<svg>...</svg>");
+await meeting.participants.pip.overrideIcon("pin", "<svg>...</svg>");
+```
+
+#### Add a screen share source
+
+Screen share sources have their own methods:
+
+| Method                                       | Description                    |
+| -------------------------------------------- | ------------------------------ |
+| `addScreenshareSource(id, element, enabled)` | Adds a screen share source.    |
+| `enableScreenshareSource(id)`                | Shows the screen share.        |
+| `disableScreenshareSource(id)`               | Hides the screen share.        |
+| `removeScreenshareSource(id)`                | Removes a screen share source. |
+
+The following example adds a screen share source. It also updates the source when the screen share starts or stops:
+
+```js
+const pip = meeting.participants.pip;
+const element = document.getElementById("participant-screen");
+
+pip.addScreenshareSource(
+	participant.id,
+	element,
+	participant.screenShareEnabled,
+);
+
+participant.on("screenShareUpdate", ({ screenShareEnabled }) => {
+	if (screenShareEnabled) {
+		pip.enableScreenshareSource(participant.id);
+	} else {
+		pip.disableScreenshareSource(participant.id);
+	}
+});
+```
+
+### Show a livestream
+
+For a livestream viewer, a video element on your page plays the livestream. To show the livestream in PiP, pass this video element to `addLivestreamPlaybackSource()`:
+
+```js
+const pip = meeting.participants.pip;
+const livestreamVideo = document.getElementById("livestream-video");
+
+// Show the livestream in Picture-in-Picture
+pip.addLivestreamPlaybackSource(livestreamVideo);
+
+// Remove it when the viewer stops watching, or before you remove the element
+pip.removeLivestreamPlaybackSource();
+```
+
+Note the following:
+
+- PiP shows only one livestream. If you call `addLivestreamPlaybackSource()` again, the new video element replaces the old one.
+- If the livestream URL has a different origin than your page, set the `crossOrigin` attribute on the video element.
+
+### Remove all sources
+
+To remove all sources with one call, use `meeting.participants.pip.removeAllSources()`. This method removes all video sources, all screen share sources, and the livestream source.
+
+## Listen for Picture-in-Picture events
+
+`meeting.participants.pip` emits the following events:
+
+| Event           | When                                                                         |
+| --------------- | ---------------------------------------------------------------------------- |
+| `pipStarted`    | The PiP window opened.                                                       |
+| `pipEnded`      | The PiP window closed.                                                       |
+| `cameraToggled` | The user turned the camera on or off with the control in the PiP window.     |
+| `micToggled`    | The user turned the microphone on or off with the control in the PiP window. |
+| `hangup`        | The user selected the hang up control in the PiP window.                     |
+
+Some browsers show three controls in the PiP window: microphone, camera, and hang up. These controls work with the meeting. When the user selects the hang up control, the user leaves the meeting.
+
+```js
+meeting.participants.pip.on("pipStarted", () => {
+	console.log("Picture-in-Picture opened");
+});
+
+meeting.participants.pip.on("pipEnded", () => {
+	console.log("Picture-in-Picture closed");
+});
+```
+
+## Reconnects, breakout rooms, and leaving
+
+The following list explains what happens to PiP in each case:
+
+- **Reconnect**: The PiP window stays open while the SDK reconnects.
+- **Breakout rooms**: When the user moves to a breakout room or back to the main meeting, an open PiP window stays open. The window then shows the new meeting. The new meeting uses the same resolution and the same participant limit.
+- **Leave**: When the user leaves the meeting, the SDK closes the PiP window and removes all sources.
+
+## Use Picture-in-Picture with the UI Kit
+
+If you use the UI Kit, the UI Kit components call the PiP methods of the Core SDK:
+
+<RTKCodeSnippet id="web-react">
+
+| Component             | What it does                                                  |
+| --------------------- | ------------------------------------------------------------- |
+| `RtkGrid`             | Initializes PiP with the default resolution.                  |
+| `RtkParticipantTile`  | Registers its video element. This adds a video source.        |
+| `RtkScreenshareView`  | Registers its video element. This adds a screen share source. |
+| `RtkLivestreamPlayer` | Adds the livestream source while the livestream plays.        |
+| `RtkPipToggle`        | Opens and closes the PiP window.                              |
+
+`RtkMeeting` uses these components.
+
+</RTKCodeSnippet>
+
+<RTKCodeSnippet id={["web-web-components", "web-angular"]}>
+
+| Component               | What it does                                                  |
+| ----------------------- | ------------------------------------------------------------- |
+| `rtk-grid`              | Initializes PiP with the default resolution.                  |
+| `rtk-participant-tile`  | Registers its video element. This adds a video source.        |
+| `rtk-screenshare-view`  | Registers its video element. This adds a screen share source. |
+| `rtk-livestream-player` | Adds the livestream source while the livestream plays.        |
+| `rtk-pip-toggle`        | Opens and closes the PiP window.                              |
+
+`rtk-meeting` uses these components.
+
+</RTKCodeSnippet>
+
+The UI Kit initializes PiP and shows the PiP toggle only in a browser that supports PiP.
+
+The UI Kit grid component calls `init()` with the default resolution, `1920` × `1080`. Because `init()` works only the first time, you cannot change the resolution later. To use another resolution with the UI Kit, initialize PiP when you initialize the meeting. Use `autoInit: true` and your resolution. Refer to [Set up Picture-in-Picture during meeting initialization](#set-up-picture-in-picture-during-meeting-initialization).
+
+## Troubleshooting
+
+### The Picture-in-Picture window is empty
+
+The window has no sources. The SDK does not add sources automatically.
+
+Register your video elements with `registerVideoElement()` and `registerScreenshareVideoElement()`, or add the sources with `addSource()` and `addScreenshareSource()`. Refer to [Choose what Picture-in-Picture shows](#choose-what-picture-in-picture-shows).
+
+### The Picture-in-Picture window does not open
+
+Check the following:
+
+- The browser supports PiP. `meeting.participants.pip.isSupported()` must return `true`.
+- Your app called `init()` before `enable()`.
+- Your app called `enable()` after a user action, such as a click.
+
+### The Picture-in-Picture video looks blurry
+
+The resolution is too low for the size of the window. Pass a higher resolution to `init()`. Refer to [Choose a resolution](#choose-a-resolution).
+
+</RTKCodeSnippet>

@@ -1,5 +1,8 @@
 ---
 pcx_content_type: how-to
+description: Validate JWTs in Access.
+products:
+  - cloudflare-one
 title: Validate JWTs
 tags:
   - JSON web token (JWT)
@@ -7,7 +10,7 @@ sidebar:
   order: 1
 ---
 
-import { GlossaryTooltip, TypeScriptExample } from "~/components";
+import { GlossaryTooltip, Steps, TypeScriptExample } from "~/components";
 
 When Cloudflare sends a request to your origin, the request will include an [application token](/cloudflare-one/access-controls/applications/http-apps/authorization-cookie/application-token/) as a `Cf-Access-Jwt-Assertion` request header. Requests made through a browser will also pass the token as a `CF_Authorization` cookie.
 
@@ -15,7 +18,7 @@ Cloudflare signs the token with a key pair unique to your account. You should va
 
 ## Access signing keys
 
-The public key for the signing key pair is located at `https://<your-team-name>.cloudflareaccess.com/cdn-cgi/access/certs`, where `<your-team-name>` is your Cloudflare One <GlossaryTooltip term="team name">team name</GlossaryTooltip>.
+For `RS256` (the default), get the public keys from `https://<your-team-name>.cloudflareaccess.com/cdn-cgi/access/certs`, where `<your-team-name>` is your Cloudflare One <GlossaryTooltip term="team name">team name</GlossaryTooltip>. For `ML-DSA-44`, refer to [Post-quantum JWT signing](#post-quantum-jwt-signing).
 
 By default, Access rotates the signing key every 6 weeks. This means you will need to programmatically or manually update your keys as they rotate. Previous keys remain valid for 7 days after rotation to allow time for you to make the update.
 
@@ -70,27 +73,42 @@ As shown in the example below, `https://<your-team-name>.cloudflareaccess.com/cd
 - Do not fetch the current key from `public_cert`, since your origin may inadvertently read an expired value from an outdated cache. Instead, match the `kid` value in the JWT to the corresponding certificate in `public_certs`.
   :::
 
+## Post-quantum JWT signing
+
+In beta, Access can use `ML-DSA-44` to sign the application JWT it sends to your origin. Signing is configured per application. Applications use `RS256` by default.
+
+Keep `RS256` for applications that use Cloudflare Tunnel's [**Protect with Access**](/cloudflare-one/networks/connectors/cloudflare-tunnel/configure-tunnels/origin-parameters/#access) to validate JWTs. `cloudflared` does not support validating `ML-DSA-44` Access JWTs.
+
+<Steps>
+
+1. Before switching an application, verify that your JWT validation library and runtime support `ML-DSA-44`. Allow `ML-DSA-44` in your validator's list of accepted algorithms for the application. Configure the validator to fetch the JSON Web Key Set (JWKS) from `https://<your-team-name>.cloudflareaccess.com/cdn-cgi/access/keys` and match the token's `kid` header to a key in that set. This endpoint returns the account's `RS256` keys and any provisioned `ML-DSA-44` keys. The `/cdn-cgi/access/certs` endpoint only returns `RS256` keys.
+2. In the [Access signing keys API](/api/resources/zero_trust/subresources/access/subresources/keys/methods/update/), set `enable_post_quantum_keys` to `true` to provision `ML-DSA-44` keys for your account. You cannot remove these keys once provisioned. Omit the key rotation interval to leave it unchanged.
+3. [Get the current application configuration](/api/resources/zero_trust/subresources/access/subresources/applications/methods/get/), then [update the application](/api/resources/zero_trust/subresources/access/subresources/applications/methods/update/) with `assertion_alg` set to `ML-DSA-44`. The update replaces the configuration, so include all existing writable settings in the `PUT` request, not just `assertion_alg`. To switch back, repeat the update with `assertion_alg` set to `RS256`.
+
+</Steps>
+
+:::caution[Optional claims may be omitted]
+`ML-DSA-44` signatures are larger than `RS256` signatures, leaving less room for claims in the JWT. To stay within browser cookie size limits, Access may omit group membership, custom OIDC claims, or custom SAML attributes. If your application needs the full identity, use the [user identity endpoint](/cloudflare-one/access-controls/applications/http-apps/authorization-cookie/application-token/#user-identity). Do not treat a missing `groups` claim as proof that the user belongs to no groups.
+:::
+
 ## Verify the JWT manually
 
-To verify the token manually:
+To verify an `RS256` token manually:
 
 1. Copy the JWT from the `Cf-Access-Jwt-Assertion` request header.
-
 2. Go to [jwt.io](https://jwt.io/).
-
 3. Select the RS256 algorithm.
-
 4. Paste the JWT into the **Encoded** box.
-
-5. In the **Payload** box, ensure that the `iss` field points to your team domain (`https://<your-team-name>.cloudflareaccess.com`). `jwt.io` uses the `iss` value to fetch the public key for token validation.
-
+5. In the **Payload** box, confirm that `iss` matches your expected team domain (`https://<your-team-name>.cloudflareaccess.com`). Do not trust a domain solely because it appears in the token.
 6. Ensure that the page says **Signature Verified**.
 
-You can now trust that this request was sent by Access.
+Also confirm that `aud` contains your application's [AUD tag](#get-your-aud-tag), `exp` is in the future, and `nbf` is not in the future. A valid signature alone does not establish that the token is valid for your application. Use [programmatic verification](#programmatic-verification) to enforce these checks on incoming requests.
 
 ## Programmatic verification
 
 You can run an automated script on your origin server to validate incoming requests. The provided sample code gets the application token from a request and checks its signature against your public key. You will need to insert your own team domain and Application Audience (AUD) tag into the sample code.
+
+The examples that fetch keys from `/cdn-cgi/access/certs` use `RS256`. Changing the key URL alone does not make these examples compatible with `ML-DSA-44`. To validate those tokens, follow the [post-quantum JWT signing guidance](#post-quantum-jwt-signing).
 
 ### Get your AUD tag
 
@@ -98,17 +116,17 @@ Cloudflare Access assigns a unique AUD tag to each application. The `aud` claim 
 
 To get the AUD tag:
 
-1. In [Cloudflare One](https://one.dash.cloudflare.com/), go to **Access controls** > **Applications**.
-2. Select **Configure** for your application.
-3. From the **Basic information** tab, copy the **Application Audience (AUD) Tag**.
+1. In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Zero Trust** > **Access controls** > **Applications**.
+2. Select **Edit** for your application.
+3. From **Additional settings**, copy the **Application Audience (AUD) Tag**.
 
 You can now paste the AUD tag into your token validation script. The AUD tag will never change unless you delete or recreate the Access application.
 
 ### Cloudflare Workers example
 
-When Cloudflare Access is in front of your [Worker](/workers), your Worker still needs to validate the JWT that Cloudflare Access adds to the `Cf-Access-Jwt-Assertion` header on the incoming request.
+When Cloudflare Access is in front of your [Worker](/workers/), use [`ctx.access`](/workers/configuration/cloudflare-access/#read-authenticated-user-identity-with-ctxaccess) to confirm that Access authenticated the request. You can also use it to read the signed-in user's identity. You do not need to parse or validate the JWT. Before using this option, review the [`ctx.access` limitations](/workers/configuration/cloudflare-access/#ctxaccess-limitations) for Static Assets and Service Bindings.
 
-The following code will validate the JWT using the [jose NPM package](https://www.npmjs.com/package/jose):
+If you need to validate the JWT manually, read it from the `Cf-Access-Jwt-Assertion` header. The following code validates the token using the [jose npm package](https://www.npmjs.com/package/jose):
 
 <TypeScriptExample>
 
@@ -121,7 +139,11 @@ interface Env {
 }
 
 export default {
-	async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+	async fetch(
+		request: Request,
+		env: Env,
+		ctx: ExecutionContext,
+	): Promise<Response> {
 		// Verify the POLICY_AUD environment variable is set
 		if (!env.POLICY_AUD) {
 			return new Response("Missing required audience", {
@@ -144,7 +166,7 @@ export default {
 		try {
 			// Create JWKS from your team domain
 			const JWKS = createRemoteJWKSet(
-				new URL(`${env.TEAM_DOMAIN}/cdn-cgi/access/certs`)
+				new URL(`${env.TEAM_DOMAIN}/cdn-cgi/access/certs`),
 			);
 
 			// Verify the JWT
@@ -154,12 +176,9 @@ export default {
 			});
 
 			// Token is valid, proceed with your application logic
-			return new Response(
-				`Hello ${payload.email || "authenticated user"}!`,
-				{
-					headers: { "Content-Type": "text/plain" },
-				}
-			);
+			return new Response(`Hello ${payload.email || "authenticated user"}!`, {
+				headers: { "Content-Type": "text/plain" },
+			});
 		} catch (error) {
 			// Token verification failed
 			const message = error instanceof Error ? error.message : "Unknown error";
@@ -177,8 +196,9 @@ export default {
 #### Required environment variables
 
 Add these [environment variables](/workers/configuration/environment-variables/) to your Worker:
-	- `POLICY_AUD`: Your application's [AUD tag](#get-your-aud-tag)
-	- `TEAM_DOMAIN`: `https://<your-team-name>.cloudflareaccess.com`, where `<your-team-name>` is replaced with your actual <GlossaryTooltip term="team name">team name</GlossaryTooltip>.
+
+- `POLICY_AUD`: Your application's [AUD tag](#get-your-aud-tag)
+- `TEAM_DOMAIN`: `https://<your-team-name>.cloudflareaccess.com`, where `<your-team-name>` is replaced with your actual <GlossaryTooltip term="team name">team name</GlossaryTooltip>.
 
 You can set these variables by adding them to your Worker's [Wrangler configuration file](/workers/wrangler/configuration/), or via the Cloudflare dashboard under **Workers & Pages** > **your-worker** > **Settings** > **Environment Variables**.
 
@@ -279,7 +299,8 @@ def _get_public_keys():
     Returns:
         List of RSA public keys usable by PyJWT.
     """
-    r = requests.get(CERTS_URL)
+    r = requests.get(CERTS_URL, timeout=10)
+    r.raise_for_status()
     public_keys = []
     jwk_set = r.json()
     for key_dict in jwk_set['keys']:
@@ -292,15 +313,12 @@ def verify_token(f):
     Decorator that wraps a Flask API call to verify the CF Access JWT
     """
     def wrapper():
-				# Check for the POLICY_AUD environment variable
-				if not POLICY_AUD:
-					return "missing required audience", 403
+        if not POLICY_AUD or not TEAM_DOMAIN:
+            return "missing required Access configuration", 403
 
-        token = ''
-        if 'CF_Authorization' in request.cookies:
-            token = request.cookies['CF_Authorization']
-        else:
-            return "missing required cf authorization token", 403
+        token = request.headers.get('Cf-Access-Jwt-Assertion')
+        if not token:
+            return "missing required cf access jwt", 403
         keys = _get_public_keys()
 
         # Loop through the keys since we can't pass the key set to the decoder
@@ -308,10 +326,17 @@ def verify_token(f):
         for key in keys:
             try:
                 # decode returns the claims that has the email when needed
-                jwt.decode(token, key=key, audience=POLICY_AUD, algorithms=['RS256'])
+                jwt.decode(
+                    token,
+                    key=key,
+                    audience=POLICY_AUD,
+                    issuer=TEAM_DOMAIN,
+                    algorithms=['RS256'],
+                    options={"require": ["exp", "iss", "aud"]},
+                )
                 valid_token = True
                 break
-            except:
+            except jwt.PyJWTError:
                 pass
         if not valid_token:
             return "invalid token", 403

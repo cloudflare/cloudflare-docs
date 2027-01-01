@@ -1,6 +1,9 @@
 ---
 pcx_content_type: get-started
 title: Bot Management
+description: Configure Bot Management for Enterprise to identify and act on automated traffic.
+products:
+  - bots
 sidebar:
   order: 4
 learning_center:
@@ -8,51 +11,36 @@ learning_center:
   link: https://www.cloudflare.com/learning/bots/what-is-bot-management/
 ---
 
-import { Tabs, TabItem, Steps, Render, DashButton } from "~/components";
+import { Steps, Render, DashButton } from "~/components";
 
 Bot Management for Enterprise is a paid add-on that provides sophisticated bot protection for your domain. Customers can identify automated traffic, take appropriate action, and view detailed analytics within the dashboard.
 
 This Enterprise product provides the most flexibility to customers by:
 
-- Generating a [bot score](/bots/concepts/bot-score/) of 1-99 for every request. Scores below 30 are commonly associated with bot traffic.
-- Allowing customers to take action on this score with [WAF custom rules](/waf/custom-rules/) or [`Workers`](/workers/runtime-apis/request/#incomingrequestcfproperties).
-- Allowing customers to view this score in Bot Analytics or Logs.
+- Generating a [bot score](/bots/concepts/bot-score/) of 1-99 for every request. Scores below 30 are commonly associated with bot traffic. This lets you write targeted rules instead of applying blanket actions to all detected bots.
+- Allowing customers to take action on this score with [WAF custom rules](/waf/custom-rules/) or [`Workers`](/workers/runtime-apis/request/#incomingrequestcfproperties). For example, you can challenge low-scoring requests on your login page while allowing them on your public blog.
+- Allowing customers to view this score in Bot Analytics or Logs, so you can analyze bot traffic patterns and tune your rules over time.
 
 ---
 
 ## Enable Bot Management for Enterprise
 
-Bot Management is automatically enabled for Enterprise zones entitled with the add-on.
+Bot Management is automatically enabled and always active for Enterprise zones entitled with the add-on.
 
-{/* prettier-ignore-start */}
+To review the Bot Management configuration:
 
-<Tabs syncKey="dashNewNav">
-  <TabItem label="New dashboard" icon="rocket">
-    <Steps>
-      1. In the Cloudflare dashboard, go to the **Security Settings** page.
+<Steps>
+  1. In the Cloudflare dashboard, go to the **Security Settings** page.
 
-          <DashButton url="/?to=/:account/:zone/security/settings" />
-      2. Filter by **Bot traffic**.
-      3. Go to **Bot management**.
-      4. Turn **Bot management** on.
-      5. Choose how your domain should respond to various types of traffic by selecting the associated edit icon.
-            - For more details on verified bots, refer to [Verified Bots](/bots/concepts/bot/verified-bots/).
-            - For more details on supported file types, refer to [Static resource protection](/bots/additional-configurations/static-resources/).
-            - For more details on invisible code injection, refer to [JavaScript detections](/bots/additional-configurations/javascript-detections/).
-            - For more details on WordPress optimization, refer to [Super Bot Fight Mode for WordPress](/bots/troubleshooting/wordpress-loopback-issue/).
-      </Steps>
-  </TabItem>
-  <TabItem label="Old dashboard">
-      To enable a [Bot Management](https://dash.cloudflare.com/?to=/:account/:zone/security/bots) trial on Enterprise zones without the Bot Management add-on entitled:
-    <Steps>
-      1. Log in to your [Cloudflare dashboard](https://dash.cloudflare.com/), and select your account and domain.
-      2. Go to **Security** > **Bots**.
-      3. Select **Add Bot Management**.
-    </Steps>
-  </TabItem>
-</Tabs>
+      <DashButton url="/?to=/:account/:zone/security/settings" />
+  2. Filter by **Bot traffic**.
+  3. Go to **Bot management** and select the edit icon to review the following configurations:
+      - **JavaScript Detections**: For more details, refer to [JavaScript detections](/cloudflare-challenges/challenge-types/javascript-detections/).
+      - **JavaScript Detections for API traffic**
+      - **Auto-update machine learning model**: For more details, refer to [Enable the latest Machine Learning version](#enable-the-latest-machine-learning-version).
+</Steps>
 
-{/* prettier-ignore-end */}
+Bot Management does not block or challenge traffic on its own. To act on bot traffic, create [WAF custom rules](/waf/custom-rules/) based on bot score, as described in [Deploy custom rule templates](#deploy-custom-rule-templates).
 
 :::note
 
@@ -69,7 +57,7 @@ Cloudflare recommends that you deploy the following basic settings and customize
 
 <Render file="latest-ml-model-enable" product="bots" />
 
-### Block AI Bots
+### Configure AI bot policies
 
 Refer to [Block AI bots](/bots/additional-configurations/block-ai-bots/).
 
@@ -77,9 +65,13 @@ Refer to [Block AI bots](/bots/additional-configurations/block-ai-bots/).
 You can view blocked AI bot traffic via [Security Analytics](/waf/analytics/security-analytics/).
 :::
 
-### Deploy default templates
+### Deploy custom rule templates
 
-Cloudflare has [default templates](https://dash.cloudflare.com/?to=/:account/:zone/security/security-rules?template=bot_traffic) for definite bots, which have a [bot score](/bots/concepts/bot-score/) of 1, and likely bots which have a bot score of 2 to 29. In our templates, Cloudflare recommends to allow verified bots such as Google SEO Crawler and access to cached static resources.
+Bot Management assigns a bot score to every request, but you must create custom rules to block or challenge automated traffic. Cloudflare provides [rule templates](https://dash.cloudflare.com/?to=/:account/:zone/security/security-rules?template=bot_traffic) to get started. You can also reach these templates from the **Bot management** setting in **Security Settings** by selecting **View bot traffic templates**.
+
+Customize the templates as needed, for example to add path-specific protection, adjust score thresholds, or combine bot score with other fields.
+
+These templates use wirefilter expression syntax. In these expressions, `eq` means equals, `le` means less than or equal to, `ge` means greater than or equal to, and `not` excludes matching traffic.
 
 - [Definite Bots template](https://dash.cloudflare.com/?to=/:account/:zone:/security/security-rules/custom-rules/create?template=Definitely%20Bots): Targets malicious bot traffic while ignoring verified bots and routes delivering static content.
 
@@ -93,7 +85,7 @@ Cloudflare has [default templates](https://dash.cloudflare.com/?to=/:account/:zo
   (cf.bot_management.score ge 2 and cf.bot_management.score le 29 and not cf.bot_management.verified_bot and not cf.bot_management.static_resource)
   ```
 
-- (Optional) [JavaScript detections template](https://dash.cloudflare.com/?to=/:account/:zone/security/security-rules/custom-rules/create?template=JavaScript%20Verified%20URLs): If you enabled JavaScript detections, then set up a [managed challenge](/cloudflare-challenges/challenge-types/challenge-pages/#managed-challenge), make sure to add a method and URI path. JavaScript detections improves security for URLs that should only expect JavaScript-enabled clients.
+- (Optional) [JavaScript detections template](https://dash.cloudflare.com/?to=/:account/:zone/security/security-rules/custom-rules/create?template=JavaScript%20Verified%20URLs): You must first enable JavaScript Detections from Security Settings, then set up a [managed challenge](/cloudflare-challenges/challenge-types/challenge-pages/#managed-challenge). Make sure to add a method and URI path. JavaScript detections improves security for URLs that should only expect JavaScript-enabled clients.
 
   ```txt wrap
   (not cf.bot_management.js_detection.passed and http.request.method eq "" and http.request.uri.path in {""})

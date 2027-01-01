@@ -1,0 +1,111 @@
+---
+title: 4 – Add exceptions with Page Rules
+pcx_content_type: tutorial
+difficulty: Beginner
+head:
+  - tag: title
+    content: Add exceptions with Page Rules
+description: >-
+  Page Rules let you override zone settings for specific URL patterns. Redirects old URLs with a 301 permanent redirect.
+sidebar:
+  order: 4
+  label: Add exceptions with Page Rules
+products:
+  - terraform
+---
+
+In the [Configure HTTPS settings](/terraform/configure-resources/start-from-scratch/configure-https-settings/) tutorial, you configured zone settings that apply to all incoming requests for `example.com`. In this tutorial, you will add an exception to these settings using [Page Rules](/rules/page-rules/).
+
+Specifically, you will increase the security level for a URL known to be expensive to render and cannot be cached: `https://www.example.com/expensive-db-call`. Additionally, you will add a redirect from the previous URL used to host this page.
+
+## Prerequisites
+
+- Completed [Tutorial 1](/terraform/configure-resources/start-from-scratch/initialize-terraform/)
+- Your API token also needs the **Page Rules: Edit** permission for your zone.
+
+## 1. Create Page Rules configuration
+
+From the `dns` folder, create a folder for your Page Rules, copy the shared files into it, and initialize Terraform:
+
+```sh
+mkdir ../page_rules
+cp provider.tf vars.tf terraform.tfvars ../page_rules/
+cd ../page_rules
+terraform init
+```
+
+Page Rules let you override zone settings for specific URL patterns. Create a file named `page_rules.tf` with two Page Rules:
+
+```hcl title="page_rules.tf"
+# Increase security for expensive database operations
+resource "cloudflare_page_rule" "expensive_endpoint_security" {
+  zone_id  = var.cloudflare_zone_id
+  target   = "www.${var.domain}/expensive-db-call"
+  priority = 1
+  status   = "active"
+
+  actions = {
+    security_level = "under_attack"
+  }
+}
+
+# Redirect old URLs to new location
+resource "cloudflare_page_rule" "legacy_redirect" {
+  zone_id  = var.cloudflare_zone_id
+  target   = "www.${var.domain}/old-location.php"
+  priority = 2
+  status   = "active"
+
+  actions = {
+    forwarding_url = {
+      url         = "https://www.${var.domain}/expensive-db-call"
+      status_code = 301
+    }
+  }
+}
+```
+
+The first rule increases security to "Under Attack" mode for your database endpoint. The second rule redirects old URLs with a 301 permanent redirect.
+
+## 2. Preview and apply the changes
+
+```sh
+terraform plan
+terraform apply
+```
+
+## 3. Verify changes
+
+Test the redirect functionality:
+
+```bash
+curl -I https://www.example.com/old-location.php
+```
+
+Expected output:
+
+```bash output
+HTTP/1.1 301 Moved Permanently
+Location: https://www.example.com/expensive-db-call
+```
+
+Test the increased security (Under Attack mode returns a challenge page):
+
+```bash
+curl -I https://www.example.com/expensive-db-call
+```
+
+Expected output:
+
+```bash output
+HTTP/2 403
+cf-mitigated: challenge
+```
+
+The `cf-mitigated: challenge` header indicates the Under Attack mode is active, presenting visitors with a challenge page before allowing access to protect against DDoS attacks.
+
+The call works as expected. In the first case, the Cloudflare global network responds with a `301` redirecting the browser to the new location. In the second case, the Cloudflare global network responds with a `403` and a challenge page, which is consistent with the Under Attack mode.
+
+## Next steps
+
+To track and review changes to your configuration, refer to [Versioning with Git](/terraform/versioning-with-git/).

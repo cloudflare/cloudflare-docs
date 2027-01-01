@@ -1,0 +1,21 @@
+---
+title: Spot changes made in the dashboard
+description: Detect changes made in the Cloudflare dashboard or API that differ from your Terraform configuration.
+pcx_content_type: how-to
+sidebar:
+  order: 7
+products:
+  - terraform
+---
+
+Drift is when Cloudflare no longer matches the files in Git, usually because someone changed a managed item in the dashboard or through the API. The next apply in that folder may undo their change without anyone noticing.
+
+The drift job in the [sample pipeline](/terraform/versioning-with-git/recommended-workflow/#4-add-the-pipeline) plans every folder on a schedule. `-detailed-exitcode` makes the plan exit with code 2 when Cloudflare differs from the files, which fails the job.
+
+When the drift job fails:
+
+1. Read the plan in the job log to see what changed.
+2. Check [Audit Logs](/fundamentals/account/account-security/review-audit-logs/) to see who changed it and when.
+3. Either update the files to match the change in a merge request, or change Cloudflare back: go to **Build** > **Pipelines**, select **New pipeline**, and run it on main.
+
+To avoid drift, decide which items Terraform manages and which stay in the dashboard, and never manage the same item in both. Refer to [Manage some resources outside of Terraform](/terraform/best-practices/#manage-some-resources-outside-of-terraform).

@@ -1,0 +1,19 @@
+---
+title: Default single-instance Container limits doubled to 8 vCPU, 24 GiB memory, and 40 GB disk
+description: Default per-instance limits for Cloudflare Containers have doubled to 8 vCPU, 24 GiB of memory, and 40 GB of disk space for all accounts.
+products:
+  - containers
+date: 2026-12-17
+---
+
+Default per-instance resource limits for [Containers](/containers/) have doubled for all accounts:
+
+| Resource            | Previous limit | New default limit |
+| ------------------- | -------------- | ----------------- |
+| vCPU per instance   | 4              | 8                 |
+| Memory per instance | 12 GiB         | 24 GiB            |
+| Disk per instance   | 20 GB          | 40 GB             |
+
+You can now configure [custom instance types](/containers/platform/limits/#custom-instance-types) up to 8 vCPU, 24 GiB of memory, and 40 GB of disk without requesting a limit increase. Because maximum container image size matches instance disk space, larger disk limits also allow larger images.
+
+For full details on predefined and custom instance sizes, refer to [Limits and Instance Types](/containers/platform/limits/).

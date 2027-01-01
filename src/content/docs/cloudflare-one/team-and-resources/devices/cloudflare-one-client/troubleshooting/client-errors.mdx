@@ -1,8 +1,13 @@
 ---
 pcx_content_type: reference
+description: Reference information for Client errors in Zero Trust.
+products:
+  - cloudflare-one
 title: Client errors
 sidebar:
   order: 2
+tags:
+  - Debugging
 ---
 
 import { Details, Render, Tabs, TabItem } from "~/components";
@@ -34,7 +39,7 @@ This page lists the error codes that can appear in the Cloudflare One Client (fo
 ### Resolution
 
 1. Increase the [captive portal timeout](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/configure/settings/#captive-portal-detection) to allow users more time to login.
-2. If this does not resolve the issue, allow users to manually [disconnect](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/configure/settings/#lock-warp-switch). We recommend setting an [auto connect](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/configure/settings/#auto-connect) value so that the client turns itself back on after a few minutes.
+2. If this does not resolve the issue, allow users to manually [disconnect](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/configure/settings/#lock-device-client-switch). We recommend setting an [auto connect](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/configure/settings/#auto-connect) value so that the client turns itself back on after a few minutes.
 
 ## CF_CONNECTIVITY_FAILURE_UNKNOWN
 
@@ -100,6 +105,10 @@ Below is a non-exhaustive list of third-party software that are known to cause `
   1. Stop/quit all VMs.
   2. Connect the Cloudflare One Client.
   3. Start the VMs again.
+- **Apple Container**: [Apple Container](https://github.com/apple/container) will also bind `mDNSResponder` to port `53` if started before the Cloudflare One Client (or while the Client is stopped).
+  1. On macOS, run this in the terminal to temporarily stop the container system: `container system stop`
+  2. Cloudflare One Client DNS mode should now start with no errors.
+  3. You can then restart the container system (`container system start`) and pass explicit DNS flags when running containers.
 
 </Details>
 
@@ -149,7 +158,7 @@ A router, firewall, antivirus software, or other third-party security product is
 
 ### Resolution
 
-1. Configure the third-party security product to allow the [WARP ingress IPs and ports](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/deployment/firewall/#warp-ingress-ip).
+1. Configure the third-party security product to allow the [Cloudflare One Client ingress IPs and ports](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/deployment/firewall/#warp-ingress-ip).
 2. Ensure that your Internet router is working properly and try rebooting the router.
 3. Check that the device is not revoked by going to **Team & Resources** > **Devices**.
 
@@ -218,6 +227,23 @@ The device does not have enough memory to run the Cloudflare One Client.
 1. Ensure that your device meets the [minimum memory requirements](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/download/) for the Cloudflare One Client.
 2. List all running processes to check memory usage.
 
+## CF_INVALID_SERVER_AUTH_CONFIGURATION
+
+### Symptoms
+
+- Unable to connect the Cloudflare One Client
+- The client shows **Invalid server authentication configuration**
+
+### Cause
+
+An MDM file sets the [`server_auth_config` or `regionalization` parameter](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/deployment/mdm-deployment/parameters/#server_auth_config) incorrectly. For example, the file sets `regionalization` without `server_auth_config`, sets `server_auth_config` without `regionalization` on a [regionalized account](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/configure/regionalization/), or contains a malformed value.
+
+### Resolution
+
+1. On the device, run `warp-cli settings`. If the `Server auth config` line starts with `(local policy)` and shows `invalid`, the reason follows in parentheses.
+2. In the MDM file, correct or remove the parameter that the reason refers to.
+3. If the device does not use an MDM file, or the error continues, retrieve [client diagnostic logs](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/troubleshooting/diagnostic-logs/) and [contact Cloudflare Support](/support/contacting-cloudflare-support/).
+
 ## CF_LOCAL_POLICY_FILE_FAILED_TO_PARSE
 
 ### Symptoms
@@ -252,6 +278,97 @@ The device is not connected to a Wi-Fi network or LAN that has connectivity to t
 3. Check that your device is retrieving a valid IP address.
 4. If this does not resolve the error, try rebooting your device or running your system's network diagnostics tool.
 
+## CF_PACKET_TUNNEL_AWAITING_SYSTEM
+
+### Symptoms
+
+- Unable to connect the Cloudflare One Client on macOS
+- The client shows **Restart required**
+
+### Cause
+
+The device uses the [macOS Network Extension](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/deployment/mdm-deployment/macos-network-extension/) tunnel provider. After a client update, macOS keeps the previous version of the system extension running until it can replace it, typically at the next restart.
+
+### Resolution
+
+Restart the Mac.
+
+## CF_PACKET_TUNNEL_SETUP_REQUIRED
+
+### Symptoms
+
+- Unable to connect the Cloudflare One Client on macOS
+- The client shows **Setup required**
+
+### Cause
+
+The device uses the [macOS Network Extension](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/deployment/mdm-deployment/macos-network-extension/) tunnel provider, and the system extension or VPN configuration is not approved. The error code ends with one of these reasons:
+
+- `(SystemExtensionApproval)`: The system extension is not installed or not approved.
+- `(VpnConfigurationApproval)`: The user has not allowed the VPN configuration.
+- `(BlockedBySystemPolicy)`: An MDM profile prevents the system extension from loading.
+
+### Resolution
+
+1. For `(SystemExtensionApproval)` or `(VpnConfigurationApproval)`, ask the user to open the Cloudflare One Client and approve the macOS prompts, or deploy the [MDM configuration profiles](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/deployment/mdm-deployment/macos-network-extension/#turn-on-the-network-extension-tunnel-provider) that pre-approve them.
+2. For `(BlockedBySystemPolicy)`, allow team identifier `68WVV388M8` and bundle identifier `com.cloudflare.warp.PacketTunnel` in your System Extensions payload.
+
+## CF_PACKET_TUNNEL_UNAVAILABLE
+
+### Symptoms
+
+- Unable to connect the Cloudflare One Client on macOS
+- The client shows **Couldn't connect**
+
+### Cause
+
+The device uses the [macOS Network Extension](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/deployment/mdm-deployment/macos-network-extension/) tunnel provider, and the packet tunnel provider failed to start or did not start connecting in time. The client retries automatically.
+
+### Resolution
+
+1. Wait for the client to retry.
+2. If the error continues, restart the Mac.
+3. If this does not resolve the error, retrieve [client diagnostic logs](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/troubleshooting/diagnostic-logs/) for the device.
+
+## CF_REGIONAL_CONFIGURATION_REJECTED
+
+### Symptoms
+
+- Unable to connect the Cloudflare One Client
+- The client shows **Regional configuration rejected**
+
+### Cause
+
+The Cloudflare server did not accept the device's regional configuration. One of the following occurred:
+
+- The server reported that the device's configuration does not match the account's region. This can happen to any account, for example shortly after the account's [processing region](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/configure/regionalization/#switch-regions) changes.
+- On a [regionalized account](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/configure/regionalization/), the client could not verify the server's certificate, or the server ended the TLS handshake.
+
+The client fetches the latest configuration and retries automatically. The wait between retries starts at a few seconds and increases to a maximum of five minutes.
+
+### Resolution
+
+1. Wait for the client to retry. After a region switch, the client usually connects once it receives the new configuration.
+2. If the error continues, run `warp-cli settings` on the device. If the `Regionalization` or `Server auth config` line starts with `(local policy)`, an MDM file pins the device to a region. Update or remove the [`regionalization` and `server_auth_config` parameters](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/deployment/mdm-deployment/parameters/#regionalization) so that they match the account's active processing region.
+3. Ensure that no third-party security product performs TLS decryption on traffic to the [Cloudflare One Client ingress IPs](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/deployment/firewall/#warp-ingress-ip).
+4. If this does not resolve the error, retrieve [client diagnostic logs](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/troubleshooting/diagnostic-logs/) and [contact Cloudflare Support](/support/contacting-cloudflare-support/).
+
+## CF_REGIONAL_TRANSPORT_UNSUPPORTED
+
+### Symptoms
+
+- Unable to connect the Cloudflare One Client
+- The client shows **Unsupported tunnel protocol for your region**
+
+### Cause
+
+The account is [regionalized](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/configure/regionalization/), which requires the MASQUE [device tunnel protocol](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/configure/settings/#device-tunnel-protocol) over HTTP/3. The device is configured to use WireGuard.
+
+### Resolution
+
+1. In the device profile, set **Device tunnel protocol** to **MASQUE**.
+2. If the device uses an MDM file, set [`warp_tunnel_protocol`](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/deployment/mdm-deployment/parameters/#warp_tunnel_protocol) to `masque`, or remove the parameter.
+
 ## CF_REGISTRATION_MISSING
 
 ### Symptoms
@@ -260,7 +377,7 @@ The device is not connected to a Wi-Fi network or LAN that has connectivity to t
 
 ### Cause
 
-The device is not authenticated to an [organization](/cloudflare-one/setup/#create-a-zero-trust-organization) because:
+The device is not authenticated to an [organization](/cloudflare-one/setup/#2-create-a-zero-trust-organization) because:
 
 - The device was revoked in Zero Trust.
 - The registration was corrupted or deleted for an unknown reason.
@@ -270,7 +387,7 @@ The device is not authenticated to an [organization](/cloudflare-one/setup/#crea
 <Tabs>
 <TabItem label="Version 2026.2+">
 
-1.  Launch the Cloudflare One client.
+1.  Launch the Cloudflare One Client.
 2.  Go to **Profile** > **Account information**.
 3.  Select **Re-Authenticate**.
 4.  Complete the authentication steps required by your organization.
@@ -295,11 +412,82 @@ The device is not authenticated to an [organization](/cloudflare-one/setup/#crea
 
 #### Cause
 
-Your device was unenrolled from your company's [organization](/cloudflare-one/setup/#create-a-zero-trust-organization) by an administrator on your account.
+Your device was unenrolled from your company's [organization](/cloudflare-one/setup/#2-create-a-zero-trust-organization) by an administrator on your account.
 
 #### Resolution
 
 Contact your company or team administrator for assistance.
+
+## CF_SERVICE_CONNECTION_LOST
+
+### Symptoms
+
+- The Cloudflare One Client GUI shows **Reconnecting to service**
+- Unable to view or change the client status from the GUI
+
+### Cause
+
+The Cloudflare One Client GUI lost its connection to the Cloudflare One Client service on the device. This is usually temporary, for example while the service restarts.
+
+### Resolution
+
+The GUI reconnects automatically. No action is needed if the error clears on its own.
+
+If the GUI cannot reconnect, it shows one of the following errors instead. Follow the resolution for that error.
+
+- [CF_SERVICE_NOT_ACCEPTING](#cf_service_not_accepting)
+- [CF_SERVICE_NOT_RESPONDING](#cf_service_not_responding)
+- [CF_SERVICE_NOT_RUNNING](#cf_service_not_running)
+
+## CF_SERVICE_NOT_ACCEPTING
+
+### Symptoms
+
+- The Cloudflare One Client GUI shows **Service not accepting connections**
+- Unable to view or change the client status from the GUI
+
+### Cause
+
+The Cloudflare One Client service is running, but it is not accepting connections from the GUI. This can happen for a short time while the service starts.
+
+### Resolution
+
+1. Wait one minute. The GUI keeps trying to connect to the service.
+2. If the error does not clear, [restart the client service](#restart-the-client-service).
+3. If this does not resolve the error, restart your device.
+
+## CF_SERVICE_NOT_RESPONDING
+
+### Symptoms
+
+- The Cloudflare One Client GUI shows **Service not responding**
+- Unable to view or change the client status from the GUI
+
+### Cause
+
+The Cloudflare One Client GUI connected to the Cloudflare One Client service, but the service did not respond in time.
+
+### Resolution
+
+1. [Restart the client service](#restart-the-client-service).
+2. If this does not resolve the error, restart your device.
+
+## CF_SERVICE_NOT_RUNNING
+
+### Symptoms
+
+- The Cloudflare One Client GUI shows **Service not running**
+- Unable to view or change the client status from the GUI
+
+### Cause
+
+The Cloudflare One Client service is not running on the device. For example, the service was stopped or failed to start.
+
+### Resolution
+
+1. [Start the client service](#restart-the-client-service).
+2. If the service does not start, restart your device.
+3. If this does not resolve the error, [reinstall the Cloudflare One Client](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/download/).
 
 ## CF_TLS_INTERCEPTION_BLOCKING_DOH
 
@@ -341,4 +529,45 @@ The account administrator has disconnected the Cloudflare One Client for all dev
 
 ### Resolution
 
-The account administrator must turn off both of the following features: - [Disconnect WARP on all devices](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/configure/settings/#disconnect-warp-on-all-devices) - [Manage device connection using an external signal](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/configure/settings/#manage-device-connection-using-an-external-signal)
+The account administrator must turn off both of the following features: - [Disconnect the Cloudflare One Client on all devices](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/configure/settings/#disconnect-the-cloudflare-one-client-on-all-devices) - [Manage device connection using an external signal](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/configure/settings/#manage-device-connection-using-an-external-signal)
+
+## Restart the client service
+
+To restart the Cloudflare One Client service, run the command for your operating system as an administrator. The command also starts the service if it is stopped.
+
+<Tabs>
+<TabItem label="macOS">
+
+```sh
+sudo launchctl kickstart -k system/com.cloudflare.1dot1dot1dot1.macos.warp.daemon
+```
+
+If the command returns `Could not find service`, load the service instead. The service starts when it loads.
+
+```sh
+sudo launchctl enable system/com.cloudflare.1dot1dot1dot1.macos.warp.daemon
+sudo launchctl bootstrap system /Library/LaunchDaemons/com.cloudflare.1dot1dot1dot1.macos.warp.daemon.plist
+```
+
+</TabItem>
+<TabItem label="Windows">
+
+In an elevated PowerShell window, run:
+
+```powershell
+Restart-Service -Name CloudflareWARP
+```
+
+Alternatively, restart the **Cloudflare One Client** service in the Windows **Services** app.
+
+If [uninstall protection](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/configure/settings/uninstall-protection/) is on, you cannot stop or restart the service. Restart your device instead.
+
+</TabItem>
+<TabItem label="Linux">
+
+```sh
+sudo systemctl restart warp-svc
+```
+
+</TabItem>
+</Tabs>

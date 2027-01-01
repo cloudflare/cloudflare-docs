@@ -1,0 +1,14 @@
+---
+title: MCP server portals support OAuth Client ID Metadata Documents
+description: Connect upstream MCP servers that support CIMD without registering an OAuth application or providing a client secret.
+date: 2026-12-15
+products:
+  - cloudflare-one
+hidden: true
+---
+
+[MCP server portals](/cloudflare-one/access-controls/ai-controls/mcp-portals/) can connect to upstream MCP servers whose OAuth providers support Client ID Metadata Documents (CIMD). The provider reads Cloudflare's client information from an HTTPS URL, so you do not need to register an OAuth application or enter a client secret.
+
+When you add an upstream OAuth server, select **Automatic (recommended)** under **OAuth credentials**. Cloudflare uses CIMD when the provider advertises support and CIMD is available for your account. If CIMD is unavailable, Cloudflare uses Dynamic Client Registration (DCR) when the provider supports it.
+
+For provider requirements and callback URLs, refer to [Automatic OAuth registration](/cloudflare-one/access-controls/ai-controls/mcp-portals/#automatic-oauth-registration).

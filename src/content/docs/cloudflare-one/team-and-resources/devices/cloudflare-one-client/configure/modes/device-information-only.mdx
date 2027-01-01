@@ -1,8 +1,14 @@
 ---
 pcx_content_type: how-to
+description: Enable Posture only mode in Zero Trust.
+products:
+  - cloudflare-one
 title: Enable Posture only mode
 sidebar:
   order: 2
+tags:
+  - Posture
+  - mTLS
 ---
 
 import { TabItem, Tabs, Details, Width, APIRequest } from "~/components";
@@ -36,7 +42,7 @@ Using the API, enable client certificate provisioning for [your zone](/fundament
 
 ## 2. Configure the Cloudflare One Client
 
-1. In [Cloudflare One](https://one.dash.cloudflare.com), go to **Team & Resources** > **Devices** > **Device profiles** > **General profiles**.
+1. In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to **Zero Trust** > **Team & Resources** > **Devices** > **Device profiles** > **General profiles**.
 
 2. Choose a [device profile](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/configure/device-profiles/) and select **Edit**.
 
@@ -120,7 +126,7 @@ To block traffic from devices that do not have a valid client certificate:
    | Hostname | equals | `app.mycompany.com` | | |
 5. Select **Deploy**.
 
-Posture only mode is now enabled on the device. To start enforcing device posture, set up a [WARP client check](/cloudflare-one/reusable-components/posture-checks/warp-client-checks/) and add a _Require_ device posture rule to your [Access policy](/cloudflare-one/access-controls/policies/). When the device connects to the Access application for the first time, the browser will ask to use the client certificate installed by the Cloudflare One Client.
+Posture only mode is now enabled on the device. To start enforcing device posture, set up a [WARP client check](/cloudflare-one/reusable-components/posture-checks/client-checks/) and add a _Require_ device posture rule to your [Access policy](/cloudflare-one/access-controls/policies/). When the device connects to the Access application for the first time, the browser will ask to use the client certificate installed by the Cloudflare One Client.
 
 <Width size="large">
 	![Browser prompts for client

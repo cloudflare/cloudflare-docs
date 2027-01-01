@@ -1,8 +1,11 @@
 ---
 pcx_content_type: concept
 title: Spans and attributes
+description: Review the spans and attributes automatically captured by Workers tracing, including fetch calls, bindings, and handler invocations.
 sidebar:
   order: 2
+products:
+  - workers
 ---
 
 import { Render } from "~/components";
@@ -24,6 +27,7 @@ Cloudflare Workers provides automatic tracing instrumentation **out of the box**
 - `cloudflare.script_name` - The name of your Worker
 - `cloudflare.script_tags` - Tags associated with your Worker deployment
 - `cloudflare.script_version.id` - The version identifier of your deployed Worker
+- `cloudflare.durable_object.id` - The Durable Object instance ID, set on root and child spans for Durable Object invocations
 - `cloudflare.invocation.sequence.number` - A counter added to every emitted span and log that can be used to distinguish which was emitted first when the timestamps are the same
 - `telemetry.sdk.language` - The programming language used, set to `javascript`
 - `telemetry.sdk.name` - The telemetry SDK name, set to `cloudflare`
@@ -40,6 +44,23 @@ Cloudflare Workers provides automatic tracing instrumentation **out of the box**
 - `cloudflare.outcome` - The outcome of the Worker invocation (e.g., `ok`, `exception`, `exceededCpu`, `exceededMemory`)
 - `cloudflare.cpu_time_ms` - The CPU time used by the Worker invocation, in milliseconds
 - `cloudflare.wall_time_ms` - The wall time used by the Worker invocation, in milliseconds
+
+---
+
+### Warning attributes
+
+Workers tracing may attach warning attributes to a span when a non-fatal error condition is encountered while recording telemetry for that span.
+These are diagnostic indicators about the span's telemetry state (for example, a span that was never closed).
+When present, both attributes are set together.
+
+- `cloudflare.warning.type` - A closed-set identifier indicating the type of warning condition encountered. See [Warning types](#warning-types) for the set of defined values.
+- `cloudflare.warning.message` - A free-form, human-readable explanation of the warning condition.
+
+#### Warning types
+
+The following values are defined for `cloudflare.warning.type`:
+
+- `span_not_ended` - The span was still open when its parent invocation span closed. Workers tracing force-closes the span and attaches this warning.
 
 ---
 
@@ -113,7 +134,7 @@ Cloudflare Workers provides automatic tracing instrumentation **out of the box**
 - `geo.country.code`
 - `geo.locality.name`
 - `geo.locality.region`
-- `user_agent.orginal`
+- `user_agent.original`
 - `user_agent.os.name`
 - `user_agent.os.version`
 - `user_agent.browser.name`
@@ -144,9 +165,9 @@ Cloudflare Workers provides automatic tracing instrumentation **out of the box**
 
 #### [`RPC Handler`](/workers/runtime-apis/rpc/)
 
-- `cloudflare.jsrpc.method`
+- `jsrpc.method`
 
-#### [`Email Handler`](/email-routing/email-workers/runtime-api/)
+#### [`Email Handler`](/email-service/api/route-emails/email-handler/)
 
 - `cloudflare.email.from`
 - `cloudflare.email.to`
@@ -159,6 +180,33 @@ Cloudflare Workers provides automatic tracing instrumentation **out of the box**
 #### [`Alarm Handler`](/durable-objects/api/alarms/#alarm)
 
 - `cloudflare.scheduled_time`
+
+---
+
+### [RPC](/workers/runtime-apis/rpc/)
+
+Workers tracing emits these spans for RPC calls between Workers and from Workers to Durable Objects.
+
+#### RPC session
+
+A caller-side span that covers the lifetime of an RPC session. Calls that reuse the session appear under this span.
+
+This span has no additional RPC-specific attributes.
+
+#### RPC invocation
+
+A callee-side span that covers an RPC invocation in the target Worker or Durable Object.
+
+#### RPC call
+
+A caller-side or callee-side span for an individual method call or property access.
+
+Caller-side and callee-side spans use the execution color of the Worker or Durable Object where they run. The color change marks the execution boundary.
+
+- `jsrpc.method` - The method name or property path
+- `jsrpc.operation` - The operation type: `call` or `getProperty`
+- `jsrpc.target_kind` - The type of RPC target
+- `jsrpc.caller_span_id` - On callee-side spans, the corresponding caller-side `jsRpcCall` span ID
 
 ---
 
@@ -211,7 +259,7 @@ Cloudflare Workers provides automatic tracing instrumentation **out of the box**
 
 ---
 
-### [Browser Rendering](/browser-rendering/)
+### [Browser Run](/browser-run/)
 
 #### `browser_rendering_fetch`
 
@@ -444,46 +492,7 @@ Cloudflare Workers provides automatic tracing instrumentation **out of the box**
 
 ### [Durable Object Storage SQL API](/durable-objects/api/sqlite-storage-api)
 
-The SQL API allow you to modify the SQLite database embedded within a Durable Object.
-
-#### [`durable_object_storage_exec`](/durable-objects/api/sqlite-storage-api/#exec)
-
-- `db.system.name`
-- `db.operation.name`
-- `db.query.text`
-- `cloudflare.durable_object.query.bindings`
-- `cloudflare.durable_object.response.rows_read`
-- `cloudflare.durable_object.response.rows_written`
-
-#### [`durable_object_storage_getDatabaseSize`](/durable-objects/api/sqlite-storage-api/#databasesize)
-
-- `db.operation.name`
-- `cloudflare.durable_object.response.db_size`
-
-#### [`durable_object_storage_kv_get`](/durable-objects/api/sqlite-storage-api/#get)
-
-- `cloudflare.durable_object.kv.query.keys`
-- `cloudflare.durable_object.kv.query.keys.count`
-
-#### [`durable_object_storage_kv_put`](/durable-objects/api/sqlite-storage-api/#put)
-
-- `cloudflare.durable_object.kv.query.keys`
-- `cloudflare.durable_object.kv.query.keys.count`
-
-#### [`durable_object_storage_kv_delete`](/durable-objects/api/sqlite-storage-api/#delete)
-
-- `cloudflare.durable_object.kv.query.keys`
-- `cloudflare.durable_object.kv.query.keys.count`
-- `cloudflare.durable_object.kv.response.deleted_count`
-
-#### [`durable_object_storage_kv_list`](/durable-objects/api/sqlite-storage-api/#list)
-
-- `cloudflare.durable_object.kv.query.start`
-- `cloudflare.durable_object.kv.query.startAfter`
-- `cloudflare.durable_object.kv.query.end`
-- `cloudflare.durable_object.kv.query.prefix`
-- `cloudflare.durable_object.kv.query.reverse`
-- `cloudflare.durable_object.kv.query.limit`
+The SQL API and the synchronous KV methods on `ctx.storage.kv` run against the SQLite database embedded in the Durable Object without waiting on I/O, so they do not emit spans. To trace a query, wrap it in a [custom span](/workers/observability/traces/custom-spans/).
 
 ---
 
@@ -513,9 +522,9 @@ The legacy KV-backed API allows you to modify embedded storage within a Durable 
 
 ---
 
-### [Images](/images/transform-images/bindings/)
+### [Images](/images/optimization/binding/)
 
-### [`images_output`](/images/transform-images/bindings/#output)
+### [`images_output`](/images/optimization/binding/#output)
 
 - `cloudflare.binding.type`
 - `cloudflare.images.options.format`
@@ -525,7 +534,7 @@ The legacy KV-backed API allows you to modify embedded storage within a Durable 
 - `cloudflare.images.options.transforms`
 - `cloudflare.images.error.code`
 
-### [`images_info`](/images/transform-images/bindings/#info)
+### [`images_info`](/images/optimization/binding/#info)
 
 - `cloudflare.binding.type`
 - `cloudflare.images.options.encoding`
@@ -537,13 +546,13 @@ The legacy KV-backed API allows you to modify embedded storage within a Durable 
 
 ---
 
-### [Email](/email-routing/)
+### [Email](/email-service/)
 
-#### [`reply_email`](/email-routing/email-workers/reply-email-workers/)
+#### [`reply_email`](/email-service/api/route-emails/email-handler/#reply-to-emails)
 
-#### [`forward_email`](/email-routing/email-workers/runtime-api/)
+#### [`forward_email`](/email-service/api/route-emails/email-handler/)
 
-#### [`send_email`](/email-routing/email-workers/send-email-workers/)
+#### [`send_email`](/email-service/api/send-emails/workers-api/)
 
 ---
 

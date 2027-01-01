@@ -3,6 +3,8 @@ reviewed: 2023-12-08
 category: Zero Trust
 difficulty: Intermediate
 pcx_content_type: tutorial
+products:
+  - cloudflare-one
 title: Protect access to Microsoft 365 with dedicated egress IPs
 description: >-
   This tutorial covers how to secure access to your Microsoft 365 applications with Cloudflare Gateway dedicated egress IPs.
@@ -11,6 +13,8 @@ tags:
   - IPv4
   - IPv6
 ---
+
+import { Steps, TabItem, Tabs } from "~/components";
 
 :::note
 
@@ -26,16 +30,20 @@ You can map a named location in Microsoft Entra ID to a location associated with
 
 Make sure you have:
 
-- In Cloudflare, a Zero Trust Enterprise plan with [dedicated egress IPs](/cloudflare-one/traffic-policies/egress-policies/dedicated-egress-ips/)
+- In Cloudflare, a Zero Trust Enterprise plan with [dedicated egress IPs](/cloudflare-one/traffic-controls/egress-policies/dedicated-egress-ips/)
 - In Microsoft 365, an organization managed with [Microsoft Entra ID](https://learn.microsoft.com/en-us/entra/identity/)
 
 ## Create an egress policy in Cloudflare Gateway
 
-1. In [Cloudflare One](https://one.dash.cloudflare.com/), go to **Traffic policies** > **Egress policies**.
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
+<Steps>
+1. In [Cloudflare One](https://one.dash.cloudflare.com/), go to **Traffic controls** > **Egress policies**.
 
 2. Select **Add a policy**.
 
-3. Name your policy, then add conditions to check users are configured in Microsoft Entra ID. For example, you can check for [identity conditions](/cloudflare-one/traffic-policies/identity-selectors/):
+3. Name your policy, then add conditions to check users are configured in Microsoft Entra ID. For example, you can check for [identity conditions](/cloudflare-one/traffic-controls/identity-selectors/):
 
    | Selector         | Operator | Value                                         |
    | ---------------- | -------- | --------------------------------------------- |
@@ -53,6 +61,35 @@ Make sure you have:
    | Primary IPv4 address | IPv6 address    |
    | -------------------- | --------------- |
    | `203.0.113.0`        | `2001:db8::/32` |
+</Steps>
+
+</TabItem>
+<TabItem label="Cloudflare CLI (cf)">
+
+Install the [Cloudflare CLI (`cf`)](/cf/get-started/) and sign in with `cf auth login`, or set `CLOUDFLARE_API_TOKEN` to an API token with **Zero Trust Write** permission.
+
+Create the egress policy with [`cf zero-trust gateway rules create`](/cloudflare-one/traffic-controls/cli-commands/#cf-zero-trust-gateway-rules-create):
+
+```sh
+cf zero-trust gateway rules create \
+  --name "Microsoft 365 egress" \
+  --enabled true \
+  --action egress \
+  --filters egress \
+  --identity 'any(identity.groups.name[*] in {"Sales and Marketing" "Retail" "U.S. Sales"})' \
+  --device-posture 'any(device_posture.checks.passed[*] in {"<POSTURE_CHECK_1_ID>"}) and any(device_posture.checks.passed[*] in {"<POSTURE_CHECK_2_ID>"})' \
+  --rule-settings-egress-ipv4 203.0.113.0 \
+  --rule-settings-egress-ipv4-fallback 0.0.0.0 \
+  --rule-settings-egress-ipv6 2001:db8::/32
+```
+
+- `--identity` and `--device-posture`: The identity and device posture conditions.
+- `--rule-settings-egress-ipv4` and `--rule-settings-egress-ipv6`: The dedicated egress IPv4 address and IPv6 range.
+- `--rule-settings-egress-ipv4-fallback`: Required. The IPv4 address to use if the primary IPv4 address fails. Use another dedicated IPv4 address, or `0.0.0.0` to use Cloudflare's shared egress IPs.
+- `--enabled true`: Turns on the policy. `cf` creates policies turned off unless you pass this flag.
+
+</TabItem>
+</Tabs>
 
 ## Create a named IP range location in Microsoft Entra ID
 
@@ -78,6 +115,6 @@ Your policy will block access for your selected users from any location except t
 
 ## Test your policies
 
-1. Using [WARP](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/), sign in to your Zero Trust organization with a user's account.
+1. Using [Cloudflare One Client](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/), sign in to your Zero Trust organization with a user's account.
 2. Go to any Microsoft 365 app within your organization. Entra ID should allow access.
-3. Disconnect WARP from your Zero Trust organization. Entra ID should block access to any Microsoft 365 applications.
+3. Disconnect the Cloudflare One Client from your Zero Trust organization. Entra ID should block access to any Microsoft 365 applications.

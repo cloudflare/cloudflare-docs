@@ -1,0 +1,1119 @@
+{
+	"model_id": "minimax/m4",
+	"name": "MiniMax M4",
+	"description": "MiniMax M4 is MiniMax's open-weight flagship (2.74T total, 66B active parameters) for long-horizon coding, reasoning, and agent workflows. It accepts text, image, and video input, always reasons before answering with five effort levels up to max, and has a 1M-token context window with up to 512K output tokens.",
+	"task": "Text Generation",
+	"author": "minimax",
+	"modality": "text-generation",
+	"tags": [
+		"LLM",
+		"Coding",
+		"Reasoning",
+		"Agentic",
+		"Multimodal",
+		"Long Context"
+	],
+	"context_length": 1000000,
+	"max_output_tokens": 524288,
+	"schema_version": "1.0.0",
+	"pricing": {
+		"Input tokens (per 1M)": 0.8,
+		"Cached input tokens (per 1M)": 0.05,
+		"Output tokens (per 1M)": 3.1,
+		"Cache creation tokens (per 1M)": 0.8
+	},
+	"examples": [
+		{
+			"name": "Simple Conversation",
+			"description": "Basic chat completion request",
+			"input": {
+				"max_completion_tokens": 4096,
+				"messages": [
+					{
+						"content": "What is the capital of France?",
+						"role": "user"
+					}
+				]
+			},
+			"output": {
+				"text": "Paris."
+			},
+			"raw_response": {
+				"id": "0760eea78619ef42855771b56c5b7b96",
+				"choices": [
+					{
+						"index": 0,
+						"message": {
+							"role": "assistant",
+							"content": "Paris.",
+							"name": "MiniMax AI",
+							"audio_content": ""
+						},
+						"finish_reason": "stop"
+					}
+				],
+				"created": 1796324263,
+				"model": "MiniMax-M4",
+				"object": "chat.completion",
+				"usage": {
+					"total_tokens": 208,
+					"prompt_tokens": 205,
+					"completion_tokens": 3,
+					"total_characters": 0,
+					"prompt_tokens_details": {
+						"cached_tokens": 192
+					}
+				},
+				"input_sensitive": false,
+				"output_sensitive": false,
+				"base_resp": {
+					"status_code": 0,
+					"status_msg": ""
+				},
+				"input_sensitive_type": 0,
+				"output_sensitive_type": 0,
+				"output_sensitive_int": 0
+			},
+			"code_snippets": [
+				{
+					"label": "typescript",
+					"language": "typescript",
+					"code": "const response = await env.AI.run(\n  'minimax/m4',\n  {\n    max_completion_tokens: 4096,\n    messages: [{ content: 'What is the capital of France?', role: 'user' }],\n  },\n)\nconsole.log(response)"
+				},
+				{
+					"label": "curl",
+					"language": "bash",
+					"code": "curl https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/ai/v1/chat/completions \\\n  --header \"Authorization: Bearer $CLOUDFLARE_API_TOKEN\" \\\n  --header \"Content-Type: application/json\" \\\n  --data '{\n  \"model\": \"minimax/m4\",\n  \"max_completion_tokens\": 4096,\n  \"messages\": [\n    {\n      \"content\": \"What is the capital of France?\",\n      \"role\": \"user\"\n    }\n  ]\n}'"
+				}
+			]
+		},
+		{
+			"name": "With System Prompt",
+			"description": "Using a system prompt to guide behavior",
+			"input": {
+				"max_completion_tokens": 4096,
+				"messages": [
+					{
+						"content": "You are a helpful cooking assistant. Give concise recipes with metric measurements.",
+						"role": "system"
+					},
+					{
+						"content": "How do I make a simple pasta aglio e olio?",
+						"role": "user"
+					}
+				]
+			},
+			"output": {
+				"text": "## Pasta Aglio e Olio \u2014 2 servings\n\n### Ingredients\n- 200 g spaghetti\n- 60 ml extra-virgin olive oil\n- 4\u20136 garlic cloves, thinly sliced\n- 1\u20132 g red pepper flakes\n- 10 g fresh parsley, finely chopped\n- 20 g salt, for 2 litres pasta water\n- 60\u201390 ml reserved pasta water\n\n### Method\n1. Boil the spaghetti in salted water until just al dente. Reserve 90 ml of the cooking water before draining.\n2. Meanwhile, combine the olive oil and garlic in a cold pan. Cook over low heat for 3\u20135 minutes until the garlic is fragrant and pale golden\u2014don\u2019t let it brown.\n3. Add the red pepper flakes and remove from the heat.\n4. Add the drained pasta and 60 ml pasta water to the pan. Toss over medium heat for 1\u20132 minutes until the oil and water form a glossy sauce, adding more water as needed.\n5. Stir in the parsley, taste for salt, and serve immediately."
+			},
+			"raw_response": {
+				"id": "0760eea8927a6008a6b8b4848884c08b",
+				"choices": [
+					{
+						"index": 0,
+						"message": {
+							"role": "assistant",
+							"content": "## Pasta Aglio e Olio \u2014 2 servings\n\n### Ingredients\n- 200 g spaghetti\n- 60 ml extra-virgin olive oil\n- 4\u20136 garlic cloves, thinly sliced\n- 1\u20132 g red pepper flakes\n- 10 g fresh parsley, finely chopped\n- 20 g salt, for 2 litres pasta water\n- 60\u201390 ml reserved pasta water\n\n### Method\n1. Boil the spaghetti in salted water until just al dente. Reserve 90 ml of the cooking water before draining.\n2. Meanwhile, combine the olive oil and garlic in a cold pan. Cook over low heat for 3\u20135 minutes until the garlic is fragrant and pale golden\u2014don\u2019t let it brown.\n3. Add the red pepper flakes and remove from the heat.\n4. Add the drained pasta and 60 ml pasta water to the pan. Toss over medium heat for 1\u20132 minutes until the oil and water form a glossy sauce, adding more water as needed.\n5. Stir in the parsley, taste for salt, and serve immediately.",
+							"name": "MiniMax AI",
+							"audio_content": "",
+							"reasoning_content": "We need answer concise recipe metric. Need perhaps ingredients 2 servings, steps. Cooking assistant. Mention pasta water emulsion, garlic gently golden, chili, parsley maybe traditional optional. Need simple. Metric measurements. Maybe timing. Avoid too much. Let's formulate.\n\nNeed perhaps salt. Ingredients:\n200g spaghetti\n4 tbsp? metric 60 ml olive oil\n4-6 garlic cloves thinly sliced\n1/2 tsp red pepper flakes (1-2g)\n10g parsley chopped\nsalt\nmaybe lemon? Not traditional. Reserve 60-80 ml pasta water. Boil pasta in salted water. Meanwhile oil and garlic cold pan over low medium, 3-5 min until pale golden, add chili, remove from heat. Transfer pasta + 60 ml water, toss over medium 1-2 min until glossy, add parsley, salt, more water. Serve. Warn don't brown garlic. Is 60ml oil for 200g perhaps 4 tbsp, good. Metric all. \"1-2 g chili flakes\". Water 2 L, salt 20g? Could say cook in 2L salted water (20g salt), but pasta water salinity maybe 1%. Fine. Keep concise."
+						},
+						"finish_reason": "stop"
+					}
+				],
+				"created": 1796324264,
+				"model": "MiniMax-M4",
+				"object": "chat.completion",
+				"usage": {
+					"total_tokens": 689,
+					"prompt_tokens": 219,
+					"completion_tokens": 470,
+					"total_characters": 0,
+					"completion_tokens_details": {
+						"reasoning_tokens": 247
+					},
+					"prompt_tokens_details": {
+						"cached_tokens": 128
+					}
+				},
+				"input_sensitive": false,
+				"output_sensitive": false,
+				"base_resp": {
+					"status_code": 0,
+					"status_msg": ""
+				},
+				"input_sensitive_type": 0,
+				"output_sensitive_type": 0,
+				"output_sensitive_int": 0
+			},
+			"code_snippets": [
+				{
+					"label": "typescript",
+					"language": "typescript",
+					"code": "const response = await env.AI.run(\n  'minimax/m4',\n  {\n    max_completion_tokens: 4096,\n    messages: [\n      {\n        content:\n          'You are a helpful cooking assistant. Give concise recipes with metric measurements.',\n        role: 'system',\n      },\n      { content: 'How do I make a simple pasta aglio e olio?', role: 'user' },\n    ],\n  },\n)\nconsole.log(response)"
+				},
+				{
+					"label": "curl",
+					"language": "bash",
+					"code": "curl https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/ai/v1/chat/completions \\\n  --header \"Authorization: Bearer $CLOUDFLARE_API_TOKEN\" \\\n  --header \"Content-Type: application/json\" \\\n  --data '{\n  \"model\": \"minimax/m4\",\n  \"max_completion_tokens\": 4096,\n  \"messages\": [\n    {\n      \"content\": \"You are a helpful cooking assistant. Give concise recipes with metric measurements.\",\n      \"role\": \"system\"\n    },\n    {\n      \"content\": \"How do I make a simple pasta aglio e olio?\",\n      \"role\": \"user\"\n    }\n  ]\n}'"
+				}
+			]
+		},
+		{
+			"name": "Low Thinking Effort",
+			"description": "Lowering thinking depth for faster, cheaper answers",
+			"input": {
+				"max_completion_tokens": 4096,
+				"messages": [
+					{
+						"content": "Explain the difference between TCP and UDP in two sentences.",
+						"role": "user"
+					}
+				],
+				"reasoning_effort": "low"
+			},
+			"output": {
+				"text": "TCP is a connection-oriented protocol that reliably delivers data in order using acknowledgments, retransmissions, and flow control. UDP is a connectionless protocol with lower overhead that sends data without guaranteeing delivery, order, or retransmission."
+			},
+			"raw_response": {
+				"id": "0760eeafbfb1ab66677b67ffe90b41c8",
+				"choices": [
+					{
+						"index": 0,
+						"message": {
+							"role": "assistant",
+							"content": "TCP is a connection-oriented protocol that reliably delivers data in order using acknowledgments, retransmissions, and flow control. UDP is a connectionless protocol with lower overhead that sends data without guaranteeing delivery, order, or retransmission.",
+							"name": "MiniMax AI",
+							"audio_content": "",
+							"reasoning_content": "We need answer exactly two sentences. Need explain. Sentence 1 TCP reliable ordered connection, retransmission/congestion. Sentence2 UDP connectionless, no guarantees, lower overhead, timely. Ensure two sentences."
+						},
+						"finish_reason": "stop"
+					}
+				],
+				"created": 1796324271,
+				"model": "MiniMax-M4",
+				"object": "chat.completion",
+				"usage": {
+					"total_tokens": 297,
+					"prompt_tokens": 209,
+					"completion_tokens": 88,
+					"total_characters": 0,
+					"completion_tokens_details": {
+						"reasoning_tokens": 43
+					},
+					"prompt_tokens_details": {
+						"cached_tokens": 128
+					}
+				},
+				"input_sensitive": false,
+				"output_sensitive": false,
+				"base_resp": {
+					"status_code": 0,
+					"status_msg": ""
+				},
+				"input_sensitive_type": 0,
+				"output_sensitive_type": 0,
+				"output_sensitive_int": 0
+			},
+			"code_snippets": [
+				{
+					"label": "typescript",
+					"language": "typescript",
+					"code": "const response = await env.AI.run(\n  'minimax/m4',\n  {\n    max_completion_tokens: 4096,\n    messages: [\n      { content: 'Explain the difference between TCP and UDP in two sentences.', role: 'user' },\n    ],\n    reasoning_effort: 'low',\n  },\n)\nconsole.log(response)"
+				},
+				{
+					"label": "curl",
+					"language": "bash",
+					"code": "curl https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/ai/v1/chat/completions \\\n  --header \"Authorization: Bearer $CLOUDFLARE_API_TOKEN\" \\\n  --header \"Content-Type: application/json\" \\\n  --data '{\n  \"model\": \"minimax/m4\",\n  \"max_completion_tokens\": 4096,\n  \"messages\": [\n    {\n      \"content\": \"Explain the difference between TCP and UDP in two sentences.\",\n      \"role\": \"user\"\n    }\n  ],\n  \"reasoning_effort\": \"low\"\n}'"
+				}
+			]
+		},
+		{
+			"name": "Image Understanding",
+			"description": "Describing an image from a URL",
+			"input": {
+				"max_completion_tokens": 4096,
+				"messages": [
+					{
+						"content": [
+							{
+								"text": "What does this image show?",
+								"type": "text"
+							},
+							{
+								"image_url": {
+									"url": "https://filecdn.minimax.chat/public/fe9d04da-f60e-444d-a2e0-18ae743add33.jpeg"
+								},
+								"type": "image_url"
+							}
+						],
+						"role": "user"
+					}
+				],
+				"reasoning_effort": "low"
+			},
+			"output": {
+				"text": "A close-up portrait of a young child with wavy brown hair and bangs, wearing a white lace-trimmed dress. They are looking at the camera with a slight smile, illuminated by warm, soft light against a blurred neutral background."
+			},
+			"raw_response": {
+				"id": "0760eeb192480219d7dbde15b17dc5b6",
+				"choices": [
+					{
+						"index": 0,
+						"message": {
+							"role": "assistant",
+							"content": "A close-up portrait of a young child with wavy brown hair and bangs, wearing a white lace-trimmed dress. They are looking at the camera with a slight smile, illuminated by warm, soft light against a blurred neutral background.",
+							"name": "MiniMax AI",
+							"audio_content": "",
+							"reasoning_content": "We need answer describe image. Need not identify person. It's a close-up portrait of young child, likely girl, brown wavy hair, bangs, white lace/ruffled dress, slight smile, warm soft lighting, neutral blurred background, looking at camera. Need perhaps mention AI-generated? Don't infer. Concise."
+						},
+						"finish_reason": "stop"
+					}
+				],
+				"created": 1796324273,
+				"model": "MiniMax-M4",
+				"object": "chat.completion",
+				"usage": {
+					"total_tokens": 1514,
+					"prompt_tokens": 1402,
+					"completion_tokens": 112,
+					"total_characters": 0,
+					"completion_tokens_details": {
+						"reasoning_tokens": 65
+					},
+					"prompt_tokens_details": {
+						"cached_tokens": 192
+					}
+				},
+				"input_sensitive": false,
+				"output_sensitive": false,
+				"base_resp": {
+					"status_code": 0,
+					"status_msg": ""
+				},
+				"input_sensitive_type": 0,
+				"output_sensitive_type": 0,
+				"output_sensitive_int": 0
+			},
+			"code_snippets": [
+				{
+					"label": "typescript",
+					"language": "typescript",
+					"code": "const response = await env.AI.run(\n  'minimax/m4',\n  {\n    max_completion_tokens: 4096,\n    messages: [\n      {\n        content: [\n          { text: 'What does this image show?', type: 'text' },\n          {\n            image_url: {\n              url: 'https://filecdn.minimax.chat/public/fe9d04da-f60e-444d-a2e0-18ae743add33.jpeg',\n            },\n            type: 'image_url',\n          },\n        ],\n        role: 'user',\n      },\n    ],\n    reasoning_effort: 'low',\n  },\n)\nconsole.log(response)"
+				},
+				{
+					"label": "curl",
+					"language": "bash",
+					"code": "curl https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/ai/v1/chat/completions \\\n  --header \"Authorization: Bearer $CLOUDFLARE_API_TOKEN\" \\\n  --header \"Content-Type: application/json\" \\\n  --data '{\n  \"model\": \"minimax/m4\",\n  \"max_completion_tokens\": 4096,\n  \"messages\": [\n    {\n      \"content\": [\n        {\n          \"text\": \"What does this image show?\",\n          \"type\": \"text\"\n        },\n        {\n          \"image_url\": {\n            \"url\": \"https://filecdn.minimax.chat/public/fe9d04da-f60e-444d-a2e0-18ae743add33.jpeg\"\n          },\n          \"type\": \"image_url\"\n        }\n      ],\n      \"role\": \"user\"\n    }\n  ],\n  \"reasoning_effort\": \"low\"\n}'"
+				}
+			]
+		},
+		{
+			"name": "Video Understanding",
+			"description": "Summarizing a video from a URL, sampled at one frame every two seconds",
+			"input": {
+				"max_completion_tokens": 4096,
+				"messages": [
+					{
+						"content": [
+							{
+								"text": "What is happening in this video?",
+								"type": "text"
+							},
+							{
+								"type": "video_url",
+								"video_url": {
+									"fps": 0.5,
+									"url": "https://filecdn.minimax.chat/public/ee8c1648-21f1-41b7-8397-65022d22ffe5.mp4"
+								}
+							}
+						],
+						"role": "user"
+					}
+				],
+				"reasoning_effort": "low"
+			},
+			"output": {
+				"text": "An AI-generated, Olympic-style diving scene shows a tabby cat walking along a diving board while spectators watch. The video then widens to show the pool and a diver standing on a high platform, preparing to jump."
+			},
+			"raw_response": {
+				"id": "0760eeb39478f0d2b50ffeea96d57de4",
+				"choices": [
+					{
+						"index": 0,
+						"message": {
+							"role": "assistant",
+							"content": "An AI-generated, Olympic-style diving scene shows a tabby cat walking along a diving board while spectators watch. The video then widens to show the pool and a diver standing on a high platform, preparing to jump.",
+							"name": "MiniMax AI",
+							"audio_content": "",
+							"reasoning_content": "We need answer describe video. Need infer likely cat superimposed in diving venue? Frames: first cat walking on springboard? Olympic diving scene. Lower-third maybe AI-generated gibberish, watermark minimax hailuo. Then wider shot diver at platform, pool, cat maybe? Need inspect given sampled frames. At 0 sec, cat is walking along diving board/platform in Olympic aquatic arena. At 3.6 sec diver standing on high platform? Let's parse image. First cat walking right on turquoise diving board, audience, Olympic rings. It may be generated video where cat walks on diving board then jumps/dives? Second frame shows diving pool and platform; diver on left platform; perhaps cat not visible? The prompt simply asks what happening. We should mention apparent AI-generated, Olympic-style diving event, tabby cat walking on springboard and likely prepares/jumps? But only frames 0 and 3.6 seconds. Maybe video duration 5 sec. Need not invent. Could say \"An AI-generated Olympic diving scene shows a tabby cat walking along a diving board above the pool while spectators watch; the view then cuts/widens to the diving platform and pool, where a human diver stands ready.\" Need assess second frame: top left person in white, likely diver, standing on platform. Yes. Maybe cat leaps? The cat is only first frame. Maybe it's supposed to be cat diving? The first image's lower-third is garbled, watermark indicates AI. Olympic rings displayed. Second shot says \"Lausanne 2019\" maybe European Games? Actually \"Lousanne 2019\" (?) Youth Olympic Games. Diving venue. Human diver standing at 10m platform. Could be a cat on 3m springboard as humorous overlay. Let's answer cautiously."
+						},
+						"finish_reason": "stop"
+					}
+				],
+				"created": 1796324277,
+				"model": "MiniMax-M4",
+				"object": "chat.completion",
+				"usage": {
+					"total_tokens": 956,
+					"prompt_tokens": 551,
+					"completion_tokens": 405,
+					"total_characters": 0,
+					"completion_tokens_details": {
+						"reasoning_tokens": 361
+					},
+					"prompt_tokens_details": {
+						"cached_tokens": 192
+					}
+				},
+				"input_sensitive": false,
+				"output_sensitive": false,
+				"base_resp": {
+					"status_code": 0,
+					"status_msg": ""
+				},
+				"input_sensitive_type": 0,
+				"output_sensitive_type": 0,
+				"output_sensitive_int": 0
+			},
+			"code_snippets": [
+				{
+					"label": "typescript",
+					"language": "typescript",
+					"code": "const response = await env.AI.run(\n  'minimax/m4',\n  {\n    max_completion_tokens: 4096,\n    messages: [\n      {\n        content: [\n          { text: 'What is happening in this video?', type: 'text' },\n          {\n            type: 'video_url',\n            video_url: {\n              fps: 0.5,\n              url: 'https://filecdn.minimax.chat/public/ee8c1648-21f1-41b7-8397-65022d22ffe5.mp4',\n            },\n          },\n        ],\n        role: 'user',\n      },\n    ],\n    reasoning_effort: 'low',\n  },\n)\nconsole.log(response)"
+				},
+				{
+					"label": "curl",
+					"language": "bash",
+					"code": "curl https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/ai/v1/chat/completions \\\n  --header \"Authorization: Bearer $CLOUDFLARE_API_TOKEN\" \\\n  --header \"Content-Type: application/json\" \\\n  --data '{\n  \"model\": \"minimax/m4\",\n  \"max_completion_tokens\": 4096,\n  \"messages\": [\n    {\n      \"content\": [\n        {\n          \"text\": \"What is happening in this video?\",\n          \"type\": \"text\"\n        },\n        {\n          \"type\": \"video_url\",\n          \"video_url\": {\n            \"fps\": 0.5,\n            \"url\": \"https://filecdn.minimax.chat/public/ee8c1648-21f1-41b7-8397-65022d22ffe5.mp4\"\n          }\n        }\n      ],\n      \"role\": \"user\"\n    }\n  ],\n  \"reasoning_effort\": \"low\"\n}'"
+				}
+			]
+		}
+	],
+	"default_example": null,
+	"code_snippets": [],
+	"supports_async": false,
+	"zdr": false,
+	"zdr_comment": null,
+	"external_info": "https://platform.minimax.io/docs/guides/models-intro",
+	"terms": "https://www.minimaxi.com/terms",
+	"cover_image_url": null,
+	"metadata": {
+		"Function Calling": "Yes",
+		"Reasoning": "Yes (always-on, adjustable effort)",
+		"Vision": "Image and video input"
+	},
+	"request_formats": [
+		"chat-completions",
+		"anthropic-messages"
+	],
+	"provider_id": "minimax",
+	"providers": null,
+	"provider_details": [
+		{
+			"id": "minimax",
+			"pricing": {
+				"input_tokens": 0.8,
+				"input_cached_tokens": 0.05,
+				"output_tokens": 3.1,
+				"input_cache_creation_tokens": 0.8
+			}
+		}
+	],
+	"model_providers": [
+		{
+			"provider": "minimax",
+			"pricing": {
+				"input_tokens": 0.8,
+				"input_cached_tokens": 0.05,
+				"output_tokens": 3.1,
+				"input_cache_creation_tokens": 0.8
+			},
+			"rates": [
+				{
+					"key": null,
+					"label": null,
+					"description": null,
+					"rates": [
+						{
+							"key": "input_tokens",
+							"label": "Input",
+							"unit": "per_1m_tokens",
+							"value": 0.8
+						},
+						{
+							"key": "input_cache_creation_tokens",
+							"label": "Cache write",
+							"unit": "per_1m_tokens",
+							"value": 0.8
+						},
+						{
+							"key": "input_cached_tokens",
+							"label": "Cached input",
+							"unit": "per_1m_tokens",
+							"value": 0.05
+						},
+						{
+							"key": "output_tokens",
+							"label": "Output",
+							"unit": "per_1m_tokens",
+							"value": 3.1
+						}
+					]
+				}
+			],
+			"byok_only": false
+		}
+	],
+	"banner": null,
+	"pinned": false,
+	"created_at": "2026-12-04 15:50:31",
+	"schema": {
+		"input": {
+			"$schema": "https://json-schema.org/draft/2020-12/schema",
+			"oneOf": [
+				{
+					"type": "object",
+					"properties": {
+						"messages": {
+							"type": "array",
+							"items": {
+								"type": "object",
+								"properties": {
+									"role": {
+										"type": "string",
+										"enum": [
+											"system",
+											"developer",
+											"user",
+											"assistant",
+											"tool"
+										]
+									},
+									"content": {
+										"anyOf": [
+											{
+												"type": "string"
+											},
+											{
+												"type": "null"
+											},
+											{
+												"type": "array",
+												"items": {}
+											}
+										]
+									}
+								},
+								"required": [
+									"role"
+								],
+								"additionalProperties": {}
+							}
+						},
+						"temperature": {
+							"type": "number",
+							"minimum": 0,
+							"maximum": 2
+						},
+						"max_tokens": {
+							"type": "number",
+							"exclusiveMinimum": 0
+						},
+						"max_completion_tokens": {
+							"type": "number",
+							"exclusiveMinimum": 0
+						},
+						"top_p": {
+							"type": "number",
+							"minimum": 0,
+							"maximum": 1
+						},
+						"frequency_penalty": {
+							"type": "number",
+							"minimum": -2,
+							"maximum": 2
+						},
+						"presence_penalty": {
+							"type": "number",
+							"minimum": -2,
+							"maximum": 2
+						},
+						"stream": {
+							"type": "boolean"
+						},
+						"stream_options": {
+							"type": "object",
+							"properties": {
+								"include_usage": {
+									"type": "boolean"
+								}
+							},
+							"additionalProperties": false
+						},
+						"tools": {
+							"type": "array",
+							"items": {}
+						},
+						"tool_choice": {},
+						"response_format": {},
+						"modalities": {
+							"type": "array",
+							"items": {
+								"type": "string",
+								"enum": [
+									"text",
+									"audio"
+								]
+							}
+						},
+						"audio": {
+							"type": "object",
+							"properties": {
+								"voice": {
+									"type": "string",
+									"enum": [
+										"alloy",
+										"ash",
+										"ballad",
+										"coral",
+										"echo",
+										"sage",
+										"shimmer",
+										"verse"
+									]
+								},
+								"format": {
+									"type": "string",
+									"enum": [
+										"wav",
+										"mp3",
+										"flac",
+										"opus",
+										"pcm16"
+									]
+								}
+							},
+							"additionalProperties": false
+						},
+						"reasoning_effort": {
+							"description": "Optional reasoning control; availability and accepted values are model-dependent.",
+							"type": [
+								"string",
+								"null"
+							]
+						}
+					},
+					"required": [
+						"messages"
+					],
+					"additionalProperties": {},
+					"title": "Chat Completions"
+				},
+				{
+					"type": "object",
+					"properties": {
+						"input": {
+							"anyOf": [
+								{
+									"type": "string"
+								},
+								{
+									"type": "array",
+									"items": {}
+								}
+							]
+						},
+						"instructions": {
+							"type": "string"
+						},
+						"temperature": {
+							"type": "number",
+							"minimum": 0,
+							"maximum": 2
+						},
+						"max_output_tokens": {
+							"type": "number",
+							"exclusiveMinimum": 0
+						},
+						"top_p": {
+							"type": "number",
+							"minimum": 0,
+							"maximum": 1
+						},
+						"stream": {
+							"type": "boolean"
+						},
+						"tools": {
+							"type": "array",
+							"items": {}
+						},
+						"tool_choice": {},
+						"text": {
+							"type": "object",
+							"properties": {
+								"format": {}
+							},
+							"additionalProperties": {}
+						},
+						"reasoning": {
+							"type": "object",
+							"properties": {
+								"effort": {
+									"description": "Reasoning effort; availability and accepted values are model-dependent.",
+									"type": "string",
+									"enum": [
+										"none",
+										"low",
+										"medium",
+										"high",
+										"xhigh",
+										"max"
+									]
+								}
+							},
+							"additionalProperties": {}
+						}
+					},
+					"required": [
+						"input"
+					],
+					"additionalProperties": {},
+					"title": "Responses"
+				},
+				{
+					"type": "object",
+					"properties": {
+						"messages": {
+							"type": "array",
+							"items": {
+								"type": "object",
+								"properties": {
+									"role": {
+										"type": "string",
+										"enum": [
+											"user",
+											"assistant",
+											"system"
+										]
+									},
+									"content": {
+										"anyOf": [
+											{
+												"type": "string"
+											},
+											{
+												"type": "array",
+												"items": {
+													"type": "object",
+													"properties": {
+														"type": {
+															"type": "string"
+														},
+														"text": {
+															"type": "string"
+														},
+														"source": {},
+														"cache_control": {
+															"type": "object",
+															"properties": {
+																"type": {
+																	"type": "string",
+																	"const": "ephemeral"
+																},
+																"ttl": {
+																	"type": "string",
+																	"enum": [
+																		"5m",
+																		"1h"
+																	]
+																}
+															},
+															"required": [
+																"type"
+															],
+															"additionalProperties": false
+														}
+													},
+													"required": [
+														"type"
+													],
+													"additionalProperties": {}
+												}
+											}
+										]
+									}
+								},
+								"required": [
+									"role",
+									"content"
+								],
+								"additionalProperties": false
+							}
+						},
+						"max_tokens": {
+							"type": "number",
+							"exclusiveMinimum": 0
+						},
+						"system": {
+							"anyOf": [
+								{
+									"type": "string"
+								},
+								{
+									"type": "array",
+									"items": {
+										"type": "object",
+										"properties": {
+											"type": {
+												"type": "string",
+												"const": "text"
+											},
+											"text": {
+												"type": "string"
+											},
+											"cache_control": {
+												"type": "object",
+												"properties": {
+													"type": {
+														"type": "string",
+														"const": "ephemeral"
+													},
+													"ttl": {
+														"type": "string",
+														"enum": [
+															"5m",
+															"1h"
+														]
+													}
+												},
+												"required": [
+													"type"
+												],
+												"additionalProperties": false
+											}
+										},
+										"required": [
+											"type",
+											"text"
+										],
+										"additionalProperties": {}
+									}
+								}
+							]
+						},
+						"temperature": {
+							"type": "number",
+							"minimum": 0,
+							"maximum": 1
+						},
+						"top_p": {
+							"type": "number",
+							"minimum": 0,
+							"maximum": 1
+						},
+						"top_k": {
+							"type": "number",
+							"exclusiveMinimum": 0
+						},
+						"stream": {
+							"type": "boolean"
+						},
+						"metadata": {
+							"type": "object",
+							"propertyNames": {
+								"type": "string"
+							},
+							"additionalProperties": {}
+						}
+					},
+					"required": [
+						"messages",
+						"max_tokens"
+					],
+					"additionalProperties": {},
+					"title": "Messages"
+				}
+			]
+		},
+		"output": {
+			"$schema": "https://json-schema.org/draft/2020-12/schema",
+			"oneOf": [
+				{
+					"type": "object",
+					"properties": {
+						"id": {
+							"type": "string"
+						},
+						"object": {
+							"type": "string"
+						},
+						"created": {
+							"type": "number"
+						},
+						"model": {
+							"type": "string"
+						},
+						"choices": {
+							"type": "array",
+							"items": {
+								"type": "object",
+								"properties": {
+									"index": {
+										"type": "number"
+									},
+									"message": {
+										"type": "object",
+										"properties": {
+											"role": {
+												"type": "string"
+											},
+											"content": {
+												"type": [
+													"string",
+													"null"
+												]
+											},
+											"tool_calls": {
+												"anyOf": [
+													{
+														"type": "array",
+														"items": {}
+													},
+													{
+														"type": "null"
+													}
+												]
+											},
+											"audio": {
+												"anyOf": [
+													{
+														"type": "object",
+														"properties": {
+															"id": {
+																"type": "string"
+															},
+															"data": {
+																"type": "string"
+															},
+															"expires_at": {
+																"type": "number"
+															},
+															"transcript": {
+																"type": "string"
+															}
+														},
+														"additionalProperties": {}
+													},
+													{
+														"type": "null"
+													}
+												]
+											}
+										},
+										"required": [
+											"role"
+										],
+										"additionalProperties": {}
+									},
+									"finish_reason": {
+										"type": [
+											"string",
+											"null"
+										]
+									}
+								},
+								"required": [
+									"index",
+									"message",
+									"finish_reason"
+								],
+								"additionalProperties": {}
+							}
+						},
+						"usage": {
+							"type": "object",
+							"properties": {
+								"prompt_tokens": {
+									"type": "number"
+								},
+								"completion_tokens": {
+									"type": "number"
+								},
+								"total_tokens": {
+									"type": "number"
+								}
+							},
+							"required": [
+								"prompt_tokens",
+								"completion_tokens",
+								"total_tokens"
+							],
+							"additionalProperties": {}
+						}
+					},
+					"required": [
+						"id",
+						"object",
+						"created",
+						"model",
+						"choices"
+					],
+					"additionalProperties": {},
+					"title": "Chat Completions"
+				},
+				{
+					"type": "object",
+					"properties": {
+						"id": {
+							"type": "string"
+						},
+						"object": {
+							"type": "string",
+							"const": "response"
+						},
+						"created_at": {
+							"type": "number"
+						},
+						"model": {
+							"type": "string"
+						},
+						"output": {
+							"type": "array",
+							"items": {}
+						},
+						"output_text": {
+							"type": "string"
+						},
+						"status": {
+							"type": "string",
+							"enum": [
+								"in_progress",
+								"completed",
+								"failed",
+								"incomplete"
+							]
+						},
+						"usage": {
+							"type": "object",
+							"properties": {
+								"input_tokens": {
+									"type": "number"
+								},
+								"output_tokens": {
+									"type": "number"
+								},
+								"total_tokens": {
+									"type": "number"
+								}
+							},
+							"required": [
+								"input_tokens",
+								"output_tokens",
+								"total_tokens"
+							],
+							"additionalProperties": {}
+						}
+					},
+					"required": [
+						"id",
+						"object",
+						"created_at",
+						"model",
+						"output"
+					],
+					"additionalProperties": {},
+					"title": "Responses"
+				},
+				{
+					"type": "object",
+					"properties": {
+						"id": {
+							"type": "string"
+						},
+						"type": {
+							"type": "string",
+							"const": "message"
+						},
+						"role": {
+							"type": "string",
+							"const": "assistant"
+						},
+						"content": {
+							"type": "array",
+							"items": {
+								"type": "object",
+								"properties": {
+									"type": {
+										"type": "string"
+									},
+									"text": {
+										"type": "string"
+									}
+								},
+								"required": [
+									"type"
+								],
+								"additionalProperties": {}
+							}
+						},
+						"model": {
+							"type": "string"
+						},
+						"stop_reason": {
+							"type": [
+								"string",
+								"null"
+							]
+						},
+						"usage": {
+							"type": "object",
+							"properties": {
+								"input_tokens": {
+									"type": "number"
+								},
+								"output_tokens": {
+									"type": "number"
+								},
+								"cache_creation_input_tokens": {
+									"type": [
+										"number",
+										"null"
+									]
+								},
+								"cache_read_input_tokens": {
+									"type": [
+										"number",
+										"null"
+									]
+								},
+								"speed": {
+									"type": [
+										"string",
+										"null"
+									]
+								}
+							},
+							"required": [
+								"input_tokens",
+								"output_tokens"
+							],
+							"additionalProperties": {}
+						}
+					},
+					"required": [
+						"id",
+						"type",
+						"role",
+						"content",
+						"model",
+						"stop_reason",
+						"usage"
+					],
+					"additionalProperties": {},
+					"title": "Messages"
+				}
+			]
+		}
+	}
+}

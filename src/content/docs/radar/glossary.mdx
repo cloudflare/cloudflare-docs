@@ -1,8 +1,11 @@
 ---
 pcx_content_type: reference
 title: Glossary
+description: Definitions of key terms and concepts used across Cloudflare Radar, including traffic types, attack categories, and ranking methodologies.
 sidebar:
   order: 6
+products:
+  - radar
 ---
 
 This page provides a list of terms and concepts to help you understand Radar and the information shown.
@@ -24,6 +27,15 @@ Layer 7 attack information based on mitigated requests, including the most frequ
 The Internet is a network of networks, and autonomous systems are the networks that make up the Internet. More specifically, an autonomous system (AS) is a large network or group of networks that has a unified routing policy - the process by which a path through one or more networks is chosen.
 
 Data packets hop from one AS to another until they reach their final destination. Every computer or device that connects to the Internet is connected to an AS. ISPs have one or more ASes, and each AS is assigned an official Autonomous System Number (ASN) for use in Border Gateway Protocol (BGP) routing. For example, Cloudflare's ASN is AS13335. Learn more in the [Cloudflare Learning Center](https://www.cloudflare.com/learning/network-layer/what-is-an-autonomous-system/).
+
+## Autonomous system types
+
+Radar shows the type of each autonomous system (AS). AS types are inferred automatically, so an individual AS can be misclassified. To report a wrong AS type, email [radar@cloudflare.com](mailto:radar@cloudflare.com?subject=%5BASN%5D%20Report%20wrong%20type).
+
+- **Access ISP** (`ACCESS_ISP`): Networks that connect end users to the Internet, such as home broadband and mobile operators, plus transit providers.
+- **Hosting/Cloud/Content** (`HOSTING_CLOUD_CONTENT`): Hosting providers, cloud platforms, and content delivery networks.
+- **Organization** (`ORGANIZATION`): Enterprises, universities, governments, banks, and IXP route servers. This is unrelated to the AS's organization name, which identifies its owner.
+- **Unclassified**: ASes without a type. In the API, the AS's `category` is `null`. When filtering or grouping traffic by AS type, `UNCLASSIFIED` also includes traffic that could not be mapped to an AS.
 
 ## Autonomous System Provider Authorization (ASPA)
 
@@ -84,13 +96,19 @@ Above the visualization, a table details the prefix origin, including the origin
 Hovering over a link in the diagram reveals a tooltip with the connected ASNs, the observing BGP route collectors (from [RIPE RIS][ris-collectors] and [RouteViews][route-views-collectors]), and the last update timestamp.
 
 [route-views]: https://www.routeviews.org/routeviews/
-[route-views-collectors]: https://www.routeviews.org/routeviews/collectors/
+[route-views-collectors]: https://www.routeviews.org/routeviews/map/
 [ripe-ris]: https://www.ripe.net/analyse/internet-measurements/routing-information-service-ris/
 [ris-live]: https://ris-live.ripe.net/
 [ris-collectors]: https://ris.ripe.net/docs/route-collectors/
 [sankey]: https://en.wikipedia.org/wiki/Sankey_diagram
 [rpki]: https://blog.cloudflare.com/rpki-details/
 [tier-1]: https://en.wikipedia.org/wiki/Tier_1_network
+
+## Bot vs. human traffic
+
+The percentage of HTTP requests classified as bot versus human, based on [bot scores](/bots/concepts/bot-score/). Requests with a bot score between 1 and 29 are classified as likely automated (bot), while requests with a score of 30 or above are classified as likely human. For more information, refer to [Bot classes](/radar/concepts/bot-classes/).
+
+By default, Radar shows bot vs. human traffic for requests to HTML content. This filter is meant to represent traditional web traffic by excluding API calls, asset requests (images, scripts, fonts), and other machine-to-machine requests.
 
 ## Certificates
 
@@ -129,7 +147,7 @@ Cloudflare Speed Test measures latency multiple times over the course of the tes
 
 ## Content categories
 
-Cloudflare uses a variety of data sources to categorize domains. Using Cloudflare Radar, you can view the content categories associated with a given domain. Cloudflare customers using [Cloudflare Gateway](/cloudflare-one/traffic-policies/domain-categories/) or [1.1.1.1 for Families](/1.1.1.1/setup/#1111-for-families) can decide to block certain categories, like "Adult Content", in addition to security threats like malware and phishing.
+Cloudflare uses a variety of data sources to categorize domains. Using Cloudflare Radar, you can view the content categories associated with a given domain. Cloudflare customers using [Cloudflare Gateway](/cloudflare-one/traffic-controls/domain-categories/) or [1.1.1.1 for Families](/1.1.1.1/setup/#1111-for-families) can decide to block certain categories, like "Adult Content", in addition to security threats like malware and phishing.
 
 In some cases, a domain may be miscategorized. For example, a social media site might be categorized as "Shopping & Auctions". If you believe a domain is miscategorized, or a domain has not yet been categorized, please provide your suggested category using [this form](https://radar.cloudflare.com/domains/feedback) to bring it to our attention.
 
@@ -164,6 +182,8 @@ Countries contributing traffic to this AS, and their relative contribution as pe
 ## HTTP origins
 
 HTTP origins trends provide visibility into the status of traffic between [Cloudflare's global network](https://www.cloudflare.com/network/) and cloud-based [origin infrastructure](https://www.cloudflare.com/learning/cdn/glossary/origin-server/). This data comes from requests sent by Cloudflare to origin servers. The metrics track key indicators such as HTTP status codes, response times, and traffic volume over time, allowing us to identify degradations, outages, or anomalies in origin server performance and availability.
+
+Measurements are aggregated across requests from all Cloudflare data centers made to cloud-based origin infrastructure. Performance data is median-based (p50) for all views, including overall and provider-level breakdowns. Region-specific views additionally show quartile distributions (25th, 50th, and 75th percentiles).
 
 ## Internet outages
 
@@ -245,7 +265,7 @@ Currently, we only include AI-focused user agents listed in the [ai.robots.txt](
 
 In the Transmission Control Protocol (TCP), client-initiated connection resets (via the RST flag, TCP's "panic button") are atypical, and indicate to the server that _something went wrong_ requiring the connection to be closed immediately. Similarly, connection timeouts (where the server closes a connection due to an unresponsive client) should not happen in conventional data exchanges. For comparison, a typical TCP connection consists of a 3-way handshake initiated by a client with a SYN packet to the server, then a data exchange moderated with ACK and PSH flags in the data packets, and finally a graceful close initiated from either side with a FIN packet. A FIN close is considered graceful because it ensures both sides complete their data transfer before closing the connection. In contrast, a timeout or RST flag triggers a hard stop, even if data is waiting to be sent or acknowledged. See [RFC 9293](https://datatracker.ietf.org/doc/html/rfc9293) for more details on the TCP protocol.
 
-A TCP server may see timed-out or reset connections for a variety of reasons. Some are benign, such as client applications that lose connectivity or abruptly shut down (e.g., browsers cleaning up closed tabs or port scanners). Others are more concerning, such as [DoS attacks](https://www.cloudflare.com/learning/ddos/syn-flood-ddos-attack/) or third-party interference. In some cases, a close examination of the packets in a connection can help to shed light on the reason for termination. For example, [Global, Passive Detection of Connection Tampering](https://research.cloudflare.com/publications/SundaraRaman2023/) finds that certain packet patterns can be linked to middlebox connection tampering.
+A TCP server may see timed-out or reset connections for a variety of reasons. Some are benign, such as client applications that lose connectivity or abruptly shut down (for example, browsers cleaning up closed tabs, or port scanners). Others are more concerning, such as [DoS attacks](https://www.cloudflare.com/learning/ddos/syn-flood-ddos-attack/) or third-party interference. In some cases, a close examination of the packets in a connection can help to shed light on the reason for termination. For example, [Global, Passive Detection of Connection Tampering](https://research.cloudflare.com/sundararaman2023/) finds that certain packet patterns can be linked to middlebox connection tampering.
 
 On Cloudflare Radar’s [Security & Attacks page](https://radar.cloudflare.com/security-and-attacks), you can view statistics on resets and timeouts from a sample of TCP connections to Cloudflare’s servers, broken down by how far the connection progressed before termination. The plot lines are defined as follows:
 
@@ -256,6 +276,10 @@ On Cloudflare Radar’s [Security & Attacks page](https://radar.cloudflare.com/s
 - **None**: All other connections.
 
 Learn more about the TCP resets and timeouts dataset in our [blog post](https://blog.cloudflare.com/tcp-resets-timeouts).
+
+## TLD nameserver performance
+
+TLD nameserver performance measures the response time (latency) of authoritative nameservers for top-level domains, as observed from Cloudflare's [1.1.1.1](/1.1.1.1/) resolver infrastructure. When the resolver forwards a DNS query upstream to a TLD's nameserver, the round-trip time is captured from the issuing Cloudflare data center. For anycasted authoritative nameservers, upstream queries are generally handled by a topologically close data center, resulting in lower median latencies compared to nameservers not deployed using anycast. This data reveals which nameservers are fastest, how latency varies across Cloudflare's global network, and how TLD infrastructure performance trends over time.
 
 ## Threat categories
 
@@ -268,9 +292,7 @@ Malicious email messages may be part of a phishing campaign, where recipients ar
 ## Traffic type filter
 
 - **Human Only Traffic**: Traffic that our algorithms determine as being generated by human activity.
-
 - **Automated Only Traffic**: Traffic that our algorithms determine as being generated by bot or automated script activity.
-
 - **All Traffic**: Use all traffic, which includes both human activity and automated activity.
 
 ## Trends
@@ -303,4 +325,4 @@ WHOIS is a standard for publishing the contact and nameserver information for al
 
 ## Workers AI
 
-[Workers AI](/workers-ai/) allows you to run machine learning models, on the Cloudflare network, from your own code -- whether that be from Workers, Pages, or anywhere via the Cloudflare API. The data displayed for Workers AI is based on the number of Cloudflare accounts using a model during a specific time interval.
+[Workers AI](/workers-ai/) allows you to run machine learning models, on the Cloudflare network, from your own code -- whether that be from Workers, Pages, or anywhere via the Cloudflare API. The data displayed for Workers AI is based on the number of inferences run on a model during a specific time interval.

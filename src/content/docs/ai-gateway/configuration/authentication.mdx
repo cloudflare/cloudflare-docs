@@ -5,31 +5,87 @@ sidebar:
   order: 7
 head: []
 description: Add security by requiring a valid authorization token for each request.
+products:
+  - ai-gateway
 ---
 
-Using an Authenticated Gateway in AI Gateway adds security by requiring a valid authorization token for each request. This feature is especially useful when storing logs, as it prevents unauthorized access and protects against invalid requests that can inflate log storage usage and make it harder to find the data you need. With Authenticated Gateway enabled, only requests with the correct token are processed.
+import { DashButton, Steps } from "~/components";
+
+New AI Gateways require authentication. Existing gateways with authentication turned off can continue without it or turn it on. Once authentication is on, you cannot turn it off. Authentication prevents unauthorized access and protects against invalid requests that can inflate log storage usage.
+
+When using the [REST API](/ai-gateway/usage/rest-api/), pass your Cloudflare API token in the standard `Authorization` header. When using [provider-native endpoints](/ai-gateway/usage/providers/) at `gateway.ai.cloudflare.com`, use the `cf-aig-authorization` header instead.
 
 :::note
-We recommend enabling Authenticated Gateway when opting to store logs with AI Gateway.
-
-If Authenticated Gateway is enabled but a request does not include the required `cf-aig-authorization` header, the request will fail. This setting ensures that only verified requests pass through the gateway. To bypass the need for the `cf-aig-authorization` header, make sure to disable Authenticated Gateway.
+The `cf-aig-authorization` header is used with the `gateway.ai.cloudflare.com` endpoints, which continue to work. For new integrations, we recommend using the [REST API](/ai-gateway/usage/rest-api/) at `api.cloudflare.com`, which uses the standard `Authorization` header.
 :::
 
-## Setting up Authenticated Gateway using the Dashboard
+## Setting up Authenticated Gateway using the dashboard
 
-1. Go to the Settings for the specific gateway you want to enable authentication for.
-2. Select **Create authentication token** to generate a custom token with the required `Run` permissions. Be sure to securely save this token, as it will not be displayed again.
-3. Include the `cf-aig-authorization` header with your API token in each request for this gateway.
-4. Return to the settings page and toggle on Authenticated Gateway.
+<Steps>
+1. In the Cloudflare dashboard, go to the **AI Gateway** page and select your gateway.
 
-## Example requests with OpenAI
+   <DashButton url="/?to=/:account/ai/ai-gateway" />
+
+2. Go to **Settings**. New gateways already require authentication. For an existing gateway with authentication turned off, turn on **Authenticated Gateway**. You cannot turn it off again.
+3. Create a token:
+   - **Create token for this gateway** opens the account API token builder with **Individual AI Gateway Run** and this gateway selected. The token only works on the gateways it names. For details, refer to [Scope a token to specific gateways](#scope-a-token-to-specific-gateways).
+   - **Create account-wide token** creates a token with `AI Gateway Run` on every gateway in the account.
+
+   Save the token securely. It is not displayed again.
+4. Send the token with each request, in the `Authorization` header for the REST API or the `cf-aig-authorization` header for provider-native endpoints.
+</Steps>
+
+## Scope a token to specific gateways
+
+An API token with the `AI Gateway Run`, `Read`, or `Edit` permissions works on every gateway in the account. That includes gateways with stored provider keys through [Bring Your Own Keys (BYOK)](/ai-gateway/configuration/bring-your-own-keys/), whose keys any such token can spend. To give each team, application, or tenant access to only its own gateways, create a token scoped to one or more gateways.
+
+To create a token for one gateway, select **Create token for this gateway** in the gateway's **Settings**, as described in [Setting up Authenticated Gateway using the dashboard](#setting-up-authenticated-gateway-using-the-dashboard). To create a token for several gateways, [create an account-owned token](/fundamentals/api/get-started/account-owned-tokens/), select the **Specified AI Gateways** scope, select the gateways, and add the permissions the token needs. Gateway-scoped permissions are only available on account-owned tokens.
+
+### Permissions
+
+| Permission                  | Grants                                                                                                                                                                               |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Individual AI Gateway Run   | Run inference through the selected gateways. Does not grant access to their settings or logs.                                                                                        |
+| Individual AI Gateway Read  | View the selected gateways, including log request and response bodies and provider keys. Does not grant access to run inference.                                                     |
+| Individual AI Gateway Write | View, edit, and delete the selected gateways, including log request and response bodies and provider keys. Does not grant access to run inference or to store keys in Secrets Store. |
+
+The permissions do not overlap. A token that runs inference through a gateway and manages it needs both Run and Write.
+
+### What a gateway-scoped token can access
+
+A gateway-scoped token works on the following for the gateways it names:
+
+- **Provider-native endpoints** at `gateway.ai.cloudflare.com`, with the token in the `cf-aig-authorization` header.
+- **The [REST API](/ai-gateway/usage/rest-api/)** at `/ai/run`, `/ai/run/{model}`, and `/ai/v1/*`. Name the gateway in the `cf-aig-gateway-id` header. A request without that header does not fall back to the `default` gateway and is refused.
+- **The [AI Gateway API](/api/resources/ai_gateway/)** for a gateway's settings, logs, datasets, evaluations, provider keys, dynamic routes, custom domains, model aliases, and policies. Listing gateways returns only the gateways the token can read.
+
+A gateway-scoped token can send requests to [custom providers](/ai-gateway/configuration/custom-providers/) and manage their keys on its gateways. Custom providers themselves belong to the account, so the token cannot create, edit, or delete them.
+
+A gateway-scoped token also cannot create gateways, view account-wide analytics, manage billing or credits, use `/ai/run/proxy`, or use web search. Use an account-wide token for these.
+
+A gateway-scoped token does not include access to [Secrets Store](/secrets-store/). To store provider keys with the API, the token also needs a Secrets Store permission, which applies to every secret in the account.
+
+### Deleted gateways
+
+A gateway-scoped token names each gateway by its `internal_id`, which is never reused. When you delete a gateway, the token stops working on it within about a minute, even if you create a new gateway with the same ID. The token is not deleted and keeps working on any other gateways it names. To cut off access at once, revoke the token.
+
+## Configure authentication through the API
+
+When [creating a gateway](/api/resources/ai_gateway/methods/create/), authentication defaults to `true` if you omit the field. Requests with `authentication: false` return HTTP `400`.
+
+When [updating a gateway](/api/resources/ai_gateway/methods/update/), omit `authentication` to preserve its current setting. Set `authentication: true` to turn it on permanently. Setting `authentication: false` on an authenticated gateway returns HTTP `400` with the message `Authentication cannot be disabled once enabled.`
+
+Existing unauthenticated gateways can still accept `authentication: false` in update requests. This does not allow authentication to be turned off after it is on.
+
+## Example requests
 
 ```bash
-curl https://gateway.ai.cloudflare.com/v1/{account_id}/{gateway_id}/openai/chat/completions \
-  --header 'cf-aig-authorization: Bearer {CF_AIG_TOKEN}' \
-  --header 'Authorization: Bearer OPENAI_TOKEN' \
-  --header 'Content-Type: application/json' \
-  --data '{"model": "gpt-5-mini", "messages": [{"role": "user", "content": "What is Cloudflare?"}]}'
+# Run `wrangler whoami` to get your account ID to replace $CLOUDFLARE_ACCOUNT_ID,
+# and `wrangler auth token` to get an auth token to replace $CLOUDFLARE_API_TOKEN.
+curl -X POST "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/ai/v1/chat/completions" \
+  --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+  --header "Content-Type: application/json" \
+  --data '{"model": "openai/gpt-6-luna", "messages": [{"role": "user", "content": "What is Cloudflare?"}]}'
 ```
 
 Using the OpenAI SDK:
@@ -38,24 +94,24 @@ Using the OpenAI SDK:
 import OpenAI from "openai";
 
 const openai = new OpenAI({
-	apiKey: process.env.OPENAI_API_KEY,
-	baseURL: "https://gateway.ai.cloudflare.com/v1/account-id/gateway/openai",
-	defaultHeaders: {
-		"cf-aig-authorization": `Bearer {token}`,
-	},
+	apiKey: CLOUDFLARE_API_TOKEN,
+	baseURL: `https://api.cloudflare.com/client/v4/accounts/${ACCOUNT_ID}/ai/v1`,
+});
+
+const response = await openai.chat.completions.create({
+	model: "openai/gpt-6-luna",
+	messages: [{ role: "user", content: "What is Cloudflare?" }],
 });
 ```
 
-## Example requests with the Vercel AI SDK
+Using the Vercel AI SDK:
 
 ```javascript
 import { createOpenAI } from "@ai-sdk/openai";
 
 const openai = createOpenAI({
-	baseURL: "https://gateway.ai.cloudflare.com/v1/account-id/gateway/openai",
-	headers: {
-		"cf-aig-authorization": `Bearer {token}`,
-	},
+	apiKey: CLOUDFLARE_API_TOKEN,
+	baseURL: `https://api.cloudflare.com/client/v4/accounts/${ACCOUNT_ID}/ai/v1`,
 });
 ```
 
@@ -63,10 +119,10 @@ const openai = createOpenAI({
 
 :::note
 When an AI Gateway is accessed from a Cloudflare Worker using a **binding**, the `cf-aig-authorization` header does not need to be manually included.  
-Requests made through bindings are **pre-authenticated** within the associated Cloudflare account. 
+Requests made through bindings are **pre-authenticated** within the associated Cloudflare account.
 :::
 
-The following table outlines gateway behavior based on the authentication settings and header status:
+The following table outlines gateway behavior based on the authentication settings and header status. The **Off** setting applies only to existing gateways that have not enabled authentication. Once enabled, authentication cannot be disabled:
 
 | Authentication Setting | Header Info    | Gateway State           | Response                                   |
 | ---------------------- | -------------- | ----------------------- | ------------------------------------------ |

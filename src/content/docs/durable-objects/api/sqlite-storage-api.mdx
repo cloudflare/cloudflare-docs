@@ -1,11 +1,23 @@
 ---
 title: SQLite-backed Durable Object Storage
+description: API reference for SQLite-backed Durable Object storage, including the SQL API and key-value methods.
 pcx_content_type: concept
 sidebar:
   order: 6
+products:
+  - durable-objects
 ---
 
-import { Render, Type, MetaInfo, GlossaryTooltip, TypeScriptExample, Details, Tabs, TabItem } from "~/components";
+import {
+	Render,
+	Type,
+	MetaInfo,
+	GlossaryTooltip,
+	TypeScriptExample,
+	Details,
+	Tabs,
+	TabItem,
+} from "~/components";
 
 :::note
 This page documents the storage API for the newer SQLite-backed Durable Objects.
@@ -70,6 +82,9 @@ JavaScript is a single-threaded and event-driven programming language. This mean
 
 ## SQL API
 
+`PRAGMA user_version` is not supported. Track your schema version in a SQL table or [synchronous key-value storage](#synchronous-kv-api) instead. Refer to [schema initialization and migrations](/durable-objects/best-practices/rules-of-durable-objects/#initialize-storage-and-run-migrations-in-the-constructor) before changing stored schemas.
+
+
 The `SqlStorage` interface encapsulates methods that modify the SQLite database embedded within a Durable Object. The `SqlStorage` interface is accessible via the [`sql` property](/durable-objects/api/sqlite-storage-api/#sql) of `DurableObjectStorage` class.
 
 For example, using `sql.exec()` a user can create a table and insert rows.
@@ -130,10 +145,14 @@ class MyDurableObject(DurableObject):
 </Tabs>
 
 - SQL API methods accessed with `ctx.storage.sql` are only allowed on [Durable Object classes with SQLite storage backend](/durable-objects/best-practices/access-durable-objects-storage/#create-sqlite-backed-durable-object-class) and will return an error if called on Durable Object classes with a KV-storage backend.
-- When writing data, every row update of an index counts as an additional row. However, indexes may be beneficial for read-heavy use cases. Refer to [Index for SQLite Durable Objects](/durable-objects/best-practices/access-durable-objects-storage/#index-for-sqlite-durable-objects).
+- When writing data, every row update of an index counts as an additional row. However, indexes may be beneficial for read-heavy use cases. Refer to [Index for SQLite Durable Objects](/durable-objects/best-practices/access-durable-objects-storage/#indexes-in-sqlite).
 - Writing data to [SQLite virtual tables](https://www.sqlite.org/vtab.html) also counts towards rows written.
 
-<Render file="d1-do-supported-sqlite-extensions" product="d1" params={{ product: "Durable Objects support" }}/>
+<Render
+	file="d1-do-supported-sqlite-extensions"
+	product="d1"
+	params={{ product: "Durable Objects support" }}
+/>
 
 ### `exec`
 
@@ -150,6 +169,31 @@ class MyDurableObject(DurableObject):
 
 A cursor (`SqlStorageCursor`) to iterate over query row results as objects. `SqlStorageCursor` is a JavaScript [Iterable](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Iteration_protocols#the_iterable_protocol), which supports iteration using `for (let row of cursor)`. `SqlStorageCursor` is also a JavaScript [Iterator](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Iteration_protocols#the_iterator_protocol), which supports iteration using `cursor.next()`.
 
+:::caution[Consume cursors synchronously]
+Although a cursor object can technically be held across an `await`, it does not provide a stable snapshot of the query results. A cursor resumed after an `await` may observe rows inserted, updated, or deleted after the cursor was created, including writes from a later implicit transaction that has not yet committed. If that later transaction rolls back, the cursor may have already returned data from a state that never became durable.
+
+For predictable behavior, fully consume cursors synchronously before the next `await`, for example with `.toArray()` or `Array.from(cursor)`. Treat cursors that cross `await` boundaries as having no snapshot isolation guarantees.
+
+```ts
+// ✅ Safe: cursor is fully consumed before any await
+const rows = this.ctx.storage.sql.exec("SELECT * FROM users").toArray();
+const result = await fetch("https://example.com", {
+	method: "POST",
+	body: JSON.stringify(rows),
+});
+```
+
+```ts
+// ⚠️ No snapshot isolation: cursor may reflect changes made after it was created
+const cursor = this.ctx.storage.sql.exec("SELECT * FROM users");
+await fetch("https://example.com/notify");
+// Rows returned here may include writes that occurred during the await,
+// including uncommitted data from a later implicit transaction.
+const rows = cursor.toArray();
+```
+
+:::
+
 `SqlStorageCursor` supports the following methods:
 
 - `next()`
@@ -157,7 +201,7 @@ A cursor (`SqlStorageCursor`) to iterate over query row results as objects. `Sql
 - `toArray()`
   - Iterates through remaining cursor value(s) and returns an array of returned row objects.
 - `one()`
-  - Returns a row object if query result has exactly one row. If query result has zero rows or more than one row, `one()` throws an exception.
+  - Returns the remaining row object when exactly one unconsumed row remains from the current cursor position. If no unconsumed rows remain or more than one unconsumed row remains, `one()` throws an exception. To verify that the full query result contains exactly one row, call `one()` on a fresh cursor before advancing it.
 - `raw()`: <Type text='Iterator' />
   - Returns an Iterator over the same query results, with each row as an array of column values (with no column names) rather than an object.
   - Returned Iterator supports `next()` and `toArray()` methods above.
@@ -209,7 +253,7 @@ print(cursor.toArray())  # prints [{ artistid: 456, artistname: 'Bob' },{ artist
   - The number of rows read so far as part of this SQL `query`. This may increase as you iterate the cursor. The final value is used for [SQL billing](/durable-objects/platform/pricing/#sqlite-storage-backend).
 - `rowsWritten`: <Type text='number' />
   - The number of rows written so far as part of this SQL `query`. This may increase as you iterate the cursor. The final value is used for [SQL billing](/durable-objects/platform/pricing/#sqlite-storage-backend).
-- Any numeric value in a column is affected by JavaScript's 52-bit precision for numbers. If you store a very large number (in `int64`), then retrieve the same value, the returned value may be less precise than your original number.
+- SQLite stores signed 64-bit integers. A value returned as a JavaScript `Number` can lose precision outside the range from `Number.MIN_SAFE_INTEGER` to `Number.MAX_SAFE_INTEGER`. To retrieve a large integer exactly, select it as text using `CAST(column_name AS TEXT)`.
 
 :::note[SQL transactions]
 Note that `sql.exec()` cannot execute transaction-related statements like `BEGIN TRANSACTION` or `SAVEPOINT`. Instead, use the [`ctx.storage.transaction()`](/durable-objects/api/sqlite-storage-api/#transaction) or [`ctx.storage.transactionSync()`](/durable-objects/api/sqlite-storage-api/#transactionsync) APIs to start a transaction, and then execute SQL queries in your callback.
@@ -253,6 +297,10 @@ For [SQLite-backed Durable Objects](/durable-objects/best-practices/access-durab
 
 The PITR API represents points in time using 'bookmarks'. A bookmark is a mostly alphanumeric string like `0000007b-0000b26e-00001538-0c3e87bb37b3db5cc52eedb93cd3b96b`. Bookmarks are designed to be lexically comparable: a bookmark representing an earlier point in time compares less than one representing a later point, using regular string comparison.
 
+:::caution[Recovery changes the live object]
+The bookmark API restores the same Durable Object in place. It does not export a backup or restore another object. Restoring a bookmark replaces the stored state, so changes made after that bookmark are absent from the restored state.
+:::
+
 ### `getCurrentBookmark`
 
 <code>ctx.storage.getCurrentBookmark()</code>: <Type text="Promise<string>" />
@@ -275,31 +323,51 @@ This method returns a special bookmark representing the point in time immediatel
 
 <Tabs>
 
-<TabItem label="TypeScript" icon="seti:typescript">
+<TypeScriptExample omitTabs={true}>
 
 ```ts
-const DAY_MS = 24*60*60*1000;
-// restore to 2 days ago
-let bookmark = ctx.storage.getBookmarkForTime(Date.now() - 2 * DAYS_MS);
-ctx.storage.onNextSessionRestoreBookmark(bookmark);
+const DAY_MS = 24 * 60 * 60 * 1000;
+// Schedule a restore to two days ago on the next restart.
+const bookmark = await ctx.storage.getBookmarkForTime(Date.now() - 2 * DAY_MS);
+await ctx.storage.onNextSessionRestoreBookmark(bookmark);
 ```
 
-</TabItem>
+</TypeScriptExample>
 
 <TabItem label="Python" icon="seti:python">
 
 ```python
-from datetime import datetime, timedelta
+import time
 
-now = datetime.now()
-# restore to 2 days ago
-bookmark = ctx.storage.getBookmarkForTime(now - timedelta(days=2))
-ctx.storage.onNextSessionRestoreBookmark(bookmark)
+DAY_MS = 24 * 60 * 60 * 1000
+now_ms = int(time.time() * 1000)
+# Schedule a restore to two days ago on the next restart.
+bookmark = await ctx.storage.getBookmarkForTime(now_ms - 2 * DAY_MS)
+await ctx.storage.onNextSessionRestoreBookmark(bookmark)
 ```
 
 </TabItem>
 
 </Tabs>
+
+## Export a SQLite database
+
+You need at least [`Editor` access](/workers/authorization/durable-objects/) to the Worker that implements the Durable Object.
+
+Use the [Cloudflare CLI (`cf`)](/cf/) to download a SQLite-backed Durable Object's database as a single `.sqlite` file without waking the object:
+
+```sh
+cf durable-objects export --worker <WORKER_NAME> --class <CLASS_NAME> --name <OBJECT_NAME>
+```
+
+The command writes `<OBJECT_NAME>.sqlite` in the current directory by default.
+
+Common options:
+
+- `--output <FILE>` (`-o`): Write the exported database to a specific file path.
+- `--id <OBJECT_ID>`: Export an object by its 64-character hex ID (for example, objects created with `newUniqueId()`) instead of `--name`. Cannot be combined with `--name` or `--jurisdiction`.
+- `--jurisdiction <JURISDICTION>`: Specify the [jurisdiction](/durable-objects/reference/data-location/#restrict-durable-objects-to-a-jurisdiction) for an object selected with `--name`: `eu`, `fedramp`, `us`, or `none` (default). Cannot be combined with `--id`.
+- `--namespace-id <NAMESPACE_ID>`: Target a namespace by ID instead of `--worker` and `--class` when they are ambiguous. Cannot be combined with `--worker` or `--class`.
 
 ## Synchronous KV API
 
@@ -321,10 +389,10 @@ ctx.storage.onNextSessionRestoreBookmark(bookmark)
 
 ### `sql`
 
-`sql` is a readonly property of type `DurableObjectStorage` encapsulating the [SQL API](/durable-objects/api/sqlite-storage-api/#synchronous-sql-api).
+`sql` is a readonly property of type `DurableObjectStorage` encapsulating the [SQL API](/durable-objects/api/sqlite-storage-api/#sql-api).
 
 ## Related resources
 
-- [Durable Objects: Easy, Fast, Correct  Choose Three](https://blog.cloudflare.com/durable-objects-easy-fast-correct-choose-three/)
+- [Durable Objects: Easy, Fast, Correct Choose Three](https://blog.cloudflare.com/durable-objects-easy-fast-correct-choose-three/)
 - [Zero-latency SQLite storage in every Durable Object blog](https://blog.cloudflare.com/sqlite-in-durable-objects/)
 - [WebSockets API](/durable-objects/best-practices/websockets/)

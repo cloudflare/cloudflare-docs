@@ -1,16 +1,21 @@
 ---
 pcx_content_type: how-to
+description: Connect the Cloudflare One Client before Windows login in Zero Trust.
+products:
+  - cloudflare-one
 title: Connect the Cloudflare One Client before Windows login
 sidebar:
   order: 3
   label: Connect before Windows login
+tags:
+  - Windows
 ---
 
 import { Details, Render } from "~/components";
 
 <Details header="Feature availability">
 
-| [WARP modes](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/configure/modes/)                               | [Zero Trust plans](https://www.cloudflare.com/teams-pricing/) |
+| [Client modes](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/configure/modes/)                      | [Zero Trust plans](https://www.cloudflare.com/teams-pricing/) |
 | ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
 | <ul><li> Traffic and DNS mode</li><li> DNS only mode </li><li> Traffic only mode </li><li> Local proxy mode </li></ul> | All plans                                                     |
 
@@ -45,7 +50,7 @@ In your [device enrollment permissions](/cloudflare-one/team-and-resources/devic
 
 ## 2. (Optional) Restrict access during pre-login
 
-Devices enrolled via a service token are identified by the email address `non_identity@<team-name>.cloudflareaccess.com`. Using this email address, you can apply specific [device profile settings](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/configure/device-profiles/) and [Gateway network policies](/cloudflare-one/traffic-policies/network-policies/) during the pre-login state. For example, you could provide access to only those resources necessary to complete the Windows login and/or device management activities.
+Devices enrolled via a service token are identified by the email address `non_identity@<team-name>.cloudflareaccess.com`. Using this email address, you can apply specific [device profile settings](/cloudflare-one/team-and-resources/devices/cloudflare-one-client/configure/device-profiles/) and [Gateway network policies](/cloudflare-one/traffic-controls/network-policies/) during the pre-login state. For example, you could provide access to only those resources necessary to complete the Windows login and/or device management activities.
 
 <Details header="Example device profile rule">
 
@@ -58,11 +63,13 @@ Devices enrolled via a service token are identified by the email address `non_id
 
 <Details header="Example Gateway network policy">
 
-| Selector                     | Operator | Value                                           | Logic |
-| ---------------------------- | -------- | ----------------------------------------------- | ----- |
-| Destination IP               | in list  | `Active Directory servers`                      | And   |
-| User email                   | in       | `non_identity@<team-name>.cloudflareaccess.com` | And   |
-| Passed Device Posture Checks | in       | `Windows 10 or higher (OS version)`             |       |
+| Selector       | Operator | Value                                           | Logic |
+| -------------- | -------- | ----------------------------------------------- | ----- |
+| Destination IP | in list  | `Active Directory servers`                      | And   |
+| User email     | in       | `non_identity@<team-name>.cloudflareaccess.com` | And   |
+| Device OS      | is       | _Windows_, version `>= 10.0`                    |       |
+
+To add the OS version condition, select **Device OS**, choose _Windows_, and select **Add version** with the `>=` operator. [Device attributes](/cloudflare-one/traffic-controls/device-attributes/) do not require a separate posture check.
 
 | Action |
 | ------ |
