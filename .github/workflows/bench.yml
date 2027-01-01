@@ -1,0 +1,40 @@
+# Temporary: times the build before and after on the same runner.
+name: Build benchmark
+on:
+  push:
+    branches: [claude/eager-brahmagupta-mr5ozf]
+permissions:
+  contents: read
+jobs:
+  bench:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        order: ["base flag all", "flag all base", "all base flag"]
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: fix/dead-code-host, path: base }
+      - uses: actions/checkout@v4
+        with: { ref: ci/larger-young-generation, path: flag }
+      - uses: actions/checkout@v4
+        with: { path: all }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22.x }
+      - name: Build
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RUN_LINK_CHECK: true
+          ORDER: ${{ matrix.order }}
+        run: |
+          lscpu | grep "Model name"
+          for d in base flag all; do (cd $d && npm ci >/dev/null 2>&1); done
+          for d in $ORDER; do
+            cd $d; mkdir -p node_modules/.astro
+            [ -d ../assets ] && cp -r ../assets node_modules/.astro/assets
+            /usr/bin/time -f "%e wall %U user %M maxrss" -o ../t.txt npm run build > ../$d.log 2>&1 || { tail -30 ../$d.log; exit 1; }
+            [ -d ../assets ] || cp -r node_modules/.astro/assets ../assets
+            echo "RESULT $d $(cat ../t.txt) | $(grep -oE 'Completed in [0-9.]+m?s' ../$d.log | tr '\n' ' ')"
+            rm -rf dist; cd ..
+          done
