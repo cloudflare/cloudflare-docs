@@ -21,6 +21,8 @@ To change the production branch of your project:
 
 Every push event made to this branch will trigger a build and execute the [build command](/workers/ci-cd/builds/configuration/#build-settings), followed by the [deploy command](/workers/ci-cd/builds/configuration/#deploy-command).
 
+Workers Builds does not support branch wildcard patterns such as `preview/*`.
+
 ## Configure preview builds
 
 Preview builds are builds for branches that are not your production branch.
