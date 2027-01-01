@@ -1,0 +1,180 @@
+---
+pcx_content_type: how-to
+title: Configure startup options
+description: Configure session-level PostgreSQL parameters and MySQL variables as startup options for your Hyperdrive connection pool.
+sidebar:
+  order: 8
+products:
+  - hyperdrive
+---
+
+import { APIRequest, DashButton, Steps, TabItem, Tabs } from "~/components";
+
+Startup options set session defaults, such as `search_path`, `statement_timeout`, or `timezone`, on every origin connection in your Hyperdrive connection pool. Use them for settings that must persist across transactions, because `SET` statements do not in [transaction pooling mode](/hyperdrive/concepts/connection-pooling/#pooling-mode).
+
+Queries can override these defaults. To prevent writes, use a read-only database user.
+
+:::caution
+Do not include credentials or secrets in startup options. The API returns their values in plain text.
+:::
+
+## Common examples
+
+The following table lists `startup_options` values for common use cases:
+
+| Use case | Engine | `startup_options` |
+| --- | --- | --- |
+| Send all queries to [PlanetScale Neki replicas](/hyperdrive/examples/connect-to-postgres/postgres-database-providers/planetscale-postgres/#route-reads-to-neki-replicas) (read-only) | PostgreSQL | `{"__neki.target": "REPLICA"}` |
+| Default to read-only transactions and a 5s query timeout | PostgreSQL | `{"default_transaction_read_only": "on", "statement_timeout": "5000ms"}` |
+| Set default schema search path | PostgreSQL | `{"search_path": "app, public"}` |
+| Set session time zone and row limit | MySQL | `{"time_zone": "'+00:00'", "sql_select_limit": "1000"}` |
+
+## Database-specific behavior
+
+<Tabs>
+<TabItem label="PostgreSQL">
+
+Values do not need SQL quoting (for example, `"timezone": "UTC"`).
+
+- **Session resets**: Configured startup options are preserved across `RESET ALL` and `DISCARD ALL`.
+- **`application_name` precedence**: If your Worker's PostgreSQL client sets `application_name`, that value takes precedence for the checkout. Otherwise, Hyperdrive uses `startup_options.application_name`, falling back to `Cloudflare Hyperdrive`.
+
+</TabItem>
+
+<TabItem label="MySQL">
+
+MySQL option values must use SQL literal syntax:
+
+- **Strings**: Single-quoted (for example, `"'+00:00'"`). To include a single quote in a string, double it (for example, `"'it''s'"`).
+- **Numbers**: Unquoted (for example, `"2048"` or `"5000"`).
+- **Keywords**: Unquoted (`"ON"`, `"OFF"`, `"TRUE"`, `"FALSE"`, `"NULL"`, `"DEFAULT"`).
+
+</TabItem>
+</Tabs>
+
+## Set startup options
+
+<Tabs syncKey="dashPlusAPI">
+<TabItem label="Dashboard">
+
+### Create a configuration with startup options
+
+<Steps>
+1. Log in to the [Cloudflare dashboard](https://dash.cloudflare.com) and select your account.
+2. Go to **Storage & databases** > **Hyperdrive**.
+
+   <DashButton url="/?to=/:account/workers/hyperdrive" />
+
+3. Select **Connect database**, then select **Connect to public database**. For other connection types, create the configuration first, then add startup options in **Settings**.
+4. Enter your database connection details, then add your options to the **Startup options** table under **Connection details**.
+5. Select **Next** to create the configuration.
+</Steps>
+
+:::note
+If you paste a PostgreSQL connection string, Hyperdrive imports its server parameters into the table, including `options=-c ...` syntax, and ignores client-only parameters such as `sslmode`. MySQL connection string parameters are not imported.
+:::
+
+### Update an existing configuration
+
+<Steps>
+1. Go to **Storage & databases** > **Hyperdrive** and select your configuration.
+2. Select **Settings**.
+3. In the **Startup options** section, select **Edit**.
+4. Add, update, or remove rows, then select **Save**. Removing every row and saving clears all configured startup options.
+</Steps>
+
+</TabItem>
+
+<TabItem label="CLI">
+
+Use the [Cloudflare CLI (`cf`)](/cf/) to set startup options when creating or editing a configuration:
+
+```sh
+# Create a PostgreSQL configuration with startup options
+cf hyperdrive create \
+  --name <NAME> \
+  --origin-scheme postgres \
+  --origin-host <HOST> \
+  --origin-port 5432 \
+  --origin-database <DATABASE> \
+  --origin-user <USER> \
+  --origin-password <PASSWORD> \
+  --startup-options '{"__neki.target":"REPLICA","statement_timeout":"5000ms"}'
+```
+
+To update or clear startup options on an existing configuration without resending origin credentials, use [`cf hyperdrive edit`](/hyperdrive/reference/cli-commands/#cf-hyperdrive-edit):
+
+```sh
+# Replace startup options
+cf hyperdrive edit <HYPERDRIVE_ID> \
+  --startup-options '{"timezone":"UTC","statement_timeout":"5000ms"}'
+
+# Replace startup options on a MySQL configuration, keeping the SQL single quotes
+cf hyperdrive edit <HYPERDRIVE_ID> \
+  --startup-options "{\"time_zone\":\"'+00:00'\"}"
+
+# Clear all startup options
+cf hyperdrive edit <HYPERDRIVE_ID> --startup-options '{}'
+```
+
+</TabItem>
+
+<TabItem label="API">
+
+Pass `startup_options` as a JSON object of string key-value pairs in the [Hyperdrive REST API](/api/resources/hyperdrive/subresources/configs/methods/edit/):
+
+<APIRequest
+	path="/accounts/{account_id}/hyperdrive/configs/{hyperdrive_id}"
+	method="PATCH"
+	json={{
+		startup_options: {
+			"__neki.target": "REPLICA",
+			statement_timeout: "5000ms",
+		},
+	}}
+/>
+
+</TabItem>
+</Tabs>
+
+:::note
+Passing `startup_options` replaces the entire set. Omit it to keep your existing options, or pass `{}` to clear them.
+:::
+
+## Unsupported options
+
+Hyperdrive rejects startup options that interfere with connection routing, pooling, or wire-protocol framing:
+
+| Engine | Unsupported options |
+| --- | --- |
+| PostgreSQL | `user`, `database`, `options`, `replication`, `client_encoding`, `standard_conforming_strings`, `backslash_quote`, `datestyle`, and names starting with `_pq_.` |
+| MySQL | `autocommit`, `completion_type`, `character_set_client`, `character_set_connection`, `character_set_results`, `collation_connection`, `sql_mode`, `sql_auto_is_null`, `gtid_next` |
+
+## Options with advisory warnings
+
+Hyperdrive allows the following options but returns an advisory warning (`code: 1000`) when they are configured:
+
+| Engine | Options | Why a warning is returned |
+| --- | --- | --- |
+| PostgreSQL | `statement_timeout`, `lock_timeout` | Apply only to queries that reach the origin database, not to cached results. |
+| PostgreSQL | `idle_session_timeout` | A short timeout can close idle pooled connections, which adds reconnect latency to later queries. |
+| PostgreSQL | `idle_in_transaction_session_timeout`, `transaction_timeout` | If the timeout closes the connection, Hyperdrive cannot resume the open transaction on another connection. |
+| PostgreSQL | `exit_on_error` | Terminates the database session on any error, forcing Hyperdrive to discard and re-establish pooled connections. |
+| PostgreSQL | `gin_fuzzy_search_limit` | Produces approximate, non-deterministic results that can interact unexpectedly with query caching. |
+| MySQL | `max_execution_time`, `max_statement_time`, `lock_wait_timeout`, `innodb_lock_wait_timeout` | Apply only to queries that reach the origin database, not to cached results. |
+| MySQL | `wait_timeout` | A short timeout can close idle pooled connections, which adds reconnect latency to later queries. |
+
+## Caching and updates
+
+Updated startup options can take about a minute to apply to new connections. If query caching is enabled, cached results may reflect the previous options until they [expire](/hyperdrive/concepts/query-caching/).
+
+## Limits
+
+- The combined UTF-8 byte length of all keys and values in `startup_options` cannot exceed **4,096 bytes**.
+- Individual database providers may enforce stricter startup packet size limits. Refer to [Hyperdrive limits](/hyperdrive/platform/limits/) for all configuration limits.
+
+## Related resources
+
+- [Connection pooling](/hyperdrive/concepts/connection-pooling/)
+- [Query caching](/hyperdrive/concepts/query-caching/)
+- [Troubleshoot and debug](/hyperdrive/observability/troubleshooting/)

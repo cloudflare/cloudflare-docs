@@ -1,0 +1,42 @@
+---
+title: Set PostgreSQL and MySQL session defaults with Hyperdrive startup options
+description: Apply PostgreSQL and MySQL session defaults to every origin connection with Hyperdrive startup options.
+date: 2027-01-05
+---
+
+import { TabItem, Tabs } from "~/components";
+
+Hyperdrive configurations now support `startup_options`. Previously, setting session defaults required running `SET` in each transaction or changing database-wide defaults.
+
+Apply session defaults such as `statement_timeout` or `timezone` to every origin connection in the [Cloudflare dashboard](https://dash.cloudflare.com/?to=/:account/workers/hyperdrive), via the [Cloudflare CLI (`cf`)](/cf/), or in the [Hyperdrive REST API](/api/resources/hyperdrive/subresources/configs/methods/create/):
+
+<Tabs>
+<TabItem label="PostgreSQL">
+
+```json
+{
+  "startup_options": {
+    "timezone": "UTC",
+    "statement_timeout": "5s"
+  }
+}
+```
+
+</TabItem>
+<TabItem label="MySQL">
+
+```json
+{
+  "startup_options": {
+    "time_zone": "'+00:00'",
+    "max_execution_time": "5000"
+  }
+}
+```
+
+</TabItem>
+</Tabs>
+
+MySQL string values need SQL single quotes inside the JSON string (for example, `"'+00:00'"`, not `"+00:00"`). PostgreSQL values do not.
+
+For setup instructions and unsupported options, refer to [Startup options](/hyperdrive/configuration/startup-options/).

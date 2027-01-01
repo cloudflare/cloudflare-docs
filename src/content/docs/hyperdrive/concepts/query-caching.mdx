@@ -125,6 +125,10 @@ The `stale_while_revalidate` setting allows Hyperdrive to continue serving stale
 
 You can set a maximum `max_age` of 1 hour.
 
+:::note[Updating startup options with caching enabled]
+After you change [startup options](/hyperdrive/configuration/startup-options/#caching-and-updates), cached query results may reflect the previous options until they expire.
+:::
+
 ## Read-after-write behavior
 
 Hyperdrive does not purge or invalidate cached read query results when your application writes to your database. A later matching `SELECT` can return the cached result until the configured `max_age` expires. Hyperdrive can also serve the result during the `stale_while_revalidate` window while it refreshes the cache in the background.

@@ -44,4 +44,10 @@ When connecting to a PlanetScale PostgreSQL database with Hyperdrive, you should
 
 :::
 
+### Route reads to Neki replicas
+
+If your database runs on [Neki](https://planetscale.com/docs/neki/overview), PlanetScale's sharded PostgreSQL, set the [startup option](/hyperdrive/configuration/startup-options/) `"__neki.target": "REPLICA"` to send queries to [replicas](https://planetscale.com/docs/neki/replicas). You can also paste the replica connection string into the dashboard. Writes on this configuration will fail, so use a separate Hyperdrive configuration for them.
+
+For PlanetScale Postgres without Neki, use the [`|replica` username suffix](https://planetscale.com/docs/postgres/scaling/replicas) instead.
+
 <Render file="create-hyperdrive-config-next-steps" product="hyperdrive" />
