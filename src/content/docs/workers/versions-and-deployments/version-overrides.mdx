@@ -38,7 +38,7 @@ A version must be in a deployment before an override can select it. Its traffic 
 | A at 0%, B at 100%                              | B                  | An override can still select A.                                                         |
 | Only B                                          | B                  | An override for A is ignored, even if A remains in version history. The request uses B. |
 
-You can also turn on a [Version URL](/workers/versions-and-deployments/version-urls/) to access an uploaded version. This does not require adding it to the production deployment.
+If you cannot change the deployment, [check the uploaded version's configuration](/workers/versions-and-deployments/deployment-management/#verify-an-uploaded-version-before-deployment). You can also send requests to a [Version URL](/workers/versions-and-deployments/version-urls/) without adding the version to the deployment. Version URLs are not available for Workers that implement a Durable Object.
 
 Deployment changes take time to reach every location on the network. A location ignores an override if its deployment does not yet include the requested version. It uses the configured traffic percentages instead. Refer to [Version skew and static assets](/workers/versions-and-deployments/version-skew/) before using overrides for related requests.
 

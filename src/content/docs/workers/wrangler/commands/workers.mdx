@@ -9,6 +9,7 @@ products:
 ---
 
 import {
+	CfCommand,
 	TabItem,
 	Tabs,
 	Render,
@@ -467,11 +468,31 @@ If sampling persists after using options to filter messages, consider using [ins
 The minimum required wrangler version to use these commands is 3.40.0. For versions before 3.73.0, you will need to add the `--x-versions` flag.
 :::
 
+<Tabs syncKey="cli">
+<TabItem label="Cloudflare CLI (cf)">
+
+<CfCommand command="workers versions create" headingLevel={3} />
+
+The [Cloudflare CLI (`cf`)](/cf/get-started/) creates a version from your project's build output. It does not have a `--strict` flag. To troubleshoot a `wrangler versions upload --strict` conflict, select the Wrangler tab.
+
+</TabItem>
+<TabItem label="Wrangler">
+
 <WranglerCommand
 	command="versions upload"
 	description="Upload a new [version](/workers/versions-and-deployments/#versions) of your Worker that is not deployed immediately."
 	headingLevel={3}
 />
+
+#### Resolve configuration conflicts with `--strict`
+
+If you last deployed from the dashboard, Wrangler compares your local configuration with the dashboard configuration before uploading. If the upload would change or remove existing settings, Wrangler prompts you to confirm. In CI or a non-interactive shell, `--strict` stops the upload instead. `--dry-run` skips this remote check.
+
+For static assets, Wrangler compares the binding name, not the files or routing rules. If you set [`assets.directory`](/workers/static-assets/#how-it-works) without a binding, the diff can show `+ assets: {}`. This addition alone does not block the upload or mean the deployed version has no assets. `--keep-vars` retains existing plain text and JSON variables that you do not override. It does not preserve static assets or routing.
+
+If the diff shows an empty Durable Object or R2 binding entry, check the Wrangler version used by CI. Before [Wrangler 4.151.3](https://github.com/cloudflare/workers-sdk/releases/tag/wrangler%404.151.3), Wrangler could mistake omitted optional fields for removed settings. Upgrade older installations to 4.151.3 or later. Check the target environment, binding targets, and local configuration against the dashboard before retrying with `--strict`.
+
+#### Read the version ID in CI
 
 For CI scripts, use [structured output](/workers/wrangler/system-environment-variables/#example-output-file) to read the Worker name and version ID. Use a new output file for each command and read it only if the upload succeeds. For example, in a POSIX shell:
 
@@ -490,6 +511,11 @@ The `version-upload` record includes these fields:
   "version_id": "<VERSION_ID>"
 }
 ```
+
+</TabItem>
+</Tabs>
+
+After a successful upload, [verify the new version before deploying it](/workers/versions-and-deployments/deployment-management/#verify-an-uploaded-version-before-deployment).
 
 <WranglerCommand
 	command="versions deploy"

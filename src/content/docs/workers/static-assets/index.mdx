@@ -60,9 +60,25 @@ Your Worker code, configuration, and static assets belong to a [Worker version](
 
 Deploying sets which versions receive traffic. The change takes time to reach every location on Cloudflare's network. During this time, requests for HTML and its assets can use different versions. Uploading an asset does not add it to earlier versions' manifests. Refer to [Version skew and static assets](/workers/versions-and-deployments/version-skew/) for ways to plan for these requests.
 
-The **assets directory** specified in your [Wrangler configuration file](/workers/wrangler/configuration/#assets) is central to this design. During deployment, Wrangler automatically uploads the files from this directory to Cloudflare's infrastructure. Once deployed, requests for these assets are routed efficiently to locations closest to your users.
+When you [upload a version without deploying it](/workers/versions-and-deployments/deployment-management/#upload-a-version-without-deploying), the [Cloudflare CLI (`cf`)](/cf/get-started/) uses your project's build output. If you set [`assets.directory`](/workers/wrangler/configuration/#assets) in Wrangler, it uploads the files from that local directory. It does not copy the deployed version's files. To reuse the most recently uploaded version's files and asset routing through the API, refer to [`keep_assets` in Direct Uploads](/workers/static-assets/direct-upload/#createdeploy-new-version).
 
-<WranglerConfig>
+You do not need an [assets binding](/workers/static-assets/binding/) to serve static files. The following example adds one so Worker code can fetch them through `env.ASSETS`.
+
+<WranglerConfig
+	cfConfig={`import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./src/index.js" with { type: "cf-worker" };
+
+export default defineConfig({
+	worker: {
+		name: "my-spa",
+		entrypoint,
+		compatibilityDate: "$today",
+		env: {
+			ASSETS: bindings.assets(),
+		},
+	},
+});`}
+>
 
     ```jsonc
     {
@@ -84,7 +100,7 @@ The **assets directory** specified in your [Wrangler configuration file](/worker
 If you are using the [Cloudflare Vite plugin](/workers/vite-plugin/), you do not need to specify `assets.directory`. For more information about using static assets with the Vite plugin, refer to the [plugin documentation](/workers/vite-plugin/reference/static-assets/).
 :::
 
-By adding an [**assets binding**](/workers/static-assets/binding/#binding), you can directly fetch and serve assets within your Worker code.
+Use `env.ASSETS.fetch()` to fetch and serve assets from Worker code:
 
 <Tabs> <TabItem label="JavaScript" icon="seti:javascript">
 
