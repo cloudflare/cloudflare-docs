@@ -129,10 +129,11 @@ The available actions depend on the [phase](/ruleset-engine/about/phases/) where
           product’s documentation for details.
         </p>
         <p>
-          For matching requests, an account-level rule that skips phases skips them at both the account
-          and zone levels. An account-level exception that skips managed rulesets or their rules also
-          applies to zone-level deployments of the same managed ruleset that run after it. For more
-          information, refer to <a href="/waf/custom-rules/skip/options/#skip-phases">Skip phases</a> and{" "}
+          For matching requests, a rule that skips phases skips them at both the account and zone
+          levels, whether you configure the rule in the account or in the zone. An account-level
+          exception that skips managed rulesets or their rules also applies to zone-level deployments
+          of the same managed ruleset that run after it. For more information, refer to{" "}
+          <a href="/waf/custom-rules/skip/options/#skip-phases">Skip phases</a> and{" "}
           <a href="/ruleset-engine/managed-rulesets/create-exception/">Create an exception</a>.
         </p>
       </td>

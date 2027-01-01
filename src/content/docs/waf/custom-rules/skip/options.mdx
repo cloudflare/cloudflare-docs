@@ -11,6 +11,21 @@ sidebar:
 
 The following sections cover the available skip options in custom rules.
 
+## Scope of each option
+
+In each [phase](/waf/feature-interoperability/#execution-order), account-level rules run before zone-level rules. A skip rule only affects rules that have not run yet. The following table shows what each option skips for matching requests:
+
+| Dashboard option | In an account-level rule | In a zone-level rule |
+| --- | --- | --- |
+| **All remaining custom rules** | Later rules in the same ruleset | Later rules in the same ruleset |
+| **All remaining custom rules in this phase** | Later account-level custom rules and all zone-level custom rules | Later zone-level custom rules |
+| **All rate limiting rules** | Account-level and zone-level rate limiting rules | Account-level and zone-level rate limiting rules |
+| **All managed rules** | Account-level and zone-level managed rules | Account-level and zone-level managed rules |
+
+:::caution
+A zone-level rule that skips rate limiting rules or managed rules also skips the ones configured at the account level. Restrict who can edit custom rules in each zone.
+:::
+
 ## Skip the remaining custom rules (current ruleset)
 
 - Dashboard option: **All remaining custom rules**
@@ -21,7 +36,7 @@ Skips the remaining rules in the current ruleset.
 ## Skip phases
 
 :::note
-When an account-level skip rule uses the phases action parameter, Cloudflare skips the specified phases at both the account and zone levels for matching requests.
+When a skip rule uses the `phases` action parameter, Cloudflare skips the specified phases at both the account and zone levels for matching requests. This applies to account-level and zone-level skip rules.
 :::
 
 - Dashboard options: **All rate limiting rules**, **All Super Bot Fight Mode rules**, and **All managed rules**
