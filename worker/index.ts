@@ -193,15 +193,18 @@ export default class extends WorkerEntrypoint<Env> {
 				const forceTrailingSlashURL = new URL(request.url);
 				if (!forceTrailingSlashURL.pathname.endsWith("/")) {
 					forceTrailingSlashURL.pathname += "/";
-				}
-				const redirect = await redirectsEvaluator(
-					new Request(forceTrailingSlashURL, request),
-					this.env.ASSETS,
-				);
-				if (redirect) {
-					return isMarkdownRequest
-						? rewriteRedirectForMarkdown(redirect, url)
-						: redirect;
+
+					// Only needed when the pathname changed: rules match on hostname and
+					// pathname, so repeating the check above could not find anything new.
+					const redirect = await redirectsEvaluator(
+						new Request(forceTrailingSlashURL, request),
+						this.env.ASSETS,
+					);
+					if (redirect) {
+						return isMarkdownRequest
+							? rewriteRedirectForMarkdown(redirect, url)
+							: redirect;
+					}
 				}
 			} catch (error) {
 				console.error(

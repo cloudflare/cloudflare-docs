@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import type { ChangeEvent, KeyboardEvent } from "react";
-import type { CollectionEntry } from "astro:content";
 import ReactSelect from "./ReactSelect";
 import { isEditableKeyboardTarget } from "~/util/keyboard";
 import { setSearchParams } from "~/util/url";
 import { formatContentType } from "~/util/content-type";
+import type { ResourcesData, SelectorResource } from "~/util/resources";
 import Markdown from "react-markdown";
 // Shared corner-mark grid geometry — same source of truth as the /directory
 // page, so resource cards render with the identical blueprint treatment.
@@ -15,22 +15,8 @@ import {
 } from "~/components/directory/grid";
 import PhosphorIcon from "~/components/react/PhosphorIcon";
 
-type DocsData = keyof CollectionEntry<"docs">["data"];
-type VideosData = keyof CollectionEntry<"stream">["data"];
-type LearningPathsData = keyof CollectionEntry<"learning-paths">["data"];
-
-type ResourcesData = DocsData | VideosData | LearningPathsData;
-
 interface Props {
-	resources: Array<
-		(
-			| CollectionEntry<"docs">
-			| CollectionEntry<"stream">
-			| CollectionEntry<"learning-paths">
-		) & {
-			data: any & { productTitles?: string[] };
-		}
-	>;
+	resources: Array<SelectorResource & { data: any }>;
 	facets: Record<string, string[]>;
 	filters?: ResourcesData[];
 	columns: number;

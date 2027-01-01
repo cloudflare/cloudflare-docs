@@ -6,6 +6,9 @@ settings:
 
 packageExtensionsChecksum: sha256-gyhCCEB/XsWNFizchmxy4+po06vX1bEKTS1zsCDMPlU=
 
+patchedDependencies:
+  redirects-in-workers@0.0.7: c3f4876ad40fe81a511fe5f77bfafe96eb2b7c4cbe45558cb48d2f04a693d4da
+
 importers:
 
   .:
@@ -276,7 +279,7 @@ importers:
         version: 5.10.2(@types/react@19.0.7)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)(supports-color@10.2.2)
       redirects-in-workers:
         specifier: 0.0.7
-        version: 0.0.7
+        version: 0.0.7(patch_hash=c3f4876ad40fe81a511fe5f77bfafe96eb2b7c4cbe45558cb48d2f04a693d4da)
       satteri:
         specifier: ^0.11.7
         version: 0.11.7
@@ -11266,7 +11269,7 @@ snapshots:
       vfile: 6.0.3
     optional: true
 
-  redirects-in-workers@0.0.7: {}
+  redirects-in-workers@0.0.7(patch_hash=c3f4876ad40fe81a511fe5f77bfafe96eb2b7c4cbe45558cb48d2f04a693d4da): {}
 
   reflect.getprototypeof@1.0.10:
     dependencies:

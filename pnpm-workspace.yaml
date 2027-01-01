@@ -56,3 +56,6 @@ allowBuilds:
 # Always save dependencies as exact versions and to devDependencies by default.
 saveExact: true
 saveDev: true
+
+patchedDependencies:
+  redirects-in-workers@0.0.7: patches/redirects-in-workers@0.0.7.patch
