@@ -51,9 +51,9 @@ For example, imagine that you are configuring a Worker called "frontend-worker",
 
 Now frontend-worker can make calls to doc-worker with code like `env.DOC_SERVICE.getDoc(id)`. This will make a [Remote Procedure Call](/workers/runtime-apis/rpc/) invoking the method `getDoc()` of the class `DocServiceApi`, a [`WorkerEntrypoint` class](/workers/runtime-apis/bindings/service-bindings/rpc) exported by doc-worker.
 
-The configuration contains a `props` value. This in an arbitrary JSON value. When the `DOC_SERVICE` binding is used, the `DocServiceApi` instance receiving the call will be able to access this `props` value as `this.ctx.props`. Here, we've configured `props` to specify that the call comes from frontend-worker, and that it should be allowed to read and write documents. However, the contents of `props` can be anything you want.
+The Service binding configuration contains a `props` value, which can be any JSON value. When the caller uses the `DOC_SERVICE` binding, the `DocServiceApi` instance receives that value as `this.ctx.props`. This example passes a caller label and a list of permissions.
 
-The Workers platform is designed to ensure that `ctx.props` can only be set by someone who has permission to edit and deploy the worker to which it is being delivered. This means that you can trust that the content of `ctx.props` is authentic. There is no need to use secret keys or cryptographic signatures in a `ctx.props` value.
+For a [Service binding](/workers/runtime-apis/bindings/service-bindings/#configuration), the calling Worker's binding configuration supplies `ctx.props`. For authorization decisions based on those values, ensure that you trust the configuration of every binding that can reach the entrypoint. Use a verifiable credential, such as a [Workers OIDC token](/workers/configuration/federated-credentials/oidc-tokens/), when the receiving Worker needs independent proof of the caller's identity.
 
 :::caution[Placement]
 
