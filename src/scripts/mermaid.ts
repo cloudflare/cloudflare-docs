@@ -1,8 +1,7 @@
-import mermaid from "mermaid";
-
 const diagrams = document.querySelectorAll<HTMLPreElement>("pre.mermaid");
 
 let init = false;
+let loading = false;
 
 // Get computed font family from CSS variable
 function getFontFamily(): string {
@@ -47,6 +46,21 @@ function wrapDiagram(diagram: HTMLPreElement, title: string | null) {
 }
 
 async function render() {
+	// The render waiting on this load reads the theme once it finishes
+	if (loading) return;
+	loading = true;
+
+	let mermaid: typeof import("mermaid").default;
+	try {
+		mermaid = (await import("mermaid")).default;
+	} catch (error) {
+		// Keep the page working; the next theme change tries again
+		console.error("Failed to load mermaid", error);
+		return;
+	} finally {
+		loading = false;
+	}
+
 	const isLight =
 		document.documentElement.getAttribute("data-theme") === "light";
 	const fontFamily = getFontFamily();
@@ -133,11 +147,14 @@ async function render() {
 	init = true;
 }
 
-const obs = new MutationObserver(() => render());
+// Most pages have no diagrams, so never load mermaid for them
+if (diagrams.length > 0) {
+	const obs = new MutationObserver(() => render());
 
-obs.observe(document.documentElement, {
-	attributes: true,
-	attributeFilter: ["data-theme"],
-});
+	obs.observe(document.documentElement, {
+		attributes: true,
+		attributeFilter: ["data-theme"],
+	});
 
-render();
+	render();
+}
