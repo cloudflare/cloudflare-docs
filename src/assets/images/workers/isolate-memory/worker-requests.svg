@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 258" width="760" height="258" font-family="system-ui,sans-serif" font-size="17" fill="#202024" role="img" aria-labelledby="title desc">
+  <title id="title">Three export requests to one Worker</title>
+  <desc id="desc">Two requests share an isolate and each holds a 40 MB file. Another request holds a 40 MB file in its own isolate. Each isolate includes a 16 MB application baseline.</desc>
+  <rect width="760" height="258" fill="white"/>
+  <rect x="217" y="4" width="326" height="42" rx="7" stroke="#b9b9c2" fill="#f6f6f8"/>
+  <text x="380" y="32" text-anchor="middle" font-size="19" font-weight="650">One Worker · three exports</text>
+  <g stroke="#56565f" fill="none" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M380 46v16H186v18m-7-7 7 7 7-7M380 62h194v18m-7-7 7 7 7-7"/>
+  </g>
+  <g fill="none" stroke="#70707c" stroke-width="1.5" stroke-dasharray="6 4">
+    <rect x="5" y="87" width="362" height="165" rx="9"/>
+    <rect x="393" y="87" width="362" height="165" rx="9"/>
+  </g>
+  <g font-weight="650">
+    <text x="20" y="119">Isolate 1</text><text x="352" y="119" text-anchor="end">96 of 128 MB</text>
+    <text x="408" y="119">Isolate 2</text><text x="740" y="119" text-anchor="end">56 of 128 MB</text>
+  </g>
+  <g fill="#e8f1ff" stroke="#78a7e1">
+    <rect x="20" y="134" width="161" height="60" rx="6"/>
+    <rect x="191" y="134" width="161" height="60" rx="6"/>
+    <rect x="408" y="134" width="161" height="60" rx="6"/>
+  </g>
+  <g fill="#ededf1">
+    <rect x="20" y="204" width="332" height="34" rx="5"/>
+    <rect x="408" y="204" width="332" height="34" rx="5"/>
+  </g>
+  <g text-anchor="middle">
+    <g font-weight="650">
+      <text x="101" y="158">Request A</text><text x="272" y="158">Request B</text><text x="489" y="158">Request C</text>
+    </g>
+    <text x="101" y="182">40 MB</text><text x="272" y="182">40 MB</text><text x="489" y="182">40 MB</text>
+    <text x="186" y="227">Application baseline · 16 MB</text><text x="574" y="227">Application baseline · 16 MB</text>
+  </g>
+</svg>
