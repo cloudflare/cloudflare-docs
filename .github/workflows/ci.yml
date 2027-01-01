@@ -288,7 +288,7 @@ jobs:
   publish-worker-preview:
     name: Deploy Worker Preview
     needs: build
-    if: ${{ !cancelled() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && needs.build.outputs.succeeded == 'true' }}
+    if: ${{ !cancelled() && github.repository == 'cloudflare/cloudflare-docs' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && needs.build.outputs.succeeded == 'true' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read

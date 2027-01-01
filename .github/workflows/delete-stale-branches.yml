@@ -18,6 +18,7 @@ permissions:
 
 jobs:
   delete-stale-branches:
+    if: github.repository == 'cloudflare/cloudflare-docs'
     runs-on: ubuntu-latest
     steps:
       - name: Delete unassociated branches older than 60 days
