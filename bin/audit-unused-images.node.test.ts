@@ -2,7 +2,7 @@ import fs from "node:fs";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import {
 	buildSummary,
 	findUnusedImages,
@@ -113,6 +113,12 @@ describe("audit-unused-images", () => {
 	});
 
 	it("renders a PR body tagging @mvvmm and linking removed images to GitHub", () => {
+		// Links use the repository the audit runs in, which differs on forks.
+		vi.stubEnv("GITHUB_REPOSITORY", "cloudflare/cloudflare-docs");
+		onTestFinished(() => {
+			vi.unstubAllEnvs();
+		});
+
 		const body = renderPrBody({
 			totalImages: 100,
 			scannedFiles: 50,
